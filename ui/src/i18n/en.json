@@ -1,0 +1,14 @@
+{
+  "app.name": "Herrscher",
+  "daemon.checking": "Connecting to the daemon…",
+  "daemon.online": "Daemon connected",
+  "daemon.offline": "Daemon unreachable",
+  "daemon.retry": "Retry",
+  "failure.proxy_missing": "herrscher is not installed on this machine.",
+  "failure.request_invalid": "The request could not be encoded.",
+  "failure.pipe_broken": "The link with herrscher broke.",
+  "failure.daemon_unreachable": "The daemon does not answer. Start it with herrscher serve.",
+  "failure.reply_unreadable": "The daemon reply cannot be read.",
+  "failure.stream_ended": "The event stream stopped.",
+  "failure.listener_gone": "Nobody listens to the event stream any more."
+}

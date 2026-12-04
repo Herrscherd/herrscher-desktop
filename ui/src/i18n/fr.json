@@ -1,0 +1,14 @@
+{
+  "app.name": "Herrscher",
+  "daemon.checking": "Connexion au daemon…",
+  "daemon.online": "Daemon connecté",
+  "daemon.offline": "Daemon injoignable",
+  "daemon.retry": "Réessayer",
+  "failure.proxy_missing": "herrscher est introuvable sur ce poste.",
+  "failure.request_invalid": "La requête n'a pas pu être encodée.",
+  "failure.pipe_broken": "La liaison avec herrscher s'est rompue.",
+  "failure.daemon_unreachable": "Le daemon ne répond pas. Lancez-le avec herrscher serve.",
+  "failure.reply_unreadable": "La réponse du daemon est illisible.",
+  "failure.stream_ended": "Le flux d'événements s'est arrêté.",
+  "failure.listener_gone": "Plus personne n'écoute le flux d'événements."
+}
