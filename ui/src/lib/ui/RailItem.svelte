@@ -1,0 +1,94 @@
+<script lang="ts">
+import Icon from "./Icon.svelte";
+import type { IconGlyph } from "./icons";
+
+interface Props {
+  glyph: IconGlyph;
+  label: string;
+  active?: boolean;
+  count?: number;
+  disabled?: boolean;
+  onclick?: () => void;
+}
+
+let { glyph, label, active = false, count = 0, disabled = false, onclick }: Props = $props();
+</script>
+
+<button
+  class="rail-item"
+  class:active
+  type="button"
+  aria-label={label}
+  aria-current={active ? "page" : undefined}
+  title={label}
+  {disabled}
+  {onclick}
+>
+  <Icon {glyph} size={18} />
+  {#if count > 0}
+    <span class="count" aria-hidden="true">{count}</span>
+  {/if}
+</button>
+
+<style>
+  .rail-item {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 9px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    color: var(--di);
+    background: none;
+    cursor: pointer;
+    transition:
+      background-color var(--motion) ease-out,
+      color var(--motion) ease-out;
+  }
+  .rail-item:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .rail-item:hover:enabled {
+    background: var(--hover);
+    color: var(--tx);
+  }
+
+  .active {
+    background: var(--active);
+    color: var(--fg);
+  }
+
+  .active::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 10px;
+    bottom: 10px;
+    width: 2px;
+    border-radius: 0 2px 2px 0;
+    background: var(--fg);
+  }
+
+  .count {
+    position: absolute;
+    top: 2px;
+    right: 1px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--pri);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 0 0 2px #050505;
+  }
+</style>

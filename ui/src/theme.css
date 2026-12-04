@@ -14,12 +14,16 @@
   --mu: #a3a3a3;
   --di: #8f8f8f;
   --pri: #4d65f2;
+  --pri-hover: #5b72ff;
+  --focus: #7b8fff;
   --ok: #3fb950;
   --warn: #d29922;
   --err: #f85149;
-  --space: 12px;
-  --radius: 8px;
+  --info: #60a5fa;
+  --agent: #a78bfa;
   --font: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --motion: 150ms;
 }
 
 *,
@@ -38,93 +42,58 @@ body,
 body {
   background: var(--bg);
   color: var(--tx);
-  font: 14px / 1.45 var(--font);
+  font: 13px / 1.45 var(--font);
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
 }
 
-.shell {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  height: 100%;
-}
-
-.sidebar {
-  background: var(--sb);
-  border-right: 1px solid var(--line);
-  padding: var(--space);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space);
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.main {
-  display: grid;
-  place-items: center;
-  padding: var(--space);
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--space);
-  padding: var(--space);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: calc(var(--radius) + var(--space));
-  max-width: 480px;
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--di);
-}
-
-.status-dot[data-state="online"] {
-  background: var(--ok);
-}
-
-.status-dot[data-state="offline"] {
-  background: var(--err);
-}
-
-.status-text {
-  display: grid;
-  gap: 2px;
-}
-
-.status-title {
-  color: var(--fg);
-}
-
-.status-detail {
-  color: var(--mu);
-  font-size: 13px;
-}
-
-.button {
-  margin-left: auto;
-  padding: 6px var(--space);
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--tx);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button:hover {
-  background: var(--hover);
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--pri);
+:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+[data-tone="fg"] {
+  color: var(--fg);
+}
+
+[data-tone="tx"] {
+  color: var(--tx);
+}
+
+[data-tone="mu"] {
+  color: var(--mu);
+}
+
+[data-tone="di"] {
+  color: var(--di);
+}
+
+[data-tone="ok"] {
+  color: var(--ok);
+}
+
+[data-tone="warn"] {
+  color: var(--warn);
+}
+
+[data-tone="err"] {
+  color: var(--err);
+}
+
+[data-tone="info"] {
+  color: var(--info);
+}
+
+[data-tone="agent"] {
+  color: var(--agent);
+}
+
+[data-tone="pri"] {
+  color: var(--pri);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0s;
+  }
 }

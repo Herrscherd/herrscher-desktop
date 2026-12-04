@@ -1,0 +1,97 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import type { Tone } from "./tone";
+
+interface Props {
+  as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
+  size?: "xs" | "sm" | "md" | "base" | "lg";
+  tone?: Tone;
+  weight?: 400 | 500 | 600;
+  mono?: boolean;
+  numeric?: boolean;
+  truncate?: boolean;
+  wrap?: "normal" | "pre";
+  children: Snippet;
+}
+
+let {
+  as = "span",
+  size = "base",
+  tone = "tx",
+  weight = 400,
+  mono = false,
+  numeric = false,
+  truncate = false,
+  wrap = "normal",
+  children,
+}: Props = $props();
+</script>
+
+<svelte:element
+  this={as}
+  class="text"
+  class:mono
+  class:numeric
+  class:truncate
+  data-size={size}
+  data-tone={tone}
+  data-weight={weight}
+  data-wrap={wrap}
+>
+  {@render children()}
+</svelte:element>
+
+<style>
+  .text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    min-width: 0;
+  }
+
+  .text[data-size="xs"] {
+    font-size: 11px;
+  }
+
+  .text[data-size="sm"] {
+    font-size: 12px;
+  }
+
+  .text[data-size="md"] {
+    font-size: 12.5px;
+  }
+
+  .text[data-size="lg"] {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .text[data-weight="500"] {
+    font-weight: 500;
+  }
+
+  .text[data-weight="600"] {
+    font-weight: 600;
+  }
+
+  .text[data-wrap="pre"] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .mono {
+    font-family: var(--mono);
+    font-size: 0.92em;
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .truncate {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

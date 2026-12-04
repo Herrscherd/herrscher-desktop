@@ -1,0 +1,84 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import type { Gap } from "./tone";
+
+interface Props {
+  direction?: "row" | "column";
+  gap?: Gap;
+  align?: "start" | "center" | "end" | "stretch" | "baseline";
+  justify?: "start" | "center" | "end" | "between";
+  grow?: boolean;
+  wrap?: boolean;
+  padding?: Gap;
+  children: Snippet;
+}
+
+let {
+  direction = "column",
+  gap = 0,
+  align = "stretch",
+  justify = "start",
+  grow = false,
+  wrap = false,
+  padding = 0,
+  children,
+}: Props = $props();
+</script>
+
+<div
+  class="stack"
+  class:grow
+  class:wrap
+  style:flex-direction={direction}
+  style:gap="{gap * 4}px"
+  style:padding="{padding * 4}px"
+  data-align={align}
+  data-justify={justify}
+>
+  {@render children()}
+</div>
+
+<style>
+  .stack {
+    display: flex;
+    min-width: 0;
+    align-items: stretch;
+  }
+
+  .grow {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .wrap {
+    flex-wrap: wrap;
+  }
+
+  .stack[data-align="start"] {
+    align-items: flex-start;
+  }
+
+  .stack[data-align="center"] {
+    align-items: center;
+  }
+
+  .stack[data-align="end"] {
+    align-items: flex-end;
+  }
+
+  .stack[data-align="baseline"] {
+    align-items: baseline;
+  }
+
+  .stack[data-justify="center"] {
+    justify-content: center;
+  }
+
+  .stack[data-justify="end"] {
+    justify-content: flex-end;
+  }
+
+  .stack[data-justify="between"] {
+    justify-content: space-between;
+  }
+</style>

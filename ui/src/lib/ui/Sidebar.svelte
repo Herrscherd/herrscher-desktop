@@ -1,0 +1,59 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+
+interface Props {
+  label: string;
+  header: Snippet;
+  children: Snippet;
+  footer?: Snippet;
+}
+
+let { label, header, children, footer }: Props = $props();
+</script>
+
+<aside class="sidebar" aria-label={label}>
+  <div class="head">{@render header()}</div>
+  <div class="body">{@render children()}</div>
+  {#if footer}
+    <div class="foot">{@render footer()}</div>
+  {/if}
+</aside>
+
+<style>
+  .sidebar {
+    flex: 0 0 288px;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--sb);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .head {
+    height: 44px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
+
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 8px;
+  }
+
+  .foot {
+    height: 48px;
+    padding: 0 8px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+</style>
