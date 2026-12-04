@@ -13,7 +13,7 @@ capped() {
 
 pnpm install --frozen-lockfile
 pnpm biome ci .
-capped pnpm exec tsc -b
+capped pnpm exec svelte-check
 capped pnpm vitest run
 capped pnpm vite build
 

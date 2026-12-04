@@ -5,23 +5,22 @@
   "packageManager": "pnpm@12.22.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "check": "biome check . && tsc -b && vitest run",
+    "build": "svelte-check && vite build",
+    "check": "biome check . && svelte-check && vitest run",
     "test": "vitest run",
     "tauri": "tauri"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.13.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "@tauri-apps/api": "2.13.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tauri-apps/cli": "2.13.0",
-    "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
-    "typescript": "7.0.2",
+    "@types/node": "24.19.4",
+    "svelte": "5.60.1",
+    "svelte-check": "4.7.9",
+    "typescript": "6.0.3",
     "vite": "8.4.1",
     "vitest": "5.1.2"
   }

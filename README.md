@@ -1,6 +1,6 @@
 # herrscher-desktop
 
-The desktop app for [herrscher](https://github.com/Herrscherd/herrscher). A native window built with Tauri 2, an interface in React and TypeScript, and no Electron.
+The desktop app for [herrscher](https://github.com/Herrscherd/herrscher). A native window built with Tauri 2, an interface in Svelte 5 and TypeScript, and no Electron.
 
 ## How it talks to the daemon
 
@@ -16,11 +16,11 @@ Every failure reaches the interface as `{ code, detail }`. The interface shows t
 
 ## Layout
 
-| Path                       | What                                                                        |
-| -------------------------- | --------------------------------------------------------------------------- |
-| `crates/daemon-link`       | the proxy client: requests, replies, event stream, failure codes            |
-| `crates/herrscher-desktop` | the Tauri shell, its configuration, capabilities and icons                  |
-| `ui/`                      | the interface: Vite, React, the theme tokens and the `fr` and `en` catalogs |
+| Path                       | What                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `crates/daemon-link`       | the proxy client: requests, replies, event stream, failure codes             |
+| `crates/herrscher-desktop` | the Tauri shell, its configuration, capabilities and icons                   |
+| `ui/`                      | the interface: Vite, Svelte, the theme tokens and the `fr` and `en` catalogs |
 
 ## Develop
 
@@ -31,7 +31,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`scripts/check.sh` runs the whole chain that CI runs: Biome, TypeScript, Vitest, the Vite build, rustfmt, Clippy with warnings denied, the tests, rustdoc, cargo deny and cargo machete.
+`scripts/check.sh` runs the whole chain that CI runs: Biome, svelte-check, Vitest, the Vite build, rustfmt, Clippy with warnings denied, the tests, rustdoc, cargo deny and cargo machete.
 
 ## Rules
 

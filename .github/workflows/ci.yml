@@ -22,7 +22,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm biome ci .
-      - run: pnpm exec tsc -b
+      - run: pnpm exec svelte-check
       - run: pnpm vitest run
       - run: pnpm vite build
 
