@@ -108,6 +108,15 @@ impl ProxySession {
         Ok(Some(line))
     }
 
+    pub(crate) async fn explain(self, error: LinkError) -> LinkError {
+        if let LinkError::Pipe(cause) = &error
+            && cause.kind() == io::ErrorKind::BrokenPipe
+        {
+            return self.failure().await;
+        }
+        error
+    }
+
     pub(crate) async fn failure(mut self) -> LinkError {
         let mut detail = String::new();
         if let Err(error) = self.errors.read_to_string(&mut detail).await {

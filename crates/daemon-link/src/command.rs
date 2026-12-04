@@ -81,7 +81,9 @@ impl ProxyProgram {
     /// Fails when the proxy cannot start, the daemon does not answer, or the reply cannot be read.
     pub async fn run_command(&self, request: &CommandRequest) -> Result<CommandReply, LinkError> {
         let mut session = self.open(Channel::Command)?;
-        session.send_line(request).await?;
+        if let Err(error) = session.send_line(request).await {
+            return Err(session.explain(error).await);
+        }
         session.close_input();
         let Some(line) = session.next_line().await? else {
             return Err(session.failure().await);
@@ -134,6 +136,17 @@ mod tests {
     #[tokio::test]
     async fn a_proxy_that_closes_without_reply_reports_its_error_output() {
         let proxy = ProxyProgram::shell("echo 'daemon absent' >&2; exit 1");
+        let error = proxy.run_command(&session_list()).await.unwrap_err();
+        assert_eq!(error.code(), FailureCode::DaemonUnreachable);
+        assert_eq!(
+            error.to_string(),
+            "the herrscher daemon did not answer: daemon absent"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_proxy_gone_before_the_request_reports_its_error_output() {
+        let proxy = ProxyProgram::shell("exec 0<&-; sleep 0.2; echo 'daemon absent' >&2; exit 1");
         let error = proxy.run_command(&session_list()).await.unwrap_err();
         assert_eq!(error.code(), FailureCode::DaemonUnreachable);
         assert_eq!(

@@ -34,7 +34,7 @@ impl ProxyProgram {
         if let Some(cursor) = cursor
             && let Err(error) = session.send_line(cursor).await
         {
-            return error;
+            return session.explain(error).await;
         }
         let mut started = false;
         loop {
