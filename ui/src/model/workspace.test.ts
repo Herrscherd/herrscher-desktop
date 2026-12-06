@@ -221,6 +221,28 @@ describe("Workspace while the daemon is away", () => {
     expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "turn running" });
   });
 
+  it("keeps what was typed since when a queued message comes back", async () => {
+    await openSessionThenLoseDaemon();
+    await workspace.send("hello");
+    workspace.draft = "more";
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
+    up = true;
+    await advanceTo(2000);
+    expect(workspace.draft).toBe("hello\nmore");
+  });
+
+  it("runs one retry at a time", async () => {
+    up = false;
+    await workspace.refresh();
+    const before = listCalls();
+    const first = workspace.reconnect();
+    await workspace.reconnect();
+    await first;
+    expect(listCalls() - before).toBe(1);
+    const connection = workspace.connection;
+    expect(connection.state === "offline" && connection.attempt).toBe(1);
+  });
+
   it("ignores a manual retry while a start is under way", async () => {
     up = false;
     await workspace.refresh();
