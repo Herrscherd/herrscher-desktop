@@ -9,6 +9,8 @@ pub(crate) enum OpenError {
     Malformed(#[source] ParseError),
     #[error("only secure web links (https) can be opened")]
     NotHttps,
+    #[error("links carrying credentials are refused")]
+    Credentials,
     #[error("the browser could not be started: {0}")]
     Launch(#[source] io::Error),
 }
@@ -18,6 +20,7 @@ pub(crate) enum OpenError {
 pub(crate) enum OpenCode {
     Malformed,
     NotHttps,
+    Credentials,
     Launch,
 }
 
@@ -32,6 +35,7 @@ impl From<OpenError> for OpenFailure {
         let code = match error {
             OpenError::Malformed(_) => OpenCode::Malformed,
             OpenError::NotHttps => OpenCode::NotHttps,
+            OpenError::Credentials => OpenCode::Credentials,
             OpenError::Launch(_) => OpenCode::Launch,
         };
         Self {
@@ -43,11 +47,13 @@ impl From<OpenError> for OpenFailure {
 
 pub(crate) fn validate(raw: &str) -> Result<Url, OpenError> {
     let url = Url::parse(raw).map_err(OpenError::Malformed)?;
-    if url.scheme() == "https" {
-        Ok(url)
-    } else {
-        Err(OpenError::NotHttps)
+    if url.scheme() != "https" {
+        return Err(OpenError::NotHttps);
     }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(OpenError::Credentials);
+    }
+    Ok(url)
 }
 
 #[tauri::command]
@@ -93,6 +99,14 @@ mod tests {
         assert!(matches!(
             validate("not a link"),
             Err(OpenError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn refuses_links_carrying_credentials() {
+        assert!(matches!(
+            validate("https://github.com@evil.example/x"),
+            Err(OpenError::Credentials)
         ));
     }
 }

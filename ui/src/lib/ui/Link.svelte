@@ -1,21 +1,34 @@
 <script lang="ts">
 import { invoke } from "@tauri-apps/api/core";
 import type { Snippet } from "svelte";
+import { useLocale } from "../../i18n/context";
 
 interface Props {
   href: string;
+  label: string;
   children: Snippet;
 }
 
-let { href, children }: Props = $props();
+let { href, label, children }: Props = $props();
 
-function open(event: MouseEvent) {
+const { t } = useLocale();
+let failed = $state(false);
+
+async function open(event: MouseEvent) {
   event.preventDefault();
-  void invoke("open_external", { url: href });
+  failed = false;
+  try {
+    await invoke("open_external", { url: href });
+  } catch {
+    failed = true;
+  }
 }
 </script>
 
-<a class="link" {href} onclick={open} rel="noreferrer">{@render children()}</a>
+<a class="link" {href} aria-label={label} onclick={open}>{@render children()}</a>
+{#if failed}
+  <span class="failure" role="alert">{t("link.openFailed")}</span>
+{/if}
 
 <style>
   .link {
@@ -33,5 +46,11 @@ function open(event: MouseEvent) {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
     border-radius: 2px;
+  }
+
+  .failure {
+    flex: none;
+    color: var(--warn);
+    font-size: 12px;
   }
 </style>

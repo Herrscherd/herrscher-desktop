@@ -29,7 +29,8 @@ function pullRequestState(value: unknown): PullRequestState {
 function secureLink(row: Row, key: string): string | null {
   try {
     const link = new URL(text(row, key));
-    return link.protocol === "https:" ? link.href : null;
+    const anonymous = link.username === "" && link.password === "";
+    return link.protocol === "https:" && anonymous ? link.href : null;
   } catch {
     return null;
   }
@@ -98,4 +99,10 @@ export const checkConclusions = [
 
 export function knownValue<T extends string>(known: readonly T[], value: string): T | null {
   return known.find((candidate) => candidate === value) ?? null;
+}
+
+export type PanelTab = "session" | "git" | "agents";
+
+export function pullRequestWatchTarget(tab: PanelTab, name: string): string | null {
+  return tab === "git" ? name : null;
 }

@@ -27,7 +27,7 @@ confidence-threshold = 0.9
 multiple-versions = "allow"
 wildcards = "deny"
 deny = [
-  { crate = "anyhow", wrappers = ["tauri", "tauri-build", "tauri-utils", "tauri-plugin"], reason = "errors are typed end to end, only Tauri may use it inside" },
+  { crate = "anyhow", wrappers = ["tauri", "tauri-build", "tauri-utils"], reason = "errors are typed end to end, only Tauri may use it inside" },
   { crate = "eyre", reason = "errors are typed end to end" },
 ]
 

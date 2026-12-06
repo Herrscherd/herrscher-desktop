@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -17,7 +18,14 @@ import {
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
-import { checkConclusions, checkStatuses, knownValue, type PullRequestCheck } from "../model/pr";
+import {
+  checkConclusions,
+  checkStatuses,
+  knownValue,
+  type PanelTab,
+  type PullRequestCheck,
+  pullRequestWatchTarget,
+} from "../model/pr";
 import type { Session } from "../model/sessions";
 import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
@@ -36,12 +44,13 @@ const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentsOf(workspace.sessions, session.name));
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
-let requestedTab = $state<"session" | "git" | "agents">("session");
+let requestedTab = $state<PanelTab>("session");
 const tab = $derived(requestedTab === "agents" && subagents.length === 0 ? "session" : requestedTab);
 
 $effect(() => {
-  workspace.watchPullRequests(tab === "git" ? session.name : null);
-  return () => workspace.watchPullRequests(null);
+  const target = pullRequestWatchTarget(tab, session.name);
+  untrack(() => workspace.watchPullRequests(target));
+  return () => untrack(() => workspace.watchPullRequests(null));
 });
 
 function startedText(startedAt: number): string {
@@ -142,7 +151,7 @@ function checkText(check: PullRequestCheck): string {
         <Field term={t("git.pullRequest")}>
           <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.pr.title}</Text>
           {#if pullRequest.pr.url !== null}
-            <Link href={pullRequest.pr.url}>{t("git.openLink")}</Link>
+            <Link href={pullRequest.pr.url} label={t("git.openPullRequestLink", { number: pullRequest.pr.number })}>{t("git.openLink")}</Link>
           {/if}
         </Field>
         <Field term={t("git.status")}>
@@ -164,7 +173,7 @@ function checkText(check: PullRequestCheck): string {
                 <Spacer />
                 <Text size="xs" tone="di">{checkText(check)}</Text>
                 {#if check.url !== null}
-                  <Link href={check.url}>{t("git.openLink")}</Link>
+                  <Link href={check.url} label={t("git.openCheckLink", { name: check.name })}>{t("git.openLink")}</Link>
                 {/if}
               </Stack>
             {/each}

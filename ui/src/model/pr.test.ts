@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { checkConclusions, checkStatuses, knownValue, parseChecks, parsePullRequest } from "./pr";
+import {
+  checkConclusions,
+  checkStatuses,
+  knownValue,
+  parseChecks,
+  parsePullRequest,
+  pullRequestWatchTarget,
+} from "./pr";
 
 const pullRequest = {
   number: 286,
@@ -52,6 +59,7 @@ describe("pull request links", () => {
     ["a plain http link", "http://github.com/Herrscherd/herrscher-desktop/pull/286"],
     ["a value that is not a URL", "pull/286"],
     ["an empty value", ""],
+    ["a link carrying credentials", "https://github.com@evil.example/x"],
   ])("drops %s so no link is rendered", (_label, url) => {
     expect(parsePullRequest(JSON.stringify({ ...pullRequest, url }))?.url).toBeNull();
   });
@@ -98,5 +106,15 @@ describe("knownValue", () => {
   it("returns null for a value the UI does not know, so it can fall back to the raw text", () => {
     expect(knownValue(checkStatuses, "exploded")).toBeNull();
     expect(knownValue(checkConclusions, "")).toBeNull();
+  });
+});
+
+describe("pull request watch target", () => {
+  it("watches the session only while the git tab is open", () => {
+    expect(pullRequestWatchTarget("git", "alpha")).toBe("alpha");
+  });
+
+  it.each(["session", "agents"] as const)("watches nothing on the %s tab", (tab) => {
+    expect(pullRequestWatchTarget(tab, "alpha")).toBeNull();
   });
 });
