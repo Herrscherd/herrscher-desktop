@@ -71,16 +71,16 @@ let {
 
   .button[data-variant="primary"] {
     background: var(--fg);
-    color: #0a0a0a;
+    color: var(--on-fg);
   }
 
   .button[data-variant="primary"]:hover:enabled {
-    background: #fff;
+    background: var(--fg-hover);
   }
 
   .button[data-variant="accent"] {
     background: var(--pri);
-    color: #fff;
+    color: var(--on-pri);
   }
 
   .button[data-variant="accent"]:hover:enabled {
@@ -102,19 +102,19 @@ let {
   }
 
   .button[data-variant="secondary"] {
-    background: rgba(255, 255, 255, 0.07);
+    background: var(--secondary);
   }
 
   .button[data-variant="secondary"]:hover:enabled {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--secondary-hover);
   }
 
   .button[data-variant="danger"] {
-    color: #fca5a5;
-    box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.3);
+    color: var(--err-soft);
+    box-shadow: inset 0 0 0 1px var(--err-edge);
   }
 
   .button[data-variant="danger"]:hover:enabled {
-    background: rgba(248, 113, 113, 0.08);
+    background: var(--err-wash);
   }
 </style>

@@ -20,8 +20,8 @@ let { children }: Props = $props();
     align-items: center;
     justify-content: center;
     flex: none;
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+    background: var(--kbd);
+    box-shadow: inset 0 -1px 0 var(--kbd-edge);
     font: 500 10px var(--mono);
     color: var(--mu);
   }

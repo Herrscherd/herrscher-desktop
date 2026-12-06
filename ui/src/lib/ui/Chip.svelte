@@ -33,7 +33,7 @@ let { tone = "neutral", size = "md", icon, spin = false, children }: Props = $pr
     font-size: 11px;
     font-weight: 500;
     white-space: nowrap;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--chip);
     color: var(--mu);
   }
 
@@ -44,27 +44,27 @@ let { tone = "neutral", size = "md", icon, spin = false, children }: Props = $pr
   }
 
   .chip[data-variant="ok"] {
-    background: rgba(52, 211, 153, 0.1);
-    color: #6ee7b7;
+    background: var(--ok-tint);
+    color: var(--ok-soft);
   }
 
   .chip[data-variant="warn"] {
-    background: rgba(251, 191, 36, 0.1);
-    color: #fcd34d;
+    background: var(--warn-tint);
+    color: var(--warn-soft);
   }
 
   .chip[data-variant="err"] {
-    background: rgba(248, 113, 113, 0.1);
-    color: #fca5a5;
+    background: var(--err-tint);
+    color: var(--err-soft);
   }
 
   .chip[data-variant="info"] {
-    background: rgba(96, 165, 250, 0.1);
-    color: #93c5fd;
+    background: var(--info-tint);
+    color: var(--info-soft);
   }
 
   .chip[data-variant="agent"] {
-    background: rgba(167, 139, 250, 0.12);
-    color: #c4b5fd;
+    background: var(--agent-tint);
+    color: var(--agent-soft);
   }
 </style>

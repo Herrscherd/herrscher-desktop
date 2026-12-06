@@ -26,7 +26,7 @@ let { text, size = 16, shape = "square" }: Props = $props();
 
   .badge[data-shape="round"] {
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--badge);
     color: var(--fg);
   }
 </style>

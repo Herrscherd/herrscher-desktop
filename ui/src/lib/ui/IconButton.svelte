@@ -83,12 +83,12 @@ const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 14 : 16);
   .icon-button[data-variant="send"] {
     border-radius: 50%;
     background: var(--pri);
-    color: #fff;
+    color: var(--on-pri);
   }
 
   .icon-button[data-variant="send"]:hover:enabled {
     background: var(--pri-hover);
-    color: #fff;
+    color: var(--on-pri);
   }
 
   .icon-button[data-variant="stop"] {

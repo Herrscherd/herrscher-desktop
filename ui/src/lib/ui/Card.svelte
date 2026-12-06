@@ -26,11 +26,11 @@ let { tone = "neutral", header, children }: Props = $props();
   }
 
   .card[data-variant="warn"] {
-    border-color: rgba(251, 191, 36, 0.3);
+    border-color: var(--warn-edge);
   }
 
   .card[data-variant="err"] {
-    border-color: rgba(248, 113, 113, 0.3);
+    border-color: var(--err-edge);
   }
 
   .head {
