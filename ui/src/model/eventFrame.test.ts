@@ -238,11 +238,72 @@ describe("typed payloads", () => {
       models: null,
     };
     expect(() => decodeEventFrame(hostile)).not.toThrow();
-    expect(decodeEventFrame(hostile)).toMatchObject({ kind: "frame", frame: { t } });
+    expect(["frame", "malformed"]).toContain(decodeEventFrame(hostile).kind);
   });
 
   it.each(EVENT_TYPES)("never throws on a %s frame with only its type", (t) => {
     expect(decodeEventFrame({ t })).toMatchObject({ kind: "frame", frame: { t, session: "" } });
+  });
+});
+
+describe("field types", () => {
+  it.each([
+    ["a reply whose done is text", { t: "reply", done: "yes" }, "done"],
+    ["a reply whose text is a number", { t: "reply", text: 5 }, "text"],
+    ["a reply whose cost is text", { t: "reply", cost: "x" }, "cost"],
+    [
+      "a human frame with a number among its attachments",
+      { t: "human", attachments: ["ok", 3] },
+      "attachments",
+    ],
+    ["a status whose tool call is text", { t: "status", tool_call: "x" }, "tool_call"],
+    [
+      "a tool call whose byte count is text",
+      { t: "tool_done", tool_call: { id: "c1", state: "failed", output_bytes: "3" } },
+      "tool_call",
+    ],
+    ["a todo whose state is a number", { t: "todos", todos: [{ text: "a", state: 3 }] }, "todos"],
+    ["a value that is a number on a text frame", { t: "approval", value: 1 }, "value"],
+    ["a menu whose embedded JSON does not parse", { t: "menu", value: "{oops" }, "value"],
+    [
+      "an outbound frame whose files are text",
+      { t: "outbound_files", value: JSON.stringify({ files: ["a.txt"] }) },
+      "value",
+    ],
+  ])("refuses %s and names the field", (_label, fields, field) => {
+    expect(decodeEventFrame({ ...envelope, ...fields })).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field,
+    });
+  });
+
+  it("tolerates an absent field and a null one as absent", () => {
+    expect(decodedFrameOf({ ...envelope, t: "reply" })).toMatchObject({
+      done: false,
+      text: "",
+      cost: 0,
+    });
+    expect(decodedFrameOf({ ...envelope, t: "reply", done: null, cost: null })).toMatchObject({
+      done: false,
+      cost: 0,
+    });
+  });
+});
+
+describe("tool calls", () => {
+  it("drops a tool call without id or with an unknown state", () => {
+    expect(
+      decodedFrameOf({
+        ...envelope,
+        t: "status",
+        text: "Read",
+        tool_call: { tool: "Read", state: "started" },
+      }),
+    ).toMatchObject({ toolCall: null });
+    expect(
+      decodedFrameOf({ ...envelope, t: "tool_done", tool_call: { id: "c1", state: "paused" } }),
+    ).toMatchObject({ toolCall: null });
   });
 });
 
@@ -266,7 +327,13 @@ describe("malformed lines", () => {
 describe("unknown types", () => {
   it("surfaces a type the app does not know, with its raw frame", () => {
     const raw = { t: "future_event", protocol: 2, session: "fix-auth", seq: 9, extra: true };
-    expect(decodeEventFrame(raw)).toEqual({ kind: "unknown", t: "future_event", protocol: 2, raw });
+    expect(decodeEventFrame(raw)).toEqual({
+      kind: "unknown",
+      t: "future_event",
+      session: "fix-auth",
+      protocol: 2,
+      raw,
+    });
   });
 });
 

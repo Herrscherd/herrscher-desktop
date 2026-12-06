@@ -9,7 +9,7 @@ import {
 import type { Language } from "../i18n";
 import { parseDaemonVersion } from "./app";
 import { raisedCostCap } from "./cap";
-import { type DecodedEvent, decodeEventLine, newerProtocolOf } from "./eventFrame";
+import { type DecodedEvent, decodeEventLine, newerProtocolOf, sessionOf } from "./eventFrame";
 import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
@@ -66,6 +66,7 @@ const unreadableList: Failure = { code: "reply_unreadable", detail: "session lis
 
 const signalPollMilliseconds = 5000;
 const pullRequestPollMilliseconds = 30000;
+const unknownEventTypeLimit = 16;
 
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -94,7 +95,7 @@ export class Workspace {
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
-  malformedEvents = $state(0);
+  malformedEvent = $state(false);
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -122,6 +123,8 @@ export class Workspace {
   #pullRequestGenerations = new Map<string, number>();
   #watchedPullRequest: string | null = null;
   #refreshesInFlight = 0;
+  #eventRefreshing = false;
+  #eventRefreshPending = false;
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -141,6 +144,26 @@ export class Workspace {
       }
     } finally {
       this.#refreshesInFlight -= 1;
+    }
+  }
+
+  #requestEventRefresh() {
+    if (this.#eventRefreshing) {
+      this.#eventRefreshPending = true;
+      return;
+    }
+    void this.#runEventRefreshes();
+  }
+
+  async #runEventRefreshes() {
+    this.#eventRefreshing = true;
+    try {
+      do {
+        this.#eventRefreshPending = false;
+        await this.refresh();
+      } while (this.#eventRefreshPending);
+    } finally {
+      this.#eventRefreshing = false;
     }
   }
 
@@ -230,6 +253,8 @@ export class Workspace {
     this.transcript = emptyTranscript();
     this.followFailure = null;
     this.pending = [];
+    this.unknownEventTypes = [];
+    this.malformedEvent = false;
   }
 
   dispose() {
@@ -656,15 +681,19 @@ export class Workspace {
   }
 
   #receive(name: string, line: string) {
+    if (name !== this.selectedName) {
+      return;
+    }
     const decoded = decodeEventLine(line);
+    const session = sessionOf(decoded);
+    if (session !== null && session !== "" && session !== name) {
+      return;
+    }
     this.#noteDecoded(decoded);
     if (decoded.kind !== "frame") {
       return;
     }
     const frame = decoded.frame;
-    if (name !== this.selectedName || (frame.session !== "" && frame.session !== name)) {
-      return;
-    }
     if (!foldEvent(this.transcript, frame, Date.now())) {
       return;
     }
@@ -675,10 +704,10 @@ export class Workspace {
       this.pending = [];
     }
     if (frame.t === "approval" || frame.t === "approval_answered") {
-      void this.refresh();
+      this.#requestEventRefresh();
     }
     if (frame.t === "reply" && frame.done) {
-      void this.refresh();
+      this.#requestEventRefresh();
     }
   }
 
@@ -687,15 +716,22 @@ export class Workspace {
     if (newer !== null) {
       this.newerProtocol = newer;
     }
-    if (decoded.kind === "unknown" && !this.unknownEventTypes.includes(decoded.t)) {
-      this.unknownEventTypes = [...this.unknownEventTypes, decoded.t];
+    if (decoded.kind === "unknown") {
+      this.unknownEventTypes = withUnknownType(this.unknownEventTypes, decoded.t);
     }
     if (decoded.kind === "malformed") {
-      this.malformedEvents += 1;
+      this.malformedEvent = true;
     }
   }
 }
 
 function doneText(outcome: CommandOutcome): string | null {
   return outcome.ok && outcome.reply.kind === "done" ? outcome.reply.text : null;
+}
+
+function withUnknownType(types: string[], t: string): string[] {
+  if (types.includes(t) || types.length >= unknownEventTypeLimit) {
+    return types;
+  }
+  return [...types, t];
 }

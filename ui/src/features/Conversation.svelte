@@ -202,7 +202,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Card>
       </Column>
     {/if}
-    {#if workspace.newerProtocol !== null || workspace.unknownEventTypes.length > 0 || workspace.malformedEvents > 0}
+    {#if workspace.newerProtocol !== null || workspace.unknownEventTypes.length > 0 || workspace.malformedEvent}
       <Column>
         {#if workspace.newerProtocol !== null}
           <Card tone="warn">
@@ -214,7 +214,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             <Step glyph={CircleAlert} tone="warn">{t("events.unknownTypes", { types: workspace.unknownEventTypes.join(", ") })}</Step>
           </Card>
         {/if}
-        {#if workspace.malformedEvents > 0}
+        {#if workspace.malformedEvent}
           <Card tone="warn">
             <Step glyph={CircleAlert} tone="warn">{t("events.malformed")}</Step>
           </Card>

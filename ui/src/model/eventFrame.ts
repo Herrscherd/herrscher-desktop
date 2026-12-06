@@ -133,17 +133,121 @@ export type MalformedReason =
   | "missing_type"
   | "bad_protocol"
   | "bad_session"
-  | "bad_seq";
+  | "bad_seq"
+  | "bad_field";
 
 export type DecodedEvent =
   | { kind: "frame"; frame: EventFrame }
-  | { kind: "unknown"; t: string; protocol: number | null; raw: unknown }
-  | { kind: "malformed"; reason: MalformedReason };
+  | { kind: "unknown"; t: string; session: string; protocol: number | null; raw: unknown }
+  | { kind: "malformed"; reason: Exclude<MalformedReason, "bad_field"> }
+  | { kind: "malformed"; reason: "bad_field"; field: string };
 
 type Fields = Record<string, unknown>;
 
+type Check = (value: unknown) => boolean;
+
 function isFields(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isAbsent(value: unknown): boolean {
+  return value === undefined || value === null;
+}
+
+const isText: Check = (value) => typeof value === "string";
+const isFlag: Check = (value) => typeof value === "boolean";
+const isCost: Check = (value) => typeof value === "number";
+const isCount: Check = (value) => typeof value === "number" && Number.isInteger(value);
+
+function shapeOf(fields: Record<string, Check>): Check {
+  return (value) =>
+    isFields(value) &&
+    Object.entries(fields).every(([name, check]) => isAbsent(value[name]) || check(value[name]));
+}
+
+function arrayOf(item: Check): Check {
+  return (value) => Array.isArray(value) && value.every((entry) => item(entry));
+}
+
+function embeddedOf(shape: Check): Check {
+  return (value) => {
+    if (!isText(value)) {
+      return false;
+    }
+    if (value === "") {
+      return true;
+    }
+    const fields = embeddedFields(value);
+    return fields !== null && shape(fields);
+  };
+}
+
+const toolCallShape = shapeOf({
+  id: isText,
+  tool: isText,
+  detail: isText,
+  state: isText,
+  error: isText,
+  at: isText,
+  output_bytes: isCount,
+});
+
+const subagentShape = shapeOf({ id: isText, name: isText, kind: isText, state: isText });
+
+const todoShape = shapeOf({ text: isText, state: isText });
+
+const menuShape = shapeOf({
+  prompt: isText,
+  options: arrayOf(shapeOf({ label: isText, value: isText })),
+});
+
+const compactionShape = shapeOf({ trigger: isText, reason: isText });
+
+const outboundShape = shapeOf({
+  files: arrayOf(shapeOf({ name: isText, content_type: isText })),
+  refused: arrayOf(isText),
+});
+
+const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
+  chunk: { text: isText },
+  thinking: { text: isText },
+  status: { text: isText, tool_call: toolCallShape },
+  tool_done: { tool_call: toolCallShape },
+  todos: { todos: arrayOf(todoShape) },
+  subagent: { subagent: subagentShape },
+  reset: {},
+  reply: { text: isText, done: isFlag, outcome: isText, cost: isCost },
+  abandoned: {},
+  closed: { value: isText },
+  notice: { value: isText },
+  backend_notice: { value: isText },
+  input: { value: isText },
+  human: { who: isText, text: isText, attachments: arrayOf(isText) },
+  paused: {},
+  interrupt: {},
+  pick: { value: isText },
+  language: { value: isText },
+  menu: { value: embeddedOf(menuShape) },
+  approval: { value: isText },
+  approval_risk: { value: isText },
+  approval_subject: { value: isText },
+  approval_answered: { value: isText, text: isText },
+  compaction_started: { value: isText },
+  compaction_done: { value: embeddedOf(compactionShape) },
+  compaction_failed: { value: embeddedOf(compactionShape) },
+  outbound_files: { value: embeddedOf(outboundShape) },
+  gap: { value: isText },
+  caught_up: { value: isText },
+  error: { value: isText },
+};
+
+function badFieldOf(t: EventType, fields: Fields): string | null {
+  for (const [name, check] of Object.entries(FIELD_CHECKS[t])) {
+    if (!isAbsent(fields[name]) && !check(fields[name])) {
+      return name;
+    }
+  }
+  return null;
 }
 
 function isEventType(value: string): value is EventType {
@@ -362,9 +466,24 @@ export function decodeEventFrame(raw: unknown): DecodedEvent {
     seq: integerOf(raw.seq) ?? 0,
   };
   if (!isEventType(t)) {
-    return { kind: "unknown", t, protocol: envelope.protocol, raw };
+    return { kind: "unknown", t, session: envelope.session, protocol: envelope.protocol, raw };
+  }
+  const field = badFieldOf(t, raw);
+  if (field !== null) {
+    return { kind: "malformed", reason: "bad_field", field };
   }
   return { kind: "frame", frame: decodeKnown(t, envelope, raw) };
+}
+
+export function sessionOf(decoded: DecodedEvent): string | null {
+  switch (decoded.kind) {
+    case "frame":
+      return decoded.frame.session;
+    case "unknown":
+      return decoded.session;
+    case "malformed":
+      return null;
+  }
 }
 
 export function decodeEventLine(line: string): DecodedEvent {
