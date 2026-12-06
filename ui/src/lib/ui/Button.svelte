@@ -75,7 +75,7 @@ let {
   }
 
   .button[data-variant="primary"]:hover:enabled {
-    background: var(--fg-hi);
+    background: var(--fg-hover);
   }
 
   .button[data-variant="accent"] {
