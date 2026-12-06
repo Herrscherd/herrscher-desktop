@@ -165,7 +165,6 @@
   "newSession.agentNamed": "Agent: {name}",
   "newSession.modelNamed": "Model: {name}",
   "newSession.agentsHeading": "Your agents",
-  "newSession.noAgentHint": "The session starts without a named agent.",
   "newSession.modelSearch": "Search for a model",
   "newSession.allVendors": "All",
   "newSession.notCreated": "The session was not created.",

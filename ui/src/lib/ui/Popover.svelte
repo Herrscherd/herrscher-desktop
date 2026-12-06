@@ -29,26 +29,32 @@ const anchorGap = 6;
 let placement = $state({ top: 0, left: 0 });
 
 function place() {
-  if (!open || !fixed || wrapper === undefined) {
+  if (wrapper === undefined) {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
   const aligned = align === "start" ? anchor.left : anchor.right - width;
   const maxLeft = window.innerWidth - width - edgeGap;
-  placement = {
-    top: anchor.bottom + anchorGap,
-    left: Math.max(edgeGap, Math.min(aligned, maxLeft)),
-  };
+  const top = anchor.bottom + anchorGap;
+  const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
+  if (top !== placement.top || left !== placement.left) {
+    placement = { top, left };
+  }
 }
 
 $effect(() => {
-  if (open) {
-    place();
+  if (!open || !fixed) {
+    return;
   }
+  place();
+  window.addEventListener("resize", place);
+  window.addEventListener("scroll", place, true);
+  return () => {
+    window.removeEventListener("resize", place);
+    window.removeEventListener("scroll", place, true);
+  };
 });
 </script>
-
-<svelte:window onresize={place} onscrollcapture={place} />
 
 <div class="anchor" bind:this={wrapper}>
   {@render trigger()}

@@ -99,7 +99,7 @@ function onwindowkeydown(event: KeyboardEvent) {
         size="sm"
         label={triggerLabel}
         expanded={open}
-        popup="listbox"
+        popup="dialog"
         iconEnd={ChevronDown}
         bind:element={triggerElement}
         onclick={toggle}

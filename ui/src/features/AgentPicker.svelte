@@ -111,10 +111,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
         >
           {#if row.agent === null}
             <Icon glyph={CircleDashed} size={14} tone="mu" />
-            <Stack direction="column">
-              <Text tone="fg" size="md">{t("session.noAgent")}</Text>
-              <Text size="xs" tone="di">{t("newSession.noAgentHint")}</Text>
-            </Stack>
+            <Text tone="fg" size="md">{t("session.noAgent")}</Text>
           {:else}
             <Monogram letter={agentInitial(row.agent.name)} />
             <Stack direction="column">

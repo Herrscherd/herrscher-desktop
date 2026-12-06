@@ -7,11 +7,6 @@ export interface ModelOption {
   contextWindow: number;
 }
 
-export interface VendorGroup {
-  vendor: string;
-  models: ModelOption[];
-}
-
 export function parseModelList(json: string): ModelOption[] | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !Array.isArray(decoded.models)) {
@@ -38,16 +33,6 @@ export function parseModelList(json: string): ModelOption[] | null {
     });
   }
   return models;
-}
-
-export function groupByVendor(models: readonly ModelOption[]): VendorGroup[] {
-  const groups = new Map<string, ModelOption[]>();
-  for (const model of models) {
-    const members = groups.get(model.vendor) ?? [];
-    members.push(model);
-    groups.set(model.vendor, members);
-  }
-  return [...groups].map(([vendor, members]) => ({ vendor, models: members }));
 }
 
 export function modelKey(model: ModelOption): string {

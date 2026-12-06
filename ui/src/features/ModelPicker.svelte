@@ -76,11 +76,8 @@ function pickVendor(name: string) {
 }
 
 function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
-  if (event.target instanceof HTMLButtonElement) {
-    return;
-  }
   const action = listboxKeyAction(event.key);
-  if (action === null) {
+  if (action === null || (action === "choose" && event.target instanceof HTMLButtonElement)) {
     return;
   }
   event.preventDefault();

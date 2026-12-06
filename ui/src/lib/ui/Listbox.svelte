@@ -38,6 +38,6 @@ function keepFocusInPlace(event: MouseEvent) {
 
   .list:focus-visible {
     box-shadow: inset 0 0 0 2px var(--focus);
-    border-radius: 8px;
+    border-radius: 6px;
   }
 </style>

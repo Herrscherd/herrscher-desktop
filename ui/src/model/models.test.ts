@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   contextLabel,
   filterModels,
-  groupByVendor,
   modelByKey,
   modelKey,
   normalizeSearch,
@@ -61,14 +60,6 @@ describe("parseModelList", () => {
   it("rejects a model without an id or a vendor", () => {
     expect(parseModelList(JSON.stringify({ models: [{ id: "x" }] }))).toBeNull();
     expect(parseModelList(JSON.stringify({ models: [{ vendor: "v" }] }))).toBeNull();
-  });
-});
-
-describe("groupByVendor", () => {
-  it("groups models under their vendor in first-seen order", () => {
-    const models = parseModelList(payload) ?? [];
-    expect(groupByVendor(models).map((group) => group.vendor)).toEqual(["anthropic", "openai"]);
-    expect(groupByVendor(models)[0]?.models.map((model) => model.id)).toEqual(["opus", "sonnet"]);
   });
 });
 
