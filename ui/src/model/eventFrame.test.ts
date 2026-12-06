@@ -275,18 +275,32 @@ describe("field types", () => {
       kind: "malformed",
       reason: "bad_field",
       field,
+      session: envelope.session,
     });
   });
 
-  it("tolerates an absent field and a null one as absent", () => {
+  it("tolerates an absent field", () => {
     expect(decodedFrameOf({ ...envelope, t: "reply" })).toMatchObject({
       done: false,
       text: "",
       cost: 0,
     });
-    expect(decodedFrameOf({ ...envelope, t: "reply", done: null, cost: null })).toMatchObject({
-      done: false,
-      cost: 0,
+  });
+
+  it("refuses a null field and names it", () => {
+    expect(decodeEventFrame({ ...envelope, t: "reply", done: null })).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "done",
+      session: envelope.session,
+    });
+    expect(
+      decodeEventFrame({ ...envelope, t: "status", tool_call: { id: "c1", tool: null } }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "tool_call",
+      session: envelope.session,
     });
   });
 });

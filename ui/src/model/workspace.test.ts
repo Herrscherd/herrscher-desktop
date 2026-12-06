@@ -1068,6 +1068,7 @@ describe("Workspace events from the daemon", () => {
       follows[0]?.emit({ t: "approval", value: `a${seq}`, seq });
     }
     await settle();
+    expect(callsTo("approve").length - approvesBefore).toBeGreaterThanOrEqual(1);
     expect(callsTo("approve").length - approvesBefore).toBeLessThanOrEqual(2);
     expect(listCalls() - listsBefore).toBeLessThanOrEqual(2);
   });
@@ -1168,6 +1169,12 @@ describe("Workspace events from the daemon", () => {
     expect(workspace.unknownEventTypes).toContain("future_0");
     expect(workspace.unknownEventTypes).not.toContain("future_16");
     expect(workspace.transcript.entries).toHaveLength(1);
+  });
+
+  it("does not flag a frame with a wrong field that names another session", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "human", session: "autre", text: 5, seq: 1 });
+    expect(workspace.malformedEvent).toBe(false);
   });
 
   it("does not count an unknown type that names another session", async () => {

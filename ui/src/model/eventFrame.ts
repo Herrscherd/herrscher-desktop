@@ -140,7 +140,7 @@ export type DecodedEvent =
   | { kind: "frame"; frame: EventFrame }
   | { kind: "unknown"; t: string; session: string; protocol: number | null; raw: unknown }
   | { kind: "malformed"; reason: Exclude<MalformedReason, "bad_field"> }
-  | { kind: "malformed"; reason: "bad_field"; field: string };
+  | { kind: "malformed"; reason: "bad_field"; field: string; session: string };
 
 type Fields = Record<string, unknown>;
 
@@ -151,7 +151,7 @@ function isFields(value: unknown): value is Fields {
 }
 
 function isAbsent(value: unknown): boolean {
-  return value === undefined || value === null;
+  return value === undefined;
 }
 
 const isText: Check = (value) => typeof value === "string";
@@ -470,7 +470,7 @@ export function decodeEventFrame(raw: unknown): DecodedEvent {
   }
   const field = badFieldOf(t, raw);
   if (field !== null) {
-    return { kind: "malformed", reason: "bad_field", field };
+    return { kind: "malformed", reason: "bad_field", field, session: envelope.session };
   }
   return { kind: "frame", frame: decodeKnown(t, envelope, raw) };
 }
@@ -482,7 +482,7 @@ export function sessionOf(decoded: DecodedEvent): string | null {
     case "unknown":
       return decoded.session;
     case "malformed":
-      return null;
+      return decoded.reason === "bad_field" ? decoded.session : null;
   }
 }
 
