@@ -123,7 +123,6 @@ export class Workspace {
     this.close();
     this.selectedName = name;
     this.draft = "";
-    this.sendNotice = null;
     this.#followFrom(name, 0);
   }
 

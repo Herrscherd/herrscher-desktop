@@ -586,6 +586,12 @@ describe("Workspace during a running turn", () => {
       failure: unreachable.failure,
     });
     expect(workspace.visibleSendNotice).toBeNull();
+    workspace.select(sessionName);
+    expect(workspace.visibleSendNotice).toEqual({
+      session: sessionName,
+      kind: "failed",
+      failure: unreachable.failure,
+    });
   });
 
   it("shows a send failure on the session it concerns", async () => {

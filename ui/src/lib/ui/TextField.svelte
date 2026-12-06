@@ -24,7 +24,7 @@ let { value = $bindable(""), label, placeholder, inputmode = "text", compact = f
 
 <style>
   .field {
-    height: 26px;
+    height: 24px;
     min-width: 0;
     flex: 1 1 auto;
     padding: 0 8px;
@@ -38,7 +38,6 @@ let { value = $bindable(""), label, placeholder, inputmode = "text", compact = f
 
   .field.compact {
     flex: 0 0 96px;
-    height: 24px;
   }
 
   .field::placeholder {
