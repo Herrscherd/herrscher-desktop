@@ -33,6 +33,7 @@ let {
 
 let root: HTMLDivElement | undefined = $state();
 let triggerElement: HTMLButtonElement | undefined = $state();
+let keyboardMode = $state(false);
 
 const close: Close = (restoreFocus) => {
   open = false;
@@ -59,7 +60,14 @@ function within(target: EventTarget | null): boolean {
   return target instanceof Node && root !== undefined && root.contains(target);
 }
 
+function onwindowpointer(event: PointerEvent) {
+  if (keyboardMode && within(event.target)) {
+    keyboardMode = false;
+  }
+}
+
 function onwindowpointerdown(event: PointerEvent) {
+  onwindowpointer(event);
   if (open && !within(event.target)) {
     close(false);
   }
@@ -72,7 +80,11 @@ function onwindowfocusout(event: FocusEvent) {
 }
 
 function onwindowkeydown(event: KeyboardEvent) {
-  if (!open || !within(event.target)) {
+  if (!within(event.target)) {
+    return;
+  }
+  keyboardMode = true;
+  if (!open) {
     return;
   }
   if (event.key === "Escape") {
@@ -87,11 +99,12 @@ function onwindowkeydown(event: KeyboardEvent) {
 
 <svelte:window
   onpointerdown={onwindowpointerdown}
+  onpointermove={onwindowpointer}
   onfocusout={onwindowfocusout}
   onkeydowncapture={onwindowkeydown}
 />
 
-<div class="picker" bind:this={root}>
+<div class="picker" data-keyboard={keyboardMode || undefined} bind:this={root}>
   <Popover {label} {open} {width} {align} fixed>
     {#snippet trigger()}
       <Button
