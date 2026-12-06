@@ -118,5 +118,10 @@
   "composer.spend": "Session {cost} sur {cap}",
   "composer.capPaused": "Le tour est arrêté. Réponds pour le reprendre avec une consigne",
   "composer.capPausedTokens": "La session est arrêtée sur son plafond de jetons. Ce plafond doit être relevé avant de reprendre.",
-  "composer.capPausedCohort": "La session est arrêtée sur son plafond de cohorte. Ce plafond doit être relevé avant de reprendre."
+  "composer.capPausedCohort": "La session est arrêtée sur son plafond de cohorte. Ce plafond doit être relevé avant de reprendre.",
+  "focus.label": "Mode focus",
+  "focus.chip": "Focus",
+  "focus.shortcutModifier": "Ctrl",
+  "focus.shortcutKey": ".",
+  "focus.costTitle": "Coût de la session"
 }

@@ -3,6 +3,7 @@ import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
 import { loadVersion } from "../model/app";
+import { focusStorage, isFocusShortcut, readFocusFlag, visiblePanes, writeFocusFlag } from "../model/focus";
 import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
@@ -21,8 +22,42 @@ let { workspace }: Props = $props();
 const { t } = useLocale();
 let sidebarOpen = $state(true);
 let panelOpen = $state(true);
+let focused = $state(readFocusFlag(focusStorage()));
 let version = $state("");
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
+const panes = $derived(
+  visiblePanes({ focused, sidebarOpen, panelOpen, hasSelection: workspace.selected !== null }),
+);
+
+function setFocus(next: boolean) {
+  focused = next;
+  writeFocusFlag(focusStorage(), next);
+}
+
+function toggleFocus() {
+  setFocus(!focused);
+}
+
+function onkeydown(event: KeyboardEvent) {
+  if (isFocusShortcut(event)) {
+    event.preventDefault();
+    toggleFocus();
+  }
+}
+
+function showList() {
+  setFocus(false);
+  sidebarOpen = true;
+}
+
+function togglePanel() {
+  if (panes.focusedView) {
+    setFocus(false);
+    panelOpen = true;
+    return;
+  }
+  panelOpen = !panelOpen;
+}
 
 onMount(() => {
   void loadVersion().then((value) => {
@@ -32,6 +67,8 @@ onMount(() => {
   return () => workspace.dispose();
 });
 </script>
+
+<svelte:window {onkeydown} />
 
 <Frame>
   <AppRail {running} />
@@ -51,7 +88,7 @@ onMount(() => {
       <Connecting starting={workspace.connection.state === "starting"} />
     </Pane>
   {:else}
-    {#if sidebarOpen}
+    {#if panes.list}
       <SessionList
         {version}
         sessions={workspace.sessions}
@@ -66,16 +103,14 @@ onMount(() => {
     {/if}
     <Conversation
       {workspace}
-      {sidebarOpen}
-      {panelOpen}
-      onshowsidebar={() => {
-        sidebarOpen = true;
-      }}
-      ontogglepanel={() => {
-        panelOpen = !panelOpen;
-      }}
+      sidebarOpen={panes.list}
+      panelOpen={panes.panel}
+      focused={panes.focusedView}
+      ontogglefocus={toggleFocus}
+      onshowsidebar={showList}
+      ontogglepanel={togglePanel}
     />
-    {#if panelOpen && workspace.selected}
+    {#if panes.panel && workspace.selected}
       <SessionPanel
         session={workspace.selected}
         subagents={subagentsOf(workspace.sessions, workspace.selected.name)}

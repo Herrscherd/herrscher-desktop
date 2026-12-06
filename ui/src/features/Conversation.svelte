@@ -9,6 +9,7 @@ import {
   Column,
   Composer,
   DashedNote,
+  Dock,
   EmptyState,
   Icon,
   IconButton,
@@ -18,15 +19,19 @@ import {
   Pane,
   PanelLeft,
   PanelRight,
+  Pill,
   QueuedLine,
   ScrollArea,
   Spacer,
   Step,
   Text,
+  ToggleChip,
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
 import { isTurnRunning, turnElapsed } from "../model/events";
+import { focusSummary } from "../model/focus";
+import { formatDollars } from "../model/format";
 import { queuedTexts } from "../model/queue";
 import { initials, subagentsOf } from "../model/sessions";
 import { clockReading } from "../model/time";
@@ -43,14 +48,25 @@ interface Props {
   workspace: Workspace;
   sidebarOpen: boolean;
   panelOpen: boolean;
+  focused: boolean;
   onshowsidebar: () => void;
   ontogglepanel: () => void;
+  ontogglefocus: () => void;
 }
 
-let { workspace, sidebarOpen, panelOpen, onshowsidebar, ontogglepanel }: Props = $props();
+let {
+  workspace,
+  sidebarOpen,
+  panelOpen,
+  focused,
+  onshowsidebar,
+  ontogglepanel,
+  ontogglefocus,
+}: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 const session = $derived(workspace.selected);
+const summary = $derived(session === null ? null : focusSummary(session));
 const transcript = $derived(workspace.transcript);
 const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
@@ -98,6 +114,19 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/if}
       {/if}
       <Spacer />
+      <ToggleChip
+        label={t("focus.label")}
+        pressed={focused}
+        keys={[t("focus.shortcutModifier"), t("focus.shortcutKey")]}
+        onclick={ontogglefocus}
+      >
+        {t("focus.chip")}
+      </ToggleChip>
+      {#if focused && summary !== null}
+        <Pill title={t("focus.costTitle")}>
+          <Text size="xs" tone="mu" numeric>{formatDollars(language, summary.cost)}</Text>
+        </Pill>
+      {/if}
       <IconButton
         glyph={PanelRight}
         label={panelOpen ? t("panel.hide") : t("panel.show")}
@@ -165,52 +194,55 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Card>
       </Column>
     {/if}
-    <ComposerContext {session} {subagents} />
-    {#if queued}
-      <Column width="full">
-        <QueuedLine label={t("composer.queued")} text={queued.text}>
-          {#snippet actions()}
-            <Button variant="ghost" size="sm" onclick={() => workspace.unqueue()}>{t("composer.unqueue")}</Button>
-          {/snippet}
-        </QueuedLine>
-      </Column>
-    {/if}
-    {#each pendingTexts as text, index (index)}
-      <Column width="full">
-        <QueuedLine label={t("composer.inQueue")} {text}>
-          {#snippet actions()}
-            <Button variant="ghost" size="sm" disabled>{t("composer.edit")}</Button>
-            <Button variant="ghost" size="sm" disabled>{t("composer.sendNow")}</Button>
-          {/snippet}
-        </QueuedLine>
-      </Column>
-    {/each}
-    <Composer
-      bind:value={workspace.draft}
-      label={t("composer.label")}
-      placeholder={archived
-        ? t("composer.archived")
-        : offline
-          ? t("composer.offline")
-          : capPaused && capKind !== null
-            ? t(capComposerLabel[capKind])
-            : running
-              ? t("composer.queueing")
-              : t("composer.placeholder")}
-      sendLabel={t("composer.send")}
-      disabled={archived || queued !== null}
-      busy={composerBusy}
-      {running}
-      stopLabel={t("composer.stop")}
-      onstop={() => workspace.interrupt()}
-      onsubmit={(text) => workspace.send(text)}
-    >
-      {#snippet hint()}
-        <Kbd>{t("composer.escape")}</Kbd>
-        {t("composer.interruptHint")}
-      {/snippet}
-    </Composer>
+    <Dock centered={focused}>
+      <ComposerContext {session} {subagents} />
+      {#if queued}
+        <Column width="full">
+          <QueuedLine label={t("composer.queued")} text={queued.text}>
+            {#snippet actions()}
+              <Button variant="ghost" size="sm" onclick={() => workspace.unqueue()}>{t("composer.unqueue")}</Button>
+            {/snippet}
+          </QueuedLine>
+        </Column>
+      {/if}
+      {#each pendingTexts as text, index (index)}
+        <Column width="full">
+          <QueuedLine label={t("composer.inQueue")} {text}>
+            {#snippet actions()}
+              <Button variant="ghost" size="sm" disabled>{t("composer.edit")}</Button>
+              <Button variant="ghost" size="sm" disabled>{t("composer.sendNow")}</Button>
+            {/snippet}
+          </QueuedLine>
+        </Column>
+      {/each}
+      <Composer
+        bind:value={workspace.draft}
+        label={t("composer.label")}
+        placeholder={archived
+          ? t("composer.archived")
+          : offline
+            ? t("composer.offline")
+            : capPaused && capKind !== null
+              ? t(capComposerLabel[capKind])
+              : running
+                ? t("composer.queueing")
+                : t("composer.placeholder")}
+        sendLabel={t("composer.send")}
+        disabled={archived || queued !== null}
+        busy={composerBusy}
+        {running}
+        stopLabel={t("composer.stop")}
+        onstop={() => workspace.interrupt()}
+        onsubmit={(text) => workspace.send(text)}
+      >
+        {#snippet hint()}
+          <Kbd>{t("composer.escape")}</Kbd>
+          {t("composer.interruptHint")}
+        {/snippet}
+      </Composer>
+    </Dock>
   {:else}
     <EmptyState glyph={MessageSquare} title={t("conversation.pick")} description={t("conversation.pickHint")} />
   {/if}
 </Pane>
+

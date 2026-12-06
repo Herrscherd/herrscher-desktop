@@ -118,5 +118,10 @@
   "composer.spend": "Session {cost} of {cap}",
   "composer.capPaused": "The turn is stopped. Reply to resume it with an instruction",
   "composer.capPausedTokens": "The session is stopped on its token cap. That cap must be raised before the turn can resume.",
-  "composer.capPausedCohort": "The session is stopped on its cohort cap. That cap must be raised before the turn can resume."
+  "composer.capPausedCohort": "The session is stopped on its cohort cap. That cap must be raised before the turn can resume.",
+  "focus.label": "Focus mode",
+  "focus.chip": "Focus",
+  "focus.shortcutModifier": "Ctrl",
+  "focus.shortcutKey": ".",
+  "focus.costTitle": "Session cost"
 }
