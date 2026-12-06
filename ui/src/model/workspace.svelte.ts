@@ -54,7 +54,7 @@ export class Workspace {
   sending = $state(false);
   raising = $state(false);
   stopping = $state(false);
-  sendNotice = $state<SendNotice | null>(null);
+  sendNotices = $state<Record<string, SendNotice>>({});
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -65,10 +65,12 @@ export class Workspace {
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
 
   readonly visibleSendNotice = $derived(
-    this.sendNotice !== null && this.sendNotice.session === this.selectedName
-      ? this.sendNotice
-      : null,
+    this.selectedName === null ? null : this.sendNoticeFor(this.selectedName),
   );
+
+  sendNoticeFor(name: string): SendNotice | null {
+    return this.sendNotices[name] ?? null;
+  }
 
   #follow: EventFollow | null = null;
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -155,9 +157,9 @@ export class Workspace {
     }
     const outcome = await runCommand(["session", "interrupt", `--name=${name}`], this.#language);
     if (!outcome.ok) {
-      this.sendNotice = { session: name, kind: "failed", failure: outcome.failure };
+      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
     } else if (outcome.reply.kind === "refused") {
-      this.sendNotice = { session: name, kind: "refused", reason: outcome.reply.reason };
+      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
     }
   }
 
@@ -181,11 +183,11 @@ export class Workspace {
         this.#language,
       );
       if (!outcome.ok) {
-        this.sendNotice = { session: session.name, kind: "failed", failure: outcome.failure };
+        this.#notify({ session: session.name, kind: "failed", failure: outcome.failure });
         return;
       }
       if (outcome.reply.kind === "refused") {
-        this.sendNotice = { session: session.name, kind: "refused", reason: outcome.reply.reason };
+        this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
         return;
       }
       await this.refresh();
@@ -209,11 +211,11 @@ export class Workspace {
         this.#language,
       );
       if (!outcome.ok) {
-        this.sendNotice = { session: session.name, kind: "failed", failure: outcome.failure };
+        this.#notify({ session: session.name, kind: "failed", failure: outcome.failure });
         return;
       }
       if (outcome.reply.kind === "refused") {
-        this.sendNotice = { session: session.name, kind: "refused", reason: outcome.reply.reason };
+        this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
         return;
       }
       await this.refresh();
@@ -274,20 +276,29 @@ export class Workspace {
     }
   }
 
+  #notify(notice: SendNotice) {
+    this.sendNotices = { ...this.sendNotices, [notice.session]: notice };
+  }
+
+  #clearSendNotice(name: string) {
+    const { [name]: _cleared, ...rest } = this.sendNotices;
+    this.sendNotices = rest;
+  }
+
   async #deliver(name: string, text: string): Promise<boolean> {
     this.sending = true;
-    this.sendNotice = null;
+    this.#clearSendNotice(name);
     const outcome = await runCommand(
       ["session", "send", `--name=${name}`, `--text=${text}`],
       this.#language,
     );
     this.sending = false;
     if (!outcome.ok) {
-      this.sendNotice = { session: name, kind: "failed", failure: outcome.failure };
+      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
       return false;
     }
     if (outcome.reply.kind === "refused") {
-      this.sendNotice = { session: name, kind: "refused", reason: outcome.reply.reason };
+      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
       return false;
     }
     return true;

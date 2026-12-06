@@ -246,7 +246,7 @@ describe("Workspace while the daemon is away", () => {
     await advanceTo(2000);
     expect(workspace.queued).toBeNull();
     expect(workspace.draft).toBe("hello");
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "refused",
       reason: "turn running",
@@ -315,7 +315,7 @@ describe("Workspace during a running turn", () => {
     sendOutcome = { ok: true, reply: { kind: "refused", reason: "queue full", notice: null } };
     await workspace.send("next");
     expect(workspace.pending).toEqual([]);
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "refused",
       reason: "queue full",
@@ -391,7 +391,7 @@ describe("Workspace during a running turn", () => {
       ["session", "interrupt", `--name=${sessionName}`],
       "fr",
     );
-    expect(workspace.sendNotice).toBeNull();
+    expect(workspace.sendNoticeFor(sessionName)).toBeNull();
   });
 
   it("raises the cost cap of a session stopped by it to twice the cap", async () => {
@@ -458,7 +458,7 @@ describe("Workspace during a running turn", () => {
       usage: { costCap: 10, pausedReason: "" },
     });
     expect(workspace.draft).toBe("Continue");
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "refused",
       reason: "turn busy",
@@ -490,7 +490,7 @@ describe("Workspace during a running turn", () => {
       reply: { kind: "refused", reason: "budget", notice: null },
     };
     await workspace.raiseCostCap();
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "refused",
       reason: "budget",
@@ -513,14 +513,14 @@ describe("Workspace during a running turn", () => {
     );
     expect(workspace.selectedName).toBe(sessionName);
     expect(workspace.selected).toMatchObject({ status: "archived" });
-    expect(workspace.sendNotice).toBeNull();
+    expect(workspace.sendNoticeFor(sessionName)).toBeNull();
   });
 
   it("keeps the session paused and shows the refusal when the daemon refuses the stop", async () => {
     outcomes.archive = { ok: true, reply: { kind: "refused", reason: "turn busy", notice: null } };
     await openCappedSession();
     await workspace.stopHere();
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "refused",
       reason: "turn busy",
@@ -532,7 +532,7 @@ describe("Workspace during a running turn", () => {
     outcomes.archive = unreachable;
     await openCappedSession();
     await workspace.stopHere();
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "failed",
       failure: unreachable.failure,
@@ -551,7 +551,7 @@ describe("Workspace during a running turn", () => {
     await openRunningTurn();
     sendOutcome = { ok: true, reply: { kind: "refused", reason: "no turn", notice: null } };
     await workspace.interrupt();
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "refused",
       reason: "no turn",
@@ -580,12 +580,43 @@ describe("Workspace during a running turn", () => {
     workspace.select("other-run");
     answer(unreachable);
     await sending;
-    expect(workspace.sendNotice).toEqual({
+    expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
       kind: "failed",
       failure: unreachable.failure,
     });
     expect(workspace.visibleSendNotice).toBeNull();
+    workspace.select(sessionName);
+    expect(workspace.visibleSendNotice).toEqual({
+      session: sessionName,
+      kind: "failed",
+      failure: unreachable.failure,
+    });
+  });
+
+  it("keeps each session's send failure through sends to other sessions", async () => {
+    const other = {
+      ...row,
+      id: "other-run",
+      incarnation: "i2",
+      name: "other-run",
+      worktree: "/w/other-run",
+    };
+    listed = [row, other];
+    await workspace.refresh();
+    workspace.select(sessionName);
+    sendOutcome = unreachable;
+    await workspace.send("first message");
+    workspace.select("other-run");
+    sendOutcome = accepted;
+    await workspace.send("second message");
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn busy", notice: null } };
+    await workspace.send("third message");
+    expect(workspace.visibleSendNotice).toEqual({
+      session: "other-run",
+      kind: "refused",
+      reason: "turn busy",
+    });
     workspace.select(sessionName);
     expect(workspace.visibleSendNotice).toEqual({
       session: sessionName,
