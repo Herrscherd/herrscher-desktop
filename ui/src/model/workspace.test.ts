@@ -1044,6 +1044,60 @@ describe("Workspace events from the daemon", () => {
     expect(workspace.awaitingApproval(sessionName)).toBe(false);
   });
 
+  it("answers an approval for the session with the matching verb, then refreshes the list", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await selectFollowed();
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    scriptedReplies.approve = replyWith("[]");
+    await workspace.answerApproval(approval, "session");
+    expect(commandCalls("allow").map(([argv]) => argv)).toEqual([
+      ["approve", "allow", "a1", "--session"],
+    ]);
+    expect(workspace.awaitingApproval(sessionName)).toBe(false);
+  });
+
+  it("keeps the approval and shows the daemon's refusal when the answer is refused", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await selectFollowed();
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    scriptedReplies.approve = refusedWith("approval a1 is no longer waiting");
+    await workspace.answerApproval(approval, "deny", "trop large");
+    expect(commandCalls("deny").map(([argv]) => argv)).toEqual([
+      ["approve", "deny", "a1", "--reason=trop large"],
+    ]);
+    expect(workspace.approvalNotice).toEqual({
+      id: "a1",
+      notice: { session: sessionName, kind: "refused", reason: "approval a1 is no longer waiting" },
+    });
+    expect(workspace.approvalFor(sessionName)).not.toBeNull();
+  });
+
+  it("sends one answer while an answer is in flight", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await selectFollowed();
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    let release: (outcome: CommandOutcome) => void = () => {};
+    scriptedReplies.approve = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    const first = workspace.answerApproval(approval, "once");
+    const second = workspace.answerApproval(approval, "deny");
+    scriptedReplies.approve = replyWith("[]");
+    release(replyWith(""));
+    await Promise.all([first, second]);
+    expect(commandCalls("allow")).toHaveLength(1);
+    expect(commandCalls("deny")).toHaveLength(0);
+  });
+
   it("ignores an approval frame that names another session", async () => {
     await selectFollowed();
     const before = callsTo("approve").length;

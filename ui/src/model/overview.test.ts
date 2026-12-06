@@ -63,7 +63,7 @@ describe("parseApprovals", () => {
       ]),
     );
     expect(approvals).toEqual([
-      { id: "ap1", session: "fix-auth", tool: "Bash", subject: "rm -rf build" },
+      { id: "ap1", session: "fix-auth", tool: "Bash", subject: "rm -rf build", ageMs: 4000 },
     ]);
   });
 
@@ -73,8 +73,8 @@ describe("parseApprovals", () => {
 
   it("marks each session with a pending approval once", () => {
     const awaiting = sessionsAwaitingApproval([
-      { id: "1", session: "fix-auth", tool: "Bash", subject: "" },
-      { id: "2", session: "fix-auth", tool: "Edit", subject: "" },
+      { id: "1", session: "fix-auth", tool: "Bash", subject: "", ageMs: 0 },
+      { id: "2", session: "fix-auth", tool: "Edit", subject: "", ageMs: 0 },
     ]);
     expect([...awaiting]).toEqual(["fix-auth"]);
   });

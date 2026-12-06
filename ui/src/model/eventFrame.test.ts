@@ -177,6 +177,26 @@ describe("typed payloads", () => {
     });
   });
 
+  it("keeps the deadline an approval announces in its text", () => {
+    expect(
+      decodedFrameOf({ ...envelope, t: "approval", value: "a1", text: "2026-12-07T10:05:00Z" }),
+    ).toMatchObject({ value: "a1", deadline: "2026-12-07T10:05:00Z" });
+  });
+
+  it("reads the risk an approval announces, and nothing it does not know", () => {
+    expect(
+      decodedFrameOf({ ...envelope, t: "approval_risk", value: "a1", text: "high" }),
+    ).toMatchObject({
+      value: "a1",
+      risk: "high",
+    });
+    expect(
+      decodedFrameOf({ ...envelope, t: "approval_risk", value: "a1", text: "extreme" }),
+    ).toMatchObject({
+      risk: null,
+    });
+  });
+
   it("reads the decision of an answered approval", () => {
     expect(decodedFrameOf(examples.approval_answered)).toMatchObject({
       value: "a1",

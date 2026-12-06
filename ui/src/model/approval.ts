@@ -1,0 +1,81 @@
+import type { ApprovalRisk } from "./eventFrame";
+import type { Approval } from "./overview";
+
+export const approvalWaitMs = 5 * 60_000;
+export const refusalReasonMaxLength = 200;
+
+export type ApprovalScope = "once" | "session" | "always" | "deny";
+
+export interface ApprovalDetail {
+  deadline: number | null;
+  risk: ApprovalRisk | null;
+}
+
+export type ApprovalDetails = Readonly<Record<string, ApprovalDetail>>;
+
+export function withApprovalDeadline(
+  details: ApprovalDetails,
+  id: string | null,
+  deadlineText: string | null,
+): ApprovalDetails {
+  if (id === null || deadlineText === null) {
+    return details;
+  }
+  const deadline = Date.parse(deadlineText);
+  if (Number.isNaN(deadline)) {
+    return details;
+  }
+  return { ...details, [id]: { deadline, risk: details[id]?.risk ?? null } };
+}
+
+export function withApprovalRisk(
+  details: ApprovalDetails,
+  id: string | null,
+  risk: ApprovalRisk | null,
+): ApprovalDetails {
+  if (id === null || risk === null) {
+    return details;
+  }
+  return { ...details, [id]: { deadline: details[id]?.deadline ?? null, risk } };
+}
+
+export function withoutApproval(details: ApprovalDetails, id: string | null): ApprovalDetails {
+  if (id === null || !(id in details)) {
+    return details;
+  }
+  const { [id]: _answered, ...rest } = details;
+  return rest;
+}
+
+export function expiryOf(
+  approval: Approval,
+  readAt: number,
+  detail: ApprovalDetail | undefined,
+): number {
+  if (detail?.deadline != null) {
+    return detail.deadline;
+  }
+  return readAt + Math.max(0, approvalWaitMs - approval.ageMs);
+}
+
+export function remainingMs(expiry: number, now: number): number {
+  return Math.max(0, expiry - now);
+}
+
+export function approvalAnswerArgv(id: string, scope: ApprovalScope, reason: string): string[] {
+  switch (scope) {
+    case "once":
+      return ["approve", "allow", id];
+    case "session":
+      return ["approve", "allow", id, "--session"];
+    case "always":
+      return ["approve", "allow", id, "--always"];
+    case "deny":
+      return denyArgv(id, reason);
+  }
+}
+
+function denyArgv(id: string, reason: string): string[] {
+  const trimmed = reason.trim().slice(0, refusalReasonMaxLength);
+  return trimmed === "" ? ["approve", "deny", id] : ["approve", "deny", id, `--reason=${trimmed}`];
+}

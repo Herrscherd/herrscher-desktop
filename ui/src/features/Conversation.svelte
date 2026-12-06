@@ -45,6 +45,7 @@ import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
+import ApprovalCard from "./ApprovalCard.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
 import FollowMenu from "./FollowMenu.svelte";
@@ -97,6 +98,7 @@ const capKind = $derived(session === null ? null : capKindOf(session));
 const capSpend = $derived(session === null || capKind !== "cost" ? null : spendOf(session));
 const capPaused = $derived(capKind !== null && !running);
 const awaiting = $derived(session !== null && workspace.awaitingApproval(session.name));
+const pendingApproval = $derived(session === null ? null : workspace.approvalFor(session.name));
 const headerSignals = $derived({
   turnRunning: running,
   awaiting,
@@ -176,6 +178,18 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           {/each}
           {#if running && !offline && !agentStreaming}
             <Step glyph={LoaderCircle} spin>{activity}</Step>
+          {/if}
+          {#if pendingApproval !== null}
+            <ApprovalCard
+              approval={pendingApproval}
+              risk={workspace.approvalRisk(pendingApproval)}
+              expiresAt={workspace.approvalExpiry(pendingApproval)}
+              now={workspace.now}
+              busy={workspace.answeringApproval !== null}
+              {offline}
+              notice={workspace.approvalNotice?.id === pendingApproval.id ? workspace.approvalNotice.notice : null}
+              onanswer={(scope, reason) => workspace.answerApproval(pendingApproval, scope, reason)}
+            />
           {/if}
           {#if capKind !== null}
             <CapCard
