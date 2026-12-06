@@ -148,6 +148,15 @@ describe("topLevel", () => {
     ];
     expect(topLevel(sessions).map((session) => session.name)).toEqual(["lead", "solo"]);
   });
+
+  it("keeps a session whose parent is absent", () => {
+    const sessions = [
+      sessionNamed("lead", {}),
+      sessionNamed("scout", {}, "lead"),
+      sessionNamed("orphan", {}, "closed-lead"),
+    ];
+    expect(topLevel(sessions).map((session) => session.name)).toEqual(["lead", "orphan"]);
+  });
 });
 
 describe("tokenBudgetRatio", () => {
@@ -164,10 +173,9 @@ describe("tokenBudgetRatio", () => {
   });
 
   it("sums the tokens read and written over the token cap", () => {
-    expect(
-      tokenBudgetRatio(budget({ tokensIn: 1200, tokensOut: 300, tokenCap: 200000 })),
-    ).toBeCloseTo(0.0075);
-    expect(tokenBudgetRatio(budget({ tokensIn: 82000, tokenCap: 200000 }))).toBeCloseTo(0.41);
+    const split = budget({ tokensIn: 40000, tokensOut: 60000, tokenCap: 200000 });
+    expect(tokenBudgetRatio(split)).toBe(0.5);
+    expect(tokenBudgetRatio(budget({ tokensIn: 82000, tokenCap: 200000 }))).toBeCloseTo(0.41, 6);
   });
 
   it("has no ratio without a token cap", () => {

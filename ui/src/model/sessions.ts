@@ -133,7 +133,8 @@ export function subagentsOf(sessions: Session[], parent: string): Session[] {
 }
 
 export function topLevel(sessions: Session[]): Session[] {
-  return sessions.filter((session) => session.parent === "");
+  const names = new Set(sessions.map((session) => session.name));
+  return sessions.filter((session) => session.parent === "" || !names.has(session.parent));
 }
 
 export function tokenBudgetRatio(usage: SessionUsage): number | null {

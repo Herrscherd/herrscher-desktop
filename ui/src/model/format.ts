@@ -1,7 +1,7 @@
 import type { Language } from "../i18n";
 
 export function formatDollars(dollars: number): string {
-  const fractionDigits = Number.isInteger(dollars) ? 0 : 2;
+  const fractionDigits = dollarFractionDigits(dollars);
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
@@ -11,10 +11,11 @@ export function formatDollars(dollars: number): string {
   }).format(dollars);
 }
 
-export function formatCount(language: Language, value: number): string {
-  return new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 }).format(
-    value,
-  );
+function dollarFractionDigits(dollars: number): number {
+  if (Number.isInteger(dollars)) {
+    return 0;
+  }
+  return Math.abs(dollars) < 1 ? 3 : 2;
 }
 
 export function formatSeconds(language: Language, milliseconds: number): string {
