@@ -23,21 +23,26 @@ const running = $derived(workspace.sessions.filter((session) => session.status =
 
 onMount(() => {
   void workspace.refresh();
-  return () => workspace.close();
+  return () => workspace.dispose();
 });
 </script>
 
 <Frame>
   <AppRail connection={workspace.connection} {running} onreconnect={() => workspace.reconnect()} />
-  {#if workspace.connection.state === "offline"}
+  {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
       {#snippet header()}{/snippet}
-      <Offline failure={workspace.connection.failure} onretry={() => workspace.reconnect()} />
+      <Offline
+        outage={workspace.connection}
+        now={workspace.now}
+        onretry={() => workspace.reconnect()}
+        onstart={() => workspace.start()}
+      />
     </Pane>
-  {:else if workspace.connection.state === "checking" && workspace.sessions.length === 0}
+  {:else if !workspace.everOnline}
     <Pane label={t("conversation.label")}>
       {#snippet header()}{/snippet}
-      <Connecting />
+      <Connecting starting={workspace.connection.state === "starting"} />
     </Pane>
   {:else}
     {#if sidebarOpen}

@@ -20,6 +20,7 @@ pub fn run() -> Result<ExitCode, AppError> {
         .manage(bridge::Link::default())
         .invoke_handler(tauri::generate_handler![
             bridge::daemon_command,
+            bridge::daemon_start,
             bridge::daemon_events,
             bridge::daemon_events_stop
         ])

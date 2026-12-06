@@ -11,7 +11,14 @@ export function detectLanguage(tags: readonly string[]): Language {
   return primary === "en" ? "en" : "fr";
 }
 
-export function translator(language: Language): (key: MessageKey) => string {
+export type MessageParams = Record<string, string | number>;
+
+export type Translate = (key: MessageKey, params?: MessageParams) => string;
+
+export function translator(language: Language): Translate {
   const catalog = catalogs[language];
-  return (key) => catalog[key];
+  return (key, params) =>
+    catalog[key].replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+      params !== undefined && name in params ? String(params[name]) : placeholder,
+    );
 }

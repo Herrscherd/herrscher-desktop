@@ -18,6 +18,19 @@ describe("message catalogs", () => {
     expect(translator("en")("daemon.retry")).toBe("Retry");
     expect(translator("fr")("daemon.retry")).toBe("Réessayer");
   });
+
+  it("fill the placeholders of a message", () => {
+    expect(translator("fr")("daemon.lostFor", { elapsed: "38 s" })).toBe(
+      "Daemon injoignable depuis 38 s.",
+    );
+  });
+
+  it("use the same placeholders in every language", () => {
+    const placeholders = (message: string) => [...message.matchAll(/\{\w+\}/g)].map(String).sort();
+    for (const key of Object.keys(fr) as (keyof typeof fr)[]) {
+      expect(placeholders(en[key])).toEqual(placeholders(fr[key]));
+    }
+  });
 });
 
 describe("detectLanguage", () => {

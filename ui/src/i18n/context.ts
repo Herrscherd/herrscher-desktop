@@ -1,9 +1,9 @@
 import { getContext, setContext } from "svelte";
-import { type Language, type MessageKey, translator } from ".";
+import { type Language, type Translate, translator } from ".";
 
 export interface Locale {
   language: Language;
-  t: (key: MessageKey) => string;
+  t: Translate;
 }
 
 const localeKey = Symbol("locale");

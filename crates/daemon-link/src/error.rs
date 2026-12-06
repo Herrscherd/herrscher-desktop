@@ -32,6 +32,18 @@ pub enum LinkError {
     /// Whoever received the events stopped listening.
     #[error("nobody listens to the event stream any more")]
     ListenerGone,
+    /// The service manager refused to start the daemon.
+    #[error("the herrscher service did not start: {detail}")]
+    ServiceRefused {
+        /// What herrscher wrote on its error output.
+        detail: String,
+    },
+    /// The service manager gave no answer within the allowed time.
+    #[error("the herrscher service gave no answer within {seconds} s")]
+    ServiceSilent {
+        /// How long the app waited.
+        seconds: u64,
+    },
 }
 
 /// A stable code for each failure, which the interface translates.
@@ -52,6 +64,10 @@ pub enum FailureCode {
     StreamEnded,
     /// See [`LinkError::ListenerGone`].
     ListenerGone,
+    /// See [`LinkError::ServiceRefused`].
+    ServiceRefused,
+    /// See [`LinkError::ServiceSilent`].
+    ServiceSilent,
 }
 
 impl LinkError {
@@ -65,6 +81,8 @@ impl LinkError {
             Self::Malformed(_) | Self::EmptyReply => FailureCode::ReplyUnreadable,
             Self::StreamEnded => FailureCode::StreamEnded,
             Self::ListenerGone => FailureCode::ListenerGone,
+            Self::ServiceRefused { .. } => FailureCode::ServiceRefused,
+            Self::ServiceSilent { .. } => FailureCode::ServiceSilent,
         }
     }
 }

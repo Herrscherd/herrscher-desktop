@@ -8,7 +8,9 @@ export type FailureCode =
   | "daemon_unreachable"
   | "reply_unreadable"
   | "stream_ended"
-  | "listener_gone";
+  | "listener_gone"
+  | "service_refused"
+  | "service_silent";
 
 export interface Failure {
   code: FailureCode;
@@ -39,6 +41,17 @@ export async function runCommand(argv: string[], lang: Language): Promise<Comman
   try {
     const reply = await invoke<CommandReply>("daemon_command", { argv, lang });
     return { ok: true, reply };
+  } catch (error) {
+    return { ok: false, failure: asFailure(error) };
+  }
+}
+
+export type StartOutcome = { ok: true } | { ok: false; failure: Failure };
+
+export async function startDaemon(): Promise<StartOutcome> {
+  try {
+    await invoke<null>("daemon_start");
+    return { ok: true };
   } catch (error) {
     return { ok: false, failure: asFailure(error) };
   }

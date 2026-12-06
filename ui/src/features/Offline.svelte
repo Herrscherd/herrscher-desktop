@@ -1,20 +1,49 @@
 <script lang="ts">
-import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, EmptyState, RotateCw, Unplug } from "../lib/ui";
+import { Button, Card, Column, EmptyState, Play, Preformatted, RotateCw, Unplug } from "../lib/ui";
+import { formatSeconds } from "../model/format";
+import type { Outage } from "../model/workspace.svelte";
+import { canStartDaemon } from "./startable";
 
 interface Props {
-  failure: Failure;
+  outage: Outage;
+  now: number;
   onretry: () => void;
+  onstart: () => void;
 }
 
-let { failure, onretry }: Props = $props();
+let { outage, now, onretry, onstart }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
+let diagnosing = $state(false);
+const countdown = $derived(
+  outage.retrying ? t("daemon.retrying") : t("daemon.retryIn", { delay: formatSeconds(language, outage.retryAt - now) }),
+);
 </script>
 
-<EmptyState glyph={Unplug} tone="err" title={t("daemon.offline")} description={t(`failure.${failure.code}`)}>
+<EmptyState
+  glyph={Unplug}
+  tone="err"
+  title={t("daemon.offline")}
+  description={`${t(`failure.${outage.failure.code}`)} ${countdown}`}
+>
   {#snippet actions()}
-    <Button variant="primary" icon={RotateCw} onclick={onretry}>{t("daemon.retry")}</Button>
+    {#if canStartDaemon(outage.failure.code)}
+      <Button variant="primary" icon={Play} onclick={onstart}>{t("daemon.start")}</Button>
+    {/if}
+    <Button variant="outline" icon={RotateCw} disabled={outage.retrying} onclick={onretry}>{t("daemon.retry")}</Button>
+    <Button
+      variant="ghost"
+      onclick={() => {
+        diagnosing = !diagnosing;
+      }}>{t("daemon.diagnostic")}</Button
+    >
   {/snippet}
 </EmptyState>
+{#if diagnosing}
+  <Column width={560}>
+    <Card>
+      <Preformatted text={outage.failure.detail === "" ? t("daemon.noDetail") : outage.failure.detail} />
+    </Card>
+  </Column>
+{/if}

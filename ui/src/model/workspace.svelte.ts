@@ -1,24 +1,47 @@
-import { type EventFollow, type Failure, followEvents, runCommand } from "../daemon";
+import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import type { Language } from "../i18n";
 import { emptyTranscript, foldEvent, parseEvent, type Transcript } from "./events";
+import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
+
+export interface Outage {
+  failure: Failure;
+  since: number;
+  attempt: number;
+  retryAt: number;
+  retrying: boolean;
+}
 
 export type Connection =
   | { state: "checking" }
+  | { state: "starting"; outage: Outage | null }
   | { state: "online" }
-  | { state: "offline"; failure: Failure };
+  | ({ state: "offline" } & Outage);
 
 export type SendNotice = { kind: "refused"; reason: string } | { kind: "failed"; failure: Failure };
 
+export interface QueuedMessage {
+  session: string;
+  text: string;
+}
+
+type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
+
 const unreadableList: Failure = { code: "reply_unreadable", detail: "session list" };
+
+const pause = (milliseconds: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
 export class Workspace {
   connection = $state<Connection>({ state: "checking" });
+  everOnline = $state(false);
+  now = $state(Date.now());
   sessions = $state<Session[]>([]);
   selectedName = $state<string | null>(null);
   transcript = $state<Transcript>(emptyTranscript());
   followFailure = $state<Failure | null>(null);
   draft = $state("");
+  queued = $state<QueuedMessage | null>(null);
   sending = $state(false);
   sendNotice = $state<SendNotice | null>(null);
 
@@ -26,7 +49,11 @@ export class Workspace {
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
   );
 
+  readonly online = $derived(this.connection.state === "online");
+
   #follow: EventFollow | null = null;
+  #retryTimer: ReturnType<typeof setTimeout> | null = null;
+  #clock: ReturnType<typeof setInterval> | null = null;
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -34,54 +61,64 @@ export class Workspace {
   }
 
   async refresh() {
-    const outcome = await runCommand(["session", "list", "--json"], this.#language);
-    if (!outcome.ok) {
-      this.connection = { state: "offline", failure: outcome.failure };
-      return;
-    }
-    const sessions = outcome.reply.kind === "done" ? parseSessionList(outcome.reply.text) : null;
-    if (sessions === null) {
-      this.connection = { state: "offline", failure: unreadableList };
-      return;
-    }
-    this.sessions = sessions;
-    this.connection = { state: "online" };
-    if (this.selectedName !== null && this.selected === null) {
-      this.close();
-    }
+    this.#apply(await this.#fetchSessions());
   }
 
   async reconnect() {
-    this.connection = { state: "checking" };
+    const current = this.connection;
+    if (current.state === "starting" || (current.state === "offline" && current.retrying)) {
+      return;
+    }
+    if (current.state === "offline") {
+      this.#cancelRetry();
+      this.connection = { ...current, retrying: true };
+    } else if (current.state !== "online") {
+      this.connection = { state: "checking" };
+    }
     await this.refresh();
   }
 
+  async start() {
+    if (this.connection.state === "starting") {
+      return;
+    }
+    this.#cancelRetry();
+    this.connection = { state: "starting", outage: this.#outage() };
+    const started = await startDaemon();
+    if (!started.ok) {
+      this.#goOffline(started.failure);
+      return;
+    }
+    let fetched = await this.#fetchSessions();
+    for (let poll = 1; poll < startPolls && !fetched.ok; poll += 1) {
+      await pause(startPollInterval);
+      fetched = await this.#fetchSessions();
+    }
+    this.#apply(fetched);
+  }
+
   select(name: string) {
-    if (name === this.selectedName) {
+    if (name === this.selectedName || !this.online) {
       return;
     }
     this.close();
     this.selectedName = name;
     this.draft = "";
     this.sendNotice = null;
-    const follow = followEvents({ session: name, since: 0 }, (line) => this.#receive(name, line));
-    this.#follow = follow;
-    void follow.ended.then((end) => {
-      if (this.#follow === follow && end.kind === "failed") {
-        this.followFailure = { code: end.code, detail: end.detail };
-      }
-    });
+    this.#followFrom(name, 0);
   }
 
   close() {
-    const follow = this.#follow;
-    this.#follow = null;
-    if (follow) {
-      void follow.stop();
-    }
+    this.#stopFollow();
     this.selectedName = null;
     this.transcript = emptyTranscript();
     this.followFailure = null;
+  }
+
+  dispose() {
+    this.close();
+    this.#cancelRetry();
+    this.#stopClock();
   }
 
   async send(text: string) {
@@ -89,6 +126,29 @@ export class Workspace {
     if (name === null || this.sending) {
       return;
     }
+    if (!this.online) {
+      this.queued = { session: name, text };
+      this.draft = "";
+      return;
+    }
+    const delivered = await this.#deliver(name, text);
+    if (delivered && name === this.selectedName) {
+      this.draft = "";
+    }
+  }
+
+  unqueue() {
+    const queued = this.queued;
+    if (queued === null) {
+      return;
+    }
+    this.queued = null;
+    if (queued.session === this.selectedName && this.draft.trim() === "") {
+      this.draft = queued.text;
+    }
+  }
+
+  async #deliver(name: string, text: string): Promise<boolean> {
     this.sending = true;
     this.sendNotice = null;
     const outcome = await runCommand(
@@ -98,13 +158,143 @@ export class Workspace {
     this.sending = false;
     if (!outcome.ok) {
       this.sendNotice = { kind: "failed", failure: outcome.failure };
-      return;
+      return false;
     }
     if (outcome.reply.kind === "refused") {
       this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+      return false;
+    }
+    return true;
+  }
+
+  async #fetchSessions(): Promise<SessionFetch> {
+    const outcome = await runCommand(["session", "list", "--json"], this.#language);
+    if (!outcome.ok) {
+      return { ok: false, failure: outcome.failure };
+    }
+    const sessions = outcome.reply.kind === "done" ? parseSessionList(outcome.reply.text) : null;
+    return sessions === null ? { ok: false, failure: unreadableList } : { ok: true, sessions };
+  }
+
+  #apply(fetched: SessionFetch) {
+    if (!fetched.ok) {
+      this.#goOffline(fetched.failure);
       return;
     }
-    this.draft = "";
+    this.sessions = fetched.sessions;
+    const wasOnline = this.online;
+    this.#goOnline();
+    if (this.selectedName !== null && this.selected === null) {
+      this.close();
+    }
+    if (!wasOnline) {
+      this.#resume();
+    }
+  }
+
+  #goOnline() {
+    this.#cancelRetry();
+    this.#stopClock();
+    this.connection = { state: "online" };
+    this.everOnline = true;
+  }
+
+  #outage(): Outage | null {
+    const current = this.connection;
+    if (current.state === "offline") {
+      const { state: _offline, ...outage } = current;
+      return outage;
+    }
+    return current.state === "starting" ? current.outage : null;
+  }
+
+  #goOffline(failure: Failure) {
+    const previous = this.#outage();
+    const now = Date.now();
+    const since = previous === null ? now : previous.since;
+    const attempt = previous === null ? 0 : previous.attempt + 1;
+    const delay = retryDelay(attempt);
+    this.connection = {
+      state: "offline",
+      failure,
+      since,
+      attempt,
+      retryAt: now + delay,
+      retrying: false,
+    };
+    this.now = now;
+    this.#cancelRetry();
+    this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
+    this.#startClock();
+  }
+
+  #resume() {
+    const name = this.selectedName;
+    if (name !== null && (this.#follow === null || this.followFailure !== null)) {
+      this.followFailure = null;
+      this.#followFrom(name, this.transcript.lastSeq);
+    }
+    const queued = this.queued;
+    if (queued !== null) {
+      this.queued = null;
+      void this.#deliver(queued.session, queued.text).then((delivered) => {
+        if (!delivered) {
+          this.#restoreDraft(queued);
+        }
+      });
+    }
+  }
+
+  #restoreDraft(queued: QueuedMessage) {
+    if (queued.session !== this.selectedName) {
+      return;
+    }
+    this.draft = this.draft.trim() === "" ? queued.text : `${queued.text}\n${this.draft}`;
+  }
+
+  #followFrom(name: string, since: number) {
+    this.#stopFollow();
+    const follow = followEvents({ session: name, since }, (line) => this.#receive(name, line));
+    this.#follow = follow;
+    void follow.ended.then((end) => {
+      if (this.#follow !== follow || end.kind !== "failed") {
+        return;
+      }
+      this.followFailure = { code: end.code, detail: end.detail };
+      if (this.online) {
+        void this.refresh();
+      }
+    });
+  }
+
+  #stopFollow() {
+    const follow = this.#follow;
+    this.#follow = null;
+    if (follow) {
+      void follow.stop();
+    }
+  }
+
+  #cancelRetry() {
+    if (this.#retryTimer !== null) {
+      clearTimeout(this.#retryTimer);
+      this.#retryTimer = null;
+    }
+  }
+
+  #startClock() {
+    if (this.#clock === null) {
+      this.#clock = setInterval(() => {
+        this.now = Date.now();
+      }, 1000);
+    }
+  }
+
+  #stopClock() {
+    if (this.#clock !== null) {
+      clearInterval(this.#clock);
+      this.#clock = null;
+    }
   }
 
   #receive(name: string, line: string) {
