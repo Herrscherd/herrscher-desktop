@@ -15,7 +15,7 @@ let { announcement, lead, detail, actions }: Props = $props();
   {#if announcement}
     <span class="announcement" role="alert">{announcement}</span>
   {/if}
-  <span class="text"><span class="lead">{lead}</span>{#if detail}{" "}<span class="detail">{detail}</span>{/if}</span>
+  <span class="text"><span class="lead" aria-hidden={lead === announcement ? "true" : undefined}>{lead}</span>{#if detail}{" "}<span class="detail">{detail}</span>{/if}</span>
   {#if actions}
     <span class="actions">{@render actions()}</span>
   {/if}

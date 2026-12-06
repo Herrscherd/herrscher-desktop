@@ -17,7 +17,7 @@ const connection = $derived(workspace.connection);
 </script>
 
 {#if connection.state === "starting"}
-  <Banner lead={t("daemon.starting")} />
+  <Banner announcement={t("daemon.starting")} lead={t("daemon.starting")} />
 {:else if connection.state === "offline"}
   <Banner
     announcement={t(`failure.${connection.failure.code}`)}
