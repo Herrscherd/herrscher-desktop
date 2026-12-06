@@ -1,5 +1,4 @@
 {
-  "app.name": "Herrscher",
   "daemon.checking": "Connexion au daemon…",
   "daemon.offline": "Daemon injoignable",
   "daemon.retry": "Réessayer",

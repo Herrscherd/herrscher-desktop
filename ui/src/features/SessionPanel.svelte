@@ -26,7 +26,7 @@ interface Props {
 
 let { session, subagents, onclose }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 const usage = $derived(session.usage);
 let tab = $state<"session" | "agents">("session");
 </script>
@@ -57,11 +57,11 @@ let tab = $state<"session" | "agents">("session");
         <Field term={t("panel.cost")}>
           {#if usage.costCap > 0}
             <Text size="md" numeric>
-              {t("panel.costOf", { cost: formatDollars(usage.cost), cap: formatDollars(usage.costCap) })}
+              {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
             </Text>
             <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
           {:else}
-            <Text size="md" numeric>{formatDollars(usage.cost)}</Text>
+            <Text size="md" numeric>{formatDollars(language, usage.cost)}</Text>
           {/if}
         </Field>
       {/if}
