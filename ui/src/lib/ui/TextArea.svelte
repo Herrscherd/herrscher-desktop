@@ -35,7 +35,7 @@ onMount(() => {
     width: 100%;
     min-height: 72px;
     max-height: 240px;
-    padding: 2px 2px 0;
+    padding: 2px 8px 0;
     border: 0;
     outline: none;
     resize: vertical;

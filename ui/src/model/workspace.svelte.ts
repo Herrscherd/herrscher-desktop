@@ -28,7 +28,10 @@ export type CreateOutcome =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure };
 
-export type SendNotice = { kind: "refused"; reason: string } | { kind: "failed"; failure: Failure };
+export type SendNotice = { session: string } & (
+  | { kind: "refused"; reason: string }
+  | { kind: "failed"; failure: Failure }
+);
 
 type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
 
@@ -60,6 +63,12 @@ export class Workspace {
   readonly online = $derived(this.connection.state === "online");
 
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
+
+  readonly visibleSendNotice = $derived(
+    this.sendNotice !== null && this.sendNotice.session === this.selectedName
+      ? this.sendNotice
+      : null,
+  );
 
   #follow: EventFollow | null = null;
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -147,9 +156,9 @@ export class Workspace {
     }
     const outcome = await runCommand(["session", "interrupt", `--name=${name}`], this.#language);
     if (!outcome.ok) {
-      this.sendNotice = { kind: "failed", failure: outcome.failure };
+      this.sendNotice = { session: name, kind: "failed", failure: outcome.failure };
     } else if (outcome.reply.kind === "refused") {
-      this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+      this.sendNotice = { session: name, kind: "refused", reason: outcome.reply.reason };
     }
   }
 
@@ -173,11 +182,11 @@ export class Workspace {
         this.#language,
       );
       if (!outcome.ok) {
-        this.sendNotice = { kind: "failed", failure: outcome.failure };
+        this.sendNotice = { session: session.name, kind: "failed", failure: outcome.failure };
         return;
       }
       if (outcome.reply.kind === "refused") {
-        this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+        this.sendNotice = { session: session.name, kind: "refused", reason: outcome.reply.reason };
         return;
       }
       await this.refresh();
@@ -201,11 +210,11 @@ export class Workspace {
         this.#language,
       );
       if (!outcome.ok) {
-        this.sendNotice = { kind: "failed", failure: outcome.failure };
+        this.sendNotice = { session: session.name, kind: "failed", failure: outcome.failure };
         return;
       }
       if (outcome.reply.kind === "refused") {
-        this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+        this.sendNotice = { session: session.name, kind: "refused", reason: outcome.reply.reason };
         return;
       }
       await this.refresh();
@@ -275,11 +284,11 @@ export class Workspace {
     );
     this.sending = false;
     if (!outcome.ok) {
-      this.sendNotice = { kind: "failed", failure: outcome.failure };
+      this.sendNotice = { session: name, kind: "failed", failure: outcome.failure };
       return false;
     }
     if (outcome.reply.kind === "refused") {
-      this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+      this.sendNotice = { session: name, kind: "refused", reason: outcome.reply.reason };
       return false;
     }
     return true;

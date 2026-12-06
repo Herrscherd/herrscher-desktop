@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onDestroy, type Snippet } from "svelte";
+import { focusTrapTarget } from "./dialogFocus";
 import IconButton from "./IconButton.svelte";
 import { X } from "./icons";
 import Text from "./Text.svelte";
@@ -16,6 +17,7 @@ let { title, closeLabel, onclose, hints, children }: Props = $props();
 
 const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let panel: HTMLDivElement | undefined = $state();
+let scrim: HTMLDivElement | undefined = $state();
 
 const focusable =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -30,28 +32,40 @@ function keepFocusInside(event: KeyboardEvent) {
     return;
   }
   const targets = [...panel.querySelectorAll<HTMLElement>(focusable)];
-  const first = targets[0];
-  const last = targets[targets.length - 1];
-  if (first === undefined || last === undefined) {
+  const active = document.activeElement;
+  const current = active instanceof HTMLElement ? targets.indexOf(active) : -1;
+  const next = focusTrapTarget(targets.length, current, event.shiftKey);
+  if (next === null) {
     return;
   }
-  const active = document.activeElement;
-  if (event.shiftKey && (active === first || !panel.contains(active))) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
-    event.preventDefault();
-    first.focus();
-  }
+  event.preventDefault();
+  targets[next]?.focus();
 }
+
+function focusPanelOnVeil(event: MouseEvent) {
+  if (event.target !== scrim || panel === undefined) {
+    return;
+  }
+  event.preventDefault();
+  panel.focus();
+}
+
+$effect(() => {
+  window.addEventListener("keydown", keepFocusInside);
+  window.addEventListener("mousedown", focusPanelOnVeil);
+  return () => {
+    window.removeEventListener("keydown", keepFocusInside);
+    window.removeEventListener("mousedown", focusPanelOnVeil);
+  };
+});
 
 onDestroy(() => {
   returnFocus?.focus();
 });
 </script>
 
-<div class="scrim">
-  <div class="panel" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={panel} onkeydown={keepFocusInside}>
+<div class="scrim" bind:this={scrim}>
+  <div class="panel" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={panel}>
     <div class="head">
       <Text weight={500} tone="fg">{title}</Text>
       <span class="grow"></span>
