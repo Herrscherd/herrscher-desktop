@@ -1,5 +1,5 @@
 <script lang="ts">
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { invoke } from "@tauri-apps/api/core";
 import type { Snippet } from "svelte";
 
 interface Props {
@@ -11,7 +11,7 @@ let { href, children }: Props = $props();
 
 function open(event: MouseEvent) {
   event.preventDefault();
-  void openUrl(href);
+  void invoke("open_external", { url: href });
 }
 </script>
 

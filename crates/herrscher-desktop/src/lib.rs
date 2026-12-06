@@ -1,6 +1,7 @@
 //! The herrscher desktop app: a Tauri window whose interface talks to the daemon through `herrscher proxy`.
 
 mod bridge;
+mod external;
 mod graphics;
 
 use std::process::ExitCode;
@@ -17,13 +18,13 @@ pub fn run() -> Result<ExitCode, AppError> {
         return Ok(code);
     }
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
         .manage(bridge::Link::default())
         .invoke_handler(tauri::generate_handler![
             bridge::daemon_command,
             bridge::daemon_start,
             bridge::daemon_events,
-            bridge::daemon_events_stop
+            bridge::daemon_events_stop,
+            external::open_external
         ])
         .run(tauri::generate_context!())?;
     Ok(ExitCode::SUCCESS)
