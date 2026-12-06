@@ -5,13 +5,13 @@ import { useLocale } from "../i18n/context";
 import {
   Button,
   Card,
-  Circle,
-  CircleCheck,
-  CircleDashed,
+  Chip,
+  Column,
   EmptyState,
   Icon,
   ListItem,
   LoaderCircle,
+  Lock,
   Notice,
   Pane,
   RotateCw,
@@ -19,6 +19,7 @@ import {
   Sidebar,
   Spacer,
   Stack,
+  StepMark,
   Text,
 } from "../lib/ui";
 import {
@@ -73,6 +74,13 @@ async function refresh() {
   load = parsed === null ? { kind: "failed", failure: unreadable } : { kind: "ready", snapshot: parsed };
 }
 
+function markState(index: number): "done" | "current" | "todo" {
+  if (index + 1 < stepNumber) {
+    return "done";
+  }
+  return index + 1 === stepNumber ? "current" : "todo";
+}
+
 function advance() {
   if (isLastStep) {
     onclose();
@@ -94,41 +102,49 @@ onMount(() => {
 
 <Sidebar label={t("firstRun.label")}>
   {#snippet header()}
-    <Stack gap={1} padding={1}>
-      <Text as="h2" size="lg" weight={600}>{t("firstRun.brand")}</Text>
-      {#if snapshot !== null}
-        <Text size="sm" tone="di">{t("firstRun.daemonVersion", { version: snapshot.daemon.version })}</Text>
-      {/if}
-      <Text size="xs" tone="di">{t("firstRun.kicker")}</Text>
-    </Stack>
+    <Text weight={600} tone="fg">{t("firstRun.brand")}</Text>
+    {#if snapshot !== null}
+      <Chip size="xs">{snapshot.daemon.version}</Chip>
+    {/if}
+    <Spacer />
+    <Text size="xs" tone="di">{t("firstRun.kicker")}</Text>
   {/snippet}
   <Stack gap={1} padding={2}>
     {#each firstRunSteps as item, index (item)}
-      <ListItem active={item === step} onclick={() => { step = item; query = ""; }}>
-        <Stack direction="row" gap={2} align="center">
-          {#if index + 1 < stepNumber}
-            <Icon glyph={CircleCheck} size={14} tone="ok" />
-          {:else if item === step}
-            <Icon glyph={Circle} size={14} tone="pri" />
-          {:else}
-            <Icon glyph={CircleDashed} size={14} tone="di" />
-          {/if}
-          <Text size="md">{t(`firstRun.steps.${item}`)}</Text>
+      <ListItem
+        active={item === step}
+        onclick={() => {
+          step = item;
+          query = "";
+        }}
+      >
+        <Stack direction="row" gap={3} align="center">
+          <StepMark state={markState(index)} number={index + 1} />
+          <Stack gap={0}>
+            <Text size="md" weight={500} tone={item === step ? "fg" : "mu"}>{t(`firstRun.steps.${item}`)}</Text>
+            <Text size="xs" tone="di">{t(`firstRun.hints.${item}`)}</Text>
+          </Stack>
         </Stack>
       </ListItem>
     {/each}
   </Stack>
   {#snippet footer()}
-    <Stack gap={2} padding={4}>
-      <Text weight={500}>{t("firstRun.privacy.title")}</Text>
-      <Text size="sm" tone="mu">{t("firstRun.privacy.body")}</Text>
+    <Stack padding={3}>
+      <Card>
+        <Stack gap={1}>
+          <Stack direction="row" gap={2} align="center">
+            <Icon glyph={Lock} size={14} tone="mu" />
+            <Text size="md" weight={500}>{t("firstRun.privacy.title")}</Text>
+          </Stack>
+          <Text size="xs" tone="di">{t("firstRun.privacy.body")}</Text>
+        </Stack>
+      </Card>
     </Stack>
   {/snippet}
 </Sidebar>
 
 <Pane label={t("firstRun.label")}>
   {#snippet header()}
-    <Text size="sm" tone="di">{t("firstRun.stepOf", { step: stepNumber, total: firstRunSteps.length })}</Text>
     <Spacer />
     <Button
       variant="ghost"
@@ -137,9 +153,12 @@ onMount(() => {
       disabled={load.kind === "loading"}
       onclick={() => void refresh()}>{t("firstRun.refresh")}</Button>
   {/snippet}
-  <Stack gap={4} padding={6} grow>
-    <Text as="h1" size="lg" weight={600}>{t(`firstRun.titles.${step}`)}</Text>
-    <Text tone="mu">{t(`firstRun.leads.${step}`)}</Text>
+  <Column width={680}>
+    <Stack gap={1}>
+      <Text size="sm" tone="di">{t("firstRun.stepOf", { step: stepNumber, total: firstRunSteps.length })}</Text>
+      <Text as="h1" size="xl" weight={600}>{t(`firstRun.titles.${step}`)}</Text>
+      <Text size="md" tone="mu">{t(`firstRun.leads.${step}`)}</Text>
+    </Stack>
 
     {#if load.kind === "loading"}
       <EmptyState glyph={LoaderCircle} spin title={t("daemon.checking")} />
@@ -179,9 +198,17 @@ onMount(() => {
         </Stack>
       {/if}
     {:else if step === "forge"}
-      <Card>
-        <Text tone="mu">{t("firstRun.forge.missing")}</Text>
-      </Card>
+      {#if stepChecks.length === 0}
+        <Card>
+          <Text tone="mu">{t("firstRun.forge.missing")}</Text>
+        </Card>
+      {:else}
+        <Stack gap={2}>
+          {#each stepChecks as check (`${check.name}:${check.account}`)}
+            <FirstRunCheck {check} />
+          {/each}
+        </Stack>
+      {/if}
     {:else}
       <Card>
         <Stack gap={3}>
@@ -193,12 +220,11 @@ onMount(() => {
       </Card>
     {/if}
 
-    <Spacer />
     <Stack direction="row" gap={2} align="center">
       <Button variant="ghost" disabled={stepNumber === 1} onclick={back}>{t("firstRun.back")}</Button>
       <Spacer />
       <Button variant="ghost" onclick={onclose}>{t("firstRun.later")}</Button>
       <Button variant="primary" onclick={advance}>{t("firstRun.continue")}</Button>
     </Stack>
-  </Stack>
+  </Column>
 </Pane>

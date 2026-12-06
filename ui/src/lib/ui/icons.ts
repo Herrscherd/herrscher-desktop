@@ -21,6 +21,7 @@ export {
   FolderGit2,
   GitPullRequest,
   LoaderCircle,
+  Lock,
   MessageSquare,
   MessagesSquare,
   Monitor,

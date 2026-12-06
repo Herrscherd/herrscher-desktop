@@ -11,6 +11,7 @@ export const healthGroups = [
   "compaction",
   "memory",
   "keys",
+  "forge",
 ] as const;
 export type HealthGroup = (typeof healthGroups)[number];
 
@@ -27,6 +28,17 @@ export interface Notice {
   args: NoticeArg[];
 }
 
+export interface ForgeQuota {
+  remaining: number;
+  reset: string;
+}
+
+export interface ForgeState {
+  login: string;
+  repo: string;
+  quota: ForgeQuota | null;
+}
+
 export interface HealthCheck {
   group: HealthGroup;
   name: string;
@@ -35,6 +47,7 @@ export interface HealthCheck {
   state: HealthState;
   detail: Notice | null;
   remedy: Notice | null;
+  forge: ForgeState | null;
 }
 
 export interface HealthDaemon {
@@ -73,6 +86,24 @@ export function parseNotice(value: string): Notice | null {
   return { code: decoded.code, args };
 }
 
+function parseQuota(value: unknown): ForgeQuota | null {
+  if (!isRow(value) || typeof value.remaining !== "number" || !Number.isFinite(value.remaining)) {
+    return null;
+  }
+  return { remaining: value.remaining, reset: text(value, "reset") };
+}
+
+function parseForge(value: unknown): ForgeState | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  return {
+    login: text(value, "login"),
+    repo: text(value, "repo"),
+    quota: parseQuota(value.quota),
+  };
+}
+
 function parseCheck(value: unknown): HealthCheck | null {
   if (!isRow(value)) {
     return null;
@@ -91,6 +122,7 @@ function parseCheck(value: unknown): HealthCheck | null {
     state,
     detail: parseNotice(text(value, "detail")),
     remedy: parseNotice(text(value, "remedy")),
+    forge: parseForge(value.forge),
   };
 }
 
@@ -102,10 +134,9 @@ export function parseHealth(json: string): HealthSnapshot | null {
   const checks: HealthCheck[] = [];
   for (const row of decoded.checks) {
     const check = parseCheck(row);
-    if (check === null) {
-      return null;
+    if (check !== null) {
+      checks.push(check);
     }
-    checks.push(check);
   }
   return {
     daemon: {

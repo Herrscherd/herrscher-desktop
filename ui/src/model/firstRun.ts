@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import type { FlagStorage } from "./focus";
 import type { HealthCheck, HealthGroup, HealthSnapshot } from "./health";
 import { normalizeSearch } from "./models";
@@ -8,6 +9,7 @@ export type FirstRunStep = (typeof firstRunSteps)[number];
 const stepGroups: Partial<Record<FirstRunStep, HealthGroup>> = {
   providers: "backends",
   gateways: "gateways",
+  forge: "forge",
 };
 
 const daemonGroup: HealthGroup = "core";
@@ -55,6 +57,32 @@ export function checksForStep(snapshot: HealthSnapshot, step: FirstRunStep): Hea
     return [];
   }
   return snapshot.checks.filter((check) => check.group === group);
+}
+
+export interface ForgeFact {
+  label: MessageKey;
+  value: string;
+}
+
+export function forgeFacts(check: HealthCheck): ForgeFact[] {
+  const forge = check.forge;
+  if (forge === null) {
+    return [];
+  }
+  const facts: ForgeFact[] = [];
+  if (forge.login !== "") {
+    facts.push({ label: "firstRun.forge.login", value: forge.login });
+  }
+  if (forge.repo !== "") {
+    facts.push({ label: "firstRun.forge.repo", value: forge.repo });
+  }
+  if (forge.quota !== null) {
+    facts.push({ label: "firstRun.forge.quota", value: String(forge.quota.remaining) });
+    if (forge.quota.reset !== "") {
+      facts.push({ label: "firstRun.forge.reset", value: forge.quota.reset });
+    }
+  }
+  return facts;
 }
 
 export function daemonCheck(snapshot: HealthSnapshot): HealthCheck | null {

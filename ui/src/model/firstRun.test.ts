@@ -3,6 +3,7 @@ import {
   checksForStep,
   daemonCheck,
   firstRunSteps,
+  forgeFacts,
   hasSeenFirstRun,
   markFirstRunSeen,
   neighbourStep,
@@ -42,6 +43,7 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
     state: "ok",
     detail: null,
     remedy: null,
+    forge: null,
     ...overrides,
   };
 }
@@ -53,6 +55,15 @@ const snapshot: HealthSnapshot = {
     check({ group: "gateways", name: "discord" }),
     check({ name: "claude", account: "work", state: "degraded" }),
     check({ name: "codex", state: "off" }),
+    check({
+      group: "forge",
+      name: "github",
+      forge: {
+        login: "octocat",
+        repo: "example/sample",
+        quota: { remaining: 4778, reset: "2026-12-06T20:19:19+01:00" },
+      },
+    }),
   ],
 };
 
@@ -109,8 +120,8 @@ describe("steps", () => {
     expect(checksForStep(snapshot, "gateways").map((item) => item.name)).toEqual(["discord"]);
   });
 
-  it("shows no check on the forge and project steps, since the daemon sends none", () => {
-    expect(checksForStep(snapshot, "forge")).toEqual([]);
+  it("shows the forge checks on the forge step and none on the project step", () => {
+    expect(checksForStep(snapshot, "forge").map((item) => item.name)).toEqual(["github"]);
     expect(checksForStep(snapshot, "project")).toEqual([]);
   });
 
@@ -131,6 +142,40 @@ describe("search and counts", () => {
   });
 
   it("counts only the rows in the ok state as ready", () => {
-    expect(readyCount(snapshot.checks)).toBe(2);
+    expect(readyCount(snapshot.checks)).toBe(3);
+  });
+});
+
+describe("forgeFacts", () => {
+  it("lists the account, repository, quota and reset of a forge check", () => {
+    const facts = forgeFacts(snapshot.checks[4] as HealthCheck);
+    expect(facts).toEqual([
+      { label: "firstRun.forge.login", value: "octocat" },
+      { label: "firstRun.forge.repo", value: "example/sample" },
+      { label: "firstRun.forge.quota", value: "4778" },
+      { label: "firstRun.forge.reset", value: "2026-12-06T20:19:19+01:00" },
+    ]);
+  });
+
+  it("lists only the facts the daemon sends", () => {
+    const facts = forgeFacts(
+      check({ group: "forge", name: "github", forge: { login: "octocat", repo: "", quota: null } }),
+    );
+    expect(facts).toEqual([{ label: "firstRun.forge.login", value: "octocat" }]);
+  });
+
+  it("lists no reset when the quota has none", () => {
+    const facts = forgeFacts(
+      check({
+        group: "forge",
+        name: "github",
+        forge: { login: "", repo: "", quota: { remaining: 0, reset: "" } },
+      }),
+    );
+    expect(facts).toEqual([{ label: "firstRun.forge.quota", value: "0" }]);
+  });
+
+  it("lists nothing for a check without forge state", () => {
+    expect(forgeFacts(check({ name: "claude" }))).toEqual([]);
   });
 });

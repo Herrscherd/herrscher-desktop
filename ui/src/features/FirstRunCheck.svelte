@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Card, Check, Code, Copy, Dot, Spacer, Stack, Text } from "../lib/ui";
+import { forgeFacts } from "../model/firstRun";
 import { type HealthCheck, noticeLook, remedyCommand, stateLook } from "../model/health";
 
 interface Props {
@@ -14,6 +15,7 @@ const look = $derived(stateLook(check.state));
 const detail = $derived(check.detail === null ? null : noticeLook(check.detail));
 const remedy = $derived(check.remedy === null ? null : noticeLook(check.remedy));
 const command = $derived(check.remedy === null ? null : remedyCommand(check.remedy));
+const facts = $derived(forgeFacts(check));
 let copied = $state(false);
 
 async function copyCommand(value: string) {
@@ -40,6 +42,9 @@ async function copyCommand(value: string) {
       <Spacer />
       <Text size="sm" tone="mu">{t(look.key)}</Text>
     </Stack>
+    {#each facts as fact (fact.label)}
+      <Text size="sm" tone="mu">{t(fact.label)}: <Text size="sm" tone="tx" mono>{fact.value}</Text></Text>
+    {/each}
     {#if detail !== null}
       <Text size="sm" tone="mu">{t(detail.key, detail.params)}</Text>
     {/if}
