@@ -6,8 +6,9 @@
     width: 7px;
     height: 1em;
     margin-left: 2px;
-    vertical-align: text-bottom;
-    background: var(--fg);
+    vertical-align: -2px;
+    border-radius: 1px;
+    background: var(--info);
     animation: blink 1s steps(2, start) infinite;
   }
 

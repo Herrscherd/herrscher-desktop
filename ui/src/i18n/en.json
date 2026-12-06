@@ -82,6 +82,7 @@
   "tool.write": "Wrote",
   "tool.edit": "Edited",
   "tool.bash": "Ran",
+  "tool.bashRunning": "Running",
   "tool.other": "Tool",
   "composer.budget": "budget {percent}%",
   "panel.tabSession": "Session",

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { composerKeyAction } from "./composerKeys";
 import IconButton from "./IconButton.svelte";
 import { ArrowUp, Square } from "./icons";
 
@@ -43,13 +44,14 @@ function submit() {
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (event.key === "Escape" && stoppable) {
-    event.preventDefault();
-    onstop?.();
+  const action = composerKeyAction(event, stoppable);
+  if (action === null) {
     return;
   }
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
+  event.preventDefault();
+  if (action === "stop") {
+    onstop?.();
+  } else {
     submit();
   }
 }
@@ -81,7 +83,7 @@ function onkeydown(event: KeyboardEvent) {
       {#if hint}
         <span class="hint">{@render hint()}</span>
       {/if}
-      <IconButton glyph={Square} label={stopLabel} variant="send" onclick={() => onstop?.()} />
+      <IconButton glyph={Square} label={stopLabel} variant="stop" onclick={() => onstop?.()} />
     {:else}
       <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={!ready} />
     {/if}

@@ -20,8 +20,8 @@ import {
 } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import { stepClock } from "../model/time";
-import { stepCount, type ToolEntry, type TurnItem } from "../model/transcript";
-import { toolLook } from "./toolLook";
+import { activeStep, stepCount, type ToolEntry, type TurnItem } from "../model/transcript";
+import { toolLook, toolVerb } from "./toolLook";
 
 interface Props {
   agent: string;
@@ -34,6 +34,7 @@ let { agent, items, live, now }: Props = $props();
 
 const { language, t } = useLocale();
 const steps = $derived(stepCount(items));
+const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
 let stepsOpen = $state(true);
 
 function elapsedOf(entry: ToolEntry): string {
@@ -41,8 +42,8 @@ function elapsedOf(entry: ToolEntry): string {
 }
 </script>
 
-{#snippet toolLabel(entry: ToolEntry)}
-  {t(toolLook(entry.tool).verb)}
+{#snippet toolLabel(entry: ToolEntry, running: boolean)}
+  {t(toolVerb(entry.tool, running))}
   {#if entry.detail !== ""}
     <Code>{entry.detail}</Code>
   {/if}
@@ -72,20 +73,18 @@ function elapsedOf(entry: ToolEntry): string {
       {#if stepsOpen}
         <StepGroup>
           {#each item.entries as entry (entry.key)}
-            {#if entry.state === "started" && entry.since !== null}
+            {#if entry.key === activeKey}
               <Step glyph={LoaderCircle} tone="info" spin>
-                {@render toolLabel(entry)}
+                {@render toolLabel(entry, true)}
                 {#snippet aside()}{elapsedOf(entry)}{/snippet}
               </Step>
-            {:else if entry.state === "started"}
-              <Step glyph={toolLook(entry.tool).glyph} tone="info">{@render toolLabel(entry)}</Step>
-            {:else if entry.state === "succeeded"}
-              <Step glyph={toolLook(entry.tool).glyph}>{@render toolLabel(entry)}</Step>
-            {:else}
+            {:else if entry.state === "failed"}
               <Step glyph={CircleX} tone="err">
-                {@render toolLabel(entry)}
+                {@render toolLabel(entry, false)}
                 {#snippet aside()}{entry.error}{/snippet}
               </Step>
+            {:else}
+              <Step glyph={toolLook(entry.tool).glyph}>{@render toolLabel(entry, false)}</Step>
             {/if}
           {/each}
         </StepGroup>

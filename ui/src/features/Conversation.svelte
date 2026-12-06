@@ -25,7 +25,7 @@ import {
   Text,
   Unplug,
 } from "../lib/ui";
-import { isTurnRunning } from "../model/events";
+import { isTurnRunning, turnElapsed } from "../model/events";
 import { queuedTexts } from "../model/queue";
 import { initials, subagentsOf } from "../model/sessions";
 import { clockReading } from "../model/time";
@@ -61,10 +61,8 @@ const queued = $derived(
 );
 const pendingTexts = $derived(session ? queuedTexts(workspace.pending, session.name) : []);
 const activity = $derived(transcript.activity === "" ? t("conversation.working") : transcript.activity);
-const startedAt = $derived(session?.usage?.startedAt ?? null);
-const turnClock = $derived(
-  running && !offline && startedAt !== null ? clockReading(workspace.now - startedAt) : null,
-);
+const turnMilliseconds = $derived(offline ? null : turnElapsed(transcript, workspace.now));
+const turnClock = $derived(turnMilliseconds === null ? null : clockReading(turnMilliseconds));
 const lastBlock = $derived(blocks.at(-1));
 const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "user");
 </script>
@@ -144,6 +142,7 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
         </Card>
       </Column>
     {/if}
+    <ComposerContext {session} {subagents} />
     {#if queued}
       <Column>
         <QueuedLine label={t("composer.queued")} text={queued.text}>
@@ -163,7 +162,6 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
         </QueuedLine>
       </Column>
     {/each}
-    <ComposerContext {session} {subagents} />
     <Composer
       bind:value={workspace.draft}
       label={t("composer.label")}
