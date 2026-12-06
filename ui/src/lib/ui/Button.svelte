@@ -4,13 +4,17 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
-  variant?: "primary" | "accent" | "outline" | "ghost" | "secondary" | "danger";
+  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger";
   size?: "sm" | "md";
   icon?: IconGlyph;
   iconEnd?: IconGlyph;
   disabled?: boolean;
   type?: "button" | "submit";
   onclick?: () => void;
+  label?: string | undefined;
+  expanded?: boolean | undefined;
+  popup?: "dialog" | undefined;
+  element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
 
@@ -22,11 +26,26 @@ let {
   disabled = false,
   type = "button",
   onclick,
+  label,
+  expanded,
+  popup,
+  element = $bindable(),
   children,
 }: Props = $props();
 </script>
 
-<button class="button" data-variant={variant} data-size={size} {type} {disabled} {onclick}>
+<button
+  bind:this={element}
+  class="button"
+  data-variant={variant}
+  data-size={size}
+  {type}
+  {disabled}
+  {onclick}
+  aria-label={label}
+  aria-expanded={expanded}
+  aria-haspopup={popup}
+>
   {#if icon}
     <Icon glyph={icon} size={size === "sm" ? 14 : 16} />
   {/if}
@@ -89,6 +108,15 @@ let {
 
   .button[data-variant="outline"] {
     box-shadow: inset 0 0 0 1px var(--line2);
+  }
+
+  .button[data-variant="strong"] {
+    box-shadow: inset 0 0 0 1px var(--line3);
+    background: var(--hover);
+  }
+
+  .button[data-variant="strong"]:hover:enabled {
+    background: var(--active);
   }
 
   .button[data-variant="ghost"] {

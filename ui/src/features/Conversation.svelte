@@ -45,6 +45,7 @@ import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
+import FollowMenu from "./FollowMenu.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import UserTurn from "./UserTurn.svelte";
@@ -121,6 +122,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/if}
       {/if}
       <Spacer />
+      <FollowMenu {session} />
       <ToggleChip
         label={t("focus.label")}
         pressed={focused}
