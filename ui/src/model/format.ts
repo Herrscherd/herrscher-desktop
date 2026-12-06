@@ -1,21 +1,25 @@
 import type { Language } from "../i18n";
 
+const smallestShownDollars = 0.001;
+
 export function formatDollars(dollars: number): string {
-  const fractionDigits = dollarFractionDigits(dollars);
+  if (dollars > 0 && dollars < smallestShownDollars / 2) {
+    return `<${dollarFormat(0, 3).format(smallestShownDollars)}`;
+  }
+  if (Number.isInteger(dollars)) {
+    return dollarFormat(0, 0).format(dollars);
+  }
+  return dollarFormat(2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
+}
+
+function dollarFormat(minimumFractionDigits: number, maximumFractionDigits: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     currencyDisplay: "narrowSymbol",
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  }).format(dollars);
-}
-
-function dollarFractionDigits(dollars: number): number {
-  if (Number.isInteger(dollars)) {
-    return 0;
-  }
-  return Math.abs(dollars) < 1 ? 3 : 2;
+    minimumFractionDigits,
+    maximumFractionDigits,
+  });
 }
 
 export function formatSeconds(language: Language, milliseconds: number): string {

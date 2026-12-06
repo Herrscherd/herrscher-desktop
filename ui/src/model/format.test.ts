@@ -14,9 +14,14 @@ describe("formatDollars", () => {
     expect(formatDollars(1.84)).toBe("$1.84");
   });
 
-  it("prints a fractional amount under one dollar with three decimals", () => {
-    expect(formatDollars(0.5)).toBe("$0.500");
+  it("prints a fractional amount under one dollar with up to three decimals", () => {
+    expect(formatDollars(0.5)).toBe("$0.50");
     expect(formatDollars(0.042)).toBe("$0.042");
     expect(formatDollars(0.004)).toBe("$0.004");
+  });
+
+  it("shows a non-zero amount that rounds to zero as a bound", () => {
+    expect(formatDollars(0.0004)).toBe("<$0.001");
+    expect(formatDollars(0.0005)).toBe("$0.001");
   });
 });
