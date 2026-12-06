@@ -483,7 +483,7 @@ describe("Workspace during a running turn", () => {
     expect(workspace.draft).toBe("Continue");
   });
 
-  it("stops the selected session by archiving it, which keeps its worktree and thread", async () => {
+  it("archives the selected session by name and reads it as archived, with no notice", async () => {
     onCommand = (argv) => {
       if (argv[1] === "archive") {
         listed = [archivedRow];

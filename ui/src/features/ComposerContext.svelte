@@ -16,7 +16,7 @@ let { session, subagents }: Props = $props();
 const { language, t } = useLocale();
 const budgetRatio = $derived(session.usage ? tokenBudgetRatio(session.usage) : null);
 const budgetPercent = $derived(budgetRatio === null ? 0 : Math.round(budgetRatio * 100));
-const budgetLabel = $derived(t("composer.budget", { percent: budgetPercent }));
+const budgetLabel = $derived(t("composer.tokenGauge", { percent: budgetPercent }));
 const spend = $derived(spendOf(session));
 </script>
 
@@ -41,7 +41,7 @@ const spend = $derived(spendOf(session));
     {/if}
     {#if budgetRatio !== null}
       <Text size="xs" tone="di" numeric>{budgetLabel}</Text>
-      <Progress value={budgetRatio} label={budgetLabel} fill="info" />
+      <Progress value={budgetRatio} label={budgetLabel} fill="info" decorative />
     {/if}
   </Stack>
 {/if}

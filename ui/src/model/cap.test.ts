@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { capKindOf, isCapPause, isCostPause, raisedCostCap, spendOf } from "./cap";
+import {
+  capActionsLocked,
+  capKindOf,
+  isCapPause,
+  isCostPause,
+  raisedCostCap,
+  spendOf,
+} from "./cap";
 import type { Session, SessionUsage } from "./sessions";
 
 function sessionWith(
@@ -108,5 +115,23 @@ describe("spendOf", () => {
 
   it("gives nothing without usage", () => {
     expect(spendOf(sessionWith(null))).toBeNull();
+  });
+});
+
+describe("capActionsLocked", () => {
+  it("leaves the cap actions open when online and idle", () => {
+    expect(capActionsLocked({ raising: false, stopping: false, offline: false })).toBe(false);
+  });
+
+  it("locks the cap actions while offline, since neither can reach the daemon", () => {
+    expect(capActionsLocked({ raising: false, stopping: false, offline: true })).toBe(true);
+  });
+
+  it("locks the cap actions while a raise is in flight", () => {
+    expect(capActionsLocked({ raising: true, stopping: false, offline: false })).toBe(true);
+  });
+
+  it("locks the cap actions while a stop is in flight", () => {
+    expect(capActionsLocked({ raising: false, stopping: true, offline: false })).toBe(true);
   });
 });

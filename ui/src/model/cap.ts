@@ -27,6 +27,14 @@ export function isCostPause(session: Session): boolean {
   return capKindOf(session) === "cost";
 }
 
+export function capActionsLocked(state: {
+  raising: boolean;
+  stopping: boolean;
+  offline: boolean;
+}): boolean {
+  return state.raising || state.stopping || state.offline;
+}
+
 export function raisedCostCap(costCap: number): number {
   return costCap * 2;
 }

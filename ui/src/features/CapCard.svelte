@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Card, CirclePause, Icon, Progress, Stack, Text } from "../lib/ui";
 import type { CapKind } from "../model/cap";
-import { raisedCostCap } from "../model/cap";
+import { capActionsLocked, raisedCostCap } from "../model/cap";
 import { formatDollars } from "../model/format";
 
 interface Spend {
@@ -16,11 +16,12 @@ interface Props {
   hasDraft: boolean;
   raising: boolean;
   stopping: boolean;
+  offline: boolean;
   onraise: () => void;
   onstop: () => void;
 }
 
-let { kind, spend, hasDraft, raising, stopping, onraise, onstop }: Props = $props();
+let { kind, spend, hasDraft, raising, stopping, offline, onraise, onstop }: Props = $props();
 
 const { language, t } = useLocale();
 const body = $derived(
@@ -28,7 +29,7 @@ const body = $derived(
 );
 const raisedLabel = $derived(spend === null ? "" : formatDollars(language, raisedCostCap(spend.cap)));
 const raiseLabel = $derived(hasDraft ? t("cap.raise", { cap: raisedLabel }) : t("cap.raiseOnly", { cap: raisedLabel }));
-const busy = $derived(raising || stopping);
+const locked = $derived(capActionsLocked({ raising, stopping, offline }));
 </script>
 
 <Card tone="warn">
@@ -36,25 +37,21 @@ const busy = $derived(raising || stopping);
     <Icon glyph={CirclePause} size={14} tone="warn" />
     {t("cap.title")}
   {/snippet}
+  <Text size="md" tone="mu">{body}</Text>
   {#if spend !== null}
-    <Text size="md" tone="mu">
-      {t("cap.body", { cost: formatDollars(language, spend.cost), cap: formatDollars(language, spend.cap) })}
-    </Text>
     {@const spendLabel = t("composer.spend", {
       cost: formatDollars(language, spend.cost),
       cap: formatDollars(language, spend.cap),
     })}
     <Stack direction="row" gap={2} align="center">
       <Text size="xs" tone="mu" numeric>{spendLabel}</Text>
-      <Progress value={spend.cap > 0 ? spend.cost / spend.cap : 0} label={spendLabel} width={240} />
+      <Progress value={spend.cap > 0 ? spend.cost / spend.cap : 0} label={spendLabel} width={240} decorative />
     </Stack>
-  {:else}
-    <Text size="md" tone="mu">{body}</Text>
   {/if}
   <Stack direction="row" gap={2}>
     {#if spend !== null}
-      <Button variant="primary" size="sm" disabled={busy} onclick={onraise}>{raiseLabel}</Button>
+      <Button variant="primary" size="sm" disabled={locked} onclick={onraise}>{raiseLabel}</Button>
     {/if}
-    <Button variant="ghost" size="sm" disabled={busy} onclick={onstop}>{t("cap.stop")}</Button>
+    <Button variant="ghost" size="sm" disabled={locked} onclick={onstop}>{t("cap.stop")}</Button>
   </Stack>
 </Card>

@@ -90,8 +90,12 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           >{t("turn.running", { minutes: turnClock.minutes, seconds: turnClock.seconds })}</Chip
         >
       {:else}
-        {@const look = sessionLook(session)}
-        <Chip tone={look.tone}>{t(look.label)}</Chip>
+        {@const look = sessionLook(session, running)}
+        {#if look.spin}
+          <Chip tone={look.tone} icon={look.glyph} spin>{t(look.label)}</Chip>
+        {:else}
+          <Chip tone={look.tone}>{t(look.label)}</Chip>
+        {/if}
       {/if}
       <Spacer />
       <IconButton
@@ -131,6 +135,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
               hasDraft={workspace.draft.trim() !== ""}
               raising={workspace.raising}
               stopping={workspace.stopping}
+              {offline}
               onraise={() => workspace.raiseCostCap()}
               onstop={() => workspace.stopHere()}
             />

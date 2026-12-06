@@ -12,6 +12,7 @@ export {
   CirclePause,
   CircleX,
   Coins,
+  Dot as ActiveDot,
   FilePen,
   FileText,
   FolderGit2,
