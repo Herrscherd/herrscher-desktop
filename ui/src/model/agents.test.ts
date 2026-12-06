@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAgentList } from "./agents";
+import { agentDetail, agentInitial, parseAgentList } from "./agents";
 
 describe("parseAgentList", () => {
   it("reads name, tags and backend of each agent", () => {
@@ -22,5 +22,43 @@ describe("parseAgentList", () => {
     expect(parseAgentList("garbage")).toBeNull();
     expect(parseAgentList(JSON.stringify([{ tags: [] }]))).toBeNull();
     expect(parseAgentList(JSON.stringify(["agent"]))).toBeNull();
+  });
+});
+
+describe("agentDetail", () => {
+  it("joins the tags with a comma, then the backend", () => {
+    expect(agentDetail({ name: "a", tags: ["review", "fast"], backend: "claude" })).toBe(
+      "review, fast · claude",
+    );
+  });
+
+  it("shows only the tags when there is no backend", () => {
+    expect(agentDetail({ name: "a", tags: ["review"], backend: "" })).toBe("review");
+  });
+
+  it("shows only the backend when there are no tags", () => {
+    expect(agentDetail({ name: "a", tags: [], backend: "codex" })).toBe("codex");
+  });
+
+  it("is empty when the agent has neither tags nor backend", () => {
+    expect(agentDetail({ name: "a", tags: [], backend: "" })).toBe("");
+  });
+
+  it("ignores empty tags", () => {
+    expect(agentDetail({ name: "a", tags: ["", "review"], backend: "" })).toBe("review");
+  });
+});
+
+describe("agentInitial", () => {
+  it("is the uppercased first character of the name", () => {
+    expect(agentInitial("reviewer")).toBe("R");
+  });
+
+  it("keeps a whole first character outside the basic plane", () => {
+    expect(agentInitial("𝔘nit")).toBe("𝔘");
+  });
+
+  it("is empty for an empty name", () => {
+    expect(agentInitial("")).toBe("");
   });
 });

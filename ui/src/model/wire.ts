@@ -23,3 +23,8 @@ export function textList(row: Row, key: string): string[] {
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 }
+
+export function positiveNumber(row: Row, key: string): number {
+  const value = row[key];
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+}

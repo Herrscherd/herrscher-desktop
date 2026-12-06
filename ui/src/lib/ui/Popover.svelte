@@ -6,17 +6,64 @@ interface Props {
   open: boolean;
   label: string;
   wrapper?: HTMLDivElement | undefined;
+  width?: number | undefined;
+  align?: "start" | "end" | undefined;
+  fixed?: boolean | undefined;
   trigger: Snippet;
   children: Snippet;
 }
 
-let { open, label, wrapper = $bindable(undefined), trigger, children }: Props = $props();
+let {
+  open,
+  label,
+  wrapper = $bindable(undefined),
+  width = 352,
+  align = "end",
+  fixed = false,
+  trigger,
+  children,
+}: Props = $props();
+
+const edgeGap = 8;
+const anchorGap = 6;
+let placement = $state({ top: 0, left: 0 });
+
+function place() {
+  if (!open || !fixed || wrapper === undefined) {
+    return;
+  }
+  const anchor = wrapper.getBoundingClientRect();
+  const aligned = align === "start" ? anchor.left : anchor.right - width;
+  const maxLeft = window.innerWidth - width - edgeGap;
+  placement = {
+    top: anchor.bottom + anchorGap,
+    left: Math.max(edgeGap, Math.min(aligned, maxLeft)),
+  };
+}
+
+$effect(() => {
+  if (open) {
+    place();
+  }
+});
 </script>
+
+<svelte:window onresize={place} onscrollcapture={place} />
 
 <div class="anchor" bind:this={wrapper}>
   {@render trigger()}
   {#if open}
-    <div class="pop" role="dialog" aria-label={label} tabindex="-1">
+    <div
+      class="pop"
+      class:start={align === "start"}
+      class:fixed
+      style:top={fixed ? `${placement.top}px` : undefined}
+      style:left={fixed ? `${placement.left}px` : undefined}
+      style:width={`${width}px`}
+      role="dialog"
+      aria-label={label}
+      tabindex="-1"
+    >
       <div class="head">
         <Text weight={500} tone="fg">{label}</Text>
       </div>
@@ -36,7 +83,6 @@ let { open, label, wrapper = $bindable(undefined), trigger, children }: Props = 
     top: calc(100% + 6px);
     right: 0;
     z-index: 5;
-    width: 352px;
     padding: 4px;
     border: 1px solid var(--line2);
     border-radius: 10px;
@@ -44,6 +90,18 @@ let { open, label, wrapper = $bindable(undefined), trigger, children }: Props = 
     box-shadow: var(--popover-shadow);
     transform-origin: top right;
     animation: open var(--motion) ease-out;
+  }
+
+  .pop.start {
+    right: auto;
+    left: 0;
+    transform-origin: top left;
+  }
+
+  .pop.fixed {
+    position: fixed;
+    right: auto;
+    z-index: 30;
   }
 
   .pop:focus {

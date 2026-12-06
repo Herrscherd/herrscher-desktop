@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { groupByVendor, modelByKey, modelKey, parseModelList } from "./models";
+import {
+  contextLabel,
+  filterModels,
+  groupByVendor,
+  modelByKey,
+  modelKey,
+  normalizeSearch,
+  parseModelList,
+  vendorsOf,
+} from "./models";
 
 const payload = JSON.stringify({
   models: [
-    { id: "opus", label: "Opus", vendor: "anthropic", efforts: [], hidden: false },
+    {
+      id: "opus",
+      label: "Opus",
+      vendor: "anthropic",
+      efforts: [],
+      hidden: false,
+      contextWindow: 1000000,
+    },
     { id: "sonnet", label: "", vendor: "anthropic", efforts: [], hidden: false },
-    { id: "gpt", label: "GPT", vendor: "openai", efforts: [], hidden: false },
+    { id: "gpt", label: "GPT", vendor: "openai", efforts: [], hidden: false, contextWindow: 0 },
     { id: "legacy", label: "Legacy", vendor: "anthropic", efforts: [], hidden: true },
   ],
 });
@@ -13,10 +29,27 @@ const payload = JSON.stringify({
 describe("parseModelList", () => {
   it("drops hidden models and falls back to the id when the label is empty", () => {
     expect(parseModelList(payload)).toEqual([
-      { id: "opus", label: "Opus", vendor: "anthropic" },
-      { id: "sonnet", label: "sonnet", vendor: "anthropic" },
-      { id: "gpt", label: "GPT", vendor: "openai" },
+      { id: "opus", label: "Opus", vendor: "anthropic", contextWindow: 1000000 },
+      { id: "sonnet", label: "sonnet", vendor: "anthropic", contextWindow: 0 },
+      { id: "gpt", label: "GPT", vendor: "openai", contextWindow: 0 },
     ]);
+  });
+
+  it("reads a context window only when it is a positive number", () => {
+    const json = JSON.stringify({
+      models: [{ id: "m", vendor: "v", contextWindow: "200000" }],
+    });
+    expect(parseModelList(json)).toEqual([{ id: "m", label: "m", vendor: "v", contextWindow: 0 }]);
+  });
+
+  it("turns a negative or zero context window into 0", () => {
+    const json = JSON.stringify({
+      models: [
+        { id: "neg", vendor: "v", contextWindow: -5 },
+        { id: "zero", vendor: "v", contextWindow: 0 },
+      ],
+    });
+    expect(parseModelList(json)?.map((model) => model.contextWindow)).toEqual([0, 0]);
   });
 
   it("rejects a reply that is not a models object", () => {
@@ -39,12 +72,81 @@ describe("groupByVendor", () => {
   });
 });
 
+describe("vendorsOf", () => {
+  it("lists each vendor once, in first-seen order", () => {
+    const models = parseModelList(payload) ?? [];
+    expect(vendorsOf(models)).toEqual(["anthropic", "openai"]);
+  });
+});
+
+describe("filterModels", () => {
+  const models = [
+    { id: "claude-opus-5-5", label: "Opus 5.5", vendor: "anthropic", contextWindow: 0 },
+    { id: "claude-haiku-5-5", label: "Haiku 5.5", vendor: "anthropic", contextWindow: 0 },
+    { id: "gpt-résumé", label: "Résumé", vendor: "openai", contextWindow: 0 },
+  ];
+
+  it("keeps every model for an empty query and no vendor", () => {
+    expect(filterModels(models, "", "")).toEqual(models);
+    expect(filterModels(models, "   ", "")).toEqual(models);
+  });
+
+  it("matches the label and the id, ignoring case", () => {
+    expect(filterModels(models, "OPUS", "").map((model) => model.id)).toEqual(["claude-opus-5-5"]);
+    expect(filterModels(models, "haiku-5", "").map((model) => model.id)).toEqual([
+      "claude-haiku-5-5",
+    ]);
+  });
+
+  it("ignores accents on either side of the match", () => {
+    expect(filterModels(models, "resume", "").map((model) => model.id)).toEqual(["gpt-résumé"]);
+    expect(filterModels(models, "RÉSUMÉ", "").map((model) => model.id)).toEqual(["gpt-résumé"]);
+  });
+
+  it("restricts the list to one vendor", () => {
+    expect(filterModels(models, "", "openai").map((model) => model.id)).toEqual(["gpt-résumé"]);
+    expect(filterModels(models, "5-5", "anthropic")).toHaveLength(2);
+  });
+
+  it("combines the query and the vendor", () => {
+    expect(filterModels(models, "opus", "openai")).toEqual([]);
+  });
+});
+
+describe("normalizeSearch", () => {
+  it("strips combining marks and lowercases", () => {
+    expect(normalizeSearch("Élève ÇA")).toBe("eleve ca");
+  });
+});
+
+describe("contextLabel", () => {
+  it("shows nothing for an unknown window", () => {
+    expect(contextLabel(0)).toBe("");
+  });
+
+  it("shows millions as M", () => {
+    expect(contextLabel(1_000_000)).toBe("1M");
+    expect(contextLabel(1_500_000)).toBe("1.5M");
+  });
+
+  it("shows thousands as k", () => {
+    expect(contextLabel(200_000)).toBe("200k");
+    expect(contextLabel(128_000)).toBe("128k");
+  });
+
+  it("shows a small window as a plain count", () => {
+    expect(contextLabel(512)).toBe("512");
+  });
+});
+
 describe("model keys", () => {
   it("identifies a model by vendor and id together", () => {
-    const sameIdOtherVendor = { id: "m", label: "m", vendor: "b" };
-    const models = [{ id: "m", label: "m", vendor: "a" }, sameIdOtherVendor];
+    const sameIdOtherVendor = { id: "m", label: "m", vendor: "b", contextWindow: 0 };
+    const models = [{ id: "m", label: "m", vendor: "a", contextWindow: 0 }, sameIdOtherVendor];
     const key = modelKey(sameIdOtherVendor);
     expect(modelByKey(models, key)).toEqual(sameIdOtherVendor);
-    expect(modelByKey(models, modelKey({ id: "z", label: "z", vendor: "a" }))).toBeNull();
+    expect(
+      modelByKey(models, modelKey({ id: "z", label: "z", vendor: "a", contextWindow: 0 })),
+    ).toBeNull();
   });
 });
