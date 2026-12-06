@@ -1,7 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { elapsedSince } from "./time";
+import { clockReading, elapsedSince, stepClock } from "./time";
 
 const now = new Date(2026, 11, 6, 15, 0).getTime();
+
+describe("clockReading", () => {
+  it("splits a duration into whole minutes and seconds", () => {
+    expect(clockReading(192_900)).toEqual({ minutes: 3, seconds: 12 });
+  });
+
+  it("never reports a negative duration", () => {
+    expect(clockReading(-4_000)).toEqual({ minutes: 0, seconds: 0 });
+  });
+});
+
+describe("stepClock", () => {
+  it("writes the seconds of a short step with two digits", () => {
+    expect(stepClock(38_000)).toBe("0:38");
+    expect(stepClock(5_000)).toBe("0:05");
+  });
+
+  it("keeps counting minutes past the first hour", () => {
+    expect(stepClock(3_605_000)).toBe("60:05");
+  });
+});
 
 describe("elapsedSince", () => {
   it("counts whole minutes inside the first hour", () => {

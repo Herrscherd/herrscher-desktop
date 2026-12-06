@@ -1,8 +1,11 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import type { Language } from "../i18n";
-import { emptyTranscript, foldEvent, parseEvent, type Transcript } from "./events";
+import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
+import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
+
+export type { QueuedMessage } from "./queue";
 
 export interface Outage {
   failure: Failure;
@@ -19,11 +22,6 @@ export type Connection =
   | ({ state: "offline" } & Outage);
 
 export type SendNotice = { kind: "refused"; reason: string } | { kind: "failed"; failure: Failure };
-
-export interface QueuedMessage {
-  session: string;
-  text: string;
-}
 
 type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
 
@@ -42,6 +40,7 @@ export class Workspace {
   followFailure = $state<Failure | null>(null);
   draft = $state("");
   queued = $state<QueuedMessage | null>(null);
+  pending = $state<QueuedMessage[]>([]);
   sending = $state(false);
   sendNotice = $state<SendNotice | null>(null);
 
@@ -113,6 +112,7 @@ export class Workspace {
     this.selectedName = null;
     this.transcript = emptyTranscript();
     this.followFailure = null;
+    this.pending = [];
   }
 
   dispose() {
@@ -131,9 +131,29 @@ export class Workspace {
       this.draft = "";
       return;
     }
+    const waits = isTurnRunning(this.transcript);
+    if (waits) {
+      this.pending = [...this.pending, { session: name, text }];
+    }
     const delivered = await this.#deliver(name, text);
+    if (!delivered && waits) {
+      this.pending = settleQueued(this.pending, name, text);
+    }
     if (delivered && name === this.selectedName) {
       this.draft = "";
+    }
+  }
+
+  async interrupt() {
+    const name = this.selectedName;
+    if (name === null || !this.online) {
+      return;
+    }
+    const outcome = await runCommand(["session", "interrupt", `--name=${name}`], this.#language);
+    if (!outcome.ok) {
+      this.sendNotice = { kind: "failed", failure: outcome.failure };
+    } else if (outcome.reply.kind === "refused") {
+      this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
     }
   }
 
@@ -194,7 +214,7 @@ export class Workspace {
 
   #goOnline() {
     this.#cancelRetry();
-    this.#stopClock();
+    this.#startClock();
     this.connection = { state: "online" };
     this.everOnline = true;
   }
@@ -306,7 +326,10 @@ export class Workspace {
     ) {
       return;
     }
-    foldEvent(this.transcript, event);
+    foldEvent(this.transcript, event, Date.now());
+    if (event.type === "human") {
+      this.pending = settleQueued(this.pending, name, event.text);
+    }
     if (event.type === "reply" && event.done) {
       void this.refresh();
     }

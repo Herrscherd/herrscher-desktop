@@ -88,5 +88,13 @@
   "panel.tabAgents": "Agents",
   "rail.settings": "Réglages",
   "sidebar.archivedGroup": "Archivées",
-  "subagents.none": "Aucun sous-agent"
+  "subagents.none": "Aucun sous-agent",
+  "turn.running": "En cours, {minutes} min {seconds}",
+  "composer.inQueue": "En file",
+  "composer.edit": "Modifier",
+  "composer.sendNow": "Envoyer maintenant",
+  "composer.queueing": "Un autre message ira dans la file.",
+  "composer.stop": "Interrompre le tour",
+  "composer.escape": "Échap",
+  "composer.interruptHint": "interrompt"
 }

@@ -12,6 +12,7 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  Kbd,
   LoaderCircle,
   MessageSquare,
   Pane,
@@ -25,7 +26,9 @@ import {
   Unplug,
 } from "../lib/ui";
 import { isTurnRunning } from "../model/events";
+import { queuedTexts } from "../model/queue";
 import { initials, subagentsOf } from "../model/sessions";
+import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
@@ -56,6 +59,14 @@ const offline = $derived(!workspace.online);
 const queued = $derived(
   workspace.queued !== null && workspace.queued.session === session?.name ? workspace.queued : null,
 );
+const pendingTexts = $derived(session ? queuedTexts(workspace.pending, session.name) : []);
+const activity = $derived(transcript.activity === "" ? t("conversation.working") : transcript.activity);
+const startedAt = $derived(session?.usage?.startedAt ?? null);
+const turnClock = $derived(
+  running && !offline && startedAt !== null ? clockReading(workspace.now - startedAt) : null,
+);
+const lastBlock = $derived(blocks.at(-1));
+const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "user");
 </script>
 
 <Pane label={t("conversation.label")}>
@@ -70,6 +81,10 @@ const queued = $derived(
       <Text tone="fg" weight={500} truncate>{session.task === "" ? session.name : session.task}</Text>
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
+      {:else if turnClock !== null}
+        <Chip tone="info" icon={LoaderCircle} spin
+          >{t("turn.running", { minutes: turnClock.minutes, seconds: turnClock.seconds })}</Chip
+        >
       {:else}
         <Chip tone={statusLook[session.status].tone}>{t(statusLook[session.status].label)}</Chip>
       {/if}
@@ -89,15 +104,20 @@ const queued = $derived(
         <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
       {:else}
         <Column>
-          {#each blocks as block (block.key)}
+          {#each blocks as block, index (block.key)}
             {#if block.kind === "user"}
               <UserTurn text={block.entry.text} />
             {:else}
-              <AgentTurn agent={session.agent} items={block.items} />
+              <AgentTurn
+                agent={session.agent}
+                items={block.items}
+                live={running && !offline && index === blocks.length - 1 ? activity : null}
+                now={workspace.now}
+              />
             {/if}
           {/each}
-          {#if running && !offline}
-            <Step glyph={LoaderCircle} spin>{transcript.activity === "" ? t("conversation.working") : transcript.activity}</Step>
+          {#if running && !offline && !agentStreaming}
+            <Step glyph={LoaderCircle} spin>{activity}</Step>
           {/if}
           {#if offline}
             <DashedNote>{t("conversation.resumeLater")}</DashedNote>
@@ -133,16 +153,40 @@ const queued = $derived(
         </QueuedLine>
       </Column>
     {/if}
+    {#each pendingTexts as text, index (index)}
+      <Column>
+        <QueuedLine label={t("composer.inQueue")} {text}>
+          {#snippet actions()}
+            <Button variant="ghost" size="sm" disabled>{t("composer.edit")}</Button>
+            <Button variant="ghost" size="sm" disabled>{t("composer.sendNow")}</Button>
+          {/snippet}
+        </QueuedLine>
+      </Column>
+    {/each}
     <ComposerContext {session} {subagents} />
     <Composer
       bind:value={workspace.draft}
       label={t("composer.label")}
-      placeholder={archived ? t("composer.archived") : offline ? t("composer.offline") : t("composer.placeholder")}
+      placeholder={archived
+        ? t("composer.archived")
+        : offline
+          ? t("composer.offline")
+          : running
+            ? t("composer.queueing")
+            : t("composer.placeholder")}
       sendLabel={t("composer.send")}
       disabled={archived || queued !== null}
       busy={workspace.sending}
+      {running}
+      stopLabel={t("composer.stop")}
+      onstop={() => workspace.interrupt()}
       onsubmit={(text) => workspace.send(text)}
-    />
+    >
+      {#snippet hint()}
+        <Kbd>{t("composer.escape")}</Kbd>
+        {t("composer.interruptHint")}
+      {/snippet}
+    </Composer>
   {:else}
     <EmptyState glyph={MessageSquare} title={t("conversation.pick")} description={t("conversation.pickHint")} />
   {/if}

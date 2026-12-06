@@ -13,6 +13,21 @@ function startOfDay(instant: Date): number {
 
 const dayMs = 24 * hourMs;
 
+export interface ClockReading {
+  minutes: number;
+  seconds: number;
+}
+
+export function clockReading(milliseconds: number): ClockReading {
+  const total = Math.max(0, Math.floor(milliseconds / 1000));
+  return { minutes: Math.floor(total / 60), seconds: total % 60 };
+}
+
+export function stepClock(milliseconds: number): string {
+  const { minutes, seconds } = clockReading(milliseconds);
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export function elapsedSince(startedAt: number, now: number): Elapsed {
   const startDay = startOfDay(new Date(startedAt));
   const nowDay = startOfDay(new Date(now));

@@ -14,6 +14,7 @@ function tool(key: string): Entry {
     label: "Read a.go",
     state: "succeeded",
     error: "",
+    since: null,
   };
 }
 

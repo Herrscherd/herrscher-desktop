@@ -255,3 +255,65 @@ describe("Workspace while the daemon is away", () => {
     expect(listCalls() - before).toBe(10);
   });
 });
+
+describe("Workspace during a running turn", () => {
+  async function openRunningTurn() {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 1 });
+  }
+
+  it("lists a message sent behind the running turn until the turn takes it", async () => {
+    await openRunningTurn();
+    await workspace.send("next");
+    expect(sentTexts()).toEqual(["--text=next"]);
+    expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
+    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("drops a waiting message the daemon refuses", async () => {
+    await openRunningTurn();
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "queue full", notice: null } };
+    await workspace.send("next");
+    expect(workspace.pending).toEqual([]);
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "queue full" });
+  });
+
+  it("does not list a message sent while no turn runs", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.send("hello");
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("forgets the waiting messages when another session is opened", async () => {
+    await openRunningTurn();
+    await workspace.send("next");
+    workspace.close();
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("asks the daemon to interrupt the selected session", async () => {
+    await openRunningTurn();
+    await workspace.interrupt();
+    expect(daemon.runCommand).toHaveBeenLastCalledWith(
+      ["session", "interrupt", `--name=${sessionName}`],
+      "fr",
+    );
+    expect(workspace.sendNotice).toBeNull();
+  });
+
+  it("shows an interrupt the daemon refuses", async () => {
+    await openRunningTurn();
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "no turn", notice: null } };
+    await workspace.interrupt();
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "no turn" });
+  });
+
+  it("keeps the clock moving while the daemon answers", async () => {
+    await workspace.refresh();
+    await advanceTo(3000);
+    expect(workspace.now).toBe(3000);
+  });
+});

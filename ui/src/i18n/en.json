@@ -88,5 +88,13 @@
   "panel.tabAgents": "Agents",
   "rail.settings": "Settings",
   "sidebar.archivedGroup": "Archived",
-  "subagents.none": "No sub-agent"
+  "subagents.none": "No sub-agent",
+  "turn.running": "Running, {minutes} min {seconds}",
+  "composer.inQueue": "Queued",
+  "composer.edit": "Edit",
+  "composer.sendNow": "Send now",
+  "composer.queueing": "Another message will wait in the queue.",
+  "composer.stop": "Stop the turn",
+  "composer.escape": "Esc",
+  "composer.interruptHint": "interrupts"
 }

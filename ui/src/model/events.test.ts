@@ -109,4 +109,49 @@ describe("foldEvent", () => {
     ]);
     expect(transcript.entries[0]).toMatchObject({ state: "failed", error: "exit 1" });
   });
+
+  it("dates a step from the moment it was observed starting", () => {
+    const transcript = emptyTranscript();
+    const started = parseEvent(
+      JSON.stringify({
+        t: "status",
+        tool_call: { id: "g", tool: "Bash", state: "started" },
+        seq: 1,
+      }),
+    );
+    if (started) {
+      foldEvent(transcript, started, 5000);
+    }
+    expect(transcript.entries[0]).toMatchObject({ since: 5000 });
+  });
+
+  it("keeps the start of a step when it ends", () => {
+    const transcript = emptyTranscript();
+    const started = parseEvent(
+      JSON.stringify({
+        t: "status",
+        tool_call: { id: "g", tool: "Bash", state: "started" },
+        seq: 1,
+      }),
+    );
+    const done = parseEvent(
+      JSON.stringify({
+        t: "tool_done",
+        tool_call: { id: "g", tool: "Bash", state: "succeeded" },
+        seq: 2,
+      }),
+    );
+    if (started && done) {
+      foldEvent(transcript, started, 5000);
+      foldEvent(transcript, done, 9000);
+    }
+    expect(transcript.entries[0]).toMatchObject({ state: "succeeded", since: 5000 });
+  });
+
+  it("leaves a step undated when no time was observed", () => {
+    const transcript = fold([
+      { t: "status", tool_call: { id: "g", tool: "Bash", state: "started" }, seq: 1 },
+    ]);
+    expect(transcript.entries[0]).toMatchObject({ since: null });
+  });
 });

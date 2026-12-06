@@ -13,6 +13,7 @@ export type Entry =
       label: string;
       state: ToolState;
       error: string;
+      since: number | null;
     }
   | {
       kind: "assistant";
@@ -125,7 +126,7 @@ function keyOf(event: WireEvent, transcript: Transcript): string {
   return `${event.seq}:${transcript.entries.length}`;
 }
 
-function recordTool(transcript: Transcript, event: WireEvent) {
+function recordTool(transcript: Transcript, event: WireEvent, observedAt: number | null) {
   const call = event.toolCall;
   if (call === null) {
     return;
@@ -144,7 +145,12 @@ function recordTool(transcript: Transcript, event: WireEvent) {
     }
     return;
   }
-  transcript.entries.push({ kind: "tool", key: keyOf(event, transcript), ...call });
+  transcript.entries.push({
+    kind: "tool",
+    key: keyOf(event, transcript),
+    ...call,
+    since: observedAt,
+  });
 }
 
 function appendChunk(transcript: Transcript, event: WireEvent) {
@@ -186,7 +192,11 @@ function dropOpenAnswer(transcript: Transcript) {
   }
 }
 
-export function foldEvent(transcript: Transcript, event: WireEvent) {
+export function foldEvent(
+  transcript: Transcript,
+  event: WireEvent,
+  observedAt: number | null = null,
+) {
   if (event.seq > 0 && event.seq <= transcript.lastSeq) {
     return;
   }
@@ -202,10 +212,10 @@ export function foldEvent(transcript: Transcript, event: WireEvent) {
       break;
     case "status":
       transcript.activity = event.text;
-      recordTool(transcript, event);
+      recordTool(transcript, event, observedAt);
       break;
     case "tool_done":
-      recordTool(transcript, event);
+      recordTool(transcript, event, observedAt);
       break;
     case "thinking":
       transcript.activity = event.text;
