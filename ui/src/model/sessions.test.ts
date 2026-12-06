@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  costStartedOn,
   initials,
   isOpen,
   parseSessionList,
   type Session,
+  type SessionUsage,
   sortRecent,
   subagentsOf,
+  tokenBudgetRatio,
+  topLevel,
 } from "./sessions";
 
 const row = {
@@ -28,7 +30,6 @@ const row = {
     token_cap: 200000,
     started_at: "2026-12-06T09:00:00Z",
   },
-  pullRequest: { number: 12, state: "open", draft: false, url: "https://example.test/12" },
 };
 
 function sessionNamed(name: string, usage: Record<string, unknown>, parent = ""): Session {
@@ -63,12 +64,11 @@ describe("parseSessionList", () => {
           startedAt: Date.parse("2026-12-06T09:00:00Z"),
           pausedReason: "",
         },
-        pullRequest: { number: 12, state: "open", draft: false, url: "https://example.test/12" },
       },
     ]);
   });
 
-  it("keeps a session without agent, usage or pull request", () => {
+  it("keeps a session without agent or usage", () => {
     const bare = {
       name: "notes",
       agent: "",
@@ -80,7 +80,6 @@ describe("parseSessionList", () => {
     const [session] = parseSessionList(JSON.stringify([bare])) ?? [];
     expect(session?.agent).toBe("");
     expect(session?.usage).toBeNull();
-    expect(session?.pullRequest).toBeNull();
   });
 
   it("refuses a reply that is not a list of sessions", () => {
@@ -140,16 +139,39 @@ describe("subagentsOf", () => {
   });
 });
 
-describe("costStartedOn", () => {
-  it("adds the cost of sessions started on the given local day only", () => {
-    const today = new Date(2026, 11, 6, 15, 30);
+describe("topLevel", () => {
+  it("drops the sub-agents and keeps the sessions they hang from", () => {
     const sessions = [
-      sessionNamed("morning", { cost: 1.5, started_at: new Date(2026, 11, 6, 8).toISOString() }),
-      sessionNamed("evening", { cost: 0.34, started_at: new Date(2026, 11, 6, 21).toISOString() }),
-      sessionNamed("yesterday", { cost: 9, started_at: new Date(2026, 11, 5, 23).toISOString() }),
-      sessionNamed("unknown", { cost: 7 }),
+      sessionNamed("lead", {}),
+      sessionNamed("scout", {}, "lead"),
+      sessionNamed("solo", {}),
     ];
-    expect(costStartedOn(sessions, today)).toBeCloseTo(1.84);
+    expect(topLevel(sessions).map((session) => session.name)).toEqual(["lead", "solo"]);
+  });
+});
+
+describe("tokenBudgetRatio", () => {
+  const budget = (usage: Partial<SessionUsage>): SessionUsage => ({
+    cost: 0,
+    tokensIn: 0,
+    tokensOut: 0,
+    turns: 0,
+    costCap: 0,
+    tokenCap: 0,
+    startedAt: null,
+    pausedReason: "",
+    ...usage,
+  });
+
+  it("sums the tokens read and written over the token cap", () => {
+    expect(
+      tokenBudgetRatio(budget({ tokensIn: 1200, tokensOut: 300, tokenCap: 200000 })),
+    ).toBeCloseTo(0.0075);
+    expect(tokenBudgetRatio(budget({ tokensIn: 82000, tokenCap: 200000 }))).toBeCloseTo(0.41);
+  });
+
+  it("has no ratio without a token cap", () => {
+    expect(tokenBudgetRatio(budget({ tokensIn: 82000, tokenCap: 0 }))).toBeNull();
   });
 });
 

@@ -13,7 +13,6 @@ function session(overrides: Partial<Session>): Session {
     task: "Inventaire du protocole client",
     parent: "",
     usage: null,
-    pullRequest: null,
     ...overrides,
   };
 }

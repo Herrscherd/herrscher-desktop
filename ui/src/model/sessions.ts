@@ -11,13 +11,6 @@ export interface SessionUsage {
   pausedReason: string;
 }
 
-export interface SessionPullRequest {
-  number: number;
-  state: string;
-  draft: boolean;
-  url: string;
-}
-
 export interface Session {
   name: string;
   agent: string;
@@ -28,7 +21,6 @@ export interface Session {
   task: string;
   parent: string;
   usage: SessionUsage | null;
-  pullRequest: SessionPullRequest | null;
 }
 
 type Row = Record<string, unknown>;
@@ -78,18 +70,6 @@ function parseUsage(value: unknown): SessionUsage | null {
   };
 }
 
-function parsePullRequest(value: unknown): SessionPullRequest | null {
-  if (!isRow(value) || count(value, "number") <= 0) {
-    return null;
-  }
-  return {
-    number: count(value, "number"),
-    state: text(value, "state"),
-    draft: value.draft === true,
-    url: text(value, "url"),
-  };
-}
-
 function parseSession(value: unknown): Session | null {
   if (!isRow(value)) {
     return null;
@@ -112,7 +92,6 @@ function parseSession(value: unknown): Session | null {
     task: text(value, "task"),
     parent: text(value, "parent"),
     usage: parseUsage(value.usage),
-    pullRequest: parsePullRequest(value.pullRequest),
   };
 }
 
@@ -153,22 +132,15 @@ export function subagentsOf(sessions: Session[], parent: string): Session[] {
   return sessions.filter((session) => session.parent === parent);
 }
 
-function isSameDay(left: Date, right: Date): boolean {
-  return (
-    left.getFullYear() === right.getFullYear() &&
-    left.getMonth() === right.getMonth() &&
-    left.getDate() === right.getDate()
-  );
+export function topLevel(sessions: Session[]): Session[] {
+  return sessions.filter((session) => session.parent === "");
 }
 
-export function costStartedOn(sessions: Session[], day: Date): number {
-  return sessions.reduce((total, session) => {
-    const startedAt = session.usage?.startedAt;
-    if (startedAt === null || startedAt === undefined) {
-      return total;
-    }
-    return isSameDay(new Date(startedAt), day) ? total + (session.usage?.cost ?? 0) : total;
-  }, 0);
+export function tokenBudgetRatio(usage: SessionUsage): number | null {
+  if (usage.tokenCap <= 0) {
+    return null;
+  }
+  return (usage.tokensIn + usage.tokensOut) / usage.tokenCap;
 }
 
 export function initials(label: string): string {

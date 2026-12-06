@@ -10,13 +10,11 @@ import {
   SearchField,
   SectionToggle,
   Sidebar,
-  Spacer,
   Stack,
   Text,
 } from "../lib/ui";
-import { formatDollars } from "../model/format";
 import { filterSessions } from "../model/search";
-import { costStartedOn, isOpen, type Session, sortRecent } from "../model/sessions";
+import { isOpen, type Session, sortRecent, topLevel } from "../model/sessions";
 import SessionRow from "./SessionRow.svelte";
 
 interface Props {
@@ -32,11 +30,11 @@ let { version, sessions, now, selected, onselect, onhide }: Props = $props();
 
 const { t } = useLocale();
 let query = $state("");
-const matches = $derived(filterSessions(sessions, query));
+const roots = $derived(topLevel(sessions));
+const matches = $derived(filterSessions(roots, query));
 const open = $derived(sortRecent(matches.filter(isOpen)));
 const archived = $derived(matches.filter((session) => !isOpen(session)));
 let showArchived = $state(false);
-const spentToday = $derived(costStartedOn(sessions, new Date(now)));
 </script>
 
 <Sidebar label={t("sessions.label")}>
@@ -56,7 +54,7 @@ const spentToday = $derived(costStartedOn(sessions, new Date(now)));
       shortcutKey={t("search.shortcutKey")}
     />
   </Stack>
-  {#if sessions.length === 0}
+  {#if roots.length === 0}
     <EmptyState glyph={MessageSquare} title={t("sessions.empty")} description={t("sessions.emptyHint")} />
   {:else if matches.length === 0}
     <EmptyState glyph={Search} title={t("sessions.noMatch")} description={t("sessions.noMatchHint")} />
@@ -76,10 +74,4 @@ const spentToday = $derived(costStartedOn(sessions, new Date(now)));
       </SectionToggle>
     {/if}
   {/if}
-  {#snippet footer()}
-    <Stack direction="row" align="center" gap={2} padding={2} grow>
-      <Text size="sm" tone="mu" numeric>{t("footer.today", { cost: formatDollars(spentToday) })}</Text>
-      <Spacer />
-    </Stack>
-  {/snippet}
 </Sidebar>

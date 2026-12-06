@@ -1,12 +1,13 @@
 import type { Language } from "../i18n";
 
 export function formatDollars(dollars: number): string {
+  const fractionDigits = Number.isInteger(dollars) ? 0 : 2;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     currencyDisplay: "narrowSymbol",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: dollars < 1 ? 3 : 2,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(dollars);
 }
 
