@@ -9,7 +9,8 @@ import {
 import type { Language } from "../i18n";
 import { parseDaemonVersion } from "./app";
 import { raisedCostCap } from "./cap";
-import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
+import { type DecodedEvent, decodeEventLine, newerProtocolOf } from "./eventFrame";
+import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
   type Approval,
@@ -91,6 +92,9 @@ export class Workspace {
   version = $state("");
   spend24h = $state<number | null>(null);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  newerProtocol = $state<number | null>(null);
+  unknownEventTypes = $state<string[]>([]);
+  malformedEvents = $state(0);
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -652,25 +656,42 @@ export class Workspace {
   }
 
   #receive(name: string, line: string) {
-    const event = parseEvent(line);
-    if (
-      event === null ||
-      name !== this.selectedName ||
-      (event.session !== "" && event.session !== name)
-    ) {
+    const decoded = decodeEventLine(line);
+    this.#noteDecoded(decoded);
+    if (decoded.kind !== "frame") {
       return;
     }
-    if (!foldEvent(this.transcript, event, Date.now())) {
+    const frame = decoded.frame;
+    if (name !== this.selectedName || (frame.session !== "" && frame.session !== name)) {
       return;
     }
-    if (event.type === "human") {
-      this.pending = settleQueued(this.pending, name, event.text);
+    if (!foldEvent(this.transcript, frame, Date.now())) {
+      return;
     }
-    if (event.type === "paused") {
+    if (frame.t === "human") {
+      this.pending = settleQueued(this.pending, name, frame.text);
+    }
+    if (frame.t === "paused") {
       this.pending = [];
     }
-    if (event.type === "reply" && event.done) {
+    if (frame.t === "approval" || frame.t === "approval_answered") {
       void this.refresh();
+    }
+    if (frame.t === "reply" && frame.done) {
+      void this.refresh();
+    }
+  }
+
+  #noteDecoded(decoded: DecodedEvent) {
+    const newer = newerProtocolOf(decoded);
+    if (newer !== null) {
+      this.newerProtocol = newer;
+    }
+    if (decoded.kind === "unknown" && !this.unknownEventTypes.includes(decoded.t)) {
+      this.unknownEventTypes = [...this.unknownEventTypes, decoded.t];
+    }
+    if (decoded.kind === "malformed") {
+      this.malformedEvents += 1;
     }
   }
 }

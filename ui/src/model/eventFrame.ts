@@ -1,0 +1,394 @@
+export const PROTOCOL_VERSION = 2;
+
+export const EVENT_TYPES = [
+  "chunk",
+  "thinking",
+  "status",
+  "tool_done",
+  "todos",
+  "subagent",
+  "reset",
+  "reply",
+  "abandoned",
+  "closed",
+  "notice",
+  "backend_notice",
+  "input",
+  "human",
+  "paused",
+  "interrupt",
+  "pick",
+  "language",
+  "menu",
+  "approval",
+  "approval_risk",
+  "approval_subject",
+  "approval_answered",
+  "compaction_started",
+  "compaction_done",
+  "compaction_failed",
+  "outbound_files",
+  "gap",
+  "caught_up",
+  "error",
+] as const;
+
+export type EventType = (typeof EVENT_TYPES)[number];
+
+const TOOL_STATES = ["started", "succeeded", "failed"] as const;
+const TURN_OUTCOMES = ["failed", "interrupted"] as const;
+const TRIGGERS = ["manual", "automatic"] as const;
+const APPROVAL_ANSWERS = ["allow", "deny", "expired", "ended"] as const;
+const GAP_VALUES = ["expired", "dropped"] as const;
+const CAUGHT_UP_STATES = ["idle", "running", "empty"] as const;
+const CURSOR_ERRORS = ["malformed_cursor"] as const;
+const CLOSED_VALUES = ["renamed"] as const;
+
+export type ToolState = (typeof TOOL_STATES)[number];
+export type TurnOutcome = (typeof TURN_OUTCOMES)[number];
+export type CompactTrigger = (typeof TRIGGERS)[number];
+export type ApprovalAnswer = (typeof APPROVAL_ANSWERS)[number];
+
+export interface ToolCall {
+  id: string;
+  tool: string;
+  detail: string;
+  label: string;
+  state: ToolState;
+  error: string;
+}
+
+export interface TodoItem {
+  text: string;
+  state: string;
+}
+
+export interface Subagent {
+  id: string;
+  name: string;
+  kind: string;
+  state: string;
+}
+
+export interface MenuOption {
+  label: string;
+  value: string;
+}
+
+export interface MenuPayload {
+  prompt: string;
+  options: MenuOption[];
+}
+
+export interface OutboundFile {
+  name: string;
+  contentType: string;
+}
+
+interface Envelope {
+  protocol: number | null;
+  session: string;
+  seq: number;
+}
+
+type Frame<T extends EventType, Payload extends object = object> = Envelope & {
+  t: T;
+} & Payload;
+
+export type EventFrame =
+  | Frame<"chunk", { text: string }>
+  | Frame<"thinking", { text: string }>
+  | Frame<"status", { text: string; toolCall: ToolCall | null }>
+  | Frame<"tool_done", { toolCall: ToolCall | null }>
+  | Frame<"todos", { todos: TodoItem[] }>
+  | Frame<"subagent", { subagent: Subagent | null }>
+  | Frame<"reset">
+  | Frame<"reply", { text: string; done: boolean; outcome: TurnOutcome | null; cost: number }>
+  | Frame<"abandoned">
+  | Frame<"closed", { value: (typeof CLOSED_VALUES)[number] | null }>
+  | Frame<"notice", { value: string | null }>
+  | Frame<"backend_notice", { value: string | null }>
+  | Frame<"input", { value: string | null }>
+  | Frame<"human", { who: string; text: string; attachments: string[] }>
+  | Frame<"paused">
+  | Frame<"interrupt">
+  | Frame<"pick", { value: string | null }>
+  | Frame<"language", { value: string | null }>
+  | Frame<"menu", { menu: MenuPayload | null }>
+  | Frame<"approval", { value: string | null }>
+  | Frame<"approval_risk", { value: string | null }>
+  | Frame<"approval_subject", { value: string | null }>
+  | Frame<"approval_answered", { value: string | null; answer: ApprovalAnswer | null }>
+  | Frame<"compaction_started", { trigger: CompactTrigger | null }>
+  | Frame<"compaction_done", { trigger: CompactTrigger | null }>
+  | Frame<"compaction_failed", { trigger: CompactTrigger | null; reason: string | null }>
+  | Frame<"outbound_files", { files: OutboundFile[]; refused: string[] }>
+  | Frame<"gap", { value: (typeof GAP_VALUES)[number] | null }>
+  | Frame<"caught_up", { value: (typeof CAUGHT_UP_STATES)[number] | null }>
+  | Frame<"error", { value: (typeof CURSOR_ERRORS)[number] | null }>;
+
+export type MalformedReason =
+  | "invalid_json"
+  | "not_object"
+  | "missing_type"
+  | "bad_protocol"
+  | "bad_session"
+  | "bad_seq";
+
+export type DecodedEvent =
+  | { kind: "frame"; frame: EventFrame }
+  | { kind: "unknown"; t: string; protocol: number | null; raw: unknown }
+  | { kind: "malformed"; reason: MalformedReason };
+
+type Fields = Record<string, unknown>;
+
+function isFields(value: unknown): value is Fields {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isEventType(value: string): value is EventType {
+  return (EVENT_TYPES as readonly string[]).includes(value);
+}
+
+function choice<Option extends string>(value: unknown, options: readonly Option[]): Option | null {
+  return options.find((option) => option === value) ?? null;
+}
+
+function textOf(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function nullableText(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+function integerOf(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) ? value : null;
+}
+
+function listOf<Item>(value: unknown, read: (item: unknown) => Item | null): Item[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((item: unknown) => {
+    const parsed = read(item);
+    return parsed === null ? [] : [parsed];
+  });
+}
+
+function embeddedFields(value: unknown): Fields | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  try {
+    const decoded: unknown = JSON.parse(value);
+    return isFields(decoded) ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
+function toolCallOf(value: unknown): ToolCall | null {
+  if (!isFields(value)) {
+    return null;
+  }
+  const id = textOf(value.id);
+  const state = choice(value.state, TOOL_STATES);
+  if (id === "" || state === null) {
+    return null;
+  }
+  const tool = textOf(value.tool);
+  const detail = textOf(value.detail);
+  return {
+    id,
+    tool,
+    detail,
+    label: [tool, detail].filter((part) => part !== "").join(" "),
+    state,
+    error: textOf(value.error),
+  };
+}
+
+function subagentOf(value: unknown): Subagent | null {
+  if (!isFields(value)) {
+    return null;
+  }
+  return {
+    id: textOf(value.id),
+    name: textOf(value.name),
+    kind: textOf(value.kind),
+    state: textOf(value.state),
+  };
+}
+
+function todoOf(value: unknown) {
+  return isFields(value) ? { text: textOf(value.text), state: textOf(value.state) } : null;
+}
+
+function menuOptionOf(value: unknown) {
+  return isFields(value) ? { label: textOf(value.label), value: textOf(value.value) } : null;
+}
+
+function outboundFileOf(value: unknown) {
+  return isFields(value)
+    ? { name: textOf(value.name), contentType: textOf(value.content_type) }
+    : null;
+}
+
+function menuOf(value: unknown): MenuPayload | null {
+  const fields = embeddedFields(value);
+  if (fields === null) {
+    return null;
+  }
+  return {
+    prompt: textOf(fields.prompt),
+    options: listOf(fields.options, menuOptionOf),
+  };
+}
+
+function stringOf(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFrame {
+  switch (t) {
+    case "chunk":
+      return { ...envelope, t, text: textOf(fields.text) };
+    case "thinking":
+      return { ...envelope, t, text: textOf(fields.text) };
+    case "status":
+      return { ...envelope, t, text: textOf(fields.text), toolCall: toolCallOf(fields.tool_call) };
+    case "tool_done":
+      return { ...envelope, t, toolCall: toolCallOf(fields.tool_call) };
+    case "todos":
+      return { ...envelope, t, todos: listOf(fields.todos, todoOf) };
+    case "subagent":
+      return { ...envelope, t, subagent: subagentOf(fields.subagent) };
+    case "reset":
+      return { ...envelope, t };
+    case "reply":
+      return {
+        ...envelope,
+        t,
+        text: textOf(fields.text),
+        done: fields.done === true,
+        outcome: choice(fields.outcome, TURN_OUTCOMES),
+        cost: typeof fields.cost === "number" && Number.isFinite(fields.cost) ? fields.cost : 0,
+      };
+    case "abandoned":
+      return { ...envelope, t };
+    case "closed":
+      return { ...envelope, t, value: choice(fields.value, CLOSED_VALUES) };
+    case "notice":
+    case "backend_notice":
+    case "input":
+    case "pick":
+    case "language":
+    case "approval":
+    case "approval_risk":
+    case "approval_subject":
+      return { ...envelope, t, value: nullableText(fields.value) };
+    case "human":
+      return {
+        ...envelope,
+        t,
+        who: textOf(fields.who),
+        text: textOf(fields.text),
+        attachments: listOf(fields.attachments, stringOf),
+      };
+    case "paused":
+    case "interrupt":
+      return { ...envelope, t };
+    case "menu":
+      return { ...envelope, t, menu: menuOf(fields.value) };
+    case "approval_answered":
+      return {
+        ...envelope,
+        t,
+        value: nullableText(fields.value),
+        answer: choice(fields.text, APPROVAL_ANSWERS),
+      };
+    case "compaction_started":
+      return { ...envelope, t, trigger: choice(fields.value, TRIGGERS) };
+    case "compaction_done":
+      return { ...envelope, t, trigger: choice(embeddedFields(fields.value)?.trigger, TRIGGERS) };
+    case "compaction_failed": {
+      const failure = embeddedFields(fields.value);
+      return {
+        ...envelope,
+        t,
+        trigger: choice(failure?.trigger, TRIGGERS),
+        reason: nullableText(failure?.reason),
+      };
+    }
+    case "outbound_files": {
+      const outbound = embeddedFields(fields.value);
+      return {
+        ...envelope,
+        t,
+        files: listOf(outbound?.files, outboundFileOf),
+        refused: listOf(outbound?.refused, stringOf),
+      };
+    }
+    case "gap":
+      return { ...envelope, t, value: choice(fields.value, GAP_VALUES) };
+    case "caught_up":
+      return { ...envelope, t, value: choice(fields.value, CAUGHT_UP_STATES) };
+    case "error":
+      return { ...envelope, t, value: choice(fields.value, CURSOR_ERRORS) };
+  }
+}
+
+export function decodeEventFrame(raw: unknown): DecodedEvent {
+  if (!isFields(raw)) {
+    return { kind: "malformed", reason: "not_object" };
+  }
+  const t = textOf(raw.t);
+  if (t === "") {
+    return { kind: "malformed", reason: "missing_type" };
+  }
+  if (raw.protocol !== undefined && integerOf(raw.protocol) === null) {
+    return { kind: "malformed", reason: "bad_protocol" };
+  }
+  if (raw.session !== undefined && typeof raw.session !== "string") {
+    return { kind: "malformed", reason: "bad_session" };
+  }
+  if (raw.seq !== undefined && integerOf(raw.seq) === null) {
+    return { kind: "malformed", reason: "bad_seq" };
+  }
+  const envelope: Envelope = {
+    protocol: integerOf(raw.protocol),
+    session: textOf(raw.session),
+    seq: integerOf(raw.seq) ?? 0,
+  };
+  if (!isEventType(t)) {
+    return { kind: "unknown", t, protocol: envelope.protocol, raw };
+  }
+  return { kind: "frame", frame: decodeKnown(t, envelope, raw) };
+}
+
+export function decodeEventLine(line: string): DecodedEvent {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return { kind: "malformed", reason: "invalid_json" };
+  }
+  return decodeEventFrame(parsed);
+}
+
+export function protocolOf(decoded: DecodedEvent): number | null {
+  switch (decoded.kind) {
+    case "frame":
+      return decoded.frame.protocol;
+    case "unknown":
+      return decoded.protocol;
+    case "malformed":
+      return null;
+  }
+}
+
+export function newerProtocolOf(decoded: DecodedEvent): number | null {
+  const protocol = protocolOf(decoded);
+  return protocol !== null && protocol > PROTOCOL_VERSION ? protocol : null;
+}

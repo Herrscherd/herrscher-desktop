@@ -1,4 +1,6 @@
-export type ToolState = "started" | "succeeded" | "failed";
+import type { EventFrame, TodoItem, ToolCall } from "./eventFrame";
+
+export type { ToolState } from "./eventFrame";
 
 export type TurnOutcome = "completed" | "failed" | "interrupted";
 
@@ -11,7 +13,7 @@ export type Entry =
       tool: string;
       detail: string;
       label: string;
-      state: ToolState;
+      state: ToolCall["state"];
       error: string;
       since: number | null;
     }
@@ -29,93 +31,20 @@ export interface Transcript {
   activity: string;
   lastSeq: number;
   turn: { since: number | null } | null;
+  todos: TodoItem[];
 }
 
-export interface WireEvent {
-  type: string;
-  session: string;
-  seq: number;
-  who: string;
-  text: string;
-  done: boolean;
-  outcome: TurnOutcome;
-  cost: number;
-  toolCall: ToolCall | null;
-}
-
-interface ToolCall {
-  id: string;
-  tool: string;
-  detail: string;
-  label: string;
-  state: ToolState;
-  error: string;
-}
-
-type Fields = Record<string, unknown>;
-
-function isFields(value: unknown): value is Fields {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function field(fields: Fields, key: string): string {
-  const value = fields[key];
-  return typeof value === "string" ? value : "";
-}
-
-function figure(fields: Fields, key: string): number {
-  const value = fields[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
-function parseOutcome(value: unknown): TurnOutcome {
-  return value === "failed" || value === "interrupted" ? value : "completed";
-}
-
-function parseToolState(value: unknown): ToolState | null {
-  return value === "started" || value === "succeeded" || value === "failed" ? value : null;
-}
-
-function parseToolCall(value: unknown): WireEvent["toolCall"] {
-  if (!isFields(value)) {
-    return null;
-  }
-  const id = field(value, "id");
-  const state = parseToolState(value.state);
-  if (id === "" || state === null) {
-    return null;
-  }
-  const tool = field(value, "tool");
-  const detail = field(value, "detail");
-  const label = [tool, detail].filter((part) => part !== "").join(" ");
-  return { id, tool, detail, label, state, error: field(value, "error") };
-}
-
-export function parseEvent(line: string): WireEvent | null {
-  let decoded: unknown;
-  try {
-    decoded = JSON.parse(line);
-  } catch {
-    return null;
-  }
-  if (!isFields(decoded) || field(decoded, "t") === "") {
-    return null;
-  }
-  return {
-    type: field(decoded, "t"),
-    session: field(decoded, "session"),
-    seq: figure(decoded, "seq"),
-    who: field(decoded, "who"),
-    text: field(decoded, "text"),
-    done: decoded.done === true,
-    outcome: parseOutcome(decoded.outcome),
-    cost: figure(decoded, "cost"),
-    toolCall: parseToolCall(decoded.tool_call),
-  };
-}
+const turnOpeningFrames: ReadonlySet<EventFrame["t"]> = new Set([
+  "human",
+  "status",
+  "thinking",
+  "chunk",
+  "tool_done",
+  "reset",
+]);
 
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0, turn: null };
+  return { entries: [], activity: "", lastSeq: 0, turn: null, todos: [] };
 }
 
 function openAnswer(transcript: Transcript): Extract<Entry, { kind: "assistant" }> | null {
@@ -123,12 +52,16 @@ function openAnswer(transcript: Transcript): Extract<Entry, { kind: "assistant" 
   return last?.kind === "assistant" && !last.done ? last : null;
 }
 
-function keyOf(event: WireEvent, transcript: Transcript): string {
-  return `${event.seq}:${transcript.entries.length}`;
+function keyOf(seq: number, transcript: Transcript): string {
+  return `${seq}:${transcript.entries.length}`;
 }
 
-function recordTool(transcript: Transcript, event: WireEvent, observedAt: number | null) {
-  const call = event.toolCall;
+function recordTool(
+  transcript: Transcript,
+  seq: number,
+  call: ToolCall | null,
+  observedAt: number | null,
+) {
   if (call === null) {
     return;
   }
@@ -148,41 +81,45 @@ function recordTool(transcript: Transcript, event: WireEvent, observedAt: number
   }
   transcript.entries.push({
     kind: "tool",
-    key: keyOf(event, transcript),
+    key: keyOf(seq, transcript),
     ...call,
     since: observedAt,
   });
 }
 
-function appendChunk(transcript: Transcript, event: WireEvent) {
+function appendChunk(transcript: Transcript, seq: number, text: string) {
   const answer = openAnswer(transcript);
   if (answer) {
-    answer.text += event.text;
+    answer.text += text;
     return;
   }
   transcript.entries.push({
     kind: "assistant",
-    key: keyOf(event, transcript),
-    text: event.text,
+    key: keyOf(seq, transcript),
+    text,
     done: false,
     cost: 0,
     outcome: "completed",
   });
 }
 
-function closeTurn(transcript: Transcript, event: WireEvent) {
+function closeTurn(
+  transcript: Transcript,
+  seq: number,
+  reply: { text: string; cost: number; outcome: TurnOutcome },
+) {
   const answer = openAnswer(transcript);
-  const text = event.text !== "" ? event.text : (answer?.text ?? "");
+  const text = reply.text !== "" ? reply.text : (answer?.text ?? "");
   if (answer) {
     transcript.entries.pop();
   }
   transcript.entries.push({
     kind: "assistant",
-    key: answer?.key ?? keyOf(event, transcript),
+    key: answer?.key ?? keyOf(seq, transcript),
     text,
     done: true,
-    cost: event.cost,
-    outcome: event.outcome,
+    cost: reply.cost,
+    outcome: reply.outcome,
   });
   transcript.activity = "";
 }
@@ -193,25 +130,25 @@ function dropOpenAnswer(transcript: Transcript) {
   }
 }
 
-function trackTurn(transcript: Transcript, event: WireEvent, observedAt: number | null) {
-  if (event.type === "reply" && event.done) {
+function trackTurn(transcript: Transcript, frame: EventFrame, observedAt: number | null) {
+  if (frame.t === "reply" && frame.done) {
     transcript.turn = null;
-  } else if (transcript.turn === null && event.type !== "reply") {
+  } else if (transcript.turn === null && turnOpeningFrames.has(frame.t)) {
     transcript.turn = { since: observedAt };
   }
 }
 
 export function foldEvent(
   transcript: Transcript,
-  event: WireEvent,
+  frame: EventFrame,
   observedAt: number | null = null,
 ): boolean {
-  if (event.seq > 0 && event.seq <= transcript.lastSeq) {
+  if (frame.seq > 0 && frame.seq <= transcript.lastSeq) {
     return false;
   }
-  transcript.lastSeq = Math.max(transcript.lastSeq, event.seq);
-  trackTurn(transcript, event, observedAt);
-  applyEvent(transcript, event, observedAt);
+  transcript.lastSeq = Math.max(transcript.lastSeq, frame.seq);
+  trackTurn(transcript, frame, observedAt);
+  applyEvent(transcript, frame, observedAt);
   return true;
 }
 
@@ -223,36 +160,45 @@ export function turnElapsed(transcript: Transcript, now: number): number | null 
   return Math.max(0, now - turn.since);
 }
 
-function applyEvent(transcript: Transcript, event: WireEvent, observedAt: number | null) {
-  switch (event.type) {
+function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: number | null) {
+  switch (frame.t) {
     case "human":
       transcript.entries.push({
         kind: "user",
-        key: keyOf(event, transcript),
-        author: event.who,
-        text: event.text,
+        key: keyOf(frame.seq, transcript),
+        author: frame.who,
+        text: frame.text,
       });
       break;
     case "status":
-      transcript.activity = event.text;
-      recordTool(transcript, event, observedAt);
+      transcript.activity = frame.text;
+      recordTool(transcript, frame.seq, frame.toolCall, observedAt);
       break;
     case "tool_done":
-      recordTool(transcript, event, observedAt);
+      recordTool(transcript, frame.seq, frame.toolCall, observedAt);
       break;
     case "thinking":
-      transcript.activity = event.text;
+      transcript.activity = frame.text;
       break;
     case "chunk":
-      appendChunk(transcript, event);
+      appendChunk(transcript, frame.seq, frame.text);
       break;
     case "reset":
       dropOpenAnswer(transcript);
       break;
     case "reply":
-      if (event.done) {
-        closeTurn(transcript, event);
+      if (frame.done) {
+        closeTurn(transcript, frame.seq, {
+          text: frame.text,
+          cost: frame.cost,
+          outcome: frame.outcome ?? "completed",
+        });
       }
+      break;
+    case "todos":
+      transcript.todos = frame.todos;
+      break;
+    default:
       break;
   }
 }

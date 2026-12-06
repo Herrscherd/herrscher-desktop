@@ -1015,3 +1015,80 @@ describe("Workspace signals", () => {
     expect(workspace.transcript.entries).toHaveLength(1);
   });
 });
+
+describe("Workspace events from the daemon", () => {
+  async function selectFollowed() {
+    await workspace.refresh();
+    workspace.select(sessionName);
+  }
+
+  it("refreshes the approvals as soon as an approval frame arrives, not on the next poll", async () => {
+    await selectFollowed();
+    const before = callsTo("approve").length;
+    scriptedReplies.approve = replyWith(approvalJson);
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    await settle();
+    expect(callsTo("approve").length).toBe(before + 1);
+    expect(workspace.awaitingApproval(sessionName)).toBe(true);
+  });
+
+  it("refreshes the approvals when an answer arrives", async () => {
+    await selectFollowed();
+    scriptedReplies.approve = replyWith(approvalJson);
+    follows[0]?.emit({ t: "approval_answered", value: "a1", text: "allow", seq: 1 });
+    await settle();
+    scriptedReplies.approve = replyWith("[]");
+    follows[0]?.emit({ t: "approval_answered", value: "a1", text: "allow", seq: 2 });
+    await settle();
+    expect(workspace.awaitingApproval(sessionName)).toBe(false);
+  });
+
+  it("does not refresh the approvals for a frame that is not about approval", async () => {
+    await selectFollowed();
+    const before = callsTo("approve").length;
+    follows[0]?.emit({ t: "chunk", text: "Hi", seq: 1 });
+    await settle();
+    expect(callsTo("approve").length).toBe(before);
+  });
+
+  it("does not refresh the approvals again for a replayed approval", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    await settle();
+    const before = callsTo("approve").length;
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    await settle();
+    expect(callsTo("approve").length).toBe(before);
+  });
+
+  it("flags a daemon protocol newer than the app", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 3, seq: 1 });
+    expect(workspace.newerProtocol).toBe(3);
+  });
+
+  it("does not flag a daemon protocol the app knows or an older one", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 2, seq: 1 });
+    follows[0]?.emit({ t: "chunk", text: "Ho", protocol: 1, seq: 2 });
+    follows[0]?.emit({ t: "chunk", text: "Ha", seq: 3 });
+    expect(workspace.newerProtocol).toBeNull();
+  });
+
+  it("lists each unknown event type once and keeps folding the frames after it", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "future_event", seq: 1 });
+    follows[0]?.emit({ t: "future_event", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "shan", text: "suite", seq: 3 });
+    expect(workspace.unknownEventTypes).toEqual(["future_event"]);
+    expect(workspace.transcript.entries).toHaveLength(1);
+  });
+
+  it("counts a line that cannot be read", async () => {
+    await selectFollowed();
+    follows[0]?.emit([]);
+    follows[0]?.emit({ t: "" });
+    expect(workspace.malformedEvents).toBe(2);
+    expect(workspace.transcript.entries).toHaveLength(0);
+  });
+});
