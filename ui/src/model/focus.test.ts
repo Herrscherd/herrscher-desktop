@@ -231,5 +231,4 @@ describe("focus storage", () => {
     expect(() => writeFocusFlag(throwingStorage, true)).not.toThrow();
     expect(readFocusFlag(throwingStorage)).toBe(false);
   });
-
 });
