@@ -27,7 +27,7 @@ interface Props {
 
 let { agent, items }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 const steps = $derived(stepCount(items));
 let stepsOpen = $state(true);
 </script>
@@ -84,7 +84,7 @@ let stepsOpen = $state(true);
               </Chip>
             {/if}
             {#if item.entry.cost > 0}
-              <Text size="xs" tone="di" numeric>{formatDollars(item.entry.cost)}</Text>
+              <Text size="xs" tone="di" numeric>{formatDollars(language, item.entry.cost)}</Text>
             {/if}
           </Stack>
         {/if}

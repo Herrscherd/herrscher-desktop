@@ -2,18 +2,22 @@ import type { Language } from "../i18n";
 
 const smallestShownDollars = 0.001;
 
-export function formatDollars(dollars: number): string {
+export function formatDollars(language: Language, dollars: number): string {
   if (dollars > 0 && dollars < smallestShownDollars / 2) {
-    return `<${dollarFormat(0, 3).format(smallestShownDollars)}`;
+    return `<${dollarFormat(language, 0, 3).format(smallestShownDollars)}`;
   }
   if (Number.isInteger(dollars)) {
-    return dollarFormat(0, 0).format(dollars);
+    return dollarFormat(language, 0, 0).format(dollars);
   }
-  return dollarFormat(2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
+  return dollarFormat(language, 2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
 }
 
-function dollarFormat(minimumFractionDigits: number, maximumFractionDigits: number) {
-  return new Intl.NumberFormat("en-US", {
+function dollarFormat(
+  language: Language,
+  minimumFractionDigits: number,
+  maximumFractionDigits: number,
+) {
+  return new Intl.NumberFormat(language, {
     style: "currency",
     currency: "USD",
     currencyDisplay: "narrowSymbol",
