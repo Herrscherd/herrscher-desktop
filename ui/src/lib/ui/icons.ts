@@ -17,6 +17,7 @@ export {
   MessageSquare,
   PanelLeft,
   PanelRight,
+  Play,
   Plug,
   RotateCw,
   Search,

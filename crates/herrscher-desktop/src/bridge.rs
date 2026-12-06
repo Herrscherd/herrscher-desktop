@@ -1,9 +1,12 @@
 use std::collections::HashMap;
+use std::env;
+use std::ffi::OsString;
 use std::ops::ControlFlow;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use daemon_link::{
     CommandReply, CommandRequest, EventCursor, FailureCode, Language, LinkError, ProxyProgram,
+    ServiceControl, locate_herrscher,
 };
 use serde::Serialize;
 use tauri::State;
@@ -13,13 +16,19 @@ use tokio::sync::oneshot;
 #[derive(Debug)]
 pub(crate) struct Link {
     proxy: ProxyProgram,
+    service: ServiceControl,
     follows: Mutex<HashMap<u32, oneshot::Sender<()>>>,
 }
 
 impl Default for Link {
     fn default() -> Self {
+        let search_path = env::var_os("PATH");
+        let home = env::home_dir();
+        let herrscher = locate_herrscher(search_path.as_deref(), home.as_deref())
+            .map_or_else(|| OsString::from("herrscher"), OsString::from);
         Self {
-            proxy: ProxyProgram::herrscher("herrscher"),
+            proxy: ProxyProgram::herrscher(herrscher.clone()),
+            service: ServiceControl::herrscher(herrscher),
             follows: Mutex::default(),
         }
     }
@@ -61,6 +70,11 @@ pub(crate) async fn daemon_command(
 ) -> Result<CommandReply, Failure> {
     let request = CommandRequest::new(argv, lang);
     Ok(link.proxy.run_command(&request).await?)
+}
+
+#[tauri::command]
+pub(crate) async fn daemon_start(link: State<'_, Link>) -> Result<(), Failure> {
+    Ok(link.service.start().await?)
 }
 
 #[tauri::command]

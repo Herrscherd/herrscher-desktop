@@ -1,0 +1,56 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+
+interface Props {
+  lead: string;
+  detail?: string;
+  actions?: Snippet;
+}
+
+let { lead, detail, actions }: Props = $props();
+</script>
+
+<div class="banner" role="alert">
+  <span class="text"><span class="lead">{lead}</span>{#if detail}{" "}<span class="detail">{detail}</span>{/if}</span>
+  {#if actions}
+    <span class="actions">{@render actions()}</span>
+  {/if}
+</div>
+
+<style>
+  .banner {
+    height: 40px;
+    padding: 0 10px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+    background: rgba(251, 191, 36, 0.06);
+  }
+
+  .text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lead {
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .detail {
+    color: var(--mu);
+  }
+
+  .actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>

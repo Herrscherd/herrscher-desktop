@@ -1,11 +1,13 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  Button,
   Card,
   ChevronRight,
   Chip,
   Column,
   Composer,
+  DashedNote,
   EmptyState,
   Icon,
   IconButton,
@@ -14,6 +16,7 @@ import {
   Pane,
   PanelLeft,
   PanelRight,
+  QueuedLine,
   ScrollArea,
   Spacer,
   Step,
@@ -22,6 +25,7 @@ import {
 } from "../lib/ui";
 import { isTurnRunning } from "../model/events";
 import type { Workspace } from "../model/workspace.svelte";
+import LinkBanner from "./LinkBanner.svelte";
 import { statusLook } from "./status";
 import TranscriptEntry from "./TranscriptEntry.svelte";
 
@@ -40,6 +44,10 @@ const session = $derived(workspace.selected);
 const transcript = $derived(workspace.transcript);
 const running = $derived(isTurnRunning(transcript));
 const archived = $derived(session?.status === "archived");
+const offline = $derived(!workspace.online);
+const queued = $derived(
+  workspace.queued !== null && workspace.queued.session === session?.name ? workspace.queued : null,
+);
 </script>
 
 <Pane label={t("conversation.label")}>
@@ -51,7 +59,11 @@ const archived = $derived(session?.status === "archived");
       <Text tone="mu" truncate>{session.project === "" ? t("session.noProject") : session.project}</Text>
       <Icon glyph={ChevronRight} size={14} tone="di" />
       <Text tone="fg" weight={500} truncate>{session.name}</Text>
-      <Chip tone={statusLook[session.status].tone}>{t(statusLook[session.status].label)}</Chip>
+      {#if offline}
+        <Chip>{t("daemon.offlineChip")}</Chip>
+      {:else}
+        <Chip tone={statusLook[session.status].tone}>{t(statusLook[session.status].label)}</Chip>
+      {/if}
       <Spacer />
       <IconButton
         glyph={PanelRight}
@@ -61,6 +73,7 @@ const archived = $derived(session?.status === "archived");
       />
     {/if}
   {/snippet}
+  <LinkBanner {workspace} />
   {#if session}
     <ScrollArea label={t("conversation.label")} stickToEnd>
       {#if transcript.entries.length === 0}
@@ -70,13 +83,16 @@ const archived = $derived(session?.status === "archived");
           {#each transcript.entries as entry (entry.key)}
             <TranscriptEntry {entry} />
           {/each}
-          {#if running}
+          {#if running && !offline}
             <Step glyph={LoaderCircle} spin>{transcript.activity === "" ? t("conversation.working") : transcript.activity}</Step>
+          {/if}
+          {#if offline}
+            <DashedNote>{t("conversation.resumeLater")}</DashedNote>
           {/if}
         </Column>
       {/if}
     </ScrollArea>
-    {#if workspace.followFailure}
+    {#if workspace.followFailure && !offline}
       <Column>
         <Card tone="warn">
           <Step glyph={Unplug} tone="warn">{t("conversation.followLost")}</Step>
@@ -95,12 +111,21 @@ const archived = $derived(session?.status === "archived");
         </Card>
       </Column>
     {/if}
+    {#if queued}
+      <Column>
+        <QueuedLine label={t("composer.queued")} text={queued.text}>
+          {#snippet actions()}
+            <Button variant="ghost" size="sm" onclick={() => workspace.unqueue()}>{t("composer.unqueue")}</Button>
+          {/snippet}
+        </QueuedLine>
+      </Column>
+    {/if}
     <Composer
       bind:value={workspace.draft}
       label={t("composer.label")}
-      placeholder={archived ? t("composer.archived") : t("composer.placeholder")}
+      placeholder={archived ? t("composer.archived") : offline ? t("composer.offline") : t("composer.placeholder")}
       sendLabel={t("composer.send")}
-      disabled={archived}
+      disabled={archived || queued !== null}
       busy={workspace.sending}
       onsubmit={(text) => workspace.send(text)}
     />
