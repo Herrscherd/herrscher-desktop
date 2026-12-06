@@ -5,15 +5,16 @@ import type { IconGlyph } from "./icons";
 
 interface Props {
   tone?: "neutral" | "ok" | "warn" | "err" | "info" | "agent";
+  size?: "md" | "xs";
   icon?: IconGlyph;
   spin?: boolean;
   children: Snippet;
 }
 
-let { tone = "neutral", icon, spin = false, children }: Props = $props();
+let { tone = "neutral", size = "md", icon, spin = false, children }: Props = $props();
 </script>
 
-<span class="chip" data-variant={tone}>
+<span class="chip" data-variant={tone} data-size={size}>
   {#if icon}
     <Icon glyph={icon} size={12} {spin} />
   {/if}
@@ -34,6 +35,12 @@ let { tone = "neutral", icon, spin = false, children }: Props = $props();
     white-space: nowrap;
     background: rgba(255, 255, 255, 0.06);
     color: var(--mu);
+  }
+
+  .chip[data-size="xs"] {
+    height: 17px;
+    padding: 0 5px;
+    font-size: 10px;
   }
 
   .chip[data-variant="ok"] {

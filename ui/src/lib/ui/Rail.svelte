@@ -22,7 +22,7 @@ let { label, children, footer }: Props = $props();
   .rail {
     flex: 0 0 52px;
     height: 100%;
-    background: #050505;
+    background: var(--rail);
     border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;

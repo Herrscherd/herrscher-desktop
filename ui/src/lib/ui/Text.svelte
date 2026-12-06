@@ -4,7 +4,7 @@ import type { Tone } from "./tone";
 
 interface Props {
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
-  size?: "xs" | "sm" | "md" | "base" | "lg";
+  size?: "xs" | "sm" | "md" | "base" | "lg" | "reply";
   tone?: Tone;
   weight?: 400 | 500 | 600;
   mono?: boolean;
@@ -63,6 +63,11 @@ let {
 
   .text[data-size="lg"] {
     font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .text[data-size="reply"] {
+    font-size: 13.5px;
     line-height: 1.6;
   }
 

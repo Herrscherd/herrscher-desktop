@@ -17,10 +17,10 @@ let { label, header, children }: Props = $props();
 
 <style>
   .side {
-    flex: 0 0 320px;
+    flex: 0 0 344px;
     min-width: 0;
     border-left: 1px solid var(--line);
-    background: #050505;
+    background: var(--side);
     display: flex;
     flex-direction: column;
     overflow: hidden;

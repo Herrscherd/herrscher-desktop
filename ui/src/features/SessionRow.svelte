@@ -1,45 +1,58 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Badge, Dot, GitPullRequest, Icon, ListItem, Spacer, Stack, Text } from "../lib/ui";
-import { formatCost } from "../model/format";
-import { initials, type Session } from "../model/sessions";
-import { statusLook } from "./status";
+import { Badge, Bot, CirclePause, Icon, ListItem, LoaderCircle, Spacer, Stack, Text } from "../lib/ui";
+import { initials, type Session, subagentsOf } from "../model/sessions";
+import { elapsedSince } from "../model/time";
+import { gatewayGlyph } from "./gateway";
 
 interface Props {
   session: Session;
+  sessions: Session[];
+  now: number;
   active: boolean;
   onselect: (name: string) => void;
 }
 
-let { session, active, onselect }: Props = $props();
+let { session, sessions, now, active, onselect }: Props = $props();
 
-const { language, t } = useLocale();
-const look = $derived(statusLook[session.status]);
-const dotTone = $derived(look.tone === "neutral" ? "idle" : look.tone);
+const { t } = useLocale();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
+const title = $derived(session.task === "" ? session.name : session.task);
+const startedAt = $derived(session.usage?.startedAt ?? null);
+const elapsed = $derived(startedAt === null ? null : elapsedSince(startedAt, now));
+const subagents = $derived(subagentsOf(sessions, session.name).length);
 </script>
 
 <ListItem {active} onclick={() => onselect(session.name)}>
-  <Stack gap={1}>
-    <Stack direction="row" gap={2} align="center">
-      <Badge text={initials(project)} />
-      <Text size="xs" tone="di" truncate>{project}</Text>
-      <Spacer />
-      <Dot tone={dotTone} label={t(look.label)} />
-    </Stack>
-    <Text tone={active ? "fg" : "tx"} weight={active ? 500 : 400} truncate>{session.name}</Text>
-    <Stack direction="row" gap={2} align="center">
-      <Text size="xs" tone="di" truncate>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
-      {#if session.pullRequest}
-        <Stack direction="row" gap={1} align="center">
-          <Icon glyph={GitPullRequest} size={12} tone="di" />
-          <Text size="xs" tone="di" numeric>{session.pullRequest.number}</Text>
-        </Stack>
-      {/if}
-      <Spacer />
-      {#if session.usage && session.usage.cost > 0}
-        <Text size="xs" tone="di" numeric>{formatCost(language, session.usage.cost)}</Text>
-      {/if}
-    </Stack>
+  <Stack direction="row" gap={2} align="center">
+    <Badge text={initials(project)} />
+    <Text size="xs" tone="di" truncate>{project}</Text>
+    <Spacer />
+    {#if session.status === "running"}
+      <Icon glyph={LoaderCircle} size={12} tone="info" spin />
+    {:else if session.status === "paused"}
+      <Icon glyph={CirclePause} size={12} tone="warn" />
+    {/if}
+    {#if elapsed}
+      <Text size="xs" tone={session.status === "running" ? "info" : session.status === "paused" ? "warn" : "di"} numeric>
+        {#if elapsed.unit === "yesterday"}
+          {t("time.yesterday")}
+        {:else}
+          {t(`time.${elapsed.unit}`, { count: elapsed.count })}
+        {/if}
+      </Text>
+    {/if}
+  </Stack>
+  <Text tone={active ? "fg" : "title"} weight={active ? 500 : 400} truncate>{title}</Text>
+  <Stack direction="row" gap={2} align="center">
+    <Text size="xs" tone="di" mono truncate>{session.worktree}</Text>
+    <Spacer />
+    {#if subagents > 0}
+      <Icon glyph={Bot} size={12} tone="agent" />
+      <Text size="xs" tone="agent" numeric>{subagents}</Text>
+    {/if}
+    {#each session.gateways as gateway (gateway)}
+      <Icon glyph={gatewayGlyph(gateway)} size={12} tone="di" />
+    {/each}
   </Stack>
 </ListItem>
