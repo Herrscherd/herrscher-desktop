@@ -13,7 +13,8 @@ interface Props {
   onclick?: () => void;
   label?: string | undefined;
   expanded?: boolean | undefined;
-  popup?: "dialog" | undefined;
+  popup?: "dialog" | "listbox" | undefined;
+  pressed?: boolean | undefined;
   element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
@@ -29,6 +30,7 @@ let {
   label,
   expanded,
   popup,
+  pressed,
   element = $bindable(),
   children,
 }: Props = $props();
@@ -45,6 +47,7 @@ let {
   aria-label={label}
   aria-expanded={expanded}
   aria-haspopup={popup}
+  aria-pressed={pressed}
 >
   {#if icon}
     <Icon glyph={icon} size={size === "sm" ? 14 : 16} />
@@ -127,6 +130,11 @@ let {
   .button[data-variant="outline"]:hover:enabled,
   .button[data-variant="ghost"]:hover:enabled {
     background: var(--hover);
+  }
+
+  .button[aria-pressed="true"] {
+    color: var(--fg);
+    background: var(--active);
   }
 
   .button[data-variant="secondary"] {

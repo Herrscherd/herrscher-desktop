@@ -24,3 +24,12 @@ export function parseAgentList(json: string): AgentOption[] | null {
   }
   return agents;
 }
+
+export function agentDetail(agent: AgentOption): string {
+  const tags = agent.tags.filter((tag) => tag !== "").join(", ");
+  return [tags, agent.backend].filter((part) => part !== "").join(" · ");
+}
+
+export function agentInitial(name: string): string {
+  return Array.from(name)[0]?.toLocaleUpperCase() ?? "";
+}
