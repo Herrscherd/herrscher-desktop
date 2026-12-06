@@ -5,6 +5,12 @@ import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
 import { parseDaemonVersion } from "../model/app";
 import {
+  firstRunStorage,
+  hasSeenFirstRun,
+  markFirstRunSeen,
+  shouldOpenFirstRun,
+} from "../model/firstRun";
+import {
   afterFocusToggle,
   afterListRequest,
   afterPanelRequest,
@@ -19,6 +25,7 @@ import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
 import Connecting from "./Connecting.svelte";
 import Conversation from "./Conversation.svelte";
+import FirstRun from "./FirstRun.svelte";
 import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
 import SessionList from "./SessionList.svelte";
@@ -38,6 +45,8 @@ let layout = $state<FocusState>({
 });
 let version = $state("");
 let newSessionOpen = $state(false);
+let firstRunOpen = $state(false);
+let firstRunChecked = false;
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
@@ -56,6 +65,23 @@ function apply(next: FocusState) {
   layout = next;
 }
 
+function closeFirstRun() {
+  firstRunOpen = false;
+  markFirstRunSeen(firstRunStorage());
+}
+
+function openNewSessionFromFirstRun() {
+  closeFirstRun();
+  newSessionOpen = true;
+}
+
+$effect(() => {
+  if (!firstRunChecked && workspace.online) {
+    firstRunChecked = true;
+    firstRunOpen = shouldOpenFirstRun(true, hasSeenFirstRun(firstRunStorage()));
+  }
+});
+
 function onkeydown(event: KeyboardEvent) {
   if (isFocusShortcut(event)) {
     event.preventDefault();
@@ -73,7 +99,14 @@ onMount(() => {
 <svelte:window {onkeydown} />
 
 <Frame>
-  <AppRail {running} />
+  <AppRail
+    {running}
+    {firstRunOpen}
+    firstRunEnabled={workspace.online}
+    onfirstrun={() => {
+      firstRunOpen = true;
+    }}
+  />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
       {#snippet header()}{/snippet}
@@ -89,6 +122,8 @@ onMount(() => {
       {#snippet header()}{/snippet}
       <Connecting starting={workspace.connection.state === "starting"} />
     </Pane>
+  {:else if firstRunOpen}
+    <FirstRun onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
   {:else}
     {#if panes.list}
       <SessionList

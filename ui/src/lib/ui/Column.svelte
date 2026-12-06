@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  width?: 560 | 720 | "full";
+  width?: 560 | 680 | 720 | "full";
   children: Snippet;
 }
 
