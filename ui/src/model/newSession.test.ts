@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import {
+  approvalModeOf,
+  canLaunch,
+  isCostCap,
+  isLaunchKey,
+  projectsOf,
+  type SessionDraft,
+  sessionCreateArgv,
+  sessionNameFor,
+} from "./newSession";
+import type { Session } from "./sessions";
+
+const draft: SessionDraft = {
+  prompt: "Fix the login bug",
+  project: "",
+  base: "",
+  agent: "",
+  model: null,
+  approvals: "ask",
+  costCap: "",
+};
+
+describe("sessionNameFor", () => {
+  it("slugs the prompt, dropping accents and punctuation", () => {
+    expect(sessionNameFor("Réparer l'authentification, vite !", [])).toBe(
+      "reparer-l-authentification-vite",
+    );
+  });
+
+  it("caps the slug at a word boundary within 40 characters", () => {
+    const name = sessionNameFor("alpha beta gamma delta epsilon zeta eta theta iota kappa", []);
+    expect(name.length).toBeLessThanOrEqual(40);
+    expect(name).toBe("alpha-beta-gamma-delta-epsilon-zeta-eta");
+  });
+
+  it("falls back to a fixed name when nothing usable remains", () => {
+    expect(sessionNameFor("!!! ???", [])).toBe("session");
+  });
+
+  it("suffixes a taken name starting from -2", () => {
+    expect(sessionNameFor("fix login", ["fix-login"])).toBe("fix-login-2");
+    expect(sessionNameFor("fix login", ["fix-login", "fix-login-2"])).toBe("fix-login-3");
+  });
+
+  it("never returns a name that is already taken", () => {
+    const taken = ["fix-login", "fix-login-2", "fix-login-3"];
+    const name = sessionNameFor("fix login", taken);
+    expect(taken).not.toContain(name);
+  });
+});
+
+const session = (project: string, name: string): Session =>
+  ({ id: name, name, project }) as unknown as Session;
+
+describe("projectsOf", () => {
+  it("lists each known project once, sorted, without empty ones", () => {
+    const sessions = [
+      session("zeta", "a"),
+      session("", "b"),
+      session("alpha", "c"),
+      session("zeta", "d"),
+    ];
+    expect(projectsOf(sessions)).toEqual(["alpha", "zeta"]);
+  });
+});
+
+describe("isCostCap", () => {
+  it("accepts an empty cap and positive decimals", () => {
+    expect(isCostCap("")).toBe(true);
+    expect(isCostCap("5")).toBe(true);
+    expect(isCostCap(" 2.50 ")).toBe(true);
+  });
+
+  it("rejects zero, negatives, and non numeric values", () => {
+    expect(isCostCap("0")).toBe(false);
+    expect(isCostCap("0.0")).toBe(false);
+    expect(isCostCap("-1")).toBe(false);
+    expect(isCostCap("abc")).toBe(false);
+    expect(isCostCap("1e3")).toBe(false);
+  });
+});
+
+describe("canLaunch", () => {
+  it("needs a non blank prompt", () => {
+    expect(canLaunch({ ...draft, prompt: "" })).toBe(false);
+    expect(canLaunch({ ...draft, prompt: "   " })).toBe(false);
+    expect(canLaunch(draft)).toBe(true);
+  });
+
+  it("needs a valid cost cap", () => {
+    expect(canLaunch({ ...draft, costCap: "0" })).toBe(false);
+    expect(canLaunch({ ...draft, costCap: "3" })).toBe(true);
+  });
+});
+
+describe("isLaunchKey", () => {
+  const press = { key: "Enter", ctrlKey: false, metaKey: false, isComposing: false };
+
+  it("launches on Ctrl+Enter and Cmd+Enter", () => {
+    expect(isLaunchKey({ ...press, ctrlKey: true })).toBe(true);
+    expect(isLaunchKey({ ...press, metaKey: true })).toBe(true);
+  });
+
+  it("does not launch on a plain Enter, another key, or during IME composition", () => {
+    expect(isLaunchKey(press)).toBe(false);
+    expect(isLaunchKey({ ...press, key: "a", ctrlKey: true })).toBe(false);
+    expect(isLaunchKey({ ...press, ctrlKey: true, isComposing: true })).toBe(false);
+  });
+});
+
+describe("approvalModeOf", () => {
+  it("keeps a known mode and falls back to ask", () => {
+    expect(approvalModeOf("bypass")).toBe("bypass");
+    expect(approvalModeOf("accept-edits")).toBe("accept-edits");
+    expect(approvalModeOf("nope")).toBe("ask");
+  });
+});
+
+describe("sessionCreateArgv", () => {
+  it("sends only the name and the approval mode for a bare draft", () => {
+    expect(sessionCreateArgv("fix-login", draft)).toEqual([
+      "session",
+      "create",
+      "--name=fix-login",
+      "--approvals=ask",
+    ]);
+  });
+
+  it("adds project, base, agent and cost cap when given", () => {
+    const argv = sessionCreateArgv("fix-login", {
+      ...draft,
+      project: " herrscher ",
+      base: "main",
+      agent: "reviewer",
+      approvals: "plan",
+      costCap: "4.5",
+    });
+    expect(argv).toEqual([
+      "session",
+      "create",
+      "--name=fix-login",
+      "--project=herrscher",
+      "--base=main",
+      "--agent=reviewer",
+      "--approvals=plan",
+      "--cost_cap=4.5",
+    ]);
+  });
+
+  it("sends the model with its vendor when one is chosen", () => {
+    const argv = sessionCreateArgv("n", { ...draft, model: { id: "opus", vendor: "anthropic" } });
+    expect(argv).toContain("--model=opus");
+    expect(argv).toContain("--vendor=anthropic");
+  });
+});

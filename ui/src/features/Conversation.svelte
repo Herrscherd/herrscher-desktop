@@ -192,14 +192,14 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Card>
       </Column>
     {/if}
-    {#if workspace.sendNotice}
+    {#if workspace.visibleSendNotice}
       <Column>
         <Card tone="err">
           <Text size="md" weight={500} tone="fg">{t("composer.refused")}</Text>
           <Text size="md" tone="mu">
-            {workspace.sendNotice.kind === "refused"
-              ? workspace.sendNotice.reason
-              : t(`failure.${workspace.sendNotice.failure.code}`)}
+            {workspace.visibleSendNotice.kind === "refused"
+              ? workspace.visibleSendNotice.reason
+              : t(`failure.${workspace.visibleSendNotice.failure.code}`)}
           </Text>
         </Card>
       </Column>

@@ -2,6 +2,7 @@ import { type EventFollow, type Failure, followEvents, runCommand, startDaemon }
 import type { Language } from "../i18n";
 import { raisedCostCap } from "./cap";
 import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
+import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
@@ -22,7 +23,15 @@ export type Connection =
   | { state: "online" }
   | ({ state: "offline" } & Outage);
 
-export type SendNotice = { kind: "refused"; reason: string } | { kind: "failed"; failure: Failure };
+export type CreateOutcome =
+  | { kind: "created"; name: string }
+  | { kind: "refused"; reason: string }
+  | { kind: "failed"; failure: Failure };
+
+export type SendNotice = { session: string } & (
+  | { kind: "refused"; reason: string }
+  | { kind: "failed"; failure: Failure }
+);
 
 type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
 
@@ -45,7 +54,7 @@ export class Workspace {
   sending = $state(false);
   raising = $state(false);
   stopping = $state(false);
-  sendNotice = $state<SendNotice | null>(null);
+  sendNotices = $state<Record<string, SendNotice>>({});
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -54,6 +63,14 @@ export class Workspace {
   readonly online = $derived(this.connection.state === "online");
 
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
+
+  readonly visibleSendNotice = $derived(
+    this.selectedName === null ? null : this.sendNoticeFor(this.selectedName),
+  );
+
+  sendNoticeFor(name: string): SendNotice | null {
+    return this.sendNotices[name] ?? null;
+  }
 
   #follow: EventFollow | null = null;
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -108,7 +125,6 @@ export class Workspace {
     this.close();
     this.selectedName = name;
     this.draft = "";
-    this.sendNotice = null;
     this.#followFrom(name, 0);
   }
 
@@ -141,9 +157,9 @@ export class Workspace {
     }
     const outcome = await runCommand(["session", "interrupt", `--name=${name}`], this.#language);
     if (!outcome.ok) {
-      this.sendNotice = { kind: "failed", failure: outcome.failure };
+      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
     } else if (outcome.reply.kind === "refused") {
-      this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
     }
   }
 
@@ -167,11 +183,11 @@ export class Workspace {
         this.#language,
       );
       if (!outcome.ok) {
-        this.sendNotice = { kind: "failed", failure: outcome.failure };
+        this.#notify({ session: session.name, kind: "failed", failure: outcome.failure });
         return;
       }
       if (outcome.reply.kind === "refused") {
-        this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+        this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
         return;
       }
       await this.refresh();
@@ -195,17 +211,39 @@ export class Workspace {
         this.#language,
       );
       if (!outcome.ok) {
-        this.sendNotice = { kind: "failed", failure: outcome.failure };
+        this.#notify({ session: session.name, kind: "failed", failure: outcome.failure });
         return;
       }
       if (outcome.reply.kind === "refused") {
-        this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+        this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
         return;
       }
       await this.refresh();
     } finally {
       this.stopping = false;
     }
+  }
+
+  async createSession(draft: SessionDraft): Promise<CreateOutcome> {
+    const prompt = draft.prompt.trim();
+    const name = sessionNameFor(
+      prompt,
+      this.sessions.map((session) => session.name),
+    );
+    const outcome = await runCommand(sessionCreateArgv(name, draft), this.#language);
+    if (!outcome.ok) {
+      return { kind: "failed", failure: outcome.failure };
+    }
+    if (outcome.reply.kind === "refused") {
+      return { kind: "refused", reason: outcome.reply.reason };
+    }
+    await this.refresh();
+    this.select(name);
+    const delivered = await this.#deliver(name, prompt);
+    if (!delivered && this.selectedName === name) {
+      this.draft = prompt;
+    }
+    return { kind: "created", name };
   }
 
   unqueue() {
@@ -238,20 +276,29 @@ export class Workspace {
     }
   }
 
+  #notify(notice: SendNotice) {
+    this.sendNotices = { ...this.sendNotices, [notice.session]: notice };
+  }
+
+  #clearSendNotice(name: string) {
+    const { [name]: _cleared, ...rest } = this.sendNotices;
+    this.sendNotices = rest;
+  }
+
   async #deliver(name: string, text: string): Promise<boolean> {
     this.sending = true;
-    this.sendNotice = null;
+    this.#clearSendNotice(name);
     const outcome = await runCommand(
       ["session", "send", `--name=${name}`, `--text=${text}`],
       this.#language,
     );
     this.sending = false;
     if (!outcome.ok) {
-      this.sendNotice = { kind: "failed", failure: outcome.failure };
+      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
       return false;
     }
     if (outcome.reply.kind === "refused") {
-      this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
       return false;
     }
     return true;

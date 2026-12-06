@@ -10,6 +10,7 @@ import {
   SearchField,
   SectionToggle,
   Sidebar,
+  SquarePen,
   Stack,
   Text,
 } from "../lib/ui";
@@ -25,9 +26,10 @@ interface Props {
   turnRunning: boolean;
   onselect: (name: string) => void;
   onhide: () => void;
+  onnew: () => void;
 }
 
-let { version, sessions, now, selected, turnRunning, onselect, onhide }: Props = $props();
+let { version, sessions, now, selected, turnRunning, onselect, onhide, onnew }: Props = $props();
 
 const { t } = useLocale();
 let query = $state("");
@@ -54,6 +56,7 @@ let showArchived = $state(false);
       shortcutModifier={t("search.shortcutModifier")}
       shortcutKey={t("search.shortcutKey")}
     />
+    <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
   </Stack>
   {#if roots.length === 0}
     <EmptyState glyph={MessageSquare} title={t("sessions.empty")} description={t("sessions.emptyHint")} />
