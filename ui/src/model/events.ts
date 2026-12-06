@@ -28,6 +28,7 @@ export interface Transcript {
   entries: Entry[];
   activity: string;
   lastSeq: number;
+  turn: { since: number | null } | null;
 }
 
 export interface WireEvent {
@@ -114,7 +115,7 @@ export function parseEvent(line: string): WireEvent | null {
 }
 
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0 };
+  return { entries: [], activity: "", lastSeq: 0, turn: null };
 }
 
 function openAnswer(transcript: Transcript): Extract<Entry, { kind: "assistant" }> | null {
@@ -192,15 +193,37 @@ function dropOpenAnswer(transcript: Transcript) {
   }
 }
 
+function trackTurn(transcript: Transcript, event: WireEvent, observedAt: number | null) {
+  if (event.type === "reply" && event.done) {
+    transcript.turn = null;
+  } else if (transcript.turn === null && event.type !== "reply") {
+    transcript.turn = { since: observedAt };
+  }
+}
+
 export function foldEvent(
   transcript: Transcript,
   event: WireEvent,
   observedAt: number | null = null,
-) {
+): boolean {
   if (event.seq > 0 && event.seq <= transcript.lastSeq) {
-    return;
+    return false;
   }
   transcript.lastSeq = Math.max(transcript.lastSeq, event.seq);
+  trackTurn(transcript, event, observedAt);
+  applyEvent(transcript, event, observedAt);
+  return true;
+}
+
+export function turnElapsed(transcript: Transcript, now: number): number | null {
+  const turn = transcript.turn;
+  if (turn === null || turn.since === null || !isTurnRunning(transcript)) {
+    return null;
+  }
+  return Math.max(0, now - turn.since);
+}
+
+function applyEvent(transcript: Transcript, event: WireEvent, observedAt: number | null) {
   switch (event.type) {
     case "human":
       transcript.entries.push({

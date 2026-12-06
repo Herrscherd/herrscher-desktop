@@ -326,9 +326,14 @@ export class Workspace {
     ) {
       return;
     }
-    foldEvent(this.transcript, event, Date.now());
+    if (!foldEvent(this.transcript, event, Date.now())) {
+      return;
+    }
     if (event.type === "human") {
       this.pending = settleQueued(this.pending, name, event.text);
+    }
+    if (this.pending.length > 0 && !isTurnRunning(this.transcript)) {
+      this.pending = [];
     }
     if (event.type === "reply" && event.done) {
       void this.refresh();
