@@ -1,13 +1,30 @@
 import type { Session } from "./sessions";
 
-const capReasons: readonly string[] = ["cost", "tokens", "cohort_cost", "cohort_tokens"];
+export type CapKind = "cost" | "tokens" | "cohort";
+
+export function capKindOf(session: Session): CapKind | null {
+  if (session.status !== "paused" || session.usage === null) {
+    return null;
+  }
+  switch (session.usage.pausedReason) {
+    case "cost":
+      return session.usage.costCap > 0 ? "cost" : null;
+    case "tokens":
+      return "tokens";
+    case "cohort_cost":
+    case "cohort_tokens":
+      return "cohort";
+    default:
+      return null;
+  }
+}
 
 export function isCapPause(session: Session): boolean {
-  return capReasons.includes(session.usage?.pausedReason ?? "");
+  return capKindOf(session) !== null;
 }
 
 export function isCostPause(session: Session): boolean {
-  return session.usage?.pausedReason === "cost" && session.usage.costCap > 0;
+  return capKindOf(session) === "cost";
 }
 
 export function raisedCostCap(costCap: number): number {
@@ -17,8 +34,4 @@ export function raisedCostCap(costCap: number): number {
 export function spendOf(session: Session): { cost: number; cap: number } | null {
   const usage = session.usage;
   return usage !== null && usage.costCap > 0 ? { cost: usage.cost, cap: usage.costCap } : null;
-}
-
-export function stoppedWithTurn(subagents: Session[]): number {
-  return subagents.filter((subagent) => subagent.status === "paused").length;
 }

@@ -5,6 +5,7 @@ export {
   Bot,
   ChevronDown,
   ChevronRight,
+  Circle,
   CircleAlert,
   CircleCheck,
   CircleDashed,

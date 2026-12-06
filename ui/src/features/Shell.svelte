@@ -57,6 +57,7 @@ onMount(() => {
         sessions={workspace.sessions}
         now={workspace.now}
         selected={workspace.selectedName}
+        turnRunning={workspace.turnRunning}
         onselect={(name) => workspace.select(name)}
         onhide={() => {
           sidebarOpen = false;

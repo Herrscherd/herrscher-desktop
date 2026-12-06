@@ -1,20 +1,34 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, CirclePause, Icon, Stack, Text } from "../lib/ui";
+import { Button, Card, CirclePause, Icon, Progress, Stack, Text } from "../lib/ui";
+import type { CapKind } from "../model/cap";
 import { raisedCostCap } from "../model/cap";
 import { formatDollars } from "../model/format";
 
-interface Props {
+interface Spend {
   cost: number;
   cap: number;
-  stoppedSubagents: number;
-  onraise: () => void;
 }
 
-let { cost, cap, stoppedSubagents, onraise }: Props = $props();
+interface Props {
+  kind: CapKind;
+  spend: Spend | null;
+  hasDraft: boolean;
+  raising: boolean;
+  stopping: boolean;
+  onraise: () => void;
+  onstop: () => void;
+}
+
+let { kind, spend, hasDraft, raising, stopping, onraise, onstop }: Props = $props();
 
 const { language, t } = useLocale();
-const raisedLabel = $derived(formatDollars(language, raisedCostCap(cap)));
+const body = $derived(
+  kind === "cost" ? t("cap.body") : kind === "tokens" ? t("cap.bodyTokens") : t("cap.bodyCohort"),
+);
+const raisedLabel = $derived(spend === null ? "" : formatDollars(language, raisedCostCap(spend.cap)));
+const raiseLabel = $derived(hasDraft ? t("cap.raise", { cap: raisedLabel }) : t("cap.raiseOnly", { cap: raisedLabel }));
+const busy = $derived(raising || stopping);
 </script>
 
 <Card tone="warn">
@@ -22,17 +36,25 @@ const raisedLabel = $derived(formatDollars(language, raisedCostCap(cap)));
     <Icon glyph={CirclePause} size={14} tone="warn" />
     {t("cap.title")}
   {/snippet}
-  <Text size="md" tone="mu">
-    {t("cap.body", { cost: formatDollars(language, cost), cap: formatDollars(language, cap) })}
-  </Text>
-  {#if stoppedSubagents > 0}
-    <Text size="xs" tone="agent">
-      {stoppedSubagents === 1
-        ? t("cap.stoppedOne", { count: stoppedSubagents })
-        : t("cap.stoppedMany", { count: stoppedSubagents })}
+  {#if spend !== null}
+    <Text size="md" tone="mu">
+      {t("cap.body", { cost: formatDollars(language, spend.cost), cap: formatDollars(language, spend.cap) })}
     </Text>
+    {@const spendLabel = t("composer.spend", {
+      cost: formatDollars(language, spend.cost),
+      cap: formatDollars(language, spend.cap),
+    })}
+    <Stack direction="row" gap={2} align="center">
+      <Text size="xs" tone="mu" numeric>{spendLabel}</Text>
+      <Progress value={spend.cap > 0 ? spend.cost / spend.cap : 0} label={spendLabel} width={240} />
+    </Stack>
+  {:else}
+    <Text size="md" tone="mu">{body}</Text>
   {/if}
   <Stack direction="row" gap={2}>
-    <Button variant="primary" size="sm" onclick={onraise}>{t("cap.raise", { cap: raisedLabel })}</Button>
+    {#if spend !== null}
+      <Button variant="primary" size="sm" disabled={busy} onclick={onraise}>{raiseLabel}</Button>
+    {/if}
+    <Button variant="ghost" size="sm" disabled={busy} onclick={onstop}>{t("cap.stop")}</Button>
   </Stack>
 </Card>

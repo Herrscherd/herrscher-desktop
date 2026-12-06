@@ -11,10 +11,11 @@ interface Props {
   sessions: Session[];
   now: number;
   active: boolean;
+  busy: boolean;
   onselect: (name: string) => void;
 }
 
-let { session, sessions, now, active, onselect }: Props = $props();
+let { session, sessions, now, active, busy, onselect }: Props = $props();
 
 const { t } = useLocale();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
@@ -37,7 +38,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
     <Badge text={initials(project)} />
     <Text size="xs" tone="di" truncate>{project}</Text>
     <Spacer />
-    {#if session.status === "running"}
+    {#if busy}
       <Icon glyph={LoaderCircle} size={12} tone="info" spin />
     {:else if session.status === "paused"}
       <Icon glyph={CirclePause} size={12} tone="warn" />
@@ -46,7 +47,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
       <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
     {/if}
     {#if elapsedText !== ""}
-      <Text size="xs" tone={session.status === "running" ? "info" : session.status === "paused" ? "warn" : "di"} numeric>
+      <Text size="xs" tone={busy ? "info" : session.status === "paused" ? "warn" : "di"} numeric>
         {elapsedText}
       </Text>
     {/if}

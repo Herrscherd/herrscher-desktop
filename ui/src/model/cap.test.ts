@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCapPause, isCostPause, raisedCostCap, spendOf, stoppedWithTurn } from "./cap";
+import { capKindOf, isCapPause, isCostPause, raisedCostCap, spendOf } from "./cap";
 import type { Session, SessionUsage } from "./sessions";
 
 function sessionWith(
@@ -32,6 +32,29 @@ function sessionWith(
   };
 }
 
+describe("capKindOf", () => {
+  it.each([
+    ["cost", "cost"],
+    ["tokens", "tokens"],
+    ["cohort_cost", "cohort"],
+    ["cohort_tokens", "cohort"],
+  ])("names the %s pause as the %s cap", (reason, kind) => {
+    expect(capKindOf(sessionWith({ pausedReason: reason }))).toBe(kind);
+  });
+
+  it("gives no kind to a pause without a cap reason", () => {
+    expect(capKindOf(sessionWith({ pausedReason: "" }))).toBeNull();
+  });
+
+  it("gives no kind to a cost pause when no cost cap is set", () => {
+    expect(capKindOf(sessionWith({ pausedReason: "cost", costCap: 0 }))).toBeNull();
+  });
+
+  it("gives no kind to an archived session, even when its pause reason is kept", () => {
+    expect(capKindOf(sessionWith({ pausedReason: "cost" }, "archived"))).toBeNull();
+  });
+});
+
 describe("isCapPause", () => {
   it.each(["cost", "tokens", "cohort_cost", "cohort_tokens"])("recognises the %s cap", (reason) => {
     expect(isCapPause(sessionWith({ pausedReason: reason }))).toBe(true);
@@ -44,6 +67,10 @@ describe("isCapPause", () => {
   it("ignores a session without usage", () => {
     expect(isCapPause(sessionWith(null))).toBe(false);
   });
+
+  it("ignores an archived session", () => {
+    expect(isCapPause(sessionWith({ pausedReason: "cost" }, "archived"))).toBe(false);
+  });
 });
 
 describe("isCostPause", () => {
@@ -53,6 +80,10 @@ describe("isCostPause", () => {
 
   it("is false for a token pause, which has no dollar card", () => {
     expect(isCostPause(sessionWith({ pausedReason: "tokens", costCap: 5 }))).toBe(false);
+  });
+
+  it("is false for a cohort pause, which has no dollar card", () => {
+    expect(isCostPause(sessionWith({ pausedReason: "cohort_cost", costCap: 5 }))).toBe(false);
   });
 
   it("is false when no cost cap is set", () => {
@@ -77,16 +108,5 @@ describe("spendOf", () => {
 
   it("gives nothing without usage", () => {
     expect(spendOf(sessionWith(null))).toBeNull();
-  });
-});
-
-describe("stoppedWithTurn", () => {
-  it("counts the sub-agents the pause stopped", () => {
-    const subagents = [
-      sessionWith({ pausedReason: "" }, "paused"),
-      sessionWith({ pausedReason: "" }, "running"),
-      sessionWith({ pausedReason: "" }, "paused"),
-    ];
-    expect(stoppedWithTurn(subagents)).toBe(2);
   });
 });
