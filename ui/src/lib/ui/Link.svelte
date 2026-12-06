@@ -12,15 +12,17 @@ interface Props {
 let { href, label, children }: Props = $props();
 
 const { t } = useLocale();
-let failed = $state(false);
+let failedHref = $state<string | null>(null);
+const failed = $derived(failedHref === href);
 
 async function open(event: MouseEvent) {
   event.preventDefault();
-  failed = false;
+  const target = href;
+  failedHref = null;
   try {
-    await invoke("open_external", { url: href });
+    await invoke("open_external", { url: target });
   } catch {
-    failed = true;
+    failedHref = target;
   }
 }
 </script>
