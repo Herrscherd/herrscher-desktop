@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseChecks, parsePullRequest } from "./pr";
+import { checkConclusions, checkStatuses, knownValue, parseChecks, parsePullRequest } from "./pr";
 
 const pullRequest = {
   number: 286,
@@ -58,5 +58,17 @@ describe("parseChecks", () => {
 
   it("rejects a reply that is not a list", () => {
     expect(parseChecks('{"name":"build"}')).toBeNull();
+  });
+});
+
+describe("knownValue", () => {
+  it("returns the value when it is one of the known ones", () => {
+    expect(knownValue(checkStatuses, "in_progress")).toBe("in_progress");
+    expect(knownValue(checkConclusions, "timed_out")).toBe("timed_out");
+  });
+
+  it("returns null for a value the UI does not know, so it can fall back to the raw text", () => {
+    expect(knownValue(checkStatuses, "exploded")).toBeNull();
+    expect(knownValue(checkConclusions, "")).toBeNull();
   });
 });

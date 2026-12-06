@@ -8,6 +8,7 @@ import {
   Fields,
   Icon,
   IconButton,
+  Link,
   Progress,
   SidePanel,
   Spacer,
@@ -17,6 +18,7 @@ import {
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
+import { checkConclusions, checkStatuses, knownValue, type PullRequestCheck } from "../model/pr";
 import type { Session } from "../model/sessions";
 import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
@@ -48,6 +50,18 @@ $effect(() => {
 function startedText(startedAt: number): string {
   return new Date(startedAt).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 }
+
+function checkText(check: PullRequestCheck): string {
+  const conclusion = knownValue(checkConclusions, check.conclusion);
+  if (conclusion !== null) {
+    return t(`git.conclusion.${conclusion}`);
+  }
+  const status = knownValue(checkStatuses, check.status);
+  if (status !== null) {
+    return t(`git.checkStatus.${status}`);
+  }
+  return check.conclusion === "" ? check.status : check.conclusion;
+}
 </script>
 
 <SidePanel label={t("panel.label")}>
@@ -68,6 +82,9 @@ function startedText(startedAt: number): string {
   {/snippet}
   {#if tab === "session"}
     <Fields title={t("panel.session")}>
+      {#if info === null}
+        <Text size="md" tone="di">{t("panel.infoMissing")}</Text>
+      {/if}
       {#if usage && usage.pausedReason !== ""}
         <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
       {/if}
@@ -80,7 +97,6 @@ function startedText(startedAt: number): string {
       {#if info && info.effort !== ""}
         <Field term={t("panel.effort")}><Text size="md" tone="tx">{info.effort}</Text></Field>
       {/if}
-      <Field term={t("panel.host")}><Text size="md" tone="tx">{t("panel.hostLocal")}</Text></Field>
       {#if usage}
         <Field term={t("panel.cost")}>
           {#if usage.costCap > 0}
@@ -120,14 +136,17 @@ function startedText(startedAt: number): string {
     <Fields title={t("panel.tabGit")}>
       {#if pullRequest === null || pullRequest.kind === "loading"}
         <Text size="md" tone="di">{t("git.loading")}</Text>
-      {:else if pullRequest.kind === "none"}
-        <Text size="md" tone="di">{t("git.none")}</Text>
-        <Text size="xs" tone="di">{pullRequest.reason}</Text>
       {:else if pullRequest.kind === "unavailable"}
         <Text size="md" tone="warn">{t("git.unavailable")}</Text>
+        {#if pullRequest.reason !== null}
+          <Text size="xs" tone="di">{pullRequest.reason}</Text>
+        {/if}
       {:else}
         <Field term={t("git.pullRequest")}>
           <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.pr.title}</Text>
+          {#if pullRequest.pr.url !== ""}
+            <Link href={pullRequest.pr.url}>{t("git.openLink")}</Link>
+          {/if}
         </Field>
         <Field term={t("git.status")}>
           <Text size="md" tone="tx">{t(`git.state.${pullRequest.pr.state}`)}{pullRequest.pr.draft ? ` · ${t("git.draft")}` : ""}</Text>
@@ -146,7 +165,10 @@ function startedText(startedAt: number): string {
               <Stack direction="row" align="center" gap={2}>
                 <Text size="md" truncate>{check.name}</Text>
                 <Spacer />
-                <Text size="xs" tone="di">{check.conclusion === "" ? check.status : check.conclusion}</Text>
+                <Text size="xs" tone="di">{checkText(check)}</Text>
+                {#if check.url !== ""}
+                  <Link href={check.url}>{t("git.openLink")}</Link>
+                {/if}
               </Stack>
             {/each}
           {/if}

@@ -48,8 +48,8 @@ const elapsedText = $derived.by(() => {
   }
   const elapsed = elapsedSince(activityAt, now);
   return elapsed.unit === "yesterday"
-    ? t("time.yesterday")
-    : t(`time.${elapsed.unit}`, { count: elapsed.count });
+    ? t("row.lastActivityYesterday")
+    : t("row.lastActivity", { elapsed: t(`time.${elapsed.unit}`, { count: elapsed.count }) });
 });
 const subagents = $derived(subagentsOf(sessions, session.name).length);
 </script>
@@ -72,7 +72,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
       <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
     {/if}
     {#if elapsedText !== ""}
-      <Text size="xs" tone={busy ? "info" : badge.kind === "paused" ? "warn" : "di"} numeric>
+      <Text size="xs" tone={busy ? "info" : badge.kind === "paused" ? "warn" : "di"} numeric truncate>
         {elapsedText}
       </Text>
     {/if}

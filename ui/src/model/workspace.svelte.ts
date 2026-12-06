@@ -7,6 +7,7 @@ import {
   startDaemon,
 } from "../daemon";
 import type { Language } from "../i18n";
+import { parseDaemonVersion } from "./app";
 import { raisedCostCap } from "./cap";
 import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
@@ -16,6 +17,7 @@ import {
   parseApprovals,
   parseOverview,
   parseSessionInfo,
+  parseSpend,
   type SessionInfo,
   sessionsAwaitingApproval,
 } from "./overview";
@@ -23,8 +25,10 @@ import { type PullRequest, type PullRequestCheck, parseChecks, parsePullRequest 
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
+import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 
 export type { QueuedMessage } from "./queue";
+export type { SignalFault, SignalName } from "./signals";
 
 export interface Outage {
   failure: Failure;
@@ -55,10 +59,12 @@ type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Fa
 export type PullRequestView =
   | { kind: "loading" }
   | { kind: "loaded"; pr: PullRequest; checks: PullRequestCheck[] | null }
-  | { kind: "none"; reason: string }
-  | { kind: "unavailable" };
+  | { kind: "unavailable"; reason: string | null };
 
 const unreadableList: Failure = { code: "reply_unreadable", detail: "session list" };
+
+const signalPollMilliseconds = 5000;
+const pullRequestPollMilliseconds = 30000;
 
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -82,6 +88,9 @@ export class Workspace {
   approvals = $state.raw<Approval[]>([]);
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
+  version = $state("");
+  spend24h = $state<number | null>(null);
+  signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -102,6 +111,11 @@ export class Workspace {
   #follow: EventFollow | null = null;
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
+  #signalPoll: ReturnType<typeof setInterval> | null = null;
+  #pullRequestPoll: ReturnType<typeof setInterval> | null = null;
+  #sessionGeneration = 0;
+  #signalGeneration = 0;
+  #pullRequestGenerations = new Map<string, number>();
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -109,7 +123,11 @@ export class Workspace {
   }
 
   async refresh() {
-    this.#apply(await this.#fetchSessions());
+    const fetched = await this.#loadSessions();
+    if (fetched === null) {
+      return;
+    }
+    this.#apply(fetched);
     if (this.online) {
       await this.#refreshSignals();
     }
@@ -128,10 +146,15 @@ export class Workspace {
   }
 
   async loadPullRequest(name: string) {
+    const generation = (this.#pullRequestGenerations.get(name) ?? 0) + 1;
+    this.#pullRequestGenerations.set(name, generation);
     if (this.pullRequests[name] === undefined) {
       this.pullRequests = { ...this.pullRequests, [name]: { kind: "loading" } };
     }
     const view = await this.#fetchPullRequest(name);
+    if (this.#pullRequestGenerations.get(name) !== generation) {
+      return;
+    }
     this.pullRequests = { ...this.pullRequests, [name]: view };
   }
 
@@ -160,12 +183,14 @@ export class Workspace {
       this.#goOffline(started.failure);
       return;
     }
-    let fetched = await this.#fetchSessions();
-    for (let poll = 1; poll < startPolls && !fetched.ok; poll += 1) {
+    let fetched = await this.#loadSessions();
+    for (let poll = 1; poll < startPolls && fetched !== null && !fetched.ok; poll += 1) {
       await pause(startPollInterval);
-      fetched = await this.#fetchSessions();
+      fetched = await this.#loadSessions();
     }
-    this.#apply(fetched);
+    if (fetched !== null) {
+      this.#apply(fetched);
+    }
   }
 
   select(name: string) {
@@ -190,6 +215,7 @@ export class Workspace {
     this.close();
     this.#cancelRetry();
     this.#stopClock();
+    this.#stopSignalPolls();
   }
 
   async send(text: string) {
@@ -355,27 +381,51 @@ export class Workspace {
   }
 
   async #refreshSignals() {
+    const generation = ++this.#signalGeneration;
     const language = this.#language;
-    const [overview, approvals, infos] = await Promise.all([
+    const [health, overview, approvals, infos, usage] = await Promise.all([
+      runCommand(["health", "--json"], language),
       runCommand(["session", "overview"], language),
       runCommand(["approve", "list", "--json"], language),
       runCommand(["session", "info"], language),
+      runCommand(["usage", "--range", "24h", "--json"], language),
     ]);
-    const overviewText = doneText(overview);
-    const approvalsText = doneText(approvals);
-    const infoText = doneText(infos);
-    const parsedOverview = overviewText === null ? null : parseOverview(overviewText);
-    const parsedApprovals = approvalsText === null ? null : parseApprovals(approvalsText);
-    const parsedInfos = infoText === null ? null : parseSessionInfo(infoText);
-    if (parsedOverview !== null) {
-      this.overviews = parsedOverview;
+    if (generation !== this.#signalGeneration) {
+      return;
     }
-    if (parsedApprovals !== null) {
-      this.approvals = parsedApprovals;
+    this.#settle("health", readSignal(health, parseDaemonVersion, "health"), (version) => {
+      this.version = version;
+    });
+    this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
+      this.overviews = overviews;
+    });
+    this.#settle("approvals", readSignal(approvals, parseApprovals, "approvals"), (list) => {
+      this.approvals = list;
+    });
+    this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
+      this.sessionInfos = infoMap;
+    });
+    this.#settle("usage", readSignal(usage, parseSpend, "usage"), (spend) => {
+      this.spend24h = spend;
+    });
+  }
+
+  #settle<T>(signal: SignalName, reading: SignalReading<T>, store: (value: T) => void) {
+    if (reading.ok) {
+      store(reading.value);
+      this.#clearFault(signal);
+      return;
     }
-    if (parsedInfos !== null) {
-      this.sessionInfos = parsedInfos;
+    this.signalFaults = { ...this.signalFaults, [signal]: reading.fault };
+  }
+
+  #clearFault(signal: SignalName) {
+    if (this.signalFaults[signal] === undefined) {
+      return;
     }
+    const remaining = { ...this.signalFaults };
+    delete remaining[signal];
+    this.signalFaults = remaining;
   }
 
   async #fetchPullRequest(name: string): Promise<PullRequestView> {
@@ -385,14 +435,14 @@ export class Workspace {
       language,
     );
     if (!status.ok) {
-      return { kind: "unavailable" };
+      return { kind: "unavailable", reason: null };
     }
     if (status.reply.kind === "refused") {
-      return { kind: "none", reason: status.reply.reason };
+      return { kind: "unavailable", reason: status.reply.reason };
     }
     const pr = parsePullRequest(status.reply.text);
     if (pr === null) {
-      return { kind: "unavailable" };
+      return { kind: "unavailable", reason: null };
     }
     const checks = await runCommand(
       ["session", "pr", "checks", `--name=${name}`, "--json"],
@@ -400,6 +450,12 @@ export class Workspace {
     );
     const checkText = doneText(checks);
     return { kind: "loaded", pr, checks: checkText === null ? null : parseChecks(checkText) };
+  }
+
+  async #loadSessions(): Promise<SessionFetch | null> {
+    const generation = ++this.#sessionGeneration;
+    const fetched = await this.#fetchSessions();
+    return generation === this.#sessionGeneration ? fetched : null;
   }
 
   async #fetchSessions(): Promise<SessionFetch> {
@@ -430,6 +486,7 @@ export class Workspace {
   #goOnline() {
     this.#cancelRetry();
     this.#startClock();
+    this.#startSignalPolls();
     this.connection = { state: "online" };
     this.everOnline = true;
   }
@@ -459,6 +516,7 @@ export class Workspace {
     };
     this.now = now;
     this.#cancelRetry();
+    this.#stopSignalPolls();
     this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
     this.#startClock();
   }
@@ -529,6 +587,31 @@ export class Workspace {
     if (this.#clock !== null) {
       clearInterval(this.#clock);
       this.#clock = null;
+    }
+  }
+
+  #startSignalPolls() {
+    if (this.#signalPoll === null) {
+      this.#signalPoll = setInterval(() => void this.refresh(), signalPollMilliseconds);
+    }
+    if (this.#pullRequestPoll === null) {
+      this.#pullRequestPoll = setInterval(() => {
+        const name = this.selectedName;
+        if (name !== null && this.online) {
+          void this.loadPullRequest(name);
+        }
+      }, pullRequestPollMilliseconds);
+    }
+  }
+
+  #stopSignalPolls() {
+    if (this.#signalPoll !== null) {
+      clearInterval(this.#signalPoll);
+      this.#signalPoll = null;
+    }
+    if (this.#pullRequestPoll !== null) {
+      clearInterval(this.#pullRequestPoll);
+      this.#pullRequestPoll = null;
     }
   }
 

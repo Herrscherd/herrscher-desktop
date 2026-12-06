@@ -1,9 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
-import { parseDaemonVersion } from "../model/app";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -37,26 +35,18 @@ interface Props {
 
 let { workspace }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 let layout = $state<FocusState>({
   focused: readFocusFlag(focusStorage()),
   sidebarOpen: true,
   panelOpen: true,
 });
-let version = $state("");
 let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
 let firstRunChecked = false;
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
-
-async function loadDaemonVersion() {
-  const outcome = await runCommand(["health", "--json"], language);
-  if (outcome.ok && outcome.reply.kind === "done") {
-    version = parseDaemonVersion(outcome.reply.text) ?? "";
-  }
-}
 
 function apply(next: FocusState) {
   if (next.focused !== layout.focused) {
@@ -90,7 +80,6 @@ function onkeydown(event: KeyboardEvent) {
 }
 
 onMount(() => {
-  void loadDaemonVersion();
   void workspace.refresh();
   return () => workspace.dispose();
 });
@@ -128,7 +117,7 @@ onMount(() => {
     {#if panes.list}
       <SessionList
         {workspace}
-        {version}
+        version={workspace.version}
         now={workspace.now}
         selected={workspace.selectedName}
         turnRunning={workspace.turnRunning}

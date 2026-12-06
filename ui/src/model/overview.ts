@@ -134,3 +134,12 @@ export function parseSessionInfo(json: string): Map<string, SessionInfo> | null 
   }
   return infos;
 }
+
+export function parseSpend(json: string): number | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded) || !isRow(decoded.spend)) {
+    return null;
+  }
+  const cost = decoded.spend.cost;
+  return typeof cost === "number" && Number.isFinite(cost) ? cost : null;
+}

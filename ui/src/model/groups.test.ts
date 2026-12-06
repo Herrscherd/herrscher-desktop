@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityInstant, costStartedToday, groupSessions, sessionBadge } from "./groups";
+import { activityInstant, groupSessions, sessionBadge } from "./groups";
 import type { Session, SessionUsage } from "./sessions";
 
 const noon = new Date(2026, 11, 6, 12, 0, 0).getTime();
@@ -47,9 +47,23 @@ describe("groupSessions", () => {
     expect(groups.archived.map((item) => item.name)).toEqual(["closed"]);
   });
 
-  it("keeps a session in exactly one group", () => {
-    const groups = groupSessions([session("a"), session("b", { status: "paused" })]);
-    expect(groups.running.length + groups.paused.length + groups.archived.length).toBe(2);
+  it("keeps each session in exactly one group, with no session lost or repeated", () => {
+    const sessions = [
+      session("a"),
+      session("b", { status: "paused" }),
+      session("c", { status: "archived" }),
+      session("d"),
+      session("e", { status: "paused" }),
+    ];
+    const groups = groupSessions(sessions);
+    const placed = [...groups.running, ...groups.paused, ...groups.archived].map(
+      (item) => item.name,
+    );
+    expect([...placed].sort()).toEqual(sessions.map((item) => item.name).sort());
+    expect(new Set(placed).size).toBe(sessions.length);
+    expect(groups.running.every((item) => item.status === "running")).toBe(true);
+    expect(groups.paused.every((item) => item.status === "paused")).toBe(true);
+    expect(groups.archived.every((item) => item.status === "archived")).toBe(true);
   });
 });
 
@@ -85,24 +99,6 @@ describe("sessionBadge", () => {
 
   it("shows a running session with no overview as idle", () => {
     expect(sessionBadge(session("a"), { overview: null, awaiting: false }).kind).toBe("idle");
-  });
-});
-
-describe("costStartedToday", () => {
-  it("adds the cost of the sessions started on the same local day", () => {
-    const sessions = [
-      session("today-a", { usage: usage({ cost: 0.4, startedAt: noon }) }),
-      session("today-b", { usage: usage({ cost: 1.1, startedAt: noon - 3_600_000 }) }),
-      session("yesterday", { usage: usage({ cost: 9, startedAt: yesterday }) }),
-      session("no-usage", { usage: null }),
-    ];
-    expect(costStartedToday(sessions, noon)).toBeCloseTo(1.5, 10);
-  });
-
-  it("is zero when no session started today", () => {
-    expect(
-      costStartedToday([session("old", { usage: usage({ cost: 3, startedAt: yesterday }) })], noon),
-    ).toBe(0);
   });
 });
 

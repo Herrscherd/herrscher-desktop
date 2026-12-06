@@ -65,3 +65,28 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
       : [],
   );
 }
+
+export const checkStatuses = [
+  "queued",
+  "in_progress",
+  "completed",
+  "waiting",
+  "pending",
+  "requested",
+] as const;
+
+export const checkConclusions = [
+  "success",
+  "failure",
+  "neutral",
+  "cancelled",
+  "skipped",
+  "timed_out",
+  "action_required",
+  "stale",
+  "startup_failure",
+] as const;
+
+export function knownValue<T extends string>(known: readonly T[], value: string): T | null {
+  return known.find((candidate) => candidate === value) ?? null;
+}

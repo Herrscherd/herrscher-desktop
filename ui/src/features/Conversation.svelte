@@ -6,7 +6,6 @@ import {
   Card,
   ChevronRight,
   Chip,
-  CircleAlert,
   Column,
   Composer,
   DashedNote,
@@ -96,6 +95,12 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
 const capKind = $derived(session === null ? null : capKindOf(session));
 const capSpend = $derived(session === null || capKind !== "cost" ? null : spendOf(session));
 const capPaused = $derived(capKind !== null && !running);
+const awaiting = $derived(session !== null && workspace.awaitingApproval(session.name));
+const headerSignals = $derived({
+  turnRunning: running,
+  awaiting,
+  overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
+});
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
 
@@ -109,19 +114,18 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <Text tone="mu" truncate>{project}</Text>
       <Icon glyph={ChevronRight} size={14} tone="di" />
       <Text tone="fg" weight={500} truncate>{session.task === "" ? session.name : session.task}</Text>
-      {#if workspace.awaitingApproval(session.name)}
-        <Chip tone="warn" icon={CircleAlert}>{t("badge.awaiting")}</Chip>
-      {/if}
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
-      {:else if turnClock !== null}
+      {:else if turnClock !== null && !awaiting}
         <Chip tone="info" icon={LoaderCircle} spin
           >{t("turn.running", { minutes: turnClock.minutes, seconds: turnClock.seconds })}</Chip
         >
       {:else}
-        {@const look = sessionLook(session, running)}
+        {@const look = sessionLook(session, headerSignals)}
         {#if look.spin}
           <Chip tone={look.tone} icon={look.glyph} spin>{t(look.label)}</Chip>
+        {:else if awaiting}
+          <Chip tone={look.tone} icon={look.glyph}>{t(look.label)}</Chip>
         {:else}
           <Chip tone={look.tone}>{t(look.label)}</Chip>
         {/if}

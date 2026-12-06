@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  Card,
   Chip,
   EmptyState,
   IconButton,
@@ -16,9 +17,11 @@ import {
   Text,
 } from "../lib/ui";
 import { formatDollars } from "../model/format";
-import { costStartedToday, groupSessions } from "../model/groups";
+import { groupSessions } from "../model/groups";
 import { filterSessions } from "../model/search";
 import { topLevel } from "../model/sessions";
+import type { SignalFault } from "../model/signals";
+import { signalNames } from "../model/signals";
 import type { Workspace } from "../model/workspace.svelte";
 import SessionRow from "./SessionRow.svelte";
 
@@ -40,7 +43,17 @@ let query = $state("");
 const roots = $derived(topLevel(workspace.sessions));
 const matches = $derived(filterSessions(roots, query));
 const groups = $derived(groupSessions(matches));
-const todayCost = $derived(costStartedToday(workspace.sessions, now));
+const spend = $derived(workspace.spend24h);
+const faults = $derived(
+  signalNames.flatMap((name) => {
+    const fault = workspace.signalFaults[name];
+    return fault === undefined ? [] : [{ name, fault }];
+  }),
+);
+
+function faultReason(fault: SignalFault): string {
+  return fault.kind === "refused" ? fault.reason : t(`failure.${fault.failure.code}`);
+}
 let showRunning = $state(true);
 let showPaused = $state(true);
 let showArchived = $state(false);
@@ -115,9 +128,18 @@ let showArchived = $state(false);
       </SectionToggle>
     {/if}
   {/if}
+  {#if faults.length > 0}
+    <Card tone="warn">
+      {#each faults as { name, fault } (name)}
+        <Text size="xs" tone="warn">{t("signals.line", { signal: t(`signal.${name}`), reason: faultReason(fault) })}</Text>
+      {/each}
+    </Card>
+  {/if}
   {#snippet footer()}
-    <Text size="xs" tone="di">{t("sessions.costToday")}</Text>
-    <Spacer />
-    <Text size="xs" tone="fg" numeric>{formatDollars(language, todayCost)}</Text>
+    {#if spend !== null}
+      <Text size="xs" tone="di">{t("sessions.spend24h")}</Text>
+      <Spacer />
+      <Text size="xs" tone="fg" numeric>{formatDollars(language, spend)}</Text>
+    {/if}
   {/snippet}
 </Sidebar>

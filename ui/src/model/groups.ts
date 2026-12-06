@@ -46,18 +46,3 @@ export function sessionBadge(
 export function activityInstant(session: Session, lastTs: number | null): number | null {
   return lastTs ?? session.usage?.startedAt ?? null;
 }
-
-function isSameLocalDay(instant: number, now: number): boolean {
-  return new Date(instant).toDateString() === new Date(now).toDateString();
-}
-
-export function costStartedToday(sessions: readonly Session[], now: number): number {
-  let total = 0;
-  for (const session of sessions) {
-    const usage = session.usage;
-    if (usage !== null && usage.startedAt !== null && isSameLocalDay(usage.startedAt, now)) {
-      total += usage.cost;
-    }
-  }
-  return total;
-}
