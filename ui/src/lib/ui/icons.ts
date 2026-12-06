@@ -27,6 +27,7 @@ export {
   Search,
   Send,
   Settings,
+  Square,
   SquareTerminal,
   Terminal,
   Unplug,

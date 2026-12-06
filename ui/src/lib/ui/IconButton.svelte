@@ -8,7 +8,7 @@ interface Props {
   size?: "sm" | "md";
   active?: boolean;
   disabled?: boolean;
-  variant?: "plain" | "send";
+  variant?: "plain" | "send" | "stop";
   type?: "button" | "submit";
   onclick?: () => void;
 }
@@ -23,6 +23,7 @@ let {
   type = "button",
   onclick,
 }: Props = $props();
+const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 14 : 16);
 </script>
 
 <button
@@ -37,7 +38,7 @@ let {
   {disabled}
   {onclick}
 >
-  <Icon {glyph} size={size === "sm" ? 14 : 16} />
+  <Icon {glyph} size={iconSize} />
 </button>
 
 <style>
@@ -88,6 +89,22 @@ let {
   .icon-button[data-variant="send"]:hover:enabled {
     background: var(--pri-hover);
     color: #fff;
+  }
+
+  .icon-button[data-variant="stop"] {
+    border-radius: 50%;
+    background: var(--fg);
+    color: var(--bg);
+  }
+
+  .icon-button[data-variant="stop"]:hover:enabled {
+    background: var(--tx);
+    color: var(--bg);
+  }
+
+  .icon-button[data-variant="stop"] :global(svg) {
+    fill: currentColor;
+    stroke: none;
   }
 
 </style>

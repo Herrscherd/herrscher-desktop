@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { composerKeyAction } from "./composerKeys";
 import IconButton from "./IconButton.svelte";
-import { ArrowUp } from "./icons";
+import { ArrowUp, Square } from "./icons";
 
 interface Props {
   value: string;
@@ -10,8 +11,12 @@ interface Props {
   sendLabel: string;
   disabled?: boolean;
   busy?: boolean;
+  running?: boolean;
+  stopLabel?: string;
+  onstop?: () => void;
   onsubmit: (text: string) => void;
   toolbar?: Snippet;
+  hint?: Snippet;
 }
 
 let {
@@ -21,11 +26,16 @@ let {
   sendLabel,
   disabled = false,
   busy = false,
+  running = false,
+  stopLabel = "",
+  onstop,
   onsubmit,
   toolbar,
+  hint,
 }: Props = $props();
 
 const ready = $derived(!disabled && !busy && value.trim().length > 0);
+const stoppable = $derived(running && onstop !== undefined);
 
 function submit() {
   if (ready) {
@@ -34,8 +44,14 @@ function submit() {
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
+  const action = composerKeyAction(event, stoppable);
+  if (action === null) {
+    return;
+  }
+  event.preventDefault();
+  if (action === "stop") {
+    onstop?.();
+  } else {
     submit();
   }
 }
@@ -63,7 +79,14 @@ function onkeydown(event: KeyboardEvent) {
       {@render toolbar()}
     {/if}
     <span class="push"></span>
-    <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={!ready} />
+    {#if stoppable}
+      {#if hint}
+        <span class="hint">{@render hint()}</span>
+      {/if}
+      <IconButton glyph={Square} label={stopLabel} variant="stop" onclick={() => onstop?.()} />
+    {:else}
+      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={!ready} />
+    {/if}
   </div>
 </form>
 
@@ -115,5 +138,14 @@ function onkeydown(event: KeyboardEvent) {
 
   .push {
     flex: 1 1 auto;
+  }
+
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--di);
+    white-space: nowrap;
   }
 </style>

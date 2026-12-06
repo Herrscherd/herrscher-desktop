@@ -4,6 +4,7 @@ import { Bot, FilePen, FileText, type IconGlyph, Search, Terminal, Wrench } from
 export interface ToolLook {
   glyph: IconGlyph;
   verb: MessageKey;
+  runningVerb?: MessageKey;
 }
 
 const looks = new Map<string, ToolLook>([
@@ -14,11 +15,16 @@ const looks = new Map<string, ToolLook>([
   ["Write", { glyph: FilePen, verb: "tool.write" }],
   ["Edit", { glyph: FilePen, verb: "tool.edit" }],
   ["MultiEdit", { glyph: FilePen, verb: "tool.edit" }],
-  ["Bash", { glyph: Terminal, verb: "tool.bash" }],
+  ["Bash", { glyph: Terminal, verb: "tool.bash", runningVerb: "tool.bashRunning" }],
 ]);
 
 const fallback: ToolLook = { glyph: Wrench, verb: "tool.other" };
 
 export function toolLook(tool: string): ToolLook {
   return looks.get(tool) ?? fallback;
+}
+
+export function toolVerb(tool: string, running: boolean): MessageKey {
+  const look = toolLook(tool);
+  return running ? (look.runningVerb ?? look.verb) : look.verb;
 }

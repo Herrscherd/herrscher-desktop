@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome, EventCursor, FollowEnd, StartOutcome } from "../daemon";
+import { turnElapsed } from "./events";
 import { Workspace } from "./workspace.svelte";
 
 const daemon = vi.hoisted(() => ({
@@ -43,6 +44,7 @@ const accepted: CommandOutcome = {
 
 let up = true;
 let sendOutcome: CommandOutcome = accepted;
+let listed: object[] = [row];
 let follows: FakeFollow[] = [];
 let workspace: Workspace;
 
@@ -71,6 +73,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: 0 });
   up = true;
   sendOutcome = accepted;
+  listed = [row];
   follows = [];
   daemon.runCommand.mockReset().mockImplementation(async (argv: string[]) => {
     if (!up) {
@@ -79,7 +82,7 @@ beforeEach(() => {
     if (argv[1] === "list") {
       return {
         ok: true,
-        reply: { kind: "done", text: JSON.stringify([row]), notice: null, output: null },
+        reply: { kind: "done", text: JSON.stringify(listed), notice: null, output: null },
       };
     }
     return sendOutcome;
@@ -253,5 +256,119 @@ describe("Workspace while the daemon is away", () => {
     await advanceTo(10_000);
     await started;
     expect(listCalls() - before).toBe(10);
+  });
+});
+
+describe("Workspace during a running turn", () => {
+  async function openRunningTurn() {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 1 });
+  }
+
+  it("lists a message sent behind the running turn until the turn takes it", async () => {
+    await openRunningTurn();
+    await workspace.send("next");
+    expect(sentTexts()).toEqual(["--text=next"]);
+    expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
+    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("drops a waiting message the daemon refuses", async () => {
+    await openRunningTurn();
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "queue full", notice: null } };
+    await workspace.send("next");
+    expect(workspace.pending).toEqual([]);
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "queue full" });
+  });
+
+  it("does not list a message sent while no turn runs", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.send("hello");
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("forgets the waiting messages when another session is opened", async () => {
+    listed = [row, { ...row, id: "other", name: "other", task: "" }];
+    await openRunningTurn();
+    await workspace.send("next");
+    workspace.select("other");
+    expect(workspace.selectedName).toBe("other");
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("does not settle a second waiting message on a replayed echo", async () => {
+    await openRunningTurn();
+    await workspace.send("next");
+    await workspace.send("next");
+    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    expect(workspace.pending).toHaveLength(1);
+    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    expect(workspace.pending).toHaveLength(1);
+  });
+
+  it("keeps a delivered waiting message listed after the turn ends until its echo", async () => {
+    await openRunningTurn();
+    await workspace.send("next");
+    follows[0]?.emit({ t: "reply", done: true, seq: 2 });
+    expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
+    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 3 });
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("forgets the waiting messages when the daemon pauses the session", async () => {
+    await openRunningTurn();
+    await workspace.send("next");
+    await workspace.send("later");
+    expect(workspace.pending).toHaveLength(2);
+    follows[0]?.emit({ t: "paused", text: "budget", seq: 2 });
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("times the second turn from its own first event", async () => {
+    await openRunningTurn();
+    await advanceTo(60_000);
+    follows[0]?.emit({ t: "reply", done: true, seq: 2 });
+    await advanceTo(100_000);
+    follows[0]?.emit({ t: "human", who: "shan", text: "again", seq: 3 });
+    await advanceTo(103_000);
+    expect(turnElapsed(workspace.transcript, Date.now())).toBe(3000);
+  });
+
+  it("asks the daemon to interrupt the selected session", async () => {
+    await openRunningTurn();
+    await workspace.interrupt();
+    expect(daemon.runCommand).toHaveBeenLastCalledWith(
+      ["session", "interrupt", `--name=${sessionName}`],
+      "fr",
+    );
+    expect(workspace.sendNotice).toBeNull();
+  });
+
+  it("shows an interrupt the daemon refuses", async () => {
+    await openRunningTurn();
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "no turn", notice: null } };
+    await workspace.interrupt();
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "no turn" });
+  });
+
+  it("runs one clock however many times the UI goes online", async () => {
+    const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+    try {
+      await workspace.refresh();
+      await workspace.refresh();
+      await workspace.refresh();
+      expect(setIntervalSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      setIntervalSpy.mockRestore();
+    }
+  });
+
+  it("keeps the clock moving while the daemon answers", async () => {
+    await workspace.refresh();
+    await advanceTo(3000);
+    expect(workspace.now).toBe(3000);
   });
 });

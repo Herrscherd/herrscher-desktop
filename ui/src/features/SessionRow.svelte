@@ -19,7 +19,15 @@ const { t } = useLocale();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
 const title = $derived(session.task === "" ? session.name : session.task);
 const startedAt = $derived(session.usage?.startedAt ?? null);
-const elapsed = $derived(startedAt === null ? null : elapsedSince(startedAt, now));
+const elapsedText = $derived.by(() => {
+  if (startedAt === null) {
+    return "";
+  }
+  const elapsed = elapsedSince(startedAt, now);
+  return elapsed.unit === "yesterday"
+    ? t("time.yesterday")
+    : t(`time.${elapsed.unit}`, { count: elapsed.count });
+});
 const subagents = $derived(subagentsOf(sessions, session.name).length);
 </script>
 
@@ -33,13 +41,9 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
     {:else if session.status === "paused"}
       <Icon glyph={CirclePause} size={12} tone="warn" />
     {/if}
-    {#if elapsed}
+    {#if elapsedText !== ""}
       <Text size="xs" tone={session.status === "running" ? "info" : session.status === "paused" ? "warn" : "di"} numeric>
-        {#if elapsed.unit === "yesterday"}
-          {t("time.yesterday")}
-        {:else}
-          {t(`time.${elapsed.unit}`, { count: elapsed.count })}
-        {/if}
+        {elapsedText}
       </Text>
     {/if}
   </Stack>

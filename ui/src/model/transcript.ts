@@ -49,6 +49,16 @@ export function groupTranscript(entries: Entry[]): Block[] {
   return blocks;
 }
 
+export function activeStep(items: TurnItem[], running: boolean): ToolEntry | null {
+  if (!running) {
+    return null;
+  }
+  const started = items
+    .flatMap((item) => (item.kind === "steps" ? item.entries : []))
+    .filter((entry) => entry.state === "started");
+  return started.at(-1) ?? null;
+}
+
 export function stepCount(items: TurnItem[]): number {
   return items.reduce(
     (total, item) => total + (item.kind === "steps" ? item.entries.length : 0),

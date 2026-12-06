@@ -13,6 +13,7 @@ export type Entry =
       label: string;
       state: ToolState;
       error: string;
+      since: number | null;
     }
   | {
       kind: "assistant";
@@ -27,6 +28,7 @@ export interface Transcript {
   entries: Entry[];
   activity: string;
   lastSeq: number;
+  turn: { since: number | null } | null;
 }
 
 export interface WireEvent {
@@ -113,7 +115,7 @@ export function parseEvent(line: string): WireEvent | null {
 }
 
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0 };
+  return { entries: [], activity: "", lastSeq: 0, turn: null };
 }
 
 function openAnswer(transcript: Transcript): Extract<Entry, { kind: "assistant" }> | null {
@@ -125,7 +127,7 @@ function keyOf(event: WireEvent, transcript: Transcript): string {
   return `${event.seq}:${transcript.entries.length}`;
 }
 
-function recordTool(transcript: Transcript, event: WireEvent) {
+function recordTool(transcript: Transcript, event: WireEvent, observedAt: number | null) {
   const call = event.toolCall;
   if (call === null) {
     return;
@@ -144,7 +146,12 @@ function recordTool(transcript: Transcript, event: WireEvent) {
     }
     return;
   }
-  transcript.entries.push({ kind: "tool", key: keyOf(event, transcript), ...call });
+  transcript.entries.push({
+    kind: "tool",
+    key: keyOf(event, transcript),
+    ...call,
+    since: observedAt,
+  });
 }
 
 function appendChunk(transcript: Transcript, event: WireEvent) {
@@ -186,11 +193,37 @@ function dropOpenAnswer(transcript: Transcript) {
   }
 }
 
-export function foldEvent(transcript: Transcript, event: WireEvent) {
+function trackTurn(transcript: Transcript, event: WireEvent, observedAt: number | null) {
+  if (event.type === "reply" && event.done) {
+    transcript.turn = null;
+  } else if (transcript.turn === null && event.type !== "reply") {
+    transcript.turn = { since: observedAt };
+  }
+}
+
+export function foldEvent(
+  transcript: Transcript,
+  event: WireEvent,
+  observedAt: number | null = null,
+): boolean {
   if (event.seq > 0 && event.seq <= transcript.lastSeq) {
-    return;
+    return false;
   }
   transcript.lastSeq = Math.max(transcript.lastSeq, event.seq);
+  trackTurn(transcript, event, observedAt);
+  applyEvent(transcript, event, observedAt);
+  return true;
+}
+
+export function turnElapsed(transcript: Transcript, now: number): number | null {
+  const turn = transcript.turn;
+  if (turn === null || turn.since === null || !isTurnRunning(transcript)) {
+    return null;
+  }
+  return Math.max(0, now - turn.since);
+}
+
+function applyEvent(transcript: Transcript, event: WireEvent, observedAt: number | null) {
   switch (event.type) {
     case "human":
       transcript.entries.push({
@@ -202,10 +235,10 @@ export function foldEvent(transcript: Transcript, event: WireEvent) {
       break;
     case "status":
       transcript.activity = event.text;
-      recordTool(transcript, event);
+      recordTool(transcript, event, observedAt);
       break;
     case "tool_done":
-      recordTool(transcript, event);
+      recordTool(transcript, event, observedAt);
       break;
     case "thinking":
       transcript.activity = event.text;

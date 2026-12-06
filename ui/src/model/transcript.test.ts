@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { Entry } from "./events";
-import { groupTranscript, stepCount } from "./transcript";
+import type { Entry, ToolState } from "./events";
+import { activeStep, groupTranscript, stepCount } from "./transcript";
 
 const user: Entry = { kind: "user", key: "u1", author: "Shan", text: "Bonjour" };
 
-function tool(key: string): Entry {
+function tool(key: string, state: ToolState = "succeeded"): Entry {
   return {
     kind: "tool",
     key,
@@ -12,8 +12,9 @@ function tool(key: string): Entry {
     tool: "Read",
     detail: "a.go",
     label: "Read a.go",
-    state: "succeeded",
+    state,
     error: "",
+    since: null,
   };
 }
 
@@ -70,5 +71,31 @@ describe("stepCount", () => {
   it("counts tool calls across steps items only", () => {
     const [block] = groupTranscript([tool("t1"), tool("t2"), reply, tool("t3")]);
     expect(block?.kind === "agent" ? stepCount(block.items) : -1).toBe(3);
+  });
+});
+
+function stepsOf(entries: Entry[]) {
+  const [block] = groupTranscript(entries);
+  return block?.kind === "agent" ? block.items : [];
+}
+
+describe("activeStep", () => {
+  it("returns the last started step while the turn runs", () => {
+    const items = stepsOf([tool("a", "started"), tool("b", "started")]);
+    expect(activeStep(items, true)?.key).toBe("b");
+  });
+
+  it("returns nothing once the turn is over", () => {
+    const items = stepsOf([tool("a", "started"), user]);
+    expect(activeStep(items, false)).toBeNull();
+  });
+
+  it("ignores the steps that already ended", () => {
+    const items = stepsOf([tool("a", "started"), tool("b")]);
+    expect(activeStep(items, true)?.key).toBe("a");
+  });
+
+  it("returns nothing when no step is started", () => {
+    expect(activeStep(stepsOf([tool("a")]), true)).toBeNull();
   });
 });
