@@ -1015,3 +1015,191 @@ describe("Workspace signals", () => {
     expect(workspace.transcript.entries).toHaveLength(1);
   });
 });
+
+describe("Workspace events from the daemon", () => {
+  async function selectFollowed() {
+    await workspace.refresh();
+    workspace.select(sessionName);
+  }
+
+  it("refreshes the approvals as soon as an approval frame arrives, not on the next poll", async () => {
+    await selectFollowed();
+    const before = callsTo("approve").length;
+    scriptedReplies.approve = replyWith(approvalJson);
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    await settle();
+    expect(callsTo("approve").length).toBe(before + 1);
+    expect(workspace.awaitingApproval(sessionName)).toBe(true);
+  });
+
+  it("refreshes the approvals when an answer arrives", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await selectFollowed();
+    expect(workspace.awaitingApproval(sessionName)).toBe(true);
+    const before = callsTo("approve").length;
+    follows[0]?.emit({ t: "approval_answered", value: "a1", text: "allow", seq: 1 });
+    scriptedReplies.approve = replyWith("[]");
+    await settle();
+    expect(callsTo("approve").length).toBe(before + 1);
+    expect(workspace.awaitingApproval(sessionName)).toBe(false);
+  });
+
+  it("ignores an approval frame that names another session", async () => {
+    await selectFollowed();
+    const before = callsTo("approve").length;
+    follows[0]?.emit({ t: "approval", value: "a2", seq: 1, session: "autre" });
+    follows[0]?.emit({
+      t: "approval_answered",
+      value: "a2",
+      text: "allow",
+      seq: 2,
+      session: "autre",
+    });
+    await settle();
+    expect(callsTo("approve").length).toBe(before);
+  });
+
+  it("coalesces a burst of approval frames into at most two refreshes", async () => {
+    await selectFollowed();
+    scriptedReplies.approve = replyWith(approvalJson);
+    const approvesBefore = callsTo("approve").length;
+    const listsBefore = listCalls();
+    for (let seq = 1; seq <= 20; seq += 1) {
+      follows[0]?.emit({ t: "approval", value: `a${seq}`, seq });
+    }
+    await settle();
+    expect(callsTo("approve").length - approvesBefore).toBeGreaterThanOrEqual(1);
+    expect(callsTo("approve").length - approvesBefore).toBeLessThanOrEqual(2);
+    expect(listCalls() - listsBefore).toBeLessThanOrEqual(2);
+  });
+
+  it("coalesces a burst of finished replies into at most two refreshes", async () => {
+    await selectFollowed();
+    const listsBefore = listCalls();
+    for (let seq = 1; seq <= 20; seq += 1) {
+      follows[0]?.emit({ t: "reply", text: "ok", done: true, seq });
+    }
+    await settle();
+    expect(listCalls() - listsBefore).toBeGreaterThanOrEqual(1);
+    expect(listCalls() - listsBefore).toBeLessThanOrEqual(2);
+  });
+
+  it("reads the approvals once more for a frame that arrives during a refresh", async () => {
+    await selectFollowed();
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies.approve = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    const before = callsTo("approve").length;
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    await settle();
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 2 });
+    follows[0]?.emit({ t: "reply", text: "ok", done: true, seq: 3 });
+    scriptedReplies.approve = replyWith("[]");
+    release(replyWith(approvalJson));
+    await settle();
+    expect(callsTo("approve").length - before).toBe(2);
+    expect(workspace.awaitingApproval(sessionName)).toBe(false);
+  });
+
+  it("does not refresh the approvals for a frame that is not about approval", async () => {
+    await selectFollowed();
+    const before = callsTo("approve").length;
+    follows[0]?.emit({ t: "chunk", text: "Hi", seq: 1 });
+    await settle();
+    expect(callsTo("approve").length).toBe(before);
+  });
+
+  it("does not refresh the approvals again for a replayed approval", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    await settle();
+    const before = callsTo("approve").length;
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    await settle();
+    expect(callsTo("approve").length).toBe(before);
+  });
+
+  it("flags a daemon protocol newer than the app", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 3, seq: 1 });
+    expect(workspace.newerProtocol).toBe(3);
+  });
+
+  it("does not flag a daemon protocol the app knows or an older one", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 2, seq: 1 });
+    follows[0]?.emit({ t: "chunk", text: "Ho", protocol: 1, seq: 2 });
+    follows[0]?.emit({ t: "chunk", text: "Ha", seq: 3 });
+    expect(workspace.newerProtocol).toBeNull();
+  });
+
+  it("lists each unknown event type once and keeps folding the frames after it", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "future_event", seq: 1 });
+    follows[0]?.emit({ t: "future_event", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "shan", text: "suite", seq: 3 });
+    expect(workspace.unknownEventTypes).toEqual(["future_event"]);
+    expect(workspace.transcript.entries).toHaveLength(1);
+  });
+
+  it("flags a line that cannot be read and keeps folding the frames after it", async () => {
+    await selectFollowed();
+    expect(workspace.malformedEvent).toBe(false);
+    follows[0]?.emit([]);
+    follows[0]?.emit({ t: "" });
+    expect(workspace.malformedEvent).toBe(true);
+    expect(workspace.transcript.entries).toHaveLength(0);
+  });
+
+  it("flags a frame whose field has the wrong type and drops the frame", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "human", who: "shan", text: "x", attachments: ["ok", 3], seq: 1 });
+    expect(workspace.malformedEvent).toBe(true);
+    expect(workspace.transcript.entries).toHaveLength(0);
+  });
+
+  it("keeps at most sixteen unknown event types and keeps folding the frames after them", async () => {
+    await selectFollowed();
+    for (let index = 0; index < 20; index += 1) {
+      follows[0]?.emit({ t: `future_${index}`, seq: index + 1 });
+    }
+    follows[0]?.emit({ t: "human", who: "shan", text: "suite", seq: 21 });
+    expect(workspace.unknownEventTypes).toHaveLength(16);
+    expect(workspace.unknownEventTypes).toContain("future_0");
+    expect(workspace.unknownEventTypes).not.toContain("future_16");
+    expect(workspace.transcript.entries).toHaveLength(1);
+  });
+
+  it("does not flag a frame with a wrong field that names another session", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "human", session: "autre", text: 5, seq: 1 });
+    expect(workspace.malformedEvent).toBe(false);
+  });
+
+  it("does not count an unknown type that names another session", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "future_event", seq: 1, session: "autre" });
+    expect(workspace.unknownEventTypes).toEqual([]);
+  });
+
+  it("does not count a line of the stream of a session that is no longer selected", async () => {
+    await selectFollowed();
+    workspace.select("autre");
+    follows[0]?.emit({ t: "future_event", seq: 1 });
+    follows[0]?.emit([]);
+    expect(workspace.unknownEventTypes).toEqual([]);
+    expect(workspace.malformedEvent).toBe(false);
+  });
+
+  it("forgets the unknown types and the malformed flag when another session is opened", async () => {
+    await selectFollowed();
+    follows[0]?.emit({ t: "future_event", seq: 1 });
+    follows[0]?.emit([]);
+    expect(workspace.unknownEventTypes).toEqual(["future_event"]);
+    expect(workspace.malformedEvent).toBe(true);
+    workspace.select("autre");
+    expect(workspace.unknownEventTypes).toEqual([]);
+    expect(workspace.malformedEvent).toBe(false);
+  });
+});

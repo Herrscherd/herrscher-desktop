@@ -1,41 +1,26 @@
 import { describe, expect, it } from "vitest";
-import {
-  emptyTranscript,
-  foldEvent,
-  isTurnRunning,
-  parseEvent,
-  type Transcript,
-  turnElapsed,
-} from "./events";
+import { decodeEventLine, type EventFrame } from "./eventFrame";
+import { emptyTranscript, foldEvent, isTurnRunning, type Transcript, turnElapsed } from "./events";
+
+function frameOf(line: object): EventFrame {
+  const decoded = decodeEventLine(JSON.stringify(line));
+  if (decoded.kind !== "frame") {
+    throw new Error(`not a frame: ${decoded.kind}`);
+  }
+  return decoded.frame;
+}
 
 function fold(lines: object[]): Transcript {
   const transcript = emptyTranscript();
   for (const line of lines) {
-    const event = parseEvent(JSON.stringify(line));
-    if (event) {
-      foldEvent(transcript, event);
-    }
+    foldEvent(transcript, frameOf(line));
   }
   return transcript;
 }
 
-describe("parseEvent", () => {
-  it("refuses a line that is not an event", () => {
-    expect(parseEvent("not json")).toBeNull();
-    expect(parseEvent("{}")).toBeNull();
-    expect(parseEvent("[]")).toBeNull();
-  });
-
-  it("drops a tool call without id or known state", () => {
-    expect(
-      parseEvent(JSON.stringify({ t: "status", tool_call: { tool: "Read", state: "started" } }))
-        ?.toolCall,
-    ).toBeNull();
-    expect(
-      parseEvent(JSON.stringify({ t: "status", tool_call: { id: "a", state: "odd" } }))?.toolCall,
-    ).toBeNull();
-  });
-});
+function foldAt(transcript: Transcript, line: object, observedAt: number) {
+  foldEvent(transcript, frameOf(line), observedAt);
+}
 
 describe("foldEvent", () => {
   it("builds a turn from the prompt, the tools and the streamed answer", () => {
@@ -119,39 +104,26 @@ describe("foldEvent", () => {
 
   it("dates a step from the moment it was observed starting", () => {
     const transcript = emptyTranscript();
-    const started = parseEvent(
-      JSON.stringify({
-        t: "status",
-        tool_call: { id: "g", tool: "Bash", state: "started" },
-        seq: 1,
-      }),
+    foldAt(
+      transcript,
+      { t: "status", tool_call: { id: "g", tool: "Bash", state: "started" }, seq: 1 },
+      5000,
     );
-    if (started) {
-      foldEvent(transcript, started, 5000);
-    }
     expect(transcript.entries[0]).toMatchObject({ since: 5000 });
   });
 
   it("keeps the start of a step when it ends", () => {
     const transcript = emptyTranscript();
-    const started = parseEvent(
-      JSON.stringify({
-        t: "status",
-        tool_call: { id: "g", tool: "Bash", state: "started" },
-        seq: 1,
-      }),
+    foldAt(
+      transcript,
+      { t: "status", tool_call: { id: "g", tool: "Bash", state: "started" }, seq: 1 },
+      5000,
     );
-    const done = parseEvent(
-      JSON.stringify({
-        t: "tool_done",
-        tool_call: { id: "g", tool: "Bash", state: "succeeded" },
-        seq: 2,
-      }),
+    foldAt(
+      transcript,
+      { t: "tool_done", tool_call: { id: "g", tool: "Bash", state: "succeeded" }, seq: 2 },
+      9000,
     );
-    if (started && done) {
-      foldEvent(transcript, started, 5000);
-      foldEvent(transcript, done, 9000);
-    }
     expect(transcript.entries[0]).toMatchObject({ state: "succeeded", since: 5000 });
   });
 
@@ -161,14 +133,32 @@ describe("foldEvent", () => {
     ]);
     expect(transcript.entries[0]).toMatchObject({ since: null });
   });
-});
 
-function foldAt(transcript: Transcript, line: object, observedAt: number) {
-  const event = parseEvent(JSON.stringify(line));
-  if (event) {
-    foldEvent(transcript, event, observedAt);
-  }
-}
+  it("keeps the todo list of the latest todos event", () => {
+    const transcript = fold([
+      { t: "todos", todos: [{ text: "a", state: "done" }], seq: 1 },
+      { t: "todos", todos: [{ text: "b", state: "open" }], seq: 2 },
+    ]);
+    expect(transcript.todos).toEqual([{ text: "b", state: "open" }]);
+    expect(transcript.entries).toHaveLength(0);
+  });
+
+  it("does not open a turn on a frame that is not work", () => {
+    const transcript = fold([
+      { t: "caught_up", value: "idle", seq: 1 },
+      { t: "notice", value: "x", seq: 2 },
+      { t: "approval_answered", value: "a1", text: "allow", seq: 3 },
+    ]);
+    expect(transcript.turn).toBeNull();
+    expect(isTurnRunning(transcript)).toBe(false);
+  });
+
+  it("still advances past a frame that changes nothing in the transcript", () => {
+    const transcript = emptyTranscript();
+    foldEvent(transcript, frameOf({ t: "paused", seq: 4 }));
+    expect(transcript.lastSeq).toBe(4);
+  });
+});
 
 describe("turnElapsed", () => {
   it("measures the running turn from the first event observed in it", () => {

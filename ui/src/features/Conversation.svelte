@@ -6,6 +6,7 @@ import {
   Card,
   ChevronRight,
   Chip,
+  CircleAlert,
   Column,
   Composer,
   DashedNote,
@@ -199,6 +200,25 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         <Card tone="warn">
           <Step glyph={Unplug} tone="warn">{t("conversation.followLost")}</Step>
         </Card>
+      </Column>
+    {/if}
+    {#if workspace.newerProtocol !== null || workspace.unknownEventTypes.length > 0 || workspace.malformedEvent}
+      <Column>
+        {#if workspace.newerProtocol !== null}
+          <Card tone="warn">
+            <Step glyph={CircleAlert} tone="warn">{t("events.protocolNewer", { version: workspace.newerProtocol })}</Step>
+          </Card>
+        {/if}
+        {#if workspace.unknownEventTypes.length > 0}
+          <Card tone="warn">
+            <Step glyph={CircleAlert} tone="warn">{t("events.unknownTypes", { types: workspace.unknownEventTypes.join(", ") })}</Step>
+          </Card>
+        {/if}
+        {#if workspace.malformedEvent}
+          <Card tone="warn">
+            <Step glyph={CircleAlert} tone="warn">{t("events.malformed")}</Step>
+          </Card>
+        {/if}
       </Column>
     {/if}
     {#if workspace.visibleSendNotice}

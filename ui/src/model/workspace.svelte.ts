@@ -9,7 +9,8 @@ import {
 import type { Language } from "../i18n";
 import { parseDaemonVersion } from "./app";
 import { raisedCostCap } from "./cap";
-import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
+import { type DecodedEvent, decodeEventLine, newerProtocolOf, sessionOf } from "./eventFrame";
+import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
   type Approval,
@@ -65,6 +66,7 @@ const unreadableList: Failure = { code: "reply_unreadable", detail: "session lis
 
 const signalPollMilliseconds = 5000;
 const pullRequestPollMilliseconds = 30000;
+const unknownEventTypeLimit = 16;
 
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -91,6 +93,9 @@ export class Workspace {
   version = $state("");
   spend24h = $state<number | null>(null);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  newerProtocol = $state<number | null>(null);
+  unknownEventTypes = $state<string[]>([]);
+  malformedEvent = $state(false);
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -118,6 +123,8 @@ export class Workspace {
   #pullRequestGenerations = new Map<string, number>();
   #watchedPullRequest: string | null = null;
   #refreshesInFlight = 0;
+  #eventRefreshing = false;
+  #eventRefreshPending = false;
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -137,6 +144,26 @@ export class Workspace {
       }
     } finally {
       this.#refreshesInFlight -= 1;
+    }
+  }
+
+  #requestEventRefresh() {
+    if (this.#eventRefreshing) {
+      this.#eventRefreshPending = true;
+      return;
+    }
+    void this.#runEventRefreshes();
+  }
+
+  async #runEventRefreshes() {
+    this.#eventRefreshing = true;
+    try {
+      do {
+        this.#eventRefreshPending = false;
+        await this.refresh();
+      } while (this.#eventRefreshPending);
+    } finally {
+      this.#eventRefreshing = false;
     }
   }
 
@@ -226,6 +253,8 @@ export class Workspace {
     this.transcript = emptyTranscript();
     this.followFailure = null;
     this.pending = [];
+    this.unknownEventTypes = [];
+    this.malformedEvent = false;
   }
 
   dispose() {
@@ -652,29 +681,57 @@ export class Workspace {
   }
 
   #receive(name: string, line: string) {
-    const event = parseEvent(line);
-    if (
-      event === null ||
-      name !== this.selectedName ||
-      (event.session !== "" && event.session !== name)
-    ) {
+    if (name !== this.selectedName) {
       return;
     }
-    if (!foldEvent(this.transcript, event, Date.now())) {
+    const decoded = decodeEventLine(line);
+    const session = sessionOf(decoded);
+    if (session !== null && session !== "" && session !== name) {
       return;
     }
-    if (event.type === "human") {
-      this.pending = settleQueued(this.pending, name, event.text);
+    this.#noteDecoded(decoded);
+    if (decoded.kind !== "frame") {
+      return;
     }
-    if (event.type === "paused") {
+    const frame = decoded.frame;
+    if (!foldEvent(this.transcript, frame, Date.now())) {
+      return;
+    }
+    if (frame.t === "human") {
+      this.pending = settleQueued(this.pending, name, frame.text);
+    }
+    if (frame.t === "paused") {
       this.pending = [];
     }
-    if (event.type === "reply" && event.done) {
-      void this.refresh();
+    if (frame.t === "approval" || frame.t === "approval_answered") {
+      this.#requestEventRefresh();
+    }
+    if (frame.t === "reply" && frame.done) {
+      this.#requestEventRefresh();
+    }
+  }
+
+  #noteDecoded(decoded: DecodedEvent) {
+    const newer = newerProtocolOf(decoded);
+    if (newer !== null) {
+      this.newerProtocol = newer;
+    }
+    if (decoded.kind === "unknown") {
+      this.unknownEventTypes = withUnknownType(this.unknownEventTypes, decoded.t);
+    }
+    if (decoded.kind === "malformed") {
+      this.malformedEvent = true;
     }
   }
 }
 
 function doneText(outcome: CommandOutcome): string | null {
   return outcome.ok && outcome.reply.kind === "done" ? outcome.reply.text : null;
+}
+
+function withUnknownType(types: string[], t: string): string[] {
+  if (types.includes(t) || types.length >= unknownEventTypeLimit) {
+    return types;
+  }
+  return [...types, t];
 }
