@@ -1,0 +1,235 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CommandOutcome, EventCursor, FollowEnd, StartOutcome } from "../daemon";
+import { Workspace } from "./workspace.svelte";
+
+const daemon = vi.hoisted(() => ({
+  runCommand: vi.fn(),
+  startDaemon: vi.fn(),
+  followEvents: vi.fn(),
+}));
+
+vi.mock("../daemon", () => daemon);
+
+interface FakeFollow {
+  cursor: EventCursor;
+  emit: (event: object) => void;
+  end: (end: FollowEnd) => void;
+}
+
+const sessionName = "fix-auth";
+
+const row = {
+  id: sessionName,
+  incarnation: "i1",
+  name: sessionName,
+  agent: "claude",
+  project: "herrscher",
+  status: "running",
+  worktree: "/w/fix-auth",
+  gateways: [],
+  resumable: true,
+  usage: { cost: 0, tokens_in: 0, tokens_out: 0, turns: 0, cost_cap: 0 },
+};
+
+const unreachable: CommandOutcome = {
+  ok: false,
+  failure: { code: "daemon_unreachable", detail: "" },
+};
+
+const accepted: CommandOutcome = {
+  ok: true,
+  reply: { kind: "done", text: "", notice: null, output: null },
+};
+
+let up = true;
+let sendOutcome: CommandOutcome = accepted;
+let follows: FakeFollow[] = [];
+let workspace: Workspace;
+
+function listCalls(): number {
+  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "list").length;
+}
+
+function sentTexts(): string[] {
+  return daemon.runCommand.mock.calls
+    .filter(([argv]) => argv[1] === "send")
+    .map(([argv]) => String(argv[3]));
+}
+
+async function advanceTo(milliseconds: number) {
+  await vi.advanceTimersByTimeAsync(milliseconds - Date.now());
+}
+
+async function openSessionThenLoseDaemon() {
+  await workspace.refresh();
+  workspace.select(sessionName);
+  up = false;
+  await workspace.refresh();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: 0 });
+  up = true;
+  sendOutcome = accepted;
+  follows = [];
+  daemon.runCommand.mockReset().mockImplementation(async (argv: string[]) => {
+    if (!up) {
+      return unreachable;
+    }
+    if (argv[1] === "list") {
+      return {
+        ok: true,
+        reply: { kind: "done", text: JSON.stringify([row]), notice: null, output: null },
+      };
+    }
+    return sendOutcome;
+  });
+  daemon.startDaemon.mockReset().mockResolvedValue({ ok: true } satisfies StartOutcome);
+  daemon.followEvents
+    .mockReset()
+    .mockImplementation((cursor: EventCursor, onEvent: (line: string) => void) => {
+      let end: (end: FollowEnd) => void = () => {};
+      const ended = new Promise<FollowEnd>((resolve) => {
+        end = resolve;
+      });
+      follows.push({ cursor, emit: (event) => onEvent(JSON.stringify(event)), end: (e) => end(e) });
+      return {
+        ended,
+        stop: async () => {
+          end({ kind: "stopped" });
+          return true;
+        },
+      };
+    });
+  workspace = new Workspace("fr");
+});
+
+afterEach(() => {
+  workspace.dispose();
+  vi.useRealTimers();
+});
+
+describe("Workspace while the daemon is away", () => {
+  it("never starts the daemon on its own", async () => {
+    up = false;
+    await workspace.refresh();
+    await advanceTo(300_000);
+    expect(daemon.startDaemon).not.toHaveBeenCalled();
+    expect(workspace.connection.state).toBe("offline");
+  });
+
+  it("retries after 2, 4, 8 and 16 s, then every 30 s", async () => {
+    up = false;
+    await workspace.refresh();
+    const schedule: [number, number][] = [
+      [1999, 1],
+      [2000, 2],
+      [5999, 2],
+      [6000, 3],
+      [13_999, 3],
+      [14_000, 4],
+      [29_999, 4],
+      [30_000, 5],
+      [59_999, 5],
+      [60_000, 6],
+      [90_000, 7],
+    ];
+    for (const [time, calls] of schedule) {
+      await advanceTo(time);
+      expect(listCalls(), `at ${time} ms`).toBe(calls);
+    }
+  });
+
+  it("keeps the time of the first loss and the retry pace through a failed start", async () => {
+    up = false;
+    await workspace.refresh();
+    await advanceTo(3000);
+    daemon.startDaemon.mockResolvedValue({
+      ok: false,
+      failure: { code: "service_refused", detail: "unit not found" },
+    } satisfies StartOutcome);
+    await workspace.start();
+    const connection = workspace.connection;
+    expect(connection.state).toBe("offline");
+    if (connection.state === "offline") {
+      expect(connection.since).toBe(0);
+      expect(connection.retryAt).toBe(3000 + 8000);
+    }
+  });
+
+  it("polls ten times, one second apart, after a start", async () => {
+    up = false;
+    await workspace.refresh();
+    const before = listCalls();
+    const started = workspace.start();
+    await advanceTo(8999);
+    expect(listCalls() - before).toBe(9);
+    await advanceTo(9000);
+    await started;
+    expect(listCalls() - before).toBe(10);
+    expect(workspace.connection.state).toBe("offline");
+  });
+
+  it("comes online at the first poll that answers", async () => {
+    up = false;
+    await workspace.refresh();
+    const started = workspace.start();
+    await advanceTo(2500);
+    up = true;
+    await advanceTo(3000);
+    await started;
+    expect(workspace.connection.state).toBe("online");
+  });
+
+  it("resumes the followed session after the last event and replays nothing", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    follows[0]?.emit({ t: "human", who: "shan", text: "one", seq: 1 });
+    up = false;
+    follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(workspace.connection.state).toBe("offline");
+    up = true;
+    await advanceTo(2000);
+    expect(workspace.connection.state).toBe("online");
+    expect(follows[1]?.cursor).toEqual({ session: sessionName, since: 1 });
+    follows[1]?.emit({ t: "human", who: "shan", text: "one", seq: 1 });
+    follows[1]?.emit({ t: "human", who: "shan", text: "two", seq: 2 });
+    expect(workspace.transcript.entries).toHaveLength(2);
+  });
+
+  it("sends a message written while offline once the daemon is back", async () => {
+    await openSessionThenLoseDaemon();
+    await workspace.send("hello");
+    expect(workspace.queued).toEqual({ session: sessionName, text: "hello" });
+    expect(sentTexts()).toEqual([]);
+    up = true;
+    await advanceTo(2000);
+    expect(sentTexts()).toEqual(["--text=hello"]);
+    expect(workspace.queued).toBeNull();
+    expect(workspace.draft).toBe("");
+  });
+
+  it("puts a queued message the daemon refuses back in the draft", async () => {
+    await openSessionThenLoseDaemon();
+    await workspace.send("hello");
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
+    up = true;
+    await advanceTo(2000);
+    expect(workspace.queued).toBeNull();
+    expect(workspace.draft).toBe("hello");
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "turn running" });
+  });
+
+  it("ignores a manual retry while a start is under way", async () => {
+    up = false;
+    await workspace.refresh();
+    const before = listCalls();
+    const started = workspace.start();
+    await workspace.reconnect();
+    expect(workspace.connection.state).toBe("starting");
+    await advanceTo(10_000);
+    await started;
+    expect(listCalls() - before).toBe(10);
+  });
+});

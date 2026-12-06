@@ -17,9 +17,10 @@ const connection = $derived(workspace.connection);
 </script>
 
 {#if connection.state === "starting"}
-  <Banner lead={t("daemon.starting")} />
+  <Banner announcement={t("daemon.starting")} lead={t("daemon.starting")} />
 {:else if connection.state === "offline"}
   <Banner
+    announcement={t(`failure.${connection.failure.code}`)}
     lead={t("daemon.lostFor", { elapsed: formatSeconds(language, workspace.now - connection.since) })}
     detail={`${t("daemon.lostHint")} ${
       connection.retrying

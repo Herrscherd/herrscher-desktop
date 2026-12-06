@@ -2,15 +2,17 @@
 import type { Snippet } from "svelte";
 
 interface Props {
+  announcement: string;
   lead: string;
   detail?: string;
   actions?: Snippet;
 }
 
-let { lead, detail, actions }: Props = $props();
+let { announcement, lead, detail, actions }: Props = $props();
 </script>
 
-<div class="banner" role="alert">
+<div class="banner">
+  <span class="announcement" role="alert">{announcement}</span>
   <span class="text"><span class="lead">{lead}</span>{#if detail}{" "}<span class="detail">{detail}</span>{/if}</span>
   {#if actions}
     <span class="actions">{@render actions()}</span>
@@ -27,6 +29,15 @@ let { lead, detail, actions }: Props = $props();
     flex-shrink: 0;
     border-bottom: 1px solid rgba(251, 191, 36, 0.22);
     background: rgba(251, 191, 36, 0.06);
+  }
+
+  .announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .text {

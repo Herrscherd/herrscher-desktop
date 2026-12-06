@@ -14,7 +14,7 @@ export interface Outage {
 
 export type Connection =
   | { state: "checking" }
-  | { state: "starting" }
+  | { state: "starting"; outage: Outage | null }
   | { state: "online" }
   | ({ state: "offline" } & Outage);
 
@@ -66,6 +66,9 @@ export class Workspace {
 
   async reconnect() {
     const current = this.connection;
+    if (current.state === "starting" || (current.state === "offline" && current.retrying)) {
+      return;
+    }
     if (current.state === "offline") {
       this.#cancelRetry();
       this.connection = { ...current, retrying: true };
@@ -80,7 +83,7 @@ export class Workspace {
       return;
     }
     this.#cancelRetry();
-    this.connection = { state: "starting" };
+    this.connection = { state: "starting", outage: this.#outage() };
     const started = await startDaemon();
     if (!started.ok) {
       this.#goOffline(started.failure);
@@ -196,11 +199,20 @@ export class Workspace {
     this.everOnline = true;
   }
 
+  #outage(): Outage | null {
+    const current = this.connection;
+    if (current.state === "offline") {
+      const { state: _offline, ...outage } = current;
+      return outage;
+    }
+    return current.state === "starting" ? current.outage : null;
+  }
+
   #goOffline(failure: Failure) {
-    const previous = this.connection;
+    const previous = this.#outage();
     const now = Date.now();
-    const since = previous.state === "offline" ? previous.since : now;
-    const attempt = previous.state === "offline" ? previous.attempt + 1 : 0;
+    const since = previous === null ? now : previous.since;
+    const attempt = previous === null ? 0 : previous.attempt + 1;
     const delay = retryDelay(attempt);
     this.connection = {
       state: "offline",
@@ -225,8 +237,19 @@ export class Workspace {
     const queued = this.queued;
     if (queued !== null) {
       this.queued = null;
-      void this.#deliver(queued.session, queued.text);
+      void this.#deliver(queued.session, queued.text).then((delivered) => {
+        if (!delivered) {
+          this.#restoreDraft(queued);
+        }
+      });
     }
+  }
+
+  #restoreDraft(queued: QueuedMessage) {
+    if (queued.session !== this.selectedName) {
+      return;
+    }
+    this.draft = this.draft.trim() === "" ? queued.text : `${queued.text}\n${this.draft}`;
   }
 
   #followFrom(name: string, since: number) {

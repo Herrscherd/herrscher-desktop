@@ -1,4 +1,4 @@
-//! Talks to the herrscher daemon through `herrscher proxy`, one child process per exchange, and starts its service when it is down.
+//! Talks to the herrscher daemon through `herrscher proxy`, one child process per exchange, and can start its service on request.
 
 mod command;
 mod error;
@@ -6,6 +6,8 @@ mod events;
 mod language;
 mod locate;
 mod proxy;
+#[cfg(test)]
+mod scratch;
 mod service;
 
 pub use command::{CommandReply, CommandRequest};

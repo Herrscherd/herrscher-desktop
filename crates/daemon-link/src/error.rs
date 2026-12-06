@@ -38,6 +38,12 @@ pub enum LinkError {
         /// What herrscher wrote on its error output.
         detail: String,
     },
+    /// The service manager gave no answer within the allowed time.
+    #[error("the herrscher service gave no answer within {seconds} s")]
+    ServiceSilent {
+        /// How long the app waited.
+        seconds: u64,
+    },
 }
 
 /// A stable code for each failure, which the interface translates.
@@ -60,6 +66,8 @@ pub enum FailureCode {
     ListenerGone,
     /// See [`LinkError::ServiceRefused`].
     ServiceRefused,
+    /// See [`LinkError::ServiceSilent`].
+    ServiceSilent,
 }
 
 impl LinkError {
@@ -74,6 +82,7 @@ impl LinkError {
             Self::StreamEnded => FailureCode::StreamEnded,
             Self::ListenerGone => FailureCode::ListenerGone,
             Self::ServiceRefused { .. } => FailureCode::ServiceRefused,
+            Self::ServiceSilent { .. } => FailureCode::ServiceSilent,
         }
     }
 }

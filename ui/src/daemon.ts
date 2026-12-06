@@ -9,7 +9,8 @@ export type FailureCode =
   | "reply_unreadable"
   | "stream_ended"
   | "listener_gone"
-  | "service_refused";
+  | "service_refused"
+  | "service_silent";
 
 export interface Failure {
   code: FailureCode;
