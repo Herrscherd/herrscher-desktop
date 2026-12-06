@@ -1,6 +1,20 @@
 import type { Language } from "../i18n";
 
 const smallestShownDollars = 0.001;
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function cachedNumberFormat(
+  language: Language,
+  options: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  const key = `${language}:${JSON.stringify(options)}`;
+  let format = numberFormats.get(key);
+  if (format === undefined) {
+    format = new Intl.NumberFormat(language, options);
+    numberFormats.set(key, format);
+  }
+  return format;
+}
 
 export function formatDollars(language: Language, dollars: number): string {
   if (dollars !== 0 && Math.abs(dollars) < smallestShownDollars / 2) {
@@ -18,7 +32,7 @@ function dollarFormat(
   minimumFractionDigits: number,
   maximumFractionDigits: number,
 ) {
-  return new Intl.NumberFormat(language, {
+  return cachedNumberFormat(language, {
     style: "currency",
     currency: "USD",
     currencyDisplay: "narrowSymbol",
@@ -30,9 +44,9 @@ function dollarFormat(
 export function formatSeconds(language: Language, milliseconds: number): string {
   const seconds = Math.max(0, Math.round(milliseconds / 1000));
   if (seconds < 60) {
-    return new Intl.NumberFormat(language, { style: "unit", unit: "second" }).format(seconds);
+    return cachedNumberFormat(language, { style: "unit", unit: "second" }).format(seconds);
   }
-  return new Intl.NumberFormat(language, { style: "unit", unit: "minute" }).format(
+  return cachedNumberFormat(language, { style: "unit", unit: "minute" }).format(
     Math.floor(seconds / 60),
   );
 }

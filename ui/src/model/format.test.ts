@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDollars } from "./format";
+import { formatDollars, formatSeconds } from "./format";
 
 describe("formatDollars", () => {
   it("prints a whole amount without decimals", () => {
@@ -33,5 +33,24 @@ describe("formatDollars", () => {
   it("follows the interface language", () => {
     expect(formatDollars("fr", 1.84)).toBe("1,84\u00a0$");
     expect(formatDollars("fr", 0.0004)).toBe("<0,001\u00a0$");
+  });
+});
+
+describe("formatSeconds", () => {
+  it("prints seconds under a minute", () => {
+    expect(formatSeconds("en", 0)).toBe("0 sec");
+    expect(formatSeconds("en", 5000)).toBe("5 sec");
+    expect(formatSeconds("en", 59499)).toBe("59 sec");
+  });
+
+  it("switches to whole minutes from a rounded minute on", () => {
+    expect(formatSeconds("en", 59500)).toBe("1 min");
+    expect(formatSeconds("en", 120000)).toBe("2 min");
+  });
+
+  it("keeps seconds and minutes apart when both are asked in turn", () => {
+    expect(formatSeconds("fr", 5000)).toBe("5\u202fs");
+    expect(formatSeconds("fr", 120000)).toBe("2\u00a0min");
+    expect(formatSeconds("fr", 5000)).toBe("5\u202fs");
   });
 });
