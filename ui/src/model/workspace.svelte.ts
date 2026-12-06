@@ -116,6 +116,8 @@ export class Workspace {
   #sessionGeneration = 0;
   #signalGeneration = 0;
   #pullRequestGenerations = new Map<string, number>();
+  #watchedPullRequest: string | null = null;
+  #refreshesInFlight = 0;
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -123,14 +125,29 @@ export class Workspace {
   }
 
   async refresh() {
-    const fetched = await this.#loadSessions();
-    if (fetched === null) {
+    this.#refreshesInFlight += 1;
+    try {
+      const fetched = await this.#loadSessions();
+      if (fetched === null) {
+        return;
+      }
+      this.#apply(fetched);
+      if (this.online) {
+        await this.#refreshSignals();
+      }
+    } finally {
+      this.#refreshesInFlight -= 1;
+    }
+  }
+
+  watchPullRequests(name: string | null) {
+    this.#watchedPullRequest = name;
+    this.#stopPullRequestPoll();
+    if (name === null || !this.online) {
       return;
     }
-    this.#apply(fetched);
-    if (this.online) {
-      await this.#refreshSignals();
-    }
+    void this.loadPullRequest(name);
+    this.#startPullRequestPoll();
   }
 
   awaitingApproval(name: string): boolean {
@@ -215,6 +232,7 @@ export class Workspace {
     this.close();
     this.#cancelRetry();
     this.#stopClock();
+    this.#watchedPullRequest = null;
     this.#stopSignalPolls();
   }
 
@@ -522,6 +540,10 @@ export class Workspace {
   }
 
   #resume() {
+    const watched = this.#watchedPullRequest;
+    if (watched !== null) {
+      void this.loadPullRequest(watched);
+    }
     const name = this.selectedName;
     if (name !== null && (this.#follow === null || this.followFailure !== null)) {
       this.followFailure = null;
@@ -592,15 +614,32 @@ export class Workspace {
 
   #startSignalPolls() {
     if (this.#signalPoll === null) {
-      this.#signalPoll = setInterval(() => void this.refresh(), signalPollMilliseconds);
+      this.#signalPoll = setInterval(() => {
+        if (this.#refreshesInFlight === 0) {
+          void this.refresh();
+        }
+      }, signalPollMilliseconds);
     }
+    if (this.#watchedPullRequest !== null) {
+      this.#startPullRequestPoll();
+    }
+  }
+
+  #startPullRequestPoll() {
     if (this.#pullRequestPoll === null) {
       this.#pullRequestPoll = setInterval(() => {
-        const name = this.selectedName;
+        const name = this.#watchedPullRequest;
         if (name !== null && this.online) {
           void this.loadPullRequest(name);
         }
       }, pullRequestPollMilliseconds);
+    }
+  }
+
+  #stopPullRequestPoll() {
+    if (this.#pullRequestPoll !== null) {
+      clearInterval(this.#pullRequestPoll);
+      this.#pullRequestPoll = null;
     }
   }
 
@@ -609,10 +648,7 @@ export class Workspace {
       clearInterval(this.#signalPoll);
       this.#signalPoll = null;
     }
-    if (this.#pullRequestPoll !== null) {
-      clearInterval(this.#pullRequestPoll);
-      this.#pullRequestPoll = null;
-    }
+    this.#stopPullRequestPoll();
   }
 
   #receive(name: string, line: string) {

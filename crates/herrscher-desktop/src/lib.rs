@@ -17,6 +17,7 @@ pub fn run() -> Result<ExitCode, AppError> {
         return Ok(code);
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .manage(bridge::Link::default())
         .invoke_handler(tauri::generate_handler![
             bridge::daemon_command,

@@ -40,6 +40,34 @@ describe("parsePullRequest", () => {
   });
 });
 
+describe("pull request links", () => {
+  it("keeps an https link", () => {
+    expect(parsePullRequest(JSON.stringify(pullRequest))?.url).toBe(
+      "https://github.com/Herrscherd/herrscher-desktop/pull/286",
+    );
+  });
+
+  it.each([
+    ["a javascript link", "javascript:alert(1)"],
+    ["a plain http link", "http://github.com/Herrscherd/herrscher-desktop/pull/286"],
+    ["a value that is not a URL", "pull/286"],
+    ["an empty value", ""],
+  ])("drops %s so no link is rendered", (_label, url) => {
+    expect(parsePullRequest(JSON.stringify({ ...pullRequest, url }))?.url).toBeNull();
+  });
+
+  it("drops an unsafe check link and keeps the check", () => {
+    const checks = parseChecks(
+      JSON.stringify([
+        { name: "build", status: "completed", conclusion: "success", url: "javascript:void(0)" },
+      ]),
+    );
+    expect(checks).toEqual([
+      { name: "build", status: "completed", conclusion: "success", url: null },
+    ]);
+  });
+});
+
 describe("parseChecks", () => {
   it("keeps each check with its status and conclusion", () => {
     const checks = parseChecks(

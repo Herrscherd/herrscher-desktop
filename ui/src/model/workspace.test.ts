@@ -118,6 +118,11 @@ function listCalls(): number {
   ).length;
 }
 
+function pullRequestStatusCalls(): number {
+  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "pr" && argv[2] === "status")
+    .length;
+}
+
 function commandCalls(verb: string): unknown[][] {
   return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === verb);
 }
@@ -815,13 +820,46 @@ describe("Workspace signals", () => {
     expect(workspace.overviewOf(sessionName)?.state).toBe("working");
   });
 
-  it("stops polling the signals while the daemon is away", async () => {
+  it("stops polling the signals while the daemon is away, then retries at 2, 4, 8, 16 and 30 s", async () => {
     await workspace.refresh();
-    expect(callsTo("health")).toHaveLength(1);
     up = false;
     await workspace.refresh();
+    const seen = { count: listCalls() };
+    const firedAt: number[] = [];
+    for (let second = 1; second <= 60; second += 1) {
+      await advanceTo(second * 1000);
+      while (listCalls() > seen.count) {
+        seen.count += 1;
+        firedAt.push(second * 1000);
+      }
+    }
+    expect(firedAt).toEqual([2000, 6000, 14000, 30000, 60000]);
+  });
+
+  it("stops every poll when the workspace is disposed", async () => {
+    await workspace.refresh();
+    workspace.watchPullRequests(sessionName);
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
     await vi.advanceTimersByTimeAsync(60000);
-    expect(callsTo("health")).toHaveLength(1);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(callsBefore);
+  });
+
+  it("skips a signal poll while the previous refresh is still in flight", async () => {
+    await workspace.refresh();
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies.list = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    const pending = workspace.refresh();
+    expect(listCalls()).toBe(2);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(listCalls()).toBe(2);
+    release(replyWith(JSON.stringify(listed)));
+    await pending;
+    delete scriptedReplies.list;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(listCalls()).toBe(3);
   });
 
   it("reads the session info of each session", async () => {
@@ -891,12 +929,13 @@ describe("Workspace signals", () => {
     expect(workspace.awaitingApproval(sessionName)).toBe(true);
   });
 
-  it("reloads the checks of the selected pull request on each pull request poll", async () => {
+  it("reloads the checks of the watched pull request on each pull request poll", async () => {
     scriptedReplies["pr status"] = replyWith(pullRequestJson);
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.refresh();
     workspace.select(sessionName);
-    await workspace.loadPullRequest(sessionName);
+    workspace.watchPullRequests(sessionName);
+    await settle();
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
       checks: [{ conclusion: "success" }],
@@ -907,6 +946,34 @@ describe("Workspace signals", () => {
       kind: "loaded",
       checks: [{ conclusion: "failure" }],
     });
+  });
+
+  it("polls the pull request only while the git tab watches it", async () => {
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(pullRequestStatusCalls()).toBe(0);
+    workspace.watchPullRequests(sessionName);
+    expect(pullRequestStatusCalls()).toBe(1);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(pullRequestStatusCalls()).toBe(2);
+    workspace.watchPullRequests(null);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(pullRequestStatusCalls()).toBe(2);
+  });
+
+  it("loads the watched pull request again when the daemon comes back", async () => {
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.watchPullRequests(sessionName);
+    up = false;
+    await workspace.refresh();
+    up = true;
+    const before = pullRequestStatusCalls();
+    await workspace.reconnect();
+    expect(pullRequestStatusCalls()).toBe(before + 1);
   });
 
   it("reports a refused pull request with the daemon's reason, and a transport failure without one", async () => {

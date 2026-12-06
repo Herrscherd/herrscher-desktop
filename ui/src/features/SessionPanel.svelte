@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -41,10 +40,8 @@ let requestedTab = $state<"session" | "git" | "agents">("session");
 const tab = $derived(requestedTab === "agents" && subagents.length === 0 ? "session" : requestedTab);
 
 $effect(() => {
-  const name = session.name;
-  untrack(() => {
-    void workspace.loadPullRequest(name);
-  });
+  workspace.watchPullRequests(tab === "git" ? session.name : null);
+  return () => workspace.watchPullRequests(null);
 });
 
 function startedText(startedAt: number): string {
@@ -144,7 +141,7 @@ function checkText(check: PullRequestCheck): string {
       {:else}
         <Field term={t("git.pullRequest")}>
           <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.pr.title}</Text>
-          {#if pullRequest.pr.url !== ""}
+          {#if pullRequest.pr.url !== null}
             <Link href={pullRequest.pr.url}>{t("git.openLink")}</Link>
           {/if}
         </Field>
@@ -166,7 +163,7 @@ function checkText(check: PullRequestCheck): string {
                 <Text size="md" truncate>{check.name}</Text>
                 <Spacer />
                 <Text size="xs" tone="di">{checkText(check)}</Text>
-                {#if check.url !== ""}
+                {#if check.url !== null}
                   <Link href={check.url}>{t("git.openLink")}</Link>
                 {/if}
               </Stack>

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Snippet } from "svelte";
 
 interface Props {
@@ -7,9 +8,14 @@ interface Props {
 }
 
 let { href, children }: Props = $props();
+
+function open(event: MouseEvent) {
+  event.preventDefault();
+  void openUrl(href);
+}
 </script>
 
-<a class="link" {href} target="_blank" rel="noreferrer">{@render children()}</a>
+<a class="link" {href} onclick={open} rel="noreferrer">{@render children()}</a>
 
 <style>
   .link {

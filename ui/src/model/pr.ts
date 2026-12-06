@@ -1,11 +1,11 @@
-import { decodeJson, isRow, text } from "./wire";
+import { decodeJson, isRow, type Row, text } from "./wire";
 
 export type PullRequestState = "open" | "closed" | "merged" | "unknown";
 
 export interface PullRequest {
   number: number;
   title: string;
-  url: string;
+  url: string | null;
   state: PullRequestState;
   draft: boolean;
   head: string;
@@ -17,13 +17,22 @@ export interface PullRequestCheck {
   name: string;
   status: string;
   conclusion: string;
-  url: string;
+  url: string | null;
 }
 
 const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
 
 function pullRequestState(value: unknown): PullRequestState {
   return pullRequestStates.find((state) => state === value) ?? "unknown";
+}
+
+function secureLink(row: Row, key: string): string | null {
+  try {
+    const link = new URL(text(row, key));
+    return link.protocol === "https:" ? link.href : null;
+  } catch {
+    return null;
+  }
 }
 
 export function parsePullRequest(json: string): PullRequest | null {
@@ -38,7 +47,7 @@ export function parsePullRequest(json: string): PullRequest | null {
   return {
     number,
     title: text(decoded, "title"),
-    url: text(decoded, "url"),
+    url: secureLink(decoded, "url"),
     state: pullRequestState(decoded.state),
     draft: decoded.draft === true,
     head: text(decoded, "head"),
@@ -59,7 +68,7 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
             name: text(row, "name"),
             status: text(row, "status"),
             conclusion: text(row, "conclusion"),
-            url: text(row, "url"),
+            url: secureLink(row, "url"),
           },
         ]
       : [],

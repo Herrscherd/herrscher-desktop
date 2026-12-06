@@ -181,7 +181,7 @@
   "panel.contextValue": "{tokens} of {window}",
   "panel.gateways": "Gateways",
   "git.loading": "Loading the pull request…",
-  "git.unavailable": "The pull request could not be read.",
+  "git.unavailable": "No readable pull request for this session.",
   "git.pullRequest": "Pull request",
   "git.state.open": "Open",
   "git.state.closed": "Closed",
