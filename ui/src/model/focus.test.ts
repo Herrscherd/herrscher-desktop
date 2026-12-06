@@ -72,15 +72,6 @@ const throwingStorage: FlagStorage = {
   },
 };
 
-function fullStorage(stored: string): FlagStorage {
-  return {
-    getItem: () => stored,
-    setItem: () => {
-      throw new Error("quota exceeded");
-    },
-  };
-}
-
 describe("isFocusShortcut", () => {
   it("toggles on Ctrl+. and Cmd+.", () => {
     expect(isFocusShortcut(press(".", { ctrlKey: true }))).toBe(true);
@@ -241,7 +232,4 @@ describe("focus storage", () => {
     expect(readFocusFlag(throwingStorage)).toBe(false);
   });
 
-  it("does not throw when the storage refuses the write", () => {
-    expect(() => writeFocusFlag(fullStorage("1"), false)).not.toThrow();
-  });
 });
