@@ -4,6 +4,7 @@ import {
   capKindOf,
   isCapPause,
   isCostPause,
+  pausedReasonKey,
   raisedCostCap,
   spendOf,
 } from "./cap";
@@ -133,5 +134,18 @@ describe("capActionsLocked", () => {
 
   it("locks the cap actions while a stop is in flight", () => {
     expect(capActionsLocked({ raising: false, stopping: true, offline: false })).toBe(true);
+  });
+});
+
+describe("pausedReasonKey", () => {
+  it("names each budget reason the daemon reports", () => {
+    expect(pausedReasonKey("cost")).toBe("panel.pausedReason.cost");
+    expect(pausedReasonKey("tokens")).toBe("panel.pausedReason.tokens");
+    expect(pausedReasonKey("cohort_cost")).toBe("panel.pausedReason.cohort_cost");
+    expect(pausedReasonKey("cohort_tokens")).toBe("panel.pausedReason.cohort_tokens");
+  });
+
+  it("has no name for a reason it does not know", () => {
+    expect(pausedReasonKey("maintenance")).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import type { Session } from "./sessions";
 
 export type CapKind = "cost" | "tokens" | "cohort";
@@ -42,4 +43,15 @@ export function raisedCostCap(costCap: number): number {
 export function spendOf(session: Session): { cost: number; cap: number } | null {
   const usage = session.usage;
   return usage !== null && usage.costCap > 0 ? { cost: usage.cost, cap: usage.costCap } : null;
+}
+
+const pausedReasonKeys: Record<string, MessageKey> = {
+  cost: "panel.pausedReason.cost",
+  tokens: "panel.pausedReason.tokens",
+  cohort_cost: "panel.pausedReason.cohort_cost",
+  cohort_tokens: "panel.pausedReason.cohort_tokens",
+};
+
+export function pausedReasonKey(reason: string): MessageKey | null {
+  return pausedReasonKeys[reason] ?? null;
 }
