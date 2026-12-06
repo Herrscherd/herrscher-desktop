@@ -1,23 +1,24 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  Bot,
   Button,
   ChevronDown,
   ChevronRight,
   Chip,
   CircleAlert,
-  CircleCheck,
   CircleX,
   Code,
-  LoaderCircle,
+  Icon,
   Spacer,
   Stack,
   Step,
   StepGroup,
   Text,
 } from "../lib/ui";
-import { formatCost } from "../model/format";
+import { formatDollars } from "../model/format";
 import { stepCount, type ToolEntry, type TurnItem } from "../model/transcript";
+import { toolLook } from "./toolLook";
 
 interface Props {
   agent: string;
@@ -26,13 +27,13 @@ interface Props {
 
 let { agent, items }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const steps = $derived(stepCount(items));
 let stepsOpen = $state(true);
 </script>
 
 {#snippet toolLabel(entry: ToolEntry)}
-  {entry.tool}
+  {t(toolLook(entry.tool).verb)}
   {#if entry.detail !== ""}
     <Code>{entry.detail}</Code>
   {/if}
@@ -40,13 +41,14 @@ let stepsOpen = $state(true);
 
 <Stack gap={2}>
   <Stack direction="row" align="center" gap={2}>
-    <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
+    <Icon glyph={Bot} size={16} tone="agent" />
+    <Text size="md" weight={600} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
     <Spacer />
     {#if steps > 0}
       <Button
         variant="ghost"
         size="sm"
-        iconEnd={stepsOpen ? ChevronDown : ChevronRight}
+        icon={stepsOpen ? ChevronDown : ChevronRight}
         onclick={() => (stepsOpen = !stepsOpen)}
       >
         {steps === 1 ? t("turn.stepOne") : t("turn.steps", { count: steps })}
@@ -59,9 +61,9 @@ let stepsOpen = $state(true);
         <StepGroup>
           {#each item.entries as entry (entry.key)}
             {#if entry.state === "started"}
-              <Step glyph={LoaderCircle} spin>{@render toolLabel(entry)}</Step>
+              <Step glyph={toolLook(entry.tool).glyph} tone="info">{@render toolLabel(entry)}</Step>
             {:else if entry.state === "succeeded"}
-              <Step glyph={CircleCheck} tone="ok">{@render toolLabel(entry)}</Step>
+              <Step glyph={toolLook(entry.tool).glyph}>{@render toolLabel(entry)}</Step>
             {:else}
               <Step glyph={CircleX} tone="err">
                 {@render toolLabel(entry)}
@@ -82,7 +84,7 @@ let stepsOpen = $state(true);
               </Chip>
             {/if}
             {#if item.entry.cost > 0}
-              <Text size="xs" tone="di" numeric>{formatCost(language, item.entry.cost)}</Text>
+              <Text size="xs" tone="di" numeric>{formatDollars(item.entry.cost)}</Text>
             {/if}
           </Stack>
         {/if}

@@ -1,15 +1,12 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { MessageSquare, Plug, Rail, RailItem, Unplug } from "../lib/ui";
-import type { Connection } from "../model/workspace.svelte";
+import { MessageSquare, Rail, RailItem, Settings } from "../lib/ui";
 
 interface Props {
-  connection: Connection;
   running: number;
-  onreconnect: () => void;
 }
 
-let { connection, running, onreconnect }: Props = $props();
+let { running }: Props = $props();
 
 const { t } = useLocale();
 </script>
@@ -17,10 +14,6 @@ const { t } = useLocale();
 <Rail label={t("rail.label")}>
   <RailItem glyph={MessageSquare} label={t("rail.sessions")} active count={running} />
   {#snippet footer()}
-    <RailItem
-      glyph={connection.state === "offline" ? Unplug : Plug}
-      label={connection.state === "offline" ? t("daemon.retry") : t(`daemon.${connection.state}`)}
-      onclick={onreconnect}
-    />
+    <RailItem glyph={Settings} label={t("rail.settings")} disabled />
   {/snippet}
 </Rail>

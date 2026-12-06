@@ -3,6 +3,7 @@ import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
 import { loadVersion } from "../model/app";
+import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
 import Connecting from "./Connecting.svelte";
@@ -33,7 +34,7 @@ onMount(() => {
 </script>
 
 <Frame>
-  <AppRail connection={workspace.connection} {running} onreconnect={() => workspace.reconnect()} />
+  <AppRail {running} />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
       {#snippet header()}{/snippet}
@@ -54,8 +55,8 @@ onMount(() => {
       <SessionList
         {version}
         sessions={workspace.sessions}
+        now={workspace.now}
         selected={workspace.selectedName}
-        connection={workspace.connection}
         onselect={(name) => workspace.select(name)}
         onhide={() => {
           sidebarOpen = false;
@@ -76,6 +77,7 @@ onMount(() => {
     {#if panelOpen && workspace.selected}
       <SessionPanel
         session={workspace.selected}
+        subagents={subagentsOf(workspace.sessions, workspace.selected.name)}
         onclose={() => {
           panelOpen = false;
         }}

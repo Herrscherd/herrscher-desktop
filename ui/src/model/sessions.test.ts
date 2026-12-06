@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { initials, isOpen, parseSessionList } from "./sessions";
+import {
+  costStartedOn,
+  initials,
+  isOpen,
+  parseSessionList,
+  type Session,
+  sortRecent,
+  subagentsOf,
+} from "./sessions";
 
 const row = {
   id: "fix-auth",
@@ -11,9 +19,27 @@ const row = {
   worktree: "/w/fix-auth",
   gateways: ["discord"],
   resumable: true,
-  usage: { cost: 0.42, tokens_in: 1200, tokens_out: 300, turns: 3, cost_cap: 2 },
+  usage: {
+    cost: 0.42,
+    tokens_in: 1200,
+    tokens_out: 300,
+    turns: 3,
+    cost_cap: 2,
+    token_cap: 200000,
+    started_at: "2026-12-06T09:00:00Z",
+  },
   pullRequest: { number: 12, state: "open", draft: false, url: "https://example.test/12" },
 };
+
+function sessionNamed(name: string, usage: Record<string, unknown>, parent = ""): Session {
+  const [session] =
+    parseSessionList(JSON.stringify([{ ...row, name, parent, usage: { cost: 0, ...usage } }])) ??
+    [];
+  if (session === undefined) {
+    throw new Error(`fixture ${name} did not parse`);
+  }
+  return session;
+}
 
 describe("parseSessionList", () => {
   it("reads every field the list prints", () => {
@@ -26,12 +52,15 @@ describe("parseSessionList", () => {
         worktree: "/w/fix-auth",
         gateways: ["discord"],
         task: "",
+        parent: "",
         usage: {
           cost: 0.42,
           tokensIn: 1200,
           tokensOut: 300,
           turns: 3,
           costCap: 2,
+          tokenCap: 200000,
+          startedAt: Date.parse("2026-12-06T09:00:00Z"),
           pausedReason: "",
         },
         pullRequest: { number: 12, state: "open", draft: false, url: "https://example.test/12" },
@@ -68,6 +97,59 @@ describe("isOpen", () => {
     const [archived] = parseSessionList(JSON.stringify([{ ...row, status: "archived" }])) ?? [];
     expect(running && isOpen(running)).toBe(true);
     expect(archived && isOpen(archived)).toBe(false);
+  });
+});
+
+describe("sortRecent", () => {
+  it("lists the most recently started session first and unstarted ones last", () => {
+    const sessions = [
+      sessionNamed("older", { started_at: "2026-12-05T10:00:00Z" }),
+      sessionNamed("unknown", {}),
+      sessionNamed("newest", { started_at: "2026-12-06T08:00:00Z" }),
+    ];
+    expect(sortRecent(sessions).map((session) => session.name)).toEqual([
+      "newest",
+      "older",
+      "unknown",
+    ]);
+  });
+
+  it("does not reorder the list it was given", () => {
+    const sessions = [
+      sessionNamed("a", { started_at: "2026-12-05T10:00:00Z" }),
+      sessionNamed("b", { started_at: "2026-12-06T08:00:00Z" }),
+    ];
+    sortRecent(sessions);
+    expect(sessions.map((session) => session.name)).toEqual(["a", "b"]);
+  });
+});
+
+describe("subagentsOf", () => {
+  it("returns the sessions whose parent is the given session", () => {
+    const sessions = [
+      sessionNamed("lead", {}),
+      sessionNamed("scout", {}, "lead"),
+      sessionNamed("other", {}),
+      sessionNamed("writer", {}, "lead"),
+    ];
+    expect(subagentsOf(sessions, "lead").map((session) => session.name)).toEqual([
+      "scout",
+      "writer",
+    ]);
+    expect(subagentsOf(sessions, "scout")).toEqual([]);
+  });
+});
+
+describe("costStartedOn", () => {
+  it("adds the cost of sessions started on the given local day only", () => {
+    const today = new Date(2026, 11, 6, 15, 30);
+    const sessions = [
+      sessionNamed("morning", { cost: 1.5, started_at: new Date(2026, 11, 6, 8).toISOString() }),
+      sessionNamed("evening", { cost: 0.34, started_at: new Date(2026, 11, 6, 21).toISOString() }),
+      sessionNamed("yesterday", { cost: 9, started_at: new Date(2026, 11, 5, 23).toISOString() }),
+      sessionNamed("unknown", { cost: 7 }),
+    ];
+    expect(costStartedOn(sessions, today)).toBeCloseTo(1.84);
   });
 });
 

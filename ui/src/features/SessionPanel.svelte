@@ -1,30 +1,48 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Chip, Code, Field, Fields, GitPullRequest, IconButton, Progress, SidePanel, Spacer, Stack, Text, X } from "../lib/ui";
-import { formatCost } from "../model/format";
+import {
+  Button,
+  Code,
+  Field,
+  Fields,
+  Icon,
+  IconButton,
+  Progress,
+  SidePanel,
+  Spacer,
+  Stack,
+  Text,
+  X,
+} from "../lib/ui";
+import { formatDollars } from "../model/format";
 import type { Session } from "../model/sessions";
-import { pullRequestLabel } from "./status";
+import { statusIconTone, statusLook } from "./status";
 
 interface Props {
   session: Session;
+  subagents: Session[];
   onclose: () => void;
 }
 
-let { session, onclose }: Props = $props();
+let { session, subagents, onclose }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const usage = $derived(session.usage);
-const pullRequest = $derived(session.pullRequest);
-const prLabel = $derived(pullRequest ? pullRequestLabel(pullRequest.state, pullRequest.draft) : null);
+let tab = $state<"session" | "agents">("session");
 </script>
 
 <SidePanel label={t("panel.label")}>
   {#snippet header()}
-    <Text weight={500} tone="fg">{t("panel.title")}</Text>
+    <Button variant={tab === "session" ? "secondary" : "ghost"} size="sm" onclick={() => (tab = "session")}>
+      {t("panel.tabSession")}
+    </Button>
+    <Button variant={tab === "agents" ? "secondary" : "ghost"} size="sm" onclick={() => (tab = "agents")}>
+      {t("panel.tabAgents")}
+    </Button>
     <Spacer />
     <IconButton glyph={X} label={t("panel.hide")} size="sm" onclick={onclose} />
   {/snippet}
-  <Stack gap={5}>
+  {#if tab === "session"}
     <Fields title={t("panel.session")}>
       {#if usage && usage.pausedReason !== ""}
         <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{usage.pausedReason}</Text></Field>
@@ -39,24 +57,28 @@ const prLabel = $derived(pullRequest ? pullRequestLabel(pullRequest.state, pullR
         <Field term={t("panel.cost")}>
           {#if usage.costCap > 0}
             <Text size="md" numeric>
-              {t("panel.costOf", { cost: formatCost(language, usage.cost), cap: formatCost(language, usage.costCap) })}
+              {t("panel.costOf", { cost: formatDollars(usage.cost), cap: formatDollars(usage.costCap) })}
             </Text>
-            <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} />
+            <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
           {:else}
-            <Text size="md" numeric>{formatCost(language, usage.cost)}</Text>
-          {/if}
-        </Field>
-      {/if}
-      {#if pullRequest}
-        <Field term={t("panel.pullRequest")}>
-          <Chip tone={pullRequest.state === "merged" ? "agent" : pullRequest.state === "open" ? "ok" : "neutral"} icon={GitPullRequest}>
-            {pullRequest.number}
-          </Chip>
-          {#if prLabel}
-            <Text size="md" tone="mu">{t(prLabel)}</Text>
+            <Text size="md" numeric>{formatDollars(usage.cost)}</Text>
           {/if}
         </Field>
       {/if}
     </Fields>
-  </Stack>
+  {:else}
+    <Fields title={t("panel.tabAgents")}>
+      {#if subagents.length === 0}
+        <Text size="md" tone="di">{t("subagents.none")}</Text>
+      {/if}
+      {#each subagents as subagent (subagent.name)}
+        <Stack direction="row" align="center" gap={2}>
+          <Icon glyph={statusLook[subagent.status].glyph} size={12} tone={statusIconTone(subagent.status)} />
+          <Text size="md" truncate>{subagent.task === "" ? subagent.name : subagent.task}</Text>
+          <Spacer />
+          <Text size="xs" tone="di">{t(statusLook[subagent.status].label)}</Text>
+        </Stack>
+      {/each}
+    </Fields>
+  {/if}
 </SidePanel>

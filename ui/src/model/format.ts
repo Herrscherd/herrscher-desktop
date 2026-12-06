@@ -1,9 +1,10 @@
 import type { Language } from "../i18n";
 
-export function formatCost(language: Language, dollars: number): string {
-  return new Intl.NumberFormat(language, {
+export function formatDollars(dollars: number): string {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: 2,
     maximumFractionDigits: dollars < 1 ? 3 : 2,
   }).format(dollars);

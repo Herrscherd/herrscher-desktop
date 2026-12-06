@@ -28,8 +28,8 @@
   --search: rgba(255, 255, 255, 0.03);
   --search-line: rgba(255, 255, 255, 0.05);
   --tile: rgba(255, 255, 255, 0.08);
-  --font: "Inter", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --font: "Inter Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --motion: 150ms;
 }
 

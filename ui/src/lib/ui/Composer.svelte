@@ -70,9 +70,11 @@ function onkeydown(event: KeyboardEvent) {
 <style>
   .composer {
     margin: 0 24px 14px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--card);
-    box-shadow: inset 0 0 0 1px var(--line2);
+    box-shadow:
+      inset 0 0 0 1px var(--line2),
+      0 6px 24px rgba(0, 0, 0, 0.4);
     display: flex;
     flex-direction: column;
     transition: box-shadow var(--motion) ease-out;
@@ -101,11 +103,11 @@ function onkeydown(event: KeyboardEvent) {
 
   .field::placeholder {
     color: var(--di);
+    font-size: 13.5px;
   }
 
   .bar {
-    height: 44px;
-    padding: 0 8px 0 10px;
+    padding: 6px 8px 8px;
     display: flex;
     align-items: center;
     gap: 6px;

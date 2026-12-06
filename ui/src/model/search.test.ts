@@ -11,6 +11,7 @@ function session(overrides: Partial<Session>): Session {
     worktree: "feat/protocol-schema",
     gateways: [],
     task: "Inventaire du protocole client",
+    parent: "",
     usage: null,
     pullRequest: null,
     ...overrides,

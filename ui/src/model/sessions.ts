@@ -6,6 +6,8 @@ export interface SessionUsage {
   tokensOut: number;
   turns: number;
   costCap: number;
+  tokenCap: number;
+  startedAt: number | null;
   pausedReason: string;
 }
 
@@ -24,11 +26,21 @@ export interface Session {
   worktree: string;
   gateways: string[];
   task: string;
+  parent: string;
   usage: SessionUsage | null;
   pullRequest: SessionPullRequest | null;
 }
 
 type Row = Record<string, unknown>;
+
+function instant(row: Row, key: string): number | null {
+  const value = row[key];
+  if (typeof value !== "string") {
+    return null;
+  }
+  const milliseconds = Date.parse(value);
+  return Number.isNaN(milliseconds) ? null : milliseconds;
+}
 
 const statuses: readonly SessionStatus[] = ["running", "paused", "archived"];
 
@@ -60,6 +72,8 @@ function parseUsage(value: unknown): SessionUsage | null {
     tokensOut: count(value, "tokens_out"),
     turns: count(value, "turns"),
     costCap: count(value, "cost_cap"),
+    tokenCap: count(value, "token_cap"),
+    startedAt: instant(value, "started_at"),
     pausedReason: text(value, "paused_reason"),
   };
 }
@@ -96,6 +110,7 @@ function parseSession(value: unknown): Session | null {
     worktree: text(value, "worktree"),
     gateways,
     task: text(value, "task"),
+    parent: text(value, "parent"),
     usage: parseUsage(value.usage),
     pullRequest: parsePullRequest(value.pullRequest),
   };
@@ -124,6 +139,36 @@ export function parseSessionList(json: string): Session[] | null {
 
 export function isOpen(session: Session): boolean {
   return session.status !== "archived";
+}
+
+function startedOrZero(session: Session): number {
+  return session.usage?.startedAt ?? 0;
+}
+
+export function sortRecent(sessions: Session[]): Session[] {
+  return [...sessions].sort((left, right) => startedOrZero(right) - startedOrZero(left));
+}
+
+export function subagentsOf(sessions: Session[], parent: string): Session[] {
+  return sessions.filter((session) => session.parent === parent);
+}
+
+function isSameDay(left: Date, right: Date): boolean {
+  return (
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate()
+  );
+}
+
+export function costStartedOn(sessions: Session[], day: Date): number {
+  return sessions.reduce((total, session) => {
+    const startedAt = session.usage?.startedAt;
+    if (startedAt === null || startedAt === undefined) {
+      return total;
+    }
+    return isSameDay(new Date(startedAt), day) ? total + (session.usage?.cost ?? 0) : total;
+  }, 0);
 }
 
 export function initials(label: string): string {

@@ -25,10 +25,11 @@ import {
   Unplug,
 } from "../lib/ui";
 import { isTurnRunning } from "../model/events";
-import { initials } from "../model/sessions";
+import { initials, subagentsOf } from "../model/sessions";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
+import ComposerContext from "./ComposerContext.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import { statusLook } from "./status";
 import UserTurn from "./UserTurn.svelte";
@@ -50,6 +51,7 @@ const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
 const project = $derived(session ? (session.project === "" ? t("session.noProject") : session.project) : "");
 const archived = $derived(session?.status === "archived");
+const subagents = $derived(session ? subagentsOf(workspace.sessions, session.name) : []);
 const offline = $derived(!workspace.online);
 const queued = $derived(
   workspace.queued !== null && workspace.queued.session === session?.name ? workspace.queued : null,
@@ -131,6 +133,7 @@ const queued = $derived(
         </QueuedLine>
       </Column>
     {/if}
+    <ComposerContext {session} {subagents} />
     <Composer
       bind:value={workspace.draft}
       label={t("composer.label")}

@@ -3,12 +3,14 @@ interface Props {
   value: number;
   label: string;
   width?: number;
+  fill?: "auto" | "info" | "mu";
 }
 
-let { value, label, width = 56 }: Props = $props();
+let { value, label, width = 56, fill = "auto" }: Props = $props();
 
 const clamped = $derived(Math.min(1, Math.max(0, value)));
-const tone = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : "pri");
+const autoTone = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : "pri");
+const tone = $derived(fill === "auto" ? autoTone : fill);
 </script>
 
 <span
@@ -46,5 +48,13 @@ const tone = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : "pri");
 
   .fill[data-variant="err"] {
     background: var(--err);
+  }
+
+  .fill[data-variant="info"] {
+    background: var(--info);
+  }
+
+  .fill[data-variant="mu"] {
+    background: var(--mu);
   }
 </style>
