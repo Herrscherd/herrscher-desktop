@@ -10,13 +10,24 @@ interface Props {
 
 let { check }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
+const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
 const look = $derived(stateLook(check.state));
 const detail = $derived(check.detail === null ? null : noticeLook(check.detail));
+const detailText = $derived(detail === null ? null : t(detail.key, detail.params));
+const showsDetail = $derived(detailText !== null && detailText !== t(look.key));
 const remedy = $derived(check.remedy === null ? null : noticeLook(check.remedy));
 const command = $derived(check.remedy === null ? null : remedyCommand(check.remedy));
 const facts = $derived(forgeFacts(check));
 let copied = $state(false);
+
+function factValue(value: string, isDate: boolean): string {
+  if (!isDate) {
+    return value;
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : dateFormat.format(date);
+}
 
 async function copyCommand(value: string) {
   try {
@@ -43,10 +54,10 @@ async function copyCommand(value: string) {
       <Text size="sm" tone="mu">{t(look.key)}</Text>
     </Stack>
     {#each facts as fact (fact.label)}
-      <Text size="sm" tone="mu">{t(fact.label)}: <Text size="sm" tone="tx" mono>{fact.value}</Text></Text>
+      <Text size="sm" tone="mu">{t(fact.label)}: <Text size="sm" tone="tx" mono>{factValue(fact.value, fact.isDate)}</Text></Text>
     {/each}
-    {#if detail !== null}
-      <Text size="sm" tone="mu">{t(detail.key, detail.params)}</Text>
+    {#if showsDetail}
+      <Text size="sm" tone="mu">{detailText}</Text>
     {/if}
     {#if remedy !== null}
       <Text size="sm" tone="mu">{t(remedy.key, remedy.params)}</Text>

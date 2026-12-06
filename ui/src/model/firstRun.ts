@@ -62,6 +62,7 @@ export function checksForStep(snapshot: HealthSnapshot, step: FirstRunStep): Hea
 export interface ForgeFact {
   label: MessageKey;
   value: string;
+  isDate: boolean;
 }
 
 export function forgeFacts(check: HealthCheck): ForgeFact[] {
@@ -71,15 +72,19 @@ export function forgeFacts(check: HealthCheck): ForgeFact[] {
   }
   const facts: ForgeFact[] = [];
   if (forge.login !== "") {
-    facts.push({ label: "firstRun.forge.login", value: forge.login });
+    facts.push({ label: "firstRun.forge.login", value: forge.login, isDate: false });
   }
   if (forge.repo !== "") {
-    facts.push({ label: "firstRun.forge.repo", value: forge.repo });
+    facts.push({ label: "firstRun.forge.repo", value: forge.repo, isDate: false });
   }
   if (forge.quota !== null) {
-    facts.push({ label: "firstRun.forge.quota", value: String(forge.quota.remaining) });
+    facts.push({
+      label: "firstRun.forge.quota",
+      value: String(forge.quota.remaining),
+      isDate: false,
+    });
     if (forge.quota.reset !== "") {
-      facts.push({ label: "firstRun.forge.reset", value: forge.quota.reset });
+      facts.push({ label: "firstRun.forge.reset", value: forge.quota.reset, isDate: true });
     }
   }
   return facts;

@@ -89,6 +89,20 @@ describe("parseHealth", () => {
     );
     expect(snapshot?.checks[0]).toMatchObject({ account: "work", isDefault: true });
   });
+
+  it("marks a backend check as not default when the daemon says so", () => {
+    const snapshot = parseHealth(
+      snapshotJson('{"group":"backends","name":"claude","default":false,"state":"ok"}'),
+    );
+    expect(snapshot?.checks[0]).toMatchObject({ isDefault: false });
+  });
+
+  it("marks a backend check as not default when the flag is not a boolean", () => {
+    const snapshot = parseHealth(
+      snapshotJson('{"group":"backends","name":"claude","default":"yes","state":"ok"}'),
+    );
+    expect(snapshot?.checks[0]).toMatchObject({ isDefault: false });
+  });
 });
 
 describe("parseNotice", () => {

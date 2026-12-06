@@ -150,10 +150,10 @@ describe("forgeFacts", () => {
   it("lists the account, repository, quota and reset of a forge check", () => {
     const facts = forgeFacts(snapshot.checks[4] as HealthCheck);
     expect(facts).toEqual([
-      { label: "firstRun.forge.login", value: "octocat" },
-      { label: "firstRun.forge.repo", value: "example/sample" },
-      { label: "firstRun.forge.quota", value: "4778" },
-      { label: "firstRun.forge.reset", value: "2026-12-06T20:19:19+01:00" },
+      { label: "firstRun.forge.login", value: "octocat", isDate: false },
+      { label: "firstRun.forge.repo", value: "example/sample", isDate: false },
+      { label: "firstRun.forge.quota", value: "4778", isDate: false },
+      { label: "firstRun.forge.reset", value: "2026-12-06T20:19:19+01:00", isDate: true },
     ]);
   });
 
@@ -161,7 +161,7 @@ describe("forgeFacts", () => {
     const facts = forgeFacts(
       check({ group: "forge", name: "github", forge: { login: "octocat", repo: "", quota: null } }),
     );
-    expect(facts).toEqual([{ label: "firstRun.forge.login", value: "octocat" }]);
+    expect(facts).toEqual([{ label: "firstRun.forge.login", value: "octocat", isDate: false }]);
   });
 
   it("lists no reset when the quota has none", () => {
@@ -172,7 +172,7 @@ describe("forgeFacts", () => {
         forge: { login: "", repo: "", quota: { remaining: 0, reset: "" } },
       }),
     );
-    expect(facts).toEqual([{ label: "firstRun.forge.quota", value: "0" }]);
+    expect(facts).toEqual([{ label: "firstRun.forge.quota", value: "0", isDate: false }]);
   });
 
   it("lists nothing for a check without forge state", () => {

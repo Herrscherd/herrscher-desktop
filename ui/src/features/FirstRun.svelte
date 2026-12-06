@@ -8,10 +8,8 @@ import {
   Chip,
   Column,
   EmptyState,
-  Icon,
   ListItem,
   LoaderCircle,
-  Lock,
   Notice,
   Pane,
   RotateCw,
@@ -128,19 +126,6 @@ onMount(() => {
       </ListItem>
     {/each}
   </Stack>
-  {#snippet footer()}
-    <Stack padding={3}>
-      <Card>
-        <Stack gap={1}>
-          <Stack direction="row" gap={2} align="center">
-            <Icon glyph={Lock} size={14} tone="mu" />
-            <Text size="md" weight={500}>{t("firstRun.privacy.title")}</Text>
-          </Stack>
-          <Text size="xs" tone="di">{t("firstRun.privacy.body")}</Text>
-        </Stack>
-      </Card>
-    </Stack>
-  {/snippet}
 </Sidebar>
 
 <Pane label={t("firstRun.label")}>
