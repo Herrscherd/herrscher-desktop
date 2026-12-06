@@ -50,3 +50,18 @@ export function formatSeconds(language: Language, milliseconds: number): string 
     Math.floor(seconds / 60),
   );
 }
+
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
+
+export function formatDateTime(language: Language, value: string): string {
+  const date = new Date(value);
+  if (value === "" || Number.isNaN(date.getTime())) {
+    return value;
+  }
+  let format = dateTimeFormats.get(language);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
+    dateTimeFormats.set(language, format);
+  }
+  return format.format(date);
+}

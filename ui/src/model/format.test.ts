@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDollars, formatSeconds } from "./format";
+import { formatDateTime, formatDollars, formatSeconds } from "./format";
 
 describe("formatDollars", () => {
   it("prints a whole amount without decimals", () => {
@@ -52,5 +52,22 @@ describe("formatSeconds", () => {
     expect(formatSeconds("fr", 5000)).toBe("5\u202fs");
     expect(formatSeconds("fr", 120000)).toBe("2\u00a0min");
     expect(formatSeconds("fr", 5000)).toBe("5\u202fs");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("formats an ISO instant with an offset as a readable date in the interface language", () => {
+    const shown = formatDateTime("en", "2026-12-06T20:19:19+01:00");
+    expect(shown).toMatch(/Dec/);
+    expect(shown).toMatch(/2026/);
+    expect(shown).not.toContain("T");
+  });
+
+  it("keeps the daemon value when it is not a date", () => {
+    expect(formatDateTime("fr", "bientôt")).toBe("bientôt");
+  });
+
+  it("keeps an empty value empty", () => {
+    expect(formatDateTime("fr", "")).toBe("");
   });
 });
