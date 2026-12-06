@@ -65,7 +65,9 @@ const raisedAndRunning = {
 const archivedRow = { ...pausedOnCost, status: "archived" };
 
 function listCalls(): number {
-  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "list").length;
+  return daemon.runCommand.mock.calls.filter(
+    ([argv]) => argv[0] === "session" && argv[1] === "list",
+  ).length;
 }
 
 function commandCalls(verb: string): unknown[][] {
@@ -433,6 +435,9 @@ describe("Workspace during a running turn", () => {
     expect(daemon.runCommand.mock.calls.map(([argv]) => argv[1])).toEqual([
       "set-budget",
       "list",
+      "overview",
+      "list",
+      "info",
       "send",
     ]);
     expect(sentTexts()).toEqual(["--text=Continue avec le test"]);

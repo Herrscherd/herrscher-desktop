@@ -1,8 +1,25 @@
-import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
+import {
+  type CommandOutcome,
+  type EventFollow,
+  type Failure,
+  followEvents,
+  runCommand,
+  startDaemon,
+} from "../daemon";
 import type { Language } from "../i18n";
 import { raisedCostCap } from "./cap";
 import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
+import {
+  type Approval,
+  type Overview,
+  parseApprovals,
+  parseOverview,
+  parseSessionInfo,
+  type SessionInfo,
+  sessionsAwaitingApproval,
+} from "./overview";
+import { type PullRequest, type PullRequestCheck, parseChecks, parsePullRequest } from "./pr";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
@@ -35,6 +52,12 @@ export type SendNotice = { session: string } & (
 
 type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
 
+export type PullRequestView =
+  | { kind: "loading" }
+  | { kind: "loaded"; pr: PullRequest; checks: PullRequestCheck[] | null }
+  | { kind: "none"; reason: string }
+  | { kind: "unavailable" };
+
 const unreadableList: Failure = { code: "reply_unreadable", detail: "session list" };
 
 const pause = (milliseconds: number) =>
@@ -55,6 +78,10 @@ export class Workspace {
   raising = $state(false);
   stopping = $state(false);
   sendNotices = $state<Record<string, SendNotice>>({});
+  overviews = $state.raw<Map<string, Overview>>(new Map());
+  approvals = $state.raw<Approval[]>([]);
+  sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
+  pullRequests = $state.raw<Record<string, PullRequestView>>({});
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -83,6 +110,29 @@ export class Workspace {
 
   async refresh() {
     this.#apply(await this.#fetchSessions());
+    if (this.online) {
+      await this.#refreshSignals();
+    }
+  }
+
+  awaitingApproval(name: string): boolean {
+    return sessionsAwaitingApproval(this.approvals).has(name);
+  }
+
+  overviewOf(name: string): Overview | null {
+    return this.overviews.get(name) ?? null;
+  }
+
+  infoOf(name: string): SessionInfo | null {
+    return this.sessionInfos.get(name) ?? null;
+  }
+
+  async loadPullRequest(name: string) {
+    if (this.pullRequests[name] === undefined) {
+      this.pullRequests = { ...this.pullRequests, [name]: { kind: "loading" } };
+    }
+    const view = await this.#fetchPullRequest(name);
+    this.pullRequests = { ...this.pullRequests, [name]: view };
   }
 
   async reconnect() {
@@ -304,6 +354,54 @@ export class Workspace {
     return true;
   }
 
+  async #refreshSignals() {
+    const language = this.#language;
+    const [overview, approvals, infos] = await Promise.all([
+      runCommand(["session", "overview"], language),
+      runCommand(["approve", "list", "--json"], language),
+      runCommand(["session", "info"], language),
+    ]);
+    const overviewText = doneText(overview);
+    const approvalsText = doneText(approvals);
+    const infoText = doneText(infos);
+    const parsedOverview = overviewText === null ? null : parseOverview(overviewText);
+    const parsedApprovals = approvalsText === null ? null : parseApprovals(approvalsText);
+    const parsedInfos = infoText === null ? null : parseSessionInfo(infoText);
+    if (parsedOverview !== null) {
+      this.overviews = parsedOverview;
+    }
+    if (parsedApprovals !== null) {
+      this.approvals = parsedApprovals;
+    }
+    if (parsedInfos !== null) {
+      this.sessionInfos = parsedInfos;
+    }
+  }
+
+  async #fetchPullRequest(name: string): Promise<PullRequestView> {
+    const language = this.#language;
+    const status = await runCommand(
+      ["session", "pr", "status", `--name=${name}`, "--json"],
+      language,
+    );
+    if (!status.ok) {
+      return { kind: "unavailable" };
+    }
+    if (status.reply.kind === "refused") {
+      return { kind: "none", reason: status.reply.reason };
+    }
+    const pr = parsePullRequest(status.reply.text);
+    if (pr === null) {
+      return { kind: "unavailable" };
+    }
+    const checks = await runCommand(
+      ["session", "pr", "checks", `--name=${name}`, "--json"],
+      language,
+    );
+    const checkText = doneText(checks);
+    return { kind: "loaded", pr, checks: checkText === null ? null : parseChecks(checkText) };
+  }
+
   async #fetchSessions(): Promise<SessionFetch> {
     const outcome = await runCommand(["session", "list", "--json"], this.#language);
     if (!outcome.ok) {
@@ -456,4 +554,8 @@ export class Workspace {
       void this.refresh();
     }
   }
+}
+
+function doneText(outcome: CommandOutcome): string | null {
+  return outcome.ok && outcome.reply.kind === "done" ? outcome.reply.text : null;
 }

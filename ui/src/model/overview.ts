@@ -1,0 +1,136 @@
+import { decodeJson, isRow, text } from "./wire";
+
+export type OverviewState = "waiting" | "working" | "review" | "archived" | "idle";
+
+export interface Overview {
+  name: string;
+  state: OverviewState;
+  cost: number;
+  lastTs: number | null;
+}
+
+export interface Approval {
+  id: string;
+  session: string;
+  tool: string;
+  subject: string;
+}
+
+export interface SessionInfo {
+  name: string;
+  model: string;
+  effort: string;
+  project: string;
+  dir: string;
+  contextTokens: number;
+  contextWindow: number;
+}
+
+const overviewStates: readonly OverviewState[] = [
+  "waiting",
+  "working",
+  "review",
+  "archived",
+  "idle",
+];
+
+function rowsOf(json: string): unknown[] | null {
+  const decoded = decodeJson(json);
+  return Array.isArray(decoded) ? decoded : null;
+}
+
+function numberOf(row: Record<string, unknown>, key: string): number {
+  const value = row[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function instantOf(row: Record<string, unknown>, key: string): number | null {
+  const milliseconds = Date.parse(text(row, key));
+  return Number.isNaN(milliseconds) ? null : milliseconds;
+}
+
+function parseOverviewRow(row: Record<string, unknown>): Overview | null {
+  const name = text(row, "name");
+  const state = overviewStates.find((candidate) => candidate === row.state);
+  if (name === "" || state === undefined) {
+    return null;
+  }
+  return { name, state, cost: numberOf(row, "cost"), lastTs: instantOf(row, "last_ts") };
+}
+
+export function parseOverview(json: string): Map<string, Overview> | null {
+  const rows = rowsOf(json);
+  if (rows === null) {
+    return null;
+  }
+  const overviews = new Map<string, Overview>();
+  for (const row of rows) {
+    const overview = isRow(row) ? parseOverviewRow(row) : null;
+    if (overview !== null) {
+      overviews.set(overview.name, overview);
+    }
+  }
+  return overviews;
+}
+
+function parseApprovalRow(row: Record<string, unknown>): Approval | null {
+  const id = text(row, "id");
+  const session = text(row, "session");
+  if (id === "" || session === "") {
+    return null;
+  }
+  return { id, session, tool: text(row, "tool"), subject: text(row, "subject") };
+}
+
+export function parseApprovals(json: string): Approval[] | null {
+  const rows = rowsOf(json);
+  if (rows === null) {
+    return null;
+  }
+  return rows.flatMap((row) => {
+    const approval = isRow(row) ? parseApprovalRow(row) : null;
+    return approval === null ? [] : [approval];
+  });
+}
+
+export function sessionsAwaitingApproval(approvals: readonly Approval[]): Set<string> {
+  return new Set(approvals.map((approval) => approval.session));
+}
+
+function parseInfoRow(row: Record<string, unknown>): SessionInfo | null {
+  const name = text(row, "Name");
+  if (name === "") {
+    return null;
+  }
+  return {
+    name,
+    model: text(row, "Model"),
+    effort: text(row, "Effort"),
+    project: text(row, "Project"),
+    dir: text(row, "Dir"),
+    contextTokens: numberOf(row, "ContextTokens"),
+    contextWindow: numberOf(row, "ContextWindow"),
+  };
+}
+
+export function contextRatio(info: SessionInfo | null): number | null {
+  if (info === null || info.contextWindow <= 0) {
+    return null;
+  }
+  return info.contextTokens / info.contextWindow;
+}
+
+export function parseSessionInfo(json: string): Map<string, SessionInfo> | null {
+  const rows = rowsOf(json);
+  if (rows === null) {
+    return null;
+  }
+  const infos = new Map<string, SessionInfo>();
+  for (const row of rows) {
+    const info = isRow(row) ? parseInfoRow(row) : null;
+    if (info !== null) {
+      infos.set(info.name, info);
+    }
+  }
+  return infos;
+}

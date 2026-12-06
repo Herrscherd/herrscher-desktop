@@ -6,6 +6,7 @@ import {
   Card,
   ChevronRight,
   Chip,
+  CircleAlert,
   Column,
   Composer,
   DashedNote,
@@ -37,6 +38,7 @@ import {
   shortcutModifierKeys,
 } from "../model/focus";
 import { formatDollars } from "../model/format";
+import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import { initials, subagentsOf } from "../model/sessions";
 import { clockReading } from "../model/time";
@@ -107,6 +109,9 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <Text tone="mu" truncate>{project}</Text>
       <Icon glyph={ChevronRight} size={14} tone="di" />
       <Text tone="fg" weight={500} truncate>{session.task === "" ? session.name : session.task}</Text>
+      {#if workspace.awaitingApproval(session.name)}
+        <Chip tone="warn" icon={CircleAlert}>{t("badge.awaiting")}</Chip>
+      {/if}
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
       {:else if turnClock !== null}
@@ -205,7 +210,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       </Column>
     {/if}
     <Dock centered={focused}>
-      <ComposerContext {session} {subagents} />
+      <ComposerContext {session} {subagents} contextRatio={contextRatio(workspace.infoOf(session.name))} />
       {#if queued}
         <Column width="full">
           <QueuedLine label={t("composer.queued")} text={queued.text}>

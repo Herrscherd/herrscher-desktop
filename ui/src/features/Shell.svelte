@@ -1,8 +1,9 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
-import { loadVersion } from "../model/app";
+import { parseDaemonVersion } from "../model/app";
 import {
   afterFocusToggle,
   afterListRequest,
@@ -14,7 +15,6 @@ import {
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
-import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
 import Connecting from "./Connecting.svelte";
@@ -30,7 +30,7 @@ interface Props {
 
 let { workspace }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 let layout = $state<FocusState>({
   focused: readFocusFlag(focusStorage()),
   sidebarOpen: true,
@@ -41,6 +41,13 @@ let newSessionOpen = $state(false);
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
+
+async function loadDaemonVersion() {
+  const outcome = await runCommand(["health", "--json"], language);
+  if (outcome.ok && outcome.reply.kind === "done") {
+    version = parseDaemonVersion(outcome.reply.text) ?? "";
+  }
+}
 
 function apply(next: FocusState) {
   if (next.focused !== layout.focused) {
@@ -57,9 +64,7 @@ function onkeydown(event: KeyboardEvent) {
 }
 
 onMount(() => {
-  void loadVersion().then((value) => {
-    version = value;
-  });
+  void loadDaemonVersion();
   void workspace.refresh();
   return () => workspace.dispose();
 });
@@ -87,8 +92,8 @@ onMount(() => {
   {:else}
     {#if panes.list}
       <SessionList
+        {workspace}
         {version}
-        sessions={workspace.sessions}
         now={workspace.now}
         selected={workspace.selectedName}
         turnRunning={workspace.turnRunning}
@@ -120,8 +125,8 @@ onMount(() => {
     {/if}
     {#if panes.panel && workspace.selected}
       <SessionPanel
+        {workspace}
         session={workspace.selected}
-        subagents={subagentsOf(workspace.sessions, workspace.selected.name)}
         onclose={() => {
           layout = { ...layout, panelOpen: false };
         }}
