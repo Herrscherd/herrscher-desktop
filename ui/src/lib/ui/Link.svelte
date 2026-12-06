@@ -13,16 +13,21 @@ let { href, label, children }: Props = $props();
 
 const { t } = useLocale();
 let failedHref = $state<string | null>(null);
+let latestAttempt = 0;
 const failed = $derived(failedHref === href);
 
 async function open(event: MouseEvent) {
   event.preventDefault();
   const target = href;
+  latestAttempt += 1;
+  const attempt = latestAttempt;
   failedHref = null;
   try {
     await invoke("open_external", { url: target });
   } catch {
-    failedHref = target;
+    if (attempt === latestAttempt) {
+      failedHref = target;
+    }
   }
 }
 </script>
