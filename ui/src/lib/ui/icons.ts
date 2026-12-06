@@ -13,6 +13,7 @@ export {
   CirclePause,
   CircleX,
   Coins,
+  Compass,
   Copy,
   Dot as ActiveDot,
   FilePen,
