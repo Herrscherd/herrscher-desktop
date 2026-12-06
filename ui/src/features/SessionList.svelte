@@ -22,11 +22,12 @@ interface Props {
   sessions: Session[];
   now: number;
   selected: string | null;
+  turnRunning: boolean;
   onselect: (name: string) => void;
   onhide: () => void;
 }
 
-let { version, sessions, now, selected, onselect, onhide }: Props = $props();
+let { version, sessions, now, selected, turnRunning, onselect, onhide }: Props = $props();
 
 const { t } = useLocale();
 let query = $state("");
@@ -62,14 +63,28 @@ let showArchived = $state(false);
     {#if open.length > 0}
       <SectionToggle title={t("sessions.open")}>
         {#each open as session (session.name)}
-          <SessionRow {session} {sessions} {now} active={session.name === selected} {onselect} />
+          <SessionRow
+            {session}
+            {sessions}
+            {now}
+            active={session.name === selected}
+            busy={session.name === selected && turnRunning}
+            {onselect}
+          />
         {/each}
       </SectionToggle>
     {/if}
     {#if archived.length > 0}
       <SectionToggle title={t("sidebar.archivedGroup")} bind:open={showArchived}>
         {#each archived as session (session.name)}
-          <SessionRow {session} {sessions} {now} active={session.name === selected} {onselect} />
+          <SessionRow
+            {session}
+            {sessions}
+            {now}
+            active={session.name === selected}
+            busy={session.name === selected && turnRunning}
+            {onselect}
+          />
         {/each}
       </SectionToggle>
     {/if}

@@ -44,12 +44,32 @@ const accepted: CommandOutcome = {
 
 let up = true;
 let sendOutcome: CommandOutcome = accepted;
+let outcomes: Record<string, CommandOutcome> = {};
+let onCommand: (argv: string[]) => void = () => {};
 let listed: object[] = [row];
 let follows: FakeFollow[] = [];
 let workspace: Workspace;
 
+const pausedOnCost = {
+  ...row,
+  status: "paused",
+  usage: { ...row.usage, cost: 5, cost_cap: 5, paused_reason: "cost" },
+};
+
+const raisedAndRunning = {
+  ...row,
+  status: "running",
+  usage: { ...row.usage, cost: 5, cost_cap: 10, paused_reason: "" },
+};
+
+const archivedRow = { ...pausedOnCost, status: "archived" };
+
 function listCalls(): number {
   return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "list").length;
+}
+
+function commandCalls(verb: string): unknown[][] {
+  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === verb);
 }
 
 function sentTexts(): string[] {
@@ -73,19 +93,24 @@ beforeEach(() => {
   vi.useFakeTimers({ now: 0 });
   up = true;
   sendOutcome = accepted;
+  outcomes = {};
+  onCommand = () => {};
   listed = [row];
   follows = [];
   daemon.runCommand.mockReset().mockImplementation(async (argv: string[]) => {
     if (!up) {
       return unreachable;
     }
-    if (argv[1] === "list") {
+    const verb = argv[1] ?? "";
+    if (verb === "list") {
       return {
         ok: true,
         reply: { kind: "done", text: JSON.stringify(listed), notice: null, output: null },
       };
     }
-    return sendOutcome;
+    onCommand(argv);
+    const fallback = ["set-budget", "archive"].includes(verb) ? accepted : sendOutcome;
+    return outcomes[verb] ?? fallback;
   });
   daemon.startDaemon.mockReset().mockResolvedValue({ ok: true } satisfies StartOutcome);
   daemon.followEvents
@@ -266,6 +291,12 @@ describe("Workspace during a running turn", () => {
     follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 1 });
   }
 
+  async function openCappedSession(extra: object[] = []) {
+    listed = [pausedOnCost, ...extra];
+    await workspace.refresh();
+    workspace.select(sessionName);
+  }
+
   it("lists a message sent behind the running turn until the turn takes it", async () => {
     await openRunningTurn();
     await workspace.send("next");
@@ -337,6 +368,14 @@ describe("Workspace during a running turn", () => {
     expect(turnElapsed(workspace.transcript, Date.now())).toBe(3000);
   });
 
+  it("reports a turn as running only while its events say so, whatever the daemon status", async () => {
+    await openRunningTurn();
+    expect(workspace.turnRunning).toBe(true);
+    follows[0]?.emit({ t: "reply", done: true, seq: 2 });
+    expect(workspace.turnRunning).toBe(false);
+    expect(workspace.selected).toMatchObject({ status: "running" });
+  });
+
   it("asks the daemon to interrupt the selected session", async () => {
     await openRunningTurn();
     await workspace.interrupt();
@@ -345,6 +384,143 @@ describe("Workspace during a running turn", () => {
       "fr",
     );
     expect(workspace.sendNotice).toBeNull();
+  });
+
+  it("raises the cost cap of a session stopped by it to twice the cap", async () => {
+    await openCappedSession();
+    await workspace.raiseCostCap();
+    expect(daemon.runCommand).toHaveBeenCalledWith(
+      ["session", "set-budget", `--name=${sessionName}`, "--cost_cap=10"],
+      "fr",
+    );
+    expect(listCalls()).toBe(2);
+  });
+
+  it("refuses to raise a cap that is not set, so the daemon never receives a zero cap", async () => {
+    listed = [{ ...pausedOnCost, usage: { ...pausedOnCost.usage, cost_cap: 0 } }];
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.raiseCostCap();
+    expect(commandCalls("set-budget")).toEqual([]);
+  });
+
+  it("sends one raise when the raise is activated twice", async () => {
+    await openCappedSession();
+    const first = workspace.raiseCostCap();
+    const second = workspace.raiseCostCap();
+    await Promise.all([first, second]);
+    expect(commandCalls("set-budget")).toHaveLength(1);
+  });
+
+  it("sends the draft after the refresh that clears the pause, and reads the session as no longer paused", async () => {
+    onCommand = (argv) => {
+      if (argv[1] === "set-budget") {
+        listed = [raisedAndRunning];
+      }
+    };
+    await openCappedSession();
+    workspace.draft = "Continue avec le test";
+    daemon.runCommand.mockClear();
+    await workspace.raiseCostCap();
+    expect(daemon.runCommand.mock.calls.map(([argv]) => argv[1])).toEqual([
+      "set-budget",
+      "list",
+      "send",
+    ]);
+    expect(sentTexts()).toEqual(["--text=Continue avec le test"]);
+    expect(workspace.draft).toBe("");
+    expect(workspace.selected).toMatchObject({
+      status: "running",
+      usage: { costCap: 10, pausedReason: "" },
+    });
+  });
+
+  it("keeps the session unpaused and the draft when the resend is refused after a raise", async () => {
+    onCommand = (argv) => {
+      if (argv[1] === "set-budget") {
+        listed = [raisedAndRunning];
+      }
+    };
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn busy", notice: null } };
+    await openCappedSession();
+    workspace.draft = "Continue";
+    await workspace.raiseCostCap();
+    expect(workspace.selected).toMatchObject({
+      status: "running",
+      usage: { costCap: 10, pausedReason: "" },
+    });
+    expect(workspace.draft).toBe("Continue");
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "turn busy" });
+  });
+
+  it("sends the draft to the session it was written in, when another is opened during the raise", async () => {
+    await openCappedSession([{ ...row, id: "other", name: "other", task: "" }]);
+    workspace.draft = "Continue";
+    onCommand = (argv) => {
+      if (argv[1] === "set-budget") {
+        workspace.select("other");
+      }
+    };
+    await workspace.raiseCostCap();
+    expect(daemon.runCommand).toHaveBeenCalledWith(
+      ["session", "send", `--name=${sessionName}`, "--text=Continue"],
+      "fr",
+    );
+    expect(workspace.selectedName).toBe("other");
+    expect(workspace.draft).toBe("");
+  });
+
+  it("keeps the draft and shows the notice when the daemon refuses the new cap", async () => {
+    await openCappedSession();
+    workspace.draft = "Continue";
+    outcomes["set-budget"] = {
+      ok: true,
+      reply: { kind: "refused", reason: "budget", notice: null },
+    };
+    await workspace.raiseCostCap();
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "budget" });
+    expect(sentTexts()).toEqual([]);
+    expect(workspace.draft).toBe("Continue");
+  });
+
+  it("archives the selected session by name and reads it as archived, with no notice", async () => {
+    onCommand = (argv) => {
+      if (argv[1] === "archive") {
+        listed = [archivedRow];
+      }
+    };
+    await openCappedSession();
+    await workspace.stopHere();
+    expect(daemon.runCommand).toHaveBeenCalledWith(
+      ["session", "archive", `--name=${sessionName}`],
+      "fr",
+    );
+    expect(workspace.selectedName).toBe(sessionName);
+    expect(workspace.selected).toMatchObject({ status: "archived" });
+    expect(workspace.sendNotice).toBeNull();
+  });
+
+  it("keeps the session paused and shows the refusal when the daemon refuses the stop", async () => {
+    outcomes.archive = { ok: true, reply: { kind: "refused", reason: "turn busy", notice: null } };
+    await openCappedSession();
+    await workspace.stopHere();
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "turn busy" });
+    expect(workspace.selected).toMatchObject({ status: "paused" });
+  });
+
+  it("shows a stop the daemon cannot take", async () => {
+    outcomes.archive = unreachable;
+    await openCappedSession();
+    await workspace.stopHere();
+    expect(workspace.sendNotice).toEqual({ kind: "failed", failure: unreachable.failure });
+  });
+
+  it("sends one stop when the stop is activated twice", async () => {
+    await openCappedSession();
+    const first = workspace.stopHere();
+    const second = workspace.stopHere();
+    await Promise.all([first, second]);
+    expect(commandCalls("archive")).toHaveLength(1);
   });
 
   it("shows an interrupt the daemon refuses", async () => {

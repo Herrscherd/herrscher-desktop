@@ -25,6 +25,7 @@ import {
   Text,
   Unplug,
 } from "../lib/ui";
+import { capKindOf, spendOf } from "../model/cap";
 import { isTurnRunning, turnElapsed } from "../model/events";
 import { queuedTexts } from "../model/queue";
 import { initials, subagentsOf } from "../model/sessions";
@@ -32,9 +33,10 @@ import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
+import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
 import LinkBanner from "./LinkBanner.svelte";
-import { statusLook } from "./status";
+import { capComposerLabel, sessionLook } from "./status";
 import UserTurn from "./UserTurn.svelte";
 
 interface Props {
@@ -65,6 +67,10 @@ const turnMilliseconds = $derived(offline ? null : turnElapsed(transcript, works
 const turnClock = $derived(turnMilliseconds === null ? null : clockReading(turnMilliseconds));
 const lastBlock = $derived(blocks.at(-1));
 const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "user");
+const capKind = $derived(session === null ? null : capKindOf(session));
+const capSpend = $derived(session === null || capKind !== "cost" ? null : spendOf(session));
+const capPaused = $derived(capKind !== null && !running);
+const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
 
 <Pane label={t("conversation.label")}>
@@ -84,7 +90,12 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
           >{t("turn.running", { minutes: turnClock.minutes, seconds: turnClock.seconds })}</Chip
         >
       {:else}
-        <Chip tone={statusLook[session.status].tone}>{t(statusLook[session.status].label)}</Chip>
+        {@const look = sessionLook(session, running)}
+        {#if look.spin}
+          <Chip tone={look.tone} icon={look.glyph} spin>{t(look.label)}</Chip>
+        {:else}
+          <Chip tone={look.tone}>{t(look.label)}</Chip>
+        {/if}
       {/if}
       <Spacer />
       <IconButton
@@ -116,6 +127,18 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
           {/each}
           {#if running && !offline && !agentStreaming}
             <Step glyph={LoaderCircle} spin>{activity}</Step>
+          {/if}
+          {#if capKind !== null}
+            <CapCard
+              kind={capKind}
+              spend={capSpend}
+              hasDraft={workspace.draft.trim() !== ""}
+              raising={workspace.raising}
+              stopping={workspace.stopping}
+              {offline}
+              onraise={() => workspace.raiseCostCap()}
+              onstop={() => workspace.stopHere()}
+            />
           {/if}
           {#if offline}
             <DashedNote>{t("conversation.resumeLater")}</DashedNote>
@@ -169,12 +192,14 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
         ? t("composer.archived")
         : offline
           ? t("composer.offline")
-          : running
-            ? t("composer.queueing")
-            : t("composer.placeholder")}
+          : capPaused && capKind !== null
+            ? t(capComposerLabel[capKind])
+            : running
+              ? t("composer.queueing")
+              : t("composer.placeholder")}
       sendLabel={t("composer.send")}
       disabled={archived || queued !== null}
-      busy={workspace.sending}
+      busy={composerBusy}
       {running}
       stopLabel={t("composer.stop")}
       onstop={() => workspace.interrupt()}

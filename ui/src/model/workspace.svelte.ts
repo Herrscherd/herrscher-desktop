@@ -1,5 +1,6 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import type { Language } from "../i18n";
+import { raisedCostCap } from "./cap";
 import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
@@ -42,6 +43,8 @@ export class Workspace {
   queued = $state<QueuedMessage | null>(null);
   pending = $state<QueuedMessage[]>([]);
   sending = $state(false);
+  raising = $state(false);
+  stopping = $state(false);
   sendNotice = $state<SendNotice | null>(null);
 
   readonly selected = $derived(
@@ -49,6 +52,8 @@ export class Workspace {
   );
 
   readonly online = $derived(this.connection.state === "online");
+
+  readonly turnRunning = $derived(isTurnRunning(this.transcript));
 
   #follow: EventFollow | null = null;
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -126,22 +131,7 @@ export class Workspace {
     if (name === null || this.sending) {
       return;
     }
-    if (!this.online) {
-      this.queued = { session: name, text };
-      this.draft = "";
-      return;
-    }
-    const waits = isTurnRunning(this.transcript);
-    if (waits) {
-      this.pending = [...this.pending, { session: name, text }];
-    }
-    const delivered = await this.#deliver(name, text);
-    if (!delivered && waits) {
-      this.pending = settleQueued(this.pending, name, text);
-    }
-    if (delivered && name === this.selectedName) {
-      this.draft = "";
-    }
+    await this.#submit(name, text);
   }
 
   async interrupt() {
@@ -157,6 +147,67 @@ export class Workspace {
     }
   }
 
+  async raiseCostCap() {
+    const session = this.selected;
+    if (
+      session === null ||
+      session.usage === null ||
+      session.usage.costCap <= 0 ||
+      !this.online ||
+      this.raising
+    ) {
+      return;
+    }
+    const draft = this.draft;
+    const cap = raisedCostCap(session.usage.costCap);
+    this.raising = true;
+    try {
+      const outcome = await runCommand(
+        ["session", "set-budget", `--name=${session.name}`, `--cost_cap=${cap}`],
+        this.#language,
+      );
+      if (!outcome.ok) {
+        this.sendNotice = { kind: "failed", failure: outcome.failure };
+        return;
+      }
+      if (outcome.reply.kind === "refused") {
+        this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+        return;
+      }
+      await this.refresh();
+      if (draft.trim() !== "") {
+        await this.#submit(session.name, draft);
+      }
+    } finally {
+      this.raising = false;
+    }
+  }
+
+  async stopHere() {
+    const session = this.selected;
+    if (session === null || !this.online || this.stopping) {
+      return;
+    }
+    this.stopping = true;
+    try {
+      const outcome = await runCommand(
+        ["session", "archive", `--name=${session.name}`],
+        this.#language,
+      );
+      if (!outcome.ok) {
+        this.sendNotice = { kind: "failed", failure: outcome.failure };
+        return;
+      }
+      if (outcome.reply.kind === "refused") {
+        this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+        return;
+      }
+      await this.refresh();
+    } finally {
+      this.stopping = false;
+    }
+  }
+
   unqueue() {
     const queued = this.queued;
     if (queued === null) {
@@ -165,6 +216,25 @@ export class Workspace {
     this.queued = null;
     if (queued.session === this.selectedName && this.draft.trim() === "") {
       this.draft = queued.text;
+    }
+  }
+
+  async #submit(name: string, text: string) {
+    if (!this.online) {
+      this.queued = { session: name, text };
+      this.draft = "";
+      return;
+    }
+    const waits = isTurnRunning(this.transcript);
+    if (waits) {
+      this.pending = [...this.pending, { session: name, text }];
+    }
+    const delivered = await this.#deliver(name, text);
+    if (!delivered && waits) {
+      this.pending = settleQueued(this.pending, name, text);
+    }
+    if (delivered && name === this.selectedName) {
+      this.draft = "";
     }
   }
 

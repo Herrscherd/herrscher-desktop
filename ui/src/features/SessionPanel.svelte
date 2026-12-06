@@ -14,6 +14,7 @@ import {
   Text,
   X,
 } from "../lib/ui";
+import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
 import type { Session } from "../model/sessions";
 import { statusIconTone, statusLook } from "./status";
@@ -45,7 +46,7 @@ let tab = $state<"session" | "agents">("session");
   {#if tab === "session"}
     <Fields title={t("panel.session")}>
       {#if usage && usage.pausedReason !== ""}
-        <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{usage.pausedReason}</Text></Field>
+        <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
       {/if}
       <Field term={t("panel.agent")}>
         <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>

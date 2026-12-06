@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Badge, Bot, CirclePause, Icon, ListItem, LoaderCircle, Spacer, Stack, Text } from "../lib/ui";
+import { ActiveDot, Badge, Bot, Chip, CirclePause, Icon, ListItem, LoaderCircle, Spacer, Stack, Text } from "../lib/ui";
+import { isCapPause } from "../model/cap";
 import { initials, type Session, subagentsOf } from "../model/sessions";
 import { elapsedSince } from "../model/time";
 import { gatewayGlyph } from "./gateway";
@@ -10,10 +11,11 @@ interface Props {
   sessions: Session[];
   now: number;
   active: boolean;
+  busy: boolean;
   onselect: (name: string) => void;
 }
 
-let { session, sessions, now, active, onselect }: Props = $props();
+let { session, sessions, now, active, busy, onselect }: Props = $props();
 
 const { t } = useLocale();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
@@ -36,13 +38,18 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
     <Badge text={initials(project)} />
     <Text size="xs" tone="di" truncate>{project}</Text>
     <Spacer />
-    {#if session.status === "running"}
+    {#if busy}
       <Icon glyph={LoaderCircle} size={12} tone="info" spin />
     {:else if session.status === "paused"}
       <Icon glyph={CirclePause} size={12} tone="warn" />
+    {:else if session.status === "running"}
+      <Icon glyph={ActiveDot} size={12} tone="di" />
+    {/if}
+    {#if isCapPause(session)}
+      <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
     {/if}
     {#if elapsedText !== ""}
-      <Text size="xs" tone={session.status === "running" ? "info" : session.status === "paused" ? "warn" : "di"} numeric>
+      <Text size="xs" tone={busy ? "info" : session.status === "paused" ? "warn" : "di"} numeric>
         {elapsedText}
       </Text>
     {/if}

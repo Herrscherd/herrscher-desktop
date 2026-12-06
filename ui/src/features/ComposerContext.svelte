@@ -1,6 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Bot, Icon, Progress, Spacer, Stack, Text } from "../lib/ui";
+import { spendOf } from "../model/cap";
+import { formatDollars } from "../model/format";
 import { type Session, tokenBudgetRatio } from "../model/sessions";
 import { statusIconTone, statusLook } from "./status";
 
@@ -11,14 +13,15 @@ interface Props {
 
 let { session, subagents }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 const budgetRatio = $derived(session.usage ? tokenBudgetRatio(session.usage) : null);
 const budgetPercent = $derived(budgetRatio === null ? 0 : Math.round(budgetRatio * 100));
-const budgetLabel = $derived(t("composer.budget", { percent: budgetPercent }));
+const budgetLabel = $derived(t("composer.tokenGauge", { percent: budgetPercent }));
+const spend = $derived(spendOf(session));
 </script>
 
 <Stack gutter>
-{#if subagents.length > 0 || budgetRatio !== null}
+{#if subagents.length > 0 || budgetRatio !== null || spend !== null}
   <Stack direction="row" align="center" gap={2}>
     {#if subagents.length > 0}
       <Icon glyph={Bot} size={12} tone="agent" />
@@ -31,9 +34,14 @@ const budgetLabel = $derived(t("composer.budget", { percent: budgetPercent }));
       {/each}
     {/if}
     <Spacer />
+    {#if spend}
+      <Text size="xs" tone="di" numeric>
+        {t("composer.spend", { cost: formatDollars(language, spend.cost), cap: formatDollars(language, spend.cap) })}
+      </Text>
+    {/if}
     {#if budgetRatio !== null}
       <Text size="xs" tone="di" numeric>{budgetLabel}</Text>
-      <Progress value={budgetRatio} label={budgetLabel} fill="info" />
+      <Progress value={budgetRatio} label={budgetLabel} fill="info" decorative />
     {/if}
   </Stack>
 {/if}
