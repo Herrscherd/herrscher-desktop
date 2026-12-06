@@ -55,7 +55,7 @@ const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
 
 export function formatDateTime(language: Language, value: string): string {
   const date = new Date(value);
-  if (value === "" || Number.isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime())) {
     return value;
   }
   let format = dateTimeFormats.get(language);

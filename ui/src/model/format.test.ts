@@ -63,6 +63,12 @@ describe("formatDateTime", () => {
     expect(shown).not.toContain("T");
   });
 
+  it("formats each language with its own conventions", () => {
+    const instant = "2026-12-06T20:19:19+01:00";
+    expect(formatDateTime("en", instant)).toMatch(/Dec/);
+    expect(formatDateTime("fr", instant)).toMatch(/déc/);
+  });
+
   it("keeps the daemon value when it is not a date", () => {
     expect(formatDateTime("fr", "bientôt")).toBe("bientôt");
   });
