@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import Text from "./Text.svelte";
 
 interface Props {
@@ -37,7 +37,8 @@ function place() {
   const maxLeft = window.innerWidth - width - edgeGap;
   const top = anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
-  if (top !== placement.top || left !== placement.left) {
+  const current = untrack(() => placement);
+  if (top !== current.top || left !== current.left) {
     placement = { top, left };
   }
 }

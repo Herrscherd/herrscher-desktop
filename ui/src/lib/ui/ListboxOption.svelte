@@ -62,7 +62,7 @@ $effect(() => {
     background: var(--active);
   }
 
-  :global([role="dialog"]:has(:focus-visible)) .option.active {
+  :global(.pop[role="dialog"]:has(:focus-visible)) .option.active {
     box-shadow: inset 0 0 0 1px var(--focus);
   }
 
