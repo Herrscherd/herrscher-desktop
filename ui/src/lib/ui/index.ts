@@ -52,6 +52,7 @@ export { default as Spacer } from "./Spacer.svelte";
 export { default as Stack } from "./Stack.svelte";
 export { default as Step } from "./Step.svelte";
 export { default as StepGroup } from "./StepGroup.svelte";
+export { default as StepMark } from "./StepMark.svelte";
 export { default as StreamCursor } from "./StreamCursor.svelte";
 export { default as Text } from "./Text.svelte";
 export { default as TextArea } from "./TextArea.svelte";

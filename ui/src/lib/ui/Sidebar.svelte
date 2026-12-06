@@ -32,7 +32,7 @@ let { label, header, children, footer }: Props = $props();
   }
 
   .head {
-    height: 44px;
+    min-height: 44px;
     padding: 0 8px;
     display: flex;
     align-items: center;
@@ -48,7 +48,7 @@ let { label, header, children, footer }: Props = $props();
   }
 
   .foot {
-    height: 48px;
+    min-height: 48px;
     padding: 0 8px;
     border-top: 1px solid var(--line);
     display: flex;
