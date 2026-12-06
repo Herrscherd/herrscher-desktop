@@ -144,7 +144,7 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
     {/if}
     <ComposerContext {session} {subagents} />
     {#if queued}
-      <Column>
+      <Column width="full">
         <QueuedLine label={t("composer.queued")} text={queued.text}>
           {#snippet actions()}
             <Button variant="ghost" size="sm" onclick={() => workspace.unqueue()}>{t("composer.unqueue")}</Button>
@@ -153,7 +153,7 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
       </Column>
     {/if}
     {#each pendingTexts as text, index (index)}
-      <Column>
+      <Column width="full">
         <QueuedLine label={t("composer.inQueue")} {text}>
           {#snippet actions()}
             <Button variant="ghost" size="sm" disabled>{t("composer.edit")}</Button>
