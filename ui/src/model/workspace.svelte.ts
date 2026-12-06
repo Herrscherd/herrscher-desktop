@@ -383,6 +383,7 @@ export class Workspace {
       return { kind: "refused", reason: outcome.reply.reason };
     }
     if (this.#outlived(lifetime)) {
+      await this.#deliver(name, prompt);
       return { kind: "created", name };
     }
     await this.refresh();

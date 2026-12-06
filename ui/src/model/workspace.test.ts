@@ -1266,6 +1266,32 @@ describe("Workspace after dispose", () => {
     await expectSilentAfter(callsBefore);
   });
 
+  it("keeps no pull request whose checks answer after dispose", async () => {
+    await workspace.refresh();
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    const release = held("pr checks");
+    const loading = workspace.loadPullRequest(sessionName);
+    await settle();
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    release(replyWith(checksJson("success")));
+    await loading;
+    expect(workspace.pullRequests[sessionName]).toEqual({ kind: "loading" });
+    await expectSilentAfter(callsBefore);
+  });
+
+  it("stops polling for the daemon when dispose lands between start polls", async () => {
+    up = false;
+    await workspace.refresh();
+    const starting = workspace.start();
+    await settle();
+    const listsBefore = listCalls();
+    workspace.dispose();
+    await vi.advanceTimersByTimeAsync(60000);
+    await starting;
+    expect(listCalls()).toBe(listsBefore);
+  });
+
   it("keeps the spend read before dispose when a signal answers after it", async () => {
     scriptedReplies.usage = replyWith(usageJson(3.5));
     await workspace.refresh();
@@ -1304,7 +1330,7 @@ describe("Workspace after dispose", () => {
     await expectSilentAfter(callsBefore);
   });
 
-  it("neither refreshes nor sends the prompt after a creation that lands after dispose", async () => {
+  it("sends the prompt but does not refresh after a creation that lands after dispose", async () => {
     await workspace.refresh();
     const release = held("create");
     const creating = workspace.createSession({
@@ -1320,7 +1346,8 @@ describe("Workspace after dispose", () => {
     const callsBefore = daemon.runCommand.mock.calls.length;
     release(accepted);
     expect(await creating).toEqual({ kind: "created", name: "fix-login" });
-    await expectSilentAfter(callsBefore);
+    expect(sentTexts()).toEqual(["--text=fix login"]);
+    await expectSilentAfter(callsBefore + 1);
     expect(workspace.selectedName).toBeNull();
   });
 
