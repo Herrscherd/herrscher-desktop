@@ -15,9 +15,9 @@ let { width = 720, children }: Props = $props();
   .column {
     width: 100%;
     margin: 0 auto;
-    padding: 24px 16px;
+    padding: 20px 24px 16px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
 </style>

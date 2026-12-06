@@ -2,6 +2,7 @@
 import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
+import { loadVersion } from "../model/app";
 import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
 import Connecting from "./Connecting.svelte";
@@ -19,9 +20,13 @@ let { workspace }: Props = $props();
 const { t } = useLocale();
 let sidebarOpen = $state(true);
 let panelOpen = $state(true);
+let version = $state("");
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 
 onMount(() => {
+  void loadVersion().then((value) => {
+    version = value;
+  });
   void workspace.refresh();
   return () => workspace.dispose();
 });
@@ -47,6 +52,7 @@ onMount(() => {
   {:else}
     {#if sidebarOpen}
       <SessionList
+        {version}
         sessions={workspace.sessions}
         selected={workspace.selectedName}
         connection={workspace.connection}

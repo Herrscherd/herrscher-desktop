@@ -1,16 +1,14 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import Icon from "./Icon.svelte";
-import { ChevronDown, ChevronRight } from "./icons";
+import { ChevronDown } from "./icons";
 
 interface Props {
   title: string;
-  count?: number;
   open?: boolean;
   children: Snippet;
 }
 
-let { title, count, open = $bindable(true), children }: Props = $props();
+let { title, open = $bindable(true), children }: Props = $props();
 const id = $props.id();
 </script>
 
@@ -24,11 +22,10 @@ const id = $props.id();
       open = !open;
     }}
   >
-    <Icon glyph={open ? ChevronDown : ChevronRight} size={12} />
     <span class="title">{title}</span>
-    {#if count !== undefined}
-      <span class="count">{count}</span>
-    {/if}
+    <span class="chevron" data-open={open}>
+      <ChevronDown size={12} aria-hidden="true" />
+    </span>
   </button>
   {#if open}
     <div {id} class="content">{@render children()}</div>
@@ -37,37 +34,42 @@ const id = $props.id();
 
 <style>
   .toggle {
-    width: calc(100% - 12px);
-    margin: 4px 6px 0;
-    height: 26px;
-    padding: 0 8px;
+    width: 100%;
+    margin: 0;
+    height: auto;
+    padding: 8px 14px 3px 11px;
     border: 0;
-    border-radius: 6px;
     display: flex;
     align-items: center;
     gap: 5px;
     background: none;
     color: var(--di);
-    font: 500 11px var(--font);
+    font: 500 11px / 1.45 var(--font);
+    text-align: left;
     cursor: pointer;
-    transition:
-      background-color var(--motion) ease-out,
-      color var(--motion) ease-out;
+    transition: color var(--motion) ease-out;
   }
 
   .toggle:hover {
-    background: var(--hover);
     color: var(--mu);
   }
 
-  .count {
-    margin-left: auto;
-    font-variant-numeric: tabular-nums;
+  .title {
+    flex: 1 1 auto;
+  }
+
+  .chevron {
+    display: inline-flex;
+    transition: transform var(--motion) ease-out;
+  }
+
+  .chevron[data-open="false"] {
+    transform: rotate(-90deg);
   }
 
   .content {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 0;
   }
 </style>

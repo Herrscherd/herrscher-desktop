@@ -19,11 +19,11 @@ let { footer, children }: Props = $props();
 <style>
   .bubble {
     align-self: flex-end;
-    max-width: 82%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--card);
-    border: 1px solid var(--line2);
+    max-width: 78%;
+    padding: 9px 12px;
+    border-radius: 12px 12px 4px 12px;
+    background: var(--bubble);
+    border: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 6px;

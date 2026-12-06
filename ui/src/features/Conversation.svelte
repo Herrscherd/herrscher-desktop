@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  Badge,
   Button,
   Card,
   ChevronRight,
@@ -24,10 +25,13 @@ import {
   Unplug,
 } from "../lib/ui";
 import { isTurnRunning } from "../model/events";
+import { initials } from "../model/sessions";
+import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
+import AgentTurn from "./AgentTurn.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import { statusLook } from "./status";
-import TranscriptEntry from "./TranscriptEntry.svelte";
+import UserTurn from "./UserTurn.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -42,7 +46,9 @@ let { workspace, sidebarOpen, panelOpen, onshowsidebar, ontogglepanel }: Props =
 const { t } = useLocale();
 const session = $derived(workspace.selected);
 const transcript = $derived(workspace.transcript);
+const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
+const project = $derived(session ? (session.project === "" ? t("session.noProject") : session.project) : "");
 const archived = $derived(session?.status === "archived");
 const offline = $derived(!workspace.online);
 const queued = $derived(
@@ -56,9 +62,10 @@ const queued = $derived(
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />
     {/if}
     {#if session}
-      <Text tone="mu" truncate>{session.project === "" ? t("session.noProject") : session.project}</Text>
+      <Badge text={initials(project)} />
+      <Text tone="mu" truncate>{project}</Text>
       <Icon glyph={ChevronRight} size={14} tone="di" />
-      <Text tone="fg" weight={500} truncate>{session.name}</Text>
+      <Text tone="fg" weight={500} truncate>{session.task === "" ? session.name : session.task}</Text>
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
       {:else}
@@ -80,8 +87,12 @@ const queued = $derived(
         <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
       {:else}
         <Column>
-          {#each transcript.entries as entry (entry.key)}
-            <TranscriptEntry {entry} />
+          {#each blocks as block (block.key)}
+            {#if block.kind === "user"}
+              <UserTurn text={block.entry.text} />
+            {:else}
+              <AgentTurn agent={session.agent} items={block.items} />
+            {/if}
           {/each}
           {#if running && !offline}
             <Step glyph={LoaderCircle} spin>{transcript.activity === "" ? t("conversation.working") : transcript.activity}</Step>

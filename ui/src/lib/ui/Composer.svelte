@@ -69,7 +69,7 @@ function onkeydown(event: KeyboardEvent) {
 
 <style>
   .composer {
-    margin: 0 16px 16px;
+    margin: 0 24px 14px;
     border-radius: 12px;
     background: var(--card);
     box-shadow: inset 0 0 0 1px var(--line2);

@@ -17,7 +17,7 @@ let { term, children }: Props = $props();
 <style>
   .field {
     display: grid;
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 92px 1fr;
     align-items: center;
     gap: 8px;
     min-height: 26px;

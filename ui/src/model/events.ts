@@ -4,7 +4,16 @@ export type TurnOutcome = "completed" | "failed" | "interrupted";
 
 export type Entry =
   | { kind: "user"; key: string; author: string; text: string }
-  | { kind: "tool"; key: string; id: string; label: string; state: ToolState; error: string }
+  | {
+      kind: "tool";
+      key: string;
+      id: string;
+      tool: string;
+      detail: string;
+      label: string;
+      state: ToolState;
+      error: string;
+    }
   | {
       kind: "assistant";
       key: string;
@@ -29,7 +38,16 @@ export interface WireEvent {
   done: boolean;
   outcome: TurnOutcome;
   cost: number;
-  toolCall: { id: string; label: string; state: ToolState; error: string } | null;
+  toolCall: ToolCall | null;
+}
+
+interface ToolCall {
+  id: string;
+  tool: string;
+  detail: string;
+  label: string;
+  state: ToolState;
+  error: string;
 }
 
 type Fields = Record<string, unknown>;
@@ -65,10 +83,10 @@ function parseToolCall(value: unknown): WireEvent["toolCall"] {
   if (id === "" || state === null) {
     return null;
   }
-  const label = [field(value, "tool"), field(value, "detail")]
-    .filter((part) => part !== "")
-    .join(" ");
-  return { id, label, state, error: field(value, "error") };
+  const tool = field(value, "tool");
+  const detail = field(value, "detail");
+  const label = [tool, detail].filter((part) => part !== "").join(" ");
+  return { id, tool, detail, label, state, error: field(value, "error") };
 }
 
 export function parseEvent(line: string): WireEvent | null {
@@ -120,6 +138,8 @@ function recordTool(transcript: Transcript, event: WireEvent) {
     known.state = call.state;
     known.error = call.error;
     if (call.label !== "") {
+      known.tool = call.tool;
+      known.detail = call.detail;
       known.label = call.label;
     }
     return;

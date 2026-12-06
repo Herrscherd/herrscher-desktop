@@ -18,7 +18,7 @@ let { active = false, onclick, children }: Props = $props();
   .item {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 0;
     width: calc(100% - 12px);
     margin: 0 6px;
     padding: 8px;
