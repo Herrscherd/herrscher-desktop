@@ -35,6 +35,7 @@
   "follow.terminal": "Terminal",
   "follow.copy": "Copy the command",
   "follow.copied": "Command copied",
+  "follow.copyFailed": "Copy failed: select the command and copy it by hand.",
   "conversation.label": "Conversation",
   "conversation.pick": "Pick a session",
   "conversation.pickHint": "Its conversation shows here and follows live.",

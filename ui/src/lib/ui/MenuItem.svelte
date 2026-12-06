@@ -5,13 +5,14 @@ import type { HTMLLiAttributes } from "svelte/elements";
 interface Props extends HTMLLiAttributes {
   leading: Snippet;
   trailing?: Snippet;
+  current?: boolean;
   children: Snippet;
 }
 
-let { leading, trailing, children, ...rest }: Props = $props();
+let { leading, trailing, current = false, children, ...rest }: Props = $props();
 </script>
 
-<li class="row" {...rest}>
+<li class="row" class:current {...rest}>
   <span class="logo">{@render leading()}</span>
   <div class="body">{@render children()}</div>
   {#if trailing}
@@ -28,7 +29,8 @@ let { leading, trailing, children, ...rest }: Props = $props();
     gap: 12px;
   }
 
-  .row:hover {
+  .row:hover,
+  .row.current {
     background: var(--hover);
   }
 

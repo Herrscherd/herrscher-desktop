@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  followSurfaces,
-  gatewayTitle,
-  nextSurfaceIndex,
-  surfaceKey,
-  terminalCommand,
-} from "./follow";
+import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "./follow";
 
 describe("followSurfaces", () => {
   it("lists this app first, then each gateway in order, then the terminal", () => {
@@ -58,46 +52,5 @@ describe("gatewayTitle", () => {
 
   it("returns an empty name unchanged", () => {
     expect(gatewayTitle("")).toBe("");
-  });
-});
-
-describe("nextSurfaceIndex", () => {
-  it("moves down one surface at a time", () => {
-    expect(nextSurfaceIndex(0, 3, "ArrowDown")).toBe(1);
-    expect(nextSurfaceIndex(1, 3, "ArrowDown")).toBe(2);
-  });
-
-  it("wraps from the last surface back to the first going down", () => {
-    expect(nextSurfaceIndex(2, 3, "ArrowDown")).toBe(0);
-  });
-
-  it("moves up one surface at a time", () => {
-    expect(nextSurfaceIndex(2, 3, "ArrowUp")).toBe(1);
-  });
-
-  it("wraps from the first surface to the last going up", () => {
-    expect(nextSurfaceIndex(0, 3, "ArrowUp")).toBe(2);
-  });
-
-  it("starts at the first surface going down when none is focused", () => {
-    expect(nextSurfaceIndex(-1, 3, "ArrowDown")).toBe(0);
-  });
-
-  it("starts at the last surface going up when none is focused", () => {
-    expect(nextSurfaceIndex(-1, 3, "ArrowUp")).toBe(2);
-  });
-
-  it("jumps to the first and last surface with Home and End", () => {
-    expect(nextSurfaceIndex(1, 3, "Home")).toBe(0);
-    expect(nextSurfaceIndex(0, 3, "End")).toBe(2);
-  });
-
-  it("ignores the other keys", () => {
-    expect(nextSurfaceIndex(1, 3, "Enter")).toBeNull();
-    expect(nextSurfaceIndex(1, 3, "Tab")).toBeNull();
-  });
-
-  it("has nothing to move to in an empty list", () => {
-    expect(nextSurfaceIndex(-1, 0, "ArrowDown")).toBeNull();
   });
 });

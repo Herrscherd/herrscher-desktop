@@ -16,7 +16,7 @@ let { open, label, wrapper = $bindable(undefined), trigger, children }: Props = 
 <div class="anchor" bind:this={wrapper}>
   {@render trigger()}
   {#if open}
-    <div class="pop" role="dialog" aria-label={label}>
+    <div class="pop" role="dialog" aria-label={label} tabindex="-1">
       <div class="head">
         <Text weight={500} tone="fg">{label}</Text>
       </div>
@@ -44,6 +44,10 @@ let { open, label, wrapper = $bindable(undefined), trigger, children }: Props = 
     box-shadow: var(--popover-shadow);
     transform-origin: top right;
     animation: open var(--motion) ease-out;
+  }
+
+  .pop:focus {
+    outline: none;
   }
 
   @keyframes open {

@@ -4,10 +4,12 @@ import { useLocale } from "../i18n/context";
 import {
   Button,
   Check,
+  ChevronDown,
   Chip,
   Copy,
   Icon,
   IconButton,
+  LiveStatus,
   MenuItem,
   MenuList,
   Monitor,
@@ -17,7 +19,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
-import { followSurfaces, gatewayTitle, nextSurfaceIndex, surfaceKey, terminalCommand } from "../model/follow";
+import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
 import type { Session } from "../model/sessions";
 import { gatewayGlyph } from "./gateway";
 
@@ -26,6 +28,8 @@ interface Props {
 }
 
 let { session }: Props = $props();
+
+type CopyState = "idle" | "copied" | "failed";
 
 const { t } = useLocale();
 const surfaces = $derived(followSurfaces(session.gateways));
@@ -42,26 +46,27 @@ const namedLabel = $derived(
 );
 
 let open = $state(false);
-let copied = $state(false);
+let copyState = $state<CopyState>("idle");
 let triggerButton = $state<HTMLButtonElement | undefined>(undefined);
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
-function rows(): HTMLElement[] {
-  return Array.from(wrapper?.querySelectorAll<HTMLElement>("[data-surface]") ?? []);
-}
+const copyMessage = $derived(
+  copyState === "copied" ? t("follow.copied") : copyState === "failed" ? t("follow.copyFailed") : "",
+);
+const copyTone = $derived(copyState === "failed" ? "err" : "ok");
 
-function focusRow(index: number) {
-  rows()[index]?.focus();
+function firstAction(): HTMLElement | null {
+  return wrapper?.querySelector<HTMLElement>("[role='dialog'] button") ?? null;
 }
 
 function show() {
   open = true;
-  void tick().then(() => focusRow(0));
+  void tick().then(() => firstAction()?.focus());
 }
 
 function hide(restoreFocus: boolean) {
   open = false;
-  copied = false;
+  copyState = "idle";
   if (restoreFocus) {
     triggerButton?.focus();
   }
@@ -85,38 +90,30 @@ function onwindowpointerdown(event: PointerEvent) {
   }
 }
 
-function onwindowkeydown(event: KeyboardEvent) {
-  if (!open) {
-    return;
+function onwindowfocusout(event: FocusEvent) {
+  if (open && within(event.target) && !within(event.relatedTarget)) {
+    hide(false);
   }
-  if (event.key === "Escape") {
+}
+
+function onwindowkeydown(event: KeyboardEvent) {
+  if (open && event.key === "Escape") {
     event.preventDefault();
     hide(true);
-    return;
-  }
-  if (!within(document.activeElement)) {
-    return;
-  }
-  const items = rows();
-  const current = items.indexOf(document.activeElement as HTMLElement);
-  const next = nextSurfaceIndex(current, items.length, event.key);
-  if (next !== null) {
-    event.preventDefault();
-    focusRow(next);
   }
 }
 
 async function copyCommand() {
   try {
     await navigator.clipboard.writeText(terminalCommand);
-    copied = true;
+    copyState = "copied";
   } catch {
-    copied = false;
+    copyState = "failed";
   }
 }
 </script>
 
-<svelte:window onpointerdown={onwindowpointerdown} onkeydown={onwindowkeydown} />
+<svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} onkeydown={onwindowkeydown} />
 
 <Popover bind:wrapper open={open} label={t("follow.label")}>
   {#snippet trigger()}
@@ -128,22 +125,22 @@ async function copyCommand() {
       popup="dialog"
       bind:element={triggerButton}
       onclick={toggle}
+      iconEnd={ChevronDown}
     >
       <Icon glyph={Share2} size={14} />
       {triggerLabel}
-      {#if gatewayNames.length > 0}
-        <Stack direction="row" align="center" gap={1}>
-          {#each gatewayNames as name (name)}
-            <Icon glyph={gatewayGlyph(name)} size={12} tone="di" />
-          {/each}
-        </Stack>
-      {/if}
+      <Stack direction="row" align="center" gap={1}>
+        {#each gatewayNames as name (name)}
+          <Icon glyph={gatewayGlyph(name)} size={12} tone="di" />
+        {/each}
+        <Icon glyph={Monitor} size={12} tone="mu" />
+      </Stack>
     </Button>
   {/snippet}
   <MenuList>
     {#each surfaces as surface (surfaceKey(surface))}
       {#if surface.kind === "here"}
-        <MenuItem data-surface tabindex={-1}>
+        <MenuItem current>
           {#snippet leading()}
             <Icon glyph={Monitor} size={14} tone="tx" />
           {/snippet}
@@ -154,7 +151,7 @@ async function copyCommand() {
           {/snippet}
         </MenuItem>
       {:else if surface.kind === "gateway"}
-        <MenuItem data-surface tabindex={-1}>
+        <MenuItem>
           {#snippet leading()}
             <Icon glyph={gatewayGlyph(surface.name)} size={14} tone="tx" />
           {/snippet}
@@ -162,7 +159,7 @@ async function copyCommand() {
           <Text size="xs" tone="di">{t("follow.gateway")}</Text>
         </MenuItem>
       {:else}
-        <MenuItem data-surface tabindex={-1}>
+        <MenuItem>
           {#snippet leading()}
             <Icon glyph={SquareTerminal} size={14} tone="tx" />
           {/snippet}
@@ -170,8 +167,8 @@ async function copyCommand() {
           <Text size="xs" tone="title" mono>{surface.command}</Text>
           {#snippet trailing()}
             <IconButton
-              glyph={copied ? Check : Copy}
-              label={copied ? t("follow.copied") : t("follow.copy")}
+              glyph={copyState === "copied" ? Check : Copy}
+              label={copyState === "copied" ? t("follow.copied") : t("follow.copy")}
               size="sm"
               onclick={copyCommand}
             />
@@ -180,4 +177,5 @@ async function copyCommand() {
       {/if}
     {/each}
   </MenuList>
+  <LiveStatus message={copyMessage} tone={copyTone} />
 </Popover>

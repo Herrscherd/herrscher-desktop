@@ -19,6 +19,7 @@ export { default as IconButton } from "./IconButton.svelte";
 export * from "./icons";
 export { default as Kbd } from "./Kbd.svelte";
 export { default as ListItem } from "./ListItem.svelte";
+export { default as LiveStatus } from "./LiveStatus.svelte";
 export { default as MenuItem } from "./MenuItem.svelte";
 export { default as MenuList } from "./MenuList.svelte";
 export { default as Pane } from "./Pane.svelte";

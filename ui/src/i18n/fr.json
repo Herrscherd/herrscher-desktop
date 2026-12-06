@@ -35,6 +35,7 @@
   "follow.terminal": "Terminal",
   "follow.copy": "Copier la commande",
   "follow.copied": "Commande copiée",
+  "follow.copyFailed": "Copie impossible : sélectionne la commande et copie-la à la main.",
   "conversation.label": "Conversation",
   "conversation.pick": "Choisissez une session",
   "conversation.pickHint": "Sa conversation s'affiche ici et se suit en direct.",
