@@ -3,11 +3,12 @@ import type { Language } from "../i18n";
 const smallestShownDollars = 0.001;
 
 export function formatDollars(language: Language, dollars: number): string {
-  if (dollars > 0 && dollars < smallestShownDollars / 2) {
-    return `<${dollarFormat(language, 0, 3).format(smallestShownDollars)}`;
+  if (dollars !== 0 && Math.abs(dollars) < smallestShownDollars / 2) {
+    const bound = dollarFormat(language, 0, 3).format(Math.sign(dollars) * smallestShownDollars);
+    return dollars > 0 ? `<${bound}` : `>${bound}`;
   }
   if (Number.isInteger(dollars)) {
-    return dollarFormat(language, 0, 0).format(dollars);
+    return dollarFormat(language, 0, 0).format(dollars === 0 ? 0 : dollars);
   }
   return dollarFormat(language, 2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
 }

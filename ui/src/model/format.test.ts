@@ -25,6 +25,11 @@ describe("formatDollars", () => {
     expect(formatDollars("en", 0.0005)).toBe("$0.001");
   });
 
+  it("bounds a tiny negative amount and never prints a negative zero", () => {
+    expect(formatDollars("en", -0.0004)).toBe(">-$0.001");
+    expect(formatDollars("en", -0)).toBe("$0");
+  });
+
   it("follows the interface language", () => {
     expect(formatDollars("fr", 1.84)).toBe("1,84\u00a0$");
   });
