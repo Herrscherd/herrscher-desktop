@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Badge, Bot, CirclePause, Icon, ListItem, LoaderCircle, Spacer, Stack, Text } from "../lib/ui";
+import { Badge, Bot, Chip, CirclePause, Icon, ListItem, LoaderCircle, Spacer, Stack, Text } from "../lib/ui";
+import { isCapPause } from "../model/cap";
 import { initials, type Session, subagentsOf } from "../model/sessions";
 import { elapsedSince } from "../model/time";
 import { gatewayGlyph } from "./gateway";
@@ -40,6 +41,9 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
       <Icon glyph={LoaderCircle} size={12} tone="info" spin />
     {:else if session.status === "paused"}
       <Icon glyph={CirclePause} size={12} tone="warn" />
+    {/if}
+    {#if isCapPause(session)}
+      <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
     {/if}
     {#if elapsedText !== ""}
       <Text size="xs" tone={session.status === "running" ? "info" : session.status === "paused" ? "warn" : "di"} numeric>

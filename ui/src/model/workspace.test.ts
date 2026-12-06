@@ -266,6 +266,18 @@ describe("Workspace during a running turn", () => {
     follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 1 });
   }
 
+  async function openCappedSession() {
+    listed = [
+      {
+        ...row,
+        status: "paused",
+        usage: { ...row.usage, cost: 5, cost_cap: 5, paused_reason: "cost" },
+      },
+    ];
+    await workspace.refresh();
+    workspace.select(sessionName);
+  }
+
   it("lists a message sent behind the running turn until the turn takes it", async () => {
     await openRunningTurn();
     await workspace.send("next");
@@ -345,6 +357,34 @@ describe("Workspace during a running turn", () => {
       "fr",
     );
     expect(workspace.sendNotice).toBeNull();
+  });
+
+  it("raises the cost cap of a session stopped by it to twice the cap", async () => {
+    await openCappedSession();
+    await workspace.raiseCostCap();
+    expect(daemon.runCommand).toHaveBeenCalledWith(
+      ["session", "set-budget", `--name=${sessionName}`, "--cost_cap=10"],
+      "fr",
+    );
+    expect(listCalls()).toBe(2);
+  });
+
+  it("sends the draft once the raised cap lets the turn resume", async () => {
+    await openCappedSession();
+    workspace.draft = "Continue avec le test";
+    await workspace.raiseCostCap();
+    expect(sentTexts()).toEqual(["--text=Continue avec le test"]);
+    expect(workspace.draft).toBe("");
+  });
+
+  it("keeps the draft and shows the notice when the daemon refuses the new cap", async () => {
+    await openCappedSession();
+    workspace.draft = "Continue";
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "budget", notice: null } };
+    await workspace.raiseCostCap();
+    expect(workspace.sendNotice).toEqual({ kind: "refused", reason: "budget" });
+    expect(sentTexts()).toEqual([]);
+    expect(workspace.draft).toBe("Continue");
   });
 
   it("shows an interrupt the daemon refuses", async () => {

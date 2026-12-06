@@ -97,5 +97,14 @@
   "composer.queueing": "Un autre message ira dans la file.",
   "composer.stop": "Interrompre le tour",
   "composer.escape": "Échap",
-  "composer.interruptHint": "interrompt"
+  "composer.interruptHint": "interrompt",
+  "status.capReached": "Arrêtée, plafond atteint",
+  "cap.badge": "Plafond",
+  "cap.title": "Plafond de la session atteint",
+  "cap.body": "{cost} dépensés sur {cap}. Le tour s'est arrêté proprement, rien n'est perdu : le worktree et le fil sont intacts.",
+  "cap.stoppedOne": "{count} sous-agent arrêté avec le tour",
+  "cap.stoppedMany": "{count} sous-agents arrêtés avec le tour",
+  "cap.raise": "Relever à {cap} et reprendre",
+  "composer.spend": "Session {cost} sur {cap}",
+  "composer.capPaused": "Le tour est arrêté. Réponds pour le reprendre avec une consigne"
 }

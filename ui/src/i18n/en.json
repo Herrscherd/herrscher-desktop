@@ -97,5 +97,14 @@
   "composer.queueing": "Another message will wait in the queue.",
   "composer.stop": "Stop the turn",
   "composer.escape": "Esc",
-  "composer.interruptHint": "interrupts"
+  "composer.interruptHint": "interrupts",
+  "status.capReached": "Stopped, cap reached",
+  "cap.badge": "Cap",
+  "cap.title": "Session cap reached",
+  "cap.body": "{cost} spent of {cap}. The turn stopped cleanly, nothing is lost: the worktree and the thread are intact.",
+  "cap.stoppedOne": "{count} sub-agent stopped with the turn",
+  "cap.stoppedMany": "{count} sub-agents stopped with the turn",
+  "cap.raise": "Raise to {cap} and resume",
+  "composer.spend": "Session {cost} of {cap}",
+  "composer.capPaused": "The turn is stopped. Reply to resume it with an instruction"
 }

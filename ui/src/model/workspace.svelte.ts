@@ -1,5 +1,6 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import type { Language } from "../i18n";
+import { raisedCostCap } from "./cap";
 import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
@@ -154,6 +155,30 @@ export class Workspace {
       this.sendNotice = { kind: "failed", failure: outcome.failure };
     } else if (outcome.reply.kind === "refused") {
       this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+    }
+  }
+
+  async raiseCostCap() {
+    const session = this.selected;
+    if (session === null || session.usage === null || !this.online) {
+      return;
+    }
+    const cap = raisedCostCap(session.usage.costCap);
+    const outcome = await runCommand(
+      ["session", "set-budget", `--name=${session.name}`, `--cost_cap=${cap}`],
+      this.#language,
+    );
+    if (!outcome.ok) {
+      this.sendNotice = { kind: "failed", failure: outcome.failure };
+      return;
+    }
+    if (outcome.reply.kind === "refused") {
+      this.sendNotice = { kind: "refused", reason: outcome.reply.reason };
+      return;
+    }
+    await this.refresh();
+    if (this.draft.trim() !== "") {
+      await this.send(this.draft);
     }
   }
 
