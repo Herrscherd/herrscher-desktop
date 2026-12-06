@@ -258,6 +258,8 @@ export class Workspace {
   }
 
   dispose() {
+    this.#sessionGeneration += 1;
+    this.#eventRefreshPending = false;
     this.close();
     this.#cancelRetry();
     this.#stopClock();

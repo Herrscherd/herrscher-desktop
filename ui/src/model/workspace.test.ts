@@ -845,6 +845,22 @@ describe("Workspace signals", () => {
     expect(daemon.runCommand).toHaveBeenCalledTimes(callsBefore);
   });
 
+  it("starts no poll when a refresh in flight lands after dispose", async () => {
+    await workspace.refresh();
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies.list = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    const pending = workspace.refresh();
+    workspace.dispose();
+    release(replyWith(JSON.stringify(listed)));
+    await pending;
+    delete scriptedReplies.list;
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(callsBefore);
+  });
+
   it("skips a signal poll while the previous refresh is still in flight", async () => {
     await workspace.refresh();
     let release!: (outcome: CommandOutcome) => void;
@@ -1057,6 +1073,23 @@ describe("Workspace events from the daemon", () => {
     });
     await settle();
     expect(callsTo("approve").length).toBe(before);
+  });
+
+  it("drops the follow-up refresh requested before dispose", async () => {
+    await selectFollowed();
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies.list = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
+    follows[0]?.emit({ t: "approval", value: "a2", seq: 2 });
+    workspace.dispose();
+    const listsBefore = listCalls();
+    release(replyWith(JSON.stringify(listed)));
+    delete scriptedReplies.list;
+    await settle();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(listCalls()).toBe(listsBefore);
   });
 
   it("coalesces a burst of approval frames into at most two refreshes", async () => {
