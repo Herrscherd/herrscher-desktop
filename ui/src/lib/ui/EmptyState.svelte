@@ -52,8 +52,8 @@ let { glyph, title, description, tone = "neutral", spin = false, actions }: Prop
   }
 
   .empty[data-variant="err"] .badge {
-    color: #fca5a5;
-    box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.3);
+    color: var(--err-soft);
+    box-shadow: inset 0 0 0 1px var(--err-edge);
   }
 
   .title {

@@ -29,8 +29,8 @@ let { announcement, lead, detail, actions }: Props = $props();
     align-items: center;
     gap: 12px;
     flex-shrink: 0;
-    border-bottom: 1px solid rgba(251, 191, 36, 0.22);
-    background: rgba(251, 191, 36, 0.06);
+    border-bottom: 1px solid var(--warn-line);
+    background: var(--warn-wash);
   }
 
   .announcement {

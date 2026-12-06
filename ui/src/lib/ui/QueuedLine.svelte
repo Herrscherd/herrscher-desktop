@@ -41,7 +41,7 @@ let { label, text, actions }: Props = $props();
     flex: 1 1 auto;
     min-width: 0;
     font-size: 12.5px;
-    color: #d4d4d4;
+    color: var(--queued);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

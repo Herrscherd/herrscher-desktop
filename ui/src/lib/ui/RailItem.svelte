@@ -84,11 +84,11 @@ let { glyph, label, active = false, count = 0, disabled = false, onclick }: Prop
     padding: 0 4px;
     border-radius: 8px;
     background: var(--pri);
-    color: #fff;
+    color: var(--on-pri);
     font-size: 9.5px;
     font-weight: 600;
     line-height: 15px;
     text-align: center;
-    box-shadow: 0 0 0 2px #050505;
+    box-shadow: 0 0 0 2px var(--rail);
   }
 </style>

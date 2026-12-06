@@ -100,14 +100,14 @@ function onkeydown(event: KeyboardEvent) {
     background: var(--card);
     box-shadow:
       inset 0 0 0 1px var(--line2),
-      0 6px 24px rgba(0, 0, 0, 0.4);
+      var(--shadow);
     display: flex;
     flex-direction: column;
     transition: box-shadow var(--motion) ease-out;
   }
 
   .composer:focus-within {
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 0 0 1px var(--line3);
   }
 
   .flush {

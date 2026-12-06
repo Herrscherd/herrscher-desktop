@@ -41,6 +41,6 @@ let { active = false, onclick, children }: Props = $props();
   }
 
   .active:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--active-hover);
   }
 </style>
