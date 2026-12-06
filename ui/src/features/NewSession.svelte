@@ -23,7 +23,7 @@ import {
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
 import { loadAgents, loadModels } from "../model/creation";
-import { groupByVendor, type ModelOption, modelByKey, modelKey } from "../model/models";
+import { type ModelOption, modelByKey } from "../model/models";
 import {
   approvalModeOf,
   approvalModes,
@@ -34,6 +34,8 @@ import {
   type SessionDraft,
 } from "../model/newSession";
 import type { Workspace } from "../model/workspace.svelte";
+import AgentPicker from "./AgentPicker.svelte";
+import ModelPicker from "./ModelPicker.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -70,22 +72,6 @@ const draft = $derived<SessionDraft>({
 const ready = $derived(canLaunch(draft) && !launching);
 const projects = $derived(projectsOf(workspace.sessions));
 const notice = $derived(launchFailure ?? listingFailure);
-const agentGroups: SelectGroup[] = $derived([
-  {
-    label: null,
-    options: [
-      { value: "", label: t("session.noAgent") },
-      ...agents.map((listed) => ({ value: listed.name, label: listed.name })),
-    ],
-  },
-]);
-const modelGroups: SelectGroup[] = $derived([
-  { label: null, options: [{ value: "", label: t("newSession.modelDefault") }] },
-  ...groupByVendor(models).map((group) => ({
-    label: group.vendor,
-    options: group.models.map((model) => ({ value: modelKey(model), label: model.label })),
-  })),
-]);
 const approvalGroups: SelectGroup[] = [
   {
     label: null,
@@ -185,8 +171,8 @@ function onPromptKeydown(event: KeyboardEvent) {
       onkeydown={onPromptKeydown}
     />
     <Stack direction="row" gap={2} align="center" wrap padding={2}>
-      <Select bind:value={agent} label={t("newSession.agent")} groups={agentGroups} />
-      <Select bind:value={modelChoice} label={t("newSession.model")} groups={modelGroups} />
+      <AgentPicker bind:value={agent} {agents} />
+      <ModelPicker bind:value={modelChoice} {models} />
       <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
       <TextField
         bind:value={costCap}
