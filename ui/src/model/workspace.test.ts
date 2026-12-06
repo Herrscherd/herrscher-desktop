@@ -1236,3 +1236,108 @@ describe("Workspace events from the daemon", () => {
     expect(workspace.malformedEvent).toBe(false);
   });
 });
+
+describe("Workspace after dispose", () => {
+  function held(key: string): (outcome: CommandOutcome) => void {
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies[key] = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    return release;
+  }
+
+  async function expectSilentAfter(callsBefore: number) {
+    await settle();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(callsBefore);
+  }
+
+  it("asks no checks and keeps no pull request answered after dispose", async () => {
+    await workspace.refresh();
+    const release = held("pr status");
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    const loading = workspace.loadPullRequest(sessionName);
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    release(replyWith(pullRequestJson));
+    await loading;
+    expect(daemon.runCommand.mock.calls.some(([argv]) => argv[2] === "checks")).toBe(false);
+    expect(workspace.pullRequests[sessionName]).toEqual({ kind: "loading" });
+    await expectSilentAfter(callsBefore);
+  });
+
+  it("keeps the spend read before dispose when a signal answers after it", async () => {
+    scriptedReplies.usage = replyWith(usageJson(3.5));
+    await workspace.refresh();
+    const release = held("usage");
+    const refreshing = workspace.refresh();
+    await settle();
+    workspace.dispose();
+    release(replyWith(usageJson(7)));
+    await refreshing;
+    expect(workspace.spend24h).toBe(3.5);
+  });
+
+  it("does not refresh after an archive that lands after dispose", async () => {
+    listed = [pausedOnCost];
+    await workspace.refresh();
+    workspace.select(sessionName);
+    const release = held("archive");
+    const stopping = workspace.stopHere();
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    release(accepted);
+    await stopping;
+    await expectSilentAfter(callsBefore);
+  });
+
+  it("does not refresh after a raised cap that lands after dispose", async () => {
+    listed = [pausedOnCost];
+    await workspace.refresh();
+    workspace.select(sessionName);
+    const release = held("set-budget");
+    const raising = workspace.raiseCostCap();
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    release(accepted);
+    await raising;
+    await expectSilentAfter(callsBefore);
+  });
+
+  it("neither refreshes nor sends the prompt after a creation that lands after dispose", async () => {
+    await workspace.refresh();
+    const release = held("create");
+    const creating = workspace.createSession({
+      prompt: "fix login",
+      project: "",
+      base: "",
+      agent: "",
+      model: null,
+      approvals: "ask",
+      costCap: "",
+    });
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    release(accepted);
+    expect(await creating).toEqual({ kind: "created", name: "fix-login" });
+    await expectSilentAfter(callsBefore);
+    expect(workspace.selectedName).toBeNull();
+  });
+
+  it("schedules no retry when a start fails after dispose", async () => {
+    up = false;
+    await workspace.refresh();
+    let fail!: (outcome: StartOutcome) => void;
+    daemon.startDaemon.mockReturnValueOnce(
+      new Promise<StartOutcome>((resolve) => {
+        fail = resolve;
+      }),
+    );
+    const starting = workspace.start();
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    fail({ ok: false, failure: { code: "daemon_unreachable", detail: "" } });
+    await starting;
+    await expectSilentAfter(callsBefore);
+  });
+});
