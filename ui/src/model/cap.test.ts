@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import {
   capActionsLocked,
   capKindOf,
   isCapPause,
   isCostPause,
-  pausedReasonKey,
+  pausedReasonLabel,
   raisedCostCap,
   spendOf,
 } from "./cap";
@@ -137,15 +138,23 @@ describe("capActionsLocked", () => {
   });
 });
 
-describe("pausedReasonKey", () => {
+describe("pausedReasonLabel", () => {
+  const t = translator("fr");
+
   it("names each budget reason the daemon reports", () => {
-    expect(pausedReasonKey("cost")).toBe("panel.pausedReason.cost");
-    expect(pausedReasonKey("tokens")).toBe("panel.pausedReason.tokens");
-    expect(pausedReasonKey("cohort_cost")).toBe("panel.pausedReason.cohort_cost");
-    expect(pausedReasonKey("cohort_tokens")).toBe("panel.pausedReason.cohort_tokens");
+    expect(pausedReasonLabel("cost", t)).toBe("Plafond de dépense");
+    expect(pausedReasonLabel("tokens", t)).toBe("Plafond de jetons");
+    expect(pausedReasonLabel("cohort_cost", t)).toBe("Plafond de dépense de la cohorte");
+    expect(pausedReasonLabel("cohort_tokens", t)).toBe("Plafond de jetons de la cohorte");
   });
 
-  it("has no name for a reason it does not know", () => {
-    expect(pausedReasonKey("maintenance")).toBeNull();
+  it("shows a reason it does not know as the daemon reported it", () => {
+    expect(pausedReasonLabel("maintenance", t)).toBe("maintenance");
+  });
+
+  it("shows an object prototype name as reported, without reaching the prototype", () => {
+    for (const reason of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {
+      expect(pausedReasonLabel(reason, t)).toBe(reason);
+    }
   });
 });

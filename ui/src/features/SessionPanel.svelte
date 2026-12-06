@@ -14,7 +14,7 @@ import {
   Text,
   X,
 } from "../lib/ui";
-import { pausedReasonKey } from "../model/cap";
+import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
 import type { Session } from "../model/sessions";
 import { statusIconTone, statusLook } from "./status";
@@ -29,11 +29,6 @@ let { session, subagents, onclose }: Props = $props();
 
 const { language, t } = useLocale();
 const usage = $derived(session.usage);
-
-function pausedReasonLabel(reason: string): string {
-  const key = pausedReasonKey(reason);
-  return key === null ? reason : t(key);
-}
 let tab = $state<"session" | "agents">("session");
 </script>
 
@@ -51,7 +46,7 @@ let tab = $state<"session" | "agents">("session");
   {#if tab === "session"}
     <Fields title={t("panel.session")}>
       {#if usage && usage.pausedReason !== ""}
-        <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{pausedReasonLabel(usage.pausedReason)}</Text></Field>
+        <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
       {/if}
       <Field term={t("panel.agent")}>
         <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
