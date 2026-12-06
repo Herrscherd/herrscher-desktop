@@ -309,11 +309,21 @@ describe("Workspace during a running turn", () => {
     expect(workspace.pending).toHaveLength(1);
   });
 
-  it("forgets a waiting message the turn ends without taking", async () => {
+  it("keeps a delivered waiting message listed after the turn ends until its echo", async () => {
     await openRunningTurn();
     await workspace.send("next");
-    expect(workspace.pending).toHaveLength(1);
     follows[0]?.emit({ t: "reply", done: true, seq: 2 });
+    expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
+    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 3 });
+    expect(workspace.pending).toEqual([]);
+  });
+
+  it("forgets the waiting messages when the daemon pauses the session", async () => {
+    await openRunningTurn();
+    await workspace.send("next");
+    await workspace.send("later");
+    expect(workspace.pending).toHaveLength(2);
+    follows[0]?.emit({ t: "paused", text: "budget", seq: 2 });
     expect(workspace.pending).toEqual([]);
   });
 

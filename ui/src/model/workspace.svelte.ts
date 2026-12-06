@@ -332,7 +332,7 @@ export class Workspace {
     if (event.type === "human") {
       this.pending = settleQueued(this.pending, name, event.text);
     }
-    if (this.pending.length > 0 && !isTurnRunning(this.transcript)) {
+    if (event.type === "paused") {
       this.pending = [];
     }
     if (event.type === "reply" && event.done) {
