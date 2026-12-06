@@ -1,9 +1,10 @@
-import { getVersion } from "@tauri-apps/api/app";
+import { decodeJson, isRow, text } from "./wire";
 
-export async function loadVersion(): Promise<string> {
-  try {
-    return await getVersion();
-  } catch {
-    return "";
+export function parseDaemonVersion(json: string): string | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
   }
+  const version = text(decoded, "version");
+  return version === "" ? null : version;
 }

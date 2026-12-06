@@ -10,9 +10,12 @@ repository.workspace = true
 
 [dependencies]
 daemon-link.workspace = true
+open.workspace = true
 serde.workspace = true
 tauri.workspace = true
+thiserror.workspace = true
 tokio.workspace = true
+url.workspace = true
 
 [build-dependencies]
 tauri-build.workspace = true

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  Card,
   Chip,
   EmptyState,
   IconButton,
@@ -10,17 +11,23 @@ import {
   SearchField,
   SectionToggle,
   Sidebar,
+  Spacer,
   SquarePen,
   Stack,
   Text,
 } from "../lib/ui";
+import { formatDollars } from "../model/format";
+import { groupSessions } from "../model/groups";
 import { filterSessions } from "../model/search";
-import { isOpen, type Session, sortRecent, topLevel } from "../model/sessions";
+import { topLevel } from "../model/sessions";
+import type { SignalFault } from "../model/signals";
+import { signalNames } from "../model/signals";
+import type { Workspace } from "../model/workspace.svelte";
 import SessionRow from "./SessionRow.svelte";
 
 interface Props {
+  workspace: Workspace;
   version: string;
-  sessions: Session[];
   now: number;
   selected: string | null;
   turnRunning: boolean;
@@ -29,14 +36,26 @@ interface Props {
   onnew: () => void;
 }
 
-let { version, sessions, now, selected, turnRunning, onselect, onhide, onnew }: Props = $props();
+let { workspace, version, now, selected, turnRunning, onselect, onhide, onnew }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 let query = $state("");
-const roots = $derived(topLevel(sessions));
+const roots = $derived(topLevel(workspace.sessions));
 const matches = $derived(filterSessions(roots, query));
-const open = $derived(sortRecent(matches.filter(isOpen)));
-const archived = $derived(matches.filter((session) => !isOpen(session)));
+const groups = $derived(groupSessions(matches));
+const spend = $derived(workspace.spend24h);
+const faults = $derived(
+  signalNames.flatMap((name) => {
+    const fault = workspace.signalFaults[name];
+    return fault === undefined ? [] : [{ name, fault }];
+  }),
+);
+
+function faultReason(fault: SignalFault): string {
+  return fault.kind === "refused" ? fault.reason : t(`failure.${fault.failure.code}`);
+}
+let showRunning = $state(true);
+let showPaused = $state(true);
 let showArchived = $state(false);
 </script>
 
@@ -63,12 +82,13 @@ let showArchived = $state(false);
   {:else if matches.length === 0}
     <EmptyState glyph={Search} title={t("sessions.noMatch")} description={t("sessions.noMatchHint")} />
   {:else}
-    {#if open.length > 0}
-      <SectionToggle title={t("sessions.open")}>
-        {#each open as session (session.name)}
+    {#if groups.running.length > 0}
+      <SectionToggle title={t("sessions.groupRunning")} bind:open={showRunning}>
+        {#each groups.running as session (session.name)}
           <SessionRow
+            {workspace}
             {session}
-            {sessions}
+            sessions={workspace.sessions}
             {now}
             active={session.name === selected}
             busy={session.name === selected && turnRunning}
@@ -77,19 +97,49 @@ let showArchived = $state(false);
         {/each}
       </SectionToggle>
     {/if}
-    {#if archived.length > 0}
-      <SectionToggle title={t("sidebar.archivedGroup")} bind:open={showArchived}>
-        {#each archived as session (session.name)}
+    {#if groups.paused.length > 0}
+      <SectionToggle title={t("sessions.groupPaused")} bind:open={showPaused}>
+        {#each groups.paused as session (session.name)}
           <SessionRow
+            {workspace}
             {session}
-            {sessions}
+            sessions={workspace.sessions}
             {now}
             active={session.name === selected}
-            busy={session.name === selected && turnRunning}
+            busy={false}
+            {onselect}
+          />
+        {/each}
+      </SectionToggle>
+    {/if}
+    {#if groups.archived.length > 0}
+      <SectionToggle title={t("sidebar.archivedGroup")} bind:open={showArchived}>
+        {#each groups.archived as session (session.name)}
+          <SessionRow
+            {workspace}
+            {session}
+            sessions={workspace.sessions}
+            {now}
+            active={session.name === selected}
+            busy={false}
             {onselect}
           />
         {/each}
       </SectionToggle>
     {/if}
   {/if}
+  {#if faults.length > 0}
+    <Card tone="warn">
+      {#each faults as { name, fault } (name)}
+        <Text size="xs" tone="warn">{t("signals.line", { signal: t(`signal.${name}`), reason: faultReason(fault) })}</Text>
+      {/each}
+    </Card>
+  {/if}
+  {#snippet footer()}
+    {#if spend !== null}
+      <Text size="xs" tone="di">{t("sessions.spend24h")}</Text>
+      <Spacer />
+      <Text size="xs" tone="fg" numeric>{formatDollars(language, spend)}</Text>
+    {/if}
+  {/snippet}
 </Sidebar>

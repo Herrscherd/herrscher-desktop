@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Compass, MessageSquare, Rail, RailItem, Settings } from "../lib/ui";
+import { Compass, MessageSquare, Rail, RailItem } from "../lib/ui";
 
 interface Props {
   running: number;
@@ -24,6 +24,5 @@ const { t } = useLocale();
       disabled={!firstRunEnabled}
       onclick={onfirstrun}
     />
-    <RailItem glyph={Settings} label={t("rail.settings")} disabled />
   {/snippet}
 </Rail>

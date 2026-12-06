@@ -48,7 +48,55 @@ let outcomes: Record<string, CommandOutcome> = {};
 let onCommand: (argv: string[]) => void = () => {};
 let listed: object[] = [row];
 let follows: FakeFollow[] = [];
+let scriptedReplies: Record<string, CommandOutcome | Promise<CommandOutcome>> = {};
 let workspace: Workspace;
+
+function scriptKey(argv: string[]): string {
+  if (argv[0] !== "session") {
+    return argv[0] ?? "";
+  }
+  return argv[1] === "pr" ? `pr ${argv[2]}` : (argv[1] ?? "");
+}
+
+function replyWith(text: string): CommandOutcome {
+  return { ok: true, reply: { kind: "done", text, notice: null, output: null } };
+}
+
+function refusedWith(reason: string): CommandOutcome {
+  return { ok: true, reply: { kind: "refused", reason, notice: null } };
+}
+
+function callsTo(prefix: string): unknown[][] {
+  return daemon.runCommand.mock.calls.filter(([argv]) => argv[0] === prefix);
+}
+
+const approvalJson = JSON.stringify([
+  { id: "a1", session: sessionName, tool: "Bash", subject: "rm" },
+]);
+
+const usageJson = (cost: number) =>
+  JSON.stringify({
+    at: "x",
+    range: "24h",
+    spend: { cost, sessions: 1, tokens: 1, buckets: [] },
+    limits: {},
+  });
+
+const pullRequestJson = JSON.stringify({
+  number: 9,
+  title: "Titre",
+  url: "https://github.com/o/r/pull/9",
+  state: "open",
+  draft: false,
+  merge: "clean",
+  head: "feat/x",
+  base: "master",
+  headSha: "abc",
+  unrecorded: false,
+});
+
+const checksJson = (conclusion: string) =>
+  JSON.stringify([{ name: "build", status: "completed", conclusion, url: "https://ci/1" }]);
 
 const pausedOnCost = {
   ...row,
@@ -65,7 +113,14 @@ const raisedAndRunning = {
 const archivedRow = { ...pausedOnCost, status: "archived" };
 
 function listCalls(): number {
-  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "list").length;
+  return daemon.runCommand.mock.calls.filter(
+    ([argv]) => argv[0] === "session" && argv[1] === "list",
+  ).length;
+}
+
+function pullRequestStatusCalls(): number {
+  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "pr" && argv[2] === "status")
+    .length;
 }
 
 function commandCalls(verb: string): unknown[][] {
@@ -94,6 +149,7 @@ beforeEach(() => {
   up = true;
   sendOutcome = accepted;
   outcomes = {};
+  scriptedReplies = {};
   onCommand = () => {};
   listed = [row];
   follows = [];
@@ -102,7 +158,11 @@ beforeEach(() => {
       return unreachable;
     }
     const verb = argv[1] ?? "";
-    if (verb === "list") {
+    const scripted = scriptedReplies[scriptKey(argv)];
+    if (scripted !== undefined) {
+      return scripted;
+    }
+    if (argv[0] === "session" && verb === "list") {
       return {
         ok: true,
         reply: { kind: "done", text: JSON.stringify(listed), notice: null, output: null },
@@ -430,11 +490,11 @@ describe("Workspace during a running turn", () => {
     workspace.draft = "Continue avec le test";
     daemon.runCommand.mockClear();
     await workspace.raiseCostCap();
-    expect(daemon.runCommand.mock.calls.map(([argv]) => argv[1])).toEqual([
-      "set-budget",
-      "list",
-      "send",
-    ]);
+    expect(
+      daemon.runCommand.mock.calls
+        .filter(([argv]) => argv[0] === "session")
+        .map(([argv]) => argv[1]),
+    ).toEqual(["set-budget", "list", "overview", "info", "send"]);
     expect(sentTexts()).toEqual(["--text=Continue avec le test"]);
     expect(workspace.draft).toBe("");
     expect(workspace.selected).toMatchObject({
@@ -643,7 +703,8 @@ describe("Workspace during a running turn", () => {
       await workspace.refresh();
       await workspace.refresh();
       await workspace.refresh();
-      expect(setIntervalSpy).toHaveBeenCalledTimes(1);
+      const clockCalls = setIntervalSpy.mock.calls.filter(([, delay]) => delay === 1000);
+      expect(clockCalls).toHaveLength(1);
     } finally {
       setIntervalSpy.mockRestore();
     }
@@ -715,5 +776,242 @@ describe("Workspace session creation", () => {
     await workspace.createSession(draft);
     expect(workspace.selectedName).toBe("fix-login");
     expect(workspace.draft).toBe("fix login");
+  });
+});
+
+async function settle() {
+  for (let step = 0; step < 20; step += 1) {
+    await Promise.resolve();
+  }
+}
+
+describe("Workspace signals", () => {
+  it("refreshes approvals on every poll while online, so the approval state follows the daemon", async () => {
+    scriptedReplies.approve = replyWith("[]");
+    await workspace.refresh();
+    expect(workspace.awaitingApproval(sessionName)).toBe(false);
+    scriptedReplies.approve = replyWith(approvalJson);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(workspace.awaitingApproval(sessionName)).toBe(true);
+    scriptedReplies.approve = replyWith("[]");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(workspace.awaitingApproval(sessionName)).toBe(false);
+  });
+
+  it("counts an approval only for the session it names", async () => {
+    scriptedReplies.approve = replyWith(
+      JSON.stringify([{ id: "b1", session: "autre", tool: "Bash", subject: "ls" }]),
+    );
+    await workspace.refresh();
+    expect(workspace.awaitingApproval(sessionName)).toBe(false);
+    expect(workspace.awaitingApproval("autre")).toBe(true);
+  });
+
+  it("refreshes the overview on every poll", async () => {
+    scriptedReplies.overview = replyWith(
+      JSON.stringify([{ name: sessionName, state: "idle", cost: 0, last_ts: null }]),
+    );
+    await workspace.refresh();
+    expect(workspace.overviewOf(sessionName)?.state).toBe("idle");
+    scriptedReplies.overview = replyWith(
+      JSON.stringify([{ name: sessionName, state: "working", cost: 0, last_ts: null }]),
+    );
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(workspace.overviewOf(sessionName)?.state).toBe("working");
+  });
+
+  it("stops polling the signals while the daemon is away, then retries at 2, 4, 8, 16 and 30 s", async () => {
+    await workspace.refresh();
+    up = false;
+    await workspace.refresh();
+    const seen = { count: listCalls() };
+    const firedAt: number[] = [];
+    for (let second = 1; second <= 60; second += 1) {
+      await advanceTo(second * 1000);
+      while (listCalls() > seen.count) {
+        seen.count += 1;
+        firedAt.push(second * 1000);
+      }
+    }
+    expect(firedAt).toEqual([2000, 6000, 14000, 30000, 60000]);
+  });
+
+  it("stops every poll when the workspace is disposed", async () => {
+    await workspace.refresh();
+    workspace.watchPullRequests(sessionName);
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(callsBefore);
+  });
+
+  it("skips a signal poll while the previous refresh is still in flight", async () => {
+    await workspace.refresh();
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies.list = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    const pending = workspace.refresh();
+    expect(listCalls()).toBe(2);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(listCalls()).toBe(2);
+    release(replyWith(JSON.stringify(listed)));
+    await pending;
+    delete scriptedReplies.list;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(listCalls()).toBe(3);
+  });
+
+  it("reads the session info of each session", async () => {
+    scriptedReplies.info = replyWith(
+      JSON.stringify([
+        {
+          Name: sessionName,
+          Model: "opus",
+          Effort: "high",
+          Project: "p",
+          Dir: "/d",
+          ContextTokens: 10,
+          ContextWindow: 100,
+        },
+      ]),
+    );
+    await workspace.refresh();
+    expect(workspace.infoOf(sessionName)).toMatchObject({ model: "opus", contextTokens: 10 });
+  });
+
+  it("has no session info when the info reply is refused, so the panel can say it is missing", async () => {
+    scriptedReplies.info = refusedWith("pas d'info");
+    await workspace.refresh();
+    expect(workspace.infoOf(sessionName)).toBeNull();
+  });
+
+  it("reads the 24 hour spend from the usage command", async () => {
+    scriptedReplies.usage = replyWith(usageJson(12.5));
+    await workspace.refresh();
+    expect(workspace.spend24h).toBe(12.5);
+    expect(callsTo("usage")[0]?.[0]).toEqual(["usage", "--range", "24h", "--json"]);
+  });
+
+  it("keeps a failed signal visible and clears it at the next readable reply", async () => {
+    scriptedReplies.usage = unreachable;
+    await workspace.refresh();
+    expect(workspace.signalFaults.usage).toEqual({
+      kind: "failed",
+      failure: { code: "daemon_unreachable", detail: "" },
+    });
+    expect(workspace.spend24h).toBeNull();
+    scriptedReplies.usage = replyWith(usageJson(3.5));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(workspace.signalFaults.usage).toBeUndefined();
+    expect(workspace.spend24h).toBe(3.5);
+  });
+
+  it("reports a refused signal with the daemon's reason", async () => {
+    scriptedReplies.overview = refusedWith("pas de session");
+    await workspace.refresh();
+    expect(workspace.signalFaults.overview).toEqual({ kind: "refused", reason: "pas de session" });
+  });
+
+  it("discards a signal reply that arrives after a newer refresh has answered", async () => {
+    await workspace.refresh();
+    let releaseOld!: (outcome: CommandOutcome) => void;
+    scriptedReplies.approve = new Promise<CommandOutcome>((resolve) => {
+      releaseOld = resolve;
+    });
+    const older = workspace.refresh();
+    await settle();
+    scriptedReplies.approve = replyWith(approvalJson);
+    await workspace.refresh();
+    expect(workspace.awaitingApproval(sessionName)).toBe(true);
+    releaseOld(replyWith("[]"));
+    await older;
+    expect(workspace.awaitingApproval(sessionName)).toBe(true);
+  });
+
+  it("reloads the checks of the watched pull request on each pull request poll", async () => {
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.watchPullRequests(sessionName);
+    await settle();
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: [{ conclusion: "success" }],
+    });
+    scriptedReplies["pr checks"] = replyWith(checksJson("failure"));
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: [{ conclusion: "failure" }],
+    });
+  });
+
+  it("polls the pull request only while the git tab watches it", async () => {
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(pullRequestStatusCalls()).toBe(0);
+    workspace.watchPullRequests(sessionName);
+    expect(pullRequestStatusCalls()).toBe(1);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(pullRequestStatusCalls()).toBe(2);
+    workspace.watchPullRequests(null);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(pullRequestStatusCalls()).toBe(2);
+  });
+
+  it("loads the watched pull request again when the daemon comes back", async () => {
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.watchPullRequests(sessionName);
+    up = false;
+    await workspace.refresh();
+    up = true;
+    const before = pullRequestStatusCalls();
+    await workspace.reconnect();
+    expect(pullRequestStatusCalls()).toBe(before + 1);
+  });
+
+  it("reports a refused pull request with the daemon's reason, and a transport failure without one", async () => {
+    scriptedReplies["pr status"] = refusedWith("aucune PR");
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toEqual({
+      kind: "unavailable",
+      reason: "aucune PR",
+    });
+    scriptedReplies["pr status"] = unreachable;
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
+  });
+
+  it("keeps the newest pull request answer when an older one arrives late", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    let releaseOld!: (outcome: CommandOutcome) => void;
+    scriptedReplies["pr status"] = new Promise<CommandOutcome>((resolve) => {
+      releaseOld = resolve;
+    });
+    const older = workspace.loadPullRequest(sessionName);
+    await settle();
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.loadPullRequest(sessionName);
+    releaseOld(refusedWith("aucune PR"));
+    await older;
+    expect(workspace.pullRequests[sessionName]).toMatchObject({ kind: "loaded" });
+  });
+
+  it("ignores an event that names another session and keeps one that names none", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    follows[0]?.emit({ t: "human", who: "shan", text: "autre", seq: 1, session: "autre" });
+    follows[0]?.emit({ t: "human", who: "shan", text: "sans nom", seq: 2 });
+    expect(workspace.transcript.entries).toHaveLength(1);
   });
 });

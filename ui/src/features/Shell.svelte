@@ -2,7 +2,6 @@
 import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
-import { loadVersion } from "../model/app";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -20,7 +19,6 @@ import {
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
-import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
 import Connecting from "./Connecting.svelte";
@@ -43,7 +41,6 @@ let layout = $state<FocusState>({
   sidebarOpen: true,
   panelOpen: true,
 });
-let version = $state("");
 let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
 let firstRunChecked = false;
@@ -83,9 +80,6 @@ function onkeydown(event: KeyboardEvent) {
 }
 
 onMount(() => {
-  void loadVersion().then((value) => {
-    version = value;
-  });
   void workspace.refresh();
   return () => workspace.dispose();
 });
@@ -122,8 +116,8 @@ onMount(() => {
   {:else}
     {#if panes.list}
       <SessionList
-        {version}
-        sessions={workspace.sessions}
+        {workspace}
+        version={workspace.version}
         now={workspace.now}
         selected={workspace.selectedName}
         turnRunning={workspace.turnRunning}
@@ -155,8 +149,8 @@ onMount(() => {
     {/if}
     {#if panes.panel && workspace.selected}
       <SessionPanel
+        {workspace}
         session={workspace.selected}
-        subagents={subagentsOf(workspace.sessions, workspace.selected.name)}
         onclose={() => {
           layout = { ...layout, panelOpen: false };
         }}
