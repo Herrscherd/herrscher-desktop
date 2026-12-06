@@ -19,6 +19,7 @@ import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
 import Connecting from "./Connecting.svelte";
 import Conversation from "./Conversation.svelte";
+import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
@@ -36,6 +37,7 @@ let layout = $state<FocusState>({
   panelOpen: true,
 });
 let version = $state("");
+let newSessionOpen = $state(false);
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
@@ -94,6 +96,9 @@ onMount(() => {
         onhide={() => {
           layout = { ...layout, sidebarOpen: false };
         }}
+        onnew={() => {
+          newSessionOpen = true;
+        }}
       />
     {/if}
     <Conversation
@@ -105,6 +110,14 @@ onMount(() => {
       onshowsidebar={() => apply(afterListRequest(layout))}
       ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
     />
+    {#if newSessionOpen}
+      <NewSession
+        {workspace}
+        onclose={() => {
+          newSessionOpen = false;
+        }}
+      />
+    {/if}
     {#if panes.panel && workspace.selected}
       <SessionPanel
         session={workspace.selected}

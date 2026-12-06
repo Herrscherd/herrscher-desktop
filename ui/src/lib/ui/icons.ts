@@ -34,6 +34,7 @@ export {
   Settings,
   Share2,
   Square,
+  SquarePen,
   SquareTerminal,
   Terminal,
   Unplug,

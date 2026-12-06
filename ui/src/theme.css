@@ -59,6 +59,7 @@
   --agent-soft: #c4b5fd;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   --popover-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+  --scrim: rgba(0, 0, 0, 0.55);
   --font: "Inter Variable", system-ui, sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --motion: 150ms;

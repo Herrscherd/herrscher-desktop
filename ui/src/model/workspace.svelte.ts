@@ -2,6 +2,7 @@ import { type EventFollow, type Failure, followEvents, runCommand, startDaemon }
 import type { Language } from "../i18n";
 import { raisedCostCap } from "./cap";
 import { emptyTranscript, foldEvent, isTurnRunning, parseEvent, type Transcript } from "./events";
+import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
@@ -21,6 +22,11 @@ export type Connection =
   | { state: "starting"; outage: Outage | null }
   | { state: "online" }
   | ({ state: "offline" } & Outage);
+
+export type CreateOutcome =
+  | { kind: "created"; name: string }
+  | { kind: "refused"; reason: string }
+  | { kind: "failed"; failure: Failure };
 
 export type SendNotice = { kind: "refused"; reason: string } | { kind: "failed"; failure: Failure };
 
@@ -206,6 +212,28 @@ export class Workspace {
     } finally {
       this.stopping = false;
     }
+  }
+
+  async createSession(draft: SessionDraft): Promise<CreateOutcome> {
+    const prompt = draft.prompt.trim();
+    const name = sessionNameFor(
+      prompt,
+      this.sessions.map((session) => session.name),
+    );
+    const outcome = await runCommand(sessionCreateArgv(name, draft), this.#language);
+    if (!outcome.ok) {
+      return { kind: "failed", failure: outcome.failure };
+    }
+    if (outcome.reply.kind === "refused") {
+      return { kind: "refused", reason: outcome.reply.reason };
+    }
+    await this.refresh();
+    this.select(name);
+    const delivered = await this.#deliver(name, prompt);
+    if (!delivered && this.selectedName === name) {
+      this.draft = prompt;
+    }
+    return { kind: "created", name };
   }
 
   unqueue() {

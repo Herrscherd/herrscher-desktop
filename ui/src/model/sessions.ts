@@ -1,3 +1,5 @@
+import { isRow, type Row, text } from "./wire";
+
 export type SessionStatus = "running" | "paused" | "archived";
 
 export interface SessionUsage {
@@ -23,8 +25,6 @@ export interface Session {
   usage: SessionUsage | null;
 }
 
-type Row = Record<string, unknown>;
-
 function instant(row: Row, key: string): number | null {
   const value = row[key];
   if (typeof value !== "string") {
@@ -35,15 +35,6 @@ function instant(row: Row, key: string): number | null {
 }
 
 const statuses: readonly SessionStatus[] = ["running", "paused", "archived"];
-
-function isRow(value: unknown): value is Row {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function text(row: Row, key: string): string {
-  const value = row[key];
-  return typeof value === "string" ? value : "";
-}
 
 function count(row: Row, key: string): number {
   const value = row[key];

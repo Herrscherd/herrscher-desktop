@@ -548,3 +548,65 @@ describe("Workspace during a running turn", () => {
     expect(workspace.now).toBe(3000);
   });
 });
+
+describe("Workspace session creation", () => {
+  const draft = {
+    prompt: "  fix login  ",
+    project: "",
+    base: "",
+    agent: "",
+    model: null,
+    approvals: "ask" as const,
+    costCap: "",
+  };
+
+  it("creates the session under a slug of the prompt, selects it and sends the prompt", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession(draft);
+    expect(outcome).toEqual({ kind: "created", name: "fix-login" });
+    expect(commandCalls("create")[0]?.[0]).toEqual([
+      "session",
+      "create",
+      "--name=fix-login",
+      "--approvals=ask",
+    ]);
+    expect(workspace.selectedName).toBe("fix-login");
+    expect(sentTexts()).toEqual(["--text=fix login"]);
+  });
+
+  it("does not reuse the name of an existing session", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({ ...draft, prompt: sessionName });
+    expect(outcome).toEqual({ kind: "created", name: "fix-auth-2" });
+  });
+
+  it("reports a refusal and creates nothing to select", async () => {
+    await workspace.refresh();
+    outcomes = {
+      create: { ok: true, reply: { kind: "refused", reason: "no budget", notice: null } },
+    };
+    const outcome = await workspace.createSession(draft);
+    expect(outcome).toEqual({ kind: "refused", reason: "no budget" });
+    expect(workspace.selectedName).toBeNull();
+    expect(sentTexts()).toEqual([]);
+  });
+
+  it("reports a transport failure without selecting anything", async () => {
+    await workspace.refresh();
+    outcomes = { create: unreachable };
+    const outcome = await workspace.createSession(draft);
+    expect(outcome).toEqual({
+      kind: "failed",
+      failure: { code: "daemon_unreachable", detail: "" },
+    });
+    expect(workspace.selectedName).toBeNull();
+  });
+
+  it("keeps the prompt as a draft when the first message cannot be delivered", async () => {
+    await workspace.refresh();
+    outcomes = { send: unreachable };
+    await workspace.createSession(draft);
+    expect(workspace.selectedName).toBe("fix-login");
+    expect(workspace.draft).toBe("fix login");
+  });
+});
