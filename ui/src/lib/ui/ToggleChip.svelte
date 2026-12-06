@@ -6,14 +6,22 @@ interface Props {
   label: string;
   pressed: boolean;
   keys: readonly string[];
+  keyshortcuts: string;
   onclick: () => void;
   children: Snippet;
 }
 
-let { label, pressed, keys, onclick, children }: Props = $props();
+let { label, pressed, keys, keyshortcuts, onclick, children }: Props = $props();
 </script>
 
-<button type="button" class="toggle-chip" aria-label={label} aria-pressed={pressed} {onclick}>
+<button
+  type="button"
+  class="toggle-chip"
+  aria-label={label}
+  aria-pressed={pressed}
+  aria-keyshortcuts={keyshortcuts}
+  {onclick}
+>
   <span aria-hidden="true">{@render children()}</span>
   <span class="keys" aria-hidden="true">
     {#each keys as key (key)}
@@ -48,12 +56,7 @@ let { label, pressed, keys, onclick, children }: Props = $props();
 
   .toggle-chip[aria-pressed="true"] {
     color: var(--tx);
-    background: rgba(255, 255, 255, 0.06);
-  }
-
-  .toggle-chip:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus);
+    background: var(--active);
   }
 
   .keys {

@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  afterFocusToggle,
+  afterListRequest,
+  afterPanelRequest,
   type FlagStorage,
+  focusShortcutKeys,
   focusSummary,
   isFocusShortcut,
   readFocusFlag,
+  shortcutModifier,
   visiblePanes,
   writeFocusFlag,
 } from "./focus";
@@ -11,13 +16,14 @@ import type { Session } from "./sessions";
 
 function press(
   key: string,
-  modifiers: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean } = {},
+  modifiers: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; repeat?: boolean } = {},
 ) {
   return {
     key,
     ctrlKey: modifiers.ctrlKey ?? false,
     metaKey: modifiers.metaKey ?? false,
     altKey: modifiers.altKey ?? false,
+    repeat: modifiers.repeat ?? false,
   };
 }
 
@@ -66,6 +72,15 @@ const throwingStorage: FlagStorage = {
   },
 };
 
+function fullStorage(stored: string): FlagStorage {
+  return {
+    getItem: () => stored,
+    setItem: () => {
+      throw new Error("quota exceeded");
+    },
+  };
+}
+
 describe("isFocusShortcut", () => {
   it("toggles on Ctrl+. and Cmd+.", () => {
     expect(isFocusShortcut(press(".", { ctrlKey: true }))).toBe(true);
@@ -79,9 +94,32 @@ describe("isFocusShortcut", () => {
     expect(isFocusShortcut(press(".", { ctrlKey: true, altKey: true }))).toBe(false);
   });
 
+  it("ignores the auto-repeat of a held shortcut so it toggles once", () => {
+    expect(isFocusShortcut(press(".", { ctrlKey: true, repeat: true }))).toBe(false);
+    expect(isFocusShortcut(press(".", { metaKey: true, repeat: true }))).toBe(false);
+  });
+
   it("leaves Escape alone so it keeps interrupting the turn", () => {
     expect(isFocusShortcut(press("Escape"))).toBe(false);
     expect(isFocusShortcut(press("Escape", { ctrlKey: true }))).toBe(false);
+  });
+});
+
+describe("shortcutModifier", () => {
+  it("uses Cmd on macOS platforms", () => {
+    expect(shortcutModifier("MacIntel")).toBe("meta");
+    expect(shortcutModifier("macOS")).toBe("meta");
+  });
+
+  it("uses Ctrl elsewhere and when the platform is unknown", () => {
+    expect(shortcutModifier("Win32")).toBe("ctrl");
+    expect(shortcutModifier("Linux x86_64")).toBe("ctrl");
+    expect(shortcutModifier("")).toBe("ctrl");
+  });
+
+  it("names the same modifier in the accessible shortcut", () => {
+    expect(focusShortcutKeys("meta")).toBe("Meta+.");
+    expect(focusShortcutKeys("ctrl")).toBe("Control+.");
   });
 });
 
@@ -108,6 +146,72 @@ describe("visiblePanes", () => {
   });
 });
 
+describe("afterFocusToggle", () => {
+  it("enters focus with a selected session and leaves it on the next toggle", () => {
+    const entered = afterFocusToggle({ focused: false, sidebarOpen: true, panelOpen: true }, true);
+    expect(entered.focused).toBe(true);
+    expect(afterFocusToggle(entered, true).focused).toBe(false);
+  });
+
+  it("keeps the list and the panel as they were, so leaving focus restores them", () => {
+    expect(afterFocusToggle({ focused: false, sidebarOpen: false, panelOpen: true }, true)).toEqual(
+      { focused: true, sidebarOpen: false, panelOpen: true },
+    );
+  });
+
+  it("does nothing without a selected session", () => {
+    const state = { focused: false, sidebarOpen: true, panelOpen: true };
+    expect(afterFocusToggle(state, false)).toEqual(state);
+  });
+});
+
+describe("afterListRequest", () => {
+  it("leaves focus and shows the session list", () => {
+    expect(afterListRequest({ focused: true, sidebarOpen: false, panelOpen: true })).toEqual({
+      focused: false,
+      sidebarOpen: true,
+      panelOpen: true,
+    });
+  });
+});
+
+describe("afterPanelRequest", () => {
+  it("leaves focus and shows the panel when focus hides it", () => {
+    expect(afterPanelRequest({ focused: true, sidebarOpen: true, panelOpen: true }, true)).toEqual({
+      focused: false,
+      sidebarOpen: true,
+      panelOpen: true,
+    });
+    expect(afterPanelRequest({ focused: true, sidebarOpen: true, panelOpen: false }, true)).toEqual(
+      {
+        focused: false,
+        sidebarOpen: true,
+        panelOpen: true,
+      },
+    );
+  });
+
+  it("hides an open panel outside focus and without changing focus", () => {
+    expect(afterPanelRequest({ focused: false, sidebarOpen: true, panelOpen: true }, true)).toEqual(
+      {
+        focused: false,
+        sidebarOpen: true,
+        panelOpen: false,
+      },
+    );
+  });
+
+  it("shows a hidden panel outside focus", () => {
+    expect(
+      afterPanelRequest({ focused: false, sidebarOpen: true, panelOpen: false }, false),
+    ).toEqual({
+      focused: false,
+      sidebarOpen: true,
+      panelOpen: true,
+    });
+  });
+});
+
 describe("focusSummary", () => {
   it("shows only the session cost the daemon reports", () => {
     expect(focusSummary(session(usage))).toEqual({ cost: 1.84 });
@@ -121,7 +225,7 @@ describe("focusSummary", () => {
 describe("focus storage", () => {
   it("remembers the focus flag between reads", () => {
     const storage = memoryStorage();
-    expect(writeFocusFlag(storage, true)).toBe(true);
+    writeFocusFlag(storage, true);
     expect(readFocusFlag(storage)).toBe(true);
     writeFocusFlag(storage, false);
     expect(readFocusFlag(storage)).toBe(false);
@@ -133,7 +237,13 @@ describe("focus storage", () => {
   });
 
   it("survives a storage that throws on every access", () => {
+    expect(() => writeFocusFlag(throwingStorage, true)).not.toThrow();
     expect(readFocusFlag(throwingStorage)).toBe(false);
-    expect(writeFocusFlag(throwingStorage, true)).toBe(false);
+  });
+
+  it("keeps the stored flag when the storage refuses the write", () => {
+    const storage = fullStorage("1");
+    expect(() => writeFocusFlag(storage, false)).not.toThrow();
+    expect(readFocusFlag(storage)).toBe(true);
   });
 });

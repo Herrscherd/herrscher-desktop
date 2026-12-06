@@ -121,7 +121,8 @@
   "composer.capPausedCohort": "The session is stopped on its cohort cap. That cap must be raised before the turn can resume.",
   "focus.label": "Focus mode",
   "focus.chip": "Focus",
-  "focus.shortcutModifier": "Ctrl",
+  "focus.modifier.ctrl": "Ctrl",
+  "focus.modifier.meta": "⌘",
   "focus.shortcutKey": ".",
-  "focus.costTitle": "Session cost"
+  "focus.costLabel": "Session cost: {cost}"
 }

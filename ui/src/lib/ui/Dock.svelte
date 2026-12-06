@@ -20,8 +20,4 @@ let { centered = false, children }: Props = $props();
     max-width: 720px;
     margin: 0 auto;
   }
-
-  .centered :global(.composer) {
-    margin: 0 0 14px;
-  }
 </style>

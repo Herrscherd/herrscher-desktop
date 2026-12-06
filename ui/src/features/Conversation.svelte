@@ -30,7 +30,12 @@ import {
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
 import { isTurnRunning, turnElapsed } from "../model/events";
-import { focusSummary } from "../model/focus";
+import {
+  focusShortcutKeys,
+  focusSummary,
+  shortcutModifier,
+  shortcutModifierKeys,
+} from "../model/focus";
 import { formatDollars } from "../model/format";
 import { queuedTexts } from "../model/queue";
 import { initials, subagentsOf } from "../model/sessions";
@@ -67,6 +72,8 @@ let {
 const { language, t } = useLocale();
 const session = $derived(workspace.selected);
 const summary = $derived(session === null ? null : focusSummary(session));
+const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
+const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
 const transcript = $derived(workspace.transcript);
 const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
@@ -117,14 +124,15 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <ToggleChip
         label={t("focus.label")}
         pressed={focused}
-        keys={[t("focus.shortcutModifier"), t("focus.shortcutKey")]}
+        keys={[t(shortcutModifierKeys[modifier]), t("focus.shortcutKey")]}
+        keyshortcuts={focusShortcutKeys(modifier)}
         onclick={ontogglefocus}
       >
         {t("focus.chip")}
       </ToggleChip>
       {#if focused && summary !== null}
-        <Pill title={t("focus.costTitle")}>
-          <Text size="xs" tone="mu" numeric>{formatDollars(language, summary.cost)}</Text>
+        <Pill label={t("focus.costLabel", { cost: costText })}>
+          <Text size="xs" tone="mu" numeric>{costText}</Text>
         </Pill>
       {/if}
       <IconButton
@@ -217,6 +225,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       {/each}
       <Composer
         bind:value={workspace.draft}
+        flush={focused}
         label={t("composer.label")}
         placeholder={archived
           ? t("composer.archived")

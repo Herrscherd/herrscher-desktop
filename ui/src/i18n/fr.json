@@ -121,7 +121,8 @@
   "composer.capPausedCohort": "La session est arrêtée sur son plafond de cohorte. Ce plafond doit être relevé avant de reprendre.",
   "focus.label": "Mode focus",
   "focus.chip": "Focus",
-  "focus.shortcutModifier": "Ctrl",
+  "focus.modifier.ctrl": "Ctrl",
+  "focus.modifier.meta": "⌘",
   "focus.shortcutKey": ".",
-  "focus.costTitle": "Coût de la session"
+  "focus.costLabel": "Coût de la session : {cost}"
 }

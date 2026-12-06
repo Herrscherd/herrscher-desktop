@@ -3,7 +3,17 @@ import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
 import { loadVersion } from "../model/app";
-import { focusStorage, isFocusShortcut, readFocusFlag, visiblePanes, writeFocusFlag } from "../model/focus";
+import {
+  afterFocusToggle,
+  afterListRequest,
+  afterPanelRequest,
+  type FocusState,
+  focusStorage,
+  isFocusShortcut,
+  readFocusFlag,
+  visiblePanes,
+  writeFocusFlag,
+} from "../model/focus";
 import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
@@ -20,43 +30,28 @@ interface Props {
 let { workspace }: Props = $props();
 
 const { t } = useLocale();
-let sidebarOpen = $state(true);
-let panelOpen = $state(true);
-let focused = $state(readFocusFlag(focusStorage()));
+let layout = $state<FocusState>({
+  focused: readFocusFlag(focusStorage()),
+  sidebarOpen: true,
+  panelOpen: true,
+});
 let version = $state("");
+const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
-const panes = $derived(
-  visiblePanes({ focused, sidebarOpen, panelOpen, hasSelection: workspace.selected !== null }),
-);
+const panes = $derived(visiblePanes({ ...layout, hasSelection }));
 
-function setFocus(next: boolean) {
-  focused = next;
-  writeFocusFlag(focusStorage(), next);
-}
-
-function toggleFocus() {
-  setFocus(!focused);
+function apply(next: FocusState) {
+  if (next.focused !== layout.focused) {
+    writeFocusFlag(focusStorage(), next.focused);
+  }
+  layout = next;
 }
 
 function onkeydown(event: KeyboardEvent) {
   if (isFocusShortcut(event)) {
     event.preventDefault();
-    toggleFocus();
+    apply(afterFocusToggle(layout, hasSelection));
   }
-}
-
-function showList() {
-  setFocus(false);
-  sidebarOpen = true;
-}
-
-function togglePanel() {
-  if (panes.focusedView) {
-    setFocus(false);
-    panelOpen = true;
-    return;
-  }
-  panelOpen = !panelOpen;
 }
 
 onMount(() => {
@@ -97,7 +92,7 @@ onMount(() => {
         turnRunning={workspace.turnRunning}
         onselect={(name) => workspace.select(name)}
         onhide={() => {
-          sidebarOpen = false;
+          layout = { ...layout, sidebarOpen: false };
         }}
       />
     {/if}
@@ -106,16 +101,16 @@ onMount(() => {
       sidebarOpen={panes.list}
       panelOpen={panes.panel}
       focused={panes.focusedView}
-      ontogglefocus={toggleFocus}
-      onshowsidebar={showList}
-      ontogglepanel={togglePanel}
+      ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
+      onshowsidebar={() => apply(afterListRequest(layout))}
+      ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
     />
     {#if panes.panel && workspace.selected}
       <SessionPanel
         session={workspace.selected}
         subagents={subagentsOf(workspace.sessions, workspace.selected.name)}
         onclose={() => {
-          panelOpen = false;
+          layout = { ...layout, panelOpen: false };
         }}
       />
     {/if}

@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import type { Session } from "./sessions";
 
 export interface ShortcutPress {
@@ -5,6 +6,7 @@ export interface ShortcutPress {
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
+  repeat: boolean;
 }
 
 export interface FlagStorage {
@@ -12,10 +14,13 @@ export interface FlagStorage {
   setItem(key: string, value: string): void;
 }
 
-export interface PaneRequest {
+export interface FocusState {
   focused: boolean;
   sidebarOpen: boolean;
   panelOpen: boolean;
+}
+
+export interface PaneRequest extends FocusState {
   hasSelection: boolean;
 }
 
@@ -29,11 +34,26 @@ export interface FocusSummary {
   cost: number;
 }
 
+export type ShortcutModifier = "ctrl" | "meta";
+
+export const shortcutModifierKeys = {
+  ctrl: "focus.modifier.ctrl",
+  meta: "focus.modifier.meta",
+} as const satisfies Record<ShortcutModifier, MessageKey>;
+
 const focusStorageKey = "herrscher.focus";
 const focusedValue = "1";
 
 export function isFocusShortcut(press: ShortcutPress): boolean {
-  return (press.ctrlKey || press.metaKey) && !press.altKey && press.key === ".";
+  return !press.repeat && (press.ctrlKey || press.metaKey) && !press.altKey && press.key === ".";
+}
+
+export function shortcutModifier(platform: string): ShortcutModifier {
+  return /mac/i.test(platform) ? "meta" : "ctrl";
+}
+
+export function focusShortcutKeys(modifier: ShortcutModifier): string {
+  return modifier === "meta" ? "Meta+." : "Control+.";
 }
 
 export function visiblePanes(request: PaneRequest): PaneVisibility {
@@ -43,6 +63,24 @@ export function visiblePanes(request: PaneRequest): PaneVisibility {
     list: request.sidebarOpen && !focusedView,
     panel: request.panelOpen && !focusedView,
   };
+}
+
+export function afterListRequest(state: FocusState): FocusState {
+  return { ...state, focused: false, sidebarOpen: true };
+}
+
+export function afterPanelRequest(state: FocusState, hasSelection: boolean): FocusState {
+  if (visiblePanes({ ...state, hasSelection }).focusedView) {
+    return { ...state, focused: false, panelOpen: true };
+  }
+  return { ...state, panelOpen: !state.panelOpen };
+}
+
+export function afterFocusToggle(state: FocusState, hasSelection: boolean): FocusState {
+  if (!hasSelection) {
+    return state;
+  }
+  return { ...state, focused: !state.focused };
 }
 
 export function focusSummary(session: Session): FocusSummary | null {
@@ -57,12 +95,11 @@ export function readFocusFlag(storage: FlagStorage | null): boolean {
   }
 }
 
-export function writeFocusFlag(storage: FlagStorage | null, focused: boolean): boolean {
+export function writeFocusFlag(storage: FlagStorage | null, focused: boolean): void {
   try {
     storage?.setItem(focusStorageKey, focused ? focusedValue : "0");
-    return true;
   } catch {
-    return false;
+    return;
   }
 }
 

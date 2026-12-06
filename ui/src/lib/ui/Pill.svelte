@@ -2,14 +2,14 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  title: string;
+  label: string;
   children: Snippet;
 }
 
-let { title, children }: Props = $props();
+let { label, children }: Props = $props();
 </script>
 
-<span class="pill" {title}>{@render children()}</span>
+<span class="pill" role="img" aria-label={label} title={label}>{@render children()}</span>
 
 <style>
   .pill {
@@ -19,7 +19,7 @@ let { title, children }: Props = $props();
     display: inline-flex;
     align-items: center;
     flex: none;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--tile);
     white-space: nowrap;
   }
 </style>

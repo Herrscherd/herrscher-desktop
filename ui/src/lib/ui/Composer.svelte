@@ -15,6 +15,7 @@ interface Props {
   stopLabel?: string;
   onstop?: () => void;
   onsubmit: (text: string) => void;
+  flush?: boolean;
   toolbar?: Snippet;
   hint?: Snippet;
 }
@@ -30,6 +31,7 @@ let {
   stopLabel = "",
   onstop,
   onsubmit,
+  flush = false,
   toolbar,
   hint,
 }: Props = $props();
@@ -60,6 +62,7 @@ function onkeydown(event: KeyboardEvent) {
 <form
   class="composer"
   class:disabled
+  class:flush
   onsubmit={(event) => {
     event.preventDefault();
     submit();
@@ -105,6 +108,10 @@ function onkeydown(event: KeyboardEvent) {
 
   .composer:focus-within {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+
+  .flush {
+    margin: 0 0 14px;
   }
 
   .disabled {
