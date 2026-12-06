@@ -32,5 +32,6 @@ describe("formatDollars", () => {
 
   it("follows the interface language", () => {
     expect(formatDollars("fr", 1.84)).toBe("1,84\u00a0$");
+    expect(formatDollars("fr", 0.0004)).toBe("<0,001\u00a0$");
   });
 });
