@@ -89,7 +89,7 @@ function onkeydown(event: KeyboardEvent) {
       {activeId}
       {onkeydown}
     />
-    <LiveStatus message={statusMessage} tone="di" />
+    <LiveStatus message={statusMessage} tone="di" fieldInset />
   </Stack>
   {#if isExpanded}
     <Listbox id={listId} label={t("newSession.branchSuggestions")}>
