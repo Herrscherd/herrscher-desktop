@@ -27,6 +27,7 @@ import {
   sessionOf,
 } from "./eventFrame";
 import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
+import { reading } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
   type Approval,
@@ -77,8 +78,6 @@ export type PullRequestView =
   | { kind: "loading" }
   | { kind: "loaded"; pr: PullRequest; checks: PullRequestCheck[] | null }
   | { kind: "unavailable"; reason: string | null };
-
-const unreadableList: Failure = { code: "reply_unreadable", detail: "session list" };
 
 const signalPollMilliseconds = 5000;
 const pullRequestPollMilliseconds = 30000;
@@ -607,12 +606,13 @@ export class Workspace {
   }
 
   async #fetchSessions(): Promise<SessionFetch> {
-    const outcome = await runCommand(["session", "list", "--json"], this.#language);
-    if (!outcome.ok) {
-      return { ok: false, failure: outcome.failure };
-    }
-    const sessions = outcome.reply.kind === "done" ? parseSessionList(outcome.reply.text) : null;
-    return sessions === null ? { ok: false, failure: unreadableList } : { ok: true, sessions };
+    const read = await reading(
+      ["session", "list", "--json"],
+      this.#language,
+      parseSessionList,
+      "session list",
+    );
+    return read.ok ? { ok: true, sessions: read.value } : { ok: false, failure: read.failure };
   }
 
   #apply(fetched: SessionFetch) {
