@@ -3,7 +3,6 @@ import {
   checksForStep,
   daemonCheck,
   firstRunSteps,
-  forgeFacts,
   hasSeenFirstRun,
   markFirstRunSeen,
   neighbourStep,
@@ -52,18 +51,9 @@ const snapshot: HealthSnapshot = {
   daemon: { pid: 1, version: "v1", socket: "/s" },
   checks: [
     check({ group: "core", name: "daemon" }),
-    check({ group: "gateways", name: "discord" }),
     check({ name: "claude", account: "work", state: "degraded" }),
     check({ name: "codex", state: "off" }),
-    check({
-      group: "forge",
-      name: "github",
-      forge: {
-        login: "octocat",
-        repo: "example/sample",
-        quota: { remaining: 4778, reset: "2026-12-06T20:19:19+01:00" },
-      },
-    }),
+    check({ name: "grok" }),
   ],
 };
 
@@ -98,30 +88,26 @@ describe("first-run flag", () => {
 });
 
 describe("steps", () => {
-  it("lists the five steps in order", () => {
-    expect(firstRunSteps).toEqual(["daemon", "providers", "gateways", "forge", "project"]);
+  it("lists the three steps in order", () => {
+    expect(firstRunSteps).toEqual(["daemon", "providers", "project"]);
   });
 
   it("moves to a neighbour step and stops at both ends", () => {
     expect(neighbourStep("daemon", -1)).toBe("daemon");
     expect(neighbourStep("daemon", 1)).toBe("providers");
     expect(neighbourStep("project", 1)).toBe("project");
-    expect(neighbourStep("gateways", -1)).toBe("providers");
+    expect(neighbourStep("project", -1)).toBe("providers");
   });
 
   it("shows only backends on the providers step", () => {
     expect(checksForStep(snapshot, "providers").map((item) => item.name)).toEqual([
       "claude",
       "codex",
+      "grok",
     ]);
   });
 
-  it("shows only gateways on the gateways step", () => {
-    expect(checksForStep(snapshot, "gateways").map((item) => item.name)).toEqual(["discord"]);
-  });
-
-  it("shows the forge checks on the forge step and none on the project step", () => {
-    expect(checksForStep(snapshot, "forge").map((item) => item.name)).toEqual(["github"]);
+  it("shows no check on the project step", () => {
     expect(checksForStep(snapshot, "project")).toEqual([]);
   });
 
@@ -142,40 +128,6 @@ describe("search and counts", () => {
   });
 
   it("counts only the rows in the ok state as ready", () => {
-    expect(readyCount(snapshot.checks)).toBe(3);
-  });
-});
-
-describe("forgeFacts", () => {
-  it("lists the account, repository, quota and reset of a forge check", () => {
-    const facts = forgeFacts(snapshot.checks[4] as HealthCheck);
-    expect(facts).toEqual([
-      { label: "firstRun.forge.login", value: "octocat", isDate: false },
-      { label: "firstRun.forge.repo", value: "example/sample", isDate: false },
-      { label: "firstRun.forge.quota", value: "4778", isDate: false },
-      { label: "firstRun.forge.reset", value: "2026-12-06T20:19:19+01:00", isDate: true },
-    ]);
-  });
-
-  it("lists only the facts the daemon sends", () => {
-    const facts = forgeFacts(
-      check({ group: "forge", name: "github", forge: { login: "octocat", repo: "", quota: null } }),
-    );
-    expect(facts).toEqual([{ label: "firstRun.forge.login", value: "octocat", isDate: false }]);
-  });
-
-  it("lists no reset when the quota has none", () => {
-    const facts = forgeFacts(
-      check({
-        group: "forge",
-        name: "github",
-        forge: { login: "", repo: "", quota: { remaining: 0, reset: "" } },
-      }),
-    );
-    expect(facts).toEqual([{ label: "firstRun.forge.quota", value: "0", isDate: false }]);
-  });
-
-  it("lists nothing for a check without forge state", () => {
-    expect(forgeFacts(check({ name: "claude" }))).toEqual([]);
+    expect(readyCount(snapshot.checks)).toBe(2);
   });
 });

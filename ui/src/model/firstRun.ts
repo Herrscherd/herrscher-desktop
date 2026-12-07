@@ -1,15 +1,12 @@
-import type { MessageKey } from "../i18n";
 import type { FlagStorage } from "./focus";
 import type { HealthCheck, HealthGroup, HealthSnapshot } from "./health";
 import { normalizeSearch } from "./models";
 
-export const firstRunSteps = ["daemon", "providers", "gateways", "forge", "project"] as const;
+export const firstRunSteps = ["daemon", "providers", "project"] as const;
 export type FirstRunStep = (typeof firstRunSteps)[number];
 
 const stepGroups: Partial<Record<FirstRunStep, HealthGroup>> = {
   providers: "backends",
-  gateways: "gateways",
-  forge: "forge",
 };
 
 const daemonGroup: HealthGroup = "core";
@@ -57,37 +54,6 @@ export function checksForStep(snapshot: HealthSnapshot, step: FirstRunStep): Hea
     return [];
   }
   return snapshot.checks.filter((check) => check.group === group);
-}
-
-export interface ForgeFact {
-  label: MessageKey;
-  value: string;
-  isDate: boolean;
-}
-
-export function forgeFacts(check: HealthCheck): ForgeFact[] {
-  const forge = check.forge;
-  if (forge === null) {
-    return [];
-  }
-  const facts: ForgeFact[] = [];
-  if (forge.login !== "") {
-    facts.push({ label: "firstRun.forge.login", value: forge.login, isDate: false });
-  }
-  if (forge.repo !== "") {
-    facts.push({ label: "firstRun.forge.repo", value: forge.repo, isDate: false });
-  }
-  if (forge.quota !== null) {
-    facts.push({
-      label: "firstRun.forge.quota",
-      value: String(forge.quota.remaining),
-      isDate: false,
-    });
-    if (forge.quota.reset !== "") {
-      facts.push({ label: "firstRun.forge.reset", value: forge.quota.reset, isDate: true });
-    }
-  }
-  return facts;
 }
 
 export function daemonCheck(snapshot: HealthSnapshot): HealthCheck | null {

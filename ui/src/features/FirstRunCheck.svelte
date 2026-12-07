@@ -1,8 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Card, Check, Code, Copy, Dot, Spacer, Stack, Text } from "../lib/ui";
-import { forgeFacts } from "../model/firstRun";
-import { formatDateTime } from "../model/format";
 import { type HealthCheck, noticeLook, remedyCommand, stateLook } from "../model/health";
 
 interface Props {
@@ -11,14 +9,13 @@ interface Props {
 
 let { check }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const look = $derived(stateLook(check.state));
 const detail = $derived(check.detail === null ? null : noticeLook(check.detail));
 const detailText = $derived(detail === null ? null : t(detail.key, detail.params));
 const showsDetail = $derived(detailText !== null && detailText !== t(look.key));
 const remedy = $derived(check.remedy === null ? null : noticeLook(check.remedy));
 const command = $derived(check.remedy === null ? null : remedyCommand(check.remedy));
-const facts = $derived(forgeFacts(check));
 let copied = $state(false);
 
 async function copyCommand(value: string) {
@@ -45,9 +42,6 @@ async function copyCommand(value: string) {
       <Spacer />
       <Text size="sm" tone="mu">{t(look.key)}</Text>
     </Stack>
-    {#each facts as fact (fact.label)}
-      <Text size="sm" tone="mu">{t(fact.label)}: <Text size="sm" tone="tx" mono>{fact.isDate ? formatDateTime(language, fact.value) : fact.value}</Text></Text>
-    {/each}
     {#if showsDetail}
       <Text size="sm" tone="mu">{detailText}</Text>
     {/if}
