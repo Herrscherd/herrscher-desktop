@@ -1,6 +1,7 @@
 import type { Language } from "../i18n";
 import { parseHostNames } from "./agentCreation";
 import { type AgentOption, parseAgentList } from "./agents";
+import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing } from "./listing";
 import { type ModelOption, parseModelList } from "./models";
 
@@ -14,4 +15,8 @@ export function loadAgents(language: Language): Promise<Listing<AgentOption>> {
 
 export function loadHosts(language: Language): Promise<Listing<string>> {
   return listing(["host", "list", "--json"], language, parseHostNames, "host list");
+}
+
+export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
+  return listing(["host", "list", "--json"], language, parseHostRows, "host list");
 }
