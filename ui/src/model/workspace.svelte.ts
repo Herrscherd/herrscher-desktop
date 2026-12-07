@@ -493,6 +493,9 @@ export class Workspace {
       return { kind: "refused", reason: translator(this.#language)("newSession.projectRequired") };
     }
     const prompt = draft.prompt.trim();
+    if (prompt === "") {
+      return { kind: "refused", reason: translator(this.#language)("newSession.promptRequired") };
+    }
     const name = sessionNameFor(
       prompt,
       this.sessions.map((session) => session.name),

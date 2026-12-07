@@ -170,6 +170,7 @@
   "newSession.project": "Project",
   "newSession.projectPlaceholder": "Project folder",
   "newSession.projectRequired": "Choose a project to start the session.",
+  "newSession.promptRequired": "Write an instruction to start the session.",
   "newSession.base": "Branch",
   "newSession.basePlaceholder": "Project default",
   "newSession.agent": "Agent",
