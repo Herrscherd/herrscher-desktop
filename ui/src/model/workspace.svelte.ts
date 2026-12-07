@@ -125,6 +125,7 @@ export class Workspace {
   #refreshesInFlight = 0;
   #eventRefreshing = false;
   #eventRefreshPending = false;
+  #lifetime = 0;
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -190,13 +191,14 @@ export class Workspace {
   }
 
   async loadPullRequest(name: string) {
+    const lifetime = this.#lifetime;
     const generation = (this.#pullRequestGenerations.get(name) ?? 0) + 1;
     this.#pullRequestGenerations.set(name, generation);
     if (this.pullRequests[name] === undefined) {
       this.pullRequests = { ...this.pullRequests, [name]: { kind: "loading" } };
     }
-    const view = await this.#fetchPullRequest(name);
-    if (this.#pullRequestGenerations.get(name) !== generation) {
+    const view = await this.#fetchPullRequest(name, lifetime);
+    if (view === null || this.#pullRequestGenerations.get(name) !== generation) {
       return;
     }
     this.pullRequests = { ...this.pullRequests, [name]: view };
@@ -220,9 +222,13 @@ export class Workspace {
     if (this.connection.state === "starting") {
       return;
     }
+    const lifetime = this.#lifetime;
     this.#cancelRetry();
     this.connection = { state: "starting", outage: this.#outage() };
     const started = await startDaemon();
+    if (this.#outlived(lifetime)) {
+      return;
+    }
     if (!started.ok) {
       this.#goOffline(started.failure);
       return;
@@ -230,6 +236,9 @@ export class Workspace {
     let fetched = await this.#loadSessions();
     for (let poll = 1; poll < startPolls && fetched !== null && !fetched.ok; poll += 1) {
       await pause(startPollInterval);
+      if (this.#outlived(lifetime)) {
+        return;
+      }
       fetched = await this.#loadSessions();
     }
     if (fetched !== null) {
@@ -258,6 +267,10 @@ export class Workspace {
   }
 
   dispose() {
+    this.#lifetime += 1;
+    this.#sessionGeneration += 1;
+    this.#signalGeneration += 1;
+    this.#eventRefreshPending = false;
     this.close();
     this.#cancelRetry();
     this.#stopClock();
@@ -297,6 +310,7 @@ export class Workspace {
     ) {
       return;
     }
+    const lifetime = this.#lifetime;
     const draft = this.draft;
     const cap = raisedCostCap(session.usage.costCap);
     this.raising = true;
@@ -313,6 +327,9 @@ export class Workspace {
         this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
         return;
       }
+      if (this.#outlived(lifetime)) {
+        return;
+      }
       await this.refresh();
       if (draft.trim() !== "") {
         await this.#submit(session.name, draft);
@@ -327,6 +344,7 @@ export class Workspace {
     if (session === null || !this.online || this.stopping) {
       return;
     }
+    const lifetime = this.#lifetime;
     this.stopping = true;
     try {
       const outcome = await runCommand(
@@ -341,6 +359,9 @@ export class Workspace {
         this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
         return;
       }
+      if (this.#outlived(lifetime)) {
+        return;
+      }
       await this.refresh();
     } finally {
       this.stopping = false;
@@ -353,12 +374,17 @@ export class Workspace {
       prompt,
       this.sessions.map((session) => session.name),
     );
+    const lifetime = this.#lifetime;
     const outcome = await runCommand(sessionCreateArgv(name, draft), this.#language);
     if (!outcome.ok) {
       return { kind: "failed", failure: outcome.failure };
     }
     if (outcome.reply.kind === "refused") {
       return { kind: "refused", reason: outcome.reply.reason };
+    }
+    if (this.#outlived(lifetime)) {
+      await this.#deliver(name, prompt);
+      return { kind: "created", name };
     }
     await this.refresh();
     this.select(name);
@@ -475,12 +501,15 @@ export class Workspace {
     this.signalFaults = remaining;
   }
 
-  async #fetchPullRequest(name: string): Promise<PullRequestView> {
+  async #fetchPullRequest(name: string, lifetime: number): Promise<PullRequestView | null> {
     const language = this.#language;
     const status = await runCommand(
       ["session", "pr", "status", `--name=${name}`, "--json"],
       language,
     );
+    if (this.#outlived(lifetime)) {
+      return null;
+    }
     if (!status.ok) {
       return { kind: "unavailable", reason: null };
     }
@@ -495,6 +524,9 @@ export class Workspace {
       ["session", "pr", "checks", `--name=${name}`, "--json"],
       language,
     );
+    if (this.#outlived(lifetime)) {
+      return null;
+    }
     const checkText = doneText(checks);
     return { kind: "loaded", pr, checks: checkText === null ? null : parseChecks(checkText) };
   }
@@ -617,6 +649,10 @@ export class Workspace {
     if (follow) {
       void follow.stop();
     }
+  }
+
+  #outlived(lifetime: number): boolean {
+    return lifetime !== this.#lifetime;
   }
 
   #cancelRetry() {
