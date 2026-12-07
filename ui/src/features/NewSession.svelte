@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -22,7 +22,13 @@ import {
   TextField,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
-import { loadAgents, loadModels } from "../model/creation";
+import {
+  branchChoicesLoader,
+  branchPickerStatus,
+  branchProjectOf,
+} from "../model/branchChoices";
+import { loadAgents, loadBranches, loadModels } from "../model/creation";
+import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
   approvalModeOf,
@@ -34,7 +40,9 @@ import {
   type SessionDraft,
 } from "../model/newSession";
 import type { Workspace } from "../model/workspace.svelte";
+import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
+import BranchField from "./BranchField.svelte";
 import ModelPicker from "./ModelPicker.svelte";
 
 interface Props {
@@ -54,6 +62,8 @@ let approvals = $state("ask");
 let costCap = $state("");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
+const branchDebounceMs = 300;
+let branches = $state<Reading<BranchList> | null>(null);
 let listingFailure = $state<Failure | null>(null);
 let launching = $state(false);
 let launchFailure = $state<Failure | null>(null);
@@ -71,6 +81,9 @@ const draft = $derived<SessionDraft>({
 });
 const ready = $derived(canLaunch(draft) && !launching);
 const projects = $derived(projectsOf(workspace.sessions));
+const branchProject = $derived(branchProjectOf(project));
+const branchList = $derived(branches?.ok ? branches.value : null);
+const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
 const approvalGroups: SelectGroup[] = [
   {
@@ -81,6 +94,29 @@ const approvalGroups: SelectGroup[] = [
 
 onMount(() => {
   void loadChoices();
+});
+
+const branchLoader = branchChoicesLoader(
+  (name) => loadBranches(language, name),
+  (next) => {
+    branches = next;
+  },
+);
+
+$effect(() => {
+  const name = branchProject;
+  untrack(() => {
+    branchLoader.clear();
+  });
+  if (name === "") {
+    return;
+  }
+  const timer = setTimeout(() => {
+    untrack(() => {
+      void branchLoader.request(name);
+    });
+  }, branchDebounceMs);
+  return () => clearTimeout(timer);
 });
 
 async function loadChoices() {
@@ -156,11 +192,7 @@ function onPromptKeydown(event: KeyboardEvent) {
     />
   </Field>
   <Field term={t("newSession.base")}>
-    <TextField
-      bind:value={base}
-      label={t("newSession.base")}
-      placeholder={t("newSession.basePlaceholder")}
-    />
+    <BranchField bind:value={base} label={t("newSession.base")} branches={branchList} status={branchStatus} />
   </Field>
   <Card>
     <TextArea

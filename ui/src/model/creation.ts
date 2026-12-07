@@ -24,6 +24,20 @@ import {
   parseDeviceListing,
 } from "./privacy";
 import { type AccountLimits, parseUsageLimits } from "./providers";
+import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
+
+export function loadWorktrees(language: Language): Promise<Listing<WorktreeRow>> {
+  return listing(["worktree", "list", "--json"], language, parseWorktreeList, "worktree list");
+}
+
+export function loadBranches(language: Language, project: string): Promise<Reading<BranchList>> {
+  return reading(
+    ["worktree", "branches", `--project=${project}`, "--json"],
+    language,
+    parseBranches,
+    "worktree branches",
+  );
+}
 
 export function loadModels(language: Language): Promise<Listing<ModelOption>> {
   return listing(["models", "list", "--json"], language, parseModelList, "models list");
