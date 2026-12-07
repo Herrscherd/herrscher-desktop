@@ -26,7 +26,7 @@ import {
   pullRequestWatchTarget,
 } from "../model/pr";
 import type { Session } from "../model/sessions";
-import { subagentsOf } from "../model/sessions";
+import { subagentsOf } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 

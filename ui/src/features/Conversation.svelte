@@ -40,8 +40,8 @@ import {
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
-import { initials, subagentsOf } from "../model/sessions";
-import { subagentThread } from "../model/subagents";
+import { initials } from "../model/sessions";
+import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
@@ -50,6 +50,7 @@ import ApprovalCard from "./ApprovalCard.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
 import FollowMenu from "./FollowMenu.svelte";
+import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
@@ -86,6 +87,7 @@ const running = $derived(isTurnRunning(transcript));
 const project = $derived(session ? (session.project === "" ? t("session.noProject") : session.project) : "");
 const archived = $derived(session?.status === "archived");
 const subagents = $derived(session ? subagentsOf(workspace.sessions, session.name) : []);
+const ancestors = $derived(session ? parentChain(workspace.sessions, session.name) : []);
 const thread = $derived(session ? subagentThread(workspace.sessions, session.name, workspace.now) : []);
 const offline = $derived(!workspace.online);
 const queued = $derived(
@@ -162,6 +164,11 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
   {/snippet}
   <LinkBanner {workspace} />
   {#if session}
+    {#if ancestors.length > 0}
+      <Column>
+        <LineageBanner {session} {ancestors} onopen={(name) => workspace.select(name)} />
+      </Column>
+    {/if}
     <ScrollArea label={t("conversation.label")} stickToEnd>
       {#if transcript.entries.length === 0}
         <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />

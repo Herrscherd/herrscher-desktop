@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { clockReading, elapsedSince, stepClock } from "./time";
+import { clockOfDay, clockReading, elapsedSince, stepClock } from "./time";
 
 const now = new Date(2026, 11, 6, 15, 0).getTime();
+
+describe("clockOfDay", () => {
+  it("writes the wall-clock hour and minute in 24-hour form in both languages", () => {
+    const launch = new Date(2026, 11, 7, 14, 3).getTime();
+    expect(clockOfDay(launch, "fr")).toBe("14:03");
+    expect(clockOfDay(launch, "en")).toBe("14:03");
+  });
+
+  it("pads the hour and minute of a morning launch", () => {
+    expect(clockOfDay(new Date(2026, 11, 7, 9, 5).getTime(), "en")).toBe("09:05");
+  });
+});
 
 describe("clockReading", () => {
   it("splits a duration into whole minutes and seconds", () => {

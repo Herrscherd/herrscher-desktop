@@ -4,7 +4,8 @@ import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
 import { filterSessions } from "./search";
-import { type Session, topLevel } from "./sessions";
+import type { Session } from "./sessions";
+import { topLevel } from "./subagents";
 import { elapsedSince, elapsedText } from "./time";
 
 export type FleetFilter = "all" | BadgeKind;

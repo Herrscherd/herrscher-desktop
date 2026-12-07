@@ -6,9 +6,9 @@ import {
   type Session,
   type SessionUsage,
   sortRecent,
-  subagentsOf,
+  statusTone,
+  titleOf,
   tokenBudgetRatio,
-  topLevel,
 } from "./sessions";
 
 const row = {
@@ -123,39 +123,20 @@ describe("sortRecent", () => {
   });
 });
 
-describe("subagentsOf", () => {
-  it("returns the sessions whose parent is the given session", () => {
-    const sessions = [
-      sessionNamed("lead", {}),
-      sessionNamed("scout", {}, "lead"),
-      sessionNamed("other", {}),
-      sessionNamed("writer", {}, "lead"),
-    ];
-    expect(subagentsOf(sessions, "lead").map((session) => session.name)).toEqual([
-      "scout",
-      "writer",
-    ]);
-    expect(subagentsOf(sessions, "scout")).toEqual([]);
+describe("statusTone", () => {
+  it("shows a running session in blue, a paused one in yellow and an archived one in grey", () => {
+    expect(statusTone("running")).toBe("info");
+    expect(statusTone("paused")).toBe("warn");
+    expect(statusTone("archived")).toBe("di");
   });
 });
 
-describe("topLevel", () => {
-  it("drops the sub-agents and keeps the sessions they hang from", () => {
-    const sessions = [
-      sessionNamed("lead", {}),
-      sessionNamed("scout", {}, "lead"),
-      sessionNamed("solo", {}),
-    ];
-    expect(topLevel(sessions).map((session) => session.name)).toEqual(["lead", "solo"]);
-  });
-
-  it("keeps a session whose parent is absent", () => {
-    const sessions = [
-      sessionNamed("lead", {}),
-      sessionNamed("scout", {}, "lead"),
-      sessionNamed("orphan", {}, "closed-lead"),
-    ];
-    expect(topLevel(sessions).map((session) => session.name)).toEqual(["lead", "orphan"]);
+describe("titleOf", () => {
+  it("prefers the task, and falls back to the session name", () => {
+    expect(titleOf(sessionNamed("revue", {}))).toBe("revue");
+    expect(titleOf({ ...sessionNamed("revue", {}), task: "Relire le schéma" })).toBe(
+      "Relire le schéma",
+    );
   });
 });
 
