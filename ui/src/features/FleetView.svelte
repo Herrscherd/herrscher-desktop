@@ -21,6 +21,8 @@ import {
   type Tone,
 } from "../lib/ui";
 import {
+  activityText,
+  costText,
   type FleetFilter,
   type FleetRow,
   type FleetSort,
@@ -29,12 +31,14 @@ import {
   fleetFilters,
   fleetRows,
   fleetTotals,
+  oldestWaitText,
   sortRows,
+  spendText,
+  toggleSort,
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
 import { sessionsAwaitingApproval } from "../model/overview";
-import { elapsedSince } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import { gatewayGlyph } from "./gateway";
 
@@ -66,6 +70,8 @@ const rows = $derived(
 );
 const totals = $derived(fleetTotals(rows));
 const visible = $derived(sortRows(filterRows(rows, filter, query), sort));
+const visibleCost = $derived(fleetTotals(visible).cost);
+const oldestWait = $derived(oldestWaitText(workspace.approvals, workspace.approvalsReadAt, now, t));
 
 const filterLabel: Record<FleetFilter, MessageKey> = {
   all: "fleet.filter.all",
@@ -112,28 +118,8 @@ function countOf(kind: FleetFilter): number {
   return kind === "all" ? totals.sessions : totals.byKind[kind];
 }
 
-function toggleSort(key: FleetSortKey) {
-  if (sort.key === key) {
-    sort = { key, direction: sort.direction === "ascending" ? "descending" : "ascending" };
-    return;
-  }
-  sort = { key, direction: "ascending" };
-}
-
-function costText(row: FleetRow): string {
-  return row.cost === null ? "" : formatDollars(language, row.cost);
-}
-
-function activityText(row: FleetRow): string {
-  if (row.activityAt === null) {
-    return "";
-  }
-  const elapsed = elapsedSince(row.activityAt, now);
-  return elapsed.unit === "yesterday" ? t("time.yesterday") : t(`time.${elapsed.unit}`, { count: elapsed.count });
-}
-
-function spendText(): string {
-  return workspace.spend24h === null ? t("fleet.kpi.spendUnknown") : formatDollars(language, workspace.spend24h);
+function sortBy(key: FleetSortKey) {
+  sort = toggleSort(sort, key);
 }
 </script>
 
@@ -153,15 +139,15 @@ function spendText(): string {
   {:else if key === "project"}
     <Text size="xs" tone="tx">{row.project === "" ? t("session.noProject") : row.project}</Text>
   {:else if key === "cost"}
-    <Text size="xs" tone="di" numeric>{costText(row)}</Text>
+    <Text size="xs" tone="di" numeric>{costText(row, language)}</Text>
   {:else if key === "turns"}
     <Text size="xs" tone="di" numeric>{row.turns ?? ""}</Text>
   {:else if key === "activity"}
-    <Text size="xs" tone="di" numeric>{activityText(row)}</Text>
+    <Text size="xs" tone="di" numeric>{activityText(row, now, t)}</Text>
   {:else}
     <Stack direction="row" gap={1} align="center">
       {#each row.gateways as gateway (gateway)}
-        <Icon glyph={gatewayGlyph(gateway)} size={12} tone="di" />
+        <Icon glyph={gatewayGlyph(gateway)} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
       {/each}
     </Stack>
   {/if}
@@ -201,19 +187,22 @@ function spendText(): string {
       <Card>
         <Text size="xl" weight={600} numeric>{totals.byKind.working}</Text>
         <Text size="xs" tone="di">
-          {t("fleet.kpi.working")} · {t("fleet.kpi.workingHint", { count: totals.sessions })}
+          {t("fleet.kpi.working")} · {t(totals.sessions === 1 ? "fleet.kpi.workingHint.one" : "fleet.kpi.workingHint.many", { count: totals.sessions })}
         </Text>
       </Card>
       <Card tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}>
         <Text size="xl" weight={600} numeric>{totals.byKind.awaiting}</Text>
         <Text size="xs" tone="di">{t("fleet.kpi.awaiting")}</Text>
+        {#if oldestWait !== null}
+          <Text size="xs" tone="di" numeric>{oldestWait}</Text>
+        {/if}
       </Card>
       <Card>
-        <Text size="xl" weight={600} numeric>{spendText()}</Text>
+        <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
         <Text size="xs" tone="di">{t("fleet.kpi.spend")}</Text>
       </Card>
       <Card>
-        <Text size="xl" weight={600} numeric>{formatDollars(language, totals.cost)}</Text>
+        <Text size="xl" weight={600} numeric>{formatDollars(language, visibleCost)}</Text>
         <Text size="xs" tone="di">{t("fleet.kpi.cost")}</Text>
       </Card>
     </Stack>
@@ -226,7 +215,7 @@ function spendText(): string {
         rows={visible}
         rowKey={(row) => row.name}
         {cell}
-        onsort={(key) => toggleSort(key as FleetSortKey)}
+        onsort={(key) => sortBy(key as FleetSortKey)}
       />
     {/if}
   </Stack>

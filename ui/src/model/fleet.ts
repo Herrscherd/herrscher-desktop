@@ -1,7 +1,11 @@
+import type { Language, Translate } from "../i18n";
+import { oldestWaitStart } from "./approval";
+import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
-import type { Overview, OverviewState, SessionInfo } from "./overview";
+import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
 import { filterSessions } from "./search";
 import { type Session, topLevel } from "./sessions";
+import { elapsedSince, elapsedText } from "./time";
 
 export type FleetFilter = "all" | BadgeKind;
 
@@ -168,6 +172,37 @@ function compareByKey(left: FleetRow, right: FleetRow, key: FleetSortKey): numbe
     case "activity":
       return compareNullable(left.activityAt, right.activityAt);
   }
+}
+
+export function toggleSort(sort: FleetSort, key: FleetSortKey): FleetSort {
+  if (sort.key !== key) {
+    return { key, direction: "ascending" };
+  }
+  return { key, direction: sort.direction === "ascending" ? "descending" : "ascending" };
+}
+
+export function costText(row: FleetRow, language: Language): string {
+  return row.cost === null ? "" : formatDollars(language, row.cost);
+}
+
+export function activityText(row: FleetRow, now: number, t: Translate): string {
+  return row.activityAt === null ? "" : elapsedText(elapsedSince(row.activityAt, now), t);
+}
+
+export function spendText(spend24h: number | null, language: Language, t: Translate): string {
+  return spend24h === null ? t("fleet.kpi.spendUnknown") : formatDollars(language, spend24h);
+}
+
+export function oldestWaitText(
+  approvals: readonly Approval[],
+  readAt: number,
+  now: number,
+  t: Translate,
+): string | null {
+  const start = oldestWaitStart(approvals, readAt);
+  return start === null
+    ? null
+    : t("fleet.kpi.oldestWait", { elapsed: elapsedText(elapsedSince(start, now), t) });
 }
 
 export function sortRows(rows: readonly FleetRow[], sort: FleetSort): FleetRow[] {

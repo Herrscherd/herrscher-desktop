@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import {
+  activityText,
+  costText,
   countByKind,
   type FleetRow,
   type FleetSignals,
   filterRows,
   fleetRows,
   fleetTotals,
+  oldestWaitText,
   sortRows,
+  spendText,
+  toggleSort,
 } from "./fleet";
-import type { Overview, SessionInfo } from "./overview";
+import type { Approval, Overview, SessionInfo } from "./overview";
 import type { Session, SessionUsage } from "./sessions";
+
+const english = translator("en");
 
 const noon = new Date(2026, 11, 6, 12, 0, 0).getTime();
 
@@ -251,11 +259,19 @@ describe("sortRows", () => {
   });
 
   it("orders kinds by urgency: awaiting, working, idle, paused, archived", () => {
-    expect(names(sortRows(rows, { key: "kind", direction: "ascending" }))).toEqual([
-      "b",
-      "c",
-      "d",
-      "a",
+    const mixed = [
+      row("archived", { kind: "archived" }),
+      row("paused", { kind: "paused" }),
+      row("working", { kind: "working" }),
+      row("idle", { kind: "idle" }),
+      row("awaiting", { kind: "awaiting" }),
+    ];
+    expect(names(sortRows(mixed, { key: "kind", direction: "ascending" }))).toEqual([
+      "awaiting",
+      "working",
+      "idle",
+      "paused",
+      "archived",
     ]);
   });
 
@@ -308,5 +324,63 @@ describe("sortRows", () => {
     const before = names(rows);
     sortRows(rows, { key: "title", direction: "ascending" });
     expect(names(rows)).toEqual(before);
+  });
+});
+
+describe("toggleSort", () => {
+  it("starts a new column ascending", () => {
+    expect(toggleSort({ key: "activity", direction: "descending" }, "title")).toEqual({
+      key: "title",
+      direction: "ascending",
+    });
+  });
+
+  it("flips the direction when the same column is chosen again", () => {
+    expect(toggleSort({ key: "title", direction: "ascending" }, "title")).toEqual({
+      key: "title",
+      direction: "descending",
+    });
+    expect(toggleSort({ key: "title", direction: "descending" }, "title")).toEqual({
+      key: "title",
+      direction: "ascending",
+    });
+  });
+});
+
+describe("cell and summary texts", () => {
+  const now = new Date(2026, 11, 7, 12, 0).getTime();
+
+  it("writes a known cost in the language and leaves an unknown cost blank", () => {
+    expect(costText(row("billed", { cost: 1.5 }), "en")).toBe("$1.50");
+    expect(costText(row("unknown", { cost: null }), "en")).toBe("");
+  });
+
+  it("writes the time since the last activity, yesterday, or nothing when unknown", () => {
+    expect(activityText(row("recent", { activityAt: now - 12 * 60_000 }), now, english)).toBe(
+      "12 min",
+    );
+    expect(
+      activityText(
+        row("late", { activityAt: new Date(2026, 11, 6, 23, 0).getTime() }),
+        now,
+        english,
+      ),
+    ).toBe("yesterday");
+    expect(activityText(row("silent", { activityAt: null }), now, english)).toBe("");
+  });
+
+  it("shows the 24-hour spend, or the unknown label when the daemon gave none", () => {
+    expect(spendText(2.5, "en", english)).toBe("$2.50");
+    expect(spendText(null, "en", english)).toBe("Spend unavailable");
+  });
+
+  it("names the wait of the oldest approval from its age at the last read", () => {
+    const readAt = now;
+    const approvals: Approval[] = [
+      { id: "fresh", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
+      { id: "stale", session: "b", tool: "bash", subject: "", ageMs: 4 * 60_000 },
+    ];
+    expect(oldestWaitText(approvals, readAt, readAt + 30_000, english)).toBe("oldest 4 min");
+    expect(oldestWaitText([], readAt, readAt, english)).toBeNull();
   });
 });
