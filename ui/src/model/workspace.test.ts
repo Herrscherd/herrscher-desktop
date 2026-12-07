@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome, EventCursor, FollowEnd, StartOutcome } from "../daemon";
+import { translator } from "../i18n";
 import { turnElapsed } from "./events";
 import { Workspace } from "./workspace.svelte";
 
@@ -774,12 +775,25 @@ describe("Workspace session creation", () => {
     expect(sentTexts()).toEqual(["--text=fix login"]);
   });
 
-  it("refuses a draft without a project and sends no session create", async () => {
+  it("refuses a draft without a project, names the project as the cause, and sends nothing", async () => {
     await workspace.refresh();
-    const outcome = await workspace.createSession({ ...draft, project: "   " });
-    expect(outcome.kind).toBe("refused");
+    const outcome = await workspace.createSession({ ...draft, project: "" });
+    expect(outcome).toEqual({
+      kind: "refused",
+      reason: translator("fr")("newSession.projectRequired"),
+    });
     expect(commandCalls("create")).toEqual([]);
     expect(sentTexts()).toEqual([]);
+  });
+
+  it("refuses a project made only of spaces the same way", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({ ...draft, project: "   " });
+    expect(outcome).toEqual({
+      kind: "refused",
+      reason: translator("fr")("newSession.projectRequired"),
+    });
+    expect(commandCalls("create")).toEqual([]);
   });
 
   it("does not reuse the name of an existing session", async () => {

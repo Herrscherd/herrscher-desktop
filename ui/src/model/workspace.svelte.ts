@@ -21,7 +21,7 @@ import {
 } from "./eventFrame";
 import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
 import { type Reading, reading, readingOutcome } from "./listing";
-import { canLaunch, type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
+import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
   announcePending,
   approvalNotifications,
@@ -489,7 +489,7 @@ export class Workspace {
   }
 
   async createSession(draft: SessionDraft): Promise<CreateOutcome> {
-    if (!canLaunch(draft)) {
+    if (draft.project.trim() === "") {
       return { kind: "refused", reason: translator(this.#language)("newSession.projectRequired") };
     }
     const prompt = draft.prompt.trim();
