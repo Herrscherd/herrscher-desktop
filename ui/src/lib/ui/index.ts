@@ -17,6 +17,7 @@ export { default as Fields } from "./Fields.svelte";
 export { default as Frame } from "./Frame.svelte";
 export { default as Icon } from "./Icon.svelte";
 export { default as IconButton } from "./IconButton.svelte";
+export { default as Indent } from "./Indent.svelte";
 export * from "./icons";
 export { default as Kbd } from "./Kbd.svelte";
 export { default as Link } from "./Link.svelte";
