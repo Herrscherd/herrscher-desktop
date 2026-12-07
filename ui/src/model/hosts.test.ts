@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  capKey,
   type HostRow,
   hostState,
   hostStateLook,
   hostTable,
+  hostTrustCommand,
   loadText,
   localHost,
   parseHostRows,
@@ -108,33 +110,55 @@ describe("hostTable", () => {
 });
 
 describe("hostState", () => {
-  it("is online for the local machine, whatever its fields", () => {
-    expect(hostState(localHost())).toBe("online");
+  it("is online for the local machine while the daemon answers", () => {
+    expect(hostState(localHost(), true)).toBe("online");
+  });
+
+  it("is offline for the local machine while the daemon does not answer, whatever its fields", () => {
+    expect(hostState(localHost(), false)).toBe("offline");
   });
 
   it("reports a changed key before anything else, even on a checked host", () => {
-    expect(hostState(remote({ keyChanged: true, loadAt: 1 }))).toBe("keyChanged");
+    expect(hostState(remote({ keyChanged: true, loadAt: 1 }), true)).toBe("keyChanged");
   });
 
   it("reports a host never checked as unchecked", () => {
-    expect(hostState(remote({ loadAt: null }))).toBe("unchecked");
+    expect(hostState(remote({ loadAt: null }), true)).toBe("unchecked");
   });
 
-  it("reports a host with a check time as checked", () => {
-    expect(hostState(remote({ loadAt: 1 }))).toBe("checked");
+  it("reports a host with a read time as checked", () => {
+    expect(hostState(remote({ loadAt: 1 }), true)).toBe("checked");
   });
 
   it("gives each state its message and tone", () => {
-    expect(hostStateLook(localHost())).toEqual({ key: "hosts.state.online", tone: "ok" });
-    expect(hostStateLook(remote({ keyChanged: true }))).toEqual({
+    expect(hostStateLook(localHost(), true)).toEqual({ key: "hosts.state.online", tone: "ok" });
+    expect(hostStateLook(localHost(), false)).toEqual({ key: "hosts.state.offline", tone: "di" });
+    expect(hostStateLook(remote({ keyChanged: true }), true)).toEqual({
       key: "hosts.state.keyChanged",
       tone: "err",
     });
-    expect(hostStateLook(remote())).toEqual({ key: "hosts.state.unchecked", tone: "di" });
-    expect(hostStateLook(remote({ loadAt: 1 }))).toEqual({
+    expect(hostStateLook(remote(), true)).toEqual({ key: "hosts.state.unchecked", tone: "di" });
+    expect(hostStateLook(remote({ loadAt: 1 }), true)).toEqual({
       key: "hosts.state.checked",
-      tone: "ok",
+      tone: "fg",
     });
+  });
+});
+
+describe("capKey", () => {
+  it("uses the singular for exactly one session", () => {
+    expect(capKey(1)).toBe("hosts.cap.one");
+  });
+
+  it("uses the plural for any other count", () => {
+    expect(capKey(2)).toBe("hosts.cap.many");
+    expect(capKey(0)).toBe("hosts.cap.many");
+  });
+});
+
+describe("hostTrustCommand", () => {
+  it("names the host in the trust command that replaces a changed key", () => {
+    expect(hostTrustCommand("build1")).toBe("herrscher host trust --name=build1");
   });
 });
 

@@ -1,27 +1,45 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { loadHostRows } from "../model/creation";
-import { type HostRow, hostAddCommand, hostStateLook, hostTable, loadText } from "../model/hosts";
+import {
+  capKey,
+  type HostRow,
+  hostAddCommand,
+  hostStateLook,
+  hostTable,
+  hostTrustCommand,
+  loadText,
+} from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { clockOfDay } from "../model/time";
+
+interface Props {
+  daemonOnline: boolean;
+}
+
+let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let listing = $state<Listing<HostRow> | null>(null);
 let adding = $state(false);
 const startLoad = latestRequests();
 
-const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
+const hosts = $derived(listing?.ok ? hostTable(listing.items) : hostTable([]));
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load") },
   { key: "state", label: t("hosts.col.state") },
 ]);
 
-onMount(() => {
-  void load();
+$effect(() => {
+  if (daemonOnline) {
+    untrack(() => {
+      void load();
+    });
+  }
 });
 
 async function load() {
@@ -37,20 +55,21 @@ async function load() {
       <Text size="sm" tone="fg" weight={500}>{host.name}</Text>
       <Text size="xs" tone="di" mono truncate>{host.local ? t("hosts.local") : host.ssh}</Text>
       {#if host.maxSessions > 0}
-        <Text size="xs" tone="di" numeric>{t("hosts.cap", { count: host.maxSessions })}</Text>
+        <Text size="xs" tone="di" numeric>{t(capKey(host.maxSessions), { count: host.maxSessions })}</Text>
       {/if}
     </Stack>
   {:else if key === "load"}
     <Text size="xs" tone="di" numeric>{loadText(host, language) ?? t("hosts.noLoad")}</Text>
   {:else}
-    {@const look = hostStateLook(host)}
+    {@const look = hostStateLook(host, daemonOnline)}
     <Stack direction="column" gap={1}>
       <Text size="xs" tone={look.tone}>{t(look.key)}</Text>
       {#if host.keyChanged}
         <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
+        <Preformatted text={hostTrustCommand(host.name)} />
       {/if}
       {#if host.loadAt !== null}
-        <Text size="xs" tone="di" numeric>{t("hosts.checkedAt", { time: clockOfDay(host.loadAt, language) })}</Text>
+        <Text size="xs" tone="di" numeric>{t("hosts.lastRead", { time: clockOfDay(host.loadAt, language) })}</Text>
       {/if}
     </Stack>
   {/if}
@@ -74,7 +93,7 @@ async function load() {
     </Card>
   {/if}
   {#if listing === null}
-    <Text tone="di">{t("hosts.loading")}</Text>
+    <Text tone="di">{daemonOnline ? t("hosts.loading") : t("hosts.offline")}</Text>
   {:else if !listing.ok}
     <Notice
       lead={t(`failure.${listing.failure.code}`)}

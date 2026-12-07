@@ -211,6 +211,7 @@ onMount(() => {
   {:else if settingsOpen}
     <SettingsView
       version={workspace.version}
+      daemonOnline={workspace.online}
       onclose={() => {
         settingsOpen = false;
       }}

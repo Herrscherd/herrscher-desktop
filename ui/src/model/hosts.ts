@@ -14,9 +14,9 @@ export interface HostRow {
   maxSessions: number;
 }
 
-export type HostState = "online" | "keyChanged" | "unchecked" | "checked";
+export type HostState = "online" | "offline" | "keyChanged" | "unchecked" | "checked";
 
-export type HostTone = "ok" | "err" | "di";
+export type HostTone = "ok" | "err" | "di" | "fg";
 
 const noHostsReply = "null";
 
@@ -95,9 +95,9 @@ export function hostTable(remote: readonly HostRow[]): HostRow[] {
   return [localHost(), ...[...remote].sort(byName)];
 }
 
-export function hostState(host: HostRow): HostState {
+export function hostState(host: HostRow, daemonOnline: boolean): HostState {
   if (host.local) {
-    return "online";
+    return daemonOnline ? "online" : "offline";
   }
   if (host.keyChanged) {
     return "keyChanged";
@@ -112,13 +112,14 @@ export interface HostStateLook {
 
 const stateLooks: Record<HostState, HostStateLook> = {
   online: { key: "hosts.state.online", tone: "ok" },
+  offline: { key: "hosts.state.offline", tone: "di" },
   keyChanged: { key: "hosts.state.keyChanged", tone: "err" },
   unchecked: { key: "hosts.state.unchecked", tone: "di" },
-  checked: { key: "hosts.state.checked", tone: "ok" },
+  checked: { key: "hosts.state.checked", tone: "fg" },
 };
 
-export function hostStateLook(host: HostRow): HostStateLook {
-  return stateLooks[hostState(host)];
+export function hostStateLook(host: HostRow, daemonOnline: boolean): HostStateLook {
+  return stateLooks[hostState(host, daemonOnline)];
 }
 
 export function loadText(host: HostRow, language: Language): string | null {
@@ -128,5 +129,13 @@ export function loadText(host: HostRow, language: Language): string | null {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(host.load);
 }
 
+export function capKey(count: number): MessageKey {
+  return count === 1 ? "hosts.cap.one" : "hosts.cap.many";
+}
+
 export const hostAddCommand =
   "herrscher host add --name=<nom> --ssh=<cible> --workspace=<chemin absolu> --allow-project=<projet>";
+
+export function hostTrustCommand(name: string): string {
+  return `herrscher host trust --name=${name}`;
+}
