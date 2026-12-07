@@ -122,6 +122,10 @@ export function hostStateLook(host: HostRow, daemonOnline: boolean): HostStateLo
   return stateLooks[hostState(host, daemonOnline)];
 }
 
+export function staleHostsKey(daemonOnline: boolean, listingShown: boolean): MessageKey | null {
+  return listingShown && !daemonOnline ? "hosts.stale" : null;
+}
+
 export function loadText(host: HostRow, language: Language): string | null {
   if (host.load === null) {
     return null;

@@ -9,6 +9,7 @@ import {
   loadText,
   localHost,
   parseHostRows,
+  staleHostsKey,
 } from "./hosts";
 
 const remoteJson = (fields: Record<string, unknown>) =>
@@ -172,5 +173,19 @@ describe("loadText", () => {
   it("formats the one-minute load with at most two decimals in the chosen language", () => {
     expect(loadText(remote({ load: 0.456 }), "en")).toBe("0.46");
     expect(loadText(remote({ load: 0.456 }), "fr")).toBe("0,46");
+  });
+});
+
+describe("staleHostsKey", () => {
+  it("warns that the shown list is stale once the daemon goes offline after a load", () => {
+    expect(staleHostsKey(false, true)).toBe("hosts.stale");
+  });
+
+  it("says nothing while the daemon is online", () => {
+    expect(staleHostsKey(true, true)).toBeNull();
+  });
+
+  it("says nothing before any list was shown, the offline text covers that case", () => {
+    expect(staleHostsKey(false, false)).toBeNull();
   });
 });

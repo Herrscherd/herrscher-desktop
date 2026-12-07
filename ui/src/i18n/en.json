@@ -270,6 +270,7 @@
   "hosts.cap.many": "{count} sessions at most",
   "hosts.lastRead": "Last read at {time}",
   "hosts.offline": "The daemon is offline. The host list loads when it is back.",
+  "hosts.stale": "The daemon is offline. The host list below is from the last read and may be out of date.",
   "hosts.noLoad": "Not read",
   "hosts.none": "No remote host is registered.",
   "hosts.loading": "Loading hosts…",

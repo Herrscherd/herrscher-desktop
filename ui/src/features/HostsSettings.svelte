@@ -11,6 +11,7 @@ import {
   hostTable,
   hostTrustCommands,
   loadText,
+  staleHostsKey,
 } from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
@@ -28,6 +29,7 @@ let adding = $state(false);
 const startLoad = latestRequests();
 
 const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
+const staleKey = $derived(staleHostsKey(daemonOnline, listing !== null));
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load") },
@@ -91,6 +93,9 @@ async function load() {
         <Preformatted text={hostAddCommand} />
       </Stack>
     </Card>
+  {/if}
+  {#if staleKey !== null}
+    <Notice lead={t(staleKey)} />
   {/if}
   {#if listing === null}
     <Text tone="di">{daemonOnline ? t("hosts.loading") : t("hosts.offline")}</Text>
