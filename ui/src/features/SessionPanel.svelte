@@ -6,7 +6,6 @@ import {
   Code,
   Field,
   Fields,
-  Icon,
   IconButton,
   Link,
   Progress,
@@ -29,7 +28,7 @@ import {
 import type { Session } from "../model/sessions";
 import { subagentsOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
-import { statusIconTone, statusLook } from "./status";
+import SubagentLine from "./SubagentLine.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -184,12 +183,7 @@ function checkText(check: PullRequestCheck): string {
   {:else}
     <Fields title={t("panel.tabAgents")}>
       {#each subagents as subagent (subagent.name)}
-        <Stack direction="row" align="center" gap={2}>
-          <Icon glyph={statusLook[subagent.status].glyph} size={12} tone={statusIconTone(subagent.status)} />
-          <Text size="md" truncate>{subagent.task === "" ? subagent.name : subagent.task}</Text>
-          <Spacer />
-          <Text size="xs" tone="di">{t(statusLook[subagent.status].label)}</Text>
-        </Stack>
+        <SubagentLine name={subagent.name} task={subagent.task} status={subagent.status} />
       {/each}
     </Fields>
   {/if}
