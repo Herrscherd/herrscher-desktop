@@ -1,4 +1,5 @@
 import type { Language, MessageKey } from "../i18n";
+import type { Listing } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
 export const localHostName = "local";
@@ -122,8 +123,11 @@ export function hostStateLook(host: HostRow, daemonOnline: boolean): HostStateLo
   return stateLooks[hostState(host, daemonOnline)];
 }
 
-export function staleHostsKey(daemonOnline: boolean, listingShown: boolean): MessageKey | null {
-  return listingShown && !daemonOnline ? "hosts.stale" : null;
+export function staleHostsKey(
+  daemonOnline: boolean,
+  listing: Listing<HostRow> | null,
+): MessageKey | null {
+  return listing?.ok === true && !daemonOnline ? "hosts.stale" : null;
 }
 
 export function loadText(host: HostRow, language: Language): string | null {

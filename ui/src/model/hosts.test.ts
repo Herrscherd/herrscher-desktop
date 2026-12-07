@@ -11,6 +11,7 @@ import {
   parseHostRows,
   staleHostsKey,
 } from "./hosts";
+import type { Listing } from "./listing";
 
 const remoteJson = (fields: Record<string, unknown>) =>
   JSON.stringify([
@@ -177,15 +178,25 @@ describe("loadText", () => {
 });
 
 describe("staleHostsKey", () => {
-  it("warns that the shown list is stale once the daemon goes offline after a load", () => {
-    expect(staleHostsKey(false, true)).toBe("hosts.stale");
+  const shownList: Listing<HostRow> = { ok: true, items: [] };
+  const failedList: Listing<HostRow> = {
+    ok: false,
+    failure: { code: "daemon_unreachable", detail: "" },
+  };
+
+  it("warns that the shown list is stale once the daemon goes offline after a successful load", () => {
+    expect(staleHostsKey(false, shownList)).toBe("hosts.stale");
   });
 
   it("says nothing while the daemon is online", () => {
-    expect(staleHostsKey(true, true)).toBeNull();
+    expect(staleHostsKey(true, shownList)).toBeNull();
   });
 
-  it("says nothing before any list was shown, the offline text covers that case", () => {
-    expect(staleHostsKey(false, false)).toBeNull();
+  it("says nothing before any list was loaded, the offline text covers that case", () => {
+    expect(staleHostsKey(false, null)).toBeNull();
+  });
+
+  it("says nothing when the last load failed, the failure notice covers that case", () => {
+    expect(staleHostsKey(false, failedList)).toBeNull();
   });
 });
