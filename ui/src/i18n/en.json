@@ -288,7 +288,7 @@
   "memory.lastRead": "Last read at {time}",
   "memory.backends": "Backend",
   "memory.none": "The daemon reports no memory backend.",
-  "memory.unexposed": "The daemon does not expose the list of memories yet, so none is shown here.",
+  "memory.unexposed": "The daemon does not expose the list of memories, so none is shown here.",
   "hosts.title": "Hosts",
   "hosts.intro": "The machines where sessions run. A session can change host mid-way: its worktree and conversation follow it.",
   "hosts.add": "Add a host",

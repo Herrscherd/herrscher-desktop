@@ -288,7 +288,7 @@
   "memory.lastRead": "Dernière lecture le {time}",
   "memory.backends": "Backend",
   "memory.none": "Le daemon ne signale aucun backend de mémoire.",
-  "memory.unexposed": "Le daemon n’expose pas encore la liste des souvenirs, donc rien n’est affiché ici.",
+  "memory.unexposed": "Le daemon n’expose pas la liste des souvenirs, donc rien n’est affiché ici.",
   "hosts.title": "Hôtes",
   "hosts.intro": "Les machines où tournent les sessions. Une session peut changer d’hôte en cours de route : le worktree et la conversation la suivent.",
   "hosts.add": "Ajouter un hôte",
