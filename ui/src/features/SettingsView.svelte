@@ -2,8 +2,9 @@
 import { useLocale } from "../i18n/context";
 import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
 import HostsSettings from "./HostsSettings.svelte";
+import ProvidersSettings from "./ProvidersSettings.svelte";
 
-type SettingsSection = "hosts";
+type SettingsSection = "providers" | "hosts";
 
 interface Props {
   version: string;
@@ -29,6 +30,15 @@ let section = $state<SettingsSection>("hosts");
           <Kbd>{t("keys.escape")}</Kbd>
         </Stack>
       {/snippet}
+      <Text size="xs" tone="di">{t("settings.group.agents")}</Text>
+      <ListItem
+        active={section === "providers"}
+        onclick={() => {
+          section = "providers";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.providers")}</Text>
+      </ListItem>
       <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
       <ListItem
         active={section === "hosts"}
@@ -49,7 +59,9 @@ let section = $state<SettingsSection>("hosts");
     </Sidebar>
     <ScrollArea label={t("settings.label")}>
       <Stack direction="column" padding={4}>
-        {#if section === "hosts"}
+        {#if section === "providers"}
+          <ProvidersSettings {daemonOnline} />
+        {:else if section === "hosts"}
           <HostsSettings {daemonOnline} />
         {/if}
       </Stack>
