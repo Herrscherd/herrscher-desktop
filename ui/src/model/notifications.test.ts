@@ -125,6 +125,9 @@ describe("announcePending", () => {
       toasts = step.fresh.reduce((queue, fresh) => enqueueToast(queue, fresh, readAt), toasts);
     }
     expect(announcements).toEqual([item]);
+    expect(visibleToasts(toasts, now).shown.map((toast) => toast.item.key)).toEqual([
+      "approval:a1",
+    ]);
     expect(visibleToasts(toasts, now + 15_000).shown).toEqual([]);
   });
 });
