@@ -91,7 +91,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
       <Text size="xs" tone="agent" numeric>{subagents}</Text>
     {/if}
     {#each session.gateways as gateway (gateway)}
-      <Icon glyph={gatewayGlyph(gateway)} size={12} tone="di" />
+      <Icon glyph={gatewayGlyph(gateway)} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
     {/each}
   </Stack>
 </ListItem>
