@@ -90,28 +90,28 @@ onMount(() => {
   void loadChoices();
 });
 
-$effect(() => {
-  const name = project.trim();
-  if (name === "") {
-    untrack(() => {
-      void loadBranchChoices("");
-    });
-    return;
-  }
-  const timer = setTimeout(() => {
-    untrack(() => {
-      void loadBranchChoices(name);
-    });
-  }, branchDebounceMs);
-  return () => clearTimeout(timer);
-});
-
-const loadBranchChoices = branchChoicesLoader(
+const branchChoices = branchChoicesLoader(
   (name) => loadBranches(language, name),
   (next) => {
     branches = next;
   },
 );
+
+$effect(() => {
+  const name = project.trim();
+  untrack(() => {
+    branchChoices.clear();
+  });
+  if (name === "") {
+    return;
+  }
+  const timer = setTimeout(() => {
+    untrack(() => {
+      void branchChoices.request(name);
+    });
+  }, branchDebounceMs);
+  return () => clearTimeout(timer);
+});
 
 async function loadChoices() {
   const [modelListing, agentListing] = await Promise.all([
