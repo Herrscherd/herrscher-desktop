@@ -1257,3 +1257,77 @@ describe("Workspace events from the daemon", () => {
     expect(workspace.malformedEvent).toBe(false);
   });
 });
+
+describe("Workspace approval details and answers", () => {
+  const deadlineText = "2026-12-07T10:05:00Z";
+
+  async function listingApproval(json: string) {
+    scriptedReplies.approve = replyWith(json);
+    await workspace.refresh();
+    workspace.select(sessionName);
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    return approval;
+  }
+
+  it("takes the deadline and the risk an approval announces in its frames", async () => {
+    const approval = await listingApproval(approvalJson);
+    follows[0]?.emit({ t: "approval", value: "a1", text: deadlineText, seq: 1 });
+    follows[0]?.emit({ t: "approval_risk", value: "a1", text: "high", seq: 2 });
+    await settle();
+    expect(workspace.approvalExpiry(approval)).toBe(Date.parse(deadlineText));
+    expect(workspace.approvalRisk(approval)).toBe("high");
+  });
+
+  it("counts the wait from the moment the list was read, using the age the daemon gives", async () => {
+    vi.setSystemTime(1_000_000);
+    const aged = JSON.stringify([
+      { id: "a1", session: sessionName, tool: "Bash", subject: "rm", age: 60_000_000_000 },
+    ]);
+    const approval = await listingApproval(aged);
+    expect(workspace.approvalExpiry(approval)).toBe(1_240_000);
+  });
+
+  it("reports a failed answer and keeps the approval listed", async () => {
+    const approval = await listingApproval(approvalJson);
+    scriptedReplies.approve = { ok: false, failure: { code: "daemon_unreachable", detail: "" } };
+    await workspace.answerApproval(approval, "once");
+    expect(workspace.approvalNotice).toEqual({
+      id: "a1",
+      notice: {
+        session: sessionName,
+        kind: "failed",
+        failure: { code: "daemon_unreachable", detail: "" },
+      },
+    });
+    expect(workspace.approvalFor(sessionName)).not.toBeNull();
+  });
+
+  it("resolves an answer even when the list read after it cannot be parsed", async () => {
+    const approval = await listingApproval(approvalJson);
+    scriptedReplies.approve = replyWith("pas du json");
+    await expect(workspace.answerApproval(approval, "once")).resolves.toBeUndefined();
+    expect(workspace.answeringApproval).toBeNull();
+  });
+
+  it("forgets the details of an approval the list no longer shows", async () => {
+    await listingApproval(approvalJson);
+    follows[0]?.emit({ t: "approval_risk", value: "a1", text: "low", seq: 1 });
+    scriptedReplies.approve = replyWith("[]");
+    await workspace.refresh();
+    expect(workspace.approvalDetails).toEqual({});
+  });
+
+  it("drops the details of an answer the daemon sends as approval_answer, without an unknown type", async () => {
+    const approval = await listingApproval(approvalJson);
+    follows[0]?.emit({ t: "approval_risk", value: "a1", text: "high", seq: 1 });
+    scriptedReplies.approve = replyWith("[]");
+    follows[0]?.emit({ t: "approval_ask", value: "{}", seq: 2 });
+    follows[0]?.emit({ t: "approval_answer", value: "a1", text: "allow", seq: 3 });
+    await settle();
+    expect(workspace.approvalRisk(approval)).toBeNull();
+    expect(workspace.unknownEventTypes).toEqual([]);
+  });
+});

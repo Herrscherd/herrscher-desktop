@@ -180,16 +180,18 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             <Step glyph={LoaderCircle} spin>{activity}</Step>
           {/if}
           {#if pendingApproval !== null}
-            <ApprovalCard
-              approval={pendingApproval}
-              risk={workspace.approvalRisk(pendingApproval)}
-              expiresAt={workspace.approvalExpiry(pendingApproval)}
-              now={workspace.now}
-              busy={workspace.answeringApproval !== null}
-              {offline}
-              notice={workspace.approvalNotice?.id === pendingApproval.id ? workspace.approvalNotice.notice : null}
-              onanswer={(scope, reason) => workspace.answerApproval(pendingApproval, scope, reason)}
-            />
+            {#key pendingApproval.id}
+              <ApprovalCard
+                approval={pendingApproval}
+                risk={workspace.approvalRisk(pendingApproval)}
+                expiresAt={workspace.approvalExpiry(pendingApproval)}
+                now={workspace.now}
+                busy={workspace.answeringApproval !== null}
+                {offline}
+                notice={workspace.approvalNotice?.id === pendingApproval.id ? workspace.approvalNotice.notice : null}
+                onanswer={(scope, reason) => void workspace.answerApproval(pendingApproval, scope, reason)}
+              />
+            {/key}
           {/if}
           {#if capKind !== null}
             <CapCard

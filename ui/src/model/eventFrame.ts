@@ -1,6 +1,6 @@
 export const PROTOCOL_VERSION = 2;
 
-export const EVENT_TYPES = [
+export const SCHEMA_EVENT_TYPES = [
   "chunk",
   "thinking",
   "status",
@@ -32,6 +32,10 @@ export const EVENT_TYPES = [
   "caught_up",
   "error",
 ] as const;
+
+export const DAEMON_EVENT_TYPES = ["approval_answer", "approval_ask"] as const;
+
+export const EVENT_TYPES = [...SCHEMA_EVENT_TYPES, ...DAEMON_EVENT_TYPES] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -120,7 +124,11 @@ export type EventFrame =
   | Frame<"approval", { value: string | null; deadline: string | null }>
   | Frame<"approval_risk", { value: string | null; risk: ApprovalRisk | null }>
   | Frame<"approval_subject", { value: string | null }>
-  | Frame<"approval_answered", { value: string | null; answer: ApprovalAnswer | null }>
+  | Frame<"approval_ask", { value: string | null }>
+  | Frame<
+      "approval_answered" | "approval_answer",
+      { value: string | null; answer: ApprovalAnswer | null }
+    >
   | Frame<"compaction_started", { trigger: CompactTrigger | null }>
   | Frame<"compaction_done", { trigger: CompactTrigger | null }>
   | Frame<"compaction_failed", { trigger: CompactTrigger | null; reason: string | null }>
@@ -233,7 +241,9 @@ const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   approval: { value: isText, text: isText },
   approval_risk: { value: isText, text: isText },
   approval_subject: { value: isText },
+  approval_ask: { value: isText },
   approval_answered: { value: isText, text: isText },
+  approval_answer: { value: isText, text: isText },
   compaction_started: { value: isText },
   compaction_done: { value: embeddedOf(compactionShape) },
   compaction_failed: { value: embeddedOf(compactionShape) },
@@ -391,6 +401,7 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "pick":
     case "language":
     case "approval_subject":
+    case "approval_ask":
       return { ...envelope, t, value: nullableText(fields.value) };
     case "approval":
       return {
@@ -420,6 +431,7 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "menu":
       return { ...envelope, t, menu: menuOf(fields.value) };
     case "approval_answered":
+    case "approval_answer":
       return {
         ...envelope,
         t,

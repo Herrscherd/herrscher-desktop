@@ -1,17 +1,23 @@
 <script lang="ts">
+import Icon from "./Icon.svelte";
+import type { IconGlyph } from "./icons";
 import Text from "./Text.svelte";
 import type { Tone } from "./tone";
 
 interface Props {
   message: string;
   tone?: Tone;
+  glyph?: IconGlyph;
 }
 
-let { message, tone = "tx" }: Props = $props();
+let { message, tone = "tx", glyph }: Props = $props();
 </script>
 
 <div class="status" class:filled={message !== ""} role="status" aria-live="polite">
   {#if message !== ""}
+    {#if glyph !== undefined}
+      <Icon {glyph} size={14} {tone} />
+    {/if}
     <Text size="xs" {tone}>{message}</Text>
   {/if}
 </div>
@@ -19,6 +25,9 @@ let { message, tone = "tx" }: Props = $props();
 <style>
   .status {
     padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .status.filled {

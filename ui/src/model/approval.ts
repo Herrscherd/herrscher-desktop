@@ -47,6 +47,17 @@ export function withoutApproval(details: ApprovalDetails, id: string | null): Ap
   return rest;
 }
 
+export function withoutVanished(
+  details: ApprovalDetails,
+  previous: readonly Approval[],
+  current: readonly Approval[],
+): ApprovalDetails {
+  const listed = new Set(current.map((approval) => approval.id));
+  const wasListed = new Set(previous.map((approval) => approval.id));
+  const kept = Object.entries(details).filter(([id]) => listed.has(id) || !wasListed.has(id));
+  return kept.length === Object.keys(details).length ? details : Object.fromEntries(kept);
+}
+
 export function expiryOf(
   approval: Approval,
   readAt: number,
@@ -76,6 +87,19 @@ export function approvalAnswerArgv(id: string, scope: ApprovalScope, reason: str
 }
 
 function denyArgv(id: string, reason: string): string[] {
-  const trimmed = reason.trim().slice(0, refusalReasonMaxLength);
-  return trimmed === "" ? ["approve", "deny", id] : ["approve", "deny", id, `--reason=${trimmed}`];
+  const normalized = capRunes(collapseWhitespace(reason), refusalReasonMaxLength);
+  return normalized === ""
+    ? ["approve", "deny", id]
+    : ["approve", "deny", id, `--reason=${normalized}`];
+}
+
+function collapseWhitespace(text: string): string {
+  return text
+    .split(/\s+/)
+    .filter((part) => part !== "")
+    .join(" ");
+}
+
+function capRunes(text: string, maxRunes: number): string {
+  return [...text].slice(0, maxRunes).join("");
 }

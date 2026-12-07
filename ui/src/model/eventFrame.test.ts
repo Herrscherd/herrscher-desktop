@@ -7,6 +7,7 @@ import {
   type EventType,
   newerProtocolOf,
   PROTOCOL_VERSION,
+  SCHEMA_EVENT_TYPES,
 } from "./eventFrame";
 
 const envelope = { protocol: 2, session: "fix-auth", seq: 1 };
@@ -78,7 +79,9 @@ const examples: Record<EventType, Record<string, unknown>> = {
   approval: { ...envelope, t: "approval", value: "a1" },
   approval_risk: { ...envelope, t: "approval_risk", value: "high" },
   approval_subject: { ...envelope, t: "approval_subject", value: "rm -rf build" },
+  approval_ask: { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' },
   approval_answered: { ...envelope, t: "approval_answered", value: "a1", text: "allow" },
+  approval_answer: { ...envelope, t: "approval_answer", value: "a1", text: "allow" },
   compaction_started: { ...envelope, t: "compaction_started", value: "manual" },
   compaction_done: {
     ...envelope,
@@ -113,7 +116,15 @@ function decodedFrameOf(raw: unknown) {
 
 describe("alignment with the vendored schema", () => {
   it("lists the same frame types as the schema", () => {
-    expect([...EVENT_TYPES]).toEqual(schema.$defs.EventFrame.properties.t.enum);
+    expect([...SCHEMA_EVENT_TYPES]).toEqual(schema.$defs.EventFrame.properties.t.enum);
+  });
+
+  it("adds to the schema only the names the daemon sends", () => {
+    expect([...EVENT_TYPES]).toEqual([
+      ...schema.$defs.EventFrame.properties.t.enum,
+      "approval_answer",
+      "approval_ask",
+    ]);
   });
 
   it("checks the protocol version against the vendored schema", () => {
@@ -201,6 +212,23 @@ describe("typed payloads", () => {
     expect(decodedFrameOf(examples.approval_answered)).toMatchObject({
       value: "a1",
       answer: "allow",
+    });
+  });
+
+  it("reads the answer the daemon sends under its own name, approval_answer", () => {
+    const raw = { ...envelope, t: "approval_answer", value: "a1", text: "deny" };
+    expect(decodedFrameOf(raw)).toMatchObject({
+      t: "approval_answer",
+      value: "a1",
+      answer: "deny",
+    });
+  });
+
+  it("decodes the approval_ask frame of the bridge as a known frame", () => {
+    const raw = { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' };
+    expect(decodeEventFrame(raw)).toEqual({
+      kind: "frame",
+      frame: { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' },
     });
   });
 

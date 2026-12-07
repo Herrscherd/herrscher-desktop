@@ -16,6 +16,7 @@ import {
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
+  withoutVanished,
 } from "./approval";
 import { raisedCostCap } from "./cap";
 import {
@@ -509,6 +510,7 @@ export class Workspace {
       this.overviews = overviews;
     });
     this.#settle("approvals", readSignal(approvals, parseApprovals, "approvals"), (list) => {
+      this.approvalDetails = withoutVanished(this.approvalDetails, this.approvals, list);
       this.approvals = list;
       this.approvalsReadAt = Date.now();
     });
@@ -767,7 +769,8 @@ export class Workspace {
     if (frame.t === "approval_risk") {
       this.approvalDetails = withApprovalRisk(this.approvalDetails, frame.value, frame.risk);
     }
-    if (frame.t === "approval_answered") {
+    const answered = frame.t === "approval_answered" || frame.t === "approval_answer";
+    if (answered) {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
     }
     if (!foldEvent(this.transcript, frame, Date.now())) {
@@ -779,7 +782,7 @@ export class Workspace {
     if (frame.t === "paused") {
       this.pending = [];
     }
-    if (frame.t === "approval" || frame.t === "approval_answered") {
+    if (frame.t === "approval" || answered) {
       this.#requestEventRefresh();
     }
     if (frame.t === "reply" && frame.done) {

@@ -3,14 +3,16 @@ import type { Snippet } from "svelte";
 
 interface Props {
   tone?: "neutral" | "warn" | "err";
+  label?: string;
   header?: Snippet;
   children: Snippet;
 }
 
-let { tone = "neutral", header, children }: Props = $props();
+let { tone = "neutral", label, header, children }: Props = $props();
+const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" data-variant={tone}>
+<div class="card" data-variant={tone} {...group}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}

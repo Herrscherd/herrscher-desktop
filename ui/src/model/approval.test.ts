@@ -7,6 +7,7 @@ import {
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
+  withoutVanished,
 } from "./approval";
 import type { Approval } from "./overview";
 
@@ -125,8 +126,41 @@ describe("approvalAnswerArgv", () => {
     ]);
   });
 
-  it("caps the reason at 200 characters, as the terminal does", () => {
+  it("cuts a reason longer than 200 runes down to 200 runes", () => {
     const [, , , flag] = approvalAnswerArgv("ap1", "deny", "a".repeat(250));
     expect(flag).toBe(`--reason=${"a".repeat(200)}`);
+  });
+
+  it("cuts by code points, so an emoji on the boundary is kept whole", () => {
+    const [, , , flag] = approvalAnswerArgv("ap1", "deny", `${"a".repeat(199)}😀b`);
+    expect(flag).toBe(`--reason=${"a".repeat(199)}😀`);
+  });
+
+  it("collapses each run of whitespace into one space, as the terminal does", () => {
+    expect(approvalAnswerArgv("ap1", "deny", "trop\n\n  large\tbien")).toEqual([
+      "approve",
+      "deny",
+      "ap1",
+      "--reason=trop large bien",
+    ]);
+  });
+});
+
+describe("withoutVanished", () => {
+  const listed = (id: string): Approval => ({ ...approval, id });
+
+  it("forgets an approval that was listed and is listed no more", () => {
+    const details = withApprovalRisk({}, "ap1", "low");
+    expect(withoutVanished(details, [listed("ap1")], [])).toEqual({});
+  });
+
+  it("keeps an approval the list has not shown yet", () => {
+    const details = withApprovalRisk({}, "ap1", "low");
+    expect(withoutVanished(details, [], [])).toBe(details);
+  });
+
+  it("returns the same details while every listed approval is still listed", () => {
+    const details = withApprovalRisk({}, "ap1", "low");
+    expect(withoutVanished(details, [listed("ap1")], [listed("ap1")])).toBe(details);
   });
 });

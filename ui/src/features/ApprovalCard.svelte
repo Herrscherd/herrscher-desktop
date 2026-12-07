@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, CircleAlert, Icon, Preformatted, Stack, Step, Text, TextField } from "../lib/ui";
+import { Button, Card, Chip, CircleAlert, Icon, LiveStatus, Preformatted, Stack, Text, TextField } from "../lib/ui";
 import type { ApprovalScope } from "../model/approval";
 import { remainingMs } from "../model/approval";
 import type { ApprovalRisk } from "../model/eventFrame";
@@ -39,7 +39,7 @@ function refuse() {
 }
 </script>
 
-<Card tone="warn">
+<Card tone="warn" label={t("approval.title")}>
   {#snippet header()}
     <Icon glyph={CircleAlert} size={14} tone="warn" />
     {t("approval.title")}
@@ -60,6 +60,7 @@ function refuse() {
       bind:value={reason}
       label={t("approval.denyReason")}
       placeholder={t("approval.denyReasonPlaceholder")}
+      focusOnMount
     />
     <Stack direction="row" gap={2}>
       <Button variant="danger" size="sm" disabled={locked} onclick={refuse}>{t("approval.denyConfirm")}</Button>
@@ -73,7 +74,5 @@ function refuse() {
       <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
     </Stack>
   {/if}
-  {#if noticeText !== null}
-    <Step glyph={CircleAlert} tone="err">{noticeText}</Step>
-  {/if}
+  <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
 </Card>
