@@ -9,7 +9,7 @@ interface Props {
 let { label, children }: Props = $props();
 </script>
 
-<section class="toaster" aria-label={label}>
+<section class="toaster" role="status" aria-live="polite" aria-label={label}>
   {@render children()}
 </section>
 

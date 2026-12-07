@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   admitsToast,
   approvalNotifications,
+  bodyOfNotification,
   dismissToast,
   enqueueToast,
   feedOf,
@@ -12,6 +13,7 @@ import {
   type NotificationItem,
   recordTurn,
   toastLifetimeMilliseconds,
+  toneOfNotification,
   turnHistoryLimit,
   turnKindOf,
   turnNotification,
@@ -202,5 +204,26 @@ describe("turnKindOf", () => {
     expect(turnKindOf(null)).toBe("completed");
     expect(turnKindOf("failed")).toBe("failed");
     expect(turnKindOf("interrupted")).toBe("stopped");
+  });
+});
+
+describe("notification presentation", () => {
+  function pendingItem(): NotificationItem {
+    const [item] = approvalNotifications([approval("a1", "fix-auth")], now);
+    if (item === undefined) {
+      throw new Error("no approval item");
+    }
+    return item;
+  }
+
+  it("tints an approval warn, a failed turn err and a finished turn neutral", () => {
+    expect(toneOfNotification(pendingItem())).toBe("warn");
+    expect(toneOfNotification(failed("fix-auth", 2, now))).toBe("err");
+    expect(toneOfNotification(completed("fix-auth", 1, now))).toBe("neutral");
+  });
+
+  it("shows the subject of an approval and the text of a turn", () => {
+    expect(bodyOfNotification(pendingItem())).toBe("cmd a1");
+    expect(bodyOfNotification(completed("fix-auth", 1, now))).toBe("done");
   });
 });

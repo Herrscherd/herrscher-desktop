@@ -13,9 +13,15 @@ let { workspace }: Props = $props();
 
 const { t } = useLocale();
 const tabs: readonly NotificationTab[] = ["all", "todo", "failures"];
+const drawerId = "notifications-drawer";
 let tab = $state<NotificationTab>("all");
 const visible = $derived(inTab(workspace.notifications, tab));
 const groups = $derived(groupNotifications(visible, workspace.now));
+const bellLabel = $derived(
+  workspace.unreadNotifications > 0
+    ? t("notifications.bellUnread", { count: workspace.unreadNotifications })
+    : t("notifications.title"),
+);
 
 function toggle() {
   workspace.drawerOpen = !workspace.drawerOpen;
@@ -27,6 +33,7 @@ function close() {
 </script>
 
 <Popover
+  id={drawerId}
   open={workspace.drawerOpen}
   label={t("notifications.title")}
   width={404}
@@ -37,8 +44,9 @@ function close() {
   {#snippet trigger()}
     <IconButton
       glyph={Bell}
-      label={t("notifications.open")}
-      active={workspace.drawerOpen}
+      label={bellLabel}
+      expanded={workspace.drawerOpen}
+      controls={workspace.drawerOpen ? drawerId : undefined}
       onclick={toggle}
     />
     {#if workspace.unreadNotifications > 0}

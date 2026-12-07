@@ -785,6 +785,32 @@ async function settle() {
   }
 }
 
+describe("Workspace notifications", () => {
+  it("does not toast the approvals already pending at startup", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await workspace.refresh();
+    expect(workspace.toastView.shown).toEqual([]);
+    expect(workspace.notifications.map((item) => item.key)).toEqual(["approval:a1"]);
+  });
+
+  it("toasts an approval that arrives after startup", async () => {
+    scriptedReplies.approve = replyWith("[]");
+    await workspace.refresh();
+    scriptedReplies.approve = replyWith(approvalJson);
+    await workspace.refresh();
+    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
+  });
+
+  it("does not notify the end of a turn in the session on screen, even after it has caught up", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    follows[0]?.emit({ t: "caught_up", value: null, seq: 1 });
+    follows[0]?.emit({ t: "reply", text: "boom", done: true, outcome: "failed", cost: 0, seq: 2 });
+    expect(workspace.notifications).toEqual([]);
+    expect(workspace.toastView.shown).toEqual([]);
+  });
+});
+
 describe("Workspace signals", () => {
   it("refreshes approvals on every poll while online, so the approval state follows the daemon", async () => {
     scriptedReplies.approve = replyWith("[]");

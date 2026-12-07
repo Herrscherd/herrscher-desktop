@@ -6,6 +6,7 @@ import Text from "./Text.svelte";
 interface Props {
   open: boolean;
   label: string;
+  id?: string | undefined;
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
@@ -18,6 +19,7 @@ interface Props {
 let {
   open,
   label,
+  id,
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
@@ -48,9 +50,19 @@ function place() {
   }
 }
 
+function returnFocusToTrigger() {
+  if (pop?.contains(document.activeElement)) {
+    wrapper?.querySelector<HTMLElement>("button")?.focus();
+  }
+}
+
 function dismissOnKey(event: KeyboardEvent) {
-  if (onclose !== undefined) {
-    handleDialogKey(event, pop, onclose);
+  const dismiss = onclose;
+  if (dismiss !== undefined) {
+    handleDialogKey(event, pop, () => {
+      returnFocusToTrigger();
+      dismiss();
+    });
   }
 }
 
@@ -77,16 +89,12 @@ $effect(() => {
   if (!open || !dismissible) {
     return;
   }
-  const trigger = wrapper?.querySelector("button");
   untrack(() => pop)?.focus();
   window.addEventListener("keydown", dismissOnKey);
   window.addEventListener("mousedown", dismissOnPress);
   return () => {
     window.removeEventListener("keydown", dismissOnKey);
     window.removeEventListener("mousedown", dismissOnPress);
-    if (pop?.contains(document.activeElement)) {
-      trigger?.focus();
-    }
   };
 });
 </script>
@@ -96,6 +104,7 @@ $effect(() => {
   {#if open}
     <div
       bind:this={pop}
+      {id}
       class="pop"
       class:start={align === "start"}
       class:fixed

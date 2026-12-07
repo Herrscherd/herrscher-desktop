@@ -23,7 +23,6 @@ import {
   type ApprovalRisk,
   type DecodedEvent,
   decodeEventLine,
-  type EventFrame,
   newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
@@ -37,12 +36,9 @@ import {
   markAllRead,
   markRead,
   type NotificationItem,
-  recordTurn,
   type ToastEntry,
-  visibleToasts as toastView,
-  turnKindOf,
-  turnNotification,
   unreadCount,
+  visibleToasts,
 } from "./notifications";
 import {
   type Approval,
@@ -152,7 +148,7 @@ export class Workspace {
 
   readonly unreadNotifications = $derived(unreadCount(this.notifications, this.readKeys));
 
-  readonly toastView = $derived(toastView(this.toasts, this.now));
+  readonly toastView = $derived(visibleToasts(this.toasts, this.now));
 
   readonly visibleSendNotice = $derived(
     this.selectedName === null ? null : this.sendNoticeFor(this.selectedName),
@@ -177,7 +173,6 @@ export class Workspace {
   #lifetime = 0;
   #notificationsSeeded = false;
   readonly #announced = new Set<string>();
-  readonly #liveSessions = new Set<string>();
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -769,9 +764,6 @@ export class Workspace {
 
   #followFrom(name: string, since: number) {
     this.#stopFollow();
-    if (since === 0) {
-      this.#liveSessions.delete(name);
-    }
     const follow = followEvents({ session: name, since }, (line) => this.#receive(name, line));
     this.#follow = follow;
     void follow.ended.then((end) => {
@@ -872,9 +864,6 @@ export class Workspace {
       return;
     }
     const frame = decoded.frame;
-    if (frame.t === "caught_up") {
-      this.#liveSessions.add(name);
-    }
     if (frame.t === "approval") {
       this.approvalDetails = withApprovalDeadline(
         this.approvalDetails,
@@ -895,9 +884,6 @@ export class Workspace {
     if (frame.t === "human") {
       this.pending = settleQueued(this.pending, name, frame.text);
     }
-    if (frame.t === "reply" && frame.done && this.#liveSessions.has(name)) {
-      this.#recordTurnOutcome(name, frame);
-    }
     if (frame.t === "paused") {
       this.pending = [];
     }
@@ -907,18 +893,6 @@ export class Workspace {
     if (frame.t === "reply" && frame.done) {
       this.#requestEventRefresh();
     }
-  }
-
-  #recordTurnOutcome(name: string, frame: Extract<EventFrame, { t: "reply" }>) {
-    const item = turnNotification(
-      turnKindOf(frame.outcome),
-      name,
-      frame.seq,
-      frame.text.trim(),
-      Date.now(),
-    );
-    this.turns = recordTurn(this.turns, item);
-    this.#announce([item], true);
   }
 
   #noteDecoded(decoded: DecodedEvent) {

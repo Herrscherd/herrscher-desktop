@@ -5,6 +5,7 @@ import { startOfDay } from "./time";
 export type TurnKind = "completed" | "failed" | "stopped";
 export type NotificationKind = "approval" | TurnKind;
 export type NotificationTab = "all" | "todo" | "failures";
+export type NotificationTone = "neutral" | "warn" | "err";
 
 export type NotificationItem =
   | {
@@ -96,6 +97,17 @@ export function feedOf(
     }
   }
   return [...unique.values()].sort((left, right) => right.at - left.at);
+}
+
+export function toneOfNotification(item: NotificationItem): NotificationTone {
+  if (item.kind === "approval") {
+    return "warn";
+  }
+  return item.kind === "failed" ? "err" : "neutral";
+}
+
+export function bodyOfNotification(item: NotificationItem): string {
+  return item.kind === "approval" ? item.subject : item.text;
 }
 
 export function inTab(

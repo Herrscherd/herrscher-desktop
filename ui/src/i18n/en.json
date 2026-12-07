@@ -353,6 +353,7 @@
   "palette.dismiss": "close",
   "notifications.title": "Notifications",
   "notifications.open": "Open",
+  "notifications.bellUnread": "Unread notifications: {count}",
   "notifications.tab.all": "All",
   "notifications.tab.todo": "To handle",
   "notifications.tab.failures": "Failures",

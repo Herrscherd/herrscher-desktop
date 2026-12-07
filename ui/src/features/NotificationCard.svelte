@@ -1,7 +1,11 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Card, Dot, Spacer, Stack, Text } from "../lib/ui";
-import type { NotificationItem } from "../model/notifications";
+import {
+  bodyOfNotification,
+  type NotificationItem,
+  toneOfNotification,
+} from "../model/notifications";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -18,8 +22,8 @@ const approval = $derived(
     : null,
 );
 const unread = $derived(!workspace.readKeys.has(item.key));
-const tone = $derived(item.kind === "approval" ? "warn" : item.kind === "failed" ? "err" : "neutral");
-const body = $derived(item.kind === "approval" ? item.subject : item.text);
+const tone = $derived(toneOfNotification(item));
+const body = $derived(bodyOfNotification(item));
 </script>
 
 <Card {tone} label={t(`notifications.kind.${item.kind}`)}>
