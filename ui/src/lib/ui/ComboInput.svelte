@@ -4,7 +4,7 @@ interface Props {
   label: string;
   placeholder: string;
   expanded: boolean;
-  controls: string;
+  controls: string | undefined;
   activeId?: string | undefined;
   onkeydown?: (event: KeyboardEvent) => void;
 }
@@ -21,7 +21,7 @@ let {
 </script>
 
 <input
-  class="field"
+  class="text-field"
   type="text"
   role="combobox"
   autocomplete="off"
@@ -37,25 +37,7 @@ let {
 />
 
 <style>
-  .field {
+  .text-field {
     width: 100%;
-    height: 24px;
-    min-width: 0;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 6px;
-    font: 12.5px / 1 var(--font);
-    color: var(--tx);
-    background: var(--input);
-    outline: none;
-  }
-
-  .field::placeholder {
-    color: var(--di);
-  }
-
-  .field:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
   }
 </style>

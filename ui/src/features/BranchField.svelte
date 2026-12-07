@@ -25,6 +25,7 @@ let shownNames: readonly string[] = [];
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const suggestions = $derived(rankBranches(options, value));
 const suggestionNames = $derived(suggestions.map((option) => option.name));
+const isExpanded = $derived(suggestions.length > 0);
 const activeId = $derived(
   active >= 0 && active < suggestions.length ? optionId(active) : undefined,
 );
@@ -77,17 +78,20 @@ function onkeydown(event: KeyboardEvent) {
 }
 </script>
 
-<Stack direction="column" gap={2}>
-  <ComboInput
-    bind:value
-    {label}
-    placeholder={t("newSession.basePlaceholder")}
-    expanded={suggestions.length > 0}
-    controls={listId}
-    {activeId}
-    {onkeydown}
-  />
-  {#if suggestions.length > 0}
+<Stack direction="column" gap={2} grow>
+  <Stack direction="column">
+    <ComboInput
+      bind:value
+      {label}
+      placeholder={t("newSession.basePlaceholder")}
+      expanded={isExpanded}
+      controls={isExpanded ? listId : undefined}
+      {activeId}
+      {onkeydown}
+    />
+    <LiveStatus message={statusMessage} tone="di" />
+  </Stack>
+  {#if isExpanded}
     <Listbox id={listId} label={t("newSession.branchSuggestions")}>
       {#each suggestions as option, index (option.name)}
         <ListboxOption
@@ -114,5 +118,4 @@ function onkeydown(event: KeyboardEvent) {
     </Listbox>
   {/if}
 </Stack>
-<LiveStatus message={statusMessage} tone="di" />
 

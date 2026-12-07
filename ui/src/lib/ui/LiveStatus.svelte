@@ -24,7 +24,6 @@ let { message, tone = "tx", glyph }: Props = $props();
 
 <style>
   .status {
-    padding: 0 10px;
     display: flex;
     align-items: center;
     gap: 8px;
