@@ -11,20 +11,12 @@ import {
   Progress,
   SidePanel,
   Spacer,
-  Stack,
   Text,
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
-import {
-  checkConclusions,
-  checkStatuses,
-  knownValue,
-  type PanelTab,
-  type PullRequestCheck,
-  pullRequestWatchTarget,
-} from "../model/pr";
+import { type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Session } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
@@ -56,17 +48,6 @@ function startedText(startedAt: number): string {
   return new Date(startedAt).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function checkText(check: PullRequestCheck): string {
-  const conclusion = knownValue(checkConclusions, check.conclusion);
-  if (conclusion !== null) {
-    return t(`git.conclusion.${conclusion}`);
-  }
-  const status = knownValue(checkStatuses, check.status);
-  if (status !== null) {
-    return t(`git.checkStatus.${status}`);
-  }
-  return check.conclusion === "" ? check.status : check.conclusion;
-}
 </script>
 
 <SidePanel label={t("panel.label")}>
@@ -141,6 +122,8 @@ function checkText(check: PullRequestCheck): string {
     <Fields title={t("panel.tabGit")}>
       {#if pullRequest === null || pullRequest.kind === "loading"}
         <Text size="md" tone="di">{t("git.loading")}</Text>
+      {:else if pullRequest.kind === "unrecorded"}
+        <Text size="md" tone="di">{t("git.unrecorded")}</Text>
       {:else if pullRequest.kind === "unavailable"}
         <Text size="md" tone="warn">{t("git.unavailable")}</Text>
         {#if pullRequest.reason !== null}
@@ -148,7 +131,7 @@ function checkText(check: PullRequestCheck): string {
         {/if}
       {:else}
         <Field term={t("git.pullRequest")}>
-          <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.pr.title}</Text>
+          <Text size="md" tone="tx">#{pullRequest.pr.number}</Text>
           {#if pullRequest.pr.url !== null}
             <Link href={pullRequest.pr.url} label={t("git.openPullRequestLink", { number: pullRequest.pr.number })}>{t("git.openLink")}</Link>
           {/if}
@@ -156,31 +139,15 @@ function checkText(check: PullRequestCheck): string {
         <Field term={t("git.status")}>
           <Text size="md" tone="tx">{t(`git.state.${pullRequest.pr.state}`)}{pullRequest.pr.draft ? ` · ${t("git.draft")}` : ""}</Text>
         </Field>
-        <Field term={t("git.branch")}><Code>{pullRequest.pr.head} → {pullRequest.pr.base}</Code></Field>
+        <Field term={t("git.mergeState")}>
+          <Text size="md" tone="tx">{t(`git.merge.${pullRequest.pr.merge}`)}</Text>
+        </Field>
+        <Field term={t("git.checks")}>
+          <Text size="md" tone="tx">{t(`git.checksState.${pullRequest.pr.checks}`)}</Text>
+        </Field>
         {#if pullRequest.pr.headSha !== ""}
           <Field term={t("git.commit")}><Code>{pullRequest.pr.headSha.slice(0, 7)}</Code></Field>
         {/if}
-        <Field term={t("git.checks")}>
-          {#if pullRequest.checks.kind === "unavailable"}
-            <Text size="md" tone="warn">{t("git.checksUnavailable")}</Text>
-            {#if pullRequest.checks.reason !== null}
-              <Text size="xs" tone="di">{pullRequest.checks.reason}</Text>
-            {/if}
-          {:else if pullRequest.checks.checks.length === 0}
-            <Text size="md" tone="di">{t("git.noChecks")}</Text>
-          {:else}
-            {#each pullRequest.checks.checks as check (check.name)}
-              <Stack direction="row" align="center" gap={2}>
-                <Text size="md" truncate>{check.name}</Text>
-                <Spacer />
-                <Text size="xs" tone="di">{checkText(check)}</Text>
-                {#if check.url !== null}
-                  <Link href={check.url} label={t("git.openCheckLink", { name: check.name })}>{t("git.openLink")}</Link>
-                {/if}
-              </Stack>
-            {/each}
-          {/if}
-        </Field>
       {/if}
     </Fields>
   {:else}

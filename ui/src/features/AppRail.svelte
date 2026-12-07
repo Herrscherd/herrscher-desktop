@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Bot, Compass, LayoutGrid, MessageSquare, Rail, RailItem, Settings } from "../lib/ui";
+import { Bot, Compass, FilePen, LayoutGrid, MessageSquare, Rail, RailItem, Settings } from "../lib/ui";
 
 interface Props {
   running: number;
@@ -8,10 +8,12 @@ interface Props {
   firstRunEnabled: boolean;
   fleetOpen: boolean;
   agentsOpen: boolean;
+  reviewOpen: boolean;
   settingsOpen: boolean;
   onfirstrun: () => void;
   onfleet: () => void;
   onagents: () => void;
+  onreview: () => void;
   onsessions: () => void;
   onsettings: () => void;
 }
@@ -22,10 +24,12 @@ let {
   firstRunEnabled,
   fleetOpen,
   agentsOpen,
+  reviewOpen,
   settingsOpen,
   onfirstrun,
   onfleet,
   onagents,
+  onreview,
   onsessions,
   onsettings,
 }: Props = $props();
@@ -37,12 +41,13 @@ const { t } = useLocale();
   <RailItem
     glyph={MessageSquare}
     label={t("rail.sessions")}
-    active={!firstRunOpen && !fleetOpen && !agentsOpen && !settingsOpen}
+    active={!firstRunOpen && !fleetOpen && !agentsOpen && !reviewOpen && !settingsOpen}
     count={running}
     onclick={onsessions}
   />
   <RailItem glyph={LayoutGrid} label={t("rail.fleet")} active={fleetOpen} onclick={onfleet} />
   <RailItem glyph={Bot} label={t("rail.agents")} active={agentsOpen} onclick={onagents} />
+  <RailItem glyph={FilePen} label={t("rail.review")} active={reviewOpen} onclick={onreview} />
   {#snippet footer()}
     <RailItem
       glyph={Compass}

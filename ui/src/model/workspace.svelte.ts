@@ -45,7 +45,7 @@ import {
   type SessionInfo,
   sessionsAwaitingApproval,
 } from "./overview";
-import { type PullRequest, type PullRequestCheck, parseChecks, parsePullRequest } from "./pr";
+import { type PullRequest, type PullRequestShow, parsePullRequestShow } from "./pr";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
@@ -80,13 +80,10 @@ export type SendNotice = { session: string } & (
 
 type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
 
-export type ChecksView =
-  | { kind: "loaded"; checks: PullRequestCheck[] }
-  | { kind: "unavailable"; reason: string | null };
-
 export type PullRequestView =
   | { kind: "loading" }
-  | { kind: "loaded"; pr: PullRequest; checks: ChecksView }
+  | { kind: "loaded"; pr: PullRequest }
+  | { kind: "unrecorded" }
   | { kind: "unavailable"; reason: string | null };
 
 const signalPollMilliseconds = 5000;
@@ -627,36 +624,14 @@ export class Workspace {
   }
 
   async #fetchPullRequest(name: string, lifetime: number): Promise<PullRequestView | null> {
-    const language = this.#language;
-    const status = await runCommand(
-      ["session", "pr", "status", `--name=${name}`, "--json"],
-      language,
+    const show = await runCommand(
+      ["session", "pr", "show", `--name=${name}`, "--json"],
+      this.#language,
     );
     if (this.#outlived(lifetime)) {
       return null;
     }
-    if (!status.ok) {
-      return { kind: "unavailable", reason: null };
-    }
-    if (status.reply.kind === "refused") {
-      return { kind: "unavailable", reason: status.reply.reason };
-    }
-    const pr = parsePullRequest(status.reply.text);
-    if (pr === null) {
-      return { kind: "unavailable", reason: null };
-    }
-    const checks = await runCommand(
-      ["session", "pr", "checks", `--name=${name}`, "--json"],
-      language,
-    );
-    if (this.#outlived(lifetime)) {
-      return null;
-    }
-    return {
-      kind: "loaded",
-      pr,
-      checks: checksView(readingOutcome(checks, parseChecks, "session pr checks")),
-    };
+    return pullRequestView(readingOutcome(show, parsePullRequestShow, "session pr show"));
   }
 
   async #loadSessions(): Promise<SessionFetch | null> {
@@ -904,14 +879,17 @@ export class Workspace {
   }
 }
 
-function checksView(read: Reading<PullRequestCheck[]>): ChecksView {
-  if (read.ok) {
-    return { kind: "loaded", checks: read.value };
+function pullRequestView(read: Reading<PullRequestShow>): PullRequestView {
+  if (!read.ok) {
+    return {
+      kind: "unavailable",
+      reason: read.failure.code === "command_refused" ? read.failure.detail : null,
+    };
   }
-  return {
-    kind: "unavailable",
-    reason: read.failure.code === "command_refused" ? read.failure.detail : null,
-  };
+  if (!read.value.recorded) {
+    return { kind: "unrecorded" };
+  }
+  return { kind: "loaded", pr: read.value.pullRequest };
 }
 
 function withUnknownType(types: string[], t: string): string[] {
