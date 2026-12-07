@@ -253,7 +253,7 @@
   "approvals.spend.gap.transcriptsPending": "Claude and Codex transcripts are still being read, the total will still grow.",
   "approvals.spend.gap.pricesMissing": "The price list is not loaded yet, so transcript costs are not counted.",
   "approvals.spend.gap.unreadable": "Some transcripts or transcript folders could not be read, the total may be incomplete.",
-  "approvals.spend.gap.unpriced": "No known rate for {models}, their cost is the one recorded in the ledger.",
+  "approvals.spend.gap.unpriced": "No known rate for {models}, their cost is the one in the ledger, or $0 for sessions read from transcripts.",
   "approvals.loading": "Loading approvals…",
   "settings.footer.daemon": "Daemon {version} running, local",
   "hosts.title": "Hosts",

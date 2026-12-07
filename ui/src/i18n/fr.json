@@ -253,7 +253,7 @@
   "approvals.spend.gap.transcriptsPending": "La lecture des transcripts Claude et Codex est en cours, le total va encore augmenter.",
   "approvals.spend.gap.pricesMissing": "La grille de prix n’est pas encore chargée, le coût des transcripts n’est pas compté.",
   "approvals.spend.gap.unreadable": "Certains transcripts ou dossiers de transcripts n’ont pas pu être lus, le total peut être incomplet.",
-  "approvals.spend.gap.unpriced": "Tarif inconnu pour {models}, leur coût est celui inscrit au journal.",
+  "approvals.spend.gap.unpriced": "Tarif inconnu pour {models}, leur coût est celui du journal, ou 0 $ pour les sessions lues dans les transcripts.",
   "approvals.loading": "Chargement des approbations…",
   "settings.footer.daemon": "Daemon {version} en route, local",
   "hosts.title": "Hôtes",
