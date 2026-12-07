@@ -133,6 +133,11 @@ describe("isSafeReadVerb", () => {
     expect(isSafeReadVerb(verb(["host", "check"]))).toBe(false);
     expect(isSafeReadVerb(verb(["role", "list"]))).toBe(false);
   });
+
+  it("compares the path segment by segment, not as a joined string", () => {
+    expect(isSafeReadVerb(verb(["session overview"]))).toBe(false);
+    expect(isSafeReadVerb(verb(["session", "overview", "extra"]))).toBe(false);
+  });
 });
 
 function toParam(param: { Name: string; Help: string; Required: boolean; ValueRequired: boolean }) {

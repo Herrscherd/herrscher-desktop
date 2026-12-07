@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { focusTrapTarget } from "./dialogFocus";
+import { dismissesOnKey, focusTrapTarget, keepsFocusOnPress } from "./dialogFocus";
 
 describe("focusTrapTarget", () => {
   it("has nothing to move to in an empty dialog", () => {
@@ -31,5 +31,34 @@ describe("focusTrapTarget", () => {
   it("keeps a lone target focused in both directions", () => {
     expect(focusTrapTarget(1, 0, false)).toBe(0);
     expect(focusTrapTarget(1, 0, true)).toBe(0);
+  });
+
+  it("pulls focus back to the search input when it is the only target", () => {
+    expect(focusTrapTarget(1, -1, false)).toBe(0);
+  });
+});
+
+describe("dismissesOnKey", () => {
+  it("closes on Escape", () => {
+    expect(dismissesOnKey({ key: "Escape", isComposing: false })).toBe(true);
+  });
+
+  it("ignores Escape while an IME composition is open", () => {
+    expect(dismissesOnKey({ key: "Escape", isComposing: true })).toBe(false);
+  });
+
+  it("ignores every other key", () => {
+    expect(dismissesOnKey({ key: "Enter", isComposing: false })).toBe(false);
+    expect(dismissesOnKey({ key: "Tab", isComposing: false })).toBe(false);
+  });
+});
+
+describe("keepsFocusOnPress", () => {
+  it("keeps focus where it is when the press lands on plain panel space", () => {
+    expect(keepsFocusOnPress(false)).toBe(true);
+  });
+
+  it("lets a press on a control move focus to that control", () => {
+    expect(keepsFocusOnPress(true)).toBe(false);
   });
 });

@@ -1,8 +1,8 @@
 import type { Translate } from "../i18n";
-import { type ListboxKeyAction, listboxKeyAction } from "../lib/ui/listbox";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { focusShortcutKeys, type ShortcutPress, shortcutModifier } from "./focus";
 import { filterByQuery } from "./fuzzy";
+import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
 
@@ -81,20 +81,24 @@ export function filterPaletteEntries(entries: PaletteEntry[], query: string): Pa
   return filterByQuery(entries, query, (entry) => entry.label);
 }
 
-export type PaletteKeyAction = "close" | "stay" | ListboxKeyAction;
-
-export function paletteKeyAction(key: string): PaletteKeyAction | null {
-  if (key === "Escape") {
-    return "close";
-  }
-  if (key === "Tab") {
-    return "stay";
-  }
-  return listboxKeyAction(key);
+export interface PaletteKeyPress {
+  key: string;
+  isComposing: boolean;
 }
 
-export function isPaletteShortcut(press: ShortcutPress, platform: string): boolean {
-  if (press.repeat || press.altKey || press.key.toLowerCase() !== "k") {
+export function paletteKeyAction(press: PaletteKeyPress): ListboxKeyAction | null {
+  if (press.isComposing) {
+    return null;
+  }
+  return listboxKeyAction(press.key);
+}
+
+export interface PalettePress extends ShortcutPress {
+  shiftKey: boolean;
+}
+
+export function isPaletteShortcut(press: PalettePress, platform: string): boolean {
+  if (press.repeat || press.altKey || press.shiftKey || press.key.toLowerCase() !== "k") {
     return false;
   }
   return shortcutModifier(platform) === "meta"

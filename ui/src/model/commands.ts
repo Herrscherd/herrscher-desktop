@@ -1,5 +1,5 @@
 import type { Language } from "../i18n";
-import { type Listing, listing } from "./listing";
+import { cachedListing, listing } from "./listing";
 import { decodeJson, isRow, type Row } from "./wire";
 
 export interface DaemonParam {
@@ -16,7 +16,7 @@ export interface DaemonVerb {
   tool: boolean;
 }
 
-const readOnlyVerbPaths = new Set(["session overview"]);
+const readOnlyVerbPaths: string[][] = [["session", "overview"]];
 
 export function parseDaemonVerbs(json: string): DaemonVerb[] | null {
   const decoded = decodeJson(json);
@@ -130,9 +130,13 @@ function paramUsage(param: DaemonParam): string {
 }
 
 export function isSafeReadVerb(verb: DaemonVerb): boolean {
-  return verb.params.length === 0 && readOnlyVerbPaths.has(verbKey(verb));
+  return verb.params.length === 0 && readOnlyVerbPaths.some((path) => samePath(path, verb.path));
 }
 
-export function loadDaemonVerbs(language: Language): Promise<Listing<DaemonVerb>> {
-  return listing(["commands", "--json"], language, parseDaemonVerbs, "commands list");
+function samePath(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((segment, index) => segment === right[index]);
 }
+
+export const loadDaemonVerbs = cachedListing((language: Language) =>
+  listing(["commands", "--json"], language, parseDaemonVerbs, "commands list"),
+);

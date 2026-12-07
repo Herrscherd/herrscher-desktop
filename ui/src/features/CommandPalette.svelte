@@ -13,8 +13,8 @@ import {
   PaletteSearch,
   Text,
 } from "../lib/ui";
-import { initialActive, stepActive } from "../lib/ui/listbox";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
+import { initialActive, stepActive } from "../model/listbox";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
@@ -99,18 +99,11 @@ async function choose(entry: PaletteEntry) {
 }
 
 function onkeydown(event: KeyboardEvent) {
-  const action = paletteKeyAction(event.key);
+  const action = paletteKeyAction(event);
   if (action === null) {
     return;
   }
   event.preventDefault();
-  if (action === "close") {
-    onclose();
-    return;
-  }
-  if (action === "stay") {
-    return;
-  }
   if (action === "choose") {
     const entry = visible[activeIndex];
     if (entry !== undefined) {
@@ -139,13 +132,14 @@ onMount(() => {
 });
 </script>
 
-<Palette label={t("palette.label")} onveil={onclose}>
+<Palette label={t("palette.label")} {onclose}>
   {#snippet search()}
     <PaletteSearch
       bind:value={query}
       label={t("palette.search")}
       placeholder={t("palette.search")}
       controls={listboxId}
+      expanded={visible.length > 0}
       {activeId}
       oninput={() => {
         active = 0;

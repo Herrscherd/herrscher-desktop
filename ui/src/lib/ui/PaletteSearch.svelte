@@ -7,6 +7,7 @@ interface Props {
   label: string;
   placeholder: string;
   controls: string;
+  expanded: boolean;
   activeId?: string | undefined;
   oninput?: () => void;
   onkeydown?: (event: KeyboardEvent) => void;
@@ -17,6 +18,7 @@ let {
   label,
   placeholder,
   controls,
+  expanded,
   activeId,
   oninput,
   onkeydown,
@@ -30,9 +32,9 @@ let {
     type="text"
     role="combobox"
     aria-label={label}
-    aria-expanded="true"
+    aria-expanded={expanded ? "true" : "false"}
     aria-autocomplete="list"
-    aria-controls={controls}
+    aria-controls={expanded ? controls : undefined}
     aria-activedescendant={activeId}
     {placeholder}
     autocomplete="off"

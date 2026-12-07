@@ -6,6 +6,7 @@ import {
   filterPaletteEntries,
   isPaletteShortcut,
   type PaletteEntry,
+  type PalettePress,
   paletteKeyAction,
 } from "./palette";
 
@@ -23,12 +24,13 @@ function entriesFor(platform: string, sessions: string[] = [], verbs: DaemonVerb
   return buildPaletteEntries({ sessions, verbs, platform, translate });
 }
 
-function press(overrides: Partial<Parameters<typeof isPaletteShortcut>[0]> = {}) {
+function press(overrides: Partial<PalettePress> = {}): PalettePress {
   return {
     key: "k",
     ctrlKey: false,
     metaKey: false,
     altKey: false,
+    shiftKey: false,
     repeat: false,
     ...overrides,
   };
@@ -104,25 +106,22 @@ describe("filterPaletteEntries", () => {
 });
 
 describe("paletteKeyAction", () => {
-  it("closes on Escape", () => {
-    expect(paletteKeyAction("Escape")).toBe("close");
-  });
-
-  it("keeps Tab inside the palette", () => {
-    expect(paletteKeyAction("Tab")).toBe("stay");
-  });
-
   it("moves the active option with the arrows", () => {
-    expect(paletteKeyAction("ArrowDown")).toBe(1);
-    expect(paletteKeyAction("ArrowUp")).toBe(-1);
+    expect(paletteKeyAction({ key: "ArrowDown", isComposing: false })).toBe(1);
+    expect(paletteKeyAction({ key: "ArrowUp", isComposing: false })).toBe(-1);
   });
 
   it("chooses the active option on Enter", () => {
-    expect(paletteKeyAction("Enter")).toBe("choose");
+    expect(paletteKeyAction({ key: "Enter", isComposing: false })).toBe("choose");
+  });
+
+  it("ignores Enter while an IME composition is open", () => {
+    expect(paletteKeyAction({ key: "Enter", isComposing: true })).toBeNull();
   });
 
   it("ignores other keys", () => {
-    expect(paletteKeyAction("a")).toBeNull();
+    expect(paletteKeyAction({ key: "a", isComposing: false })).toBeNull();
+    expect(paletteKeyAction({ key: "Tab", isComposing: false })).toBeNull();
   });
 });
 
@@ -143,6 +142,14 @@ describe("isPaletteShortcut", () => {
     expect(isPaletteShortcut(press({ ctrlKey: true, altKey: true }), "Linux")).toBe(false);
     expect(isPaletteShortcut(press({ ctrlKey: true, key: "j" }), "Linux")).toBe(false);
     expect(isPaletteShortcut(press(), "Linux")).toBe(false);
+  });
+
+  it("refuses Shift, so Ctrl+Shift+K belongs to something else", () => {
+    expect(isPaletteShortcut(press({ ctrlKey: true, shiftKey: true }), "Linux")).toBe(false);
+    expect(isPaletteShortcut(press({ ctrlKey: true, key: "K", shiftKey: true }), "Linux")).toBe(
+      false,
+    );
+    expect(isPaletteShortcut(press({ metaKey: true, shiftKey: true }), "MacIntel")).toBe(false);
   });
 
   it("refuses both modifiers pressed together", () => {

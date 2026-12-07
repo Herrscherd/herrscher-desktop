@@ -99,7 +99,7 @@ function choosePaletteCommand(choice: PaletteChoice) {
 }
 
 function togglePaletteOnShortcut(event: KeyboardEvent) {
-  if (isPaletteShortcut(event, platform)) {
+  if (isPaletteShortcut(event, platform) && !newSessionOpen && !firstRunOpen) {
     event.preventDefault();
     paletteOpen = !paletteOpen;
   }

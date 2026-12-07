@@ -1,16 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { onMount } from "svelte";
+import { keepsFocusOnPress } from "../../model/dialogFocus";
+import { handleDialogKey, isOnControl } from "./dialogKeys";
 
 interface Props {
   label: string;
-  onveil: () => void;
+  onclose: () => void;
   search: Snippet;
   footer: Snippet;
   children: Snippet;
 }
 
-let { label, onveil, search, footer, children }: Props = $props();
+let { label, onclose, search, footer, children }: Props = $props();
 
 const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let scrim: HTMLDivElement | undefined = $state();
@@ -18,13 +20,27 @@ let panel: HTMLDivElement | undefined = $state();
 
 function closeOnVeil(event: MouseEvent) {
   if (event.target === scrim) {
-    onveil();
+    onclose();
   }
+}
+
+function keepFocusOnPress(event: MouseEvent) {
+  if (keepsFocusOnPress(isOnControl(event.target))) {
+    event.preventDefault();
+  }
+}
+
+function keepFocusInside(event: KeyboardEvent) {
+  handleDialogKey(event, panel, onclose);
 }
 
 $effect(() => {
   window.addEventListener("mousedown", closeOnVeil);
-  return () => window.removeEventListener("mousedown", closeOnVeil);
+  window.addEventListener("keydown", keepFocusInside);
+  return () => {
+    window.removeEventListener("mousedown", closeOnVeil);
+    window.removeEventListener("keydown", keepFocusInside);
+  };
 });
 
 onMount(() => {
@@ -38,7 +54,15 @@ onMount(() => {
 </script>
 
 <div class="scrim" bind:this={scrim}>
-  <div class="panel" role="dialog" aria-modal="true" aria-label={label} bind:this={panel}>
+  <div
+    class="panel"
+    role="dialog"
+    aria-modal="true"
+    aria-label={label}
+    tabindex="-1"
+    bind:this={panel}
+    onmousedown={keepFocusOnPress}
+  >
     <div class="search">
       {@render search()}
     </div>

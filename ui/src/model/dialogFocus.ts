@@ -1,3 +1,8 @@
+export interface KeyPress {
+  key: string;
+  isComposing: boolean;
+}
+
 export function focusTrapTarget(count: number, current: number, backward: boolean): number | null {
   if (count === 0) {
     return null;
@@ -13,4 +18,12 @@ export function focusTrapTarget(count: number, current: number, backward: boolea
     return 0;
   }
   return null;
+}
+
+export function dismissesOnKey(press: KeyPress): boolean {
+  return !press.isComposing && press.key === "Escape";
+}
+
+export function keepsFocusOnPress(onControl: boolean): boolean {
+  return !onControl;
 }

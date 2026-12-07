@@ -21,3 +21,20 @@ export async function listing<T>(
     ? { ok: false, failure: { code: "reply_unreadable", detail: source } }
     : { ok: true, items };
 }
+
+export function cachedListing<K, T>(
+  load: (key: K) => Promise<Listing<T>>,
+): (key: K) => Promise<Listing<T>> {
+  const loaded = new Map<K, Listing<T>>();
+  return async (key) => {
+    const known = loaded.get(key);
+    if (known !== undefined) {
+      return known;
+    }
+    const fresh = await load(key);
+    if (fresh.ok) {
+      loaded.set(key, fresh);
+    }
+    return fresh;
+  };
+}

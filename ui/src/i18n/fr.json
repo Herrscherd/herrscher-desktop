@@ -87,7 +87,6 @@
   "sessions.noMatch": "Aucune session ne correspond",
   "sessions.noMatchHint": "Essayez un autre nom de projet, de tâche, de branche ou d'agent.",
   "search.shortcutModifier": "Ctrl",
-  "search.shortcutKey": "K",
   "turn.steps": "{count} étapes",
   "turn.stepOne": "1 étape",
   "time.minutes": "{count} min",
