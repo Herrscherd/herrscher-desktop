@@ -23,7 +23,7 @@ import {
   filterAgents,
 } from "../model/agents";
 import { loadAgents } from "../model/creation";
-import { latestRequests } from "../model/latestRequests";
+import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
 import NewAgent from "./NewAgent.svelte";
@@ -52,17 +52,14 @@ onMount(() => {
 });
 
 async function loadList() {
-  const isLatest = startListLoad();
-  const listing = await loadAgents(language);
-  if (!isLatest()) {
-    return;
-  }
-  loaded = true;
-  if (listing.ok) {
-    agents = listing.items;
-  } else {
-    listFailure = listing.failure;
-  }
+  await applyLatest(startListLoad, () => loadAgents(language), (listing) => {
+    loaded = true;
+    if (listing.ok) {
+      agents = listing.items;
+    } else {
+      listFailure = listing.failure;
+    }
+  });
 }
 
 function closeCreation(created: string | null) {
