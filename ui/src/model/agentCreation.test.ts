@@ -27,6 +27,11 @@ describe("slugAgentName", () => {
     expect(slugAgentName("Réparer")).toBe("r-parer");
   });
 
+  it("lowercases a capital dotted I to a plain i, as the daemon does, without splitting the slug", () => {
+    expect(slugAgentName("Mon İzmir")).toBe("mon-izmir");
+    expect(slugAgentName("İstanbul")).toBe("istanbul");
+  });
+
   it("caps the slug at 64 characters and trims a dash left at the cut", () => {
     expect(slugAgentName("a".repeat(70))).toBe("a".repeat(64));
     expect(slugAgentName(`${"a".repeat(63)}-b`)).toBe("a".repeat(63));
@@ -105,6 +110,11 @@ describe("parseHostNames", () => {
 
   it("accepts an empty list", () => {
     expect(parseHostNames("[]")).toEqual([]);
+  });
+
+  it("reads the null reply of a daemon with no remote host as an empty list", () => {
+    expect(parseHostNames("null")).toEqual([]);
+    expect(parseHostNames("null\n")).toEqual([]);
   });
 
   it("rejects a reply that is not a list of named hosts", () => {

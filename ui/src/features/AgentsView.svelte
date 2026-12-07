@@ -23,6 +23,7 @@ import {
   filterAgents,
 } from "../model/agents";
 import { loadAgents } from "../model/creation";
+import { latestRequests } from "../model/latestRequests";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
 import NewAgent from "./NewAgent.svelte";
@@ -44,13 +45,18 @@ let creating = $state(false);
 
 const visible = $derived(filterAgents(agents, query));
 const current = $derived(currentAgent(visible, picked));
+const startListLoad = latestRequests();
 
 onMount(() => {
   void loadList();
 });
 
 async function loadList() {
+  const isLatest = startListLoad();
   const listing = await loadAgents(language);
+  if (!isLatest()) {
+    return;
+  }
   loaded = true;
   if (listing.ok) {
     agents = listing.items;

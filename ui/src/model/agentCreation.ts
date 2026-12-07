@@ -13,11 +13,14 @@ export type NameProblem = "empty" | "invalid" | "taken";
 
 const maxNameLength = 64;
 const edgeSeparators = /^[-_]+|[-_]+$/g;
+const noHostsReply = "null";
+
+function lowerCaseLikeDaemon(raw: string): string {
+  return Array.from(raw, (char) => Array.from(char.toLowerCase())[0] ?? "").join("");
+}
 
 export function slugAgentName(raw: string): string {
-  const slug = raw
-    .trim()
-    .toLowerCase()
+  const slug = lowerCaseLikeDaemon(raw.trim())
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(edgeSeparators, "");
   return slug.slice(0, maxNameLength).replace(edgeSeparators, "");
@@ -54,6 +57,9 @@ export function agentCreateArgv(draft: AgentDraft): string[] {
 }
 
 export function parseHostNames(json: string): string[] | null {
+  if (json.trim() === noHostsReply) {
+    return [];
+  }
   const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
     return null;

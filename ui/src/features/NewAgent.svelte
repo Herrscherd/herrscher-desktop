@@ -55,6 +55,14 @@ const problemText = $derived(
       ? t("agents.create.nameTaken")
       : null,
 );
+const nameNote = $derived(
+  problemText !== null
+    ? { text: problemText, tone: "err" as const }
+    : slug !== "" && slug !== name.trim()
+      ? { text: t("agents.create.nameSaved", { name: slug }), tone: "di" as const }
+      : null,
+);
+const nameNoteId = "agent-create-name-note";
 const notice = $derived(createFailure ?? listingFailure);
 const backendGroups: SelectGroup[] = [
   {
@@ -114,13 +122,12 @@ async function create() {
       bind:value={name}
       label={t("agents.create.name")}
       placeholder={t("agents.create.namePlaceholder")}
+      describedby={nameNote === null ? undefined : nameNoteId}
       focusOnMount
     />
   </Field>
-  {#if problemText !== null}
-    <Text size="xs" tone="err">{problemText}</Text>
-  {:else if slug !== "" && slug !== name.trim()}
-    <Text size="xs" tone="di">{t("agents.create.nameSaved", { name: slug })}</Text>
+  {#if nameNote !== null}
+    <Text id={nameNoteId} size="xs" tone={nameNote.tone}>{nameNote.text}</Text>
   {/if}
   <Field term={t("agents.create.soul")}>
     <TextArea
