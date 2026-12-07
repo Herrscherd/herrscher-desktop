@@ -136,6 +136,7 @@ export function capKey(count: number): MessageKey {
 export const hostAddCommand =
   "herrscher host add --name=<nom> --ssh=<cible> --workspace=<chemin absolu> --allow-project=<projet>";
 
-export function hostTrustCommand(name: string): string {
-  return `herrscher host trust --name=${name}`;
+export function hostTrustCommands(name: string): string {
+  const fingerprintStep = `herrscher host trust --name=${name}`;
+  return `${fingerprintStep}\n${fingerprintStep} --host-key=<empreinte>`;
 }

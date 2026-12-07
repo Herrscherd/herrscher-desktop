@@ -5,7 +5,7 @@ import {
   hostState,
   hostStateLook,
   hostTable,
-  hostTrustCommand,
+  hostTrustCommands,
   loadText,
   localHost,
   parseHostRows,
@@ -156,9 +156,11 @@ describe("capKey", () => {
   });
 });
 
-describe("hostTrustCommand", () => {
-  it("names the host in the trust command that replaces a changed key", () => {
-    expect(hostTrustCommand("build1")).toBe("herrscher host trust --name=build1");
+describe("hostTrustCommands", () => {
+  it("lists the fingerprint step first, then the step that pins the compared key", () => {
+    expect(hostTrustCommands("build1")).toBe(
+      "herrscher host trust --name=build1\nherrscher host trust --name=build1 --host-key=<empreinte>",
+    );
   });
 });
 

@@ -278,7 +278,7 @@
   "hosts.state.unchecked": "Never checked",
   "hosts.state.offline": "Offline",
   "hosts.state.checked": "Read",
-  "hosts.keyChangedHint": "No session starts on it until its new key is trusted.",
+  "hosts.keyChangedHint": "No session starts on it until its new key is trusted. Run the first command to see the new fingerprint, compare it with the one on the machine, then run the second with it.",
   "firstRun.label": "First run",
   "firstRun.brand": "Herrscher",
   "firstRun.kicker": "First run",

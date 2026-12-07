@@ -9,7 +9,7 @@ import {
   hostAddCommand,
   hostStateLook,
   hostTable,
-  hostTrustCommand,
+  hostTrustCommands,
   loadText,
 } from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -27,7 +27,7 @@ let listing = $state<Listing<HostRow> | null>(null);
 let adding = $state(false);
 const startLoad = latestRequests();
 
-const hosts = $derived(listing?.ok ? hostTable(listing.items) : hostTable([]));
+const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load") },
@@ -66,7 +66,7 @@ async function load() {
       <Text size="xs" tone={look.tone}>{t(look.key)}</Text>
       {#if host.keyChanged}
         <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
-        <Preformatted text={hostTrustCommand(host.name)} />
+        <Preformatted text={hostTrustCommands(host.name)} />
       {/if}
       {#if host.loadAt !== null}
         <Text size="xs" tone="di" numeric>{t("hosts.lastRead", { time: clockOfDay(host.loadAt, language) })}</Text>

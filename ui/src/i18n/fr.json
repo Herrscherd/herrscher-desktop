@@ -278,7 +278,7 @@
   "hosts.state.unchecked": "Jamais contrôlé",
   "hosts.state.offline": "Hors ligne",
   "hosts.state.checked": "Relevé",
-  "hosts.keyChangedHint": "Aucune session ne démarre dessus tant que sa nouvelle clé n’est pas approuvée.",
+  "hosts.keyChangedHint": "Aucune session ne démarre dessus tant que sa nouvelle clé n’est pas approuvée. Lancez la première commande pour voir la nouvelle empreinte, comparez-la à celle de la machine, puis lancez la seconde avec elle.",
   "firstRun.label": "Premier lancement",
   "firstRun.brand": "Herrscher",
   "firstRun.kicker": "Premier lancement",
