@@ -55,24 +55,28 @@ function refuse() {
       <Chip tone={risk === "high" ? "err" : risk === "medium" ? "warn" : "ok"}>{t(`approval.risk.${risk}`)}</Chip>
     {/if}
   </Stack>
-  {#if refusing}
-    <TextField
-      bind:value={reason}
-      label={t("approval.denyReason")}
-      placeholder={t("approval.denyReasonPlaceholder")}
-      focusOnMount
-    />
-    <Stack direction="row" gap={2}>
-      <Button variant="danger" size="sm" disabled={locked} onclick={refuse}>{t("approval.denyConfirm")}</Button>
-      <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = false)}>{t("approval.cancel")}</Button>
+  <Stack>
+    <Stack gap={2}>
+      {#if refusing}
+        <TextField
+          bind:value={reason}
+          label={t("approval.denyReason")}
+          placeholder={t("approval.denyReasonPlaceholder")}
+          focusOnMount
+        />
+        <Stack direction="row" gap={2}>
+          <Button variant="danger" size="sm" disabled={locked} onclick={refuse}>{t("approval.denyConfirm")}</Button>
+          <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = false)}>{t("approval.cancel")}</Button>
+        </Stack>
+      {:else}
+        <Stack direction="row" gap={2}>
+          <Button variant="primary" size="sm" disabled={locked} onclick={() => onanswer("once", "")}>{t("approval.allow")}</Button>
+          <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("session", "")}>{t("approval.allowSession")}</Button>
+          <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("always", "")}>{t("approval.allowAlways", { tool: approval.tool })}</Button>
+          <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
+        </Stack>
+      {/if}
     </Stack>
-  {:else}
-    <Stack direction="row" gap={2}>
-      <Button variant="primary" size="sm" disabled={locked} onclick={() => onanswer("once", "")}>{t("approval.allow")}</Button>
-      <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("session", "")}>{t("approval.allowSession")}</Button>
-      <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("always", "")}>{t("approval.allowAlways", { tool: approval.tool })}</Button>
-      <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
-    </Stack>
-  {/if}
-  <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
+    <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
+  </Stack>
 </Card>

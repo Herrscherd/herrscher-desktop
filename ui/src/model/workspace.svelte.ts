@@ -220,6 +220,7 @@ export class Workspace {
     }
     this.answeringApproval = approval.id;
     this.approvalNotice = null;
+    const lifetime = this.#lifetime;
     try {
       const outcome = await runCommand(
         approvalAnswerArgv(approval.id, scope, reason),
@@ -237,6 +238,9 @@ export class Workspace {
           id: approval.id,
           notice: { session: approval.session, kind: "refused", reason: outcome.reply.reason },
         };
+        return;
+      }
+      if (this.#outlived(lifetime)) {
         return;
       }
       await this.refresh();

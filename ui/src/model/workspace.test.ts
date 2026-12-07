@@ -1445,6 +1445,23 @@ describe("Workspace after dispose", () => {
     await expectSilentAfter(callsBefore);
   });
 
+  it("does not refresh after an approval answer that lands after dispose", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await workspace.refresh();
+    workspace.select(sessionName);
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    const release = held("approve");
+    const answering = workspace.answerApproval(approval, "once");
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    release(accepted);
+    await answering;
+    await expectSilentAfter(callsBefore);
+  });
+
   it("does not refresh after a raised cap that lands after dispose", async () => {
     listed = [pausedOnCost];
     await workspace.refresh();
