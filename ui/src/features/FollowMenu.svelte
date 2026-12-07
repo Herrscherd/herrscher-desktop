@@ -14,6 +14,7 @@ import {
   MenuList,
   Monitor,
   Popover,
+  Radio,
   Share2,
   SquareTerminal,
   Stack,
@@ -21,7 +22,6 @@ import {
 } from "../lib/ui";
 import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
 import type { Session } from "../model/sessions";
-import { gatewayGlyph } from "./gateway";
 
 interface Props {
   session: Session;
@@ -131,7 +131,7 @@ async function copyCommand() {
       {triggerLabel}
       <Stack direction="row" align="center" gap={1}>
         {#each gatewayNames as name (name)}
-          <Icon glyph={gatewayGlyph(name)} size={12} tone="di" />
+          <Icon glyph={Radio} size={12} tone="di" />
         {/each}
         <Icon glyph={Monitor} size={12} tone="mu" />
       </Stack>
@@ -153,7 +153,7 @@ async function copyCommand() {
       {:else if surface.kind === "gateway"}
         <MenuItem>
           {#snippet leading()}
-            <Icon glyph={gatewayGlyph(surface.name)} size={14} tone="tx" />
+            <Icon glyph={Radio} size={14} tone="tx" />
           {/snippet}
           <Text tone="fg" size="md" weight={500}>{gatewayTitle(surface.name)}</Text>
           <Text size="xs" tone="di">{t("follow.gateway")}</Text>

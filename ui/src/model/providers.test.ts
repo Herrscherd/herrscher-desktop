@@ -21,7 +21,6 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
     state: "ok",
     detail: null,
     remedy: null,
-    forge: null,
     ...overrides,
   };
 }

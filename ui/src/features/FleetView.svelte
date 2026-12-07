@@ -14,6 +14,7 @@ import {
   type IconGlyph,
   LoaderCircle,
   Pane,
+  Radio,
   SearchField,
   Spacer,
   Stack,
@@ -31,6 +32,7 @@ import {
   fleetFilters,
   fleetRows,
   fleetTotals,
+  hasGatewaySurface,
   oldestWaitText,
   sortRows,
   spendText,
@@ -40,7 +42,6 @@ import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
 import { sessionsAwaitingApproval } from "../model/overview";
 import type { Workspace } from "../model/workspace.svelte";
-import { gatewayGlyph } from "./gateway";
 
 interface Props {
   workspace: Workspace;
@@ -111,7 +112,7 @@ function columnOf(column: SortableColumn): DataColumn {
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
-  { key: "gateways", label: t("fleet.col.gateways") },
+  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways") }] : []),
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -147,7 +148,7 @@ function sortBy(key: FleetSortKey) {
   {:else}
     <Stack direction="row" gap={1} align="center">
       {#each row.gateways as gateway (gateway)}
-        <Icon glyph={gatewayGlyph(gateway)} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
+        <Icon glyph={Radio} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
       {/each}
     </Stack>
   {/if}

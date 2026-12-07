@@ -10,6 +10,7 @@ import {
   Icon,
   ListItem,
   LoaderCircle,
+  Radio,
   Spacer,
   Stack,
   Text,
@@ -21,7 +22,6 @@ import { initials, type Session } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import { elapsedSince } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
-import { gatewayGlyph } from "./gateway";
 
 interface Props {
   workspace: Workspace;
@@ -92,7 +92,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
       <Text size="xs" tone="agent" numeric>{subagents}</Text>
     {/if}
     {#each session.gateways as gateway (gateway)}
-      <Icon glyph={gatewayGlyph(gateway)} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
+      <Icon glyph={Radio} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
     {/each}
   </Stack>
 </ListItem>

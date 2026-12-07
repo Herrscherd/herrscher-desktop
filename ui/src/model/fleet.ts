@@ -99,6 +99,10 @@ export function fleetRows(sessions: readonly Session[], signals: FleetSignals): 
   return topLevel([...sessions]).map((session) => rowOf(session, signals));
 }
 
+export function hasGatewaySurface(rows: readonly FleetRow[]): boolean {
+  return rows.some((row) => row.gateways.length > 0);
+}
+
 export function countByKind(rows: readonly FleetRow[]): Record<BadgeKind, number> {
   const counts = { ...emptyCounts };
   for (const row of rows) {

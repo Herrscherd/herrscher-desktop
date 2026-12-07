@@ -149,7 +149,7 @@ onMount(() => {
         <Text size="sm" tone="di">{t("firstRun.daemon.version")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
         <Text size="sm" tone="di">{t("firstRun.daemon.local")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.socket}</Text></Text>
       </Stack>
-    {:else if step === "providers" || step === "gateways"}
+    {:else if step === "providers"}
       <Stack direction="row" align="center">
         <SearchField
           bind:value={query}
@@ -158,7 +158,7 @@ onMount(() => {
         />
       </Stack>
       {#if stepChecks.length === 0}
-        <Text tone="mu">{t(step === "providers" ? "firstRun.none.providers" : "firstRun.none.gateways")}</Text>
+        <Text tone="mu">{t("firstRun.none.providers")}</Text>
       {:else}
         <Text size="sm" tone="di" numeric>{t("firstRun.counter", { ready: readyCount(stepChecks), total: stepChecks.length })}</Text>
         {#if shownChecks.length === 0}
@@ -166,18 +166,6 @@ onMount(() => {
         {/if}
         <Stack gap={2}>
           {#each shownChecks as check (`${check.name}:${check.account}`)}
-            <FirstRunCheck {check} />
-          {/each}
-        </Stack>
-      {/if}
-    {:else if step === "forge"}
-      {#if stepChecks.length === 0}
-        <Card>
-          <Text tone="mu">{t("firstRun.forge.missing")}</Text>
-        </Card>
-      {:else}
-        <Stack gap={2}>
-          {#each stepChecks as check (`${check.name}:${check.account}`)}
             <FirstRunCheck {check} />
           {/each}
         </Stack>
