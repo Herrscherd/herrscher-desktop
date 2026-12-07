@@ -19,8 +19,10 @@ import {
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
+import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
 import type { Workspace } from "../model/workspace.svelte";
 import AppRail from "./AppRail.svelte";
+import CommandPalette from "./CommandPalette.svelte";
 import Connecting from "./Connecting.svelte";
 import Conversation from "./Conversation.svelte";
 import FirstRun from "./FirstRun.svelte";
@@ -44,6 +46,8 @@ let layout = $state<FocusState>({
 let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
 let firstRunChecked = false;
+let paletteOpen = $state(false);
+const platform = globalThis.navigator?.platform ?? "";
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
@@ -72,8 +76,37 @@ $effect(() => {
   }
 });
 
+function choosePaletteCommand(choice: PaletteChoice) {
+  paletteOpen = false;
+  if (choice.kind === "select") {
+    workspace.select(choice.name);
+    return;
+  }
+  switch (choice.action) {
+    case "newSession":
+      newSessionOpen = true;
+      return;
+    case "reconnect":
+      void workspace.reconnect();
+      return;
+    case "toggleFocus":
+      apply(afterFocusToggle(layout, hasSelection));
+      return;
+    case "togglePanel":
+      apply(afterPanelRequest(layout, hasSelection));
+      return;
+  }
+}
+
+function togglePaletteOnShortcut(event: KeyboardEvent) {
+  if (isPaletteShortcut(event, platform)) {
+    event.preventDefault();
+    paletteOpen = !paletteOpen;
+  }
+}
+
 function onkeydown(event: KeyboardEvent) {
-  if (isFocusShortcut(event)) {
+  if (!paletteOpen && isFocusShortcut(event)) {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
   }
@@ -85,7 +118,7 @@ onMount(() => {
 });
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window onkeydowncapture={togglePaletteOnShortcut} {onkeydown} />
 
 <Frame>
   <AppRail
@@ -156,5 +189,15 @@ onMount(() => {
         }}
       />
     {/if}
+  {/if}
+  {#if paletteOpen}
+    <CommandPalette
+      sessions={workspace.sessions.map((session) => session.name)}
+      {platform}
+      onchoose={choosePaletteCommand}
+      onclose={() => {
+        paletteOpen = false;
+      }}
+    />
   {/if}
 </Frame>

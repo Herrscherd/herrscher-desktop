@@ -16,7 +16,7 @@ let { value = $bindable(""), label, placeholder, shortcutModifier, shortcutKey }
 let input: HTMLInputElement | undefined = $state();
 
 function focusOnShortcut(event: KeyboardEvent) {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+  if (!event.defaultPrevented && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     input?.focus();
     input?.select();
