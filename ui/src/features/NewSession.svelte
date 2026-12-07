@@ -22,8 +22,8 @@ import {
   TextField,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
+import { branchChoicesLoader } from "../model/branchChoices";
 import { loadAgents, loadBranches, loadModels } from "../model/creation";
-import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
@@ -58,8 +58,8 @@ let approvals = $state("ask");
 let costCap = $state("");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
+const branchDebounceMs = 300;
 let branches = $state<Reading<BranchList> | null>(null);
-const startBranches = latestRequests();
 let listingFailure = $state<Failure | null>(null);
 let launching = $state(false);
 let launchFailure = $state<Failure | null>(null);
@@ -92,24 +92,26 @@ onMount(() => {
 
 $effect(() => {
   const name = project.trim();
-  untrack(() => {
-    void loadBranchChoices(name);
-  });
-});
-
-async function loadBranchChoices(name: string) {
   if (name === "") {
-    branches = null;
+    untrack(() => {
+      void loadBranchChoices("");
+    });
     return;
   }
-  await applyLatest(
-    startBranches,
-    () => loadBranches(language, name),
-    (next) => {
-      branches = next;
-    },
-  );
-}
+  const timer = setTimeout(() => {
+    untrack(() => {
+      void loadBranchChoices(name);
+    });
+  }, branchDebounceMs);
+  return () => clearTimeout(timer);
+});
+
+const loadBranchChoices = branchChoicesLoader(
+  (name) => loadBranches(language, name),
+  (next) => {
+    branches = next;
+  },
+);
 
 async function loadChoices() {
   const [modelListing, agentListing] = await Promise.all([
