@@ -16,6 +16,11 @@ interface Props {
   onstop?: () => void;
   onsubmit: (text: string) => void;
   flush?: boolean;
+  field?: HTMLTextAreaElement | undefined;
+  interceptkey?: (event: KeyboardEvent) => boolean;
+  oninput?: () => void;
+  onblur?: () => void;
+  suggestions?: Snippet;
   toolbar?: Snippet;
   hint?: Snippet;
 }
@@ -32,6 +37,11 @@ let {
   onstop,
   onsubmit,
   flush = false,
+  field = $bindable(undefined),
+  interceptkey,
+  oninput,
+  onblur,
+  suggestions,
   toolbar,
   hint,
 }: Props = $props();
@@ -46,6 +56,9 @@ function submit() {
 }
 
 function onkeydown(event: KeyboardEvent) {
+  if (interceptkey?.(event)) {
+    return;
+  }
   const action = composerKeyAction(event, stoppable);
   if (action === null) {
     return;
@@ -68,7 +81,11 @@ function onkeydown(event: KeyboardEvent) {
     submit();
   }}
 >
+  {#if suggestions}
+    {@render suggestions()}
+  {/if}
   <textarea
+    bind:this={field}
     class="field"
     rows="2"
     aria-label={label}
@@ -76,6 +93,8 @@ function onkeydown(event: KeyboardEvent) {
     {disabled}
     bind:value
     {onkeydown}
+    oninput={() => oninput?.()}
+    onblur={() => onblur?.()}
   ></textarea>
   <div class="bar">
     {#if toolbar}

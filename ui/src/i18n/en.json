@@ -568,5 +568,15 @@
   "privacy.requests.col.tool": "Tool",
   "privacy.requests.col.subject": "Subject",
   "privacy.requests.col.session": "Session",
-  "privacy.requests.col.age": "Waiting"
+  "privacy.requests.col.age": "Waiting",
+  "mentions.label": "Mention an issue or pull request",
+  "mentions.loading": "Looking up issues and the pull request…",
+  "mentions.offline": "Mentions need the daemon. Reconnect to search issues and the pull request.",
+  "mentions.headingPullRequest": "Pull request",
+  "mentions.headingIssues": "Issues",
+  "mentions.issuesUnavailable": "The issues could not be listed.",
+  "mentions.prUnavailable": "The pull request could not be read.",
+  "mentions.none": "Nothing to mention in this session yet.",
+  "mentions.noMatch": "No match.",
+  "mentions.truncated": "Only the first issues are listed, so older ones may be missing."
 }

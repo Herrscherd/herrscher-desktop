@@ -568,5 +568,15 @@
   "privacy.requests.col.tool": "Outil",
   "privacy.requests.col.subject": "Sujet",
   "privacy.requests.col.session": "Session",
-  "privacy.requests.col.age": "Attente"
+  "privacy.requests.col.age": "Attente",
+  "mentions.label": "Mentionner une issue ou une pull request",
+  "mentions.loading": "Recherche des issues et de la pull request…",
+  "mentions.offline": "Les mentions passent par le daemon. Reconnecte-toi pour chercher les issues et la pull request.",
+  "mentions.headingPullRequest": "Pull request",
+  "mentions.headingIssues": "Issues",
+  "mentions.issuesUnavailable": "Les issues n'ont pas pu être listées.",
+  "mentions.prUnavailable": "La pull request n'a pas pu être lue.",
+  "mentions.none": "Rien à mentionner dans cette session pour l'instant.",
+  "mentions.noMatch": "Aucune correspondance.",
+  "mentions.truncated": "Seules les premières issues sont listées, les plus anciennes peuvent manquer."
 }

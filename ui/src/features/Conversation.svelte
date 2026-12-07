@@ -52,6 +52,7 @@ import ComposerContext from "./ComposerContext.svelte";
 import FollowMenu from "./FollowMenu.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
+import MentionMenu from "./MentionMenu.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import UserTurn from "./UserTurn.svelte";
@@ -110,6 +111,8 @@ const headerSignals = $derived({
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
+let composerField = $state<HTMLTextAreaElement>();
+let mentions = $state<ReturnType<typeof MentionMenu>>();
 </script>
 
 <Pane label={t("conversation.label")}>
@@ -301,7 +304,20 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         stopLabel={t("composer.stop")}
         onstop={() => workspace.interrupt()}
         onsubmit={(text) => workspace.send(text)}
+        bind:field={composerField}
+        interceptkey={(event) => mentions?.intercept(event) ?? false}
+        oninput={() => mentions?.refresh()}
+        onblur={() => mentions?.dismiss()}
       >
+        {#snippet suggestions()}
+          <MentionMenu
+            bind:this={mentions}
+            session={session.name}
+            online={!offline}
+            bind:value={workspace.draft}
+            field={composerField}
+          />
+        {/snippet}
         {#snippet hint()}
           <Kbd>{t("composer.escape")}</Kbd>
           {t("composer.interruptHint")}
