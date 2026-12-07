@@ -73,6 +73,13 @@ export function remainingMs(expiry: number, now: number): number {
   return Math.max(0, expiry - now);
 }
 
+export function oldestWaitStart(approvals: readonly Approval[], readAt: number): number | null {
+  return approvals.reduce<number | null>((oldest, approval) => {
+    const start = readAt - approval.ageMs;
+    return oldest === null ? start : Math.min(oldest, start);
+  }, null);
+}
+
 export function approvalAnswerArgv(id: string, scope: ApprovalScope, reason: string): string[] {
   switch (scope) {
     case "once":

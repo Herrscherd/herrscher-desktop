@@ -1,3 +1,5 @@
+import type { Translate } from "../i18n";
+
 export type Elapsed =
   | { unit: "minutes"; count: number }
   | { unit: "hours"; count: number }
@@ -43,4 +45,10 @@ export function elapsedSince(startedAt: number, now: number): Elapsed {
     return { unit: "minutes", count: Math.floor(elapsed / minuteMs) };
   }
   return { unit: "hours", count: Math.floor(elapsed / hourMs) };
+}
+
+export function elapsedText(elapsed: Elapsed, t: Translate): string {
+  return elapsed.unit === "yesterday"
+    ? t("time.yesterday")
+    : t(`time.${elapsed.unit}`, { count: elapsed.count });
 }

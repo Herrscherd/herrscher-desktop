@@ -7,14 +7,21 @@ interface Props {
   size?: 11 | 12 | 14 | 16 | 18 | 20 | 32;
   tone?: Tone;
   spin?: boolean;
+  label?: string;
 }
 
-let { glyph: Glyph, size = 16, tone, spin = false }: Props = $props();
+let { glyph: Glyph, size = 16, tone, spin = false, label }: Props = $props();
 </script>
 
-<span class="icon" class:spin data-tone={tone} aria-hidden="true">
-  <Glyph {size} strokeWidth={1.75} />
-</span>
+{#if label === undefined}
+  <span class="icon" class:spin data-tone={tone} aria-hidden="true">
+    <Glyph {size} strokeWidth={1.75} />
+  </span>
+{:else}
+  <span class="icon" class:spin data-tone={tone} role="img" aria-label={label}>
+    <Glyph {size} strokeWidth={1.75} />
+  </span>
+{/if}
 
 <style>
   .icon {

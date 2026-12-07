@@ -20,6 +20,7 @@ export {
   FileText,
   FolderGit2,
   GitPullRequest,
+  LayoutGrid,
   LoaderCircle,
   Lock,
   MessageSquare,

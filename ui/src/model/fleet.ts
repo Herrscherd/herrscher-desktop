@@ -1,0 +1,241 @@
+import type { Language, Translate } from "../i18n";
+import { oldestWaitStart } from "./approval";
+import { formatDollars } from "./format";
+import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
+import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
+import { filterSessions } from "./search";
+import { type Session, topLevel } from "./sessions";
+import { elapsedSince, elapsedText } from "./time";
+
+export type FleetFilter = "all" | BadgeKind;
+
+export const fleetFilters: readonly FleetFilter[] = [
+  "all",
+  "working",
+  "awaiting",
+  "paused",
+  "archived",
+];
+
+export type FleetSortKey =
+  | "title"
+  | "kind"
+  | "project"
+  | "agent"
+  | "model"
+  | "cost"
+  | "turns"
+  | "activity";
+
+export type FleetDirection = "ascending" | "descending";
+
+export interface FleetSort {
+  key: FleetSortKey;
+  direction: FleetDirection;
+}
+
+export interface FleetRow {
+  name: string;
+  title: string;
+  project: string;
+  agent: string;
+  model: string;
+  kind: BadgeKind;
+  cost: number | null;
+  turns: number | null;
+  activityAt: number | null;
+  gateways: readonly string[];
+  session: Session;
+}
+
+export interface FleetSignals {
+  overviews: ReadonlyMap<string, Overview>;
+  infos: ReadonlyMap<string, SessionInfo>;
+  awaiting: ReadonlySet<string>;
+}
+
+export interface FleetTotals {
+  sessions: number;
+  byKind: Record<BadgeKind, number>;
+  cost: number;
+}
+
+const emptyCounts: Record<BadgeKind, number> = {
+  archived: 0,
+  paused: 0,
+  awaiting: 0,
+  working: 0,
+  idle: 0,
+};
+
+function overviewStateOf(overview: Overview | undefined): OverviewState | null {
+  return overview?.state ?? null;
+}
+
+function rowOf(session: Session, signals: FleetSignals): FleetRow {
+  const overview = signals.overviews.get(session.name);
+  const info = signals.infos.get(session.name);
+  const badge = sessionBadge(session, {
+    overview: overviewStateOf(overview),
+    awaiting: signals.awaiting.has(session.name),
+  });
+  return {
+    name: session.name,
+    title: session.task === "" ? session.name : session.task,
+    project: session.project,
+    agent: session.agent,
+    model: info?.model ?? "",
+    kind: badge.kind,
+    cost: session.usage?.cost ?? overview?.cost ?? null,
+    turns: session.usage?.turns ?? null,
+    activityAt: activityInstant(session, overview?.lastTs ?? null),
+    gateways: session.gateways,
+    session,
+  };
+}
+
+export function fleetRows(sessions: readonly Session[], signals: FleetSignals): FleetRow[] {
+  return topLevel([...sessions]).map((session) => rowOf(session, signals));
+}
+
+export function countByKind(rows: readonly FleetRow[]): Record<BadgeKind, number> {
+  const counts = { ...emptyCounts };
+  for (const row of rows) {
+    counts[row.kind] += 1;
+  }
+  return counts;
+}
+
+export function fleetTotals(rows: readonly FleetRow[]): FleetTotals {
+  return {
+    sessions: rows.length,
+    byKind: countByKind(rows),
+    cost: rows.reduce((sum, row) => sum + (row.cost ?? 0), 0),
+  };
+}
+
+export function filterRows(
+  rows: readonly FleetRow[],
+  filter: FleetFilter,
+  query: string,
+): FleetRow[] {
+  const matching = new Set(
+    filterSessions(
+      rows.map((row) => row.session),
+      query,
+    ).map((session) => session.name),
+  );
+  return rows.filter((row) => (filter === "all" || row.kind === filter) && matching.has(row.name));
+}
+
+const kindRank: Record<BadgeKind, number> = {
+  awaiting: 0,
+  working: 1,
+  idle: 2,
+  paused: 3,
+  archived: 4,
+};
+
+function compareText(left: string, right: string): number {
+  return left.localeCompare(right);
+}
+
+function compareNullable(left: number | null, right: number | null): number {
+  if (left === null && right === null) {
+    return 0;
+  }
+  if (left === null) {
+    return 1;
+  }
+  if (right === null) {
+    return -1;
+  }
+  return left - right;
+}
+
+function compareByKey(left: FleetRow, right: FleetRow, key: FleetSortKey): number {
+  switch (key) {
+    case "title":
+      return compareText(left.title, right.title);
+    case "kind":
+      return kindRank[left.kind] - kindRank[right.kind];
+    case "project":
+      return compareText(left.project, right.project);
+    case "agent":
+      return compareText(left.agent, right.agent);
+    case "model":
+      return compareText(left.model, right.model);
+    case "cost":
+      return compareNullable(left.cost, right.cost);
+    case "turns":
+      return compareNullable(left.turns, right.turns);
+    case "activity":
+      return compareNullable(left.activityAt, right.activityAt);
+  }
+}
+
+export function toggleSort(sort: FleetSort, key: FleetSortKey): FleetSort {
+  if (sort.key !== key) {
+    return { key, direction: "ascending" };
+  }
+  return { key, direction: sort.direction === "ascending" ? "descending" : "ascending" };
+}
+
+export function costText(row: FleetRow, language: Language): string {
+  return row.cost === null ? "" : formatDollars(language, row.cost);
+}
+
+export function activityText(row: FleetRow, now: number, t: Translate): string {
+  return row.activityAt === null ? "" : elapsedText(elapsedSince(row.activityAt, now), t);
+}
+
+export function spendText(spend24h: number | null, language: Language, t: Translate): string {
+  return spend24h === null ? t("fleet.kpi.spendUnknown") : formatDollars(language, spend24h);
+}
+
+export function oldestWaitText(
+  approvals: readonly Approval[],
+  rows: readonly FleetRow[],
+  readAt: number,
+  now: number,
+  t: Translate,
+): string | null {
+  const awaitingNames = new Set(
+    rows.filter((row) => row.kind === "awaiting").map((row) => row.name),
+  );
+  const counted = approvals.filter((approval) => awaitingNames.has(approval.session));
+  const start = oldestWaitStart(counted, readAt);
+  return start === null
+    ? null
+    : t("fleet.kpi.oldestWait", { elapsed: elapsedText(elapsedSince(start, now), t) });
+}
+
+export function sortRows(rows: readonly FleetRow[], sort: FleetSort): FleetRow[] {
+  const sign = sort.direction === "ascending" ? 1 : -1;
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((left, right) => {
+      const nullsLast = sort.key === "cost" || sort.key === "turns" || sort.key === "activity";
+      const compared = compareByKey(left.row, right.row, sort.key);
+      const nullOnLeft = nullsLast && isMissing(left.row, sort.key);
+      const nullOnRight = nullsLast && isMissing(right.row, sort.key);
+      if (nullOnLeft !== nullOnRight) {
+        return nullOnLeft ? 1 : -1;
+      }
+      return sign * compared || left.index - right.index;
+    })
+    .map(({ row }) => row);
+}
+
+function isMissing(row: FleetRow, key: FleetSortKey): boolean {
+  switch (key) {
+    case "cost":
+      return row.cost === null;
+    case "turns":
+      return row.turns === null;
+    case "activity":
+      return row.activityAt === null;
+    default:
+      return false;
+  }
+}
