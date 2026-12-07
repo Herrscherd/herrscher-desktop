@@ -24,6 +24,7 @@ import AppRail from "./AppRail.svelte";
 import Connecting from "./Connecting.svelte";
 import Conversation from "./Conversation.svelte";
 import FirstRun from "./FirstRun.svelte";
+import FleetView from "./FleetView.svelte";
 import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
 import SessionList from "./SessionList.svelte";
@@ -43,6 +44,7 @@ let layout = $state<FocusState>({
 });
 let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
+let fleetOpen = $state(false);
 let firstRunChecked = false;
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
@@ -92,8 +94,18 @@ onMount(() => {
     {running}
     {firstRunOpen}
     firstRunEnabled={workspace.online}
+    {fleetOpen}
     onfirstrun={() => {
+      fleetOpen = false;
       firstRunOpen = true;
+    }}
+    onfleet={() => {
+      firstRunOpen = false;
+      fleetOpen = true;
+    }}
+    onsessions={() => {
+      firstRunOpen = false;
+      fleetOpen = false;
     }}
   />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
@@ -113,6 +125,19 @@ onMount(() => {
     </Pane>
   {:else if firstRunOpen}
     <FirstRun onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
+  {:else if fleetOpen}
+    <FleetView
+      {workspace}
+      now={workspace.now}
+      onopen={(name) => {
+        workspace.select(name);
+        fleetOpen = false;
+      }}
+      onnew={() => {
+        fleetOpen = false;
+        newSessionOpen = true;
+      }}
+    />
   {:else}
     {#if panes.list}
       <SessionList
