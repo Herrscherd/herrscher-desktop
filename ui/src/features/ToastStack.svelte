@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Card, IconButton, Stack, Text, Toaster, X } from "../lib/ui";
-import { bodyOfNotification, toneOfNotification } from "../model/notifications";
+import { bodyOfNotification } from "../model/notifications";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -16,10 +16,10 @@ const { t } = useLocale();
 <Toaster label={t("notifications.toastsLabel")}>
   {#if workspace.toastView.shown.length > 0}
     {#each workspace.toastView.shown as toast (toast.item.key)}
-      <Card tone={toneOfNotification(toast.item)} label={t(`notifications.kind.${toast.item.kind}`)}>
+      <Card tone="warn" label={t("notifications.kind.approval")}>
         <Stack gap={1}>
           <Stack direction="row" align="center" gap={2}>
-            <Text weight={600} tone="fg">{t(`notifications.kind.${toast.item.kind}`)}</Text>
+            <Text weight={600} tone="fg">{t("notifications.kind.approval")}</Text>
             <Stack grow>
               <Text size="xs" tone="mu" mono truncate>{toast.item.session}</Text>
             </Stack>

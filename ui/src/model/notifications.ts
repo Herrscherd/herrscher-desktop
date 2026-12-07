@@ -1,39 +1,22 @@
 import type { Approval } from "./overview";
-import { startOfDay } from "./time";
 
-export type TurnKind = "completed" | "failed" | "stopped";
 export type NotificationTab = "all" | "todo";
-export type NotificationTone = "neutral" | "warn" | "err";
 
-export type NotificationItem =
-  | {
-      kind: "approval";
-      key: string;
-      session: string;
-      at: number;
-      approvalId: string;
-      tool: string;
-      subject: string;
-    }
-  | {
-      kind: TurnKind;
-      key: string;
-      session: string;
-      at: number;
-      text: string;
-    };
+export interface NotificationItem {
+  kind: "approval";
+  key: string;
+  session: string;
+  at: number;
+  approvalId: string;
+  tool: string;
+  subject: string;
+}
 
 export interface ToastEntry {
   item: NotificationItem;
   shownAt: number;
 }
 
-export interface NotificationGroups {
-  recent: NotificationItem[];
-  earlier: NotificationItem[];
-}
-
-export const recentWindowMilliseconds = 60 * 60 * 1000;
 export const toastLifetimeMilliseconds = 6000;
 export const toastLimit = 3;
 
@@ -62,15 +45,8 @@ export function feedOf(approvals: readonly NotificationItem[]): NotificationItem
   return [...unique.values()].sort((left, right) => right.at - left.at);
 }
 
-export function toneOfNotification(item: NotificationItem): NotificationTone {
-  if (item.kind === "approval") {
-    return "warn";
-  }
-  return item.kind === "failed" ? "err" : "neutral";
-}
-
 export function bodyOfNotification(item: NotificationItem): string {
-  return item.kind === "approval" ? item.subject : item.text;
+  return item.subject;
 }
 
 export function inTab(
@@ -101,22 +77,6 @@ export function markAllRead(
     read,
     items.map((item) => item.key),
   );
-}
-
-export function groupNotifications(
-  items: readonly NotificationItem[],
-  now: number,
-): NotificationGroups {
-  const today = startOfDay(new Date(now));
-  const groups: NotificationGroups = { recent: [], earlier: [] };
-  for (const item of items) {
-    if (item.kind === "approval" || now - item.at < recentWindowMilliseconds) {
-      groups.recent.push(item);
-    } else if (item.at >= today) {
-      groups.earlier.push(item);
-    }
-  }
-  return groups;
 }
 
 export function admitsToast(item: NotificationItem, doNotDisturb: boolean): boolean {

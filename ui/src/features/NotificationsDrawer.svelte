@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Bell, Button, Chip, EmptyState, IconButton, Popover, Spacer, Stack, Text } from "../lib/ui";
-import { groupNotifications, inTab, type NotificationTab } from "../model/notifications";
+import { inTab, type NotificationTab } from "../model/notifications";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationCard from "./NotificationCard.svelte";
 
@@ -16,7 +16,6 @@ const tabs: readonly NotificationTab[] = ["all", "todo"];
 const drawerId = "notifications-drawer";
 let tab = $state<NotificationTab>("all");
 const visible = $derived(inTab(workspace.notifications, tab));
-const groups = $derived(groupNotifications(visible, workspace.now));
 const bellLabel = $derived(
   workspace.unreadNotifications > 0
     ? t("notifications.bellUnread", { count: workspace.unreadNotifications })
@@ -75,18 +74,10 @@ function close() {
     {#if visible.length === 0}
       <EmptyState glyph={Bell} title={t("notifications.empty")} description={t("notifications.emptyHint")} />
     {/if}
-    {#if groups.recent.length > 0}
+    {#if visible.length > 0}
       <Stack gap={1}>
         <Text size="xs" tone="mu" weight={500}>{t("notifications.recent")}</Text>
-        {#each groups.recent as item (item.key)}
-          <NotificationCard {workspace} {item} />
-        {/each}
-      </Stack>
-    {/if}
-    {#if groups.earlier.length > 0}
-      <Stack gap={1}>
-        <Text size="xs" tone="mu" weight={500}>{t("notifications.earlier")}</Text>
-        {#each groups.earlier as item (item.key)}
+        {#each visible as item (item.key)}
           <NotificationCard {workspace} {item} />
         {/each}
       </Stack>

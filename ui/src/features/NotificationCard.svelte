@@ -1,11 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Card, Dot, Spacer, Stack, Text } from "../lib/ui";
-import {
-  bodyOfNotification,
-  type NotificationItem,
-  toneOfNotification,
-} from "../model/notifications";
+import { bodyOfNotification, type NotificationItem } from "../model/notifications";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -17,22 +13,19 @@ let { workspace, item }: Props = $props();
 
 const { t } = useLocale();
 const approval = $derived(
-  item.kind === "approval"
-    ? (workspace.approvals.find((candidate) => candidate.id === item.approvalId) ?? null)
-    : null,
+  workspace.approvals.find((candidate) => candidate.id === item.approvalId) ?? null,
 );
 const unread = $derived(!workspace.readKeys.has(item.key));
-const tone = $derived(toneOfNotification(item));
 const body = $derived(bodyOfNotification(item));
 </script>
 
-<Card {tone} label={t(`notifications.kind.${item.kind}`)}>
+<Card tone="warn" label={t("notifications.kind.approval")}>
   <Stack gap={1}>
     <Stack direction="row" align="center" gap={2}>
       {#if unread}
         <Dot tone="warn" label={t("notifications.unread")} />
       {/if}
-      <Text weight={600} tone="fg">{t(`notifications.kind.${item.kind}`)}</Text>
+      <Text weight={600} tone="fg">{t("notifications.kind.approval")}</Text>
       <Spacer />
       <Text size="xs" tone="mu" mono truncate>{item.session}</Text>
     </Stack>
