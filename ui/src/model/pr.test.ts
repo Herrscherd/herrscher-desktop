@@ -4,56 +4,90 @@ import {
   checkStatuses,
   knownValue,
   parseChecks,
-  parsePullRequest,
+  parsePullRequestDetails,
+  parsePullRequestShow,
   pullRequestWatchTarget,
 } from "./pr";
 
-const pullRequest = {
+const status = {
   number: 286,
   title: "Rapprocher le shell",
   url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
   state: "open",
   draft: true,
-  merge: "clean",
   head: "feat/main-shell",
   base: "master",
   headSha: "2476632aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   unrecorded: false,
 };
 
-describe("parsePullRequest", () => {
+const recorded = {
+  recorded: true,
+  number: 286,
+  url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
+  state: "open",
+  draft: true,
+  merge: "clean",
+  checks: "passed",
+  headSha: "2476632aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  revision: "r1",
+  latestReview: "approved",
+};
+
+describe("parsePullRequestShow", () => {
   it("reads the pull request the session is recorded against", () => {
-    expect(parsePullRequest(JSON.stringify(pullRequest))).toEqual({
-      number: 286,
-      title: "Rapprocher le shell",
-      url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
-      state: "open",
-      draft: true,
-      head: "feat/main-shell",
-      base: "master",
-      headSha: "2476632aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    expect(parsePullRequestShow(JSON.stringify(recorded))).toEqual({
+      recorded: true,
+      pullRequest: {
+        number: 286,
+        url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
+        state: "open",
+        draft: true,
+        merge: "clean",
+        checks: "passed",
+        headSha: "2476632aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      },
     });
   });
 
-  it("names an unrecognised state as unknown instead of guessing", () => {
-    expect(parsePullRequest(JSON.stringify({ ...pullRequest, state: "queued" }))?.state).toBe(
-      "unknown",
-    );
+  it("reads a session with no recorded pull request", () => {
+    expect(parsePullRequestShow('{"recorded":false}')).toEqual({ recorded: false });
   });
 
-  it("rejects a reply without a pull request number", () => {
-    expect(parsePullRequest(JSON.stringify({ ...pullRequest, number: 0 }))).toBeNull();
-    expect(parsePullRequest("session n'a pas de pull request")).toBeNull();
+  it("names a value the UI does not know as unknown instead of guessing", () => {
+    const read = parsePullRequestShow(
+      JSON.stringify({ ...recorded, state: "queued", merge: "exploded", checks: "" }),
+    );
+    expect(read).toEqual({
+      recorded: true,
+      pullRequest: expect.objectContaining({
+        state: "unknown",
+        merge: "unknown",
+        checks: "unknown",
+      }),
+    });
+  });
+
+  it("keeps the draft flag only when it is true", () => {
+    const read = parsePullRequestShow(JSON.stringify({ ...recorded, draft: "yes" }));
+    expect(read?.recorded && read.pullRequest.draft).toBe(false);
+  });
+
+  it.each([
+    ["a zero number", { number: 0 }],
+    ["a fractional number", { number: 1.5 }],
+    ["a recorded flag that is missing", { recorded: undefined }],
+  ])("rejects a reply with %s", (_label, override) => {
+    expect(parsePullRequestShow(JSON.stringify({ ...recorded, ...override }))).toBeNull();
+  });
+
+  it("rejects text that is not a reply", () => {
+    expect(parsePullRequestShow("session n'a pas de pull request")).toBeNull();
+    expect(parsePullRequestShow("[]")).toBeNull();
   });
 });
 
 describe("pull request links", () => {
-  it("keeps an https link", () => {
-    expect(parsePullRequest(JSON.stringify(pullRequest))?.url).toBe(
-      "https://github.com/Herrscherd/herrscher-desktop/pull/286",
-    );
-  });
-
   it.each([
     ["a javascript link", "javascript:alert(1)"],
     ["a plain http link", "http://github.com/Herrscherd/herrscher-desktop/pull/286"],
@@ -61,31 +95,35 @@ describe("pull request links", () => {
     ["an empty value", ""],
     ["a link carrying credentials", "https://github.com@evil.example/x"],
   ])("drops %s so no link is rendered", (_label, url) => {
-    expect(parsePullRequest(JSON.stringify({ ...pullRequest, url }))?.url).toBeNull();
+    const read = parsePullRequestShow(JSON.stringify({ ...recorded, url }));
+    expect(read?.recorded && read.pullRequest.url).toBeNull();
+  });
+});
+
+describe("parsePullRequestDetails", () => {
+  it("reads the title, the head and the base of the pull request", () => {
+    expect(parsePullRequestDetails(JSON.stringify(status))).toEqual({
+      title: "Rapprocher le shell",
+      head: "feat/main-shell",
+      base: "master",
+    });
   });
 
-  it("drops an unsafe check link and keeps the check", () => {
-    const checks = parseChecks(
-      JSON.stringify([
-        { name: "build", status: "completed", conclusion: "success", url: "javascript:void(0)" },
-      ]),
-    );
-    expect(checks).toEqual([
-      { name: "build", status: "completed", conclusion: "success", url: null },
-    ]);
+  it("rejects a reply that is not a pull request", () => {
+    expect(parsePullRequestDetails("session n'a pas de pull request")).toBeNull();
+    expect(parsePullRequestDetails("[]")).toBeNull();
   });
 });
 
 describe("parseChecks", () => {
-  it("keeps each check with its status and conclusion", () => {
-    const checks = parseChecks(
-      JSON.stringify([
-        { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
-      ]),
-    );
-    expect(checks).toEqual([
-      { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
-    ]);
+  it("keeps each check with its name, status, conclusion and link", () => {
+    expect(
+      parseChecks(
+        JSON.stringify([
+          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+        ]),
+      ),
+    ).toEqual([{ name: "build", status: "completed", conclusion: "success", url: "https://ci/1" }]);
   });
 
   it("returns an empty list when the pull request has no checks", () => {
@@ -95,17 +133,43 @@ describe("parseChecks", () => {
   it("rejects a reply that is not a list", () => {
     expect(parseChecks('{"name":"build"}')).toBeNull();
   });
+
+  it("skips a row that is not a check", () => {
+    expect(
+      parseChecks(JSON.stringify([1, { name: "lint", status: "queued", conclusion: "" }])),
+    ).toEqual([{ name: "lint", status: "queued", conclusion: "", url: null }]);
+  });
+
+  it("drops an unsafe check link and keeps the check", () => {
+    expect(
+      parseChecks(
+        JSON.stringify([
+          { name: "build", status: "completed", conclusion: "success", url: "javascript:void(0)" },
+        ]),
+      ),
+    ).toEqual([{ name: "build", status: "completed", conclusion: "success", url: null }]);
+  });
 });
 
 describe("knownValue", () => {
   it("returns the value when it is one of the known ones", () => {
     expect(knownValue(checkStatuses, "in_progress")).toBe("in_progress");
     expect(knownValue(checkConclusions, "timed_out")).toBe("timed_out");
+    expect(knownValue(checkConclusions, "other")).toBe("other");
   });
 
-  it("returns null for a value the UI does not know, so it can fall back to the raw text", () => {
+  it("returns null for a value the UI does not know, so the raw text can be shown", () => {
     expect(knownValue(checkStatuses, "exploded")).toBeNull();
     expect(knownValue(checkConclusions, "")).toBeNull();
+  });
+
+  it("knows only the statuses and conclusions the daemon emits", () => {
+    expect(checkStatuses).toEqual(["queued", "in_progress", "completed"]);
+    expect(knownValue(checkStatuses, "waiting")).toBeNull();
+    expect(knownValue(checkStatuses, "pending")).toBeNull();
+    expect(knownValue(checkStatuses, "requested")).toBeNull();
+    expect(knownValue(checkConclusions, "stale")).toBeNull();
+    expect(knownValue(checkConclusions, "startup_failure")).toBeNull();
   });
 });
 

@@ -30,6 +30,7 @@ import FirstRun from "./FirstRun.svelte";
 import FleetView from "./FleetView.svelte";
 import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
+import ReviewView from "./ReviewView.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
@@ -51,6 +52,7 @@ let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
 let fleetOpen = $state(false);
 let agentsOpen = $state(false);
+let reviewOpen = $state(false);
 let settingsOpen = $state(false);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
@@ -139,35 +141,48 @@ onMount(() => {
     firstRunEnabled={workspace.online}
     {fleetOpen}
     {agentsOpen}
+    {reviewOpen}
     {settingsOpen}
     onfirstrun={() => {
       fleetOpen = false;
       agentsOpen = false;
+      reviewOpen = false;
       settingsOpen = false;
       firstRunOpen = true;
     }}
     onfleet={() => {
       firstRunOpen = false;
       agentsOpen = false;
+      reviewOpen = false;
       settingsOpen = false;
       fleetOpen = true;
     }}
     onagents={() => {
       firstRunOpen = false;
       fleetOpen = false;
+      reviewOpen = false;
       settingsOpen = false;
       agentsOpen = true;
+    }}
+    onreview={() => {
+      firstRunOpen = false;
+      fleetOpen = false;
+      agentsOpen = false;
+      settingsOpen = false;
+      reviewOpen = true;
     }}
     onsessions={() => {
       firstRunOpen = false;
       fleetOpen = false;
       agentsOpen = false;
+      reviewOpen = false;
       settingsOpen = false;
     }}
     onsettings={() => {
       firstRunOpen = false;
       fleetOpen = false;
       agentsOpen = false;
+      reviewOpen = false;
       settingsOpen = true;
     }}
   />
@@ -201,6 +216,8 @@ onMount(() => {
         newSessionOpen = true;
       }}
     />
+  {:else if reviewOpen}
+    <ReviewView {workspace} />
   {:else if agentsOpen}
     <AgentsView
       {workspace}

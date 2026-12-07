@@ -2,15 +2,24 @@ import { decodeJson, isRow, type Row, text } from "./wire";
 
 export type PullRequestState = "open" | "closed" | "merged" | "unknown";
 
+export type MergeState = "unknown" | "clean" | "conflicting" | "blocked" | "behind" | "draft";
+
+export type ChecksState = "unknown" | "none" | "pending" | "passed" | "failed" | "action_required";
+
 export interface PullRequest {
   number: number;
-  title: string;
   url: string | null;
   state: PullRequestState;
   draft: boolean;
+  merge: MergeState;
+  checks: ChecksState;
+  headSha: string;
+}
+
+export interface PullRequestDetails {
+  title: string;
   head: string;
   base: string;
-  headSha: string;
 }
 
 export interface PullRequestCheck {
@@ -20,10 +29,20 @@ export interface PullRequestCheck {
   url: string | null;
 }
 
-const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
+export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
 
-function pullRequestState(value: unknown): PullRequestState {
-  return pullRequestStates.find((state) => state === value) ?? "unknown";
+const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
+const mergeStates: readonly MergeState[] = ["clean", "conflicting", "blocked", "behind", "draft"];
+const checksStates: readonly ChecksState[] = [
+  "none",
+  "pending",
+  "passed",
+  "failed",
+  "action_required",
+];
+
+function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: T): T {
+  return known.find((candidate) => candidate === value) ?? fallback;
 }
 
 function secureLink(row: Row, key: string): string | null {
@@ -36,24 +55,63 @@ function secureLink(row: Row, key: string): string | null {
   }
 }
 
-export function parsePullRequest(json: string): PullRequest | null {
+function pullRequestNumber(row: Row): number | null {
+  const number = row.number;
+  return typeof number === "number" && Number.isInteger(number) && number > 0 ? number : null;
+}
+
+export function parsePullRequestShow(json: string): PullRequestShow | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded)) {
     return null;
   }
-  const number = decoded.number;
-  if (typeof number !== "number" || !Number.isInteger(number) || number <= 0) {
+  if (decoded.recorded === false) {
+    return { recorded: false };
+  }
+  const number = pullRequestNumber(decoded);
+  if (decoded.recorded !== true || number === null) {
     return null;
   }
   return {
-    number,
+    recorded: true,
+    pullRequest: {
+      number,
+      url: secureLink(decoded, "url"),
+      state: oneOf(pullRequestStates, decoded.state, "unknown"),
+      draft: decoded.draft === true,
+      merge: oneOf(mergeStates, decoded.merge, "unknown"),
+      checks: oneOf(checksStates, decoded.checks, "unknown"),
+      headSha: text(decoded, "headSha"),
+    },
+  };
+}
+
+export const checkStatuses = ["queued", "in_progress", "completed"] as const;
+
+export const checkConclusions = [
+  "success",
+  "failure",
+  "neutral",
+  "cancelled",
+  "skipped",
+  "timed_out",
+  "action_required",
+  "other",
+] as const;
+
+export function knownValue<T extends string>(known: readonly T[], value: string): T | null {
+  return known.find((candidate) => candidate === value) ?? null;
+}
+
+export function parsePullRequestDetails(json: string): PullRequestDetails | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
+  }
+  return {
     title: text(decoded, "title"),
-    url: secureLink(decoded, "url"),
-    state: pullRequestState(decoded.state),
-    draft: decoded.draft === true,
     head: text(decoded, "head"),
     base: text(decoded, "base"),
-    headSha: text(decoded, "headSha"),
   };
 }
 
@@ -74,31 +132,6 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
         ]
       : [],
   );
-}
-
-export const checkStatuses = [
-  "queued",
-  "in_progress",
-  "completed",
-  "waiting",
-  "pending",
-  "requested",
-] as const;
-
-export const checkConclusions = [
-  "success",
-  "failure",
-  "neutral",
-  "cancelled",
-  "skipped",
-  "timed_out",
-  "action_required",
-  "stale",
-  "startup_failure",
-] as const;
-
-export function knownValue<T extends string>(known: readonly T[], value: string): T | null {
-  return known.find((candidate) => candidate === value) ?? null;
 }
 
 export type PanelTab = "session" | "git" | "agents";
