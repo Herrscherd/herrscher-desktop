@@ -774,6 +774,14 @@ describe("Workspace session creation", () => {
     expect(sentTexts()).toEqual(["--text=fix login"]);
   });
 
+  it("refuses a draft without a project and sends no session create", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({ ...draft, project: "   " });
+    expect(outcome.kind).toBe("refused");
+    expect(commandCalls("create")).toEqual([]);
+    expect(sentTexts()).toEqual([]);
+  });
+
   it("does not reuse the name of an existing session", async () => {
     await workspace.refresh();
     const outcome = await workspace.createSession({ ...draft, prompt: sessionName });
