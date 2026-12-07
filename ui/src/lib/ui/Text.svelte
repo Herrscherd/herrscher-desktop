@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import type { Tone } from "./tone";
 
 interface Props {
+  id?: string | undefined;
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "sm" | "md" | "base" | "lg" | "xl" | "reply";
   tone?: Tone;
@@ -15,6 +16,7 @@ interface Props {
 }
 
 let {
+  id,
   as = "span",
   size = "base",
   tone = "tx",
@@ -29,6 +31,7 @@ let {
 
 <svelte:element
   this={as}
+  {id}
   class="text"
   class:mono
   class:numeric

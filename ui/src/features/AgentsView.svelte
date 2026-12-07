@@ -2,7 +2,18 @@
 import { onMount } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { ListItem, Monogram, Notice, Pane, SearchField, Sidebar, Stack, Text } from "../lib/ui";
+import {
+  IconButton,
+  ListItem,
+  Monogram,
+  Notice,
+  Pane,
+  SearchField,
+  Sidebar,
+  Stack,
+  Text,
+  UserPlus,
+} from "../lib/ui";
 import { agentSessions } from "../model/agentProfile";
 import {
   type AgentOption,
@@ -12,8 +23,10 @@ import {
   filterAgents,
 } from "../model/agents";
 import { loadAgents } from "../model/creation";
+import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
+import NewAgent from "./NewAgent.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -28,21 +41,33 @@ let loaded = $state(false);
 let listFailure = $state<Failure | null>(null);
 let query = $state("");
 let picked = $state<string | null>(null);
+let creating = $state(false);
 
 const visible = $derived(filterAgents(agents, query));
 const current = $derived(currentAgent(visible, picked));
+const startListLoad = latestRequests();
 
 onMount(() => {
   void loadList();
 });
 
 async function loadList() {
-  const listing = await loadAgents(language);
-  loaded = true;
-  if (listing.ok) {
-    agents = listing.items;
-  } else {
-    listFailure = listing.failure;
+  await applyLatest(startListLoad, () => loadAgents(language), (listing) => {
+    loaded = true;
+    if (listing.ok) {
+      agents = listing.items;
+    } else {
+      listFailure = listing.failure;
+    }
+  });
+}
+
+function closeCreation(created: string | null) {
+  creating = false;
+  if (created !== null) {
+    query = "";
+    picked = created;
+    void loadList();
   }
 }
 </script>
@@ -54,7 +79,12 @@ async function loadList() {
   <Stack direction="row" align="stretch" grow>
     <Sidebar label={t("agents.listLabel")}>
       {#snippet header()}
-        <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
+        <Stack direction="row" gap={1} align="center">
+          <Stack grow>
+            <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
+          </Stack>
+          <IconButton glyph={UserPlus} label={t("agents.create.open")} onclick={() => { creating = true; }} />
+        </Stack>
       {/snippet}
       {#if listFailure !== null}
         <Notice
@@ -90,4 +120,7 @@ async function loadList() {
       />
     {/if}
   </Stack>
+  {#if creating}
+    <NewAgent {agents} onclose={closeCreation} />
+  {/if}
 </Pane>
