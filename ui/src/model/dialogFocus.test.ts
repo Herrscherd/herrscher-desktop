@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dismissesOnKey, focusTrapTarget, keepsFocusOnPress } from "./dialogFocus";
+import { dismissesOnKey, focusTrapTarget, isTabStop, keepsFocusOnPress } from "./dialogFocus";
 
 describe("focusTrapTarget", () => {
   it("has nothing to move to in an empty dialog", () => {
@@ -60,5 +60,25 @@ describe("keepsFocusOnPress", () => {
 
   it("lets a press on a control move focus to that control", () => {
     expect(keepsFocusOnPress(true)).toBe(false);
+  });
+});
+
+describe("isTabStop", () => {
+  it("stops on an enabled control", () => {
+    expect(isTabStop({ tag: "button", disabled: false, tabindex: null })).toBe(true);
+  });
+
+  it("skips a control taken out of the tab order, like a listbox option", () => {
+    expect(isTabStop({ tag: "button", disabled: false, tabindex: "-1" })).toBe(false);
+  });
+
+  it("skips a disabled control", () => {
+    expect(isTabStop({ tag: "input", disabled: true, tabindex: null })).toBe(false);
+  });
+
+  it("stops on another element only when it opts in with a tabindex", () => {
+    expect(isTabStop({ tag: "div", disabled: false, tabindex: "0" })).toBe(true);
+    expect(isTabStop({ tag: "div", disabled: false, tabindex: "-1" })).toBe(false);
+    expect(isTabStop({ tag: "div", disabled: false, tabindex: null })).toBe(false);
   });
 });

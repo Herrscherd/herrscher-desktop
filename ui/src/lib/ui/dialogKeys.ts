@@ -1,10 +1,15 @@
-import { dismissesOnKey, focusTrapTarget } from "../../model/dialogFocus";
+import { dismissesOnKey, focusTrapTarget, isTabStop } from "../../model/dialogFocus";
 
-const tabbable = ["button", "input", "select", "textarea"]
-  .map((tag) => `${tag}:not(:disabled):not([tabindex="-1"])`)
-  .join(", ");
-const focusable = `${tabbable}, [tabindex]:not([tabindex="-1"])`;
 const controls = "button, input, select, textarea";
+const candidates = `${controls}, [tabindex]`;
+
+function isFocusTarget(element: HTMLElement): boolean {
+  return isTabStop({
+    tag: element.tagName.toLowerCase(),
+    disabled: element.matches(":disabled"),
+    tabindex: element.getAttribute("tabindex"),
+  });
+}
 
 export function handleDialogKey(
   event: KeyboardEvent,
@@ -19,7 +24,7 @@ export function handleDialogKey(
   if (event.key !== "Tab" || panel === undefined) {
     return;
   }
-  const targets = [...panel.querySelectorAll<HTMLElement>(focusable)];
+  const targets = [...panel.querySelectorAll<HTMLElement>(candidates)].filter(isFocusTarget);
   const active = document.activeElement;
   const current = active instanceof HTMLElement ? targets.indexOf(active) : -1;
   const next = focusTrapTarget(targets.length, current, event.shiftKey);

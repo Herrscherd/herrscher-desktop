@@ -73,6 +73,9 @@ $effect(() => {
   if (!firstRunChecked && workspace.online) {
     firstRunChecked = true;
     firstRunOpen = shouldOpenFirstRun(true, hasSeenFirstRun(firstRunStorage()));
+    if (firstRunOpen) {
+      paletteOpen = false;
+    }
   }
 });
 

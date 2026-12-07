@@ -3,6 +3,24 @@ export interface KeyPress {
   isComposing: boolean;
 }
 
+export interface FocusCandidate {
+  tag: string;
+  disabled: boolean;
+  tabindex: string | null;
+}
+
+const nativeControls = new Set(["button", "input", "select", "textarea"]);
+
+export function isTabStop(candidate: FocusCandidate): boolean {
+  if (candidate.tabindex === "-1") {
+    return false;
+  }
+  if (nativeControls.has(candidate.tag)) {
+    return !candidate.disabled;
+  }
+  return candidate.tabindex !== null;
+}
+
 export function focusTrapTarget(count: number, current: number, backward: boolean): number | null {
   if (count === 0) {
     return null;
