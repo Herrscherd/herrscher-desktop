@@ -85,6 +85,16 @@ describe("parseDeviceListing", () => {
     expect(parseDeviceListing(listingJson([{ ...pairedDevice, status: "paused" }]))).toBeNull();
   });
 
+  it("refuses a device route outside the daemon vocabulary", () => {
+    expect(parseDeviceListing(listingJson([{ ...pairedDevice, route: "lan" }]))).toBeNull();
+  });
+
+  it("refuses a device certificate state outside the daemon vocabulary", () => {
+    expect(
+      parseDeviceListing(listingJson([{ ...pairedDevice, certificate: "pending" }])),
+    ).toBeNull();
+  });
+
   it("refuses a listing without a devices array", () => {
     expect(parseDeviceListing(JSON.stringify({ pending: null }))).toBeNull();
   });

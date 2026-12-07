@@ -102,4 +102,3 @@ let section = $state<SettingsSection>("hosts");
     </ScrollArea>
   </Stack>
 </Pane>
-</content>

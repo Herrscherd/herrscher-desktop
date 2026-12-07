@@ -46,6 +46,7 @@ const deviceColumns = $derived<DataColumn[]>([
   { key: "connection", label: t("privacy.col.connection") },
 ]);
 const requestColumns = $derived<DataColumn[]>([
+  { key: "id", label: t("privacy.col.identifier") },
   { key: "tool", label: t("privacy.requests.col.tool") },
   { key: "subject", label: t("privacy.requests.col.subject") },
   { key: "session", label: t("privacy.requests.col.session") },
@@ -100,6 +101,9 @@ function pendingLabel(pending: PendingPairing): string {
     <Stack direction="column" gap={1}>
       <Text size="xs" tone={status.tone}>{t(status.key)}</Text>
       <Text size="xs" tone={certificate.tone}>{t(certificate.key)}</Text>
+      {#if device.certExpiresAt !== null}
+        <Text size="xs" tone="di" numeric>{t("privacy.certificate.expiresAt", { time: formatDateTime(language, device.certExpiresAt) })}</Text>
+      {/if}
     </Stack>
   {:else}
     <Stack direction="column" gap={1}>
@@ -115,7 +119,9 @@ function pendingLabel(pending: PendingPairing): string {
 {/snippet}
 
 {#snippet requestCell(request: ApprovalRequest, key: string)}
-  {#if key === "tool"}
+  {#if key === "id"}
+    <Text size="xs" tone="fg" mono truncate>{request.id}</Text>
+  {:else if key === "tool"}
     <Text size="sm" tone="fg" mono>{request.tool}</Text>
   {:else if key === "subject"}
     <Text size="xs" tone="mu" mono truncate>{request.subject}</Text>
@@ -135,9 +141,12 @@ function pendingLabel(pending: PendingPairing): string {
   {#if stale !== null}
     <Notice lead={t(stale)} />
   {/if}
-  {#if lastRead !== null}
-    <Text size="xs" tone="di" numeric>{t("privacy.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
-  {/if}
+  <Stack direction="row" gap={3} align="center">
+    {#if lastRead !== null}
+      <Text size="xs" tone="di" numeric>{t("privacy.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
+    {/if}
+    <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={load}>{t("privacy.reload")}</Button>
+  </Stack>
 
   <Stack direction="column" gap={3}>
     <Stack direction="row" gap={3} align="start">
