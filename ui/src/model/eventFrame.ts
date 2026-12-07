@@ -1,6 +1,6 @@
 export const PROTOCOL_VERSION = 2;
 
-export const EVENT_TYPES = [
+export const SCHEMA_EVENT_TYPES = [
   "chunk",
   "thinking",
   "status",
@@ -33,12 +33,17 @@ export const EVENT_TYPES = [
   "error",
 ] as const;
 
+export const DAEMON_EVENT_TYPES = ["approval_answer", "approval_ask"] as const;
+
+export const EVENT_TYPES = [...SCHEMA_EVENT_TYPES, ...DAEMON_EVENT_TYPES] as const;
+
 export type EventType = (typeof EVENT_TYPES)[number];
 
 const TOOL_STATES = ["started", "succeeded", "failed"] as const;
 const TURN_OUTCOMES = ["failed", "interrupted"] as const;
 const TRIGGERS = ["manual", "automatic"] as const;
 const APPROVAL_ANSWERS = ["allow", "deny", "expired", "ended"] as const;
+const APPROVAL_RISKS = ["low", "medium", "high"] as const;
 const GAP_VALUES = ["expired", "dropped"] as const;
 const CAUGHT_UP_STATES = ["idle", "running", "empty"] as const;
 const CURSOR_ERRORS = ["malformed_cursor"] as const;
@@ -48,6 +53,7 @@ export type ToolState = (typeof TOOL_STATES)[number];
 export type TurnOutcome = (typeof TURN_OUTCOMES)[number];
 export type CompactTrigger = (typeof TRIGGERS)[number];
 export type ApprovalAnswer = (typeof APPROVAL_ANSWERS)[number];
+export type ApprovalRisk = (typeof APPROVAL_RISKS)[number];
 
 export interface ToolCall {
   id: string;
@@ -115,10 +121,14 @@ export type EventFrame =
   | Frame<"pick", { value: string | null }>
   | Frame<"language", { value: string | null }>
   | Frame<"menu", { menu: MenuPayload | null }>
-  | Frame<"approval", { value: string | null }>
-  | Frame<"approval_risk", { value: string | null }>
+  | Frame<"approval", { value: string | null; deadline: string | null }>
+  | Frame<"approval_risk", { value: string | null; risk: ApprovalRisk | null }>
   | Frame<"approval_subject", { value: string | null }>
-  | Frame<"approval_answered", { value: string | null; answer: ApprovalAnswer | null }>
+  | Frame<"approval_ask", { value: string | null }>
+  | Frame<
+      "approval_answered" | "approval_answer",
+      { value: string | null; answer: ApprovalAnswer | null }
+    >
   | Frame<"compaction_started", { trigger: CompactTrigger | null }>
   | Frame<"compaction_done", { trigger: CompactTrigger | null }>
   | Frame<"compaction_failed", { trigger: CompactTrigger | null; reason: string | null }>
@@ -228,10 +238,12 @@ const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   pick: { value: isText },
   language: { value: isText },
   menu: { value: embeddedOf(menuShape) },
-  approval: { value: isText },
-  approval_risk: { value: isText },
+  approval: { value: isText, text: isText },
+  approval_risk: { value: isText, text: isText },
   approval_subject: { value: isText },
+  approval_ask: { value: isText },
   approval_answered: { value: isText, text: isText },
+  approval_answer: { value: isText, text: isText },
   compaction_started: { value: isText },
   compaction_done: { value: embeddedOf(compactionShape) },
   compaction_failed: { value: embeddedOf(compactionShape) },
@@ -388,10 +400,23 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "input":
     case "pick":
     case "language":
-    case "approval":
-    case "approval_risk":
     case "approval_subject":
+    case "approval_ask":
       return { ...envelope, t, value: nullableText(fields.value) };
+    case "approval":
+      return {
+        ...envelope,
+        t,
+        value: nullableText(fields.value),
+        deadline: nullableText(fields.text),
+      };
+    case "approval_risk":
+      return {
+        ...envelope,
+        t,
+        value: nullableText(fields.value),
+        risk: choice(fields.text, APPROVAL_RISKS),
+      };
     case "human":
       return {
         ...envelope,
@@ -406,6 +431,7 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "menu":
       return { ...envelope, t, menu: menuOf(fields.value) };
     case "approval_answered":
+    case "approval_answer":
       return {
         ...envelope,
         t,
