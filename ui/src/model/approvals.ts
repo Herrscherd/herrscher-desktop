@@ -1,5 +1,5 @@
-import type { MessageKey } from "../i18n";
-import { decodeJson, isRow } from "./wire";
+import type { MessageKey, MessageParams } from "../i18n";
+import { decodeJson, isRow, positiveNumber, textList } from "./wire";
 
 export type RuleDecision = "allow" | "ask" | "deny";
 
@@ -76,7 +76,21 @@ export function ruleDecisionLook(rule: ApprovalRule): RuleDecisionLook {
   return decisionLooks[rule.decision];
 }
 
-export function parseSpendCost(json: string): number | null {
+export interface SpendReport {
+  cost: number;
+  ledgerTruncated: boolean;
+  transcriptsPending: boolean;
+  pricesMissing: boolean;
+  unreadable: number;
+  unpriced: string[];
+}
+
+export interface SpendGap {
+  key: MessageKey;
+  params: MessageParams;
+}
+
+export function parseSpendReport(json: string): SpendReport | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded)) {
     return null;
@@ -86,5 +100,38 @@ export function parseSpendCost(json: string): number | null {
     return null;
   }
   const cost = spend.cost;
-  return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? cost : null;
+  if (typeof cost !== "number" || !Number.isFinite(cost) || cost < 0) {
+    return null;
+  }
+  return {
+    cost,
+    ledgerTruncated: decoded.ledgerTruncated === true,
+    transcriptsPending: decoded.transcriptsPending === true,
+    pricesMissing: decoded.pricesMissing === true,
+    unreadable: positiveNumber(decoded, "unreadable"),
+    unpriced: textList(spend, "unpriced"),
+  };
+}
+
+export function spendGaps(report: SpendReport): SpendGap[] {
+  const gaps: SpendGap[] = [];
+  if (report.ledgerTruncated) {
+    gaps.push({ key: "approvals.spend.gap.ledgerTruncated", params: {} });
+  }
+  if (report.transcriptsPending) {
+    gaps.push({ key: "approvals.spend.gap.transcriptsPending", params: {} });
+  }
+  if (report.pricesMissing) {
+    gaps.push({ key: "approvals.spend.gap.pricesMissing", params: {} });
+  }
+  if (report.unreadable > 0) {
+    gaps.push({ key: "approvals.spend.gap.unreadable", params: {} });
+  }
+  if (report.unpriced.length > 0) {
+    gaps.push({
+      key: "approvals.spend.gap.unpriced",
+      params: { models: report.unpriced.join(", ") },
+    });
+  }
+  return gaps;
 }

@@ -1,7 +1,12 @@
 import type { Language } from "../i18n";
 import { parseHostNames } from "./agentCreation";
 import { type AgentOption, parseAgentList } from "./agents";
-import { type ApprovalRule, parseApprovalRules, parseSpendCost } from "./approvals";
+import {
+  type ApprovalRule,
+  parseApprovalRules,
+  parseSpendReport,
+  type SpendReport,
+} from "./approvals";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import { type ModelOption, parseModelList } from "./models";
@@ -26,6 +31,6 @@ export function loadApprovalRules(language: Language): Promise<Listing<ApprovalR
   return listing(["approve", "rules", "--json"], language, parseApprovalRules, "approve rules");
 }
 
-export function loadSpendLastDay(language: Language): Promise<Reading<number>> {
-  return reading(["usage", "--range=24h"], language, parseSpendCost, "usage");
+export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {
+  return reading(["usage", "--range=24h"], language, parseSpendReport, "usage");
 }

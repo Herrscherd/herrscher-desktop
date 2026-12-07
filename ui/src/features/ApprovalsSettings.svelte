@@ -2,7 +2,14 @@
 import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
-import { type ApprovalRule, approvalRuleCommand, ruleDecisionLook, ruleTarget } from "../model/approvals";
+import {
+  type ApprovalRule,
+  approvalRuleCommand,
+  ruleDecisionLook,
+  ruleTarget,
+  type SpendReport,
+  spendGaps,
+} from "../model/approvals";
 import { loadApprovalRules, loadSpendLastDay } from "../model/creation";
 import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -15,7 +22,7 @@ interface RuleRow {
 
 const { language, t } = useLocale();
 let rules = $state<Listing<ApprovalRule> | null>(null);
-let spend = $state<Reading<number> | null>(null);
+let spend = $state<Reading<SpendReport> | null>(null);
 let adding = $state(false);
 const startRulesLoad = latestRequests();
 const startSpendLoad = latestRequests();
@@ -110,7 +117,10 @@ async function loadSpend() {
         detail={spend.failure.detail === "" ? t("daemon.noDetail") : spend.failure.detail}
       />
     {:else}
-      <Text size="sm" tone="tx" numeric>{t("approvals.spend.lastDay", { amount: formatDollars(language, spend.value) })}</Text>
+      <Text size="sm" tone="tx" numeric>{t("approvals.spend.lastDay", { amount: formatDollars(language, spend.value.cost) })}</Text>
+      {#each spendGaps(spend.value) as gap (gap.key)}
+        <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
+      {/each}
     {/if}
   </Stack>
 </Stack>

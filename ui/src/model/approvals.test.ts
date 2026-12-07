@@ -3,9 +3,10 @@ import {
   type ApprovalRule,
   parseApprovalRule,
   parseApprovalRules,
-  parseSpendCost,
+  parseSpendReport,
   ruleDecisionLook,
   ruleTarget,
+  spendGaps,
 } from "./approvals";
 
 describe("parseApprovalRule", () => {
@@ -94,23 +95,122 @@ describe("ruleDecisionLook", () => {
   });
 });
 
-describe("parseSpendCost", () => {
+describe("parseSpendReport", () => {
+  const complete = { spend: { cost: 6.42, unpriced: [] } };
+
   it("reads the cost of the spend of the period", () => {
-    expect(parseSpendCost(JSON.stringify({ range: "24h", spend: { cost: 6.42 } }))).toBe(6.42);
+    expect(parseSpendReport(JSON.stringify({ range: "24h", spend: { cost: 6.42 } }))).toEqual({
+      cost: 6.42,
+      ledgerTruncated: false,
+      transcriptsPending: false,
+      pricesMissing: false,
+      unreadable: 0,
+      unpriced: [],
+    });
   });
 
   it("accepts a period that cost nothing", () => {
-    expect(parseSpendCost(JSON.stringify({ spend: { cost: 0 } }))).toBe(0);
+    expect(parseSpendReport(JSON.stringify({ spend: { cost: 0 } }))?.cost).toBe(0);
+  });
+
+  it("reads each signal that the daemon puts on the snapshot", () => {
+    const json = JSON.stringify({
+      ledgerTruncated: true,
+      transcriptsPending: true,
+      pricesMissing: true,
+      unreadable: 3,
+      spend: { cost: 1, unpriced: ["gpt-x", "claude-y"] },
+    });
+    expect(parseSpendReport(json)).toEqual({
+      cost: 1,
+      ledgerTruncated: true,
+      transcriptsPending: true,
+      pricesMissing: true,
+      unreadable: 3,
+      unpriced: ["gpt-x", "claude-y"],
+    });
+  });
+
+  it("treats a signal the daemon leaves out as absent", () => {
+    const report = parseSpendReport(
+      JSON.stringify({ ledgerTruncated: "yes", unreadable: -2, ...complete }),
+    );
+    expect(report?.ledgerTruncated).toBe(false);
+    expect(report?.unreadable).toBe(0);
   });
 
   it("rejects a reply without a spend cost", () => {
-    expect(parseSpendCost("{}")).toBeNull();
-    expect(parseSpendCost(JSON.stringify({ spend: {} }))).toBeNull();
-    expect(parseSpendCost(JSON.stringify({ spend: { cost: "6.42" } }))).toBeNull();
-    expect(parseSpendCost("garbage")).toBeNull();
+    expect(parseSpendReport("{}")).toBeNull();
+    expect(parseSpendReport(JSON.stringify({ spend: {} }))).toBeNull();
+    expect(parseSpendReport(JSON.stringify({ spend: { cost: "6.42" } }))).toBeNull();
+    expect(parseSpendReport("garbage")).toBeNull();
   });
 
   it("rejects a negative cost", () => {
-    expect(parseSpendCost(JSON.stringify({ spend: { cost: -1 } }))).toBeNull();
+    expect(parseSpendReport(JSON.stringify({ spend: { cost: -1 } }))).toBeNull();
+  });
+});
+
+describe("spendGaps", () => {
+  const clear = {
+    cost: 2,
+    ledgerTruncated: false,
+    transcriptsPending: false,
+    pricesMissing: false,
+    unreadable: 0,
+    unpriced: [],
+  };
+
+  it("shows nothing when the total is complete", () => {
+    expect(spendGaps(clear)).toEqual([]);
+  });
+
+  it("names the truncated ledger", () => {
+    expect(spendGaps({ ...clear, ledgerTruncated: true })).toEqual([
+      { key: "approvals.spend.gap.ledgerTruncated", params: {} },
+    ]);
+  });
+
+  it("names the transcripts still being read", () => {
+    expect(spendGaps({ ...clear, transcriptsPending: true })).toEqual([
+      { key: "approvals.spend.gap.transcriptsPending", params: {} },
+    ]);
+  });
+
+  it("names the missing price list", () => {
+    expect(spendGaps({ ...clear, pricesMissing: true })).toEqual([
+      { key: "approvals.spend.gap.pricesMissing", params: {} },
+    ]);
+  });
+
+  it("names unreadable transcripts only when there are some", () => {
+    expect(spendGaps({ ...clear, unreadable: 1 })).toEqual([
+      { key: "approvals.spend.gap.unreadable", params: {} },
+    ]);
+    expect(spendGaps({ ...clear, unreadable: 0 })).toEqual([]);
+  });
+
+  it("lists the models without a known rate", () => {
+    expect(spendGaps({ ...clear, unpriced: ["gpt-x", "claude-y"] })).toEqual([
+      { key: "approvals.spend.gap.unpriced", params: { models: "gpt-x, claude-y" } },
+    ]);
+  });
+
+  it("keeps one line per signal, in the order of the page", () => {
+    const gaps = spendGaps({
+      cost: 2,
+      ledgerTruncated: true,
+      transcriptsPending: true,
+      pricesMissing: true,
+      unreadable: 2,
+      unpriced: ["gpt-x"],
+    });
+    expect(gaps.map((gap) => gap.key)).toEqual([
+      "approvals.spend.gap.ledgerTruncated",
+      "approvals.spend.gap.transcriptsPending",
+      "approvals.spend.gap.pricesMissing",
+      "approvals.spend.gap.unreadable",
+      "approvals.spend.gap.unpriced",
+    ]);
   });
 });
