@@ -4,9 +4,10 @@ import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
+import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 
-type SettingsSection = "providers" | "memory" | "approvals" | "hosts";
+type SettingsSection = "providers" | "memory" | "approvals" | "hosts" | "privacy";
 
 interface Props {
   version: string;
@@ -66,6 +67,15 @@ let section = $state<SettingsSection>("hosts");
       >
         <Text size="sm" tone="fg">{t("settings.nav.hosts")}</Text>
       </ListItem>
+      <Text size="xs" tone="di">{t("settings.group.sharing")}</Text>
+      <ListItem
+        active={section === "privacy"}
+        onclick={() => {
+          section = "privacy";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.privacy")}</Text>
+      </ListItem>
       {#snippet footer()}
         {#if version !== ""}
           <Stack direction="row" gap={2} align="center">
@@ -85,6 +95,8 @@ let section = $state<SettingsSection>("hosts");
           <ApprovalsSettings />
         {:else if section === "hosts"}
           <HostsSettings {daemonOnline} />
+        {:else if section === "privacy"}
+          <PrivacySettings {daemonOnline} />
         {/if}
       </Stack>
     </ScrollArea>
