@@ -90,7 +90,7 @@ onMount(() => {
   void loadChoices();
 });
 
-const branchChoices = branchChoicesLoader(
+const branchLoader = branchChoicesLoader(
   (name) => loadBranches(language, name),
   (next) => {
     branches = next;
@@ -100,14 +100,14 @@ const branchChoices = branchChoicesLoader(
 $effect(() => {
   const name = project.trim();
   untrack(() => {
-    branchChoices.clear();
+    branchLoader.clear();
   });
   if (name === "") {
     return;
   }
   const timer = setTimeout(() => {
     untrack(() => {
-      void branchChoices.request(name);
+      void branchLoader.request(name);
     });
   }, branchDebounceMs);
   return () => clearTimeout(timer);
