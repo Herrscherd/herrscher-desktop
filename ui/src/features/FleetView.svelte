@@ -71,7 +71,7 @@ const rows = $derived(
 const totals = $derived(fleetTotals(rows));
 const visible = $derived(sortRows(filterRows(rows, filter, query), sort));
 const visibleCost = $derived(fleetTotals(visible).cost);
-const oldestWait = $derived(oldestWaitText(workspace.approvals, workspace.approvalsReadAt, now, t));
+const oldestWait = $derived(oldestWaitText(workspace.approvals, rows, workspace.approvalsReadAt, now, t));
 
 const filterLabel: Record<FleetFilter, MessageKey> = {
   all: "fleet.filter.all",

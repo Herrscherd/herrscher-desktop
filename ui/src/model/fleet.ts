@@ -195,11 +195,16 @@ export function spendText(spend24h: number | null, language: Language, t: Transl
 
 export function oldestWaitText(
   approvals: readonly Approval[],
+  rows: readonly FleetRow[],
   readAt: number,
   now: number,
   t: Translate,
 ): string | null {
-  const start = oldestWaitStart(approvals, readAt);
+  const awaitingRows = new Set(
+    rows.filter((row) => row.kind === "awaiting").map((row) => row.name),
+  );
+  const counted = approvals.filter((approval) => awaitingRows.has(approval.session));
+  const start = oldestWaitStart(counted, readAt);
   return start === null
     ? null
     : t("fleet.kpi.oldestWait", { elapsed: elapsedText(elapsedSince(start, now), t) });

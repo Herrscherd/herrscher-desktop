@@ -380,7 +380,25 @@ describe("cell and summary texts", () => {
       { id: "fresh", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
       { id: "stale", session: "b", tool: "bash", subject: "", ageMs: 4 * 60_000 },
     ];
-    expect(oldestWaitText(approvals, readAt, readAt + 30_000, english)).toBe("oldest 4 min");
-    expect(oldestWaitText([], readAt, readAt, english)).toBeNull();
+    const rows = fleetRows(
+      [session("a"), session("b")],
+      signals({ awaiting: new Set(["a", "b"]) }),
+    );
+    expect(oldestWaitText(approvals, rows, readAt, readAt + 30_000, english)).toBe("oldest 4 min");
+    expect(oldestWaitText([], rows, readAt, readAt, english)).toBeNull();
+  });
+
+  it("leaves out the approvals of sessions the fleet does not count as awaiting", () => {
+    const readAt = now;
+    const approvals: Approval[] = [
+      { id: "top", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
+      { id: "child", session: "a/sub", tool: "bash", subject: "", ageMs: 9 * 60_000 },
+    ];
+    const rows = fleetRows(
+      [session("a"), session("a/sub", { parent: "a" })],
+      signals({ awaiting: new Set(["a", "a/sub"]) }),
+    );
+    expect(oldestWaitText(approvals, rows, readAt, readAt, english)).toBe("oldest 1 min");
+    expect(oldestWaitText(approvals.slice(1), rows, readAt, readAt, english)).toBeNull();
   });
 });
