@@ -75,10 +75,10 @@ describe("worktreeState", () => {
     );
   });
 
-  it("orders broken, dirty, merged, then clean", () => {
+  it("orders broken, dirty, contained, then clean", () => {
     expect(worktreeState({ ...row, broken: true, dirty: true })).toBe("broken");
     expect(worktreeState({ ...row, dirty: true, merged: true })).toBe("dirty");
-    expect(worktreeState({ ...row, merged: true })).toBe("merged");
+    expect(worktreeState({ ...row, merged: true })).toBe("contained");
     expect(worktreeState({ ...row, merged: null })).toBe("clean");
     expect(worktreeState(row)).toBe("clean");
   });

@@ -14,7 +14,7 @@ export interface WorktreeRow {
   merged: boolean | null;
 }
 
-export type WorktreeState = "missing" | "broken" | "dirty" | "merged" | "clean";
+export type WorktreeState = "missing" | "broken" | "dirty" | "contained" | "clean";
 
 export interface BranchList {
   project: string;
@@ -84,7 +84,7 @@ export function worktreeState(row: WorktreeRow): WorktreeState {
     return "dirty";
   }
   if (row.merged === true) {
-    return "merged";
+    return "contained";
   }
   return "clean";
 }

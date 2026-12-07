@@ -582,7 +582,7 @@
   "worktrees.base": "Depuis {base}",
   "worktrees.state.clean": "Propre",
   "worktrees.state.dirty": "Modifications non commitées",
-  "worktrees.state.merged": "Fusionnée dans sa base",
+  "worktrees.state.contained": "Contenue dans sa base",
   "worktrees.state.missing": "Dossier introuvable",
   "worktrees.state.broken": "Worktree cassé",
   "newSession.branchSearch": "Rechercher une branche",

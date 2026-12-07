@@ -582,7 +582,7 @@
   "worktrees.base": "Based on {base}",
   "worktrees.state.clean": "Clean",
   "worktrees.state.dirty": "Uncommitted changes",
-  "worktrees.state.merged": "Merged into its base",
+  "worktrees.state.contained": "Contained in its base",
   "worktrees.state.missing": "Folder missing",
   "worktrees.state.broken": "Broken worktree",
   "newSession.branchSearch": "Search a branch",

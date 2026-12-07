@@ -22,7 +22,7 @@ const startRead = latestRequests();
 const stateTone: Record<WorktreeState, "neutral" | "warn" | "err" | "info"> = {
   clean: "neutral",
   dirty: "warn",
-  merged: "info",
+  contained: "info",
   missing: "err",
   broken: "err",
 };
@@ -61,7 +61,7 @@ async function loadList() {
           {worktree.session === null ? t("worktrees.noSession") : t("worktrees.session", { session: worktree.session })}
         </Text>
       </Stack>
-      <Text size="sm" tone="mu" mono>{worktree.repo}</Text>
+      <Text size="sm" tone="mu">{t("worktrees.repo", { repo: worktree.repo })}</Text>
       {#if worktree.base !== ""}
         <Text size="xs" tone="di">{t("worktrees.base", { base: worktree.base })}</Text>
       {/if}
