@@ -9,6 +9,7 @@ import {
   filterRows,
   fleetRows,
   fleetTotals,
+  hasGatewaySurface,
   oldestWaitText,
   sortRows,
   spendText,
@@ -157,6 +158,21 @@ describe("fleetRows", () => {
       signals({ overviews: new Map([["alpha", overview("alpha", { lastTs })]]) }),
     );
     expect(rows[0]?.activityAt).toBe(lastTs);
+  });
+});
+
+describe("hasGatewaySurface", () => {
+  it("is false when no session follows a gateway, so the surfaces column stays hidden", () => {
+    expect(hasGatewaySurface(fleetRows([session("alpha")], signals()))).toBe(false);
+    expect(hasGatewaySurface([])).toBe(false);
+  });
+
+  it("is true as soon as one session follows a gateway", () => {
+    const rows = fleetRows(
+      [session("alpha"), session("beta", { gateways: ["telegram"] })],
+      signals(),
+    );
+    expect(hasGatewaySurface(rows)).toBe(true);
   });
 });
 

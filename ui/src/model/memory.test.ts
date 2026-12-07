@@ -12,7 +12,6 @@ function check(group: HealthCheck["group"], name: string): HealthCheck {
     state: "ok",
     detail: null,
     remedy: null,
-    forge: null,
   };
 }
 
@@ -36,7 +35,7 @@ describe("memoryBackends", () => {
       snapshot([
         check("core", "daemon"),
         check("memory", "obsidian"),
-        check("forge", "github"),
+        check("backends", "github"),
         check("memory", "sqlite"),
       ]),
     );
