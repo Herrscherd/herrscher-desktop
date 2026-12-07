@@ -78,6 +78,7 @@
   "daemon.noDetail": "No further detail.",
   "failure.service_silent": "The service manager did not answer in time. Check herrscher service status.",
   "failure.service_refused": "The herrscher service did not start. If it is not installed, run herrscher service install.",
+  "failure.command_refused": "The daemon received the command but could not run it.",
   "conversation.resumeLater": "The rest of the turn will show once reconnected. Nothing is replayed twice.",
   "composer.queued": "Sends on reconnect",
   "composer.unqueue": "Remove",

@@ -7,6 +7,7 @@ export type FailureCode =
   | "pipe_broken"
   | "daemon_unreachable"
   | "reply_unreadable"
+  | "command_refused"
   | "stream_ended"
   | "listener_gone"
   | "service_refused"

@@ -78,6 +78,7 @@
   "daemon.noDetail": "Aucun détail de plus.",
   "failure.service_silent": "Le gestionnaire de services n'a pas répondu à temps. Vérifiez herrscher service status.",
   "failure.service_refused": "Le service herrscher n'a pas démarré. S'il n'est pas installé, lancez herrscher service install.",
+  "failure.command_refused": "Le daemon a reçu la commande mais n'a pas pu l'exécuter.",
   "conversation.resumeLater": "La suite du tour s'affichera à la reconnexion. Rien n'est rejoué deux fois.",
   "composer.queued": "Partira à la reconnexion",
   "composer.unqueue": "Retirer",
