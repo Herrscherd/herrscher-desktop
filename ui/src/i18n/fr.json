@@ -293,6 +293,7 @@
   "hosts.cap.many": "{count} sessions au plus",
   "hosts.lastRead": "Dernière lecture le {time}",
   "hosts.offline": "Le daemon est hors ligne. La liste des hôtes se charge à son retour.",
+  "hosts.stale": "Le daemon est hors ligne. La liste ci-dessous date de la dernière lecture et peut être périmée.",
   "hosts.noLoad": "Non relevée",
   "hosts.none": "Aucun hôte distant enregistré.",
   "hosts.loading": "Chargement des hôtes…",

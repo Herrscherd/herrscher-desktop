@@ -9,7 +9,9 @@ import {
   loadText,
   localHost,
   parseHostRows,
+  staleHostsKey,
 } from "./hosts";
+import type { Listing } from "./listing";
 
 const remoteJson = (fields: Record<string, unknown>) =>
   JSON.stringify([
@@ -172,5 +174,29 @@ describe("loadText", () => {
   it("formats the one-minute load with at most two decimals in the chosen language", () => {
     expect(loadText(remote({ load: 0.456 }), "en")).toBe("0.46");
     expect(loadText(remote({ load: 0.456 }), "fr")).toBe("0,46");
+  });
+});
+
+describe("staleHostsKey", () => {
+  const shownList: Listing<HostRow> = { ok: true, items: [] };
+  const failedList: Listing<HostRow> = {
+    ok: false,
+    failure: { code: "daemon_unreachable", detail: "" },
+  };
+
+  it("warns that the shown list is stale once the daemon goes offline after a successful load", () => {
+    expect(staleHostsKey(false, shownList)).toBe("hosts.stale");
+  });
+
+  it("says nothing while the daemon is online", () => {
+    expect(staleHostsKey(true, shownList)).toBeNull();
+  });
+
+  it("says nothing before any list was loaded, the offline text covers that case", () => {
+    expect(staleHostsKey(false, null)).toBeNull();
+  });
+
+  it("says nothing when the last load failed, the failure notice covers that case", () => {
+    expect(staleHostsKey(false, failedList)).toBeNull();
   });
 });
