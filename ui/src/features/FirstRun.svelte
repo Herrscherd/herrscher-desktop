@@ -65,7 +65,7 @@ async function refresh() {
     return;
   }
   if (outcome.reply.kind === "refused") {
-    load = { kind: "failed", failure: { code: "service_refused", detail: outcome.reply.reason } };
+    load = { kind: "failed", failure: { code: "command_refused", detail: outcome.reply.reason } };
     return;
   }
   const parsed = parseHealth(outcome.reply.text);

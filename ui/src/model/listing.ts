@@ -1,4 +1,4 @@
-import { type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
 
 export type Listing<T> = { ok: true; items: T[] } | { ok: false; failure: Failure };
@@ -11,12 +11,19 @@ export async function reading<T>(
   parse: (text: string) => T | null,
   source: string,
 ): Promise<Reading<T>> {
-  const outcome = await runCommand(argv, language);
+  return readingOutcome(await runCommand(argv, language), parse, source);
+}
+
+export function readingOutcome<T>(
+  outcome: CommandOutcome,
+  parse: (text: string) => T | null,
+  source: string,
+): Reading<T> {
   if (!outcome.ok) {
     return { ok: false, failure: outcome.failure };
   }
   if (outcome.reply.kind === "refused") {
-    return { ok: false, failure: { code: "service_refused", detail: outcome.reply.reason } };
+    return { ok: false, failure: { code: "command_refused", detail: outcome.reply.reason } };
   }
   const value = parse(outcome.reply.text);
   return value === null

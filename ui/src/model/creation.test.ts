@@ -28,14 +28,14 @@ describe("loadModels", () => {
     });
   });
 
-  it("reports a refused reply as a service failure", async () => {
+  it("reports a refused reply as a command the daemon refused", async () => {
     daemon.runCommand.mockResolvedValue({
       ok: true,
       reply: { kind: "refused", reason: "no models", notice: null },
     });
     expect(await loadModels("en")).toEqual({
       ok: false,
-      failure: { code: "service_refused", detail: "no models" },
+      failure: { code: "command_refused", detail: "no models" },
     });
   });
 
