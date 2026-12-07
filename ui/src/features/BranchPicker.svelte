@@ -1,13 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import {
-  Chip,
-  Listbox,
-  ListboxOption,
-  Picker,
-  PickerSearch,
-  Text,
-} from "../lib/ui";
+import { Chip, Listbox, ListboxOption, Picker, PickerSearch, Text } from "../lib/ui";
+import type { BranchPickerStatus } from "../model/branchChoices";
 import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
 import {
   type BranchList,
@@ -19,10 +13,11 @@ import {
 
 interface Props {
   value?: string;
-  branches: BranchList;
+  branches: BranchList | null;
+  status: BranchPickerStatus;
 }
 
-let { value = $bindable(""), branches }: Props = $props();
+let { value = $bindable(""), branches, status }: Props = $props();
 
 interface Row {
   key: string;
@@ -37,11 +32,18 @@ let open = $state(false);
 let query = $state("");
 let active = $state(-1);
 
-const options = $derived(branchOptions(branches));
+const options = $derived(branches === null ? [] : branchOptions(branches));
 const rows = $derived<Row[]>(buildRows(options, query, t("newSession.basePlaceholder")));
 const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
 const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const triggerLabel = $derived(value === "" ? t("newSession.basePlaceholder") : value);
+const statusMessage = $derived(
+  status === "loading"
+    ? t("newSession.branchLoading")
+    : status === "failed"
+      ? t("newSession.branchUnavailable")
+      : "",
+);
 
 function buildRows(all: BranchOption[], search: string, projectDefault: string): Row[] {
   const matching = filterBranches(all, search).map((option) => ({
@@ -50,8 +52,10 @@ function buildRows(all: BranchOption[], search: string, projectDefault: string):
     option,
   }));
   const typed = freeBranch(all, search);
-  const defaultRow: Row[] = search.trim() === "" ? [{ key: "", label: projectDefault, option: null }] : [];
-  const freeRow: Row[] = typed === null ? [] : [{ key: typed, label: t("newSession.branchUse", { name: typed }), option: null }];
+  const defaultRow: Row[] =
+    search.trim() === "" ? [{ key: "", label: projectDefault, option: null }] : [];
+  const freeRow: Row[] =
+    typed === null ? [] : [{ key: typed, label: t("newSession.branchUse", { name: typed }), option: null }];
   return [...defaultRow, ...matching, ...freeRow];
 }
 
@@ -106,6 +110,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
         active = 0;
       }}
     />
+    {#if statusMessage !== ""}
+      <Text size="sm" tone="di">{statusMessage}</Text>
+    {/if}
     <Listbox id={listId} label={t("newSession.base")} {activeId}>
       {#if rows.length === 0}
         <Text size="sm" tone="di">{t("newSession.branchNone")}</Text>

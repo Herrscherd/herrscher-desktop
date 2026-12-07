@@ -4,9 +4,25 @@ import type { BranchList } from "./worktrees";
 
 export type BranchChoices = Reading<BranchList> | null;
 
+export type BranchPickerStatus = "idle" | "loading" | "ready" | "failed";
+
 export interface BranchChoicesLoader {
   request: (project: string) => Promise<void>;
   clear: () => void;
+}
+
+export function branchProjectOf(raw: string): string {
+  return raw.trim();
+}
+
+export function branchPickerStatus(project: string, choices: BranchChoices): BranchPickerStatus {
+  if (project === "") {
+    return "idle";
+  }
+  if (choices === null) {
+    return "loading";
+  }
+  return choices.ok ? "ready" : "failed";
 }
 
 export function branchChoicesLoader(

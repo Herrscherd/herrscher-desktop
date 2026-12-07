@@ -590,5 +590,7 @@
   "newSession.branchDefaultTag": "défaut",
   "newSession.branchCheckedOut": "déjà ouverte",
   "newSession.branchUse": "Utiliser {name}",
-  "newSession.branchNone": "Aucune branche trouvée"
+  "newSession.branchNone": "Aucune branche trouvée",
+  "newSession.branchLoading": "Chargement des branches…",
+  "newSession.branchUnavailable": "Liste des branches indisponible : saisissez un nom"
 }

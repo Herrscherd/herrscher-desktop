@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type BranchChoices, branchChoicesLoader } from "./branchChoices";
+import {
+  type BranchChoices,
+  branchChoicesLoader,
+  branchPickerStatus,
+  branchProjectOf,
+} from "./branchChoices";
 import type { Reading } from "./listing";
 import type { BranchList } from "./worktrees";
 
@@ -80,5 +85,32 @@ describe("branchChoicesLoader", () => {
     void run.loader.request("a");
     await run.reply("a");
     expect(run.last()).toMatchObject({ ok: true, value: { project: "a" } });
+  });
+});
+
+describe("branchProjectOf", () => {
+  it("ignores surrounding spaces, so a trailing space does not count as a new project", () => {
+    expect(branchProjectOf("work ")).toBe(branchProjectOf("work"));
+    expect(branchProjectOf("  work")).toBe("work");
+    expect(branchProjectOf("   ")).toBe("");
+  });
+});
+
+describe("branchPickerStatus", () => {
+  const list: Reading<BranchList> = {
+    ok: true,
+    value: { project: "work", current: "", default: "main", checkedOut: [] },
+  };
+
+  it("is idle without a project, loading while the choices are unknown", () => {
+    expect(branchPickerStatus("", null)).toBe("idle");
+    expect(branchPickerStatus("work", null)).toBe("loading");
+  });
+
+  it("is ready for a list and failed for an unreadable reply", () => {
+    expect(branchPickerStatus("work", list)).toBe("ready");
+    expect(
+      branchPickerStatus("work", { ok: false, failure: { code: "command_refused", detail: "" } }),
+    ).toBe("failed");
   });
 });

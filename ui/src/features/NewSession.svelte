@@ -22,7 +22,11 @@ import {
   TextField,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
-import { branchChoicesLoader } from "../model/branchChoices";
+import {
+  branchChoicesLoader,
+  branchPickerStatus,
+  branchProjectOf,
+} from "../model/branchChoices";
 import { loadAgents, loadBranches, loadModels } from "../model/creation";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
@@ -77,7 +81,9 @@ const draft = $derived<SessionDraft>({
 });
 const ready = $derived(canLaunch(draft) && !launching);
 const projects = $derived(projectsOf(workspace.sessions));
-const branchChoices = $derived(branches?.ok ? branches.value : null);
+const branchProject = $derived(branchProjectOf(project));
+const branchList = $derived(branches?.ok ? branches.value : null);
+const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
 const approvalGroups: SelectGroup[] = [
   {
@@ -98,7 +104,7 @@ const branchLoader = branchChoicesLoader(
 );
 
 $effect(() => {
-  const name = project.trim();
+  const name = branchProject;
   untrack(() => {
     branchLoader.clear();
   });
@@ -186,15 +192,7 @@ function onPromptKeydown(event: KeyboardEvent) {
     />
   </Field>
   <Field term={t("newSession.base")}>
-    {#if branchChoices !== null}
-      <BranchPicker bind:value={base} branches={branchChoices} />
-    {:else}
-      <TextField
-        bind:value={base}
-        label={t("newSession.base")}
-        placeholder={t("newSession.basePlaceholder")}
-      />
-    {/if}
+    <BranchPicker bind:value={base} branches={branchList} status={branchStatus} />
   </Field>
   <Card>
     <TextArea
