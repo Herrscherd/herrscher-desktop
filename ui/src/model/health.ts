@@ -61,7 +61,7 @@ export interface HealthSnapshot {
   checks: HealthCheck[];
 }
 
-function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null {
+export function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null {
   return (allowed as readonly string[]).includes(value) ? (value as T) : null;
 }
 

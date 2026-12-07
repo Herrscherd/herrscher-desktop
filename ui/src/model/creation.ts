@@ -7,9 +7,11 @@ import {
   parseSpendReport,
   type SpendReport,
 } from "./approvals";
+import { type HealthSnapshot, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import { type ModelOption, parseModelList } from "./models";
+import { type AccountLimits, parseUsageLimits } from "./providers";
 
 export function loadModels(language: Language): Promise<Listing<ModelOption>> {
   return listing(["models", "list", "--json"], language, parseModelList, "models list");
@@ -25,6 +27,14 @@ export function loadHosts(language: Language): Promise<Listing<string>> {
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
   return listing(["host", "list", "--json"], language, parseHostRows, "host list");
+}
+
+export function loadHealthSnapshot(language: Language): Promise<Reading<HealthSnapshot>> {
+  return reading(["health", "--json"], language, parseHealth, "health");
+}
+
+export function loadUsageLimits(language: Language): Promise<Reading<AccountLimits[]>> {
+  return reading(["usage", "--json"], language, parseUsageLimits, "usage");
 }
 
 export function loadApprovalRules(language: Language): Promise<Listing<ApprovalRule>> {
