@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  admitsToast,
   approvalNotifications,
   bodyOfNotification,
   dismissToast,
   enqueueToast,
   feedOf,
-  inTab,
   markAllRead,
   markRead,
   type NotificationItem,
@@ -55,18 +53,6 @@ describe("feedOf", () => {
   });
 });
 
-describe("inTab", () => {
-  const items = [pending("a1"), pending("a2")];
-
-  it("keeps everything on the all tab", () => {
-    expect(inTab(items, "all")).toHaveLength(2);
-  });
-
-  it("keeps the approvals on the todo tab", () => {
-    expect(inTab(items, "todo").map((item) => item.key)).toEqual(["approval:a1", "approval:a2"]);
-  });
-});
-
 describe("unread", () => {
   const items = [pending("a1"), pending("a2"), pending("a3")];
 
@@ -83,33 +69,24 @@ describe("toast queue", () => {
   const first = pending("a1");
   const second = pending("a2");
 
-  it("lets approvals through whether or not do not disturb is on", () => {
-    expect(admitsToast(first, true)).toBe(true);
-    expect(admitsToast(first, false)).toBe(true);
-  });
-
-  it("queues an approval while do not disturb is on", () => {
-    expect(enqueueToast([], first, now, true)).toEqual([{ item: first, shownAt: now }]);
-  });
-
   it("does not queue the same item twice", () => {
-    const queued = enqueueToast([], first, now, false);
-    expect(enqueueToast(queued, first, now + 1000, false)).toHaveLength(1);
+    const queued = enqueueToast([], first, now);
+    expect(enqueueToast(queued, first, now + 1000)).toHaveLength(1);
   });
 
   it("drops toasts after their lifetime", () => {
-    const queued = enqueueToast([], first, now, false);
-    expect(enqueueToast(queued, second, now + toastLifetimeMilliseconds, false)).toEqual([
+    const queued = enqueueToast([], first, now);
+    expect(enqueueToast(queued, second, now + toastLifetimeMilliseconds)).toEqual([
       { item: second, shownAt: now + toastLifetimeMilliseconds },
     ]);
   });
 
   it("shows the newest three and counts the others", () => {
-    let queue = enqueueToast([], pending("a1"), now, false);
-    queue = enqueueToast(queue, pending("a2"), now + 1, false);
-    queue = enqueueToast(queue, pending("a3"), now + 2, false);
-    queue = enqueueToast(queue, pending("a4"), now + 3, false);
-    queue = enqueueToast(queue, pending("a5"), now + 4, false);
+    let queue = enqueueToast([], pending("a1"), now);
+    queue = enqueueToast(queue, pending("a2"), now + 1);
+    queue = enqueueToast(queue, pending("a3"), now + 2);
+    queue = enqueueToast(queue, pending("a4"), now + 3);
+    queue = enqueueToast(queue, pending("a5"), now + 4);
     const view = visibleToasts(queue, now + 4);
     expect(view.shown.map((toast) => toast.item.key)).toEqual([
       "approval:a5",
@@ -120,7 +97,7 @@ describe("toast queue", () => {
   });
 
   it("counts no hidden toast when three or fewer are live", () => {
-    const queue = enqueueToast([], first, now, false);
+    const queue = enqueueToast([], first, now);
     expect(visibleToasts(queue, now)).toEqual({
       shown: [{ item: first, shownAt: now }],
       hidden: 0,
@@ -128,7 +105,7 @@ describe("toast queue", () => {
   });
 
   it("removes a dismissed toast by key", () => {
-    const queue = enqueueToast([], first, now, false);
+    const queue = enqueueToast([], first, now);
     expect(dismissToast(queue, first.key)).toEqual([]);
   });
 });

@@ -129,7 +129,6 @@ export class Workspace {
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
   readKeys = $state.raw<ReadonlySet<string>>(new Set());
-  doNotDisturb = $state(false);
   drawerOpen = $state(false);
   toasts = $state.raw<ToastEntry[]>([]);
 
@@ -286,10 +285,6 @@ export class Workspace {
   openNotification(item: NotificationItem) {
     this.markNotificationRead(item);
     this.select(item.session);
-  }
-
-  setDoNotDisturb(value: boolean) {
-    this.doNotDisturb = value;
   }
 
   dismissToast(key: string) {
@@ -611,7 +606,7 @@ export class Workspace {
     for (const item of fresh) {
       this.#announced.add(item.key);
       if (toast) {
-        this.toasts = enqueueToast(this.toasts, item, Date.now(), this.doNotDisturb);
+        this.toasts = enqueueToast(this.toasts, item, Date.now());
       }
     }
   }

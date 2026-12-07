@@ -1,7 +1,5 @@
 import type { Approval } from "./overview";
 
-export type NotificationTab = "all" | "todo";
-
 export interface NotificationItem {
   kind: "approval";
   key: string;
@@ -49,18 +47,6 @@ export function bodyOfNotification(item: NotificationItem): string {
   return item.subject;
 }
 
-export function inTab(
-  items: readonly NotificationItem[],
-  tab: NotificationTab,
-): NotificationItem[] {
-  switch (tab) {
-    case "all":
-      return [...items];
-    case "todo":
-      return items.filter((item) => item.kind === "approval");
-  }
-}
-
 export function unreadCount(items: readonly NotificationItem[], read: ReadonlySet<string>): number {
   return items.filter((item) => !read.has(item.key)).length;
 }
@@ -79,10 +65,6 @@ export function markAllRead(
   );
 }
 
-export function admitsToast(item: NotificationItem, doNotDisturb: boolean): boolean {
-  return !doNotDisturb || item.kind === "approval";
-}
-
 export function liveToasts(toasts: readonly ToastEntry[], now: number): ToastEntry[] {
   return toasts.filter((toast) => now - toast.shownAt < toastLifetimeMilliseconds);
 }
@@ -91,10 +73,9 @@ export function enqueueToast(
   toasts: readonly ToastEntry[],
   item: NotificationItem,
   now: number,
-  doNotDisturb: boolean,
 ): ToastEntry[] {
   const live = liveToasts(toasts, now);
-  if (!admitsToast(item, doNotDisturb) || live.some((toast) => toast.item.key === item.key)) {
+  if (live.some((toast) => toast.item.key === item.key)) {
     return live;
   }
   return [...live, { item, shownAt: now }];
