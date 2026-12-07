@@ -1,11 +1,4 @@
-import {
-  type CommandOutcome,
-  type EventFollow,
-  type Failure,
-  followEvents,
-  runCommand,
-  startDaemon,
-} from "../daemon";
+import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import type { Language } from "../i18n";
 import { parseDaemonVersion } from "./app";
 import {
@@ -27,7 +20,7 @@ import {
   sessionOf,
 } from "./eventFrame";
 import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
-import { reading } from "./listing";
+import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
   type Approval,
@@ -74,9 +67,13 @@ export type SendNotice = { session: string } & (
 
 type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
 
+export type ChecksView =
+  | { kind: "loaded"; checks: PullRequestCheck[] }
+  | { kind: "unavailable"; reason: string | null };
+
 export type PullRequestView =
   | { kind: "loading" }
-  | { kind: "loaded"; pr: PullRequest; checks: PullRequestCheck[] | null }
+  | { kind: "loaded"; pr: PullRequest; checks: ChecksView }
   | { kind: "unavailable"; reason: string | null };
 
 const signalPollMilliseconds = 5000;
@@ -595,8 +592,11 @@ export class Workspace {
     if (this.#outlived(lifetime)) {
       return null;
     }
-    const checkText = doneText(checks);
-    return { kind: "loaded", pr, checks: checkText === null ? null : parseChecks(checkText) };
+    return {
+      kind: "loaded",
+      pr,
+      checks: checksView(readingOutcome(checks, parseChecks, "session pr checks")),
+    };
   }
 
   async #loadSessions(): Promise<SessionFetch | null> {
@@ -844,8 +844,14 @@ export class Workspace {
   }
 }
 
-function doneText(outcome: CommandOutcome): string | null {
-  return outcome.ok && outcome.reply.kind === "done" ? outcome.reply.text : null;
+function checksView(read: Reading<PullRequestCheck[]>): ChecksView {
+  if (read.ok) {
+    return { kind: "loaded", checks: read.value };
+  }
+  return {
+    kind: "unavailable",
+    reason: read.failure.code === "command_refused" ? read.failure.detail : null,
+  };
 }
 
 function withUnknownType(types: string[], t: string): string[] {

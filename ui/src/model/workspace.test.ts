@@ -954,13 +954,13 @@ describe("Workspace signals", () => {
     await settle();
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
-      checks: [{ conclusion: "success" }],
+      checks: { kind: "loaded", checks: [{ conclusion: "success" }] },
     });
     scriptedReplies["pr checks"] = replyWith(checksJson("failure"));
     await vi.advanceTimersByTimeAsync(30000);
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
-      checks: [{ conclusion: "failure" }],
+      checks: { kind: "loaded", checks: [{ conclusion: "failure" }] },
     });
   });
 
@@ -1004,6 +1004,30 @@ describe("Workspace signals", () => {
     scriptedReplies["pr status"] = unreachable;
     await workspace.loadPullRequest(sessionName);
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
+  });
+
+  it("reports refused checks with the daemon's reason, and checks that cannot be read without one", async () => {
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = refusedWith("checks indisponibles");
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: { kind: "unavailable", reason: "checks indisponibles" },
+    });
+    scriptedReplies["pr checks"] = unreachable;
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: { kind: "unavailable", reason: null },
+    });
+    scriptedReplies["pr checks"] = replyWith("not json");
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: { kind: "unavailable", reason: null },
+    });
   });
 
   it("keeps the newest pull request answer when an older one arrives late", async () => {
