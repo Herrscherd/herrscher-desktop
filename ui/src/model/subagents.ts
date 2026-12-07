@@ -1,4 +1,4 @@
-import { type Session, type SessionStatus, subagentsOf } from "./sessions";
+import { byLaunch, type Session, type SessionStatus, subagentsOf } from "./sessions";
 
 export interface SubagentEntry {
   name: string;
@@ -9,14 +9,6 @@ export interface SubagentEntry {
   cost: number;
   turns: number;
   elapsedMilliseconds: number | null;
-}
-
-function launchedAt(session: Session): number {
-  return session.usage?.startedAt ?? 0;
-}
-
-function byLaunch(left: Session, right: Session): number {
-  return launchedAt(left) - launchedAt(right) || left.name.localeCompare(right.name);
 }
 
 function runningFor(session: Session, now: number): number | null {

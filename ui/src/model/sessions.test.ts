@@ -8,7 +8,6 @@ import {
   sortRecent,
   subagentsOf,
   tokenBudgetRatio,
-  topLevel,
 } from "./sessions";
 
 const row = {
@@ -136,26 +135,6 @@ describe("subagentsOf", () => {
       "writer",
     ]);
     expect(subagentsOf(sessions, "scout")).toEqual([]);
-  });
-});
-
-describe("topLevel", () => {
-  it("drops the sub-agents and keeps the sessions they hang from", () => {
-    const sessions = [
-      sessionNamed("lead", {}),
-      sessionNamed("scout", {}, "lead"),
-      sessionNamed("solo", {}),
-    ];
-    expect(topLevel(sessions).map((session) => session.name)).toEqual(["lead", "solo"]);
-  });
-
-  it("keeps a session whose parent is absent", () => {
-    const sessions = [
-      sessionNamed("lead", {}),
-      sessionNamed("scout", {}, "lead"),
-      sessionNamed("orphan", {}, "closed-lead"),
-    ];
-    expect(topLevel(sessions).map((session) => session.name)).toEqual(["lead", "orphan"]);
   });
 });
 

@@ -18,11 +18,12 @@ import {
 } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import { groupSessions } from "../model/groups";
+import { lineageRows, topLevel } from "../model/lineage";
 import { filterSessions } from "../model/search";
-import { topLevel } from "../model/sessions";
 import type { SignalFault } from "../model/signals";
 import { signalNames } from "../model/signals";
 import type { Workspace } from "../model/workspace.svelte";
+import LineageRow from "./LineageRow.svelte";
 import SessionRow from "./SessionRow.svelte";
 
 interface Props {
@@ -43,6 +44,8 @@ let query = $state("");
 const roots = $derived(topLevel(workspace.sessions));
 const matches = $derived(filterSessions(roots, query));
 const groups = $derived(groupSessions(matches));
+const matchedNames = $derived(new Set(filterSessions(workspace.sessions, query).map((session) => session.name)));
+const lineage = $derived(lineageRows(workspace.sessions).filter((row) => matchedNames.has(row.session.name)));
 const spend = $derived(workspace.spend24h);
 const faults = $derived(
   signalNames.flatMap((name) => {
@@ -57,6 +60,7 @@ function faultReason(fault: SignalFault): string {
 let showRunning = $state(true);
 let showPaused = $state(true);
 let showArchived = $state(false);
+let showLineage = $state(true);
 </script>
 
 <Sidebar label={t("sessions.label")}>
@@ -125,6 +129,13 @@ let showArchived = $state(false);
         {/each}
       </SectionToggle>
     {/if}
+  {/if}
+  {#if lineage.length > 0}
+    <SectionToggle title={t("lineage.group")} bind:open={showLineage}>
+      {#each lineage as row (row.session.name)}
+        <LineageRow session={row.session} depth={row.depth} active={row.session.name === selected} onselect={onselect} />
+      {/each}
+    </SectionToggle>
   {/if}
   {#if faults.length > 0}
     <Card tone="warn">
