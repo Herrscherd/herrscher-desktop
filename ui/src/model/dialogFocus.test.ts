@@ -68,12 +68,16 @@ describe("isTabStop", () => {
     expect(isTabStop({ tag: "button", disabled: false, tabindex: null })).toBe(true);
   });
 
-  it("skips a control taken out of the tab order, like a listbox option", () => {
+  it("skips a native control taken out of the tab order", () => {
     expect(isTabStop({ tag: "button", disabled: false, tabindex: "-1" })).toBe(false);
   });
 
   it("skips a disabled control", () => {
     expect(isTabStop({ tag: "input", disabled: true, tabindex: null })).toBe(false);
+  });
+
+  it("skips a disabled control even when it carries a positive tabindex", () => {
+    expect(isTabStop({ tag: "button", disabled: true, tabindex: "0" })).toBe(false);
   });
 
   it("stops on another element only when it opts in with a tabindex", () => {
