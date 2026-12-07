@@ -51,6 +51,12 @@ let follows: FakeFollow[] = [];
 let scriptedReplies: Record<string, CommandOutcome | Promise<CommandOutcome>> = {};
 let workspace: Workspace;
 
+function scriptKeys(argv: string[]): string[] {
+  const key = scriptKey(argv);
+  const name = argv.find((arg) => arg.startsWith("--name="))?.slice("--name=".length);
+  return name === undefined ? [key] : [`${key}@${name}`, key];
+}
+
 function scriptKey(argv: string[]): string {
   if (argv[0] !== "session") {
     return argv[0] ?? "";
@@ -112,6 +118,11 @@ const pullRequestStatusJson = JSON.stringify({
   headSha: "abc",
   unrecorded: false,
 });
+
+const statusJson = (title: string, head: string, base: string) =>
+  JSON.stringify({ ...JSON.parse(pullRequestStatusJson), title, head, base });
+
+const otherRow = { ...row, id: "other", name: "other", worktree: "/w/other", project: "other" };
 
 const checksJson = (conclusion: string) =>
   JSON.stringify([{ name: "build", status: "completed", conclusion, url: "https://ci/1" }]);
@@ -176,7 +187,9 @@ beforeEach(() => {
       return unreachable;
     }
     const verb = argv[1] ?? "";
-    const scripted = scriptedReplies[scriptKey(argv)];
+    const scripted = scriptKeys(argv)
+      .map((key) => scriptedReplies[key])
+      .find((reply) => reply !== undefined);
     if (scripted !== undefined) {
       return scripted;
     }
@@ -1191,6 +1204,85 @@ describe("Workspace signals", () => {
     scriptedReplies["pr show"] = replyWith("not json");
     await workspace.loadPullRequest(sessionName);
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
+  });
+
+  it("keeps each session's title and branches when two sessions share a pull request number", async () => {
+    listed = [row, otherRow];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Foo", "a", "main"));
+    scriptedReplies["pr status@other"] = replyWith(statusJson("Bar", "b", "dev"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    await workspace.loadPullRequest("other");
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      details: { kind: "loaded", details: { title: "Foo", head: "a", base: "main" } },
+    });
+    expect(workspace.pullRequests.other).toMatchObject({
+      kind: "loaded",
+      details: { kind: "loaded", details: { title: "Bar", head: "b", base: "dev" } },
+    });
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      details: { kind: "loaded", details: { title: "Foo" } },
+    });
+    expect(pullRequestCalls("status")).toBe(2);
+  });
+
+  it("asks the status again when a session is deleted and recreated under the same name", async () => {
+    listed = [row];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Foo", "a", "main"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    listed = [];
+    await workspace.refresh();
+    listed = [{ ...row, project: "autre-depot" }];
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Bar", "b", "dev"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      details: { kind: "loaded", details: { title: "Bar" } },
+    });
+    expect(pullRequestCalls("status")).toBe(2);
+  });
+
+  it("keeps no status answer that arrives after its session was deleted", async () => {
+    listed = [row];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies["pr status@fix-auth"] = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    const loading = workspace.loadPullRequest(sessionName);
+    await settle();
+    listed = [];
+    await workspace.refresh();
+    release(replyWith(statusJson("Foo", "a", "main")));
+    await loading;
+    listed = [{ ...row, project: "autre-depot" }];
+    await workspace.refresh();
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Bar", "b", "dev"));
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      details: { kind: "loaded", details: { title: "Bar" } },
+    });
+  });
+
+  it("forgets the status answers when the workspace is disposed", async () => {
+    listed = [row];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Foo", "a", "main"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    workspace.dispose();
+    await workspace.loadPullRequest(sessionName);
+    expect(pullRequestCalls("status")).toBe(2);
   });
 
   it("keeps the newest pull request answer when an older one arrives late", async () => {

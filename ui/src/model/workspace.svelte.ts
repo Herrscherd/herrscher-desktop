@@ -394,6 +394,7 @@ export class Workspace {
     this.#cancelRetry();
     this.#stopClock();
     this.#watchedPullRequest = null;
+    this.#pullRequestDetails.clear();
     this.#stopSignalPolls();
   }
 
@@ -701,7 +702,9 @@ export class Workspace {
     if (!read.ok) {
       return { kind: "unavailable", reason: refusalReason(read) };
     }
-    this.#pullRequestDetails.set(name, { number, details: read.value });
+    if (this.sessions.some((session) => session.name === name)) {
+      this.#pullRequestDetails.set(name, { number, details: read.value });
+    }
     return { kind: "loaded", details: read.value };
   }
 
@@ -727,6 +730,7 @@ export class Workspace {
       return;
     }
     this.sessions = fetched.sessions;
+    this.#forgetVanishedPullRequests();
     const wasOnline = this.online;
     this.#goOnline();
     if (this.selectedName !== null && this.selected === null) {
@@ -734,6 +738,14 @@ export class Workspace {
     }
     if (!wasOnline) {
       this.#resume();
+    }
+  }
+
+  #forgetVanishedPullRequests() {
+    for (const name of [...this.#pullRequestDetails.keys()]) {
+      if (!this.sessions.some((session) => session.name === name)) {
+        this.#pullRequestDetails.delete(name);
+      }
     }
   }
 
