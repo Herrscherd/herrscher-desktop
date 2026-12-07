@@ -21,6 +21,7 @@ import {
 } from "../model/focus";
 import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
 import type { Workspace } from "../model/workspace.svelte";
+import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
 import CommandPalette from "./CommandPalette.svelte";
 import Connecting from "./Connecting.svelte";
@@ -47,6 +48,7 @@ let layout = $state<FocusState>({
 let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
 let fleetOpen = $state(false);
+let agentsOpen = $state(false);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 const platform = globalThis.navigator?.platform ?? "";
@@ -131,17 +133,26 @@ onMount(() => {
     {firstRunOpen}
     firstRunEnabled={workspace.online}
     {fleetOpen}
+    {agentsOpen}
     onfirstrun={() => {
       fleetOpen = false;
+      agentsOpen = false;
       firstRunOpen = true;
     }}
     onfleet={() => {
       firstRunOpen = false;
+      agentsOpen = false;
       fleetOpen = true;
+    }}
+    onagents={() => {
+      firstRunOpen = false;
+      fleetOpen = false;
+      agentsOpen = true;
     }}
     onsessions={() => {
       firstRunOpen = false;
       fleetOpen = false;
+      agentsOpen = false;
     }}
   />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
@@ -172,6 +183,14 @@ onMount(() => {
       onnew={() => {
         fleetOpen = false;
         newSessionOpen = true;
+      }}
+    />
+  {:else if agentsOpen}
+    <AgentsView
+      {workspace}
+      onopen={(name) => {
+        workspace.select(name);
+        agentsOpen = false;
       }}
     />
   {:else}

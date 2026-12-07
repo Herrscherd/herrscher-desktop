@@ -33,3 +33,15 @@ export function agentDetail(agent: AgentOption): string {
 export function agentInitial(name: string): string {
   return Array.from(name)[0]?.toLocaleUpperCase() ?? "";
 }
+
+export function filterAgents(agents: AgentOption[], query: string): AgentOption[] {
+  const needle = query.trim().toLocaleLowerCase();
+  if (needle === "") {
+    return agents;
+  }
+  return agents.filter((agent) =>
+    [agent.name, agent.backend, ...agent.tags].some((field) =>
+      field.toLocaleLowerCase().includes(needle),
+    ),
+  );
+}
