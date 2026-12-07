@@ -176,8 +176,6 @@ function sortBy(key: FleetSortKey) {
         bind:value={query}
         label={t("sessions.searchLabel")}
         placeholder={t("fleet.search")}
-        shortcutModifier={t("search.shortcutModifier")}
-        shortcutKey={t("search.shortcutKey")}
       />
       <Button variant="primary" size="sm" onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
