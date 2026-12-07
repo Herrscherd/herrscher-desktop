@@ -1,16 +1,35 @@
 <script lang="ts">
+import { onMount } from "svelte";
+
 interface Props {
   value?: string;
   label: string;
   placeholder: string;
   inputmode?: "text" | "decimal";
   compact?: boolean;
+  focusOnMount?: boolean;
 }
 
-let { value = $bindable(""), label, placeholder, inputmode = "text", compact = false }: Props = $props();
+let {
+  value = $bindable(""),
+  label,
+  placeholder,
+  inputmode = "text",
+  compact = false,
+  focusOnMount = false,
+}: Props = $props();
+
+let input: HTMLInputElement | undefined = $state();
+
+onMount(() => {
+  if (focusOnMount) {
+    input?.focus();
+  }
+});
 </script>
 
 <input
+  bind:this={input}
   class="field"
   class:compact
   type="text"

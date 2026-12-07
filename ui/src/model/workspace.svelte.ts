@@ -8,8 +8,24 @@ import {
 } from "../daemon";
 import type { Language } from "../i18n";
 import { parseDaemonVersion } from "./app";
+import {
+  type ApprovalDetails,
+  type ApprovalScope,
+  approvalAnswerArgv,
+  expiryOf,
+  withApprovalDeadline,
+  withApprovalRisk,
+  withoutApproval,
+  withoutVanished,
+} from "./approval";
 import { raisedCostCap } from "./cap";
-import { type DecodedEvent, decodeEventLine, newerProtocolOf, sessionOf } from "./eventFrame";
+import {
+  type ApprovalRisk,
+  type DecodedEvent,
+  decodeEventLine,
+  newerProtocolOf,
+  sessionOf,
+} from "./eventFrame";
 import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
@@ -88,6 +104,10 @@ export class Workspace {
   sendNotices = $state<Record<string, SendNotice>>({});
   overviews = $state.raw<Map<string, Overview>>(new Map());
   approvals = $state.raw<Approval[]>([]);
+  approvalsReadAt = $state(0);
+  approvalDetails = $state.raw<ApprovalDetails>({});
+  answeringApproval = $state<string | null>(null);
+  approvalNotice = $state<{ id: string; notice: SendNotice } | null>(null);
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
@@ -180,6 +200,53 @@ export class Workspace {
 
   awaitingApproval(name: string): boolean {
     return sessionsAwaitingApproval(this.approvals).has(name);
+  }
+
+  approvalFor(name: string): Approval | null {
+    return this.approvals.find((approval) => approval.session === name) ?? null;
+  }
+
+  approvalExpiry(approval: Approval): number {
+    return expiryOf(approval, this.approvalsReadAt, this.approvalDetails[approval.id]);
+  }
+
+  approvalRisk(approval: Approval): ApprovalRisk | null {
+    return this.approvalDetails[approval.id]?.risk ?? null;
+  }
+
+  async answerApproval(approval: Approval, scope: ApprovalScope, reason = "") {
+    if (!this.online || this.answeringApproval !== null) {
+      return;
+    }
+    this.answeringApproval = approval.id;
+    this.approvalNotice = null;
+    const lifetime = this.#lifetime;
+    try {
+      const outcome = await runCommand(
+        approvalAnswerArgv(approval.id, scope, reason),
+        this.#language,
+      );
+      if (!outcome.ok) {
+        this.approvalNotice = {
+          id: approval.id,
+          notice: { session: approval.session, kind: "failed", failure: outcome.failure },
+        };
+        return;
+      }
+      if (outcome.reply.kind === "refused") {
+        this.approvalNotice = {
+          id: approval.id,
+          notice: { session: approval.session, kind: "refused", reason: outcome.reply.reason },
+        };
+        return;
+      }
+      if (this.#outlived(lifetime)) {
+        return;
+      }
+      await this.refresh();
+    } finally {
+      this.answeringApproval = null;
+    }
   }
 
   overviewOf(name: string): Overview | null {
@@ -473,7 +540,9 @@ export class Workspace {
       this.overviews = overviews;
     });
     this.#settle("approvals", readSignal(approvals, parseApprovals, "approvals"), (list) => {
+      this.approvalDetails = withoutVanished(this.approvalDetails, this.approvals, list);
       this.approvals = list;
+      this.approvalsReadAt = Date.now();
     });
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
@@ -730,6 +799,20 @@ export class Workspace {
       return;
     }
     const frame = decoded.frame;
+    if (frame.t === "approval") {
+      this.approvalDetails = withApprovalDeadline(
+        this.approvalDetails,
+        frame.value,
+        frame.deadline,
+      );
+    }
+    if (frame.t === "approval_risk") {
+      this.approvalDetails = withApprovalRisk(this.approvalDetails, frame.value, frame.risk);
+    }
+    const answered = frame.t === "approval_answered" || frame.t === "approval_answer";
+    if (answered) {
+      this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
+    }
     if (!foldEvent(this.transcript, frame, Date.now())) {
       return;
     }
@@ -739,7 +822,7 @@ export class Workspace {
     if (frame.t === "paused") {
       this.pending = [];
     }
-    if (frame.t === "approval" || frame.t === "approval_answered") {
+    if (frame.t === "approval" || answered) {
       this.#requestEventRefresh();
     }
     if (frame.t === "reply" && frame.done) {

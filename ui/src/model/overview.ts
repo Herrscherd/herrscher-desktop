@@ -14,7 +14,10 @@ export interface Approval {
   session: string;
   tool: string;
   subject: string;
+  ageMs: number;
 }
+
+const nanosecondsPerMillisecond = 1_000_000;
 
 export interface SessionInfo {
   name: string;
@@ -79,7 +82,13 @@ function parseApprovalRow(row: Record<string, unknown>): Approval | null {
   if (id === "" || session === "") {
     return null;
   }
-  return { id, session, tool: text(row, "tool"), subject: text(row, "subject") };
+  return {
+    id,
+    session,
+    tool: text(row, "tool"),
+    subject: text(row, "subject"),
+    ageMs: numberOf(row, "age") / nanosecondsPerMillisecond,
+  };
 }
 
 export function parseApprovals(json: string): Approval[] | null {
