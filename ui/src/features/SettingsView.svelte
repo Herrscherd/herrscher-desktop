@@ -7,8 +7,16 @@ import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
+import WorktreesSettings from "./WorktreesSettings.svelte";
 
-type SettingsSection = "providers" | "mcp" | "memory" | "approvals" | "hosts" | "privacy";
+type SettingsSection =
+  | "providers"
+  | "mcp"
+  | "memory"
+  | "approvals"
+  | "hosts"
+  | "worktrees"
+  | "privacy";
 
 interface Props {
   version: string;
@@ -76,6 +84,14 @@ let section = $state<SettingsSection>("hosts");
       >
         <Text size="sm" tone="fg">{t("settings.nav.hosts")}</Text>
       </ListItem>
+      <ListItem
+        active={section === "worktrees"}
+        onclick={() => {
+          section = "worktrees";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.worktrees")}</Text>
+      </ListItem>
       <Text size="xs" tone="di">{t("settings.group.sharing")}</Text>
       <ListItem
         active={section === "privacy"}
@@ -106,6 +122,8 @@ let section = $state<SettingsSection>("hosts");
           <ApprovalsSettings />
         {:else if section === "hosts"}
           <HostsSettings {daemonOnline} />
+        {:else if section === "worktrees"}
+          <WorktreesSettings {daemonOnline} />
         {:else if section === "privacy"}
           <PrivacySettings {daemonOnline} />
         {/if}

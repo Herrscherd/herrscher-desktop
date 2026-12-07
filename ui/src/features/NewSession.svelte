@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -22,7 +22,9 @@ import {
   TextField,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
-import { loadAgents, loadModels } from "../model/creation";
+import { loadAgents, loadBranches, loadModels } from "../model/creation";
+import { applyLatest, latestRequests } from "../model/latestRequests";
+import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
   approvalModeOf,
@@ -34,7 +36,9 @@ import {
   type SessionDraft,
 } from "../model/newSession";
 import type { Workspace } from "../model/workspace.svelte";
+import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
+import BranchPicker from "./BranchPicker.svelte";
 import ModelPicker from "./ModelPicker.svelte";
 
 interface Props {
@@ -54,6 +58,8 @@ let approvals = $state("ask");
 let costCap = $state("");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
+let branches = $state<Reading<BranchList> | null>(null);
+const startBranches = latestRequests();
 let listingFailure = $state<Failure | null>(null);
 let launching = $state(false);
 let launchFailure = $state<Failure | null>(null);
@@ -71,6 +77,7 @@ const draft = $derived<SessionDraft>({
 });
 const ready = $derived(canLaunch(draft) && !launching);
 const projects = $derived(projectsOf(workspace.sessions));
+const branchChoices = $derived(branches?.ok ? branches.value : null);
 const notice = $derived(launchFailure ?? listingFailure);
 const approvalGroups: SelectGroup[] = [
   {
@@ -82,6 +89,27 @@ const approvalGroups: SelectGroup[] = [
 onMount(() => {
   void loadChoices();
 });
+
+$effect(() => {
+  const name = project.trim();
+  untrack(() => {
+    void loadBranchChoices(name);
+  });
+});
+
+async function loadBranchChoices(name: string) {
+  if (name === "") {
+    branches = null;
+    return;
+  }
+  await applyLatest(
+    startBranches,
+    () => loadBranches(language, name),
+    (next) => {
+      branches = next;
+    },
+  );
+}
 
 async function loadChoices() {
   const [modelListing, agentListing] = await Promise.all([
@@ -156,11 +184,15 @@ function onPromptKeydown(event: KeyboardEvent) {
     />
   </Field>
   <Field term={t("newSession.base")}>
-    <TextField
-      bind:value={base}
-      label={t("newSession.base")}
-      placeholder={t("newSession.basePlaceholder")}
-    />
+    {#if branchChoices !== null}
+      <BranchPicker bind:value={base} branches={branchChoices} />
+    {:else}
+      <TextField
+        bind:value={base}
+        label={t("newSession.base")}
+        placeholder={t("newSession.basePlaceholder")}
+      />
+    {/if}
   </Field>
   <Card>
     <TextArea
