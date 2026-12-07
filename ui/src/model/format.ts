@@ -53,10 +53,10 @@ export function formatSeconds(language: Language, milliseconds: number): string 
 
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
 
-export function formatDateTime(language: Language, value: string): string {
+export function formatDateTime(language: Language, value: string | number): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    return value;
+    return String(value);
   }
   let format = dateTimeFormats.get(language);
   if (format === undefined) {

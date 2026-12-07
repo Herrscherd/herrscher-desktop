@@ -17,6 +17,12 @@ import {
   type SelfToolsCheck,
 } from "./mcp";
 import { type ModelOption, parseModelList } from "./models";
+import {
+  type ApprovalRequest,
+  type DeviceListing,
+  parseApprovalRequests,
+  parseDeviceListing,
+} from "./privacy";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 
 export function loadModels(language: Language): Promise<Listing<ModelOption>> {
@@ -65,4 +71,12 @@ export function loadApprovalRules(language: Language): Promise<Listing<ApprovalR
 
 export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {
   return reading(["usage", "--range=24h"], language, parseSpendReport, "usage");
+}
+
+export function loadDeviceListing(language: Language): Promise<Reading<DeviceListing>> {
+  return reading(["device", "list", "--json"], language, parseDeviceListing, "device list");
+}
+
+export function loadApprovalRequests(language: Language): Promise<Listing<ApprovalRequest>> {
+  return listing(["approve", "list", "--json"], language, parseApprovalRequests, "approve list");
 }

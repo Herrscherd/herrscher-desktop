@@ -5,9 +5,10 @@ import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
+import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 
-type SettingsSection = "providers" | "memory" | "mcp" | "approvals" | "hosts";
+type SettingsSection = "providers" | "mcp" | "memory" | "approvals" | "hosts" | "privacy";
 
 interface Props {
   version: string;
@@ -43,20 +44,20 @@ let section = $state<SettingsSection>("hosts");
         <Text size="sm" tone="fg">{t("settings.nav.providers")}</Text>
       </ListItem>
       <ListItem
-        active={section === "memory"}
-        onclick={() => {
-          section = "memory";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.memory")}</Text>
-      </ListItem>
-      <ListItem
         active={section === "mcp"}
         onclick={() => {
           section = "mcp";
         }}
       >
         <Text size="sm" tone="fg">{t("settings.nav.mcp")}</Text>
+      </ListItem>
+      <ListItem
+        active={section === "memory"}
+        onclick={() => {
+          section = "memory";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.memory")}</Text>
       </ListItem>
       <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
       <ListItem
@@ -74,6 +75,15 @@ let section = $state<SettingsSection>("hosts");
         }}
       >
         <Text size="sm" tone="fg">{t("settings.nav.hosts")}</Text>
+      </ListItem>
+      <Text size="xs" tone="di">{t("settings.group.sharing")}</Text>
+      <ListItem
+        active={section === "privacy"}
+        onclick={() => {
+          section = "privacy";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.privacy")}</Text>
       </ListItem>
       {#snippet footer()}
         {#if version !== ""}
@@ -96,6 +106,8 @@ let section = $state<SettingsSection>("hosts");
           <ApprovalsSettings />
         {:else if section === "hosts"}
           <HostsSettings {daemonOnline} />
+        {:else if section === "privacy"}
+          <PrivacySettings {daemonOnline} />
         {/if}
       </Stack>
     </ScrollArea>
