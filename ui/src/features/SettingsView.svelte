@@ -1,9 +1,10 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
+import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 
-type SettingsSection = "hosts";
+type SettingsSection = "approvals" | "hosts";
 
 interface Props {
   version: string;
@@ -30,6 +31,14 @@ let section = $state<SettingsSection>("hosts");
       {/snippet}
       <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
       <ListItem
+        active={section === "approvals"}
+        onclick={() => {
+          section = "approvals";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.approvals")}</Text>
+      </ListItem>
+      <ListItem
         active={section === "hosts"}
         onclick={() => {
           section = "hosts";
@@ -48,7 +57,9 @@ let section = $state<SettingsSection>("hosts");
     </Sidebar>
     <ScrollArea label={t("settings.label")}>
       <Stack direction="column" padding={4}>
-        {#if section === "hosts"}
+        {#if section === "approvals"}
+          <ApprovalsSettings />
+        {:else if section === "hosts"}
           <HostsSettings />
         {/if}
       </Stack>
