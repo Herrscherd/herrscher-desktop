@@ -200,10 +200,10 @@ export function oldestWaitText(
   now: number,
   t: Translate,
 ): string | null {
-  const awaitingRows = new Set(
+  const awaitingNames = new Set(
     rows.filter((row) => row.kind === "awaiting").map((row) => row.name),
   );
-  const counted = approvals.filter((approval) => awaitingRows.has(approval.session));
+  const counted = approvals.filter((approval) => awaitingNames.has(approval.session));
   const start = oldestWaitStart(counted, readAt);
   return start === null
     ? null
