@@ -1,10 +1,10 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Icon, Indent, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Card, Indent, Text } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import type { SubagentEntry } from "../model/subagents";
 import { clockReading } from "../model/time";
-import { statusIconTone, statusLook } from "./status";
+import SubagentLine from "./SubagentLine.svelte";
 
 interface Props {
   entries: SubagentEntry[];
@@ -19,20 +19,25 @@ const { language, t } = useLocale();
   <Card label={t("subagents.thread")}>
     {#each entries as entry (entry.name)}
       <Indent depth={entry.depth}>
-        <Stack direction="row" align="center" gap={2}>
-          <Icon glyph={statusLook[entry.status].glyph} size={12} tone={statusIconTone(entry.status)} />
-          <Text size="md" truncate>{entry.task === "" ? entry.name : entry.task}</Text>
-          <Spacer />
-          <Text size="xs" tone="di">{t(statusLook[entry.status].label)}</Text>
-          {#if entry.elapsedMilliseconds !== null}
-            {@const clock = clockReading(entry.elapsedMilliseconds)}
-            <Text size="xs" tone="di" numeric>
-              {t("subagents.runningFor", { minutes: clock.minutes, seconds: clock.seconds })}
-            </Text>
-          {/if}
-          <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
-          <Button variant="ghost" size="sm" onclick={() => onopen(entry.name)}>{t("subagents.open")}</Button>
-        </Stack>
+        <SubagentLine name={entry.name} task={entry.task} status={entry.status}>
+          {#snippet trailing()}
+            {#if entry.elapsedMilliseconds !== null}
+              {@const clock = clockReading(entry.elapsedMilliseconds)}
+              <Text size="xs" tone="di" numeric>
+                {t("subagents.startedAgo", { minutes: clock.minutes, seconds: clock.seconds })}
+              </Text>
+            {/if}
+            <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
+            <Button
+              variant="ghost"
+              size="sm"
+              label={t("subagents.openNamed", { name: entry.name })}
+              onclick={() => onopen(entry.name)}
+            >
+              {t("subagents.open")}
+            </Button>
+          {/snippet}
+        </SubagentLine>
       </Indent>
     {/each}
   </Card>

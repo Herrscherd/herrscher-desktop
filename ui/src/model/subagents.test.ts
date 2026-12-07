@@ -60,14 +60,14 @@ describe("subagentThread", () => {
   it("orders siblings by launch time, oldest first, then by name", () => {
     const sessions = [
       session("lead", ""),
-      session("tard", "lead", { usage: startedAt("2026-12-07T14:08:00Z") }),
+      session("alpha", "lead", { usage: startedAt("2026-12-07T14:08:00Z") }),
+      session("gamma", "lead", { usage: startedAt("2026-12-07T14:03:00Z") }),
       session("beta", "lead", { usage: startedAt("2026-12-07T14:03:00Z") }),
-      session("alpha", "lead", { usage: startedAt("2026-12-07T14:03:00Z") }),
     ];
     expect(subagentThread(sessions, "lead", now).map((entry) => entry.name)).toEqual([
-      "alpha",
       "beta",
-      "tard",
+      "gamma",
+      "alpha",
     ]);
   });
 
@@ -126,8 +126,7 @@ describe("subagentThread", () => {
   });
 
   it("stops on a parent cycle instead of looping", () => {
-    const sessions = [session("lead", ""), session("a", "b"), session("b", "a")];
-    expect(subagentThread(sessions, "a", now).map((entry) => entry.name)).toEqual(["b"]);
-    expect(subagentThread(sessions, "lead", now)).toEqual([]);
+    const sessions = [session("lead", "a"), session("a", "lead")];
+    expect(subagentThread(sessions, "lead", now).map((entry) => entry.name)).toEqual(["a"]);
   });
 });

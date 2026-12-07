@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { indentPixels } from "../../model/indent";
 
 interface Props {
   depth: number;
@@ -9,6 +10,6 @@ interface Props {
 let { depth, children }: Props = $props();
 </script>
 
-<div class="indent" style:padding-inline-start={`${Math.max(0, depth - 1) * 16}px`}>
+<div style:padding-inline-start={`${indentPixels(depth)}px`}>
   {@render children()}
 </div>
