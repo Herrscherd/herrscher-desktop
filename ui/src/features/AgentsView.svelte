@@ -1,6 +1,5 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   IconButton,
@@ -14,14 +13,9 @@ import {
   Text,
   UserPlus,
 } from "../lib/ui";
+import { applyAgentListing, emptyAgentList } from "../model/agentList";
 import { agentSessions } from "../model/agentProfile";
-import {
-  type AgentOption,
-  agentDetail,
-  agentInitial,
-  currentAgent,
-  filterAgents,
-} from "../model/agents";
+import { agentDetail, agentInitial, currentAgent, filterAgents } from "../model/agents";
 import { loadAgents } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Workspace } from "../model/workspace.svelte";
@@ -36,14 +30,12 @@ interface Props {
 let { workspace, onopen }: Props = $props();
 
 const { language, t } = useLocale();
-let agents = $state<AgentOption[]>([]);
-let loaded = $state(false);
-let listFailure = $state<Failure | null>(null);
+let list = $state(emptyAgentList);
 let query = $state("");
 let picked = $state<string | null>(null);
 let creating = $state(false);
 
-const visible = $derived(filterAgents(agents, query));
+const visible = $derived(filterAgents(list.agents, query));
 const current = $derived(currentAgent(visible, picked));
 const startListLoad = latestRequests();
 
@@ -53,12 +45,7 @@ onMount(() => {
 
 async function loadList() {
   await applyLatest(startListLoad, () => loadAgents(language), (listing) => {
-    loaded = true;
-    if (listing.ok) {
-      agents = listing.items;
-    } else {
-      listFailure = listing.failure;
-    }
+    list = applyAgentListing(list, listing);
   });
 }
 
@@ -86,14 +73,14 @@ function closeCreation(created: string | null) {
           <IconButton glyph={UserPlus} label={t("agents.create.open")} onclick={() => { creating = true; }} />
         </Stack>
       {/snippet}
-      {#if listFailure !== null}
+      {#if list.failure !== null}
         <Notice
-          lead={t(`failure.${listFailure.code}`)}
-          detail={listFailure.detail === "" ? t("daemon.noDetail") : listFailure.detail}
+          lead={t(`failure.${list.failure.code}`)}
+          detail={list.failure.detail === "" ? t("daemon.noDetail") : list.failure.detail}
         />
-      {:else if !loaded}
+      {:else if !list.loaded}
         <Text size="xs" tone="di">{t("agents.loading")}</Text>
-      {:else if agents.length === 0}
+      {:else if list.agents.length === 0}
         <Text size="xs" tone="di">{t("agents.none")}</Text>
       {:else if visible.length === 0}
         <Text size="xs" tone="di">{t("agents.noMatch")}</Text>
@@ -121,6 +108,6 @@ function closeCreation(created: string | null) {
     {/if}
   </Stack>
   {#if creating}
-    <NewAgent {agents} onclose={closeCreation} />
+    <NewAgent agents={list.agents} onclose={closeCreation} />
   {/if}
 </Pane>
