@@ -30,6 +30,7 @@ import {
   searchChecks,
 } from "../model/firstRun";
 import { type HealthSnapshot, parseHealth } from "../model/health";
+import { readingOutcome } from "../model/listing";
 import FirstRunCheck from "./FirstRunCheck.svelte";
 
 interface Props {
@@ -46,8 +47,6 @@ type Load =
   | { kind: "ready"; snapshot: HealthSnapshot }
   | { kind: "failed"; failure: Failure };
 
-const unreadable: Failure = { code: "reply_unreadable", detail: "health" };
-
 let load = $state<Load>({ kind: "loading" });
 let step = $state<FirstRunStep>("daemon");
 let query = $state("");
@@ -59,17 +58,8 @@ const shownChecks = $derived(searchChecks(stepChecks, query));
 const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
 
 async function refresh() {
-  const outcome = await runCommand(["health", "--json"], language);
-  if (!outcome.ok) {
-    load = { kind: "failed", failure: outcome.failure };
-    return;
-  }
-  if (outcome.reply.kind === "refused") {
-    load = { kind: "failed", failure: { code: "command_refused", detail: outcome.reply.reason } };
-    return;
-  }
-  const parsed = parseHealth(outcome.reply.text);
-  load = parsed === null ? { kind: "failed", failure: unreadable } : { kind: "ready", snapshot: parsed };
+  const read = readingOutcome(await runCommand(["health", "--json"], language), parseHealth, "health");
+  load = read.ok ? { kind: "ready", snapshot: read.value } : { kind: "failed", failure: read.failure };
 }
 
 function markState(index: number): "done" | "current" | "todo" {
