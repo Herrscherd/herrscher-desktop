@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ChangedFile, parseChanges, patchLines, selectedFile } from "./review";
+import { type ChangedFile, parseChanges, patchLines, selectedFile, shortHead } from "./review";
 
 const changes = {
   session: "alpha",
@@ -159,5 +159,11 @@ describe("selectedFile", () => {
 
   it("returns nothing when there are no files", () => {
     expect(selectedFile([], null)).toBeNull();
+  });
+});
+
+describe("shortHead", () => {
+  it("keeps the seven first characters of the head", () => {
+    expect(shortHead("9c1d2e3f4a5b")).toBe("9c1d2e3");
   });
 });

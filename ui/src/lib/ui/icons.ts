@@ -21,6 +21,7 @@ export {
   FilePen,
   FileText,
   FolderGit2,
+  GitBranch,
   GitPullRequest,
   LayoutGrid,
   LoaderCircle,
