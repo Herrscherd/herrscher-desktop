@@ -42,6 +42,7 @@ export {
   Terminal,
   Unplug,
   User,
+  UserPlus,
   Wrench,
   X,
 } from "@lucide/svelte";
