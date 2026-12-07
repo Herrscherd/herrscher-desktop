@@ -1,13 +1,15 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { DiffView, ListItem, Notice, Pane, Sidebar, Stack, Text } from "../lib/ui";
+import { DiffView, Footer, GitBranch, Icon, ListItem, Notice, Pane, Sidebar, Stack, Text } from "../lib/ui";
 import {
   type ChangedFile,
+  fileCountKey,
   loadChanges,
   patchLines,
   type ReviewChanges,
   selectedFile,
+  shortHead,
 } from "../model/review";
 import type { Workspace } from "../model/workspace.svelte";
 
@@ -88,11 +90,10 @@ function fileLabel(file: ChangedFile): string {
     <Stack direction="row" align="stretch" grow>
       <Sidebar label={t("review.filesLabel")}>
         {#snippet header()}
-          <Stack direction="column" gap={1}>
-            <Text size="xs" tone="di" mono truncate>{t("review.range", { base: changes.base, head: changes.head.slice(0, 7) })}</Text>
-            <Text size="sm" tone="tx" numeric>
-              {t("review.totals", { files: changes.totals.files, added: changes.totals.added, removed: changes.totals.removed })}
-            </Text>
+          <Stack direction="row" gap={2} align="center">
+            <Text size="sm" tone="tx" numeric>{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+            <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
+            <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
           </Stack>
         {/snippet}
         {#if changes.truncated}
@@ -112,25 +113,35 @@ function fileLabel(file: ChangedFile): string {
           </ListItem>
         {/each}
       </Sidebar>
-      <Stack direction="column" gap={2} padding={3} grow>
-        {#if current === null}
-          <Text size="md" tone="di">{t("review.selectFile")}</Text>
-        {:else}
-          <Stack direction="row" gap={2} align="center">
-            <Text size="md" tone="fg" mono truncate>{fileLabel(current)}</Text>
-            <Text size="xs" tone="di">{t(`review.status.${current.status}`)}</Text>
-          </Stack>
-          {#if current.binary}
-            <Text size="md" tone="di">{t("review.binary")}</Text>
-          {:else if current.patch === ""}
-            <Text size="md" tone="di">{t("review.noPatch")}</Text>
+      <Stack direction="column" grow>
+        <Stack direction="column" gap={2} padding={3} grow>
+          {#if current === null}
+            <Text size="md" tone="di">{t("review.selectFile")}</Text>
           {:else}
-            <DiffView lines={patchLines(current.patch)} />
+            <Stack direction="row" gap={2} align="center">
+              <Text size="md" tone="fg" mono truncate>{fileLabel(current)}</Text>
+              <Text size="xs" tone="di">{t(`review.status.${current.status}`)}</Text>
+            </Stack>
+            {#if current.binary}
+              <Text size="md" tone="di">{t("review.binary")}</Text>
+            {:else if current.patch === ""}
+              <Text size="md" tone="di">{t("review.noPatch")}</Text>
+            {:else}
+              <DiffView lines={patchLines(current.patch)} />
+            {/if}
+            {#if current.truncated}
+              <Text size="xs" tone="warn">{t("review.truncatedFile")}</Text>
+            {/if}
           {/if}
-          {#if current.truncated}
-            <Text size="xs" tone="warn">{t("review.truncatedFile")}</Text>
-          {/if}
-        {/if}
+        </Stack>
+        <Footer>
+          <Stack direction="row" gap={2} align="center">
+            <Icon glyph={GitBranch} size={12} tone="mu" />
+            <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
+            <Text size="xs" tone="di">→</Text>
+            <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
+          </Stack>
+        </Footer>
       </Stack>
     </Stack>
   {/if}
