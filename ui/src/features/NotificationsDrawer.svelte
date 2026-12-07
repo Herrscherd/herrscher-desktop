@@ -12,7 +12,7 @@ interface Props {
 let { workspace }: Props = $props();
 
 const { t } = useLocale();
-const tabs: readonly NotificationTab[] = ["all", "todo", "failures"];
+const tabs: readonly NotificationTab[] = ["all", "todo"];
 const drawerId = "notifications-drawer";
 let tab = $state<NotificationTab>("all");
 const visible = $derived(inTab(workspace.notifications, tab));

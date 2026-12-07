@@ -128,7 +128,6 @@ export class Workspace {
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
-  turns = $state.raw<NotificationItem[]>([]);
   readKeys = $state.raw<ReadonlySet<string>>(new Set());
   doNotDisturb = $state(false);
   drawerOpen = $state(false);
@@ -143,7 +142,7 @@ export class Workspace {
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
 
   readonly notifications = $derived(
-    feedOf(approvalNotifications(this.approvals, this.approvalsReadAt), this.turns),
+    feedOf(approvalNotifications(this.approvals, this.approvalsReadAt)),
   );
 
   readonly unreadNotifications = $derived(unreadCount(this.notifications, this.readKeys));

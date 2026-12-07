@@ -11,12 +11,9 @@ import {
   markAllRead,
   markRead,
   type NotificationItem,
-  recordTurn,
+  type TurnKind,
   toastLifetimeMilliseconds,
   toneOfNotification,
-  turnHistoryLimit,
-  turnKindOf,
-  turnNotification,
   unreadCount,
   visibleToasts,
 } from "./notifications";
@@ -29,12 +26,22 @@ function approval(id: string, session: string, ageMs = 0): Approval {
   return { id, session, tool: "Bash", subject: `cmd ${id}`, ageMs };
 }
 
+function turn(
+  kind: TurnKind,
+  session: string,
+  seq: number,
+  at: number,
+  text: string,
+): NotificationItem {
+  return { kind, key: `turn:${session}:${seq}`, session, at, text };
+}
+
 function completed(session: string, seq: number, at: number): NotificationItem {
-  return turnNotification("completed", session, seq, "done", at);
+  return turn("completed", session, seq, at, "done");
 }
 
 function failed(session: string, seq: number, at: number): NotificationItem {
-  return turnNotification("failed", session, seq, "boom", at);
+  return turn("failed", session, seq, at, "boom");
 }
 
 describe("approvalNotifications", () => {
@@ -52,39 +59,12 @@ describe("approvalNotifications", () => {
   });
 });
 
-describe("turnNotification", () => {
-  it("keys a turn by session and sequence number", () => {
-    expect(turnNotification("failed", "fix-auth", 42, "boom", now).key).toBe("turn:fix-auth:42");
-  });
-});
-
-describe("recordTurn", () => {
-  it("ignores a turn already recorded", () => {
-    const first = completed("fix-auth", 1, now);
-    expect(recordTurn([first], first)).toHaveLength(1);
-  });
-
-  it("keeps the newest turns up to the history limit", () => {
-    let turns: NotificationItem[] = [];
-    for (let seq = 1; seq <= turnHistoryLimit + 5; seq += 1) {
-      turns = recordTurn(turns, completed("fix-auth", seq, now));
-    }
-    expect(turns).toHaveLength(turnHistoryLimit);
-    expect(turns[0]?.key).toBe(`turn:fix-auth:${turnHistoryLimit + 5}`);
-  });
-});
-
 describe("feedOf", () => {
-  it("merges approvals and turns, drops duplicate keys and sorts newest first", () => {
-    const older = completed("fix-auth", 1, now - 5 * minute);
-    const newer = failed("fix-auth", 2, now - minute);
-    const pending = approvalNotifications([approval("a1", "fix-auth", 0)], now);
-    const feed = feedOf(pending, [older, newer, older]);
-    expect(feed.map((item) => item.key)).toEqual([
-      "approval:a1",
-      "turn:fix-auth:2",
-      "turn:fix-auth:1",
-    ]);
+  it("drops duplicate keys and sorts newest first", () => {
+    const older = approvalNotifications([approval("a1", "fix-auth", 5 * minute)], now);
+    const newer = approvalNotifications([approval("a2", "fix-auth", minute)], now);
+    const feed = feedOf([...older, ...newer, ...older]);
+    expect(feed.map((item) => item.key)).toEqual(["approval:a2", "approval:a1"]);
   });
 });
 
@@ -101,10 +81,6 @@ describe("inTab", () => {
 
   it("keeps only approvals on the todo tab", () => {
     expect(inTab(items, "todo").map((item) => item.kind)).toEqual(["approval"]);
-  });
-
-  it("keeps only failed turns on the failures tab", () => {
-    expect(inTab(items, "failures").map((item) => item.kind)).toEqual(["failed"]);
   });
 });
 
@@ -126,10 +102,11 @@ describe("unread", () => {
 
 describe("groupNotifications", () => {
   it("puts items younger than an hour and every pending approval in the recent group", () => {
-    const feed = feedOf(
-      approvalNotifications([approval("old", "fix-auth", 3 * 60 * minute)], now),
-      [completed("fix-auth", 1, now - 59 * minute), completed("fix-auth", 2, now - 61 * minute)],
-    );
+    const feed = feedOf([
+      ...approvalNotifications([approval("old", "fix-auth", 3 * 60 * minute)], now),
+      completed("fix-auth", 1, now - 59 * minute),
+      completed("fix-auth", 2, now - 61 * minute),
+    ]);
     const groups = groupNotifications(feed, now);
     expect(groups.recent.map((item) => item.key)).toEqual(["turn:fix-auth:1", "approval:old"]);
     expect(groups.earlier.map((item) => item.key)).toEqual(["turn:fix-auth:2"]);
@@ -196,14 +173,6 @@ describe("toast queue", () => {
   it("removes a dismissed toast by key", () => {
     const queue = enqueueToast([], first, now, false);
     expect(dismissToast(queue, first.key)).toEqual([]);
-  });
-});
-
-describe("turnKindOf", () => {
-  it("maps a reply outcome to the notification kind", () => {
-    expect(turnKindOf(null)).toBe("completed");
-    expect(turnKindOf("failed")).toBe("failed");
-    expect(turnKindOf("interrupted")).toBe("stopped");
   });
 });
 

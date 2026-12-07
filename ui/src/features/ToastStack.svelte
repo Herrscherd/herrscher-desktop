@@ -13,8 +13,8 @@ let { workspace }: Props = $props();
 const { t } = useLocale();
 </script>
 
-{#if workspace.toastView.shown.length > 0}
-  <Toaster label={t("notifications.toastsLabel")}>
+<Toaster label={t("notifications.toastsLabel")}>
+  {#if workspace.toastView.shown.length > 0}
     {#each workspace.toastView.shown as toast (toast.item.key)}
       <Card tone={toneOfNotification(toast.item)} label={t(`notifications.kind.${toast.item.kind}`)}>
         <Stack gap={1}>
@@ -61,5 +61,5 @@ const { t } = useLocale();
         </Button>
       </Stack>
     {/if}
-  </Toaster>
-{/if}
+  {/if}
+</Toaster>

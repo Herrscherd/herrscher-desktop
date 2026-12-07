@@ -804,8 +804,11 @@ describe("Workspace notifications", () => {
   it("does not notify the end of a turn in the session on screen, even after it has caught up", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
-    follows[0]?.emit({ t: "caught_up", value: null, seq: 1 });
-    follows[0]?.emit({ t: "reply", text: "boom", done: true, outcome: "failed", cost: 0, seq: 2 });
+    follows[0]?.emit({ t: "caught_up", value: "idle", seq: 1 });
+    follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 2 });
+    expect(workspace.turnRunning).toBe(true);
+    follows[0]?.emit({ t: "reply", text: "boom", done: true, outcome: "failed", cost: 0, seq: 3 });
+    expect(workspace.turnRunning).toBe(false);
     expect(workspace.notifications).toEqual([]);
     expect(workspace.toastView.shown).toEqual([]);
   });

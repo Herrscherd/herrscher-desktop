@@ -1,10 +1,8 @@
-import type { TurnOutcome } from "./eventFrame";
 import type { Approval } from "./overview";
 import { startOfDay } from "./time";
 
 export type TurnKind = "completed" | "failed" | "stopped";
-export type NotificationKind = "approval" | TurnKind;
-export type NotificationTab = "all" | "todo" | "failures";
+export type NotificationTab = "all" | "todo";
 export type NotificationTone = "neutral" | "warn" | "err";
 
 export type NotificationItem =
@@ -38,7 +36,6 @@ export interface NotificationGroups {
 export const recentWindowMilliseconds = 60 * 60 * 1000;
 export const toastLifetimeMilliseconds = 6000;
 export const toastLimit = 3;
-export const turnHistoryLimit = 50;
 
 export function approvalNotifications(
   approvals: readonly Approval[],
@@ -55,43 +52,9 @@ export function approvalNotifications(
   }));
 }
 
-export function turnKindOf(outcome: TurnOutcome | null): TurnKind {
-  switch (outcome) {
-    case null:
-      return "completed";
-    case "failed":
-      return "failed";
-    case "interrupted":
-      return "stopped";
-  }
-}
-
-export function turnNotification(
-  kind: TurnKind,
-  session: string,
-  seq: number,
-  text: string,
-  at: number,
-): NotificationItem {
-  return { kind, key: `turn:${session}:${seq}`, session, at, text };
-}
-
-export function recordTurn(
-  turns: readonly NotificationItem[],
-  item: NotificationItem,
-): NotificationItem[] {
-  if (turns.some((turn) => turn.key === item.key)) {
-    return [...turns];
-  }
-  return [item, ...turns].slice(0, turnHistoryLimit);
-}
-
-export function feedOf(
-  approvals: readonly NotificationItem[],
-  turns: readonly NotificationItem[],
-): NotificationItem[] {
+export function feedOf(approvals: readonly NotificationItem[]): NotificationItem[] {
   const unique = new Map<string, NotificationItem>();
-  for (const item of [...approvals, ...turns]) {
+  for (const item of approvals) {
     if (!unique.has(item.key)) {
       unique.set(item.key, item);
     }
@@ -119,8 +82,6 @@ export function inTab(
       return [...items];
     case "todo":
       return items.filter((item) => item.kind === "approval");
-    case "failures":
-      return items.filter((item) => item.kind === "failed");
   }
 }
 
