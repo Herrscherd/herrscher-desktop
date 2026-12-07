@@ -8,6 +8,8 @@ export { default as Code } from "./Code.svelte";
 export { default as Column } from "./Column.svelte";
 export { default as Composer } from "./Composer.svelte";
 export { default as DashedNote } from "./DashedNote.svelte";
+export type { DataColumn } from "./DataTable.svelte";
+export { default as DataTable } from "./DataTable.svelte";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as Dock } from "./Dock.svelte";
 export { default as Dot } from "./Dot.svelte";
