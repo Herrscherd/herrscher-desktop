@@ -1,14 +1,17 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
+import { handleDialogKey } from "./dialogKeys";
 import Text from "./Text.svelte";
 
 interface Props {
   open: boolean;
   label: string;
+  id?: string | undefined;
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
   fixed?: boolean | undefined;
+  onclose?: (() => void) | undefined;
   trigger: Snippet;
   children: Snippet;
 }
@@ -16,10 +19,12 @@ interface Props {
 let {
   open,
   label,
+  id,
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
   fixed = false,
+  onclose,
   trigger,
   children,
 }: Props = $props();
@@ -27,6 +32,8 @@ let {
 const edgeGap = 8;
 const anchorGap = 6;
 let placement = $state({ top: 0, left: 0 });
+let pop: HTMLDivElement | undefined = $state();
+const dismissible = $derived(onclose !== undefined);
 
 function place() {
   if (wrapper === undefined) {
@@ -43,6 +50,28 @@ function place() {
   }
 }
 
+function returnFocusToTrigger() {
+  if (pop?.contains(document.activeElement)) {
+    wrapper?.querySelector<HTMLElement>("button")?.focus();
+  }
+}
+
+function dismissOnKey(event: KeyboardEvent) {
+  const dismiss = onclose;
+  if (dismiss !== undefined) {
+    handleDialogKey(event, pop, () => {
+      returnFocusToTrigger();
+      dismiss();
+    });
+  }
+}
+
+function dismissOnPress(event: MouseEvent) {
+  if (onclose !== undefined && wrapper !== undefined && !wrapper.contains(event.target as Node)) {
+    onclose();
+  }
+}
+
 $effect(() => {
   if (!open || !fixed) {
     return;
@@ -55,12 +84,27 @@ $effect(() => {
     window.removeEventListener("scroll", place, true);
   };
 });
+
+$effect(() => {
+  if (!open || !dismissible) {
+    return;
+  }
+  untrack(() => pop)?.focus();
+  window.addEventListener("keydown", dismissOnKey);
+  window.addEventListener("mousedown", dismissOnPress);
+  return () => {
+    window.removeEventListener("keydown", dismissOnKey);
+    window.removeEventListener("mousedown", dismissOnPress);
+  };
+});
 </script>
 
 <div class="anchor" bind:this={wrapper}>
   {@render trigger()}
   {#if open}
     <div
+      bind:this={pop}
+      {id}
       class="pop"
       class:start={align === "start"}
       class:fixed

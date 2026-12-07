@@ -27,6 +27,7 @@ import type { SignalFault } from "../model/signals";
 import { signalNames } from "../model/signals";
 import { lineageRows, topLevel } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
+import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import SessionRow from "./SessionRow.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 
@@ -78,6 +79,7 @@ let showLineage = $state(true);
     {#if version !== ""}
       <Chip size="xs">{version}</Chip>
     {/if}
+    <NotificationsDrawer {workspace} />
   {/snippet}
   <Stack direction="row" align="center" gap={1} padding={2}>
     <SearchField

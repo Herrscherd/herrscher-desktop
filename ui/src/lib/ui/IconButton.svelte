@@ -7,6 +7,8 @@ interface Props {
   label: string;
   size?: "sm" | "md";
   active?: boolean;
+  expanded?: boolean | undefined;
+  controls?: string | undefined;
   disabled?: boolean;
   variant?: "plain" | "send" | "stop";
   type?: "button" | "submit";
@@ -18,6 +20,8 @@ let {
   label,
   size = "md",
   active = false,
+  expanded,
+  controls,
   disabled = false,
   variant = "plain",
   type = "button",
@@ -33,6 +37,8 @@ const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 14 : 16);
   data-variant={variant}
   aria-label={label}
   aria-pressed={active ? true : undefined}
+  aria-expanded={expanded}
+  aria-controls={controls}
   title={label}
   {type}
   {disabled}
@@ -75,7 +81,8 @@ const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 14 : 16);
     color: var(--tx);
   }
 
-  .active {
+  .active,
+  .icon-button[aria-expanded="true"] {
     background: var(--active);
     color: var(--fg);
   }

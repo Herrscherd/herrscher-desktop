@@ -23,6 +23,19 @@ import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./ev
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
+  announcePending,
+  approvalNotifications,
+  dismissToast,
+  enqueueToast,
+  feedOf,
+  markAllRead,
+  markRead,
+  type NotificationItem,
+  type ToastEntry,
+  unreadCount,
+  visibleToasts,
+} from "./notifications";
+import {
   type Approval,
   type Overview,
   parseApprovals,
@@ -112,6 +125,9 @@ export class Workspace {
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
+  readKeys = $state.raw<ReadonlySet<string>>(new Set());
+  drawerOpen = $state(false);
+  toasts = $state.raw<ToastEntry[]>([]);
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -120,6 +136,14 @@ export class Workspace {
   readonly online = $derived(this.connection.state === "online");
 
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
+
+  readonly notifications = $derived(
+    feedOf(approvalNotifications(this.approvals, this.approvalsReadAt)),
+  );
+
+  readonly unreadNotifications = $derived(unreadCount(this.notifications, this.readKeys));
+
+  readonly toastView = $derived(visibleToasts(this.toasts, this.now));
 
   readonly visibleSendNotice = $derived(
     this.selectedName === null ? null : this.sendNoticeFor(this.selectedName),
@@ -142,6 +166,8 @@ export class Workspace {
   #eventRefreshing = false;
   #eventRefreshPending = false;
   #lifetime = 0;
+  #notificationsSeeded = false;
+  #announced: ReadonlySet<string> = new Set<string>();
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -243,6 +269,23 @@ export class Workspace {
     } finally {
       this.answeringApproval = null;
     }
+  }
+
+  markNotificationRead(item: NotificationItem) {
+    this.readKeys = markRead(this.readKeys, [item.key]);
+  }
+
+  markAllNotificationsRead() {
+    this.readKeys = markAllRead(this.readKeys, this.notifications);
+  }
+
+  openNotification(item: NotificationItem) {
+    this.markNotificationRead(item);
+    this.select(item.session);
+  }
+
+  dismissToast(key: string) {
+    this.toasts = dismissToast(this.toasts, key);
   }
 
   overviewOf(name: string): Overview | null {
@@ -539,6 +582,7 @@ export class Workspace {
       this.approvalDetails = withoutVanished(this.approvalDetails, this.approvals, list);
       this.approvals = list;
       this.approvalsReadAt = Date.now();
+      this.#announceApprovals();
     });
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
@@ -546,6 +590,22 @@ export class Workspace {
     this.#settle("usage", readSignal(usage, parseSpend, "usage"), (spend) => {
       this.spend24h = spend;
     });
+  }
+
+  #announceApprovals() {
+    const items = approvalNotifications(this.approvals, this.approvalsReadAt);
+    this.#announce(items, this.#notificationsSeeded);
+    this.#notificationsSeeded = true;
+  }
+
+  #announce(items: readonly NotificationItem[], toast: boolean) {
+    const step = announcePending(this.#announced, items);
+    this.#announced = step.announced;
+    if (toast) {
+      for (const item of step.fresh) {
+        this.toasts = enqueueToast(this.toasts, item, Date.now());
+      }
+    }
   }
 
   #settle<T>(signal: SignalName, reading: SignalReading<T>, store: (value: T) => void) {

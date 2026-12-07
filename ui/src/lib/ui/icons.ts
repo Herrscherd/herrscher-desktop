@@ -3,6 +3,7 @@ export {
   Archive,
   ArrowLeft,
   ArrowUp,
+  Bell,
   Bot,
   Check,
   ChevronDown,

@@ -33,6 +33,7 @@ import Offline from "./Offline.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
+import ToastStack from "./ToastStack.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -260,6 +261,7 @@ onMount(() => {
       />
     {/if}
   {/if}
+  <ToastStack {workspace} />
   {#if paletteOpen}
     <CommandPalette
       sessions={workspace.sessions.map((session) => session.name)}
