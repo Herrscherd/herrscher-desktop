@@ -170,6 +170,7 @@
   "newSession.project": "Projet",
   "newSession.projectPlaceholder": "Dossier du projet",
   "newSession.projectRequired": "Choisis un projet pour lancer la session.",
+  "newSession.promptRequired": "Écris une consigne pour lancer la session.",
   "newSession.base": "Branche",
   "newSession.basePlaceholder": "Défaut du projet",
   "newSession.agent": "Agent",

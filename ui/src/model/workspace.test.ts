@@ -796,6 +796,28 @@ describe("Workspace session creation", () => {
     expect(commandCalls("create")).toEqual([]);
   });
 
+  it("refuses an empty prompt, names the prompt as the cause, and sends nothing", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({ ...draft, prompt: "" });
+    expect(outcome).toEqual({
+      kind: "refused",
+      reason: translator("fr")("newSession.promptRequired"),
+    });
+    expect(commandCalls("create")).toEqual([]);
+    expect(sentTexts()).toEqual([]);
+  });
+
+  it("refuses a prompt made only of spaces the same way", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({ ...draft, prompt: "   " });
+    expect(outcome).toEqual({
+      kind: "refused",
+      reason: translator("fr")("newSession.promptRequired"),
+    });
+    expect(commandCalls("create")).toEqual([]);
+    expect(sentTexts()).toEqual([]);
+  });
+
   it("does not reuse the name of an existing session", async () => {
     await workspace.refresh();
     const outcome = await workspace.createSession({ ...draft, prompt: sessionName });
