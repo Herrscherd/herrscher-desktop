@@ -21,6 +21,7 @@ import {
 } from "../model/focus";
 import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
 import type { Workspace } from "../model/workspace.svelte";
+import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
 import CommandPalette from "./CommandPalette.svelte";
 import Connecting from "./Connecting.svelte";
@@ -31,6 +32,7 @@ import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
+import SettingsView from "./SettingsView.svelte";
 import ToastStack from "./ToastStack.svelte";
 
 interface Props {
@@ -48,6 +50,8 @@ let layout = $state<FocusState>({
 let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
 let fleetOpen = $state(false);
+let agentsOpen = $state(false);
+let settingsOpen = $state(false);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 const platform = globalThis.navigator?.platform ?? "";
@@ -115,6 +119,8 @@ function onkeydown(event: KeyboardEvent) {
   if (!paletteOpen && isFocusShortcut(event)) {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
+  } else if (settingsOpen && !paletteOpen && event.key === "Escape") {
+    settingsOpen = false;
   }
 }
 
@@ -132,17 +138,37 @@ onMount(() => {
     {firstRunOpen}
     firstRunEnabled={workspace.online}
     {fleetOpen}
+    {agentsOpen}
+    {settingsOpen}
     onfirstrun={() => {
       fleetOpen = false;
+      agentsOpen = false;
+      settingsOpen = false;
       firstRunOpen = true;
     }}
     onfleet={() => {
       firstRunOpen = false;
+      agentsOpen = false;
+      settingsOpen = false;
       fleetOpen = true;
+    }}
+    onagents={() => {
+      firstRunOpen = false;
+      fleetOpen = false;
+      settingsOpen = false;
+      agentsOpen = true;
     }}
     onsessions={() => {
       firstRunOpen = false;
       fleetOpen = false;
+      agentsOpen = false;
+      settingsOpen = false;
+    }}
+    onsettings={() => {
+      firstRunOpen = false;
+      fleetOpen = false;
+      agentsOpen = false;
+      settingsOpen = true;
     }}
   />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
@@ -173,6 +199,22 @@ onMount(() => {
       onnew={() => {
         fleetOpen = false;
         newSessionOpen = true;
+      }}
+    />
+  {:else if agentsOpen}
+    <AgentsView
+      {workspace}
+      onopen={(name) => {
+        workspace.select(name);
+        agentsOpen = false;
+      }}
+    />
+  {:else if settingsOpen}
+    <SettingsView
+      version={workspace.version}
+      daemonOnline={workspace.online}
+      onclose={() => {
+        settingsOpen = false;
       }}
     />
   {:else}

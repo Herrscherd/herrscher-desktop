@@ -5,6 +5,8 @@ import {
   Chip,
   EmptyState,
   IconButton,
+  Indent,
+  ListItem,
   MessageSquare,
   PanelLeft,
   Search,
@@ -16,15 +18,18 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { groupSessions } from "../model/groups";
 import { filterSessions } from "../model/search";
-import { topLevel } from "../model/sessions";
+import type { Session } from "../model/sessions";
 import type { SignalFault } from "../model/signals";
 import { signalNames } from "../model/signals";
+import { lineageRows, topLevel } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import SessionRow from "./SessionRow.svelte";
+import SubagentLine from "./SubagentLine.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -44,6 +49,8 @@ let query = $state("");
 const roots = $derived(topLevel(workspace.sessions));
 const matches = $derived(filterSessions(roots, query));
 const groups = $derived(groupSessions(matches));
+const matchedNames = $derived(new Set(filterSessions(workspace.sessions, query).map((session) => session.name)));
+const lineage = $derived(lineageRows(workspace.sessions).filter((row) => matchedNames.has(row.session.name)));
 const spend = $derived(workspace.spend24h);
 const faults = $derived(
   signalNames.flatMap((name) => {
@@ -52,12 +59,17 @@ const faults = $derived(
   }),
 );
 
+function pausedReasonOf(session: Session): string {
+  return session.usage?.pausedReason ?? "";
+}
+
 function faultReason(fault: SignalFault): string {
   return fault.kind === "refused" ? fault.reason : t(`failure.${fault.failure.code}`);
 }
 let showRunning = $state(true);
 let showPaused = $state(true);
 let showArchived = $state(false);
+let showLineage = $state(true);
 </script>
 
 <Sidebar label={t("sessions.label")}>
@@ -127,6 +139,20 @@ let showArchived = $state(false);
         {/each}
       </SectionToggle>
     {/if}
+  {/if}
+  {#if lineage.length > 0}
+    <SectionToggle title={t("lineage.group")} bind:open={showLineage}>
+      {#each lineage as row (row.session.name)}
+        <Indent depth={row.depth}>
+          <ListItem active={row.session.name === selected} onclick={() => onselect(row.session.name)}>
+            <SubagentLine name={row.session.name} task={row.session.task} status={row.session.status} />
+            {#if row.session.status === "paused" && pausedReasonOf(row.session) !== ""}
+              <Text size="xs" tone="warn" truncate>{pausedReasonLabel(pausedReasonOf(row.session), t)}</Text>
+            {/if}
+          </ListItem>
+        </Indent>
+      {/each}
+    </SectionToggle>
   {/if}
   {#if faults.length > 0}
     <Card tone="warn">

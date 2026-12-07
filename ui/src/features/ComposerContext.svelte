@@ -3,8 +3,8 @@ import { useLocale } from "../i18n/context";
 import { Bot, Icon, Progress, Spacer, Stack, Text } from "../lib/ui";
 import { spendOf } from "../model/cap";
 import { formatDollars } from "../model/format";
-import { type Session, tokenBudgetRatio } from "../model/sessions";
-import { statusIconTone, statusLook } from "./status";
+import { type Session, statusTone, tokenBudgetRatio } from "../model/sessions";
+import { statusLook } from "./status";
 
 interface Props {
   session: Session;
@@ -32,7 +32,7 @@ const contextLabel = $derived(t("composer.contextGauge", { percent: contextPerce
         {subagents.length === 1 ? t("subagents.one", { count: 1 }) : t("subagents.many", { count: subagents.length })}
       </Text>
       {#each subagents as subagent (subagent.name)}
-        <Icon glyph={statusLook[subagent.status].glyph} size={12} tone={statusIconTone(subagent.status)} />
+        <Icon glyph={statusLook[subagent.status].glyph} size={12} tone={statusTone(subagent.status)} />
         <Text size="xs" tone="di" truncate>{subagent.task === "" ? subagent.name : subagent.task}</Text>
       {/each}
     {/if}

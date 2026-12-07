@@ -983,13 +983,13 @@ describe("Workspace signals", () => {
     await settle();
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
-      checks: [{ conclusion: "success" }],
+      checks: { kind: "loaded", checks: [{ conclusion: "success" }] },
     });
     scriptedReplies["pr checks"] = replyWith(checksJson("failure"));
     await vi.advanceTimersByTimeAsync(30000);
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
-      checks: [{ conclusion: "failure" }],
+      checks: { kind: "loaded", checks: [{ conclusion: "failure" }] },
     });
   });
 
@@ -1033,6 +1033,30 @@ describe("Workspace signals", () => {
     scriptedReplies["pr status"] = unreachable;
     await workspace.loadPullRequest(sessionName);
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
+  });
+
+  it("reports refused checks with the daemon's reason, and checks that cannot be read without one", async () => {
+    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = refusedWith("checks indisponibles");
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: { kind: "unavailable", reason: "checks indisponibles" },
+    });
+    scriptedReplies["pr checks"] = unreachable;
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: { kind: "unavailable", reason: null },
+    });
+    scriptedReplies["pr checks"] = replyWith("not json");
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      checks: { kind: "unavailable", reason: null },
+    });
   });
 
   it("keeps the newest pull request answer when an older one arrives late", async () => {
@@ -1540,5 +1564,45 @@ describe("Workspace after dispose", () => {
     fail({ ok: false, failure: { code: "daemon_unreachable", detail: "" } });
     await starting;
     await expectSilentAfter(callsBefore);
+  });
+});
+
+describe("Workspace when the session list cannot be read", () => {
+  it("reports a session list the daemon refused as a command it could not run, with its reason", async () => {
+    scriptedReplies.list = refusedWith("unknown verb");
+    await workspace.refresh();
+    expect(workspace.connection).toMatchObject({
+      state: "offline",
+      failure: { code: "command_refused", detail: "unknown verb" },
+    });
+  });
+
+  it("keeps retrying a refused session list and comes back once the daemon accepts it", async () => {
+    scriptedReplies.list = refusedWith("unknown verb");
+    await workspace.refresh();
+    await advanceTo(2000);
+    expect(listCalls()).toBe(2);
+    expect(workspace.connection.state).toBe("offline");
+    delete scriptedReplies.list;
+    await advanceTo(6000);
+    expect(workspace.connection.state).toBe("online");
+  });
+
+  it("keeps a session list whose reply cannot be parsed as unreadable", async () => {
+    scriptedReplies.list = replyWith("not json");
+    await workspace.refresh();
+    expect(workspace.connection).toMatchObject({
+      state: "offline",
+      failure: { code: "reply_unreadable", detail: "session list" },
+    });
+  });
+
+  it("keeps a session list the daemon cannot be reached for as unreachable", async () => {
+    up = false;
+    await workspace.refresh();
+    expect(workspace.connection).toMatchObject({
+      state: "offline",
+      failure: { code: "daemon_unreachable" },
+    });
   });
 });

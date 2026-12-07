@@ -1,6 +1,7 @@
 export type { LucideIcon as IconGlyph } from "@lucide/svelte";
 export {
   Archive,
+  ArrowLeft,
   ArrowUp,
   Bell,
   Bot,
@@ -43,6 +44,7 @@ export {
   Terminal,
   Unplug,
   User,
+  UserPlus,
   Wrench,
   X,
 } from "@lucide/svelte";

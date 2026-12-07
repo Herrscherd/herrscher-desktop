@@ -8,6 +8,7 @@ interface Props {
   inputmode?: "text" | "decimal";
   compact?: boolean;
   focusOnMount?: boolean;
+  describedby?: string | undefined;
 }
 
 let {
@@ -17,6 +18,7 @@ let {
   inputmode = "text",
   compact = false,
   focusOnMount = false,
+  describedby,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -36,6 +38,7 @@ onMount(() => {
   autocomplete="off"
   spellcheck="false"
   aria-label={label}
+  aria-describedby={describedby}
   {placeholder}
   {inputmode}
   bind:value

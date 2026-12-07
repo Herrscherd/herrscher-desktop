@@ -17,7 +17,8 @@ import {
 import { isCapPause } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { activityInstant, sessionBadge } from "../model/groups";
-import { initials, type Session, subagentsOf } from "../model/sessions";
+import { initials, type Session } from "../model/sessions";
+import { subagentsOf } from "../model/subagents";
 import { elapsedSince } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import { gatewayGlyph } from "./gateway";

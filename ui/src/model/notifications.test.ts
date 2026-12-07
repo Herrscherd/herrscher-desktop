@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  announcePending,
   approvalNotifications,
   bodyOfNotification,
   dismissToast,
@@ -8,6 +9,7 @@ import {
   markAllRead,
   markRead,
   type NotificationItem,
+  type ToastEntry,
   toastLifetimeMilliseconds,
   unreadCount,
   visibleToasts,
@@ -33,7 +35,6 @@ describe("approvalNotifications", () => {
   it("dates each approval from the read instant minus its age", () => {
     const [item] = approvalNotifications([approval("a1", "fix-auth", 2 * minute)], now);
     expect(item).toEqual({
-      kind: "approval",
       key: "approval:a1",
       session: "fix-auth",
       at: now - 2 * minute,
@@ -107,6 +108,24 @@ describe("toast queue", () => {
   it("removes a dismissed toast by key", () => {
     const queue = enqueueToast([], first, now);
     expect(dismissToast(queue, first.key)).toEqual([]);
+  });
+});
+
+describe("announcePending", () => {
+  it("announces a request still waiting on each read only once, after its toast expires", () => {
+    const item = pending("a1");
+    const reads = [0, 5_000, 10_000, 15_000].map((offset) => now + offset);
+    let announced: ReadonlySet<string> = new Set();
+    let toasts: ToastEntry[] = [];
+    const announcements: NotificationItem[] = [];
+    for (const readAt of reads) {
+      const step = announcePending(announced, [item]);
+      announced = step.announced;
+      announcements.push(...step.fresh);
+      toasts = step.fresh.reduce((queue, fresh) => enqueueToast(queue, fresh, readAt), toasts);
+    }
+    expect(announcements).toEqual([item]);
+    expect(visibleToasts(toasts, now + 15_000).shown).toEqual([]);
   });
 });
 

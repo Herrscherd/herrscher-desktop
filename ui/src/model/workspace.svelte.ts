@@ -1,11 +1,4 @@
-import {
-  type CommandOutcome,
-  type EventFollow,
-  type Failure,
-  followEvents,
-  runCommand,
-  startDaemon,
-} from "../daemon";
+import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import type { Language } from "../i18n";
 import { parseDaemonVersion } from "./app";
 import {
@@ -27,8 +20,10 @@ import {
   sessionOf,
 } from "./eventFrame";
 import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
+import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
+  announcePending,
   approvalNotifications,
   dismissToast,
   enqueueToast,
@@ -85,12 +80,14 @@ export type SendNotice = { session: string } & (
 
 type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
 
-export type PullRequestView =
-  | { kind: "loading" }
-  | { kind: "loaded"; pr: PullRequest; checks: PullRequestCheck[] | null }
+export type ChecksView =
+  | { kind: "loaded"; checks: PullRequestCheck[] }
   | { kind: "unavailable"; reason: string | null };
 
-const unreadableList: Failure = { code: "reply_unreadable", detail: "session list" };
+export type PullRequestView =
+  | { kind: "loading" }
+  | { kind: "loaded"; pr: PullRequest; checks: ChecksView }
+  | { kind: "unavailable"; reason: string | null };
 
 const signalPollMilliseconds = 5000;
 const pullRequestPollMilliseconds = 30000;
@@ -170,7 +167,7 @@ export class Workspace {
   #eventRefreshPending = false;
   #lifetime = 0;
   #notificationsSeeded = false;
-  readonly #announced = new Set<string>();
+  #announced: ReadonlySet<string> = new Set<string>();
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -602,10 +599,10 @@ export class Workspace {
   }
 
   #announce(items: readonly NotificationItem[], toast: boolean) {
-    const fresh = items.filter((item) => !this.#announced.has(item.key));
-    for (const item of fresh) {
-      this.#announced.add(item.key);
-      if (toast) {
+    const step = announcePending(this.#announced, items);
+    this.#announced = step.announced;
+    if (toast) {
+      for (const item of step.fresh) {
         this.toasts = enqueueToast(this.toasts, item, Date.now());
       }
     }
@@ -655,8 +652,11 @@ export class Workspace {
     if (this.#outlived(lifetime)) {
       return null;
     }
-    const checkText = doneText(checks);
-    return { kind: "loaded", pr, checks: checkText === null ? null : parseChecks(checkText) };
+    return {
+      kind: "loaded",
+      pr,
+      checks: checksView(readingOutcome(checks, parseChecks, "session pr checks")),
+    };
   }
 
   async #loadSessions(): Promise<SessionFetch | null> {
@@ -666,12 +666,13 @@ export class Workspace {
   }
 
   async #fetchSessions(): Promise<SessionFetch> {
-    const outcome = await runCommand(["session", "list", "--json"], this.#language);
-    if (!outcome.ok) {
-      return { ok: false, failure: outcome.failure };
-    }
-    const sessions = outcome.reply.kind === "done" ? parseSessionList(outcome.reply.text) : null;
-    return sessions === null ? { ok: false, failure: unreadableList } : { ok: true, sessions };
+    const read = await reading(
+      ["session", "list", "--json"],
+      this.#language,
+      parseSessionList,
+      "session list",
+    );
+    return read.ok ? { ok: true, sessions: read.value } : { ok: false, failure: read.failure };
   }
 
   #apply(fetched: SessionFetch) {
@@ -903,8 +904,14 @@ export class Workspace {
   }
 }
 
-function doneText(outcome: CommandOutcome): string | null {
-  return outcome.ok && outcome.reply.kind === "done" ? outcome.reply.text : null;
+function checksView(read: Reading<PullRequestCheck[]>): ChecksView {
+  if (read.ok) {
+    return { kind: "loaded", checks: read.value };
+  }
+  return {
+    kind: "unavailable",
+    reason: read.failure.code === "command_refused" ? read.failure.detail : null,
+  };
 }
 
 function withUnknownType(types: string[], t: string): string[] {

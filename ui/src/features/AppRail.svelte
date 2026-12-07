@@ -1,18 +1,34 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Compass, LayoutGrid, MessageSquare, Rail, RailItem } from "../lib/ui";
+import { Bot, Compass, LayoutGrid, MessageSquare, Rail, RailItem, Settings } from "../lib/ui";
 
 interface Props {
   running: number;
   firstRunOpen: boolean;
   firstRunEnabled: boolean;
   fleetOpen: boolean;
+  agentsOpen: boolean;
+  settingsOpen: boolean;
   onfirstrun: () => void;
   onfleet: () => void;
+  onagents: () => void;
   onsessions: () => void;
+  onsettings: () => void;
 }
 
-let { running, firstRunOpen, firstRunEnabled, fleetOpen, onfirstrun, onfleet, onsessions }: Props = $props();
+let {
+  running,
+  firstRunOpen,
+  firstRunEnabled,
+  fleetOpen,
+  agentsOpen,
+  settingsOpen,
+  onfirstrun,
+  onfleet,
+  onagents,
+  onsessions,
+  onsettings,
+}: Props = $props();
 
 const { t } = useLocale();
 </script>
@@ -21,11 +37,12 @@ const { t } = useLocale();
   <RailItem
     glyph={MessageSquare}
     label={t("rail.sessions")}
-    active={!firstRunOpen && !fleetOpen}
+    active={!firstRunOpen && !fleetOpen && !agentsOpen && !settingsOpen}
     count={running}
     onclick={onsessions}
   />
   <RailItem glyph={LayoutGrid} label={t("rail.fleet")} active={fleetOpen} onclick={onfleet} />
+  <RailItem glyph={Bot} label={t("rail.agents")} active={agentsOpen} onclick={onagents} />
   {#snippet footer()}
     <RailItem
       glyph={Compass}
@@ -34,5 +51,6 @@ const { t } = useLocale();
       disabled={!firstRunEnabled}
       onclick={onfirstrun}
     />
+    <RailItem glyph={Settings} label={t("rail.settings")} active={settingsOpen} onclick={onsettings} />
   {/snippet}
 </Rail>

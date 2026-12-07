@@ -59,7 +59,7 @@ function close() {
       <EmptyState glyph={Bell} title={t("notifications.empty")} description={t("notifications.emptyHint")} />
     {:else}
       <Stack gap={1}>
-        <Text size="xs" tone="mu" weight={500}>{t("notifications.recent")}</Text>
+        <Text size="xs" tone="mu" weight={500}>{t("notifications.pending")}</Text>
         {#each workspace.notifications as item (item.key)}
           <NotificationCard {workspace} {item} />
         {/each}

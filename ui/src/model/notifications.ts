@@ -1,7 +1,6 @@
 import type { Approval } from "./overview";
 
 export interface NotificationItem {
-  kind: "approval";
   key: string;
   session: string;
   at: number;
@@ -23,7 +22,6 @@ export function approvalNotifications(
   readAt: number,
 ): NotificationItem[] {
   return approvals.map((approval) => ({
-    kind: "approval",
     key: `approval:${approval.id}`,
     session: approval.session,
     at: readAt - approval.ageMs,
@@ -63,6 +61,18 @@ export function markAllRead(
     read,
     items.map((item) => item.key),
   );
+}
+
+export function announcePending(
+  announced: ReadonlySet<string>,
+  items: readonly NotificationItem[],
+): { fresh: NotificationItem[]; announced: Set<string> } {
+  const fresh = items.filter((item) => !announced.has(item.key));
+  const next = new Set(announced);
+  for (const item of fresh) {
+    next.add(item.key);
+  }
+  return { fresh, announced: next };
 }
 
 export function liveToasts(toasts: readonly ToastEntry[], now: number): ToastEntry[] {

@@ -26,7 +26,7 @@ import {
   pullRequestWatchTarget,
 } from "../model/pr";
 import type { Session } from "../model/sessions";
-import { subagentsOf } from "../model/sessions";
+import { subagentsOf } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 
@@ -161,12 +161,15 @@ function checkText(check: PullRequestCheck): string {
           <Field term={t("git.commit")}><Code>{pullRequest.pr.headSha.slice(0, 7)}</Code></Field>
         {/if}
         <Field term={t("git.checks")}>
-          {#if pullRequest.checks === null}
+          {#if pullRequest.checks.kind === "unavailable"}
             <Text size="md" tone="warn">{t("git.checksUnavailable")}</Text>
-          {:else if pullRequest.checks.length === 0}
+            {#if pullRequest.checks.reason !== null}
+              <Text size="xs" tone="di">{pullRequest.checks.reason}</Text>
+            {/if}
+          {:else if pullRequest.checks.checks.length === 0}
             <Text size="md" tone="di">{t("git.noChecks")}</Text>
           {:else}
-            {#each pullRequest.checks as check (check.name)}
+            {#each pullRequest.checks.checks as check (check.name)}
               <Stack direction="row" align="center" gap={2}>
                 <Text size="md" truncate>{check.name}</Text>
                 <Spacer />
