@@ -585,12 +585,9 @@
   "worktrees.state.contained": "Contained in its base",
   "worktrees.state.missing": "Folder missing",
   "worktrees.state.broken": "Broken worktree",
-  "newSession.branchSearch": "Search a branch",
   "newSession.branchCurrent": "current",
   "newSession.branchDefaultTag": "default",
   "newSession.branchCheckedOut": "checked out",
-  "newSession.branchUse": "Use {name}",
-  "newSession.branchNone": "No branch found",
   "newSession.branchLoading": "Loading branches…",
   "newSession.branchUnavailable": "Branch list unavailable: type a name"
 }

@@ -42,7 +42,7 @@ import {
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
-import BranchPicker from "./BranchPicker.svelte";
+import BranchField from "./BranchField.svelte";
 import ModelPicker from "./ModelPicker.svelte";
 
 interface Props {
@@ -192,7 +192,7 @@ function onPromptKeydown(event: KeyboardEvent) {
     />
   </Field>
   <Field term={t("newSession.base")}>
-    <BranchPicker bind:value={base} branches={branchList} status={branchStatus} />
+    <BranchField bind:value={base} label={t("newSession.base")} branches={branchList} status={branchStatus} />
   </Field>
   <Card>
     <TextArea

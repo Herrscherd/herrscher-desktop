@@ -585,12 +585,9 @@
   "worktrees.state.contained": "Contenue dans sa base",
   "worktrees.state.missing": "Dossier introuvable",
   "worktrees.state.broken": "Worktree cassé",
-  "newSession.branchSearch": "Rechercher une branche",
   "newSession.branchCurrent": "actuelle",
   "newSession.branchDefaultTag": "défaut",
   "newSession.branchCheckedOut": "déjà ouverte",
-  "newSession.branchUse": "Utiliser {name}",
-  "newSession.branchNone": "Aucune branche trouvée",
   "newSession.branchLoading": "Chargement des branches…",
   "newSession.branchUnavailable": "Liste des branches indisponible : saisissez un nom"
 }

@@ -9,6 +9,7 @@ interface Props {
   compact?: boolean;
   focusOnMount?: boolean;
   describedby?: string | undefined;
+  onkeydown?: (event: KeyboardEvent) => void;
 }
 
 let {
@@ -19,6 +20,7 @@ let {
   compact = false,
   focusOnMount = false,
   describedby,
+  onkeydown,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -41,6 +43,7 @@ onMount(() => {
   aria-describedby={describedby}
   {placeholder}
   {inputmode}
+  {onkeydown}
   bind:value
 />
 

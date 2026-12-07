@@ -1,4 +1,3 @@
-import { normalizeSearch } from "./models";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
@@ -97,19 +96,6 @@ export function branchOptions(list: BranchList): BranchOption[] {
     isDefault: name === list.default,
     checkedOut: list.checkedOut.includes(name),
   }));
-}
-
-export function filterBranches(options: readonly BranchOption[], query: string): BranchOption[] {
-  const needle = normalizeSearch(query.trim());
-  return options.filter((option) => normalizeSearch(option.name).includes(needle));
-}
-
-export function freeBranch(options: readonly BranchOption[], query: string): string | null {
-  const name = query.trim();
-  if (name === "" || options.some((option) => option.name === name)) {
-    return null;
-  }
-  return name;
 }
 
 function nullableText(value: unknown): string | null {

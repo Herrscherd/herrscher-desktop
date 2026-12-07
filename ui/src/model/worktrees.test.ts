@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   branchOptions,
-  filterBranches,
-  freeBranch,
   parseBranches,
   parseWorktreeList,
   type WorktreeRow,
@@ -134,25 +132,5 @@ describe("branchOptions", () => {
   it("drops empty names and never invents branches", () => {
     const options = branchOptions({ project: "p", current: "", default: "main", checkedOut: [] });
     expect(options.map((option) => option.name)).toEqual(["main"]);
-  });
-});
-
-describe("filterBranches and freeBranch", () => {
-  const options = branchOptions({
-    project: "p",
-    current: "",
-    default: "main",
-    checkedOut: ["fix/État"],
-  });
-
-  it("matches without case or accents", () => {
-    expect(filterBranches(options, "etat").map((option) => option.name)).toEqual(["fix/État"]);
-    expect(filterBranches(options, "  ").length).toBe(2);
-  });
-
-  it("offers the typed name only when it is not a known branch", () => {
-    expect(freeBranch(options, " feat/new ")).toBe("feat/new");
-    expect(freeBranch(options, "main")).toBeNull();
-    expect(freeBranch(options, "   ")).toBeNull();
   });
 });
