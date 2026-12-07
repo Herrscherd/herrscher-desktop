@@ -81,8 +81,16 @@ export function isCostCap(raw: string): boolean {
   return /^\d+(\.\d+)?$/.test(value) && Number(value) > 0;
 }
 
+export function withProject(draft: SessionDraft, project: string): SessionDraft {
+  const next = project.trim();
+  if (next === draft.project.trim()) {
+    return { ...draft, project };
+  }
+  return { ...draft, project, base: "" };
+}
+
 export function canLaunch(draft: SessionDraft): boolean {
-  return draft.prompt.trim() !== "" && isCostCap(draft.costCap);
+  return draft.prompt.trim() !== "" && draft.project.trim() !== "" && isCostCap(draft.costCap);
 }
 
 export function isLaunchKey(press: LaunchPress): boolean {
@@ -91,10 +99,7 @@ export function isLaunchKey(press: LaunchPress): boolean {
 
 export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
   const argv = ["session", "create", `--name=${name}`];
-  const project = draft.project.trim();
-  if (project !== "") {
-    argv.push(`--project=${project}`);
-  }
+  argv.push(`--project=${draft.project.trim()}`);
   const base = draft.base.trim();
   if (base !== "") {
     argv.push(`--base=${base}`);

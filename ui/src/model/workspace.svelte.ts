@@ -1,5 +1,5 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
-import type { Language } from "../i18n";
+import { type Language, translator } from "../i18n";
 import { parseDaemonVersion } from "./app";
 import {
   type ApprovalDetails,
@@ -489,6 +489,9 @@ export class Workspace {
   }
 
   async createSession(draft: SessionDraft): Promise<CreateOutcome> {
+    if (draft.project.trim() === "") {
+      return { kind: "refused", reason: translator(this.#language)("newSession.projectRequired") };
+    }
     const prompt = draft.prompt.trim();
     const name = sessionNameFor(
       prompt,

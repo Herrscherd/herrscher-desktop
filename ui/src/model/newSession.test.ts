@@ -8,12 +8,13 @@ import {
   type SessionDraft,
   sessionCreateArgv,
   sessionNameFor,
+  withProject,
 } from "./newSession";
 import type { Session } from "./sessions";
 
 const draft: SessionDraft = {
   prompt: "Fix the login bug",
-  project: "",
+  project: "herrscher",
   base: "",
   agent: "",
   model: null,
@@ -81,10 +82,36 @@ describe("isCostCap", () => {
   });
 });
 
+describe("withProject", () => {
+  const withBase = { ...draft, base: "main" };
+
+  it("clears the base when another project is chosen", () => {
+    const next = withProject(withBase, "other");
+    expect(next.project).toBe("other");
+    expect(next.base).toBe("");
+  });
+
+  it("keeps the base when the same project is chosen again", () => {
+    expect(withProject(withBase, "herrscher")).toEqual(withBase);
+    expect(withProject(withBase, " herrscher ").base).toBe("main");
+  });
+
+  it("leaves the rest of the draft untouched", () => {
+    const next = withProject({ ...withBase, prompt: "keep me" }, "other");
+    expect(next.prompt).toBe("keep me");
+  });
+});
+
 describe("canLaunch", () => {
   it("needs a non blank prompt", () => {
     expect(canLaunch({ ...draft, prompt: "" })).toBe(false);
     expect(canLaunch({ ...draft, prompt: "   " })).toBe(false);
+    expect(canLaunch(draft)).toBe(true);
+  });
+
+  it("needs a project", () => {
+    expect(canLaunch({ ...draft, project: "" })).toBe(false);
+    expect(canLaunch({ ...draft, project: "   " })).toBe(false);
     expect(canLaunch(draft)).toBe(true);
   });
 
@@ -118,16 +145,23 @@ describe("approvalModeOf", () => {
 });
 
 describe("sessionCreateArgv", () => {
-  it("sends only the name and the approval mode for a bare draft", () => {
+  it("sends the name, the project and the approval mode for a bare draft", () => {
     expect(sessionCreateArgv("fix-login", draft)).toEqual([
       "session",
       "create",
       "--name=fix-login",
+      "--project=herrscher",
       "--approvals=ask",
     ]);
   });
 
-  it("adds project, base, agent and cost cap when given", () => {
+  it("trims the project it sends", () => {
+    expect(sessionCreateArgv("n", { ...draft, project: " herrscher " })).toContain(
+      "--project=herrscher",
+    );
+  });
+
+  it("adds base, agent and cost cap when given", () => {
     const argv = sessionCreateArgv("fix-login", {
       ...draft,
       project: " herrscher ",
