@@ -23,11 +23,27 @@ import {
   type ApprovalRisk,
   type DecodedEvent,
   decodeEventLine,
+  type EventFrame,
   newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
 import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
+import {
+  approvalNotifications,
+  dismissToast,
+  enqueueToast,
+  feedOf,
+  markAllRead,
+  markRead,
+  type NotificationItem,
+  recordTurn,
+  type ToastEntry,
+  visibleToasts as toastView,
+  turnKindOf,
+  turnNotification,
+  unreadCount,
+} from "./notifications";
 import {
   type Approval,
   type Overview,
@@ -116,6 +132,11 @@ export class Workspace {
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
+  turns = $state.raw<NotificationItem[]>([]);
+  readKeys = $state.raw<ReadonlySet<string>>(new Set());
+  doNotDisturb = $state(false);
+  drawerOpen = $state(false);
+  toasts = $state.raw<ToastEntry[]>([]);
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -124,6 +145,14 @@ export class Workspace {
   readonly online = $derived(this.connection.state === "online");
 
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
+
+  readonly notifications = $derived(
+    feedOf(approvalNotifications(this.approvals, this.approvalsReadAt), this.turns),
+  );
+
+  readonly unreadNotifications = $derived(unreadCount(this.notifications, this.readKeys));
+
+  readonly toastView = $derived(toastView(this.toasts, this.now));
 
   readonly visibleSendNotice = $derived(
     this.selectedName === null ? null : this.sendNoticeFor(this.selectedName),
@@ -146,6 +175,9 @@ export class Workspace {
   #eventRefreshing = false;
   #eventRefreshPending = false;
   #lifetime = 0;
+  #notificationsSeeded = false;
+  readonly #announced = new Set<string>();
+  readonly #liveSessions = new Set<string>();
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -247,6 +279,27 @@ export class Workspace {
     } finally {
       this.answeringApproval = null;
     }
+  }
+
+  markNotificationRead(item: NotificationItem) {
+    this.readKeys = markRead(this.readKeys, [item.key]);
+  }
+
+  markAllNotificationsRead() {
+    this.readKeys = markAllRead(this.readKeys, this.notifications);
+  }
+
+  openNotification(item: NotificationItem) {
+    this.markNotificationRead(item);
+    this.select(item.session);
+  }
+
+  setDoNotDisturb(value: boolean) {
+    this.doNotDisturb = value;
+  }
+
+  dismissToast(key: string) {
+    this.toasts = dismissToast(this.toasts, key);
   }
 
   overviewOf(name: string): Overview | null {
@@ -543,6 +596,7 @@ export class Workspace {
       this.approvalDetails = withoutVanished(this.approvalDetails, this.approvals, list);
       this.approvals = list;
       this.approvalsReadAt = Date.now();
+      this.#announceApprovals();
     });
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
@@ -550,6 +604,22 @@ export class Workspace {
     this.#settle("usage", readSignal(usage, parseSpend, "usage"), (spend) => {
       this.spend24h = spend;
     });
+  }
+
+  #announceApprovals() {
+    const items = approvalNotifications(this.approvals, this.approvalsReadAt);
+    this.#announce(items, this.#notificationsSeeded);
+    this.#notificationsSeeded = true;
+  }
+
+  #announce(items: readonly NotificationItem[], toast: boolean) {
+    const fresh = items.filter((item) => !this.#announced.has(item.key));
+    for (const item of fresh) {
+      this.#announced.add(item.key);
+      if (toast) {
+        this.toasts = enqueueToast(this.toasts, item, Date.now(), this.doNotDisturb);
+      }
+    }
   }
 
   #settle<T>(signal: SignalName, reading: SignalReading<T>, store: (value: T) => void) {
@@ -699,6 +769,9 @@ export class Workspace {
 
   #followFrom(name: string, since: number) {
     this.#stopFollow();
+    if (since === 0) {
+      this.#liveSessions.delete(name);
+    }
     const follow = followEvents({ session: name, since }, (line) => this.#receive(name, line));
     this.#follow = follow;
     void follow.ended.then((end) => {
@@ -799,6 +872,9 @@ export class Workspace {
       return;
     }
     const frame = decoded.frame;
+    if (frame.t === "caught_up") {
+      this.#liveSessions.add(name);
+    }
     if (frame.t === "approval") {
       this.approvalDetails = withApprovalDeadline(
         this.approvalDetails,
@@ -819,6 +895,9 @@ export class Workspace {
     if (frame.t === "human") {
       this.pending = settleQueued(this.pending, name, frame.text);
     }
+    if (frame.t === "reply" && frame.done && this.#liveSessions.has(name)) {
+      this.#recordTurnOutcome(name, frame);
+    }
     if (frame.t === "paused") {
       this.pending = [];
     }
@@ -828,6 +907,18 @@ export class Workspace {
     if (frame.t === "reply" && frame.done) {
       this.#requestEventRefresh();
     }
+  }
+
+  #recordTurnOutcome(name: string, frame: Extract<EventFrame, { t: "reply" }>) {
+    const item = turnNotification(
+      turnKindOf(frame.outcome),
+      name,
+      frame.seq,
+      frame.text.trim(),
+      Date.now(),
+    );
+    this.turns = recordTurn(this.turns, item);
+    this.#announce([item], true);
   }
 
   #noteDecoded(decoded: DecodedEvent) {

@@ -62,5 +62,6 @@ export { default as StreamCursor } from "./StreamCursor.svelte";
 export { default as Text } from "./Text.svelte";
 export { default as TextArea } from "./TextArea.svelte";
 export { default as TextField } from "./TextField.svelte";
+export { default as Toaster } from "./Toaster.svelte";
 export { default as ToggleChip } from "./ToggleChip.svelte";
 export type { Gap, Tone } from "./tone";

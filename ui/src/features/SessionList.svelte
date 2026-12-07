@@ -23,6 +23,7 @@ import { topLevel } from "../model/sessions";
 import type { SignalFault } from "../model/signals";
 import { signalNames } from "../model/signals";
 import type { Workspace } from "../model/workspace.svelte";
+import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import SessionRow from "./SessionRow.svelte";
 
 interface Props {
@@ -66,6 +67,7 @@ let showArchived = $state(false);
     {#if version !== ""}
       <Chip size="xs">{version}</Chip>
     {/if}
+    <NotificationsDrawer {workspace} />
   {/snippet}
   <Stack direction="row" align="center" gap={1} padding={2}>
     <SearchField

@@ -7,7 +7,7 @@ export type Elapsed =
 const minuteMs = 60_000;
 const hourMs = 60 * minuteMs;
 
-function startOfDay(instant: Date): number {
+export function startOfDay(instant: Date): number {
   return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate()).getTime();
 }
 

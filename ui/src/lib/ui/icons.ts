@@ -2,6 +2,7 @@ export type { LucideIcon as IconGlyph } from "@lucide/svelte";
 export {
   Archive,
   ArrowUp,
+  Bell,
   Bot,
   Check,
   ChevronDown,
