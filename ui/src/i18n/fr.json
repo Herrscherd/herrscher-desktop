@@ -594,7 +594,7 @@
   "review.noSession": "Choisis une session pour revoir ses changements.",
   "review.loading": "Chargement des changements…",
   "review.none": "Aucun changement par rapport à la branche de base.",
-  "review.footer": "{head} → {base}",
+  "review.fileOne": "1 fichier",
   "review.fileCount": "{files} fichiers",
   "review.filesLabel": "Fichiers modifiés",
   "review.rename": "{from} → {to}",

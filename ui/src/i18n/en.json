@@ -594,7 +594,7 @@
   "review.noSession": "Pick a session to review its changes.",
   "review.loading": "Loading the changes…",
   "review.none": "No changes against the base branch.",
-  "review.footer": "{head} → {base}",
+  "review.fileOne": "1 file",
   "review.fileCount": "{files} files",
   "review.filesLabel": "Changed files",
   "review.rename": "{from} → {to}",

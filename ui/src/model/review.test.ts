@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type ChangedFile, parseChanges, patchLines, selectedFile, shortHead } from "./review";
+import {
+  type ChangedFile,
+  fileCountKey,
+  parseChanges,
+  patchLines,
+  selectedFile,
+  shortHead,
+} from "./review";
 
 const changes = {
   session: "alpha",
@@ -165,5 +172,15 @@ describe("selectedFile", () => {
 describe("shortHead", () => {
   it("keeps the seven first characters of the head", () => {
     expect(shortHead("9c1d2e3f4a5b")).toBe("9c1d2e3");
+  });
+});
+
+describe("fileCountKey", () => {
+  it("picks the singular message for exactly one file", () => {
+    expect(fileCountKey(1)).toBe("review.fileOne");
+  });
+
+  it.each([0, 2, 12])("picks the plural message for %i files", (files) => {
+    expect(fileCountKey(files)).toBe("review.fileCount");
   });
 });

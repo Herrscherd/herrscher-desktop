@@ -4,6 +4,7 @@ import { useLocale } from "../i18n/context";
 import { DiffView, Footer, GitBranch, Icon, ListItem, Notice, Pane, Sidebar, Stack, Text } from "../lib/ui";
 import {
   type ChangedFile,
+  fileCountKey,
   loadChanges,
   patchLines,
   type ReviewChanges,
@@ -90,7 +91,7 @@ function fileLabel(file: ChangedFile): string {
       <Sidebar label={t("review.filesLabel")}>
         {#snippet header()}
           <Stack direction="row" gap={2} align="center">
-            <Text size="sm" tone="tx" numeric>{t("review.fileCount", { files: changes.totals.files })}</Text>
+            <Text size="sm" tone="tx" numeric>{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
             <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
             <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
           </Stack>
@@ -136,7 +137,9 @@ function fileLabel(file: ChangedFile): string {
         <Footer>
           <Stack direction="row" gap={2} align="center">
             <Icon glyph={GitBranch} size={12} tone="mu" />
-            <Text size="xs" tone="di" mono truncate>{t("review.footer", { head: shortHead(changes.head), base: changes.base })}</Text>
+            <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
+            <Text size="xs" tone="di">→</Text>
+            <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
           </Stack>
         </Footer>
       </Stack>

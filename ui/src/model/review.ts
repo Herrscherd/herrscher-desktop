@@ -133,3 +133,7 @@ export function selectedFile(files: ChangedFile[], path: string | null): Changed
 export function shortHead(head: string): string {
   return head.slice(0, 7);
 }
+
+export function fileCountKey(files: number): "review.fileOne" | "review.fileCount" {
+  return files === 1 ? "review.fileOne" : "review.fileCount";
+}
