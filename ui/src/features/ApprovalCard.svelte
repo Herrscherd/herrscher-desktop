@@ -34,6 +34,8 @@ const noticeText = $derived(
   notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`),
 );
 
+const noticeShown = $derived(noticeText !== null && noticeText !== "");
+
 function refuse() {
   onanswer("deny", reason);
 }
@@ -55,7 +57,7 @@ function refuse() {
       <Chip tone={risk === "high" ? "err" : risk === "medium" ? "warn" : "ok"}>{t(`approval.risk.${risk}`)}</Chip>
     {/if}
   </Stack>
-  <Stack>
+  <Stack gap={noticeShown ? 2 : 0}>
     <Stack gap={2}>
       {#if refusing}
         <TextField
@@ -77,14 +79,6 @@ function refuse() {
         </Stack>
       {/if}
     </Stack>
-    <div class="notice" class:shown={noticeText !== null && noticeText !== ""}>
-      <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
-    </div>
+    <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
   </Stack>
 </Card>
-
-<style>
-  .notice.shown {
-    margin-top: 8px;
-  }
-</style>
