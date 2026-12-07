@@ -1513,3 +1513,43 @@ describe("Workspace after dispose", () => {
     await expectSilentAfter(callsBefore);
   });
 });
+
+describe("Workspace when the session list cannot be read", () => {
+  it("reports a session list the daemon refused as a command it could not run, with its reason", async () => {
+    scriptedReplies.list = refusedWith("unknown verb");
+    await workspace.refresh();
+    expect(workspace.connection).toMatchObject({
+      state: "offline",
+      failure: { code: "command_refused", detail: "unknown verb" },
+    });
+  });
+
+  it("keeps retrying a refused session list and comes back once the daemon accepts it", async () => {
+    scriptedReplies.list = refusedWith("unknown verb");
+    await workspace.refresh();
+    await advanceTo(2000);
+    expect(listCalls()).toBe(2);
+    expect(workspace.connection.state).toBe("offline");
+    delete scriptedReplies.list;
+    await advanceTo(6000);
+    expect(workspace.connection.state).toBe("online");
+  });
+
+  it("keeps a session list whose reply cannot be parsed as unreadable", async () => {
+    scriptedReplies.list = replyWith("not json");
+    await workspace.refresh();
+    expect(workspace.connection).toMatchObject({
+      state: "offline",
+      failure: { code: "reply_unreadable", detail: "session list" },
+    });
+  });
+
+  it("keeps a session list the daemon cannot be reached for as unreachable", async () => {
+    up = false;
+    await workspace.refresh();
+    expect(workspace.connection).toMatchObject({
+      state: "offline",
+      failure: { code: "daemon_unreachable" },
+    });
+  });
+});
