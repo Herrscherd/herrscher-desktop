@@ -1,4 +1,4 @@
-import { byLaunch, type Session, type SessionStatus, subagentsOf } from "./sessions";
+import { byLaunch, type Session, type SessionStatus } from "./sessions";
 
 export interface SubagentEntry {
   name: string;
@@ -9,6 +9,91 @@ export interface SubagentEntry {
   cost: number;
   turns: number;
   elapsedMilliseconds: number | null;
+}
+
+export interface LineageRow {
+  session: Session;
+  depth: number;
+}
+
+function indexByName(sessions: Session[]): Map<string, Session> {
+  return new Map(sessions.map((session) => [session.name, session]));
+}
+
+function closesOnItself(index: Map<string, Session>, session: Session): boolean {
+  const seen = new Set<string>();
+  let ancestor = session.parent;
+  for (let step = 0; step < index.size && index.has(ancestor) && !seen.has(ancestor); step++) {
+    if (ancestor === session.name) {
+      return true;
+    }
+    seen.add(ancestor);
+    ancestor = index.get(ancestor)?.parent ?? "";
+  }
+  return false;
+}
+
+function isSubagent(index: Map<string, Session>, session: Session): boolean {
+  return index.has(session.parent) && !closesOnItself(index, session);
+}
+
+function subagentsIn(sessions: Session[], index: Map<string, Session>, parent: string): Session[] {
+  return sessions.filter((session) => session.parent === parent && isSubagent(index, session));
+}
+
+function treeBelow(sessions: Session[], index: Map<string, Session>, root: string): LineageRow[] {
+  const rows: LineageRow[] = [];
+  const visit = (owner: string, depth: number) => {
+    if (depth > index.size) {
+      return;
+    }
+    for (const child of subagentsIn(sessions, index, owner).sort(byLaunch)) {
+      rows.push({ session: child, depth });
+      visit(child.name, depth + 1);
+    }
+  };
+  visit(root, 1);
+  return rows;
+}
+
+export function topLevel(sessions: Session[]): Session[] {
+  const index = indexByName(sessions);
+  return sessions.filter((session) => !isSubagent(index, session));
+}
+
+export function subagentsOf(sessions: Session[], parent: string): Session[] {
+  return subagentsIn(sessions, indexByName(sessions), parent);
+}
+
+export function lineageRows(sessions: Session[]): LineageRow[] {
+  const index = indexByName(sessions);
+  return topLevel(sessions)
+    .sort(byLaunch)
+    .flatMap((root) => treeBelow(sessions, index, root.name));
+}
+
+export function parentChain(sessions: Session[], name: string): Session[] {
+  const index = indexByName(sessions);
+  const chain: Session[] = [];
+  const visited = new Set<string>();
+  let current = index.get(name);
+  for (
+    let step = 0;
+    step < index.size &&
+    current !== undefined &&
+    isSubagent(index, current) &&
+    !visited.has(current.name);
+    step++
+  ) {
+    visited.add(current.name);
+    const parent = index.get(current.parent);
+    if (parent === undefined) {
+      break;
+    }
+    chain.push(parent);
+    current = parent;
+  }
+  return chain.reverse();
 }
 
 function runningFor(session: Session, now: number): number | null {
@@ -33,18 +118,6 @@ function entryOf(session: Session, depth: number, now: number): SubagentEntry {
 }
 
 export function subagentThread(sessions: Session[], parent: string, now: number): SubagentEntry[] {
-  const entries: SubagentEntry[] = [];
-  const seen = new Set<string>([parent]);
-  const visit = (owner: string, depth: number) => {
-    for (const child of subagentsOf(sessions, owner).sort(byLaunch)) {
-      if (seen.has(child.name)) {
-        continue;
-      }
-      seen.add(child.name);
-      entries.push(entryOf(child, depth, now));
-      visit(child.name, depth + 1);
-    }
-  };
-  visit(parent, 1);
-  return entries;
+  const index = indexByName(sessions);
+  return treeBelow(sessions, index, parent).map((row) => entryOf(row.session, row.depth, now));
 }

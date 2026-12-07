@@ -2,10 +2,10 @@ import type { Language, Translate } from "../i18n";
 import { oldestWaitStart } from "./approval";
 import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
-import { topLevel } from "./lineage";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
 import { filterSessions } from "./search";
 import type { Session } from "./sessions";
+import { topLevel } from "./subagents";
 import { elapsedSince, elapsedText } from "./time";
 
 export type FleetFilter = "all" | BadgeKind;

@@ -38,11 +38,10 @@ import {
   shortcutModifierKeys,
 } from "../model/focus";
 import { formatDollars } from "../model/format";
-import { parentChain } from "../model/lineage";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
-import { initials, subagentsOf } from "../model/sessions";
-import { subagentThread } from "../model/subagents";
+import { initials } from "../model/sessions";
+import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
@@ -167,7 +166,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
   {#if session}
     {#if ancestors.length > 0}
       <Column>
-        <LineageBanner {ancestors} onopen={(name) => workspace.select(name)} />
+        <LineageBanner {session} {ancestors} onopen={(name) => workspace.select(name)} />
       </Column>
     {/if}
     <ScrollArea label={t("conversation.label")} stickToEnd>

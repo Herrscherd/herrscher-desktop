@@ -7,7 +7,6 @@ import {
   CirclePause,
   type IconGlyph,
   LoaderCircle,
-  type Tone,
 } from "../lib/ui";
 import { type CapKind, capKindOf } from "../model/cap";
 import type { OverviewState } from "../model/overview";
@@ -65,9 +64,4 @@ export function sessionLook(session: Session, signals: SessionSignals): StatusLo
     return awaitingLook;
   }
   return signals.turnRunning || signals.overview === "working" ? turnLook : restLook;
-}
-
-export function statusIconTone(status: SessionStatus): Tone {
-  const tone = statusLook[status].tone;
-  return tone === "neutral" ? "di" : tone;
 }

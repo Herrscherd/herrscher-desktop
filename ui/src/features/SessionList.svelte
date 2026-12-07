@@ -5,6 +5,8 @@ import {
   Chip,
   EmptyState,
   IconButton,
+  Indent,
+  ListItem,
   MessageSquare,
   PanelLeft,
   Search,
@@ -16,15 +18,17 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { groupSessions } from "../model/groups";
-import { lineageRows, topLevel } from "../model/lineage";
 import { filterSessions } from "../model/search";
+import type { Session } from "../model/sessions";
 import type { SignalFault } from "../model/signals";
 import { signalNames } from "../model/signals";
+import { lineageRows, topLevel } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
-import LineageRow from "./LineageRow.svelte";
 import SessionRow from "./SessionRow.svelte";
+import SubagentLine from "./SubagentLine.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -53,6 +57,10 @@ const faults = $derived(
     return fault === undefined ? [] : [{ name, fault }];
   }),
 );
+
+function pausedReasonOf(session: Session): string {
+  return session.usage?.pausedReason ?? "";
+}
 
 function faultReason(fault: SignalFault): string {
   return fault.kind === "refused" ? fault.reason : t(`failure.${fault.failure.code}`);
@@ -133,7 +141,14 @@ let showLineage = $state(true);
   {#if lineage.length > 0}
     <SectionToggle title={t("lineage.group")} bind:open={showLineage}>
       {#each lineage as row (row.session.name)}
-        <LineageRow session={row.session} depth={row.depth} active={row.session.name === selected} onselect={onselect} />
+        <Indent depth={row.depth}>
+          <ListItem active={row.session.name === selected} onclick={() => onselect(row.session.name)}>
+            <SubagentLine name={row.session.name} task={row.session.task} status={row.session.status} />
+            {#if row.session.status === "paused" && pausedReasonOf(row.session) !== ""}
+              <Text size="xs" tone="warn" truncate>{pausedReasonLabel(pausedReasonOf(row.session), t)}</Text>
+            {/if}
+          </ListItem>
+        </Indent>
       {/each}
     </SectionToggle>
   {/if}

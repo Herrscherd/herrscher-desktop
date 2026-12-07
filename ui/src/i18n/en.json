@@ -102,6 +102,7 @@
   "subagents.startedAgo": "Started {minutes} min {seconds} s ago",
   "lineage.group": "Sub-agent threads",
   "lineage.label": "Lineage",
+  "lineage.launchedBy": "Launched by {agent}, at {time}",
   "lineage.launchedIn": "Thread launched in",
   "lineage.backToParent": "Back to the session",
   "tool.search": "Searched",

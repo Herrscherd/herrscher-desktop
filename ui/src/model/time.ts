@@ -1,4 +1,4 @@
-import type { Translate } from "../i18n";
+import type { Language, Translate } from "../i18n";
 
 export type Elapsed =
   | { unit: "minutes"; count: number }
@@ -23,6 +23,14 @@ export interface ClockReading {
 export function clockReading(milliseconds: number): ClockReading {
   const total = Math.max(0, Math.floor(milliseconds / 1000));
   return { minutes: Math.floor(total / 60), seconds: total % 60 };
+}
+
+export function clockOfDay(instant: number, language: Language): string {
+  return new Intl.DateTimeFormat(language, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(instant);
 }
 
 export function stepClock(milliseconds: number): string {

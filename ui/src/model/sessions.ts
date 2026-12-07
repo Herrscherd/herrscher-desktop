@@ -123,8 +123,20 @@ export function byLaunch(left: Session, right: Session): number {
   return startedOrZero(left) - startedOrZero(right) || left.name.localeCompare(right.name);
 }
 
-export function subagentsOf(sessions: Session[], parent: string): Session[] {
-  return sessions.filter((session) => session.parent === parent);
+export function titleOf(session: Session): string {
+  return session.task === "" ? session.name : session.task;
+}
+
+export type StatusTone = "info" | "warn" | "di";
+
+const statusTones: Record<SessionStatus, StatusTone> = {
+  running: "info",
+  paused: "warn",
+  archived: "di",
+};
+
+export function statusTone(status: SessionStatus): StatusTone {
+  return statusTones[status];
 }
 
 export function tokenBudgetRatio(usage: SessionUsage): number | null {
