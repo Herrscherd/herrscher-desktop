@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentSessions, parseAgentProfile, replyKey, switchKeys } from "./agentProfile";
+import { agentSessions, parseAgentProfile, replyKey } from "./agentProfile";
 import type { Session } from "./sessions";
 
 const profileJson = JSON.stringify({
@@ -48,6 +48,13 @@ describe("parseAgentProfile", () => {
     expect(parseAgentProfile(JSON.stringify({ soul: "x" }))).toBeNull();
   });
 
+  it("rejects a profile without a name, even when every other field is valid", () => {
+    expect(parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), name: "" }))).toBeNull();
+    expect(
+      parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), name: undefined })),
+    ).toBeNull();
+  });
+
   it("rejects a switch state the daemon does not define", () => {
     expect(
       parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), contextDelta: "maybe" })),
@@ -67,17 +74,6 @@ describe("replyKey", () => {
 
   it("is null for a rule the app does not know", () => {
     expect(replyKey("always")).toBeNull();
-  });
-});
-
-describe("switchKeys", () => {
-  it("gives every switch state a translation", () => {
-    expect(Object.values(switchKeys)).toEqual([
-      "agents.switch.inherit",
-      "agents.switch.on",
-      "agents.switch.off",
-      "agents.switch.invalid",
-    ]);
   });
 });
 

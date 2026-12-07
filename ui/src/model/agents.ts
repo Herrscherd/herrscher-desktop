@@ -34,6 +34,10 @@ export function agentInitial(name: string): string {
   return Array.from(name)[0]?.toLocaleUpperCase() ?? "";
 }
 
+export function currentAgent(visible: AgentOption[], picked: string | null): AgentOption | null {
+  return visible.find((agent) => agent.name === picked) ?? visible[0] ?? null;
+}
+
 export function filterAgents(agents: AgentOption[], query: string): AgentOption[] {
   const needle = query.trim().toLocaleLowerCase();
   if (needle === "") {

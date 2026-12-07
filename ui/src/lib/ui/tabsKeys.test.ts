@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { nextTabIndex } from "./tabsKeys";
+
+describe("nextTabIndex", () => {
+  it("moves to the next tab on ArrowRight", () => {
+    expect(nextTabIndex(0, 3, "ArrowRight")).toBe(1);
+  });
+
+  it("moves to the previous tab on ArrowLeft", () => {
+    expect(nextTabIndex(2, 3, "ArrowLeft")).toBe(1);
+  });
+
+  it("wraps from the last tab to the first and from the first to the last", () => {
+    expect(nextTabIndex(2, 3, "ArrowRight")).toBe(0);
+    expect(nextTabIndex(0, 3, "ArrowLeft")).toBe(2);
+  });
+
+  it("leaves every other key alone", () => {
+    expect(nextTabIndex(1, 3, "Enter")).toBeNull();
+    expect(nextTabIndex(1, 3, "ArrowDown")).toBeNull();
+  });
+
+  it("has no tab to move to when the list is empty", () => {
+    expect(nextTabIndex(0, 0, "ArrowRight")).toBeNull();
+  });
+});

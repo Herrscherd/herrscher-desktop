@@ -320,6 +320,7 @@
   "agents.tab.profile": "Profil",
   "agents.tab.soul": "Âme",
   "agents.tab.sessions": "Sessions",
+  "agents.tabsLabel": "Sections de l’agent",
   "agents.section.identity": "Identité",
   "agents.section.behavior": "Comportement",
   "agents.field.name": "Nom",

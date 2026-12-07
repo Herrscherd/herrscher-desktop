@@ -1,5 +1,6 @@
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
+import { reading } from "./listing";
 import type { Session } from "./sessions";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
@@ -68,15 +69,11 @@ export function agentSessions(sessions: readonly Session[], name: string): Sessi
 }
 
 export async function loadAgentProfile(name: string, language: Language): Promise<ProfileLoad> {
-  const outcome = await runCommand(["agent", "show", `--name=${name}`, "--json"], language);
-  if (!outcome.ok) {
-    return { ok: false, failure: outcome.failure };
-  }
-  if (outcome.reply.kind === "refused") {
-    return { ok: false, failure: { code: "service_refused", detail: outcome.reply.reason } };
-  }
-  const profile = parseAgentProfile(outcome.reply.text);
-  return profile === null
-    ? { ok: false, failure: { code: "reply_unreadable", detail: "agent show" } }
-    : { ok: true, profile };
+  const read = await reading(
+    ["agent", "show", `--name=${name}`, "--json"],
+    language,
+    parseAgentProfile,
+    "agent show",
+  );
+  return read.ok ? { ok: true, profile: read.value } : read;
 }

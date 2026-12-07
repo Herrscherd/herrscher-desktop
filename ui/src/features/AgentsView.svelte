@@ -4,7 +4,13 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { ListItem, Monogram, Notice, Pane, SearchField, Sidebar, Stack, Text } from "../lib/ui";
 import { agentSessions } from "../model/agentProfile";
-import { type AgentOption, agentDetail, agentInitial, filterAgents } from "../model/agents";
+import {
+  type AgentOption,
+  agentDetail,
+  agentInitial,
+  currentAgent,
+  filterAgents,
+} from "../model/agents";
 import { loadAgents } from "../model/creation";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
@@ -24,7 +30,7 @@ let query = $state("");
 let picked = $state<string | null>(null);
 
 const visible = $derived(filterAgents(agents, query));
-const current = $derived(agents.find((agent) => agent.name === picked) ?? agents[0] ?? null);
+const current = $derived(currentAgent(visible, picked));
 
 onMount(() => {
   void loadList();
