@@ -38,6 +38,7 @@ import {
   isLaunchKey,
   projectsOf,
   type SessionDraft,
+  withProject,
 } from "../model/newSession";
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
@@ -119,6 +120,12 @@ $effect(() => {
   return () => clearTimeout(timer);
 });
 
+function chooseProject(next: string) {
+  const updated = withProject(draft, next);
+  project = updated.project;
+  base = updated.base;
+}
+
 async function loadChoices() {
   const [modelListing, agentListing] = await Promise.all([
     loadModels(language),
@@ -177,20 +184,21 @@ function onPromptKeydown(event: KeyboardEvent) {
         <Button
           size="sm"
           variant={known === project ? "strong" : "outline"}
-          onclick={() => {
-            project = known;
-          }}>{known}</Button
+          onclick={() => chooseProject(known)}>{known}</Button
         >
       {/each}
     </Stack>
   {/if}
   <Field term={t("newSession.project")}>
     <TextField
-      bind:value={project}
+      bind:value={() => project, chooseProject}
       label={t("newSession.project")}
       placeholder={t("newSession.projectPlaceholder")}
     />
   </Field>
+  {#if draft.project.trim() === ""}
+    <Text size="xs" tone="mu">{t("newSession.projectRequired")}</Text>
+  {/if}
   <Field term={t("newSession.base")}>
     <BranchField bind:value={base} label={t("newSession.base")} branches={branchList} status={branchStatus} />
   </Field>

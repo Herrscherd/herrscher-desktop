@@ -751,7 +751,7 @@ describe("Workspace during a running turn", () => {
 describe("Workspace session creation", () => {
   const draft = {
     prompt: "  fix login  ",
-    project: "",
+    project: "herrscher",
     base: "",
     agent: "",
     model: null,
@@ -767,6 +767,7 @@ describe("Workspace session creation", () => {
       "session",
       "create",
       "--name=fix-login",
+      "--project=herrscher",
       "--approvals=ask",
     ]);
     expect(workspace.selectedName).toBe("fix-login");
@@ -1771,7 +1772,7 @@ describe("Workspace after dispose", () => {
     const release = held("create");
     const creating = workspace.createSession({
       prompt: "fix login",
-      project: "",
+      project: "herrscher",
       base: "",
       agent: "",
       model: null,
