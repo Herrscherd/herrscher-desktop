@@ -77,6 +77,14 @@ function refuse() {
         </Stack>
       {/if}
     </Stack>
-    <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
+    <div class="notice" class:shown={noticeText !== null && noticeText !== ""}>
+      <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
+    </div>
   </Stack>
 </Card>
+
+<style>
+  .notice.shown {
+    margin-top: 8px;
+  }
+</style>
