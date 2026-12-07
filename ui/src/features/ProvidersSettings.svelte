@@ -13,6 +13,7 @@ import {
   type ProviderPage,
   providerPage,
 } from "../model/providers";
+import { clockOfDay } from "../model/time";
 
 interface Props {
   daemonOnline: boolean;
@@ -22,6 +23,7 @@ let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
+let lastRead = $state<number | null>(null);
 let addingTo = $state<string | null>(null);
 const startLoad = latestRequests();
 
@@ -46,6 +48,9 @@ async function load() {
     },
     (next) => {
       page = next;
+      if (next.ok) {
+        lastRead = Date.now();
+      }
     },
   );
 }
@@ -137,20 +142,25 @@ function toggleAdding(name: string) {
           {@render accountRow(account)}
         {/each}
       </Stack>
-      <Stack direction="row" gap={2} align="center">
-        <Button
-          size="sm"
-          pressed={addingTo === card.name}
-          onclick={() => {
-            toggleAdding(card.name);
-          }}>{t("providers.addAccount")}</Button
-        >
-      </Stack>
-      {#if addingTo === card.name}
-        <Stack direction="column" gap={2}>
-          <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
-          <Preformatted text={addAccountCommand(card.name)} />
+      {@const addCommand = addAccountCommand(card.name)}
+      {#if addCommand === null}
+        <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
+      {:else}
+        <Stack direction="row" gap={2} align="center">
+          <Button
+            size="sm"
+            pressed={addingTo === card.name}
+            onclick={() => {
+              toggleAdding(card.name);
+            }}>{t("providers.addAccount")}</Button
+          >
         </Stack>
+        {#if addingTo === card.name}
+          <Stack direction="column" gap={2}>
+            <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
+            <Preformatted text={addCommand} />
+          </Stack>
+        {/if}
       {/if}
     </Stack>
   </Card>
@@ -163,23 +173,31 @@ function toggleAdding(name: string) {
   </Stack>
   {#if page === null}
     <Text tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
-  {:else if !page.ok}
-    <Notice
-      lead={t(`failure.${page.failure.code}`)}
-      detail={page.failure.detail === "" ? t("daemon.noDetail") : page.failure.detail}
-    />
   {:else}
-    {#if page.limitsFailure !== null}
-      <Notice
-        lead={t("providers.limits.failed")}
-        detail={page.limitsFailure.detail === "" ? t("daemon.noDetail") : page.limitsFailure.detail}
-      />
+    {#if !daemonOnline}
+      <Notice lead={t("providers.stale")} />
     {/if}
-    {#each page.cards as card (card.name)}
-      {@render providerCard(card)}
-    {/each}
-    {#if page.cards.length === 0}
-      <Text tone="di">{t("providers.none")}</Text>
+    {#if lastRead !== null}
+      <Text size="xs" tone="di" numeric>{t("providers.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
+    {/if}
+    {#if !page.ok}
+      <Notice
+        lead={t(`failure.${page.failure.code}`)}
+        detail={page.failure.detail === "" ? t("daemon.noDetail") : page.failure.detail}
+      />
+    {:else}
+      {#if page.limitsFailure !== null}
+        <Notice
+          lead={t("providers.limits.failed")}
+          detail={page.limitsFailure.detail === "" ? t("daemon.noDetail") : page.limitsFailure.detail}
+        />
+      {/if}
+      {#each page.cards as card (card.name)}
+        {@render providerCard(card)}
+      {/each}
+      {#if page.cards.length === 0}
+        <Text tone="di">{t("providers.none")}</Text>
+      {/if}
     {/if}
   {/if}
 </Stack>

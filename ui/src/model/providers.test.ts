@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Language } from "../i18n";
 import type { HealthCheck, HealthSnapshot } from "./health";
 import type { ModelOption } from "./models";
 import {
@@ -122,7 +123,11 @@ describe("parseUsageLimits", () => {
 describe("buildProviderCards", () => {
   it("makes one card per provider, from its account-less check", () => {
     const cards = buildProviderCards(
-      snapshot([check({ name: "claude", state: "ok" }), check({ name: "ollama", state: "off" })]),
+      snapshot([
+        check({ name: "claude", state: "ok" }),
+        check({ name: "claude", account: "personal", state: "down" }),
+        check({ name: "ollama", state: "off" }),
+      ]),
       [],
       [],
     );
@@ -245,6 +250,8 @@ describe("providerPage", () => {
   });
 });
 
+const localInstant = new Date(2026, 11, 11, 13, 0).toISOString();
+
 describe("limitsView", () => {
   const readyAccount = (limits: AccountLimits["limits"]): AccountLimits => ({
     vendor: "claude",
@@ -271,10 +278,10 @@ describe("limitsView", () => {
     expect(limitsView(readyAccount([]), "en")).toEqual({ kind: "none" });
   });
 
-  it("gives each window its percentage used and its reset", () => {
+  it("gives each window its percentage used, and its reset when it has one", () => {
     const view = limitsView(
       readyAccount([
-        { window: "weekly", scope: "opus", usedPercent: 62, resetsAt: "" },
+        { window: "weekly", scope: "opus", usedPercent: 62, resetsAt: localInstant },
         { window: "five-hour", scope: "", usedPercent: 4, resetsAt: "" },
       ]),
       "en",
@@ -282,20 +289,27 @@ describe("limitsView", () => {
     expect(view).toEqual({
       kind: "lines",
       lines: [
-        { window: "providers.window.weekly", scope: "opus", percent: "62%", resets: null },
+        {
+          window: "providers.window.weekly",
+          scope: "opus",
+          percent: "62%",
+          resets: "Dec 11, 2026, 1:00 PM",
+        },
         { window: "providers.window.fiveHour", scope: "", percent: "4%", resets: null },
       ],
     });
   });
 
   it("formats the reset instant in the chosen language", () => {
-    const view = limitsView(
-      readyAccount([
-        { window: "weekly", scope: "", usedPercent: 10, resetsAt: "2026-12-11T00:00:00Z" },
-      ]),
-      "fr",
-    );
-    expect(view.kind === "lines" && view.lines[0]?.resets).toMatch(/2026/);
+    const resetsIn = (language: Language) => {
+      const view = limitsView(
+        readyAccount([{ window: "weekly", scope: "", usedPercent: 10, resetsAt: localInstant }]),
+        language,
+      );
+      return view.kind === "lines" ? view.lines[0]?.resets : null;
+    };
+    expect(resetsIn("fr")).toBe("11 déc. 2026, 13:00");
+    expect(resetsIn("en")).toBe("Dec 11, 2026, 1:00 PM");
   });
 });
 
@@ -304,10 +318,21 @@ describe("percentText", () => {
     expect(percentText(62.4, "en")).toBe("62%");
     expect(percentText(62.6, "en")).toBe("63%");
   });
+
+  it("formats the percentage in the chosen language", () => {
+    expect(percentText(62.4, "fr")).toBe("62 %");
+  });
 });
 
 describe("addAccountCommand", () => {
   it("names the provider and leaves the account name to the user", () => {
     expect(addAccountCommand("claude")).toBe("herrscher account add claude <nom>");
+  });
+
+  it("offers the add command only for the vendors whose CLI reads a login home", () => {
+    expect(addAccountCommand("claude")).toBe("herrscher account add claude <nom>");
+    expect(addAccountCommand("codex")).toBe("herrscher account add codex <nom>");
+    expect(addAccountCommand("grok")).toBe("herrscher account add grok <nom>");
+    expect(addAccountCommand("cursor")).toBeNull();
   });
 });

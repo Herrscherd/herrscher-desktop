@@ -225,6 +225,11 @@ export function percentText(value: number, language: Language): string {
   );
 }
 
-export function addAccountCommand(vendor: string): string {
+const accountVendors = ["claude", "codex", "grok"] as const;
+
+export function addAccountCommand(vendor: string): string | null {
+  if (oneOf(vendor, accountVendors) === null) {
+    return null;
+  }
   return `herrscher account add ${vendor} <nom>`;
 }
