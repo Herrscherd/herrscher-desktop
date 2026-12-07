@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentDetail, agentInitial, parseAgentList } from "./agents";
+import { agentDetail, agentInitial, currentAgent, filterAgents, parseAgentList } from "./agents";
 
 describe("parseAgentList", () => {
   it("reads name, tags and backend of each agent", () => {
@@ -60,5 +60,52 @@ describe("agentInitial", () => {
 
   it("is empty for an empty name", () => {
     expect(agentInitial("")).toBe("");
+  });
+});
+
+describe("filterAgents", () => {
+  const agents = [
+    { name: "reviewer", tags: ["review", "fast"], backend: "claude" },
+    { name: "builder", tags: [], backend: "codex" },
+  ];
+
+  it("keeps every agent for an empty query", () => {
+    expect(filterAgents(agents, "  ")).toEqual(agents);
+  });
+
+  it("matches the name, a tag or the backend, ignoring case", () => {
+    expect(filterAgents(agents, "REVIEW")).toEqual([agents[0]]);
+    expect(filterAgents(agents, "fas")).toEqual([agents[0]]);
+    expect(filterAgents(agents, "codex")).toEqual([agents[1]]);
+  });
+
+  it("matches a name that no tag or backend repeats", () => {
+    expect(filterAgents(agents, "BUILD")).toEqual([agents[1]]);
+  });
+
+  it("is empty when nothing matches", () => {
+    expect(filterAgents(agents, "xyz")).toEqual([]);
+  });
+});
+
+describe("currentAgent", () => {
+  const reviewer = { name: "reviewer", tags: ["review"], backend: "claude" };
+  const builder = { name: "builder", tags: [], backend: "codex" };
+  const visible = [reviewer, builder];
+
+  it("is the picked agent when it is in the visible list", () => {
+    expect(currentAgent(visible, "builder")).toEqual(builder);
+  });
+
+  it("falls back to the first visible agent when none is picked", () => {
+    expect(currentAgent(visible, null)).toEqual(reviewer);
+  });
+
+  it("falls back to the first visible agent when the picked one is filtered out", () => {
+    expect(currentAgent([builder], "reviewer")).toEqual(builder);
+  });
+
+  it("is null when no agent is visible", () => {
+    expect(currentAgent([], "builder")).toBeNull();
   });
 });

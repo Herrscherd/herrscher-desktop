@@ -62,6 +62,7 @@ export { default as Step } from "./Step.svelte";
 export { default as StepGroup } from "./StepGroup.svelte";
 export { default as StepMark } from "./StepMark.svelte";
 export { default as StreamCursor } from "./StreamCursor.svelte";
+export { default as Tabs } from "./Tabs.svelte";
 export { default as Text } from "./Text.svelte";
 export { default as TextArea } from "./TextArea.svelte";
 export { default as TextField } from "./TextField.svelte";
