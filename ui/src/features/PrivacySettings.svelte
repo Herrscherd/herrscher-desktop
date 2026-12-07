@@ -1,0 +1,222 @@
+<script lang="ts">
+import { untrack } from "svelte";
+import { useLocale } from "../i18n/context";
+import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
+import { loadApprovalRequests, loadDeviceListing } from "../model/creation";
+import { formatDateTime } from "../model/format";
+import { applyLatest, latestRequests } from "../model/latestRequests";
+import type { Listing, Reading } from "../model/listing";
+import {
+  type ApprovalRequest,
+  approvalAnswerCommands,
+  certificateLook,
+  type DeviceListing,
+  type DeviceRow,
+  devicePairCommand,
+  devicePairingAnswerCommands,
+  deviceRevokeCommand,
+  deviceStatusLook,
+  type PendingPairing,
+  pageRead,
+  requestAge,
+  staleKey,
+} from "../model/privacy";
+import { clockOfDay, elapsedText } from "../model/time";
+
+interface Props {
+  daemonOnline: boolean;
+}
+
+let { daemonOnline }: Props = $props();
+
+const { language, t } = useLocale();
+let access = $state<Reading<DeviceListing> | null>(null);
+let requests = $state<Listing<ApprovalRequest> | null>(null);
+let lastRead = $state<number | null>(null);
+let pairing = $state(false);
+const startLoad = latestRequests();
+
+const deviceRows = $derived(access?.ok ? access.value.devices : []);
+const requestRows = $derived(requests?.ok ? requests.items : []);
+const stale = $derived(staleKey(daemonOnline, lastRead !== null));
+const deviceColumns = $derived<DataColumn[]>([
+  { key: "device", label: t("privacy.col.device") },
+  { key: "role", label: t("privacy.col.role") },
+  { key: "state", label: t("privacy.col.state") },
+  { key: "connection", label: t("privacy.col.connection") },
+]);
+const requestColumns = $derived<DataColumn[]>([
+  { key: "tool", label: t("privacy.requests.col.tool") },
+  { key: "subject", label: t("privacy.requests.col.subject") },
+  { key: "session", label: t("privacy.requests.col.session") },
+  { key: "age", label: t("privacy.requests.col.age") },
+]);
+
+$effect(() => {
+  if (daemonOnline) {
+    untrack(() => {
+      void load();
+    });
+  }
+});
+
+async function load() {
+  await applyLatest(
+    startLoad,
+    () =>
+      Promise.all([loadDeviceListing(language), loadApprovalRequests(language)]).then(
+        ([devices, approvals]) => ({ devices, approvals }),
+      ),
+    ({ devices, approvals }) => {
+      access = devices;
+      requests = approvals;
+      if (pageRead(devices, approvals)) {
+        lastRead = Date.now();
+      }
+    },
+  );
+}
+
+function deviceLabel(device: DeviceRow): string {
+  return device.name === "" ? t("privacy.device.unnamed") : device.name;
+}
+
+function pendingLabel(pending: PendingPairing): string {
+  return pending.name === "" ? t("privacy.device.unnamed") : pending.name;
+}
+</script>
+
+{#snippet deviceCell(device: DeviceRow, key: string)}
+  {#if key === "device"}
+    <Stack direction="column" gap={1}>
+      <Text size="sm" tone="fg" weight={500} truncate>{deviceLabel(device)}</Text>
+      <Text size="xs" tone="di" mono truncate>{device.id}</Text>
+    </Stack>
+  {:else if key === "role"}
+    <Text size="sm" tone="mu" mono>{device.role}</Text>
+  {:else if key === "state"}
+    {@const status = deviceStatusLook(device.status)}
+    {@const certificate = certificateLook(device.certificate)}
+    <Stack direction="column" gap={1}>
+      <Text size="xs" tone={status.tone}>{t(status.key)}</Text>
+      <Text size="xs" tone={certificate.tone}>{t(certificate.key)}</Text>
+    </Stack>
+  {:else}
+    <Stack direction="column" gap={1}>
+      <Text size="xs" tone="di">{device.route === "local" ? t("privacy.route.local") : t("privacy.route.tailnet")}</Text>
+      {#if device.login !== ""}
+        <Text size="xs" tone="di" mono truncate>{device.login}</Text>
+      {/if}
+      {#if device.lastSeen !== null}
+        <Text size="xs" tone="di" numeric>{t("privacy.lastSeen", { time: formatDateTime(language, device.lastSeen) })}</Text>
+      {/if}
+    </Stack>
+  {/if}
+{/snippet}
+
+{#snippet requestCell(request: ApprovalRequest, key: string)}
+  {#if key === "tool"}
+    <Text size="sm" tone="fg" mono>{request.tool}</Text>
+  {:else if key === "subject"}
+    <Text size="xs" tone="mu" mono truncate>{request.subject}</Text>
+  {:else if key === "session"}
+    <Text size="xs" tone="di" mono truncate>{request.session}</Text>
+  {:else}
+    <Text size="xs" tone="di" numeric>{elapsedText(requestAge(request, Date.now()), t)}</Text>
+  {/if}
+{/snippet}
+
+<Stack direction="column" gap={6}>
+  <Stack direction="column" gap={1}>
+    <Text as="h2" size="md" weight={600}>{t("privacy.title")}</Text>
+    <Text size="sm" tone="di">{t("privacy.intro")}</Text>
+  </Stack>
+
+  {#if stale !== null}
+    <Notice lead={t(stale)} />
+  {/if}
+  {#if lastRead !== null}
+    <Text size="xs" tone="di" numeric>{t("privacy.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
+  {/if}
+
+  <Stack direction="column" gap={3}>
+    <Stack direction="row" gap={3} align="start">
+      <Stack direction="column" gap={1} grow>
+        <Text as="h3" weight={600}>{t("privacy.devices.title")}</Text>
+        <Text size="sm" tone="di">{t("privacy.devices.intro")}</Text>
+      </Stack>
+      <Button variant="primary" size="sm" pressed={pairing} onclick={() => { pairing = !pairing; }}>{t("privacy.pair.open")}</Button>
+    </Stack>
+    {#if pairing}
+      <Card>
+        <Stack direction="column" gap={2}>
+          <Text size="xs" tone="di">{t("privacy.pair.hint")}</Text>
+          <Preformatted text={devicePairCommand} />
+        </Stack>
+      </Card>
+    {/if}
+    {#if access === null}
+      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
+    {:else if !access.ok}
+      <Notice
+        lead={t(`failure.${access.failure.code}`)}
+        detail={access.failure.detail === "" ? t("daemon.noDetail") : access.failure.detail}
+      />
+    {:else}
+      {#if access.value.pending !== null}
+        {@const pending = access.value.pending}
+        <Card>
+          <Stack direction="column" gap={2}>
+            <Text weight={600}>{t("privacy.pending.title")}</Text>
+            <Text size="sm" tone="mu">{t("privacy.pending.line", { name: pendingLabel(pending), role: pending.role })}</Text>
+            <Text size="xs" tone="di" mono truncate>{pending.fingerprint}</Text>
+            <Text size="xs" tone="di">{t("privacy.pending.hint")}</Text>
+            <Preformatted text={devicePairingAnswerCommands} />
+          </Stack>
+        </Card>
+      {/if}
+      <DataTable
+        label={t("privacy.devices.tableLabel")}
+        columns={deviceColumns}
+        rows={deviceRows}
+        rowKey={(device) => device.id}
+        cell={deviceCell}
+      />
+      {#if access.value.devices.length === 0}
+        <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
+      {:else}
+        <Text size="xs" tone="di">{t("privacy.devices.revoke.hint")}</Text>
+        <Preformatted text={deviceRevokeCommand} />
+      {/if}
+    {/if}
+  </Stack>
+
+  <Stack direction="column" gap={3}>
+    <Stack direction="column" gap={1}>
+      <Text as="h3" weight={600}>{t("privacy.requests.title")}</Text>
+      <Text size="sm" tone="di">{t("privacy.requests.intro")}</Text>
+    </Stack>
+    {#if requests === null}
+      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
+    {:else if !requests.ok}
+      <Notice
+        lead={t(`failure.${requests.failure.code}`)}
+        detail={requests.failure.detail === "" ? t("daemon.noDetail") : requests.failure.detail}
+      />
+    {:else}
+      <DataTable
+        label={t("privacy.requests.tableLabel")}
+        columns={requestColumns}
+        rows={requestRows}
+        rowKey={(request) => request.id}
+        cell={requestCell}
+      />
+      {#if requests.items.length === 0}
+        <Text size="xs" tone="di">{t("privacy.requests.none")}</Text>
+      {:else}
+        <Text size="xs" tone="di">{t("privacy.requests.hint")}</Text>
+        <Preformatted text={approvalAnswerCommands} />
+      {/if}
+    {/if}
+  </Stack>
+</Stack>
