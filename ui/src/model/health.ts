@@ -1,5 +1,5 @@
 import type { MessageKey, MessageParams } from "../i18n";
-import { decodeJson, isRow, text } from "./wire";
+import { decodeJson, isRow, positiveNumber, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
 export type HealthState = (typeof healthStates)[number];
@@ -45,6 +45,7 @@ export interface HealthCheck {
   account: string;
   isDefault: boolean;
   state: HealthState;
+  latencyNs: number;
   detail: Notice | null;
   remedy: Notice | null;
   forge: ForgeState | null;
@@ -52,12 +53,14 @@ export interface HealthCheck {
 
 export interface HealthDaemon {
   pid: number;
+  started: string;
   version: string;
   socket: string;
 }
 
 export interface HealthSnapshot {
   daemon: HealthDaemon;
+  probedAt: string;
   checks: HealthCheck[];
 }
 
@@ -120,6 +123,7 @@ function parseCheck(value: unknown): HealthCheck | null {
     account: text(value, "account"),
     isDefault: value.default === true,
     state,
+    latencyNs: positiveNumber(value, "latency_ns"),
     detail: parseNotice(text(value, "detail")),
     remedy: parseNotice(text(value, "remedy")),
     forge: parseForge(value.forge),
@@ -141,9 +145,11 @@ export function parseHealth(json: string): HealthSnapshot | null {
   return {
     daemon: {
       pid: typeof decoded.pid === "number" ? decoded.pid : 0,
+      started: text(decoded, "started"),
       version: text(decoded, "version"),
       socket: text(decoded, "socket"),
     },
+    probedAt: text(decoded, "probed_at"),
     checks,
   };
 }

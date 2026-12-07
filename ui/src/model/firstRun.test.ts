@@ -41,6 +41,7 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
     account: "",
     isDefault: false,
     state: "ok",
+    latencyNs: 0,
     detail: null,
     remedy: null,
     forge: null,
@@ -49,7 +50,8 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
 }
 
 const snapshot: HealthSnapshot = {
-  daemon: { pid: 1, version: "v1", socket: "/s" },
+  daemon: { pid: 1, started: "", version: "v1", socket: "/s" },
+  probedAt: "",
   checks: [
     check({ group: "core", name: "daemon" }),
     check({ group: "gateways", name: "discord" }),
@@ -127,7 +129,7 @@ describe("steps", () => {
 
   it("finds the daemon check of the core group", () => {
     expect(daemonCheck(snapshot)?.name).toBe("daemon");
-    expect(daemonCheck({ daemon: snapshot.daemon, checks: [] })).toBeNull();
+    expect(daemonCheck({ daemon: snapshot.daemon, probedAt: "", checks: [] })).toBeNull();
   });
 });
 

@@ -31,6 +31,7 @@ import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
+import SystemView from "./SystemView.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -47,6 +48,7 @@ let layout = $state<FocusState>({
 let newSessionOpen = $state(false);
 let firstRunOpen = $state(false);
 let fleetOpen = $state(false);
+let systemOpen = $state(false);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 const platform = globalThis.navigator?.platform ?? "";
@@ -131,17 +133,26 @@ onMount(() => {
     {firstRunOpen}
     firstRunEnabled={workspace.online}
     {fleetOpen}
+    {systemOpen}
     onfirstrun={() => {
       fleetOpen = false;
+      systemOpen = false;
       firstRunOpen = true;
     }}
     onfleet={() => {
       firstRunOpen = false;
+      systemOpen = false;
       fleetOpen = true;
+    }}
+    onsystem={() => {
+      firstRunOpen = false;
+      fleetOpen = false;
+      systemOpen = true;
     }}
     onsessions={() => {
       firstRunOpen = false;
       fleetOpen = false;
+      systemOpen = false;
     }}
   />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
@@ -161,6 +172,8 @@ onMount(() => {
     </Pane>
   {:else if firstRunOpen}
     <FirstRun onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
+  {:else if systemOpen}
+    <SystemView />
   {:else if fleetOpen}
     <FleetView
       {workspace}

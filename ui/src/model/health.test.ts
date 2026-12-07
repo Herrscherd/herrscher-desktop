@@ -11,7 +11,8 @@ describe("parseHealth", () => {
   it("reads the daemon and its checks", () => {
     const snapshot = parseHealth(snapshotJson(daemonRow));
     expect(snapshot).toEqual({
-      daemon: { pid: 1128, version: "v0.130.1", socket: "/run/x.sock" },
+      daemon: { pid: 1128, started: "", version: "v0.130.1", socket: "/run/x.sock" },
+      probedAt: "",
       checks: [
         {
           group: "core",
@@ -19,6 +20,7 @@ describe("parseHealth", () => {
           account: "",
           isDefault: false,
           state: "ok",
+          latencyNs: 0,
           detail: null,
           remedy: null,
           forge: null,
@@ -180,9 +182,11 @@ describe("parseHealth on a full daemon answer", () => {
     const snapshot = parseHealth(daemonAnswer);
     expect(snapshot?.daemon).toEqual({
       pid: 1128,
+      started: "2026-12-06T20:20:34.377934281+01:00",
       version: "v0.130.1",
       socket: "/run/sample/herrscher-command.sock",
     });
+    expect(snapshot?.probedAt).toBe("2026-12-06T19:31:55.890065684+01:00");
     expect(snapshot?.checks.map((check) => check.name)).toEqual([
       "daemon",
       "telegram",
