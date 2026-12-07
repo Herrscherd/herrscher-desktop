@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ActiveDot, Circle, CircleAlert, LoaderCircle } from "../lib/ui";
 import type { Session, SessionUsage } from "../model/sessions";
-import { capComposerLabel, type SessionSignals, sessionLook, statusLook } from "./status";
+import { statusTone } from "../model/sessions";
+import {
+  capComposerLabel,
+  chipToneOf,
+  type SessionSignals,
+  sessionLook,
+  statusLook,
+} from "./status";
 
 const quiet: SessionSignals = { turnRunning: false, awaiting: false, overview: null };
 const turning: SessionSignals = { turnRunning: true, awaiting: false, overview: null };
@@ -98,6 +105,29 @@ describe("statusLook for a session that is not selected or is a sub-agent", () =
     expect(statusLook.running.label).toBe("status.active");
     expect(statusLook.running.glyph).toBe(ActiveDot);
     expect(statusLook.running.spin).toBeUndefined();
+  });
+});
+
+describe("header chip tone follows the sidebar tone of each status", () => {
+  it.each([
+    ["paused", "warn"],
+    ["archived", "neutral"],
+  ] as const)("paints a %s session the tone the sidebar uses for it", (status, chip) => {
+    const look = sessionLook(sessionWith(status, ""), quiet);
+    expect(look.tone).toBe(chip);
+    expect(look.tone).toBe(chipToneOf(statusTone(status)));
+  });
+
+  it("paints a running session with a turn the tone the sidebar uses for running", () => {
+    const look = sessionLook(sessionWith("running", ""), turning);
+    expect(look.tone).toBe("info");
+    expect(look.tone).toBe(chipToneOf(statusTone("running")));
+  });
+
+  it("paints a cap pause with the paused tone of the sidebar", () => {
+    expect(sessionLook(sessionWith("paused", "cost"), quiet).tone).toBe(
+      chipToneOf(statusTone("paused")),
+    );
   });
 });
 

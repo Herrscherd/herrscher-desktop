@@ -11,7 +11,7 @@ export interface SubagentEntry {
   elapsedMilliseconds: number | null;
 }
 
-export interface LineageRow {
+export interface SubagentRow {
   session: Session;
   depth: number;
 }
@@ -21,13 +21,11 @@ function indexByName(sessions: Session[]): Map<string, Session> {
 }
 
 function closesOnItself(index: Map<string, Session>, session: Session): boolean {
-  const seen = new Set<string>();
   let ancestor = session.parent;
-  for (let step = 0; step < index.size && index.has(ancestor) && !seen.has(ancestor); step++) {
+  for (let step = 0; step < index.size && index.has(ancestor); step++) {
     if (ancestor === session.name) {
       return true;
     }
-    seen.add(ancestor);
     ancestor = index.get(ancestor)?.parent ?? "";
   }
   return false;
@@ -41,8 +39,8 @@ function subagentsIn(sessions: Session[], index: Map<string, Session>, parent: s
   return sessions.filter((session) => session.parent === parent && isSubagent(index, session));
 }
 
-function treeBelow(sessions: Session[], index: Map<string, Session>, root: string): LineageRow[] {
-  const rows: LineageRow[] = [];
+function treeBelow(sessions: Session[], index: Map<string, Session>, root: string): SubagentRow[] {
+  const rows: SubagentRow[] = [];
   const visit = (owner: string, depth: number) => {
     if (depth > index.size) {
       return;
@@ -65,7 +63,7 @@ export function subagentsOf(sessions: Session[], parent: string): Session[] {
   return subagentsIn(sessions, indexByName(sessions), parent);
 }
 
-export function lineageRows(sessions: Session[]): LineageRow[] {
+export function lineageRows(sessions: Session[]): SubagentRow[] {
   const index = indexByName(sessions);
   return topLevel(sessions)
     .sort(byLaunch)
@@ -75,17 +73,12 @@ export function lineageRows(sessions: Session[]): LineageRow[] {
 export function parentChain(sessions: Session[], name: string): Session[] {
   const index = indexByName(sessions);
   const chain: Session[] = [];
-  const visited = new Set<string>();
   let current = index.get(name);
   for (
     let step = 0;
-    step < index.size &&
-    current !== undefined &&
-    isSubagent(index, current) &&
-    !visited.has(current.name);
+    step < index.size && current !== undefined && isSubagent(index, current);
     step++
   ) {
-    visited.add(current.name);
     const parent = index.get(current.parent);
     if (parent === undefined) {
       break;
