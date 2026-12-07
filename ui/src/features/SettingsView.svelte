@@ -7,10 +7,11 @@ type SettingsSection = "hosts";
 
 interface Props {
   version: string;
+  daemonOnline: boolean;
   onclose: () => void;
 }
 
-let { version, onclose }: Props = $props();
+let { version, daemonOnline, onclose }: Props = $props();
 
 const { t } = useLocale();
 let section = $state<SettingsSection>("hosts");
@@ -49,7 +50,7 @@ let section = $state<SettingsSection>("hosts");
     <ScrollArea label={t("settings.label")}>
       <Stack direction="column" padding={4}>
         {#if section === "hosts"}
-          <HostsSettings />
+          <HostsSettings {daemonOnline} />
         {/if}
       </Stack>
     </ScrollArea>
