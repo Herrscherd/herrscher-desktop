@@ -585,6 +585,7 @@
   "worktrees.state.contained": "Contained in its base",
   "worktrees.state.missing": "Folder missing",
   "worktrees.state.broken": "Broken worktree",
+  "newSession.branchSuggestions": "Known branches",
   "newSession.branchCurrent": "current",
   "newSession.branchDefaultTag": "default",
   "newSession.branchCheckedOut": "checked out",

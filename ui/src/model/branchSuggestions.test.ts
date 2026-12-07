@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchOnEnter, rankBranches } from "./branchSuggestions";
+import { branchOnEnter, keepHighlight, rankBranches } from "./branchSuggestions";
 import { branchOptions } from "./worktrees";
 
 const options = branchOptions({
@@ -45,5 +45,24 @@ describe("branchOnEnter", () => {
 
   it("ignores an index outside the suggestions", () => {
     expect(branchOnEnter(suggestions, "main", 5)).toBe("main");
+  });
+});
+
+describe("keepHighlight", () => {
+  it("keeps the highlight while the list of names is unchanged", () => {
+    expect(keepHighlight(["main", "main-old"], ["main", "main-old"], 1)).toBe(1);
+  });
+
+  it("drops the highlight when the names change", () => {
+    expect(keepHighlight(["main"], ["fix/x"], 0)).toBe(-1);
+  });
+
+  it("drops the highlight when the list grows or appears from empty", () => {
+    expect(keepHighlight(["main"], ["main", "main-old"], 0)).toBe(-1);
+    expect(keepHighlight([], ["main"], 0)).toBe(-1);
+  });
+
+  it("leaves no highlight alone", () => {
+    expect(keepHighlight(["main"], ["main"], -1)).toBe(-1);
   });
 });

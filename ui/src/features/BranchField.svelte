@@ -1,8 +1,9 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Chip, Listbox, ListboxOption, Stack, Text, TextField } from "../lib/ui";
+import { Chip, Listbox, ListboxOption, LiveStatus, Stack, Text, TextField } from "../lib/ui";
 import type { BranchPickerStatus } from "../model/branchChoices";
-import { branchOnEnter, rankBranches } from "../model/branchSuggestions";
+import { branchOnEnter, keepHighlight, rankBranches } from "../model/branchSuggestions";
 import { listboxKeyAction, stepActive } from "../model/listbox";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
@@ -18,12 +19,13 @@ let { value = $bindable(""), label, branches, status }: Props = $props();
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
-const statusId = `${uid}-status`;
 let active = $state(-1);
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const suggestions = $derived(rankBranches(options, value));
+const suggestionNames = $derived(suggestions.map((option) => option.name));
 const activeId = $derived(active >= 0 && active < suggestions.length ? optionId(active) : undefined);
+let shownNames: readonly string[] = [];
 const statusMessage = $derived(
   status === "loading"
     ? t("newSession.branchLoading")
@@ -35,6 +37,14 @@ const statusMessage = $derived(
 $effect(() => {
   value;
   active = -1;
+});
+
+$effect(() => {
+  const names = suggestionNames;
+  untrack(() => {
+    active = keepHighlight(shownNames, names, active);
+    shownNames = names;
+  });
 });
 
 function optionId(index: number): string {
@@ -70,14 +80,12 @@ function onkeydown(event: KeyboardEvent) {
     bind:value
     {label}
     placeholder={t("newSession.basePlaceholder")}
-    describedby={statusMessage === "" ? undefined : statusId}
     {onkeydown}
+    combobox={{ controls: listId, expanded: suggestions.length > 0, activeId }}
   />
-  {#if statusMessage !== ""}
-    <Text id={statusId} size="sm" tone="di">{statusMessage}</Text>
-  {/if}
+  <LiveStatus message={statusMessage} tone="di" />
   {#if suggestions.length > 0}
-    <Listbox id={listId} label={label} {activeId}>
+    <Listbox id={listId} label={t("newSession.branchSuggestions")}>
       {#each suggestions as option, index (option.name)}
         <ListboxOption
           id={optionId(index)}

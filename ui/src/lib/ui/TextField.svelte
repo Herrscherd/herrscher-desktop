@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import type { HTMLInputAttributes } from "svelte/elements";
 
 interface Props {
   value?: string;
@@ -10,6 +11,7 @@ interface Props {
   focusOnMount?: boolean;
   describedby?: string | undefined;
   onkeydown?: (event: KeyboardEvent) => void;
+  combobox?: { controls: string; expanded: boolean; activeId: string | undefined } | undefined;
 }
 
 let {
@@ -21,9 +23,22 @@ let {
   focusOnMount = false,
   describedby,
   onkeydown,
+  combobox = undefined,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
+
+const comboboxAttributes = $derived<HTMLInputAttributes>(
+  combobox === undefined
+    ? {}
+    : {
+        role: "combobox",
+        "aria-autocomplete": "list",
+        "aria-expanded": combobox.expanded,
+        "aria-controls": combobox.controls,
+        "aria-activedescendant": combobox.activeId,
+      },
+);
 
 onMount(() => {
   if (focusOnMount) {
@@ -41,6 +56,7 @@ onMount(() => {
   spellcheck="false"
   aria-label={label}
   aria-describedby={describedby}
+  {...comboboxAttributes}
   {placeholder}
   {inputmode}
   {onkeydown}

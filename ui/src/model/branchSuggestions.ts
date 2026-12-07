@@ -9,6 +9,18 @@ export function rankBranches(options: readonly BranchOption[], query: string): B
   return [...exact, ...partial];
 }
 
+export function keepHighlight(
+  previous: readonly string[],
+  next: readonly string[],
+  highlighted: number,
+): number {
+  return sameNames(previous, next) ? highlighted : -1;
+}
+
+function sameNames(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((name, index) => name === right[index]);
+}
+
 export function branchOnEnter(
   suggestions: readonly BranchOption[],
   typed: string,

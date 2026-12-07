@@ -585,6 +585,7 @@
   "worktrees.state.contained": "Contenue dans sa base",
   "worktrees.state.missing": "Dossier introuvable",
   "worktrees.state.broken": "Worktree cassé",
+  "newSession.branchSuggestions": "Branches connues",
   "newSession.branchCurrent": "actuelle",
   "newSession.branchDefaultTag": "défaut",
   "newSession.branchCheckedOut": "déjà ouverte",
