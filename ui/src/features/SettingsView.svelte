@@ -3,9 +3,10 @@ import { useLocale } from "../i18n/context";
 import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
+import MemorySettings from "./MemorySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 
-type SettingsSection = "providers" | "approvals" | "hosts";
+type SettingsSection = "providers" | "memory" | "approvals" | "hosts";
 
 interface Props {
   version: string;
@@ -40,6 +41,14 @@ let section = $state<SettingsSection>("hosts");
       >
         <Text size="sm" tone="fg">{t("settings.nav.providers")}</Text>
       </ListItem>
+      <ListItem
+        active={section === "memory"}
+        onclick={() => {
+          section = "memory";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.memory")}</Text>
+      </ListItem>
       <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
       <ListItem
         active={section === "approvals"}
@@ -70,6 +79,8 @@ let section = $state<SettingsSection>("hosts");
       <Stack direction="column" padding={4}>
         {#if section === "providers"}
           <ProvidersSettings {daemonOnline} />
+        {:else if section === "memory"}
+          <MemorySettings {daemonOnline} />
         {:else if section === "approvals"}
           <ApprovalsSettings />
         {:else if section === "hosts"}
