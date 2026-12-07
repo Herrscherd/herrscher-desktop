@@ -2,7 +2,18 @@
 import { onMount } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { ListItem, Monogram, Notice, Pane, SearchField, Sidebar, Stack, Text } from "../lib/ui";
+import {
+  IconButton,
+  ListItem,
+  Monogram,
+  Notice,
+  Pane,
+  SearchField,
+  Sidebar,
+  Stack,
+  Text,
+  UserPlus,
+} from "../lib/ui";
 import { agentSessions } from "../model/agentProfile";
 import {
   type AgentOption,
@@ -14,6 +25,7 @@ import {
 import { loadAgents } from "../model/creation";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
+import NewAgent from "./NewAgent.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -28,6 +40,7 @@ let loaded = $state(false);
 let listFailure = $state<Failure | null>(null);
 let query = $state("");
 let picked = $state<string | null>(null);
+let creating = $state(false);
 
 const visible = $derived(filterAgents(agents, query));
 const current = $derived(currentAgent(visible, picked));
@@ -45,6 +58,15 @@ async function loadList() {
     listFailure = listing.failure;
   }
 }
+
+function closeCreation(created: string | null) {
+  creating = false;
+  if (created !== null) {
+    query = "";
+    picked = created;
+    void loadList();
+  }
+}
 </script>
 
 <Pane label={t("agents.label")}>
@@ -54,7 +76,12 @@ async function loadList() {
   <Stack direction="row" align="stretch" grow>
     <Sidebar label={t("agents.listLabel")}>
       {#snippet header()}
-        <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
+        <Stack direction="row" gap={1} align="center">
+          <Stack grow>
+            <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
+          </Stack>
+          <IconButton glyph={UserPlus} label={t("agents.create.open")} onclick={() => { creating = true; }} />
+        </Stack>
       {/snippet}
       {#if listFailure !== null}
         <Notice
@@ -90,4 +117,7 @@ async function loadList() {
       />
     {/if}
   </Stack>
+  {#if creating}
+    <NewAgent {agents} onclose={closeCreation} />
+  {/if}
 </Pane>
