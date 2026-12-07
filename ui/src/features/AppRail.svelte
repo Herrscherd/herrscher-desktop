@@ -45,9 +45,9 @@ const { t } = useLocale();
     count={running}
     onclick={onsessions}
   />
+  <RailItem glyph={FilePen} label={t("rail.review")} active={reviewOpen} onclick={onreview} />
   <RailItem glyph={LayoutGrid} label={t("rail.fleet")} active={fleetOpen} onclick={onfleet} />
   <RailItem glyph={Bot} label={t("rail.agents")} active={agentsOpen} onclick={onagents} />
-  <RailItem glyph={FilePen} label={t("rail.review")} active={reviewOpen} onclick={onreview} />
   {#snippet footer()}
     <RailItem
       glyph={Compass}

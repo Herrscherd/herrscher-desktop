@@ -16,6 +16,19 @@ export interface PullRequest {
   headSha: string;
 }
 
+export interface PullRequestDetails {
+  title: string;
+  head: string;
+  base: string;
+}
+
+export interface PullRequestCheck {
+  name: string;
+  status: string;
+  conclusion: string;
+  url: string | null;
+}
+
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
 
 const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
@@ -71,6 +84,62 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
       headSha: text(decoded, "headSha"),
     },
   };
+}
+
+export const checkStatuses = [
+  "queued",
+  "in_progress",
+  "completed",
+  "waiting",
+  "pending",
+  "requested",
+] as const;
+
+export const checkConclusions = [
+  "success",
+  "failure",
+  "neutral",
+  "cancelled",
+  "skipped",
+  "timed_out",
+  "action_required",
+  "stale",
+  "startup_failure",
+] as const;
+
+export function knownValue<T extends string>(known: readonly T[], value: string): T | null {
+  return known.find((candidate) => candidate === value) ?? null;
+}
+
+export function parsePullRequestDetails(json: string): PullRequestDetails | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
+  }
+  return {
+    title: text(decoded, "title"),
+    head: text(decoded, "head"),
+    base: text(decoded, "base"),
+  };
+}
+
+export function parseChecks(json: string): PullRequestCheck[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  return decoded.flatMap((row) =>
+    isRow(row)
+      ? [
+          {
+            name: text(row, "name"),
+            status: text(row, "status"),
+            conclusion: text(row, "conclusion"),
+            url: secureLink(row, "url"),
+          },
+        ]
+      : [],
+  );
 }
 
 export type PanelTab = "session" | "git" | "agents";
