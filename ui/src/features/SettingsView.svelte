@@ -3,10 +3,11 @@ import { useLocale } from "../i18n/context";
 import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
+import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 
-type SettingsSection = "providers" | "memory" | "approvals" | "hosts";
+type SettingsSection = "providers" | "memory" | "mcp" | "approvals" | "hosts";
 
 interface Props {
   version: string;
@@ -49,6 +50,14 @@ let section = $state<SettingsSection>("hosts");
       >
         <Text size="sm" tone="fg">{t("settings.nav.memory")}</Text>
       </ListItem>
+      <ListItem
+        active={section === "mcp"}
+        onclick={() => {
+          section = "mcp";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.mcp")}</Text>
+      </ListItem>
       <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
       <ListItem
         active={section === "approvals"}
@@ -81,6 +90,8 @@ let section = $state<SettingsSection>("hosts");
           <ProvidersSettings {daemonOnline} />
         {:else if section === "memory"}
           <MemorySettings {daemonOnline} />
+        {:else if section === "mcp"}
+          <McpSettings {daemonOnline} />
         {:else if section === "approvals"}
           <ApprovalsSettings />
         {:else if section === "hosts"}

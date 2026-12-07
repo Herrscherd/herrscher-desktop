@@ -10,6 +10,12 @@ import {
 import { type HealthSnapshot, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing, type Reading, reading } from "./listing";
+import {
+  type MCPServerRow,
+  parseMCPServers,
+  parseSelfToolsCheck,
+  type SelfToolsCheck,
+} from "./mcp";
 import { type ModelOption, parseModelList } from "./models";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 
@@ -31,6 +37,22 @@ export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
 
 export function loadHealthSnapshot(language: Language): Promise<Reading<HealthSnapshot>> {
   return reading(["health", "--json"], language, parseHealth, "health");
+}
+
+export function loadSelfToolsCheck(language: Language): Promise<Reading<SelfToolsCheck>> {
+  return reading(["health", "--json"], language, parseSelfToolsCheck, "health");
+}
+
+export function loadMCPServers(
+  language: Language,
+  agent: string,
+): Promise<Reading<MCPServerRow[]>> {
+  return reading(
+    ["mcp", "weight", `--agent=${agent}`, "--json"],
+    language,
+    parseMCPServers,
+    "mcp weight",
+  );
 }
 
 export function loadUsageLimits(language: Language): Promise<Reading<AccountLimits[]>> {
