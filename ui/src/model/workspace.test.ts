@@ -1025,13 +1025,53 @@ describe("Workspace signals", () => {
     expect(workspace.pullRequests[sessionName]).toEqual({
       kind: "loaded",
       pr: expect.objectContaining({ number: 9, checks: "passed" }),
-      details: { title: "Titre", head: "feat/x", base: "master" },
+      details: {
+        kind: "loaded",
+        details: { title: "Titre", head: "feat/x", base: "master" },
+      },
       checks: {
         kind: "loaded",
         checks: [
           { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
         ],
       },
+    });
+  });
+
+  it("asks the status once per pull request number, and again when the number changes", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.watchPullRequests(sessionName);
+    await vi.advanceTimersByTimeAsync(90000);
+    expect(pullRequestCalls("show")).toBe(4);
+    expect(pullRequestCalls("checks")).toBe(4);
+    expect(pullRequestCalls("status")).toBe(1);
+    scriptedReplies["pr show"] = replyWith(pullRequestWith({ number: 10 }));
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(pullRequestCalls("status")).toBe(2);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      pr: { number: 10 },
+      details: { kind: "loaded" },
+    });
+  });
+
+  it("asks the status again after a refusal, until it answers", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = refusedWith("statut indisponible");
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    await workspace.loadPullRequest(sessionName);
+    expect(pullRequestCalls("status")).toBe(2);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      details: { kind: "loaded", details: { title: "Titre" } },
     });
   });
 
@@ -1079,7 +1119,7 @@ describe("Workspace signals", () => {
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
   });
 
-  it("reports a refused status with the daemon's reason and asks no checks", async () => {
+  it("keeps the recorded state and the checks when the status is refused, with the reason", async () => {
     scriptedReplies["pr show"] = replyWith(pullRequestJson);
     scriptedReplies["pr status"] = refusedWith("statut indisponible");
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
@@ -1087,10 +1127,32 @@ describe("Workspace signals", () => {
     workspace.select(sessionName);
     await workspace.loadPullRequest(sessionName);
     expect(workspace.pullRequests[sessionName]).toEqual({
-      kind: "unavailable",
-      reason: "statut indisponible",
+      kind: "loaded",
+      pr: expect.objectContaining({ number: 9, checks: "passed" }),
+      details: { kind: "unavailable", reason: "statut indisponible" },
+      checks: {
+        kind: "loaded",
+        checks: [
+          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+        ],
+      },
     });
-    expect(pullRequestCalls("checks")).toBe(0);
+    expect(pullRequestCalls("checks")).toBe(1);
+  });
+
+  it("keeps the title and the branches when the checks are refused", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = refusedWith("checks indisponibles");
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      pr: { number: 9, checks: "passed" },
+      details: { kind: "loaded", details: { title: "Titre", head: "feat/x", base: "master" } },
+      checks: { kind: "unavailable", reason: "checks indisponibles" },
+    });
   });
 
   it("reports refused checks with the daemon's reason, and checks that cannot be read without one", async () => {

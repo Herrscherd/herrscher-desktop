@@ -86,14 +86,7 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
   };
 }
 
-export const checkStatuses = [
-  "queued",
-  "in_progress",
-  "completed",
-  "waiting",
-  "pending",
-  "requested",
-] as const;
+export const checkStatuses = ["queued", "in_progress", "completed"] as const;
 
 export const checkConclusions = [
   "success",
@@ -103,8 +96,7 @@ export const checkConclusions = [
   "skipped",
   "timed_out",
   "action_required",
-  "stale",
-  "startup_failure",
+  "other",
 ] as const;
 
 export function knownValue<T extends string>(known: readonly T[], value: string): T | null {

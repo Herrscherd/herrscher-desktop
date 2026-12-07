@@ -155,11 +155,21 @@ describe("knownValue", () => {
   it("returns the value when it is one of the known ones", () => {
     expect(knownValue(checkStatuses, "in_progress")).toBe("in_progress");
     expect(knownValue(checkConclusions, "timed_out")).toBe("timed_out");
+    expect(knownValue(checkConclusions, "other")).toBe("other");
   });
 
   it("returns null for a value the UI does not know, so the raw text can be shown", () => {
     expect(knownValue(checkStatuses, "exploded")).toBeNull();
     expect(knownValue(checkConclusions, "")).toBeNull();
+  });
+
+  it("knows only the statuses and conclusions the daemon emits", () => {
+    expect(checkStatuses).toEqual(["queued", "in_progress", "completed"]);
+    expect(knownValue(checkStatuses, "waiting")).toBeNull();
+    expect(knownValue(checkStatuses, "pending")).toBeNull();
+    expect(knownValue(checkStatuses, "requested")).toBeNull();
+    expect(knownValue(checkConclusions, "stale")).toBeNull();
+    expect(knownValue(checkConclusions, "startup_failure")).toBeNull();
   });
 });
 

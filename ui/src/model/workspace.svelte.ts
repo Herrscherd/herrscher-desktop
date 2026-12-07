@@ -91,9 +91,13 @@ export type ChecksView =
   | { kind: "loaded"; checks: PullRequestCheck[] }
   | { kind: "unavailable"; reason: string | null };
 
+export type DetailsView =
+  | { kind: "loaded"; details: PullRequestDetails }
+  | { kind: "unavailable"; reason: string | null };
+
 export type PullRequestView =
   | { kind: "loading" }
-  | { kind: "loaded"; pr: PullRequest; details: PullRequestDetails; checks: ChecksView }
+  | { kind: "loaded"; pr: PullRequest; details: DetailsView; checks: ChecksView }
   | { kind: "unrecorded" }
   | { kind: "unavailable"; reason: string | null };
 
@@ -169,6 +173,7 @@ export class Workspace {
   #sessionGeneration = 0;
   #signalGeneration = 0;
   #pullRequestGenerations = new Map<string, number>();
+  #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
   #watchedPullRequest: string | null = null;
   #refreshesInFlight = 0;
   #eventRefreshing = false;
@@ -657,16 +662,9 @@ export class Workspace {
     pr: PullRequest,
     lifetime: number,
   ): Promise<PullRequestView | null> {
-    const status = await runCommand(
-      ["session", "pr", "status", `--name=${name}`, "--json"],
-      this.#language,
-    );
-    if (this.#outlived(lifetime)) {
+    const details = await this.#fetchPullRequestStatus(name, pr.number, lifetime);
+    if (details === null) {
       return null;
-    }
-    const details = readingOutcome(status, parsePullRequestDetails, "session pr status");
-    if (!details.ok) {
-      return { kind: "unavailable", reason: refusalReason(details) };
     }
     const checks = await runCommand(
       ["session", "pr", "checks", `--name=${name}`, "--json"],
@@ -678,9 +676,33 @@ export class Workspace {
     return {
       kind: "loaded",
       pr,
-      details: details.value,
+      details,
       checks: checksView(readingOutcome(checks, parseChecks, "session pr checks")),
     };
+  }
+
+  async #fetchPullRequestStatus(
+    name: string,
+    number: number,
+    lifetime: number,
+  ): Promise<DetailsView | null> {
+    const known = this.#pullRequestDetails.get(name);
+    if (known?.number === number) {
+      return { kind: "loaded", details: known.details };
+    }
+    const status = await runCommand(
+      ["session", "pr", "status", `--name=${name}`, "--json"],
+      this.#language,
+    );
+    if (this.#outlived(lifetime)) {
+      return null;
+    }
+    const read = readingOutcome(status, parsePullRequestDetails, "session pr status");
+    if (!read.ok) {
+      return { kind: "unavailable", reason: refusalReason(read) };
+    }
+    this.#pullRequestDetails.set(name, { number, details: read.value });
+    return { kind: "loaded", details: read.value };
   }
 
   async #loadSessions(): Promise<SessionFetch | null> {

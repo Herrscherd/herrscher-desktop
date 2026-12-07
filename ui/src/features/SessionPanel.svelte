@@ -151,13 +151,25 @@ function startedText(startedAt: number): string {
         <Text size="md" tone="di">{t("git.unrecorded")}</Text>
       {:else}
         <Field term={t("git.pullRequest")}>
-          <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.details.title}</Text>
+          {#if pullRequest.details.kind === "loaded"}
+            <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.details.details.title}</Text>
+          {:else}
+            <Text size="md" tone="tx">#{pullRequest.pr.number}</Text>
+            <Text size="md" tone="warn">{t("git.detailsUnavailable")}</Text>
+            {#if pullRequest.details.reason !== null}
+              <Text size="xs" tone="di">{pullRequest.details.reason}</Text>
+            {/if}
+          {/if}
           {#if pullRequest.pr.url !== null}
             <Link href={pullRequest.pr.url} label={t("git.openPullRequestLink", { number: pullRequest.pr.number })}>{t("git.openLink")}</Link>
           {/if}
         </Field>
         <Field term={t("git.branch")}>
-          <Code>{pullRequest.details.head} → {pullRequest.details.base}</Code>
+          {#if pullRequest.details.kind === "loaded"}
+            <Code>{pullRequest.details.details.head} → {pullRequest.details.details.base}</Code>
+          {:else}
+            <Text size="md" tone="warn">{t("git.detailsUnavailable")}</Text>
+          {/if}
         </Field>
         <Field term={t("git.status")}>
           <Text size="md" tone="tx">{t(`git.state.${pullRequest.pr.state}`)}{pullRequest.pr.draft ? ` · ${t("git.draft")}` : ""}</Text>
