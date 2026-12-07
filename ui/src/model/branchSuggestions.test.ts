@@ -53,6 +53,10 @@ describe("keepHighlight", () => {
     expect(keepHighlight(["main", "main-old"], ["main", "main-old"], 1)).toBe(1);
   });
 
+  it("drops the highlight when the same names come in another order", () => {
+    expect(keepHighlight(["main", "main-old"], ["main-old", "main"], 1)).toBe(-1);
+  });
+
   it("drops the highlight when the names change", () => {
     expect(keepHighlight(["main"], ["fix/x"], 0)).toBe(-1);
   });

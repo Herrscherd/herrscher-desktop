@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Chip, Listbox, ListboxOption, LiveStatus, Stack, Text, TextField } from "../lib/ui";
+import { Chip, ComboInput, Listbox, ListboxOption, LiveStatus, Stack, Text } from "../lib/ui";
 import type { BranchPickerStatus } from "../model/branchChoices";
 import { branchOnEnter, keepHighlight, rankBranches } from "../model/branchSuggestions";
 import { listboxKeyAction, stepActive } from "../model/listbox";
@@ -20,12 +20,14 @@ const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 let active = $state(-1);
+let shownNames: readonly string[] = [];
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const suggestions = $derived(rankBranches(options, value));
 const suggestionNames = $derived(suggestions.map((option) => option.name));
-const activeId = $derived(active >= 0 && active < suggestions.length ? optionId(active) : undefined);
-let shownNames: readonly string[] = [];
+const activeId = $derived(
+  active >= 0 && active < suggestions.length ? optionId(active) : undefined,
+);
 const statusMessage = $derived(
   status === "loading"
     ? t("newSession.branchLoading")
@@ -76,14 +78,15 @@ function onkeydown(event: KeyboardEvent) {
 </script>
 
 <Stack direction="column" gap={2}>
-  <TextField
+  <ComboInput
     bind:value
     {label}
     placeholder={t("newSession.basePlaceholder")}
+    expanded={suggestions.length > 0}
+    controls={listId}
+    {activeId}
     {onkeydown}
-    combobox={{ controls: listId, expanded: suggestions.length > 0, activeId }}
   />
-  <LiveStatus message={statusMessage} tone="di" />
   {#if suggestions.length > 0}
     <Listbox id={listId} label={t("newSession.branchSuggestions")}>
       {#each suggestions as option, index (option.name)}
@@ -111,3 +114,5 @@ function onkeydown(event: KeyboardEvent) {
     </Listbox>
   {/if}
 </Stack>
+<LiveStatus message={statusMessage} tone="di" />
+

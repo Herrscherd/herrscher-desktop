@@ -6,6 +6,7 @@ export { default as Card } from "./Card.svelte";
 export { default as Chip } from "./Chip.svelte";
 export { default as Code } from "./Code.svelte";
 export { default as Column } from "./Column.svelte";
+export { default as ComboInput } from "./ComboInput.svelte";
 export { default as Composer } from "./Composer.svelte";
 export { default as DashedNote } from "./DashedNote.svelte";
 export type { DataColumn } from "./DataTable.svelte";
