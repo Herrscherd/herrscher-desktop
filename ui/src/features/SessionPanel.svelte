@@ -52,10 +52,6 @@ $effect(() => {
   return () => untrack(() => workspace.watchPullRequests(null));
 });
 
-function startedText(startedAt: number): string {
-  return new Date(startedAt).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
-}
-
 function checkText(check: PullRequestCheck): string {
   const conclusion = knownValue(checkConclusions, check.conclusion);
   if (conclusion !== null) {
@@ -67,6 +63,11 @@ function checkText(check: PullRequestCheck): string {
   }
   return check.conclusion === "" ? check.status : check.conclusion;
 }
+
+function startedText(startedAt: number): string {
+  return new Date(startedAt).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
+}
+
 </script>
 
 <SidePanel label={t("panel.label")}>
@@ -146,21 +147,41 @@ function checkText(check: PullRequestCheck): string {
         {#if pullRequest.reason !== null}
           <Text size="xs" tone="di">{pullRequest.reason}</Text>
         {/if}
+      {:else if pullRequest.kind === "unrecorded"}
+        <Text size="md" tone="di">{t("git.unrecorded")}</Text>
       {:else}
         <Field term={t("git.pullRequest")}>
-          <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.pr.title}</Text>
+          {#if pullRequest.details.kind === "loaded"}
+            <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.details.details.title}</Text>
+          {:else}
+            <Text size="md" tone="tx">#{pullRequest.pr.number}</Text>
+            <Text size="md" tone="warn">{t("git.detailsUnavailable")}</Text>
+            {#if pullRequest.details.reason !== null}
+              <Text size="xs" tone="di">{pullRequest.details.reason}</Text>
+            {/if}
+          {/if}
           {#if pullRequest.pr.url !== null}
             <Link href={pullRequest.pr.url} label={t("git.openPullRequestLink", { number: pullRequest.pr.number })}>{t("git.openLink")}</Link>
+          {/if}
+        </Field>
+        <Field term={t("git.branch")}>
+          {#if pullRequest.details.kind === "loaded"}
+            <Code>{pullRequest.details.details.head} → {pullRequest.details.details.base}</Code>
+          {:else}
+            <Text size="md" tone="warn">{t("git.detailsUnavailable")}</Text>
           {/if}
         </Field>
         <Field term={t("git.status")}>
           <Text size="md" tone="tx">{t(`git.state.${pullRequest.pr.state}`)}{pullRequest.pr.draft ? ` · ${t("git.draft")}` : ""}</Text>
         </Field>
-        <Field term={t("git.branch")}><Code>{pullRequest.pr.head} → {pullRequest.pr.base}</Code></Field>
+        <Field term={t("git.mergeState")}>
+          <Text size="md" tone="tx">{t(`git.merge.${pullRequest.pr.merge}`)}</Text>
+        </Field>
         {#if pullRequest.pr.headSha !== ""}
           <Field term={t("git.commit")}><Code>{pullRequest.pr.headSha.slice(0, 7)}</Code></Field>
         {/if}
         <Field term={t("git.checks")}>
+          <Text size="md" tone="tx">{t(`git.checksState.${pullRequest.pr.checks}`)}</Text>
           {#if pullRequest.checks.kind === "unavailable"}
             <Text size="md" tone="warn">{t("git.checksUnavailable")}</Text>
             {#if pullRequest.checks.reason !== null}
@@ -169,10 +190,9 @@ function checkText(check: PullRequestCheck): string {
           {:else if pullRequest.checks.checks.length === 0}
             <Text size="md" tone="di">{t("git.noChecks")}</Text>
           {:else}
-            {#each pullRequest.checks.checks as check (check.name)}
-              <Stack direction="row" align="center" gap={2}>
-                <Text size="md" truncate>{check.name}</Text>
-                <Spacer />
+            {#each pullRequest.checks.checks as check, index (index)}
+              <Stack direction="row" gap={2} align="center">
+                <Text size="md" tone="tx" truncate>{check.name}</Text>
                 <Text size="xs" tone="di">{checkText(check)}</Text>
                 {#if check.url !== null}
                   <Link href={check.url} label={t("git.openCheckLink", { name: check.name })}>{t("git.openLink")}</Link>

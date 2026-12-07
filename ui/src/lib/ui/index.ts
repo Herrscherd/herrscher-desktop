@@ -12,6 +12,7 @@ export { default as DashedNote } from "./DashedNote.svelte";
 export type { DataColumn } from "./DataTable.svelte";
 export { default as DataTable } from "./DataTable.svelte";
 export { default as Dialog } from "./Dialog.svelte";
+export { default as DiffView } from "./DiffView.svelte";
 export { default as Dock } from "./Dock.svelte";
 export { default as Dot } from "./Dot.svelte";
 export { default as EmptyState } from "./EmptyState.svelte";

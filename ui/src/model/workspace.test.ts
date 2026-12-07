@@ -51,6 +51,12 @@ let follows: FakeFollow[] = [];
 let scriptedReplies: Record<string, CommandOutcome | Promise<CommandOutcome>> = {};
 let workspace: Workspace;
 
+function scriptKeys(argv: string[]): string[] {
+  const key = scriptKey(argv);
+  const name = argv.find((arg) => arg.startsWith("--name="))?.slice("--name=".length);
+  return name === undefined ? [key] : [`${key}@${name}`, key];
+}
+
 function scriptKey(argv: string[]): string {
   if (argv[0] !== "session") {
     return argv[0] ?? "";
@@ -82,7 +88,25 @@ const usageJson = (cost: number) =>
     limits: {},
   });
 
-const pullRequestJson = JSON.stringify({
+const pullRequestFields = {
+  recorded: true,
+  number: 9,
+  url: "https://github.com/o/r/pull/9",
+  state: "open",
+  draft: false,
+  merge: "clean",
+  checks: "passed",
+  headSha: "abc",
+  revision: "r1",
+  latestReview: "none",
+};
+
+const pullRequestJson = JSON.stringify(pullRequestFields);
+
+const pullRequestWith = (fields: Record<string, unknown>) =>
+  JSON.stringify({ ...pullRequestFields, ...fields });
+
+const pullRequestStatusJson = JSON.stringify({
   number: 9,
   title: "Titre",
   url: "https://github.com/o/r/pull/9",
@@ -94,6 +118,11 @@ const pullRequestJson = JSON.stringify({
   headSha: "abc",
   unrecorded: false,
 });
+
+const statusJson = (title: string, head: string, base: string) =>
+  JSON.stringify({ ...JSON.parse(pullRequestStatusJson), title, head, base });
+
+const otherRow = { ...row, id: "other", name: "other", worktree: "/w/other", project: "other" };
 
 const checksJson = (conclusion: string) =>
   JSON.stringify([{ name: "build", status: "completed", conclusion, url: "https://ci/1" }]);
@@ -118,8 +147,8 @@ function listCalls(): number {
   ).length;
 }
 
-function pullRequestStatusCalls(): number {
-  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "pr" && argv[2] === "status")
+function pullRequestCalls(verb: string): number {
+  return daemon.runCommand.mock.calls.filter(([argv]) => argv[1] === "pr" && argv[2] === verb)
     .length;
 }
 
@@ -158,7 +187,9 @@ beforeEach(() => {
       return unreachable;
     }
     const verb = argv[1] ?? "";
-    const scripted = scriptedReplies[scriptKey(argv)];
+    const scripted = scriptKeys(argv)
+      .map((key) => scriptedReplies[key])
+      .find((reply) => reply !== undefined);
     if (scripted !== undefined) {
       return scripted;
     }
@@ -974,8 +1005,9 @@ describe("Workspace signals", () => {
     expect(workspace.awaitingApproval(sessionName)).toBe(true);
   });
 
-  it("reloads the checks of the watched pull request on each pull request poll", async () => {
-    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+  it("reloads the pull request on each poll", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.refresh();
     workspace.select(sessionName);
@@ -983,46 +1015,111 @@ describe("Workspace signals", () => {
     await settle();
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
+      pr: { checks: "passed", merge: "clean" },
       checks: { kind: "loaded", checks: [{ conclusion: "success" }] },
     });
+    scriptedReplies["pr show"] = replyWith(pullRequestWith({ checks: "failed" }));
     scriptedReplies["pr checks"] = replyWith(checksJson("failure"));
     await vi.advanceTimersByTimeAsync(30000);
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
+      pr: { checks: "failed" },
       checks: { kind: "loaded", checks: [{ conclusion: "failure" }] },
     });
   });
 
+  it("loads the title, the branches and each check with its link", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toEqual({
+      kind: "loaded",
+      pr: expect.objectContaining({ number: 9, checks: "passed" }),
+      details: {
+        kind: "loaded",
+        details: { title: "Titre", head: "feat/x", base: "master" },
+      },
+      checks: {
+        kind: "loaded",
+        checks: [
+          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+        ],
+      },
+    });
+  });
+
+  it("asks the status once per pull request number, and again when the number changes", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.watchPullRequests(sessionName);
+    await vi.advanceTimersByTimeAsync(90000);
+    expect(pullRequestCalls("show")).toBe(4);
+    expect(pullRequestCalls("checks")).toBe(4);
+    expect(pullRequestCalls("status")).toBe(1);
+    scriptedReplies["pr show"] = replyWith(pullRequestWith({ number: 10 }));
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(pullRequestCalls("status")).toBe(2);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      pr: { number: 10 },
+      details: { kind: "loaded" },
+    });
+  });
+
+  it("asks the status again after a refusal, until it answers", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = refusedWith("statut indisponible");
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    await workspace.loadPullRequest(sessionName);
+    expect(pullRequestCalls("status")).toBe(2);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      details: { kind: "loaded", details: { title: "Titre" } },
+    });
+  });
+
   it("polls the pull request only while the git tab watches it", async () => {
-    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.refresh();
     await vi.advanceTimersByTimeAsync(30000);
-    expect(pullRequestStatusCalls()).toBe(0);
+    expect(pullRequestCalls("show")).toBe(0);
     workspace.watchPullRequests(sessionName);
-    expect(pullRequestStatusCalls()).toBe(1);
+    expect(pullRequestCalls("show")).toBe(1);
     await vi.advanceTimersByTimeAsync(30000);
-    expect(pullRequestStatusCalls()).toBe(2);
+    expect(pullRequestCalls("show")).toBe(2);
     workspace.watchPullRequests(null);
     await vi.advanceTimersByTimeAsync(60000);
-    expect(pullRequestStatusCalls()).toBe(2);
+    expect(pullRequestCalls("show")).toBe(2);
   });
 
   it("loads the watched pull request again when the daemon comes back", async () => {
-    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.refresh();
     workspace.watchPullRequests(sessionName);
     up = false;
     await workspace.refresh();
     up = true;
-    const before = pullRequestStatusCalls();
+    const before = pullRequestCalls("show");
     await workspace.reconnect();
-    expect(pullRequestStatusCalls()).toBe(before + 1);
+    expect(pullRequestCalls("show")).toBe(before + 1);
   });
 
   it("reports a refused pull request with the daemon's reason, and a transport failure without one", async () => {
-    scriptedReplies["pr status"] = refusedWith("aucune PR");
+    scriptedReplies["pr show"] = refusedWith("aucune PR");
     await workspace.refresh();
     workspace.select(sessionName);
     await workspace.loadPullRequest(sessionName);
@@ -1030,13 +1127,50 @@ describe("Workspace signals", () => {
       kind: "unavailable",
       reason: "aucune PR",
     });
-    scriptedReplies["pr status"] = unreachable;
+    scriptedReplies["pr show"] = unreachable;
     await workspace.loadPullRequest(sessionName);
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
   });
 
+  it("keeps the recorded state and the checks when the status is refused, with the reason", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = refusedWith("statut indisponible");
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toEqual({
+      kind: "loaded",
+      pr: expect.objectContaining({ number: 9, checks: "passed" }),
+      details: { kind: "unavailable", reason: "statut indisponible" },
+      checks: {
+        kind: "loaded",
+        checks: [
+          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+        ],
+      },
+    });
+    expect(pullRequestCalls("checks")).toBe(1);
+  });
+
+  it("keeps the title and the branches when the checks are refused", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = refusedWith("checks indisponibles");
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      pr: { number: 9, checks: "passed" },
+      details: { kind: "loaded", details: { title: "Titre", head: "feat/x", base: "master" } },
+      checks: { kind: "unavailable", reason: "checks indisponibles" },
+    });
+  });
+
   it("reports refused checks with the daemon's reason, and checks that cannot be read without one", async () => {
-    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
     scriptedReplies["pr checks"] = refusedWith("checks indisponibles");
     await workspace.refresh();
     workspace.select(sessionName);
@@ -1059,16 +1193,109 @@ describe("Workspace signals", () => {
     });
   });
 
+  it("reports a session with no recorded pull request as unrecorded, and asks neither status nor checks", async () => {
+    scriptedReplies["pr show"] = replyWith('{"recorded":false}');
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unrecorded" });
+    expect(pullRequestCalls("status")).toBe(0);
+    expect(pullRequestCalls("checks")).toBe(0);
+    scriptedReplies["pr show"] = replyWith("not json");
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
+  });
+
+  it("keeps each session's title and branches when two sessions share a pull request number", async () => {
+    listed = [row, otherRow];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Foo", "a", "main"));
+    scriptedReplies["pr status@other"] = replyWith(statusJson("Bar", "b", "dev"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    await workspace.loadPullRequest("other");
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      kind: "loaded",
+      details: { kind: "loaded", details: { title: "Foo", head: "a", base: "main" } },
+    });
+    expect(workspace.pullRequests.other).toMatchObject({
+      kind: "loaded",
+      details: { kind: "loaded", details: { title: "Bar", head: "b", base: "dev" } },
+    });
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      details: { kind: "loaded", details: { title: "Foo" } },
+    });
+    expect(pullRequestCalls("status")).toBe(2);
+  });
+
+  it("asks the status again when a session is deleted and recreated under the same name", async () => {
+    listed = [row];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Foo", "a", "main"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    listed = [];
+    await workspace.refresh();
+    listed = [{ ...row, project: "autre-depot" }];
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Bar", "b", "dev"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      details: { kind: "loaded", details: { title: "Bar" } },
+    });
+    expect(pullRequestCalls("status")).toBe(2);
+  });
+
+  it("keeps no status answer that arrives after its session was deleted", async () => {
+    listed = [row];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies["pr status@fix-auth"] = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    const loading = workspace.loadPullRequest(sessionName);
+    await settle();
+    listed = [];
+    await workspace.refresh();
+    release(replyWith(statusJson("Foo", "a", "main")));
+    await loading;
+    listed = [{ ...row, project: "autre-depot" }];
+    await workspace.refresh();
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Bar", "b", "dev"));
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toMatchObject({
+      details: { kind: "loaded", details: { title: "Bar" } },
+    });
+  });
+
+  it("forgets the status answers when the workspace is disposed", async () => {
+    listed = [row];
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    scriptedReplies["pr status@fix-auth"] = replyWith(statusJson("Foo", "a", "main"));
+    await workspace.refresh();
+    await workspace.loadPullRequest(sessionName);
+    workspace.dispose();
+    await workspace.loadPullRequest(sessionName);
+    expect(pullRequestCalls("status")).toBe(2);
+  });
+
   it("keeps the newest pull request answer when an older one arrives late", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
     let releaseOld!: (outcome: CommandOutcome) => void;
-    scriptedReplies["pr status"] = new Promise<CommandOutcome>((resolve) => {
+    scriptedReplies["pr show"] = new Promise<CommandOutcome>((resolve) => {
       releaseOld = resolve;
     });
     const older = workspace.loadPullRequest(sessionName);
     await settle();
-    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.loadPullRequest(sessionName);
     releaseOld(refusedWith("aucune PR"));
@@ -1433,29 +1660,40 @@ describe("Workspace after dispose", () => {
     expect(daemon.runCommand).toHaveBeenCalledTimes(callsBefore);
   }
 
-  it("asks no checks and keeps no pull request answered after dispose", async () => {
+  it("asks no checks when the status answers after dispose", async () => {
     await workspace.refresh();
-    const release = held("pr status");
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    const release = held("pr status");
     const loading = workspace.loadPullRequest(sessionName);
+    await settle();
     workspace.dispose();
-    const callsBefore = daemon.runCommand.mock.calls.length;
-    release(replyWith(pullRequestJson));
+    release(replyWith(pullRequestStatusJson));
     await loading;
-    expect(daemon.runCommand.mock.calls.some(([argv]) => argv[2] === "checks")).toBe(false);
+    expect(pullRequestCalls("checks")).toBe(0);
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "loading" });
-    await expectSilentAfter(callsBefore);
   });
 
   it("keeps no pull request whose checks answer after dispose", async () => {
     await workspace.refresh();
-    scriptedReplies["pr status"] = replyWith(pullRequestJson);
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
     const release = held("pr checks");
     const loading = workspace.loadPullRequest(sessionName);
     await settle();
     workspace.dispose();
-    const callsBefore = daemon.runCommand.mock.calls.length;
     release(replyWith(checksJson("success")));
+    await loading;
+    expect(workspace.pullRequests[sessionName]).toEqual({ kind: "loading" });
+  });
+
+  it("keeps no pull request answered after dispose", async () => {
+    await workspace.refresh();
+    const release = held("pr show");
+    const loading = workspace.loadPullRequest(sessionName);
+    workspace.dispose();
+    const callsBefore = daemon.runCommand.mock.calls.length;
+    release(replyWith(pullRequestJson));
     await loading;
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "loading" });
     await expectSilentAfter(callsBefore);
