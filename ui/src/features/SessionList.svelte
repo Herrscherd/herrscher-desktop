@@ -72,8 +72,6 @@ let showArchived = $state(false);
       bind:value={query}
       label={t("sessions.searchLabel")}
       placeholder={t("sessions.search")}
-      shortcutModifier={t("search.shortcutModifier")}
-      shortcutKey={t("search.shortcutKey")}
     />
     <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
   </Stack>

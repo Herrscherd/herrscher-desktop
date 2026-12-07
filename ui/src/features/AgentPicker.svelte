@@ -3,18 +3,16 @@ import { useLocale } from "../i18n/context";
 import {
   CircleDashed,
   Icon,
-  initialActive,
   Listbox,
   ListboxHeading,
   ListboxOption,
-  listboxKeyAction,
   Monogram,
   Picker,
   Stack,
-  stepActive,
   Text,
 } from "../lib/ui";
 import { type AgentOption, agentDetail, agentInitial } from "../model/agents";
+import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
 
 interface Props {
   value?: string;

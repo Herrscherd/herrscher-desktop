@@ -165,8 +165,6 @@ onMount(() => {
           bind:value={query}
           label={t("firstRun.searchLabel")}
           placeholder={t("firstRun.search")}
-          shortcutModifier={t("search.shortcutModifier")}
-          shortcutKey={t("search.shortcutKey")}
         />
       </Stack>
       {#if stepChecks.length === 0}

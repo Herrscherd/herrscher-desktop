@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy, type Snippet } from "svelte";
-import { focusTrapTarget } from "./dialogFocus";
+import { handleDialogKey } from "./dialogKeys";
 import IconButton from "./IconButton.svelte";
 import { X } from "./icons";
 import Text from "./Text.svelte";
@@ -19,27 +19,8 @@ const returnFocus = document.activeElement instanceof HTMLElement ? document.act
 let panel: HTMLDivElement | undefined = $state();
 let scrim: HTMLDivElement | undefined = $state();
 
-const focusable =
-  'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
-
 function keepFocusInside(event: KeyboardEvent) {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    onclose();
-    return;
-  }
-  if (event.key !== "Tab" || panel === undefined) {
-    return;
-  }
-  const targets = [...panel.querySelectorAll<HTMLElement>(focusable)];
-  const active = document.activeElement;
-  const current = active instanceof HTMLElement ? targets.indexOf(active) : -1;
-  const next = focusTrapTarget(targets.length, current, event.shiftKey);
-  if (next === null) {
-    return;
-  }
-  event.preventDefault();
-  targets[next]?.focus();
+  handleDialogKey(event, panel, onclose);
 }
 
 function focusPanelOnVeil(event: MouseEvent) {

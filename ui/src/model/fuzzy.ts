@@ -1,0 +1,49 @@
+export function fuzzyScore(query: string, candidate: string): number | null {
+  const terms = query
+    .trim()
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .filter((term) => term !== "");
+  const haystack = Array.from(candidate.toLocaleLowerCase());
+  let total = 0;
+  for (const term of terms) {
+    const score = termScore(term, haystack);
+    if (score === null) {
+      return null;
+    }
+    total += score;
+  }
+  return total;
+}
+
+function termScore(term: string, haystack: string[]): number | null {
+  let score = 0;
+  let cursor = 0;
+  let previous = -2;
+  for (const char of Array.from(term)) {
+    const found = haystack.indexOf(char, cursor);
+    if (found === -1) {
+      return null;
+    }
+    score += 1;
+    if (found === previous + 1) {
+      score += 2;
+    }
+    if (found === 0 || haystack[found - 1] === " ") {
+      score += 3;
+    }
+    previous = found;
+    cursor = found + 1;
+  }
+  return score;
+}
+
+export function filterByQuery<T>(items: T[], query: string, labelOf: (item: T) => string): T[] {
+  return items
+    .flatMap((item, index) => {
+      const score = fuzzyScore(query, labelOf(item));
+      return score === null ? [] : [{ item, index, score }];
+    })
+    .sort((left, right) => right.score - left.score || left.index - right.index)
+    .map((ranked) => ranked.item);
+}
