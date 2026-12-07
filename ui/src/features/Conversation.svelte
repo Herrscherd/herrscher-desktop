@@ -41,6 +41,7 @@ import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import { initials, subagentsOf } from "../model/sessions";
+import { subagentThread } from "../model/subagents";
 import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
@@ -50,6 +51,7 @@ import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
 import FollowMenu from "./FollowMenu.svelte";
 import LinkBanner from "./LinkBanner.svelte";
+import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import UserTurn from "./UserTurn.svelte";
 
@@ -84,6 +86,7 @@ const running = $derived(isTurnRunning(transcript));
 const project = $derived(session ? (session.project === "" ? t("session.noProject") : session.project) : "");
 const archived = $derived(session?.status === "archived");
 const subagents = $derived(session ? subagentsOf(workspace.sessions, session.name) : []);
+const thread = $derived(session ? subagentThread(workspace.sessions, session.name, workspace.now) : []);
 const offline = $derived(!workspace.online);
 const queued = $derived(
   workspace.queued !== null && workspace.queued.session === session?.name ? workspace.queued : null,
@@ -176,6 +179,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
               />
             {/if}
           {/each}
+          <SubagentThread entries={thread} onopen={(name) => workspace.select(name)} />
           {#if running && !offline && !agentStreaming}
             <Step glyph={LoaderCircle} spin>{activity}</Step>
           {/if}
