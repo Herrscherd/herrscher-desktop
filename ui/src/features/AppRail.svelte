@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Bot, Compass, LayoutGrid, MessageSquare, Rail, RailItem } from "../lib/ui";
+import { Bot, Compass, LayoutGrid, MessageSquare, Rail, RailItem, Settings } from "../lib/ui";
 
 interface Props {
   running: number;
@@ -8,10 +8,12 @@ interface Props {
   firstRunEnabled: boolean;
   fleetOpen: boolean;
   agentsOpen: boolean;
+  settingsOpen: boolean;
   onfirstrun: () => void;
   onfleet: () => void;
   onagents: () => void;
   onsessions: () => void;
+  onsettings: () => void;
 }
 
 let {
@@ -20,10 +22,12 @@ let {
   firstRunEnabled,
   fleetOpen,
   agentsOpen,
+  settingsOpen,
   onfirstrun,
   onfleet,
   onagents,
   onsessions,
+  onsettings,
 }: Props = $props();
 
 const { t } = useLocale();
@@ -33,7 +37,7 @@ const { t } = useLocale();
   <RailItem
     glyph={MessageSquare}
     label={t("rail.sessions")}
-    active={!firstRunOpen && !fleetOpen && !agentsOpen}
+    active={!firstRunOpen && !fleetOpen && !agentsOpen && !settingsOpen}
     count={running}
     onclick={onsessions}
   />
@@ -47,5 +51,6 @@ const { t } = useLocale();
       disabled={!firstRunEnabled}
       onclick={onfirstrun}
     />
+    <RailItem glyph={Settings} label={t("rail.settings")} active={settingsOpen} onclick={onsettings} />
   {/snippet}
 </Rail>

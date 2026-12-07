@@ -1,0 +1,57 @@
+<script lang="ts">
+import { useLocale } from "../i18n/context";
+import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
+import HostsSettings from "./HostsSettings.svelte";
+
+type SettingsSection = "hosts";
+
+interface Props {
+  version: string;
+  onclose: () => void;
+}
+
+let { version, onclose }: Props = $props();
+
+const { t } = useLocale();
+let section = $state<SettingsSection>("hosts");
+</script>
+
+<Pane label={t("settings.label")}>
+  {#snippet header()}
+    <Text as="h2" size="md" weight={600}>{t("settings.title")}</Text>
+  {/snippet}
+  <Stack direction="row" align="stretch" grow>
+    <Sidebar label={t("settings.navLabel")}>
+      {#snippet header()}
+        <Stack direction="row" gap={2} align="center">
+          <Button variant="ghost" size="sm" icon={ArrowLeft} onclick={onclose}>{t("settings.back")}</Button>
+          <Kbd>{t("keys.escape")}</Kbd>
+        </Stack>
+      {/snippet}
+      <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
+      <ListItem
+        active={section === "hosts"}
+        onclick={() => {
+          section = "hosts";
+        }}
+      >
+        <Text size="sm" tone="fg">{t("settings.nav.hosts")}</Text>
+      </ListItem>
+      {#snippet footer()}
+        {#if version !== ""}
+          <Stack direction="row" gap={2} align="center">
+            <Dot tone="ok" />
+            <Text size="xs" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
+          </Stack>
+        {/if}
+      {/snippet}
+    </Sidebar>
+    <ScrollArea label={t("settings.label")}>
+      <Stack direction="column" padding={4}>
+        {#if section === "hosts"}
+          <HostsSettings />
+        {/if}
+      </Stack>
+    </ScrollArea>
+  </Stack>
+</Pane>
