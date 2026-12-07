@@ -35,7 +35,8 @@ export function parseSelfToolsCheck(json: string): SelfToolsCheck | null {
   if (
     typeof selfTools.enabled !== "boolean" ||
     typeof selfTools.tools !== "number" ||
-    typeof selfTools.schema_bytes !== "number"
+    typeof selfTools.schema_bytes !== "number" ||
+    text(selfTools, "exposure") === ""
   ) {
     return null;
   }

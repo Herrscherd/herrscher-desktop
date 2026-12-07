@@ -42,7 +42,19 @@ describe("parseSelfToolsCheck", () => {
 
   it("refuses facts whose counts are not numbers", () => {
     const broken =
-      '{"group":"core","name":"self-tools","self_tools":{"enabled":true,"tools":"12","schema_bytes":1}}';
+      '{"group":"core","name":"self-tools","self_tools":{"enabled":true,"exposure":"core","tools":"12","schema_bytes":1}}';
+    expect(parseSelfToolsCheck(health(broken))).toBeNull();
+  });
+
+  it("refuses facts whose enabled flag is not a boolean", () => {
+    const broken =
+      '{"group":"core","name":"self-tools","self_tools":{"enabled":"yes","exposure":"core","tools":12,"schema_bytes":14200}}';
+    expect(parseSelfToolsCheck(health(broken))).toBeNull();
+  });
+
+  it("refuses facts that carry no exposure", () => {
+    const broken =
+      '{"group":"core","name":"self-tools","self_tools":{"enabled":true,"tools":12,"schema_bytes":14200}}';
     expect(parseSelfToolsCheck(health(broken))).toBeNull();
   });
 });
@@ -93,5 +105,6 @@ describe("serverNote", () => {
 describe("formatCount", () => {
   it("groups the digits of a count in the chosen language", () => {
     expect(formatCount("en", 14200)).toBe("14,200");
+    expect(formatCount("fr", 14200)).toBe("14 200");
   });
 });
