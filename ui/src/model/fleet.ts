@@ -103,6 +103,13 @@ export function hasGatewaySurface(rows: readonly FleetRow[]): boolean {
   return rows.some((row) => row.gateways.length > 0);
 }
 
+const gatewayIconLimit = 3;
+
+export function gatewayStrip(gateways: readonly string[]): { shown: string[]; hidden: number } {
+  const shownCount = gateways.length <= gatewayIconLimit ? gateways.length : gatewayIconLimit - 1;
+  return { shown: gateways.slice(0, shownCount), hidden: gateways.length - shownCount };
+}
+
 export function countByKind(rows: readonly FleetRow[]): Record<BadgeKind, number> {
   const counts = { ...emptyCounts };
   for (const row of rows) {

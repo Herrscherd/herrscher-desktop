@@ -489,6 +489,7 @@
   "fleet.col.cost": "Coût",
   "fleet.col.turns": "Tours",
   "fleet.col.activity": "Activité",
+  "fleet.gateways.list": "Passerelles : {names}",
   "fleet.sessionsTable": "Sessions",
   "fleet.empty": "Aucune session ne correspond",
   "fleet.none": "Aucune session pour l'instant",

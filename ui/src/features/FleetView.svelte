@@ -12,6 +12,7 @@ import {
   DataTable,
   Icon,
   type IconGlyph,
+  IconGroup,
   LoaderCircle,
   Pane,
   Radio,
@@ -34,6 +35,7 @@ import {
   fleetFilters,
   fleetRows,
   fleetTotals,
+  gatewayStrip,
   hasGatewaySurface,
   oldestWaitText,
   sortRows,
@@ -102,9 +104,9 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: SortableColumn[] = [
   { key: "title", label: "fleet.col.title" },
-  { key: "kind", label: "fleet.col.kind", width: "136px", compactWidth: "52px" },
+  { key: "kind", label: "fleet.col.kind", width: "136px", compactWidth: "60px" },
   { key: "agent", label: "fleet.col.agent", width: "9%", hideWhenCompact: true },
-  { key: "model", label: "fleet.col.model", width: "12%" },
+  { key: "model", label: "fleet.col.model", width: "12%", compactWidth: "66px" },
   { key: "project", label: "fleet.col.project", width: "14%", hideWhenCompact: true },
   { key: "cost", label: "fleet.col.cost", width: "118px" },
   { key: "turns", label: "fleet.col.turns", width: "56px" },
@@ -162,11 +164,16 @@ function sortBy(key: FleetSortKey) {
   {:else if key === "activity"}
     <Text size="xs" tone="di" numeric>{activityText(row, now, t)}</Text>
   {:else}
-    <Stack direction="row" gap={1} align="center">
-      {#each row.gateways as gateway (gateway)}
-        <Icon glyph={Radio} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
+    {@const strip = gatewayStrip(row.gateways)}
+    {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
+    <IconGroup label={list}>
+      {#each strip.shown as gateway (gateway)}
+        <Icon glyph={Radio} size={12} tone="di" />
       {/each}
-    </Stack>
+      {#if strip.hidden > 0}
+        <Text size="xs" tone="di" numeric>+{strip.hidden}</Text>
+      {/if}
+    </IconGroup>
   {/if}
 {/snippet}
 
