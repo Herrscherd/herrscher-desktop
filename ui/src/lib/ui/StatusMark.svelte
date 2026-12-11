@@ -11,15 +11,16 @@ interface Props {
   textTone: Tone;
   spin?: boolean;
   label: string;
+  compact?: boolean;
 }
 
-let { glyph, tone, textTone, spin = false, label }: Props = $props();
+let { glyph, tone, textTone, spin = false, label, compact = false }: Props = $props();
 </script>
 
 <span class="mark" title={label}>
   <Stack direction="row" gap={2} align="center">
     <Icon {glyph} size={12} {tone} {spin} />
-    <span class="label">
+    <span class="label" class:hidden={compact}>
       <Text size="xs" tone={textTone}>{label}</Text>
     </span>
   </Stack>
@@ -30,14 +31,12 @@ let { glyph, tone, textTone, spin = false, label }: Props = $props();
     display: block;
   }
 
-  @container data-table (max-width: 800px) {
-    .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

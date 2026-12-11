@@ -57,6 +57,7 @@ interface SortableColumn {
   label: MessageKey;
   width?: string;
   compactWidth?: string;
+  hideWhenCompact?: boolean;
 }
 
 let { workspace, now, onopen, onnew }: Props = $props();
@@ -102,10 +103,10 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 const sortableColumns: SortableColumn[] = [
   { key: "title", label: "fleet.col.title" },
   { key: "kind", label: "fleet.col.kind", width: "136px", compactWidth: "52px" },
-  { key: "agent", label: "fleet.col.agent", width: "9%" },
+  { key: "agent", label: "fleet.col.agent", width: "9%", hideWhenCompact: true },
   { key: "model", label: "fleet.col.model", width: "12%" },
-  { key: "project", label: "fleet.col.project", width: "14%" },
-  { key: "cost", label: "fleet.col.cost", width: "8%" },
+  { key: "project", label: "fleet.col.project", width: "14%", hideWhenCompact: true },
+  { key: "cost", label: "fleet.col.cost", width: "80px" },
   { key: "turns", label: "fleet.col.turns", width: "7%" },
   { key: "activity", label: "fleet.col.activity", width: "10%" },
 ];
@@ -117,6 +118,7 @@ function columnOf(column: SortableColumn): DataColumn {
     sort: column.key === sort.key ? sort.direction : "none",
     width: column.width,
     compactWidth: column.compactWidth,
+    hideWhenCompact: column.hideWhenCompact,
   };
 }
 
@@ -134,7 +136,7 @@ function sortBy(key: FleetSortKey) {
 }
 </script>
 
-{#snippet cell(row: FleetRow, key: string)}
+{#snippet cell(row: FleetRow, key: string, compact: boolean)}
   {#if key === "title"}
     <Button variant="ghost" size="sm" onclick={() => onopen(row.name)}>{row.title}</Button>
   {:else if key === "kind"}
@@ -145,6 +147,7 @@ function sortBy(key: FleetSortKey) {
       textTone={look.tone === "info" ? "info" : "tx"}
       spin={look.spin ?? false}
       label={t(look.label)}
+      {compact}
     />
   {:else if key === "agent"}
     <Text size="xs" tone="tx">{row.agent === "" ? t("session.noAgent") : row.agent}</Text>
