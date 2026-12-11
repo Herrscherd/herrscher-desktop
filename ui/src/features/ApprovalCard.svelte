@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, CircleAlert, Icon, LiveStatus, Preformatted, Stack, Text, TextField } from "../lib/ui";
+import { Button, Card, Chip, CircleAlert, Icon, LiveStatus, Preformatted, Spacer, Stack, Text, TextField } from "../lib/ui";
 import type { ApprovalScope } from "../model/approval";
 import { remainingMs } from "../model/approval";
 import type { ApprovalRisk } from "../model/eventFrame";
@@ -46,17 +46,18 @@ function refuse() {
     <Icon glyph={CircleAlert} size={14} tone="warn" />
     {t("approval.title")}
     <Chip>{approval.tool}</Chip>
+    <Spacer />
+    <Text size="xs" tone="mu" numeric>{expiryLabel}</Text>
   {/snippet}
   {#if approval.subject !== ""}
     <Text size="md" tone="mu">{t("approval.subject")}</Text>
     <Preformatted text={approval.subject} />
   {/if}
-  <Stack direction="row" gap={2} align="center">
-    <Text size="xs" tone="mu" numeric>{expiryLabel}</Text>
-    {#if risk !== null}
+  {#if risk !== null}
+    <Stack direction="row" gap={2} align="center">
       <Chip tone={risk === "high" ? "err" : risk === "medium" ? "warn" : "ok"}>{t(`approval.risk.${risk}`)}</Chip>
-    {/if}
-  </Stack>
+    </Stack>
+  {/if}
   <Stack gap={noticeShown ? 2 : 0}>
     <Stack gap={2}>
       {#if refusing}

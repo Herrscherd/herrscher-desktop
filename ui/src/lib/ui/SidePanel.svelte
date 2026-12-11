@@ -30,6 +30,17 @@ let { label, header, footer, children }: Props = $props();
     overflow: hidden;
   }
 
+  @media (max-width: 1100px) {
+    .side {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      box-shadow: var(--shadow);
+    }
+  }
+
   .head {
     height: 44px;
     padding: 0 10px 0 14px;

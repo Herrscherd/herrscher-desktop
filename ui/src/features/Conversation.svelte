@@ -78,6 +78,7 @@ let {
 
 const { language, t } = useLocale();
 const session = $derived(workspace.selected);
+const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
 const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
@@ -180,6 +181,8 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             {:else}
               <AgentTurn
                 agent={session.agent}
+                model={selectedInfo?.model ?? ""}
+                effort={selectedInfo?.effort ?? ""}
                 items={block.items}
                 live={running && !offline && index === blocks.length - 1 ? activity : null}
                 now={workspace.now}
@@ -302,6 +305,11 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         onstop={() => workspace.interrupt()}
         onsubmit={(text) => workspace.send(text)}
       >
+        {#snippet toolbar()}
+          {#if selectedInfo && selectedInfo.model !== ""}
+            <Text size="xs" tone="mu">{selectedInfo.model}</Text>
+          {/if}
+        {/snippet}
         {#snippet hint()}
           <Kbd>{t("composer.escape")}</Kbd>
           {t("composer.interruptHint")}

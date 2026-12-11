@@ -114,8 +114,7 @@
   "tool.bash": "Ran",
   "tool.bashRunning": "Running",
   "tool.other": "Tool",
-  "composer.tokenGauge": "Tokens: {percent}% of cap",
-  "panel.tabSession": "Session",
+  "panel.tabSession": "Context",
   "panel.tabAgents": "Agents",
   "sidebar.archivedGroup": "Archived",
   "turn.running": "Running, {minutes} min {seconds}",
@@ -200,7 +199,7 @@
   "sessions.groupRunning": "In progress",
   "sessions.groupPaused": "Paused",
   "badge.awaiting": "Awaiting approval",
-  "panel.tabGit": "Git / PR",
+  "panel.tabGit": "Git",
   "panel.model": "Model",
   "panel.effort": "Effort",
   "panel.tokens": "Tokens",
@@ -625,5 +624,6 @@
   "git.checksState.pending": "Pending",
   "git.checksState.passed": "Passed",
   "git.checksState.failed": "Failed",
-  "git.checksState.action_required": "Action required"
+  "git.checksState.action_required": "Action required",
+  "turn.tableLabel": "Answer table"
 }

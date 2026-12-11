@@ -114,8 +114,7 @@
   "tool.bash": "Exécuté",
   "tool.bashRunning": "Lance",
   "tool.other": "Outil",
-  "composer.tokenGauge": "Jetons : {percent} % du plafond",
-  "panel.tabSession": "Session",
+  "panel.tabSession": "Contexte",
   "panel.tabAgents": "Agents",
   "sidebar.archivedGroup": "Archivées",
   "turn.running": "En cours, {minutes} min {seconds}",
@@ -200,7 +199,7 @@
   "sessions.groupRunning": "En cours",
   "sessions.groupPaused": "En pause",
   "badge.awaiting": "Attend un accord",
-  "panel.tabGit": "Git / PR",
+  "panel.tabGit": "Git",
   "panel.model": "Modèle",
   "panel.effort": "Effort",
   "panel.tokens": "Jetons",
@@ -625,5 +624,6 @@
   "git.checksState.pending": "En attente",
   "git.checksState.passed": "Réussis",
   "git.checksState.failed": "Échoués",
-  "git.checksState.action_required": "Action requise"
+  "git.checksState.action_required": "Action requise",
+  "turn.tableLabel": "Tableau de la réponse"
 }
