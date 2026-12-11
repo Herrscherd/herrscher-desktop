@@ -12,6 +12,7 @@ interface Props {
   type?: "button" | "submit";
   onclick?: () => void;
   label?: string | undefined;
+  title?: string | undefined;
   expanded?: boolean | undefined;
   popup?: "dialog" | "listbox" | undefined;
   pressed?: boolean | undefined;
@@ -28,6 +29,7 @@ let {
   type = "button",
   onclick,
   label,
+  title,
   expanded,
   popup,
   pressed,
@@ -45,6 +47,7 @@ let {
   {disabled}
   {onclick}
   aria-label={label}
+  {title}
   aria-expanded={expanded}
   aria-haspopup={popup}
   aria-pressed={pressed}

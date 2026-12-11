@@ -106,8 +106,8 @@ const sortableColumns: SortableColumn[] = [
   { key: "agent", label: "fleet.col.agent", width: "9%", hideWhenCompact: true },
   { key: "model", label: "fleet.col.model", width: "12%" },
   { key: "project", label: "fleet.col.project", width: "14%", hideWhenCompact: true },
-  { key: "cost", label: "fleet.col.cost", width: "100px" },
-  { key: "turns", label: "fleet.col.turns", width: "7%" },
+  { key: "cost", label: "fleet.col.cost", width: "118px" },
+  { key: "turns", label: "fleet.col.turns", width: "56px" },
   { key: "activity", label: "fleet.col.activity", width: "10%" },
 ];
 
@@ -124,7 +124,7 @@ function columnOf(column: SortableColumn): DataColumn {
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
-  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "84px" }] : []),
+  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "68px" }] : []),
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -138,7 +138,7 @@ function sortBy(key: FleetSortKey) {
 
 {#snippet cell(row: FleetRow, key: string, compact: boolean)}
   {#if key === "title"}
-    <Button variant="ghost" size="sm" onclick={() => onopen(row.name)}>{row.title}</Button>
+    <Button variant="ghost" size="sm" title={row.title} onclick={() => onopen(row.name)}>{row.title}</Button>
   {:else if key === "kind"}
     {@const look = kindLook[row.kind]}
     <StatusMark
