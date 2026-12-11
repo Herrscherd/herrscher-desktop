@@ -56,12 +56,13 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    table-layout: fixed;
+    font-size: 12.5px;
   }
 
   th {
     height: 30px;
-    padding: 0 12px;
+    padding: 0 10px;
     color: var(--di);
     font-size: 11.5px;
     font-weight: 400;
@@ -71,13 +72,22 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
 
   td {
     height: 38px;
-    padding: 0 12px;
-    max-width: 240px;
+    padding: 0 10px;
     border-top: 1px solid var(--line);
     vertical-align: middle;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 14px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 10px;
   }
 
   tbody tr:hover {

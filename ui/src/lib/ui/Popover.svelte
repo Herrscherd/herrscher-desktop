@@ -189,7 +189,7 @@ $effect(() => {
     padding: 6px 10px 6px 14px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     border-top: 1px solid var(--line);
     background: var(--foot);
     font-size: 11px;

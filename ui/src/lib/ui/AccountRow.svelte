@@ -12,7 +12,7 @@ let { leading, children, trailing }: Props = $props();
 
 <div class="acct">
   <span class="leading">{@render leading()}</span>
-  <div class="body">{@render children()}</div>
+  <div class="body"><span class="text">{@render children()}</span></div>
   {#if trailing}
     <span class="trailing">{@render trailing()}</span>
   {/if}
@@ -45,6 +45,10 @@ let { leading, children, trailing }: Props = $props();
     display: flex;
     align-items: baseline;
     gap: 6px;
+  }
+
+  .text {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

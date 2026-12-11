@@ -12,8 +12,8 @@ let { children }: Props = $props();
 
 <style>
   .footer {
-    height: 52px;
-    padding: 0 16px;
+    height: 48px;
+    padding: 0 8px;
     border-top: 1px solid var(--line);
     background: var(--sb);
     display: flex;

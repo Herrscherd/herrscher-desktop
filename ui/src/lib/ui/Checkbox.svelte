@@ -52,7 +52,7 @@ function toggle(event: Event) {
   .box {
     width: 16px;
     height: 16px;
-    border-radius: var(--r-xs);
+    border-radius: 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;

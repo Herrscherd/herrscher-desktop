@@ -24,7 +24,7 @@ let { leading, trailing, current = false, children, ...rest }: Props = $props();
   .row {
     min-height: 30px;
     padding: 0 8px;
-    border-radius: var(--r-xs);
+    border-radius: 6px;
     display: flex;
     align-items: center;
     gap: 8px;

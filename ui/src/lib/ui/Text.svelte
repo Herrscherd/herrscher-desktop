@@ -66,7 +66,7 @@ let {
 
   .text[data-size="lg"] {
     font-size: 16px;
-    line-height: 1.5;
+    line-height: 1.6;
   }
 
   .text[data-size="xl"] {
