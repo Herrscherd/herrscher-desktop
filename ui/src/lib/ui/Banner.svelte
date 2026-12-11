@@ -57,9 +57,7 @@ let { announcement, lead, detail, actions, tone = "warn" }: Props = $props();
     flex: 1 1 auto;
     min-width: 0;
     font-size: 12.5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
 
   .lead {

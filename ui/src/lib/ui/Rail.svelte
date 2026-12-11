@@ -20,7 +20,7 @@ let { label, children, footer }: Props = $props();
 
 <style>
   .rail {
-    flex: 0 0 52px;
+    flex: 0 0 var(--rail-width);
     height: 100%;
     background: var(--rail);
     border-right: 1px solid var(--line);

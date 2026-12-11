@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane } from "../lib/ui";
 import {
@@ -19,6 +19,7 @@ import {
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
+import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -56,10 +57,14 @@ let reviewOpen = $state(false);
 let settingsOpen = $state(false);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
+let viewportWidth = $state(window.innerWidth);
+let opener: HTMLElement | null = null;
 const platform = globalThis.navigator?.platform ?? "";
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
+const sidebarOverlay = $derived(collapsesSidebar(viewportWidth));
+const panelOverlay = $derived(overlaysPanel(viewportWidth));
 
 function apply(next: FocusState) {
   if (next.focused !== layout.focused) {
@@ -67,6 +72,62 @@ function apply(next: FocusState) {
   }
   layout = next;
 }
+
+function rememberOpener() {
+  if (document.activeElement instanceof HTMLElement) {
+    opener = document.activeElement;
+  }
+}
+
+function restoreOpener() {
+  opener?.focus();
+  opener = null;
+}
+
+function hideSidebar() {
+  layout = { ...layout, sidebarOpen: false };
+  restoreOpener();
+}
+
+function hidePanel() {
+  layout = { ...layout, panelOpen: false };
+  restoreOpener();
+}
+
+function isTextEntry(target: EventTarget | null): boolean {
+  return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+}
+
+function closeOverlayOnEscape(event: KeyboardEvent): boolean {
+  if (event.key !== "Escape" || isTextEntry(event.target)) {
+    return false;
+  }
+  if (panelOverlay && panes.panel) {
+    hidePanel();
+    return true;
+  }
+  if (sidebarOverlay && panes.list) {
+    hideSidebar();
+    return true;
+  }
+  return false;
+}
+
+$effect(() => {
+  if (sidebarOverlay) {
+    untrack(() => {
+      layout = { ...layout, sidebarOpen: false };
+    });
+  }
+});
+
+$effect(() => {
+  if (panelOverlay) {
+    untrack(() => {
+      layout = { ...layout, panelOpen: false };
+    });
+  }
+});
 
 function closeFirstRun() {
   firstRunOpen = false;
@@ -123,6 +184,8 @@ function onkeydown(event: KeyboardEvent) {
     apply(afterFocusToggle(layout, hasSelection));
   } else if (settingsOpen && !paletteOpen && event.key === "Escape") {
     settingsOpen = false;
+  } else if (!paletteOpen && !newSessionOpen && !firstRunOpen && closeOverlayOnEscape(event)) {
+    event.preventDefault();
   }
 }
 
@@ -132,7 +195,7 @@ onMount(() => {
 });
 </script>
 
-<svelte:window onkeydowncapture={togglePaletteOnShortcut} {onkeydown} />
+<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} {onkeydown} />
 
 <Frame>
   <AppRail
@@ -242,10 +305,14 @@ onMount(() => {
         now={workspace.now}
         selected={workspace.selectedName}
         turnRunning={workspace.turnRunning}
-        onselect={(name) => workspace.select(name)}
-        onhide={() => {
-          layout = { ...layout, sidebarOpen: false };
+        onselect={(name) => {
+          workspace.select(name);
+          if (sidebarOverlay) {
+            hideSidebar();
+          }
         }}
+        overlay={sidebarOverlay}
+        onhide={hideSidebar}
         onnew={() => {
           newSessionOpen = true;
         }}
@@ -254,11 +321,20 @@ onMount(() => {
     <Conversation
       {workspace}
       sidebarOpen={panes.list}
+      {sidebarOverlay}
       panelOpen={panes.panel}
       focused={panes.focusedView}
       ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
-      onshowsidebar={() => apply(afterListRequest(layout))}
-      ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
+      onshowsidebar={() => {
+        rememberOpener();
+        apply(afterListRequest(layout));
+      }}
+      ontogglepanel={() => {
+        if (!layout.panelOpen) {
+          rememberOpener();
+        }
+        apply(afterPanelRequest(layout, hasSelection));
+      }}
     />
     {#if newSessionOpen}
       <NewSession
@@ -272,9 +348,8 @@ onMount(() => {
       <SessionPanel
         {workspace}
         session={workspace.selected}
-        onclose={() => {
-          layout = { ...layout, panelOpen: false };
-        }}
+        overlay={panelOverlay}
+        onclose={hidePanel}
       />
     {/if}
   {/if}

@@ -40,9 +40,10 @@ interface Props {
   onselect: (name: string) => void;
   onhide: () => void;
   onnew: () => void;
+  overlay: boolean;
 }
 
-let { workspace, version, now, selected, turnRunning, onselect, onhide, onnew }: Props = $props();
+let { workspace, version, now, selected, turnRunning, onselect, onhide, onnew, overlay }: Props = $props();
 
 const { language, t } = useLocale();
 let query = $state("");
@@ -52,6 +53,12 @@ const groups = $derived(groupSessions(matches));
 const matchedNames = $derived(new Set(filterSessions(workspace.sessions, query).map((session) => session.name)));
 const lineage = $derived(lineageRows(workspace.sessions).filter((row) => matchedNames.has(row.session.name)));
 const spend = $derived(workspace.spend24h);
+const offlineSince = $derived(workspace.connection.state === "offline" ? workspace.connection.since : null);
+const knownAt = $derived(
+  offlineSince === null
+    ? ""
+    : new Date(offlineSince).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }),
+);
 const faults = $derived(
   signalNames.flatMap((name) => {
     const fault = workspace.signalFaults[name];
@@ -72,7 +79,7 @@ let showArchived = $state(false);
 let showLineage = $state(true);
 </script>
 
-<Sidebar label={t("sessions.label")}>
+<Sidebar label={t("sessions.label")} {overlay}>
   {#snippet header()}
     <IconButton glyph={PanelLeft} label={t("sessions.hide")} onclick={onhide} />
     <Text weight={600} tone="fg">{t("sidebar.brand")}</Text>
@@ -89,6 +96,11 @@ let showLineage = $state(true);
     />
     <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
   </Stack>
+  {#if offlineSince !== null}
+    <Stack padding={2}>
+      <Text size="xs" tone="warn">{t("sidebar.knownStates", { time: knownAt })}</Text>
+    </Stack>
+  {/if}
   {#if roots.length === 0}
     <EmptyState glyph={MessageSquare} title={t("sessions.empty")} description={t("sessions.emptyHint")} />
   {:else if matches.length === 0}

@@ -61,6 +61,7 @@ interface Props {
   sidebarOpen: boolean;
   panelOpen: boolean;
   focused: boolean;
+  sidebarOverlay: boolean;
   onshowsidebar: () => void;
   ontogglepanel: () => void;
   ontogglefocus: () => void;
@@ -71,6 +72,7 @@ let {
   sidebarOpen,
   panelOpen,
   focused,
+  sidebarOverlay,
   onshowsidebar,
   ontogglepanel,
   ontogglefocus,
@@ -82,6 +84,13 @@ const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
 const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
+const contextPercent = $derived.by(() => {
+  const ratio = contextRatio(selectedInfo ?? null);
+  return ratio === null ? null : Math.round(ratio * 100);
+});
+const toolbarModel = $derived(
+  [selectedInfo?.model ?? "", selectedInfo?.effort ?? ""].filter((part) => part !== "").join(", "),
+);
 const transcript = $derived(workspace.transcript);
 const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
@@ -115,7 +124,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
 
 <Pane label={t("conversation.label")}>
   {#snippet header()}
-    {#if !sidebarOpen}
+    {#if !sidebarOpen || sidebarOverlay}
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />
     {/if}
     {#if session}
@@ -152,6 +161,10 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       </ToggleChip>
       {#if focused && summary !== null}
         <Pill label={t("focus.costLabel", { cost: costText })}>
+          {#if contextPercent !== null}
+            <Text size="xs" tone="mu" numeric>{t("focus.contextLabel", { percent: contextPercent })}</Text>
+            <Text size="xs" tone="di">·</Text>
+          {/if}
           <Text size="xs" tone="mu" numeric>{costText}</Text>
         </Pill>
       {/if}
@@ -306,8 +319,8 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         onsubmit={(text) => workspace.send(text)}
       >
         {#snippet toolbar()}
-          {#if selectedInfo && selectedInfo.model !== ""}
-            <Text size="xs" tone="mu">{selectedInfo.model}</Text>
+          {#if toolbarModel !== ""}
+            <Text size="xs" tone="mu">{toolbarModel}</Text>
           {/if}
         {/snippet}
         {#snippet hint()}
