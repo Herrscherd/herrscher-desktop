@@ -64,6 +64,7 @@ const examples: Record<EventType, Record<string, unknown>> = {
   abandoned: { ...envelope, t: "abandoned" },
   closed: { ...envelope, t: "closed", value: "renamed" },
   notice: { ...envelope, t: "notice", value: "3" },
+  project: { ...envelope, t: "project", project: "boutique" },
   backend_notice: { ...envelope, t: "backend_notice", value: "42" },
   input: { ...envelope, t: "input", value: "queued" },
   human: { ...envelope, t: "human", who: "shan", text: "corrige", attachments: ["a.png"] },
@@ -176,6 +177,10 @@ describe("typed payloads", () => {
     expect(decodedFrameOf(examples.subagent)).toMatchObject({
       subagent: { id: "s1", name: "revue", kind: "review", state: "running" },
     });
+  });
+
+  it("reads the project a session moved to", () => {
+    expect(decodedFrameOf(examples.project)).toMatchObject({ project: "boutique" });
   });
 
   it("reads the attachments of a human frame", () => {

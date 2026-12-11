@@ -12,6 +12,7 @@ export const SCHEMA_EVENT_TYPES = [
   "abandoned",
   "closed",
   "notice",
+  "project",
   "backend_notice",
   "input",
   "human",
@@ -113,6 +114,7 @@ export type EventFrame =
   | Frame<"abandoned">
   | Frame<"closed", { value: (typeof CLOSED_VALUES)[number] | null }>
   | Frame<"notice", { value: string | null }>
+  | Frame<"project", { project: string | null }>
   | Frame<"backend_notice", { value: string | null }>
   | Frame<"input", { value: string | null }>
   | Frame<"human", { who: string; text: string; attachments: string[] }>
@@ -230,6 +232,7 @@ const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   abandoned: {},
   closed: { value: isText },
   notice: { value: isText },
+  project: { project: isText },
   backend_notice: { value: isText },
   input: { value: isText },
   human: { who: isText, text: isText, attachments: arrayOf(isText) },
@@ -395,6 +398,8 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
       return { ...envelope, t };
     case "closed":
       return { ...envelope, t, value: choice(fields.value, CLOSED_VALUES) };
+    case "project":
+      return { ...envelope, t, project: nullableText(fields.project) };
     case "notice":
     case "backend_notice":
     case "input":
