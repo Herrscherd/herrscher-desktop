@@ -3,6 +3,7 @@ export interface DataColumn {
   key: string;
   label: string;
   sort?: "ascending" | "descending" | "none";
+  width?: string;
 }
 </script>
 
@@ -23,6 +24,11 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
 
 <div class="scroll">
   <table aria-label={label}>
+    <colgroup>
+      {#each columns as column (column.key)}
+        <col style:width={column.width} />
+      {/each}
+    </colgroup>
     <thead>
       <tr>
         {#each columns as column (column.key)}

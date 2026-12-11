@@ -54,6 +54,7 @@ interface Props {
 interface SortableColumn {
   key: FleetSortKey;
   label: MessageKey;
+  width: string;
 }
 
 let { workspace, now, onopen, onnew }: Props = $props();
@@ -97,14 +98,14 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 };
 
 const sortableColumns: SortableColumn[] = [
-  { key: "title", label: "fleet.col.title" },
-  { key: "kind", label: "fleet.col.kind" },
-  { key: "agent", label: "fleet.col.agent" },
-  { key: "model", label: "fleet.col.model" },
-  { key: "project", label: "fleet.col.project" },
-  { key: "cost", label: "fleet.col.cost" },
-  { key: "turns", label: "fleet.col.turns" },
-  { key: "activity", label: "fleet.col.activity" },
+  { key: "title", label: "fleet.col.title", width: "26%" },
+  { key: "kind", label: "fleet.col.kind", width: "8%" },
+  { key: "agent", label: "fleet.col.agent", width: "9%" },
+  { key: "model", label: "fleet.col.model", width: "12%" },
+  { key: "project", label: "fleet.col.project", width: "14%" },
+  { key: "cost", label: "fleet.col.cost", width: "8%" },
+  { key: "turns", label: "fleet.col.turns", width: "7%" },
+  { key: "activity", label: "fleet.col.activity", width: "10%" },
 ];
 
 function columnOf(column: SortableColumn): DataColumn {
@@ -112,12 +113,13 @@ function columnOf(column: SortableColumn): DataColumn {
     key: column.key,
     label: t(column.label),
     sort: column.key === sort.key ? sort.direction : "none",
+    width: column.width,
   };
 }
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
-  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways") }] : []),
+  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "6%" }] : []),
 ]);
 
 function countOf(kind: FleetFilter): number {
