@@ -106,7 +106,7 @@ const sortableColumns: SortableColumn[] = [
   { key: "agent", label: "fleet.col.agent", width: "9%", hideWhenCompact: true },
   { key: "model", label: "fleet.col.model", width: "12%" },
   { key: "project", label: "fleet.col.project", width: "14%", hideWhenCompact: true },
-  { key: "cost", label: "fleet.col.cost", width: "80px" },
+  { key: "cost", label: "fleet.col.cost", width: "100px" },
   { key: "turns", label: "fleet.col.turns", width: "7%" },
   { key: "activity", label: "fleet.col.activity", width: "10%" },
 ];
@@ -152,7 +152,7 @@ function sortBy(key: FleetSortKey) {
   {:else if key === "agent"}
     <Text size="xs" tone="tx">{row.agent === "" ? t("session.noAgent") : row.agent}</Text>
   {:else if key === "model"}
-    <Text size="xs" tone="di" mono>{row.model}</Text>
+    <Text size="xs" tone="di" mono title={row.model}>{row.model}</Text>
   {:else if key === "project"}
     <Text size="xs" tone="tx">{row.project === "" ? t("session.noProject") : row.project}</Text>
   {:else if key === "cost"}

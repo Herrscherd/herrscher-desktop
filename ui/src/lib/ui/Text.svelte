@@ -11,6 +11,7 @@ interface Props {
   mono?: boolean;
   numeric?: boolean;
   truncate?: boolean;
+  title?: string | undefined;
   wrap?: "normal" | "pre";
   children: Snippet;
 }
@@ -24,6 +25,7 @@ let {
   mono = false,
   numeric = false,
   truncate = false,
+  title,
   wrap = "normal",
   children,
 }: Props = $props();
@@ -32,6 +34,7 @@ let {
 <svelte:element
   this={as}
   {id}
+  {title}
   class="text"
   class:mono
   class:numeric

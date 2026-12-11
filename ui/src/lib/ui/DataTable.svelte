@@ -8,7 +8,7 @@ export interface DataColumn {
   hideWhenCompact?: boolean | undefined;
 }
 
-const compactMaxWidth = 800;
+const compactMaxWidth = 1100;
 </script>
 
 <script lang="ts" generics="Row">
