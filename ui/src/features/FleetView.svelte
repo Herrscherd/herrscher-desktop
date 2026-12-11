@@ -99,7 +99,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: SortableColumn[] = [
   { key: "title", label: "fleet.col.title" },
-  { key: "kind", label: "fleet.col.kind", width: "8%" },
+  { key: "kind", label: "fleet.col.kind", width: "136px" },
   { key: "agent", label: "fleet.col.agent", width: "9%" },
   { key: "model", label: "fleet.col.model", width: "12%" },
   { key: "project", label: "fleet.col.project", width: "14%" },
