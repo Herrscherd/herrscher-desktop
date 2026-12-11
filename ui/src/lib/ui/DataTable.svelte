@@ -51,8 +51,6 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
 <style>
   .scroll {
     overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: 8px;
   }
 
   table {
@@ -62,22 +60,24 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
   }
 
   th {
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--line);
+    height: 30px;
+    padding: 0 12px;
     color: var(--di);
-    font-weight: 500;
+    font-size: 11.5px;
+    font-weight: 400;
     text-align: left;
     white-space: nowrap;
   }
 
   td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line2);
+    height: 38px;
+    padding: 0 12px;
+    max-width: 240px;
+    border-top: 1px solid var(--line);
     vertical-align: middle;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   tbody tr:hover {

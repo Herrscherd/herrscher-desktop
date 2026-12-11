@@ -466,6 +466,7 @@
   "fleet.title": "Fleet",
   "fleet.label": "Session fleet",
   "fleet.search": "Filter sessions",
+  "fleet.filter.label": "Filter sessions",
   "fleet.filter.all": "All",
   "fleet.filter.working": "In progress",
   "fleet.filter.awaiting": "Awaiting",

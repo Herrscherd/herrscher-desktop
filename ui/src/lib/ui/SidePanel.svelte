@@ -4,15 +4,19 @@ import type { Snippet } from "svelte";
 interface Props {
   label: string;
   header: Snippet;
+  footer?: Snippet;
   children: Snippet;
 }
 
-let { label, header, children }: Props = $props();
+let { label, header, footer, children }: Props = $props();
 </script>
 
 <aside class="side" aria-label={label}>
   <div class="head">{@render header()}</div>
   <div class="body">{@render children()}</div>
+  {#if footer}
+    <div class="foot">{@render footer()}</div>
+  {/if}
 </aside>
 
 <style>
@@ -40,5 +44,15 @@ let { label, header, children }: Props = $props();
     flex: 1 1 auto;
     overflow-y: auto;
     padding: 12px 14px;
+  }
+
+  .foot {
+    min-height: 48px;
+    padding: 8px 10px 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    flex: none;
   }
 </style>

@@ -27,7 +27,7 @@ let {
   type = "button",
   onclick,
 }: Props = $props();
-const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 14 : 16);
+const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 : 15);
 </script>
 
 <button

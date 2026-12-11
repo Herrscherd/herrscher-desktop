@@ -7,11 +7,12 @@ interface Props {
   label: string;
   active?: boolean;
   count?: number;
+  dot?: boolean;
   disabled?: boolean;
   onclick?: () => void;
 }
 
-let { glyph, label, active = false, count = 0, disabled = false, onclick }: Props = $props();
+let { glyph, label, active = false, count = 0, dot = false, disabled = false, onclick }: Props = $props();
 </script>
 
 <button
@@ -27,6 +28,9 @@ let { glyph, label, active = false, count = 0, disabled = false, onclick }: Prop
   <Icon {glyph} size={18} />
   {#if count > 0}
     <span class="count" aria-hidden="true">{count}</span>
+  {/if}
+  {#if dot}
+    <span class="dot" aria-hidden="true"></span>
   {/if}
 </button>
 
@@ -89,6 +93,17 @@ let { glyph, label, active = false, count = 0, disabled = false, onclick }: Prop
     font-weight: 600;
     line-height: 15px;
     text-align: center;
+    box-shadow: 0 0 0 2px var(--rail);
+  }
+
+  .dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
     box-shadow: 0 0 0 2px var(--rail);
   }
 </style>

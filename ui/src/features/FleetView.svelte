@@ -16,6 +16,7 @@ import {
   Pane,
   Radio,
   SearchField,
+  Segmented,
   Spacer,
   Stack,
   Text,
@@ -82,6 +83,10 @@ const filterLabel: Record<FleetFilter, MessageKey> = {
   archived: "fleet.filter.archived",
   idle: "status.idle",
 };
+
+const filterOptions = $derived(
+  fleetFilters.map((option) => ({ value: option, label: `${t(filterLabel[option])} ${countOf(option)}` })),
+);
 
 const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: Tone; spin?: boolean }> = {
   awaiting: { label: "badge.awaiting", glyph: CircleAlert, tone: "warn" },
@@ -159,18 +164,14 @@ function sortBy(key: FleetSortKey) {
     <Stack direction="row" gap={3} align="center" wrap>
       <Text as="h2" size="md" weight={600}>{t("fleet.title")}</Text>
       <Stack direction="row" gap={1} align="center" wrap>
-        {#each fleetFilters as option (option)}
-          <Button
-            variant="ghost"
-            size="sm"
-            pressed={filter === option}
-            onclick={() => {
-              filter = option;
-            }}
-          >
-            {t(filterLabel[option])} {countOf(option)}
-          </Button>
-        {/each}
+        <Segmented
+          label={t("fleet.filter.label")}
+          options={filterOptions}
+          value={filter}
+          onselect={(option) => {
+            filter = option;
+          }}
+        />
       </Stack>
       <Spacer />
       <SearchField

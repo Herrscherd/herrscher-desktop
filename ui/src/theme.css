@@ -17,7 +17,7 @@
   --pri-hover: #5b72ff;
   --focus: #7b8fff;
   --ok: #3fb950;
-  --warn: #d29922;
+  --warn: #fbbf24;
   --err: #f85149;
   --info: #60a5fa;
   --agent: #a78bfa;
@@ -46,7 +46,6 @@
   --ok-soft: #6ee7b7;
   --warn-tint: rgba(251, 191, 36, 0.1);
   --warn-soft: #fcd34d;
-  --warn-line: rgba(251, 191, 36, 0.22);
   --warn-wash: rgba(251, 191, 36, 0.06);
   --warn-edge: rgba(251, 191, 36, 0.3);
   --err-tint: rgba(248, 113, 113, 0.1);
@@ -63,6 +62,27 @@
   --font: "Inter Variable", system-ui, sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --motion: 150ms;
+  --r-xs: 5px;
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --foot: rgba(255, 255, 255, 0.015);
+  --strong-edge: rgba(255, 255, 255, 0.2);
+  --strong-fill: rgba(255, 255, 255, 0.04);
+  --strong-hover: rgba(255, 255, 255, 0.08);
+  --switch-off: rgba(255, 255, 255, 0.14);
+  --switch-off-hover: rgba(255, 255, 255, 0.2);
+  --switch-knob: #d4d4d4;
+  --check-edge: rgba(255, 255, 255, 0.22);
+  --check-edge-hover: rgba(255, 255, 255, 0.36);
+  --seg: rgba(255, 255, 255, 0.05);
+  --seg-on: rgba(255, 255, 255, 0.11);
+  --ref: rgba(255, 255, 255, 0.07);
+  --field-fill: rgba(255, 255, 255, 0.02);
+  --warn-line: rgba(251, 191, 36, 0.2);
+  --info-line: rgba(96, 165, 250, 0.2);
+  --info-wash: rgba(96, 165, 250, 0.06);
+  --err-line: rgba(248, 113, 113, 0.2);
 }
 
 *,
@@ -147,14 +167,15 @@ body {
 }
 
 .text-field {
-  height: 24px;
+  height: 28px;
   min-width: 0;
   padding: 0 var(--field-inset);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font: 12.5px / 1 var(--font);
   color: var(--tx);
-  background: var(--input);
+  background: var(--field-fill);
+  box-shadow: inset 0 0 0 1px var(--input);
   outline: none;
 }
 
@@ -164,5 +185,5 @@ body {
 
 .text-field:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
