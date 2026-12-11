@@ -12,12 +12,15 @@ import {
   DataTable,
   Icon,
   type IconGlyph,
+  IconGroup,
   LoaderCircle,
   Pane,
   Radio,
   SearchField,
+  Segmented,
   Spacer,
   Stack,
+  StatusMark,
   Text,
   type Tone,
 } from "../lib/ui";
@@ -32,6 +35,7 @@ import {
   fleetFilters,
   fleetRows,
   fleetTotals,
+  gatewayStrip,
   hasGatewaySurface,
   oldestWaitText,
   sortRows,
@@ -53,6 +57,9 @@ interface Props {
 interface SortableColumn {
   key: FleetSortKey;
   label: MessageKey;
+  width?: string;
+  compactWidth?: string;
+  hideWhenCompact?: boolean;
 }
 
 let { workspace, now, onopen, onnew }: Props = $props();
@@ -83,6 +90,10 @@ const filterLabel: Record<FleetFilter, MessageKey> = {
   idle: "status.idle",
 };
 
+const filterOptions = $derived(
+  fleetFilters.map((option) => ({ value: option, label: `${t(filterLabel[option])} ${countOf(option)}` })),
+);
+
 const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: Tone; spin?: boolean }> = {
   awaiting: { label: "badge.awaiting", glyph: CircleAlert, tone: "warn" },
   working: { label: "status.running", glyph: LoaderCircle, tone: "info", spin: true },
@@ -93,13 +104,13 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: SortableColumn[] = [
   { key: "title", label: "fleet.col.title" },
-  { key: "kind", label: "fleet.col.kind" },
-  { key: "agent", label: "fleet.col.agent" },
-  { key: "model", label: "fleet.col.model" },
-  { key: "project", label: "fleet.col.project" },
-  { key: "cost", label: "fleet.col.cost" },
-  { key: "turns", label: "fleet.col.turns" },
-  { key: "activity", label: "fleet.col.activity" },
+  { key: "kind", label: "fleet.col.kind", width: "136px", compactWidth: "60px" },
+  { key: "agent", label: "fleet.col.agent", width: "9%", hideWhenCompact: true },
+  { key: "model", label: "fleet.col.model", width: "12%", compactWidth: "66px" },
+  { key: "project", label: "fleet.col.project", width: "14%", hideWhenCompact: true },
+  { key: "cost", label: "fleet.col.cost", width: "118px" },
+  { key: "turns", label: "fleet.col.turns", width: "56px" },
+  { key: "activity", label: "fleet.col.activity", width: "10%", hideWhenCompact: true },
 ];
 
 function columnOf(column: SortableColumn): DataColumn {
@@ -107,12 +118,15 @@ function columnOf(column: SortableColumn): DataColumn {
     key: column.key,
     label: t(column.label),
     sort: column.key === sort.key ? sort.direction : "none",
+    width: column.width,
+    compactWidth: column.compactWidth,
+    hideWhenCompact: column.hideWhenCompact,
   };
 }
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
-  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways") }] : []),
+  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "68px" }] : []),
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -124,19 +138,23 @@ function sortBy(key: FleetSortKey) {
 }
 </script>
 
-{#snippet cell(row: FleetRow, key: string)}
+{#snippet cell(row: FleetRow, key: string, compact: boolean)}
   {#if key === "title"}
-    <Button variant="ghost" size="sm" onclick={() => onopen(row.name)}>{row.title}</Button>
+    <Button variant="ghost" size="sm" title={row.title} onclick={() => onopen(row.name)}>{row.title}</Button>
   {:else if key === "kind"}
     {@const look = kindLook[row.kind]}
-    <Stack direction="row" gap={2} align="center">
-      <Icon glyph={look.glyph} size={12} tone={look.tone} spin={look.spin ?? false} />
-      <Text size="xs" tone={look.tone === "info" ? "info" : "tx"}>{t(look.label)}</Text>
-    </Stack>
+    <StatusMark
+      glyph={look.glyph}
+      tone={look.tone}
+      textTone={look.tone === "info" ? "info" : "tx"}
+      spin={look.spin ?? false}
+      label={t(look.label)}
+      {compact}
+    />
   {:else if key === "agent"}
     <Text size="xs" tone="tx">{row.agent === "" ? t("session.noAgent") : row.agent}</Text>
   {:else if key === "model"}
-    <Text size="xs" tone="di" mono>{row.model}</Text>
+    <Text size="xs" tone="di" mono title={row.model}>{row.model}</Text>
   {:else if key === "project"}
     <Text size="xs" tone="tx">{row.project === "" ? t("session.noProject") : row.project}</Text>
   {:else if key === "cost"}
@@ -146,11 +164,16 @@ function sortBy(key: FleetSortKey) {
   {:else if key === "activity"}
     <Text size="xs" tone="di" numeric>{activityText(row, now, t)}</Text>
   {:else}
-    <Stack direction="row" gap={1} align="center">
-      {#each row.gateways as gateway (gateway)}
-        <Icon glyph={Radio} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
+    {@const strip = gatewayStrip(row.gateways)}
+    {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
+    <IconGroup label={list}>
+      {#each strip.shown as gateway (gateway)}
+        <Icon glyph={Radio} size={12} tone="di" />
       {/each}
-    </Stack>
+      {#if strip.hidden > 0}
+        <Text size="xs" tone="di" numeric>+{strip.hidden}</Text>
+      {/if}
+    </IconGroup>
   {/if}
 {/snippet}
 
@@ -159,18 +182,14 @@ function sortBy(key: FleetSortKey) {
     <Stack direction="row" gap={3} align="center" wrap>
       <Text as="h2" size="md" weight={600}>{t("fleet.title")}</Text>
       <Stack direction="row" gap={1} align="center" wrap>
-        {#each fleetFilters as option (option)}
-          <Button
-            variant="ghost"
-            size="sm"
-            pressed={filter === option}
-            onclick={() => {
-              filter = option;
-            }}
-          >
-            {t(filterLabel[option])} {countOf(option)}
-          </Button>
-        {/each}
+        <Segmented
+          label={t("fleet.filter.label")}
+          options={filterOptions}
+          value={filter}
+          onselect={(option) => {
+            filter = option;
+          }}
+        />
       </Stack>
       <Spacer />
       <SearchField

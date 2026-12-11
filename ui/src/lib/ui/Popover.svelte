@@ -13,6 +13,7 @@ interface Props {
   fixed?: boolean | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
+  footer?: Snippet | undefined;
   children: Snippet;
 }
 
@@ -26,6 +27,7 @@ let {
   fixed = false,
   onclose,
   trigger,
+  footer,
   children,
 }: Props = $props();
 
@@ -118,7 +120,12 @@ $effect(() => {
       <div class="head">
         <Text weight={500} tone="fg">{label}</Text>
       </div>
-      {@render children()}
+      <div class="content">
+        {@render children()}
+      </div>
+      {#if footer}
+        <div class="foot">{@render footer()}</div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -134,7 +141,6 @@ $effect(() => {
     top: calc(100% + 6px);
     right: 0;
     z-index: 5;
-    padding: 4px;
     border: 1px solid var(--line2);
     border-radius: 10px;
     background: var(--pop);
@@ -167,9 +173,26 @@ $effect(() => {
   }
 
   .head {
-    height: 40px;
-    padding: 0 6px 0 10px;
+    height: 44px;
+    padding: 0 10px 0 14px;
     display: flex;
     align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .content {
+    padding: 4px;
+  }
+
+  .foot {
+    min-height: 34px;
+    padding: 6px 10px 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    background: var(--foot);
+    font-size: 11px;
+    color: var(--di);
   }
 </style>

@@ -131,7 +131,7 @@ onMount(() => {
   <Column width={680}>
     <Stack gap={1}>
       <Text size="sm" tone="di">{t("firstRun.stepOf", { step: stepNumber, total: firstRunSteps.length })}</Text>
-      <Text as="h1" size="xl" weight={600}>{t(`firstRun.titles.${step}`)}</Text>
+      <Text as="h1" size="display" weight={600}>{t(`firstRun.titles.${step}`)}</Text>
       <Text size="md" tone="mu">{t(`firstRun.leads.${step}`)}</Text>
     </Stack>
 

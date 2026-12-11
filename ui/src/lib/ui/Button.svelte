@@ -12,6 +12,7 @@ interface Props {
   type?: "button" | "submit";
   onclick?: () => void;
   label?: string | undefined;
+  title?: string | undefined;
   expanded?: boolean | undefined;
   popup?: "dialog" | "listbox" | undefined;
   pressed?: boolean | undefined;
@@ -28,6 +29,7 @@ let {
   type = "button",
   onclick,
   label,
+  title,
   expanded,
   popup,
   pressed,
@@ -45,6 +47,7 @@ let {
   {disabled}
   {onclick}
   aria-label={label}
+  {title}
   aria-expanded={expanded}
   aria-haspopup={popup}
   aria-pressed={pressed}
@@ -63,7 +66,7 @@ let {
     height: 28px;
     padding: 0 10px;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--r-sm);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -114,12 +117,12 @@ let {
   }
 
   .button[data-variant="strong"] {
-    box-shadow: inset 0 0 0 1px var(--line3);
-    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--strong-edge);
+    background: var(--strong-fill);
   }
 
   .button[data-variant="strong"]:hover:enabled {
-    background: var(--active);
+    background: var(--strong-hover);
   }
 
   .button[data-variant="ghost"] {

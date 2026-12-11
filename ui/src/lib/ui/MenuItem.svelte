@@ -22,22 +22,26 @@ let { leading, trailing, current = false, children, ...rest }: Props = $props();
 
 <style>
   .row {
-    padding: 8px;
+    min-height: 30px;
+    padding: 0 8px;
     border-radius: 6px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
   }
 
-  .row:hover,
-  .row.current {
+  .row:hover {
     background: var(--hover);
+  }
+
+  .row.current {
+    background: var(--active);
   }
 
   .logo {
     width: 28px;
     height: 28px;
-    border-radius: 7px;
+    border-radius: var(--r-sm);
     display: inline-flex;
     align-items: center;
     justify-content: center;

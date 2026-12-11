@@ -102,7 +102,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
   }
 
   .tab:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 2px var(--focus);
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 </style>

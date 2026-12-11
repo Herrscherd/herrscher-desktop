@@ -5,12 +5,13 @@ import type { Tone } from "./tone";
 interface Props {
   id?: string | undefined;
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
-  size?: "xs" | "sm" | "md" | "base" | "lg" | "xl" | "reply";
+  size?: "xs" | "sm" | "md" | "base" | "lg" | "xl" | "display" | "reply";
   tone?: Tone;
   weight?: 400 | 500 | 600;
   mono?: boolean;
   numeric?: boolean;
   truncate?: boolean;
+  title?: string | undefined;
   wrap?: "normal" | "pre";
   children: Snippet;
 }
@@ -24,6 +25,7 @@ let {
   mono = false,
   numeric = false,
   truncate = false,
+  title,
   wrap = "normal",
   children,
 }: Props = $props();
@@ -32,6 +34,7 @@ let {
 <svelte:element
   this={as}
   {id}
+  {title}
   class="text"
   class:mono
   class:numeric
@@ -65,14 +68,20 @@ let {
   }
 
   .text[data-size="lg"] {
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.6;
   }
 
   .text[data-size="xl"] {
-    font-size: 18px;
+    font-size: 20px;
     line-height: 1.3;
     letter-spacing: -0.015em;
+  }
+
+  .text[data-size="display"] {
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
   }
 
   .text[data-size="reply"] {

@@ -3,7 +3,12 @@ export interface DataColumn {
   key: string;
   label: string;
   sort?: "ascending" | "descending" | "none";
+  width?: string | undefined;
+  compactWidth?: string | undefined;
+  hideWhenCompact?: boolean | undefined;
 }
+
+const compactMaxWidth = 1100;
 </script>
 
 <script lang="ts" generics="Row">
@@ -14,18 +19,45 @@ interface Props {
   columns: DataColumn[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
-  cell: Snippet<[Row, string]>;
+  cell: Snippet<[Row, string, boolean]>;
   onsort?: (key: string) => void;
 }
 
 let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
+
+let scroller: HTMLDivElement | undefined = $state();
+let scrollerWidth: number | undefined = $state();
+
+const compact = $derived(scrollerWidth !== undefined && scrollerWidth <= compactMaxWidth);
+const shownColumns = $derived(compact ? columns.filter((column) => column.hideWhenCompact !== true) : columns);
+
+function widthOf(column: DataColumn): string | undefined {
+  return compact ? (column.compactWidth ?? column.width) : column.width;
+}
+
+$effect(() => {
+  const element = scroller;
+  if (element === undefined || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  const observer = new ResizeObserver(([entry]) => {
+    scrollerWidth = entry?.contentRect.width;
+  });
+  observer.observe(element);
+  return () => observer.disconnect();
+});
 </script>
 
-<div class="scroll">
+<div class="scroll" bind:this={scroller}>
   <table aria-label={label}>
+    <colgroup>
+      {#each shownColumns as column (column.key)}
+        <col style:width={widthOf(column)} />
+      {/each}
+    </colgroup>
     <thead>
       <tr>
-        {#each columns as column (column.key)}
+        {#each shownColumns as column (column.key)}
           <th scope="col" aria-sort={column.sort}>
             {#if column.sort !== undefined && onsort !== undefined}
               <button type="button" class="sort" onclick={() => onsort(column.key)}>{column.label}</button>
@@ -39,8 +71,8 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
     <tbody>
       {#each rows as row (rowKey(row))}
         <tr>
-          {#each columns as column (column.key)}
-            <td>{@render cell(row, column.key)}</td>
+          {#each shownColumns as column (column.key)}
+            <td>{@render cell(row, column.key, compact)}</td>
           {/each}
         </tr>
       {/each}
@@ -51,33 +83,43 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
 <style>
   .scroll {
     overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: 8px;
   }
 
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    table-layout: fixed;
+    font-size: 12.5px;
   }
 
   th {
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--line);
+    height: 30px;
+    padding: 0 10px;
     color: var(--di);
-    font-weight: 500;
+    font-size: 11.5px;
+    font-weight: 400;
     text-align: left;
     white-space: nowrap;
   }
 
   td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line2);
+    height: 38px;
+    padding: 0 10px;
+    border-top: 1px solid var(--line);
     vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  tbody tr:last-child td {
-    border-bottom: none;
+  th:first-child,
+  td:first-child {
+    padding-left: 14px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 10px;
   }
 
   tbody tr:hover {

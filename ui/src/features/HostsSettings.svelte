@@ -31,9 +31,9 @@ const startLoad = latestRequests();
 const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
 const staleKey = $derived(staleHostsKey(daemonOnline, listing));
 const columns = $derived<DataColumn[]>([
-  { key: "host", label: t("hosts.col.host") },
-  { key: "load", label: t("hosts.col.load") },
-  { key: "state", label: t("hosts.col.state") },
+  { key: "host", label: t("hosts.col.host"), width: "50%" },
+  { key: "load", label: t("hosts.col.load"), width: "25%" },
+  { key: "state", label: t("hosts.col.state"), width: "25%" },
 ]);
 
 $effect(() => {

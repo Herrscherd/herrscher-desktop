@@ -29,9 +29,9 @@ const startSpendLoad = latestRequests();
 
 const ruleRows = $derived<RuleRow[]>(rules?.ok ? rules.items.map((rule, id) => ({ id, rule })) : []);
 const columns = $derived<DataColumn[]>([
-  { key: "action", label: t("approvals.col.action") },
-  { key: "motif", label: t("approvals.col.motif") },
-  { key: "scope", label: t("approvals.col.scope") },
+  { key: "action", label: t("approvals.col.action"), width: "30%" },
+  { key: "motif", label: t("approvals.col.motif"), width: "25%" },
+  { key: "scope", label: t("approvals.col.scope"), width: "45%" },
 ]);
 
 onMount(() => {

@@ -40,17 +40,17 @@ const deviceRows = $derived(access?.ok ? access.value.devices : []);
 const requestRows = $derived(requests?.ok ? requests.items : []);
 const stale = $derived(staleKey(daemonOnline, lastRead !== null));
 const deviceColumns = $derived<DataColumn[]>([
-  { key: "device", label: t("privacy.col.device") },
-  { key: "role", label: t("privacy.col.role") },
-  { key: "state", label: t("privacy.col.state") },
-  { key: "connection", label: t("privacy.col.connection") },
+  { key: "device", label: t("privacy.col.device"), width: "34%" },
+  { key: "role", label: t("privacy.col.role"), width: "16%" },
+  { key: "state", label: t("privacy.col.state"), width: "22%" },
+  { key: "connection", label: t("privacy.col.connection"), width: "28%" },
 ]);
 const requestColumns = $derived<DataColumn[]>([
-  { key: "id", label: t("privacy.col.identifier") },
-  { key: "tool", label: t("privacy.requests.col.tool") },
-  { key: "subject", label: t("privacy.requests.col.subject") },
-  { key: "session", label: t("privacy.requests.col.session") },
-  { key: "age", label: t("privacy.requests.col.age") },
+  { key: "id", label: t("privacy.col.identifier"), width: "14%" },
+  { key: "tool", label: t("privacy.requests.col.tool"), width: "16%" },
+  { key: "subject", label: t("privacy.requests.col.subject"), width: "36%" },
+  { key: "session", label: t("privacy.requests.col.session"), width: "18%" },
+  { key: "age", label: t("privacy.requests.col.age"), width: "16%" },
 ]);
 
 $effect(() => {

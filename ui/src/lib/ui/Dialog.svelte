@@ -10,10 +10,11 @@ interface Props {
   closeLabel: string;
   onclose: () => void;
   hints?: Snippet;
+  footer?: Snippet;
   children: Snippet;
 }
 
-let { title, closeLabel, onclose, hints, children }: Props = $props();
+let { title, closeLabel, onclose, hints, footer, children }: Props = $props();
 
 const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let panel: HTMLDivElement | undefined = $state();
@@ -58,6 +59,9 @@ onDestroy(() => {
     <div class="body">
       {@render children()}
     </div>
+    {#if footer}
+      <div class="foot">{@render footer()}</div>
+    {/if}
   </div>
 </div>
 
@@ -98,8 +102,8 @@ onDestroy(() => {
   }
 
   .head {
-    height: 44px;
-    padding: 0 8px 0 16px;
+    height: 48px;
+    padding: 0 12px 0 18px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -127,5 +131,17 @@ onDestroy(() => {
     gap: 12px;
     min-height: 0;
     overflow: auto;
+  }
+
+  .foot {
+    min-height: 52px;
+    padding: 8px 12px 8px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    background: var(--foot);
+    flex: none;
   }
 </style>

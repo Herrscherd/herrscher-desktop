@@ -6,12 +6,13 @@ interface Props {
   lead: string;
   detail?: string;
   actions?: Snippet;
+  tone?: "warn" | "info" | "err";
 }
 
-let { announcement, lead, detail, actions }: Props = $props();
+let { announcement, lead, detail, actions, tone = "warn" }: Props = $props();
 </script>
 
-<div class="banner">
+<div class="banner" data-tone={tone}>
   {#if announcement}
     <span class="announcement" role="alert">{announcement}</span>
   {/if}
@@ -31,6 +32,16 @@ let { announcement, lead, detail, actions }: Props = $props();
     flex-shrink: 0;
     border-bottom: 1px solid var(--warn-line);
     background: var(--warn-wash);
+  }
+
+  .banner[data-tone="info"] {
+    border-bottom-color: var(--info-line);
+    background: var(--info-wash);
+  }
+
+  .banner[data-tone="err"] {
+    border-bottom-color: var(--err-line);
+    background: var(--err-wash);
   }
 
   .announcement {
