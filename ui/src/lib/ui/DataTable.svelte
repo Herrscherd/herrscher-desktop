@@ -3,7 +3,7 @@ export interface DataColumn {
   key: string;
   label: string;
   sort?: "ascending" | "descending" | "none";
-  width?: string;
+  width?: string | undefined;
 }
 </script>
 

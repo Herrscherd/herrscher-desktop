@@ -54,7 +54,7 @@ interface Props {
 interface SortableColumn {
   key: FleetSortKey;
   label: MessageKey;
-  width: string;
+  width?: string;
 }
 
 let { workspace, now, onopen, onnew }: Props = $props();
@@ -98,7 +98,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 };
 
 const sortableColumns: SortableColumn[] = [
-  { key: "title", label: "fleet.col.title", width: "26%" },
+  { key: "title", label: "fleet.col.title" },
   { key: "kind", label: "fleet.col.kind", width: "8%" },
   { key: "agent", label: "fleet.col.agent", width: "9%" },
   { key: "model", label: "fleet.col.model", width: "12%" },
@@ -119,7 +119,7 @@ function columnOf(column: SortableColumn): DataColumn {
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
-  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "6%" }] : []),
+  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "96px" }] : []),
 ]);
 
 function countOf(kind: FleetFilter): number {
