@@ -4,6 +4,7 @@ export interface DataColumn {
   label: string;
   sort?: "ascending" | "descending" | "none";
   width?: string | undefined;
+  compactWidth?: string | undefined;
 }
 </script>
 
@@ -26,7 +27,7 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
   <table aria-label={label}>
     <colgroup>
       {#each columns as column (column.key)}
-        <col style:width={column.width} />
+        <col style:--col-width={column.width} style:--col-compact-width={column.compactWidth ?? column.width} />
       {/each}
     </colgroup>
     <thead>
@@ -57,6 +58,17 @@ let { label, columns, rows, rowKey, cell, onsort }: Props = $props();
 <style>
   .scroll {
     overflow-x: auto;
+    container: data-table / inline-size;
+  }
+
+  col {
+    width: var(--col-width, auto);
+  }
+
+  @container data-table (max-width: 800px) {
+    col {
+      width: var(--col-compact-width, var(--col-width, auto));
+    }
   }
 
   table {

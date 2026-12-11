@@ -19,6 +19,7 @@ import {
   Segmented,
   Spacer,
   Stack,
+  StatusMark,
   Text,
   type Tone,
 } from "../lib/ui";
@@ -55,6 +56,7 @@ interface SortableColumn {
   key: FleetSortKey;
   label: MessageKey;
   width?: string;
+  compactWidth?: string;
 }
 
 let { workspace, now, onopen, onnew }: Props = $props();
@@ -99,7 +101,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: SortableColumn[] = [
   { key: "title", label: "fleet.col.title" },
-  { key: "kind", label: "fleet.col.kind", width: "136px" },
+  { key: "kind", label: "fleet.col.kind", width: "136px", compactWidth: "52px" },
   { key: "agent", label: "fleet.col.agent", width: "9%" },
   { key: "model", label: "fleet.col.model", width: "12%" },
   { key: "project", label: "fleet.col.project", width: "14%" },
@@ -114,12 +116,13 @@ function columnOf(column: SortableColumn): DataColumn {
     label: t(column.label),
     sort: column.key === sort.key ? sort.direction : "none",
     width: column.width,
+    compactWidth: column.compactWidth,
   };
 }
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
-  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "96px" }] : []),
+  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "84px" }] : []),
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -136,10 +139,13 @@ function sortBy(key: FleetSortKey) {
     <Button variant="ghost" size="sm" onclick={() => onopen(row.name)}>{row.title}</Button>
   {:else if key === "kind"}
     {@const look = kindLook[row.kind]}
-    <Stack direction="row" gap={2} align="center">
-      <Icon glyph={look.glyph} size={12} tone={look.tone} spin={look.spin ?? false} />
-      <Text size="xs" tone={look.tone === "info" ? "info" : "tx"}>{t(look.label)}</Text>
-    </Stack>
+    <StatusMark
+      glyph={look.glyph}
+      tone={look.tone}
+      textTone={look.tone === "info" ? "info" : "tx"}
+      spin={look.spin ?? false}
+      label={t(look.label)}
+    />
   {:else if key === "agent"}
     <Text size="xs" tone="tx">{row.agent === "" ? t("session.noAgent") : row.agent}</Text>
   {:else if key === "model"}

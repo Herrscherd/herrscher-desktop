@@ -69,6 +69,7 @@ export { default as Sidebar } from "./Sidebar.svelte";
 export { default as SidePanel } from "./SidePanel.svelte";
 export { default as Spacer } from "./Spacer.svelte";
 export { default as Stack } from "./Stack.svelte";
+export { default as StatusMark } from "./StatusMark.svelte";
 export { default as Step } from "./Step.svelte";
 export { default as StepGroup } from "./StepGroup.svelte";
 export { default as StepMark } from "./StepMark.svelte";
