@@ -110,7 +110,7 @@ const sortableColumns: SortableColumn[] = [
   { key: "project", label: "fleet.col.project", width: "14%", hideWhenCompact: true },
   { key: "cost", label: "fleet.col.cost", width: "118px" },
   { key: "turns", label: "fleet.col.turns", width: "56px" },
-  { key: "activity", label: "fleet.col.activity", width: "10%" },
+  { key: "activity", label: "fleet.col.activity", width: "10%", hideWhenCompact: true },
 ];
 
 function columnOf(column: SortableColumn): DataColumn {
