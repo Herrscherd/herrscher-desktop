@@ -650,6 +650,5 @@
   "appearance.saveFailed": "Le réglage n'a pas pu être enregistré sur le daemon.",
   "appearance.notPersistent": "Le daemon ne peut pas enregistrer ce réglage (profil illisible ou d'une version inconnue). Il reste actif pour cette session seulement.",
   "rail.hide": "Masquer de la barre",
-  "rail.show": "Afficher dans la barre",
   "plugin.view.pending": "Cette vue s'affichera avec le moteur de blocs, à venir."
 }

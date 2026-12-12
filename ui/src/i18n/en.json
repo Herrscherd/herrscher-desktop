@@ -650,6 +650,5 @@
   "appearance.saveFailed": "The setting could not be saved to the daemon.",
   "appearance.notPersistent": "The daemon cannot save this setting (unreadable or unknown-version profile). It stays active for this session only.",
   "rail.hide": "Hide from the bar",
-  "rail.show": "Show in the bar",
   "plugin.view.pending": "This view will render once the block engine lands."
 }
