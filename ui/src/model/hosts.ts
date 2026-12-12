@@ -11,6 +11,8 @@ export interface HostRow {
   workspace: string;
   load: number | null;
   loadAt: number | null;
+  cores: number | null;
+  memoryBytes: number | null;
   keyChanged: boolean;
   maxSessions: number;
 }
@@ -51,6 +53,8 @@ function parseHost(value: unknown): HostRow | null {
     workspace: text(value, "workspace"),
     load: finiteNumber(value, "load"),
     loadAt: instant(value, "loadat"),
+    cores: finiteNumber(value, "cores"),
+    memoryBytes: finiteNumber(value, "memorybytes"),
     keyChanged: text(value, "keychanged") !== "",
     maxSessions: sessionCap(value),
   };
@@ -83,6 +87,8 @@ export function localHost(): HostRow {
     workspace: "",
     load: null,
     loadAt: null,
+    cores: null,
+    memoryBytes: null,
     keyChanged: false,
     maxSessions: 0,
   };

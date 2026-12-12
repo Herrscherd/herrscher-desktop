@@ -33,7 +33,15 @@ describe("parseOverview", () => {
       state: "working",
       cost: 0.42,
       lastTs: Date.parse("2026-12-06T18:50:23Z"),
+      vendor: "claude",
     });
+  });
+
+  it("reads the vendor the daemon gives for a session", () => {
+    const overviews = parseOverview(
+      JSON.stringify([{ name: "fix-auth", state: "working", cost: 0.42, vendor: "claude" }]),
+    );
+    expect(overviews?.get("fix-auth")?.vendor).toBe("claude");
   });
 
   it("skips rows whose state is not a known state instead of inventing one", () => {

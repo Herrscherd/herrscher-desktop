@@ -47,6 +47,7 @@ import {
   toggleSort,
 } from "../model/fleet";
 import type { BadgeKind } from "../model/groups";
+import { loadText } from "../model/hosts";
 import { sessionsAwaitingApproval } from "../model/overview";
 import type { Workspace } from "../model/workspace.svelte";
 
@@ -85,6 +86,21 @@ const quota = $derived(claudeQuotaOf(workspace.usageLimits));
 const oldestWait = $derived(
   oldestWaitText(workspace.approvals, rows, workspace.approvalsReadAt, workspace.now, t),
 );
+
+const hostCards = $derived(
+  workspace.hostRows.map((host) => ({
+    host,
+    sessions: rows.filter((row) => row.session.host === host.name).length,
+  })),
+);
+
+function gibText(bytes: number): string {
+  return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(bytes / 1024 ** 3);
+}
+
+function vendorMonogram(vendor: string): string {
+  return vendor.slice(0, 2).toUpperCase();
+}
 
 const filterLabel: Record<FleetFilter, MessageKey> = {
   all: "fleet.filter.all",
@@ -178,7 +194,12 @@ function sortBy(key: FleetSortKey) {
       {/if}
     </Stack>
   {:else if key === "model"}
-    <Text size="xs" tone="di" mono title={row.model}>{row.model}</Text>
+    <Stack direction="row" gap={2} align="center">
+      {#if row.vendor !== null}
+        <Text size="xs" tone="di" mono title={row.vendor}>{vendorMonogram(row.vendor)}</Text>
+      {/if}
+      <Text size="xs" tone="di" mono title={row.model}>{row.model}</Text>
+    </Stack>
   {:else if key === "host"}
     <Text size="xs" tone="di" mono>{row.session.host === "" ? t("fleet.host.local") : row.session.host}</Text>
   {:else if key === "branch"}
@@ -247,6 +268,37 @@ function sortBy(key: FleetSortKey) {
         </Card>
       {/if}
     </Stack>
+    {#if hostCards.length > 0}
+      <Stack direction="column" gap={2}>
+        <Text as="h3" size="md" weight={600}>{t("fleet.hosts.title")}</Text>
+        <Stack direction="row" gap={3} wrap>
+          {#each hostCards as card (card.host.name)}
+            <Card>
+              <Text size="sm" weight={600} mono>{card.host.name}</Text>
+              <Text size="xs" tone="di" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
+              {#if card.host.load !== null}
+                <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
+              {/if}
+              {#if card.host.cores !== null}
+                <Text size="xs" tone="di" numeric>{t(card.host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", { count: card.host.cores })}</Text>
+              {/if}
+              {#if card.host.memoryBytes !== null}
+                <Text size="xs" tone="di" numeric>{t("fleet.hosts.ram", { gib: gibText(card.host.memoryBytes) })}</Text>
+              {/if}
+            </Card>
+          {/each}
+        </Stack>
+      </Stack>
+    {/if}
+    {#if workspace.approvals.length > 0}
+      <Card tone="warn">
+        <Text as="h3" size="md" weight={600}>{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
+        {#each workspace.approvals as approval (approval.id)}
+          <Text size="xs" mono>{approval.session} · {approval.tool}</Text>
+          <Text size="xs" tone="di">{approval.subject}</Text>
+        {/each}
+      </Card>
+    {/if}
     <Stack direction="row" gap={3} align="center" wrap>
       <Text as="h3" size="md" weight={600}>{t("fleet.sessionsTable")}</Text>
       <Spacer />

@@ -26,6 +26,8 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     workspace: "/srv/herrscher",
     load: null,
     loadAt: null,
+    cores: null,
+    memoryBytes: null,
     keyChanged: false,
     maxSessions: 0,
     ...overrides,
@@ -48,9 +50,17 @@ describe("parseHostRows", () => {
         workspace: "/srv/herrscher",
         load: 0.5,
         loadAt: Date.parse("2026-12-07T10:00:00Z"),
+        cores: null,
+        memoryBytes: null,
         keyChanged: true,
         maxSessions: 4,
       },
+    ]);
+  });
+
+  it("reads the cores and memory the daemon exposes", () => {
+    expect(parseHostRows(remoteJson({ cores: 8, memorybytes: 68_719_476_736 }))).toEqual([
+      expect.objectContaining({ cores: 8, memoryBytes: 68_719_476_736 }),
     ]);
   });
 
@@ -63,6 +73,8 @@ describe("parseHostRows", () => {
         workspace: "/srv/herrscher",
         load: null,
         loadAt: null,
+        cores: null,
+        memoryBytes: null,
         keyChanged: false,
         maxSessions: 0,
       },

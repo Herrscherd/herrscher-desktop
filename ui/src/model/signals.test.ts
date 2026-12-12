@@ -47,7 +47,7 @@ describe("readSignal", () => {
 describe("signalNames", () => {
   it("lists every signal the workspace polls, once", () => {
     expect([...signalNames].sort()).toEqual(
-      ["approvals", "health", "overview", "sessionInfo", "usage"].sort(),
+      ["approvals", "health", "hosts", "overview", "sessionInfo", "usage"].sort(),
     );
     expect(new Set(signalNames).size).toBe(signalNames.length);
   });

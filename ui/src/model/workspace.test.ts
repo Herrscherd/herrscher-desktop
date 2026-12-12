@@ -1628,7 +1628,7 @@ describe("Workspace approval details and answers", () => {
     follows[0]?.emit({ t: "approval_risk", value: "a1", text: "high", seq: 2 });
     await settle();
     workspace.now = 1_000_000;
-    workspace.daemonClock.calibrate(1_000_000, Date.parse(deadlineText) - 90_000);
+    workspace.daemonClock.observe(1_000_000, Date.parse(deadlineText) - 90_000, true);
     expect(workspace.approvalRemaining(approval)).toBe(90_000);
     expect(workspace.approvalRisk(approval)).toBe("high");
   });

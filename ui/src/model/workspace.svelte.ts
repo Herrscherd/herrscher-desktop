@@ -27,6 +27,7 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
+import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
@@ -147,6 +148,7 @@ export class Workspace {
   version = $state("");
   spend24h = $state<number | null>(null);
   usageLimits = $state<AccountLimits[]>([]);
+  hostRows = $state.raw<HostRow[]>([]);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
@@ -604,22 +606,38 @@ export class Workspace {
   async #refreshSignals() {
     const generation = ++this.#signalGeneration;
     const language = this.#language;
-    const [health, overview, approvals, infos, usage] = await Promise.all([
-      runCommand(["health", "--json"], language),
+    const timed = async (args: string[]) => {
+      const sentAt = Date.now();
+      const reply = await runCommand(args, language);
+      return { reply, sentAt, receivedAt: Date.now() };
+    };
+    const [healthCall, overview, approvals, infos, usageCall, hosts] = await Promise.all([
+      timed(["health", "--json"]),
       runCommand(["session", "overview"], language),
       runCommand(["approve", "list", "--json"], language),
       runCommand(["session", "info"], language),
-      runCommand(["usage", "--range", "24h", "--json"], language),
+      timed(["usage", "--range", "24h", "--json"]),
+      runCommand(["host", "list", "--json"], language),
     ]);
+    const health = healthCall.reply;
+    const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
       return;
     }
+    this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
+      this.hostRows = list;
+    });
     this.#settle("health", readSignal(health, parseDaemonVersion, "health"), (version) => {
       this.version = version;
     });
     const probe = readSignal(health, parseDaemonProbedAt, "health");
     if (probe.ok) {
-      this.daemonClock.calibrate(Date.now(), probe.value);
+      this.daemonClock.measure({
+        sentAt: healthCall.sentAt,
+        receivedAt: healthCall.receivedAt,
+        daemonAt: probe.value,
+        probe: "shallow",
+      });
     }
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
@@ -642,7 +660,12 @@ export class Workspace {
     }
     const usageInstant = readSignal(usage, parseUsageInstant, "usage");
     if (usageInstant.ok) {
-      this.daemonClock.calibrate(Date.now(), usageInstant.value);
+      this.daemonClock.measure({
+        sentAt: usageCall.sentAt,
+        receivedAt: usageCall.receivedAt,
+        daemonAt: usageInstant.value,
+        probe: "shallow",
+      });
     }
   }
 

@@ -59,7 +59,7 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
 }
 
 function overview(name: string, overrides: Partial<Overview> = {}): Overview {
-  return { name, state: "idle", cost: 0, lastTs: null, ...overrides };
+  return { name, state: "idle", cost: 0, lastTs: null, vendor: null, ...overrides };
 }
 
 function info(name: string, overrides: Partial<SessionInfo> = {}): SessionInfo {
@@ -92,6 +92,7 @@ function row(name: string, overrides: Partial<FleetRow> = {}): FleetRow {
     activityAt: null,
     gateways: [],
     session: session(name),
+    vendor: null,
     ...overrides,
   };
 }

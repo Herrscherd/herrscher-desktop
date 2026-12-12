@@ -43,6 +43,7 @@ export interface FleetRow {
   project: string;
   agent: string;
   model: string;
+  vendor: string | null;
   kind: BadgeKind;
   cost: number | null;
   turns: number | null;
@@ -94,6 +95,7 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
     project: session.project,
     agent: session.agent,
     model: info?.model ?? "",
+    vendor: overview?.vendor ?? null,
     kind: badge.kind,
     cost: session.usage?.cost ?? overview?.cost ?? null,
     turns: session.usage?.turns ?? null,

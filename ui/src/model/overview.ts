@@ -7,6 +7,7 @@ export interface Overview {
   state: OverviewState;
   cost: number;
   lastTs: number | null;
+  vendor: string | null;
 }
 
 export interface Approval {
@@ -58,7 +59,13 @@ function parseOverviewRow(row: Record<string, unknown>): Overview | null {
   if (name === "" || state === undefined) {
     return null;
   }
-  return { name, state, cost: numberOf(row, "cost"), lastTs: instantOf(row, "last_ts") };
+  return {
+    name,
+    state,
+    cost: numberOf(row, "cost"),
+    lastTs: instantOf(row, "last_ts"),
+    vendor: text(row, "vendor") === "" ? null : text(row, "vendor"),
+  };
 }
 
 export function parseOverview(json: string): Map<string, Overview> | null {
