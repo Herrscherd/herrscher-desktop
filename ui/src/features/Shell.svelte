@@ -270,6 +270,7 @@ onMount(() => {
     />
   {:else if pluginRoute !== null}
     <PluginView
+      kind={pluginScreen === null ? "" : pluginScreen.kind}
       title={pluginTitle}
       root={pluginScreen === null ? null : pluginScreen.root}
       params={pluginRoute.params}

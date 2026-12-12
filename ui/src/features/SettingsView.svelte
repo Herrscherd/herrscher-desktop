@@ -79,7 +79,7 @@ const pluginPage = $derived(registry.settingsScreen(section));
         {:else if section === "appearance"}
           <AppearanceSettings {registry} />
         {:else}
-          <BlockScreen root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
+          <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
         {/if}
       </Stack>
     </ScrollArea>

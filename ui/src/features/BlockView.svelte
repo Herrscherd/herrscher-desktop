@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -19,12 +20,15 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { confirmationText, mayStartAction, needsConfirmation } from "../model/blockActions";
 import { commandArgv } from "../model/blockArgv";
 import { diffLines } from "../model/blockDiff";
-import { Feed, type FeedState } from "../model/blockFeed";
+import { Feed, type FeedState, feedKey } from "../model/blockFeed";
 import { formatValue } from "../model/blockFormat";
 import { linkTarget } from "../model/blockLinks";
+import { type Inline, type MarkdownBlock, parseMarkdown } from "../model/blockMarkdown";
 import { readPointer, resolveParams, type Scope, textOfValue } from "../model/blockRefs";
+import { pluginText } from "../model/blockText";
 import { actionOutcome, type ToastTone } from "../model/blockToasts";
 import { type ActionNode, type BlockNode, type FieldNode, isKnownBlockType } from "../model/blockTree";
 import type { Registry } from "../model/registry.svelte";
@@ -32,19 +36,21 @@ import { isRow, type Row } from "../model/wire";
 import BlockView from "./BlockView.svelte";
 
 interface Props {
+  kind: string;
   node: BlockNode;
   refs: Scope;
   registry: Registry;
   ontoast: (outcome: { tone: ToastTone; text: string }) => void;
 }
 
-let { node, refs, registry, ontoast }: Props = $props();
+let { kind, node, refs, registry, ontoast }: Props = $props();
 
-const { t, language } = useLocale();
+const { t, tp, language } = useLocale();
 
 let feedState = $state<FeedState>({ kind: "loading" });
 let activeTab = $state("0");
 let pendingAction = $state<ActionNode | null>(null);
+let running = $state(false);
 
 const failureKeys = {
   daemon: "blocks.failed",
@@ -52,14 +58,27 @@ const failureKeys = {
   unreadable: "blocks.unreadable",
 } as const;
 
+const translatePlugin = (key: string): string => tp(kind, key);
+const pluginLabel = (value: string): string => pluginText(value, translatePlugin);
+
+const feedIdentity = $derived(
+  node.bind === null || !isKnownBlockType(node.type)
+    ? null
+    : feedKey(node.bind.verb, resolveParams(node.bind.params, refs), node.bind.select, node.bind.everySeconds),
+);
+
 $effect(() => {
-  const binding = node.bind;
+  if (feedIdentity === null) {
+    return;
+  }
+  const binding = untrack(() => node.bind);
   if (binding === null) {
     return;
   }
+  const params = resolveParams(binding.params, untrack(() => refs));
   feedState = { kind: "loading" };
   const feed = new Feed({
-    argv: commandArgv(binding.verb, resolveParams(binding.params, refs), true),
+    argv: commandArgv(binding.verb, params, true),
     select: binding.select,
     everySeconds: binding.everySeconds,
     read: (argv) => runCommand(argv, language),
@@ -73,11 +92,22 @@ $effect(() => {
 
 const source = $derived(node.bind === null ? (refs.row ?? refs.object) : feedValue(feedState));
 const items = $derived(Array.isArray(source) ? source.filter(isRow) : []);
-const bodyText = $derived(node.text !== "" ? node.text : (textOfValue(source) ?? ""));
-const tabItems = $derived(node.children.map((child, index) => ({ value: String(index), label: child.title !== "" ? child.title : String(index + 1) })));
+const rowPositions = $derived(new Map(items.map((row, index): [Row, number] => [row, index])));
+const declaredText = $derived(pluginLabel(node.text));
+const bodyText = $derived(declaredText !== "" ? declaredText : (textOfValue(source) ?? ""));
+const markdownBlocks = $derived<MarkdownBlock[]>(node.type === "markdown" ? parseMarkdown(bodyText) : []);
+const emptyMessage = $derived(pluginLabel(node.empty) || t("blocks.emptyDefault"));
+const tabItems = $derived(
+  node.children.map((child, index) => ({
+    value: String(index),
+    label: child.title !== "" ? pluginLabel(child.title) : String(index + 1),
+  })),
+);
 const shownTab = $derived(Number(activeTab) < node.children.length ? activeTab : "0");
 const selectedChild = $derived(node.children[Number(shownTab)]);
-const columns = $derived<DataColumn[]>(node.fields.map((field, index) => ({ key: String(index), label: field.label })));
+const columns = $derived<DataColumn[]>(
+  node.fields.map((field, index) => ({ key: String(index), label: pluginLabel(field.label) })),
+);
 
 function feedValue(state: FeedState): unknown {
   return state.kind === "ready" ? state.value : undefined;
@@ -107,7 +137,7 @@ function buttonVariant(action: ActionNode): "danger" | "outline" {
 }
 
 function requestAction(action: ActionNode) {
-  if (action.confirm !== "") {
+  if (needsConfirmation(action)) {
     pendingAction = action;
     return;
   }
@@ -116,6 +146,9 @@ function requestAction(action: ActionNode) {
 
 async function runAction(action: ActionNode) {
   pendingAction = null;
+  if (!mayStartAction(running)) {
+    return;
+  }
   const params = resolveParams(action.params, refs);
   if (action.opens !== "") {
     registry.open({ source: "plugin", view: action.opens, params });
@@ -124,8 +157,13 @@ async function runAction(action: ActionNode) {
   if (action.run.length === 0) {
     return;
   }
-  const outcome = await runCommand(commandArgv(action.run, params, false), language);
-  ontoast(actionOutcome(outcome, t("blocks.actionDone")));
+  running = true;
+  try {
+    const outcome = await runCommand(commandArgv(action.run, params, false), language);
+    ontoast(actionOutcome(outcome, t("blocks.actionDone")));
+  } finally {
+    running = false;
+  }
 }
 
 function cellText(row: Row, key: string): string {
@@ -134,13 +172,20 @@ function cellText(row: Row, key: string): string {
 }
 
 function rowKeyOf(row: Row): string {
-  return String(items.indexOf(row));
+  return String(rowPositions.get(row) ?? -1);
+}
+
+function headingTag(level: 1 | 2 | 3): "h1" | "h2" | "h3" {
+  if (level === 1) {
+    return "h1";
+  }
+  return level === 2 ? "h2" : "h3";
 }
 </script>
 
 {#snippet fieldRows(row: unknown, fields: FieldNode[])}
-  {#each fields as field (field.path + field.label)}
-    <Field term={field.label}>
+  {#each fields as field, index (index)}
+    <Field term={pluginLabel(field.label)}>
       <Text size="sm" tone="fg" numeric>{fieldText(row, field)}</Text>
     </Field>
   {/each}
@@ -149,11 +194,25 @@ function rowKeyOf(row: Row): string {
 {#snippet actionRow()}
   {#if node.actions.length > 0}
     <Stack direction="row" gap={2} wrap align="center">
-      {#each node.actions as action (action.id + action.label)}
-        <Button size="sm" variant={buttonVariant(action)} onclick={() => requestAction(action)}>{action.label}</Button>
+      {#each node.actions as action, index (index)}
+        <Button size="sm" variant={buttonVariant(action)} disabled={running} onclick={() => requestAction(action)}>{pluginLabel(action.label)}</Button>
       {/each}
     </Stack>
   {/if}
+{/snippet}
+
+{#snippet inlineRuns(inlines: Inline[])}
+  {#each inlines as run, index (index)}
+    {#if run.kind === "strong"}
+      <Text as="strong" weight={600} tone="fg">{run.text}</Text>
+    {:else if run.kind === "em"}
+      <Text italic>{run.text}</Text>
+    {:else if run.kind === "code"}
+      <Text mono>{run.text}</Text>
+    {:else}
+      <Text>{run.text}</Text>
+    {/if}
+  {/each}
 {/snippet}
 
 {#if !isKnownBlockType(node.type)}
@@ -163,11 +222,11 @@ function rowKeyOf(row: Row): string {
 {:else if node.bind !== null && feedState.kind === "failed"}
   <Notice lead={t(failureKeys[feedState.cause])} detail={feedState.detail} />
 {:else if node.bind !== null && feedState.kind === "empty"}
-  <DashedNote>{node.empty !== "" ? node.empty : t("blocks.emptyDefault")}</DashedNote>
+  <DashedNote>{emptyMessage}</DashedNote>
 {:else if node.type === "stack"}
   <Stack gap={3}>
     {#each node.children as child, index (index)}
-      <BlockView node={child} {refs} {registry} {ontoast} />
+      <BlockView {kind} node={child} {refs} {registry} {ontoast} />
     {/each}
     {@render actionRow()}
   </Stack>
@@ -175,29 +234,29 @@ function rowKeyOf(row: Row): string {
   <Stack direction="row" gap={3} wrap align="start">
     {#each node.children as child, index (index)}
       <Stack grow>
-        <BlockView node={child} {refs} {registry} {ontoast} />
+        <BlockView {kind} node={child} {refs} {registry} {ontoast} />
       </Stack>
     {/each}
   </Stack>
   {@render actionRow()}
 {:else if node.type === "tabs"}
   <Stack gap={3}>
-    <Segmented label={node.title} options={tabItems} value={shownTab} onselect={(value) => { activeTab = value; }} />
+    <Segmented label={pluginLabel(node.title)} options={tabItems} value={shownTab} onselect={(value) => { activeTab = value; }} />
     {#if selectedChild !== undefined}
-      <BlockView node={selectedChild} {refs} {registry} {ontoast} />
+      <BlockView {kind} node={selectedChild} {refs} {registry} {ontoast} />
     {/if}
     {@render actionRow()}
   </Stack>
 {:else if node.type === "list" || node.type === "timeline"}
   <Stack gap={3}>
     {#if node.title !== ""}
-      <Text weight={600} tone="fg">{node.title}</Text>
+      <Text weight={600} tone="fg">{pluginLabel(node.title)}</Text>
     {/if}
     {#each items as item, index (index)}
       <Stack gap={2}>
         {#if node.children.length > 0}
           {#each node.children as child, childIndex (childIndex)}
-            <BlockView node={child} refs={childScope(item)} {registry} {ontoast} />
+            <BlockView {kind} node={child} refs={childScope(item)} {registry} {ontoast} />
           {/each}
         {:else}
           {@render fieldRows(item, node.fields)}
@@ -207,40 +266,59 @@ function rowKeyOf(row: Row): string {
     {@render actionRow()}
   </Stack>
 {:else if node.type === "table"}
-  <DataTable label={node.title} columns={columns} rows={items} rowKey={rowKeyOf}>
+  <DataTable label={pluginLabel(node.title)} columns={columns} rows={items} rowKey={rowKeyOf}>
     {#snippet cell(row, key)}
       <Text size="sm" tone="fg" numeric>{cellText(row, key)}</Text>
     {/snippet}
   </DataTable>
   {@render actionRow()}
 {:else if node.type === "fields"}
-  <Fields title={node.title}>
+  <Fields title={pluginLabel(node.title)}>
     {@render fieldRows(source, node.fields)}
   </Fields>
   {@render actionRow()}
 {:else if node.type === "card"}
-  <Card label={node.title}>
+  <Card label={pluginLabel(node.title)}>
     <Stack gap={3}>
       {#if node.fields.length > 0}
         {@render fieldRows(source, node.fields)}
       {/if}
       {#each node.children as child, index (index)}
-        <BlockView node={child} {refs} {registry} {ontoast} />
+        <BlockView {kind} node={child} {refs} {registry} {ontoast} />
       {/each}
       {@render actionRow()}
     </Stack>
   </Card>
 {:else if node.type === "stat"}
   <Stack gap={1}>
-    <Text size="xs" tone="mu">{node.title}</Text>
+    <Text size="xs" tone="mu">{pluginLabel(node.title)}</Text>
     <Text size="xl" weight={600} tone="fg" numeric>{node.fields.length > 0 ? fieldText(source, node.fields[0] as FieldNode) : (bodyText !== "" ? bodyText : t("blocks.absent"))}</Text>
     {@render actionRow()}
   </Stack>
 {:else if node.type === "markdown"}
   <Stack gap={2}>
-    {#each bodyText.split("\n") as line, index (index)}
-      {#if line.trim() !== ""}
-        <Text as="p" size="base" tone="fg">{line}</Text>
+    {#each markdownBlocks as block, index (index)}
+      {#if block.kind === "heading"}
+        <Text as={headingTag(block.level)} size={block.level === 1 ? "lg" : "base"} weight={600} tone="fg">
+          {@render inlineRuns(block.inlines)}
+        </Text>
+      {:else if block.kind === "paragraph"}
+        <Text as="p" size="base" tone="fg">
+          {@render inlineRuns(block.inlines)}
+        </Text>
+      {:else}
+        <Stack gap={1}>
+          {#each block.items as item, itemIndex (itemIndex)}
+            <Stack direction="row" gap={2} align="start">
+              <Text tone="mu">•</Text>
+              <Stack grow>
+                <Text tone="fg">
+                  {@render inlineRuns(item)}
+                </Text>
+              </Stack>
+            </Stack>
+          {/each}
+        </Stack>
       {/if}
     {/each}
     {@render actionRow()}
@@ -251,32 +329,32 @@ function rowKeyOf(row: Row): string {
 {:else if node.type === "form"}
   <Stack gap={3}>
     {#if node.title !== ""}
-      <Text weight={600} tone="fg">{node.title}</Text>
+      <Text weight={600} tone="fg">{pluginLabel(node.title)}</Text>
     {/if}
     {#if node.fields.length > 0}
       {@render fieldRows(source, node.fields)}
     {/if}
     {#each node.children as child, index (index)}
-      <BlockView node={child} {refs} {registry} {ontoast} />
+      <BlockView {kind} node={child} {refs} {registry} {ontoast} />
     {/each}
     {@render actionRow()}
   </Stack>
 {:else if node.type === "empty"}
-  <DashedNote>{node.empty !== "" ? node.empty : t("blocks.emptyDefault")}</DashedNote>
+  <DashedNote>{emptyMessage}</DashedNote>
 {:else if node.type === "notice"}
-  <Banner lead={node.title} detail={node.text} tone={toneOf(node.tone)} wrap />
+  <Banner lead={pluginLabel(node.title)} detail={declaredText} tone={toneOf(node.tone)} wrap />
   {@render actionRow()}
 {:else if node.type === "button"}
   {#if node.actions.length === 0}
-    <Text weight={500} tone="fg">{node.title}</Text>
+    <Text weight={500} tone="fg">{pluginLabel(node.title)}</Text>
   {/if}
   {@render actionRow()}
 {:else if node.type === "link"}
   {@const target = linkTarget(node.href, refs)}
   {#if target === null}
-    <Text size="sm" tone="mu">{node.title}</Text>
+    <Text size="sm" tone="mu">{pluginLabel(node.title)}</Text>
   {:else}
-    <Link href={target} label={node.title}>{node.title !== "" ? node.title : target}</Link>
+    <Link href={target} label={pluginLabel(node.title)}>{node.title !== "" ? pluginLabel(node.title) : target}</Link>
   {/if}
   {@render actionRow()}
 {:else if node.type === "code"}
@@ -286,8 +364,8 @@ function rowKeyOf(row: Row): string {
 
 {#if pendingAction !== null}
   {@const action = pendingAction}
-  <Dialog title={action.label} closeLabel={t("blocks.close")} onclose={() => { pendingAction = null; }}>
-    <Text size="sm" tone="fg">{action.confirm}</Text>
+  <Dialog title={pluginLabel(action.label)} closeLabel={t("blocks.close")} onclose={() => { pendingAction = null; }}>
+    <Text size="sm" tone="fg">{confirmationText(action, translatePlugin, (label) => t("blocks.confirmRun", { label }))}</Text>
     {#snippet footer()}
       <Stack direction="row" gap={2} justify="end">
         <Button variant="ghost" onclick={() => { pendingAction = null; }}>{t("blocks.cancel")}</Button>

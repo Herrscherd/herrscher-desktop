@@ -8,12 +8,13 @@ import type { Registry } from "../model/registry.svelte";
 import BlockView from "./BlockView.svelte";
 
 interface Props {
+  kind: string;
   root: BlockNode | null;
   params: Record<string, string>;
   registry: Registry;
 }
 
-let { root, params, registry }: Props = $props();
+let { kind, root, params, registry }: Props = $props();
 
 const { t } = useLocale();
 
@@ -35,7 +36,7 @@ function notify(outcome: { tone: "ok" | "err"; text: string }) {
   {:else if tooLarge}
     <DashedNote>{t("blocks.tooLarge")}</DashedNote>
   {:else}
-    <BlockView node={root} {refs} {registry} ontoast={notify} />
+    <BlockView {kind} node={root} {refs} {registry} ontoast={notify} />
   {/if}
 </Stack>
 

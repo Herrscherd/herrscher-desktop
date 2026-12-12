@@ -5,13 +5,14 @@ import type { Registry } from "../model/registry.svelte";
 import BlockScreen from "./BlockScreen.svelte";
 
 interface Props {
+  kind: string;
   title: string;
   root: BlockNode | null;
   params: Record<string, string>;
   registry: Registry;
 }
 
-let { title, root, params, registry }: Props = $props();
+let { kind, title, root, params, registry }: Props = $props();
 </script>
 
 <Pane label={title}>
@@ -20,7 +21,7 @@ let { title, root, params, registry }: Props = $props();
   {/snippet}
   <ScrollArea label={title}>
     <Stack direction="column" padding={4}>
-      <BlockScreen {root} {params} {registry} />
+      <BlockScreen {kind} {root} {params} {registry} />
     </Stack>
   </ScrollArea>
 </Pane>

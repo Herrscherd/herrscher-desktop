@@ -660,6 +660,7 @@
   "blocks.actionDone": "Done",
   "blocks.cancel": "Cancel",
   "blocks.confirm": "Confirm",
+  "blocks.confirmRun": "Run \"{label}\"?",
   "blocks.close": "Close",
   "blocks.toastsLabel": "Action results"
 }

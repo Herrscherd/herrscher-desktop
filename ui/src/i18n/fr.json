@@ -660,6 +660,7 @@
   "blocks.actionDone": "Fait",
   "blocks.cancel": "Annuler",
   "blocks.confirm": "Confirmer",
+  "blocks.confirmRun": "Lancer « {label} » ?",
   "blocks.close": "Fermer",
   "blocks.toastsLabel": "Résultats des actions"
 }
