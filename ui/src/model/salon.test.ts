@@ -4,7 +4,6 @@ import { DaemonClock } from "./clock";
 import { Salon } from "./salon.svelte";
 
 const started = Date.parse("2026-12-07T14:00:00Z");
-const hour = 3_600_000;
 
 interface Opened {
   name: string;
@@ -48,6 +47,16 @@ function startedStep(session: string, daemonAt: number): string {
   });
 }
 
+function recordingClocks() {
+  const clocks = new Map<string, DaemonClock>();
+  const newClock = (name: string): DaemonClock => {
+    const clock = new DaemonClock();
+    clocks.set(name, clock);
+    return clock;
+  };
+  return { clocks, newClock };
+}
+
 function answerOf(salon: Salon, name: string): string {
   const entry = salon.transcripts[name]?.entries[0];
   return entry !== undefined && entry.kind === "assistant" ? entry.text : "";
@@ -64,7 +73,7 @@ async function flush() {
 describe("Salon", () => {
   it("follows each agent in its own transcript", () => {
     const { opened, open } = fakeOpen();
-    const salon = new Salon(new DaemonClock(), open);
+    const salon = new Salon(open);
     salon.sync(["lead", "inventaire"]);
     opened.find((follow) => follow.name === "lead")?.onLine(chunk("lead", "bonjour", 1));
     opened.find((follow) => follow.name === "inventaire")?.onLine(chunk("inventaire", "liste", 1));
@@ -74,7 +83,7 @@ describe("Salon", () => {
 
   it("opens one follow per agent and does not reopen one already followed", () => {
     const { opened, open } = fakeOpen();
-    const salon = new Salon(new DaemonClock(), open);
+    const salon = new Salon(open);
     salon.sync(["lead"]);
     salon.sync(["lead", "relecture"]);
     expect(opened.map((follow) => follow.name)).toEqual(["lead", "relecture"]);
@@ -82,7 +91,7 @@ describe("Salon", () => {
 
   it("stops the follow and drops the transcript of an agent that leaves the list", () => {
     const { opened, open } = fakeOpen();
-    const salon = new Salon(new DaemonClock(), open);
+    const salon = new Salon(open);
     salon.sync(["lead", "inventaire"]);
     salon.sync(["lead"]);
     expect(opened.find((follow) => follow.name === "inventaire")?.stop).toHaveBeenCalledOnce();
@@ -92,7 +101,7 @@ describe("Salon", () => {
 
   it("stops every follow when closed", () => {
     const { opened, open } = fakeOpen();
-    const salon = new Salon(new DaemonClock(), open);
+    const salon = new Salon(open);
     salon.sync(["lead", "inventaire"]);
     salon.close();
     expect(opened.every((follow) => follow.stop.mock.calls.length === 1)).toBe(true);
@@ -101,7 +110,7 @@ describe("Salon", () => {
 
   it("ignores a line stamped with another session", () => {
     const { opened, open } = fakeOpen();
-    const salon = new Salon(new DaemonClock(), open);
+    const salon = new Salon(open);
     salon.sync(["inventaire"]);
     opened[0]?.onLine(chunk("lead", "pas pour toi", 1));
     expect(salon.transcripts.inventaire?.entries).toEqual([]);
@@ -109,7 +118,7 @@ describe("Salon", () => {
 
   it("ignores a line from a follow that was stopped and restarted under the same name", () => {
     const { opened, open } = fakeOpen();
-    const salon = new Salon(new DaemonClock(), open);
+    const salon = new Salon(open);
     salon.sync(["lead"]);
     const stale = opened[0];
     salon.sync([]);
@@ -118,31 +127,79 @@ describe("Salon", () => {
     expect(salon.transcripts.lead?.entries).toEqual([]);
   });
 
-  it("resets the daemon clock when a follow opens", () => {
-    const clock = new DaemonClock();
-    clock.observe(started, started - hour, true);
-    const { open } = fakeOpen();
-    const salon = new Salon(clock, open);
-    salon.sync(["lead"]);
-    expect(clock.at(started)).toBeNull();
+  it("gives each follow its own daemon clock, so a new follow cannot clear another one's offset", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(started);
+    try {
+      const { clocks, newClock } = recordingClocks();
+      const { opened, open } = fakeOpen();
+      const salon = new Salon(open, newClock);
+      salon.sync(["lead"]);
+      opened[0]?.onLine(caughtUp("lead"));
+      opened[0]?.onLine(startedStep("lead", started - 4_000));
+      expect(clocks.get("lead")?.at(started)).toBe(started - 4_000);
+      salon.sync(["lead", "relecture"]);
+      expect(clocks.get("relecture")).not.toBe(clocks.get("lead"));
+      expect(clocks.get("lead")?.at(started)).toBe(started - 4_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it("does not seed the clock from the replay of a new follow while another is live", () => {
-    const clock = new DaemonClock();
+  it("does not seed a new follow's clock from its replay while another follow is live", () => {
+    const { clocks, newClock } = recordingClocks();
     const { opened, open } = fakeOpen();
-    const salon = new Salon(clock, open);
+    const salon = new Salon(open, newClock);
     salon.sync(["lead"]);
     opened[0]?.onLine(caughtUp("lead"));
     salon.sync(["lead", "relecture"]);
     opened[1]?.onLine(startedStep("relecture", started - 41_000));
-    expect(clock.at(started)).toBeNull();
+    expect(clocks.get("relecture")?.at(started)).toBeNull();
+  });
+
+  it("gives a reopened follow a clock that is not calibrated yet", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(started);
+    try {
+      const { clocks, newClock } = recordingClocks();
+      const { opened, open } = fakeOpen();
+      const salon = new Salon(open, newClock);
+      salon.sync(["lead"]);
+      opened[0]?.onLine(caughtUp("lead"));
+      opened[0]?.onLine(startedStep("lead", started - 4_000));
+      opened[0]?.finish(failure);
+      await flush();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(opened.map((follow) => follow.name)).toEqual(["lead", "lead"]);
+      expect(clocks.get("lead")?.at(started)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not reopen a follow left on purpose, even when a reopening was pending", async () => {
+    vi.useFakeTimers();
+    try {
+      const { opened, open } = fakeOpen();
+      const salon = new Salon(open);
+      salon.sync(["lead"]);
+      opened[0]?.finish(failure);
+      await flush();
+      expect(salon.links.lead).toBe("reconnecting");
+      salon.sync([]);
+      await vi.advanceTimersByTimeAsync(16_000);
+      expect(opened.map((follow) => follow.name)).toEqual(["lead"]);
+      expect(salon.links.lead).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reopens a failed follow after a bounded delay and says so", async () => {
     vi.useFakeTimers();
     try {
       const { opened, open } = fakeOpen();
-      const salon = new Salon(new DaemonClock(), open);
+      const salon = new Salon(open);
       salon.sync(["lead"]);
       opened[0]?.finish(failure);
       await flush();
@@ -158,7 +215,7 @@ describe("Salon", () => {
     vi.useFakeTimers();
     try {
       const { opened, open } = fakeOpen();
-      const salon = new Salon(new DaemonClock(), open);
+      const salon = new Salon(open);
       salon.sync(["lead"]);
       for (let attempt = 0; attempt < 6; attempt++) {
         opened.at(-1)?.finish(failure);
@@ -174,7 +231,7 @@ describe("Salon", () => {
 
   it("reads an agent as working only while its turn is open", () => {
     const { opened, open } = fakeOpen();
-    const salon = new Salon(new DaemonClock(), open);
+    const salon = new Salon(open);
     salon.sync(["lead"]);
     opened[0]?.onLine(chunk("lead", "bon", 1));
     expect(salon.isWorking("lead")).toBe(true);

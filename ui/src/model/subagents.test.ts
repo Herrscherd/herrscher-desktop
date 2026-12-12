@@ -109,6 +109,11 @@ describe("subagentThread", () => {
     expect(entries["sans-debut"]?.elapsedMilliseconds).toBeNull();
   });
 
+  it("gives no elapsed time before the daemon clock is known, rather than zero", () => {
+    const sessions = [session("lead", ""), session("en-cours", "lead")];
+    expect(subagentThread(sessions, "lead", null)[0]?.elapsedMilliseconds).toBeNull();
+  });
+
   it("never reports a negative elapsed time", () => {
     const sessions = [
       session("lead", ""),

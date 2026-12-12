@@ -1878,3 +1878,24 @@ describe("Workspace when the session list cannot be read", () => {
     });
   });
 });
+
+describe("Workspace follow identity", () => {
+  it("ignores a frame from a follow of the session on screen that has been replaced", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    const replaced = follows.at(-1);
+    workspace.select("other");
+    workspace.select(sessionName);
+    replaced?.emit({ t: "human", who: "shan", text: "perime", seq: 1 });
+    expect(JSON.stringify(workspace.transcript.entries)).not.toContain("perime");
+  });
+
+  it("ignores a frame from the follow of a session that is no longer on screen", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    const left = follows.at(-1);
+    workspace.select("other");
+    left?.emit({ t: "human", who: "shan", text: "perime", seq: 1 });
+    expect(JSON.stringify(workspace.transcript.entries)).not.toContain("perime");
+  });
+});

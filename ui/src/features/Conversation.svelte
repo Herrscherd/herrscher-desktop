@@ -121,7 +121,7 @@ const headerSignals = $derived({
 let view = $state<"conversation" | "salon">("conversation");
 const salonShown = $derived(view === "salon" && thread.length > 0);
 const salonAgents = $derived(session ? [session, ...thread] : []);
-const salon = untrack(() => new Salon(workspace.daemonClock));
+const salon = untrack(() => new Salon());
 $effect(() => {
   salon.sync(salonShown ? salonAgents.map((agent) => agent.name) : []);
 });

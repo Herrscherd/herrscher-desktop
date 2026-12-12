@@ -1,5 +1,5 @@
 import { type EventFollow, type FollowEnd, followEvents } from "../daemon";
-import type { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock";
 import { decodeEventLine, sessionOf } from "./eventFrame";
 import {
   daemonInstantOf,
@@ -24,18 +24,22 @@ interface Flow {
   live: boolean;
   retries: number;
   timer: ReturnType<typeof setTimeout> | null;
+  clock: DaemonClock;
 }
 
 export class Salon {
   transcripts: Record<string, Transcript> = $state({});
   links: Record<string, Link> = $state({});
-  readonly #clock: DaemonClock;
+  readonly #newClock: (name: string) => DaemonClock;
   readonly #open: OpenFollow;
   readonly #flows = new Map<string, Flow>();
   #wanted: readonly string[] = [];
 
-  constructor(clock: DaemonClock, open: OpenFollow = followSession) {
-    this.#clock = clock;
+  constructor(
+    open: OpenFollow = followSession,
+    newClock: (name: string) => DaemonClock = () => new DaemonClock(),
+  ) {
+    this.#newClock = newClock;
     this.#open = open;
   }
 
@@ -69,8 +73,13 @@ export class Salon {
   #start(name: string, retries: number) {
     this.transcripts[name] = emptyTranscript();
     this.links[name] = retries === 0 ? "following" : "reconnecting";
-    this.#clock.reset();
-    const flow: Flow = { follow: null, live: false, retries, timer: null };
+    const flow: Flow = {
+      follow: null,
+      live: false,
+      retries,
+      timer: null,
+      clock: this.#newClock(name),
+    };
     this.#flows.set(name, flow);
     flow.follow = this.#open(name, (line) => this.#receive(name, flow, line));
     void flow.follow.ended.then((end) => this.#ended(name, flow, end));
@@ -125,7 +134,7 @@ export class Salon {
       this.links[name] = "following";
     }
     const observedAt = Date.now();
-    this.#clock.observe(observedAt, daemonInstantOf(decoded.frame), flow.live);
-    foldEvent(transcript, decoded.frame, this.#clock.at(observedAt));
+    flow.clock.observe(observedAt, daemonInstantOf(decoded.frame), flow.live);
+    foldEvent(transcript, decoded.frame, flow.clock.at(observedAt));
   }
 }
