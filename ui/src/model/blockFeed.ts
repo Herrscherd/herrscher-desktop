@@ -75,6 +75,7 @@ export class Feed {
   }
 
   start(): void {
+    this.stop();
     this.#active = true;
     void this.#load();
     const period = refreshMilliseconds(this.#options.everySeconds);

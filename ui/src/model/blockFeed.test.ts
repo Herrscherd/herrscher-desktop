@@ -164,6 +164,18 @@ describe("Feed", () => {
     feed.stop();
   });
 
+  it("keeps one refresh timer across repeated starts and reads nothing after stop", async () => {
+    const read = vi.fn(() => Promise.resolve(done("[1]")));
+    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
+    feed.start();
+    feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+    feed.stop();
+    const readsAtStop = read.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalledTimes(readsAtStop);
+  });
+
   it("publishes a timeout failure when a read never answers, then reads again on the next tick", async () => {
     let calls = 0;
     const read = vi.fn(() => {
