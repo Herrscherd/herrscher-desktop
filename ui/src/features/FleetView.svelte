@@ -26,6 +26,7 @@ import {
 } from "../lib/ui";
 import {
   activityText,
+  awaitingAgeText,
   costText,
   type FleetFilter,
   type FleetRow,
@@ -36,20 +37,17 @@ import {
   fleetRows,
   fleetTotals,
   gatewayStrip,
-  hasGatewaySurface,
   oldestWaitText,
   sortRows,
   spendText,
   toggleSort,
 } from "../model/fleet";
-import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
 import { sessionsAwaitingApproval } from "../model/overview";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
   workspace: Workspace;
-  now: number;
   onopen: (name: string) => void;
   onnew: () => void;
 }
@@ -62,12 +60,12 @@ interface SortableColumn {
   hideWhenCompact?: boolean;
 }
 
-let { workspace, now, onopen, onnew }: Props = $props();
+let { workspace, onopen, onnew }: Props = $props();
 
 const { language, t } = useLocale();
 let filter = $state<FleetFilter>("all");
 let query = $state("");
-let sort = $state<FleetSort>({ key: "activity", direction: "descending" });
+let sort = $state<FleetSort>({ key: "kind", direction: "ascending" });
 
 const rows = $derived(
   fleetRows(workspace.sessions, {
@@ -78,8 +76,9 @@ const rows = $derived(
 );
 const totals = $derived(fleetTotals(rows));
 const visible = $derived(sortRows(filterRows(rows, filter, query), sort));
-const visibleCost = $derived(fleetTotals(visible).cost);
-const oldestWait = $derived(oldestWaitText(workspace.approvals, rows, workspace.approvalsReadAt, now, t));
+const oldestWait = $derived(
+  oldestWaitText(workspace.approvals, rows, workspace.approvalsReadAt, workspace.now, t),
+);
 
 const filterLabel: Record<FleetFilter, MessageKey> = {
   all: "fleet.filter.all",
@@ -104,13 +103,9 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: SortableColumn[] = [
   { key: "title", label: "fleet.col.title" },
-  { key: "kind", label: "fleet.col.kind", width: "136px", compactWidth: "60px" },
-  { key: "agent", label: "fleet.col.agent", width: "9%", hideWhenCompact: true },
-  { key: "model", label: "fleet.col.model", width: "12%", compactWidth: "66px" },
-  { key: "project", label: "fleet.col.project", width: "14%", hideWhenCompact: true },
+  { key: "kind", label: "fleet.col.kind", width: "160px", compactWidth: "60px" },
+  { key: "model", label: "fleet.col.model", width: "16%", compactWidth: "66px" },
   { key: "cost", label: "fleet.col.cost", width: "118px" },
-  { key: "turns", label: "fleet.col.turns", width: "56px" },
-  { key: "activity", label: "fleet.col.activity", width: "10%", hideWhenCompact: true },
 ];
 
 function columnOf(column: SortableColumn): DataColumn {
@@ -126,7 +121,7 @@ function columnOf(column: SortableColumn): DataColumn {
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
-  ...(hasGatewaySurface(rows) ? [{ key: "gateways", label: t("fleet.col.gateways"), width: "68px" }] : []),
+  { key: "gateways", label: t("fleet.col.gateways"), width: "84px" },
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -143,26 +138,27 @@ function sortBy(key: FleetSortKey) {
     <Button variant="ghost" size="sm" title={row.title} onclick={() => onopen(row.name)}>{row.title}</Button>
   {:else if key === "kind"}
     {@const look = kindLook[row.kind]}
-    <StatusMark
-      glyph={look.glyph}
-      tone={look.tone}
-      textTone={look.tone === "info" ? "info" : "tx"}
-      spin={look.spin ?? false}
-      label={t(look.label)}
-      {compact}
-    />
-  {:else if key === "agent"}
-    <Text size="xs" tone="tx">{row.agent === "" ? t("session.noAgent") : row.agent}</Text>
+    <Stack direction="row" gap={2} align="center">
+      <StatusMark
+        glyph={look.glyph}
+        tone={look.tone}
+        textTone={look.tone === "info" ? "info" : "tx"}
+        spin={look.spin ?? false}
+        label={t(look.label)}
+        {compact}
+      />
+      {#if !compact}
+        <Text size="xs" tone="di" numeric>
+          {row.kind === "awaiting"
+            ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
+            : activityText(row, workspace.daemonNow, language, t)}
+        </Text>
+      {/if}
+    </Stack>
   {:else if key === "model"}
     <Text size="xs" tone="di" mono title={row.model}>{row.model}</Text>
-  {:else if key === "project"}
-    <Text size="xs" tone="tx">{row.project === "" ? t("session.noProject") : row.project}</Text>
   {:else if key === "cost"}
     <Text size="xs" tone="di" numeric>{costText(row, language)}</Text>
-  {:else if key === "turns"}
-    <Text size="xs" tone="di" numeric>{row.turns ?? ""}</Text>
-  {:else if key === "activity"}
-    <Text size="xs" tone="di" numeric>{activityText(row, now, t)}</Text>
   {:else}
     {@const strip = gatewayStrip(row.gateways)}
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
@@ -218,10 +214,6 @@ function sortBy(key: FleetSortKey) {
       <Card>
         <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
         <Text size="xs" tone="di">{t("fleet.kpi.spend")}</Text>
-      </Card>
-      <Card>
-        <Text size="xl" weight={600} numeric>{formatDollars(language, visibleCost)}</Text>
-        <Text size="xs" tone="di">{t("fleet.kpi.cost")}</Text>
       </Card>
     </Stack>
     {#if visible.length === 0}

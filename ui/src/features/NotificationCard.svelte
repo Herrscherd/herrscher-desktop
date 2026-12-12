@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Card, Dot, Spacer, Stack, Text } from "../lib/ui";
+import { awaitingAgeText } from "../model/fleet";
 import { bodyOfNotification, type NotificationItem } from "../model/notifications";
 import type { Workspace } from "../model/workspace.svelte";
 
@@ -17,6 +18,16 @@ const approval = $derived(
 );
 const unread = $derived(!workspace.readKeys.has(item.key));
 const body = $derived(bodyOfNotification(item));
+const session = $derived(workspace.sessions.find((candidate) => candidate.name === item.session) ?? null);
+const meta = $derived(
+  [
+    session?.project ?? "",
+    session === null ? "" : session.task === "" ? session.name : session.task,
+    awaitingAgeText(item.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t),
+  ]
+    .filter((part) => part !== "")
+    .join(" · "),
+);
 </script>
 
 <Card tone="warn" label={t("notifications.kind.approval")}>
@@ -31,6 +42,9 @@ const body = $derived(bodyOfNotification(item));
     </Stack>
     {#if body !== ""}
       <Text size="sm" tone="mu" truncate>{body}</Text>
+    {/if}
+    {#if meta !== ""}
+      <Text size="xs" tone="di" truncate>{meta}</Text>
     {/if}
     <Stack direction="row" align="center" justify="end" gap={1}>
       {#if approval !== null}

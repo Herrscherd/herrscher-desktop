@@ -1,4 +1,5 @@
 import type { Language, Translate } from "../i18n";
+import { activityLabel, activityReading } from "./activity";
 import { oldestWaitStart } from "./approval";
 import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
@@ -6,7 +7,7 @@ import type { Approval, Overview, OverviewState, SessionInfo } from "./overview"
 import { filterSessions } from "./search";
 import type { Session } from "./sessions";
 import { topLevel } from "./subagents";
-import { elapsedSince, elapsedText } from "./time";
+import { durationText, elapsedSince, elapsedText } from "./time";
 
 export type FleetFilter = "all" | BadgeKind;
 
@@ -197,8 +198,13 @@ export function costText(row: FleetRow, language: Language): string {
   return row.cost === null ? "" : formatDollars(language, row.cost);
 }
 
-export function activityText(row: FleetRow, now: number, t: Translate): string {
-  return row.activityAt === null ? "" : elapsedText(elapsedSince(row.activityAt, now), t);
+export function activityText(
+  row: FleetRow,
+  daemonNow: number | null,
+  language: Language,
+  t: Translate,
+): string {
+  return activityLabel(activityReading(row.activityAt, daemonNow), language, t);
 }
 
 export function spendText(spend24h: number | null, language: Language, t: Translate): string {
@@ -220,6 +226,18 @@ export function oldestWaitText(
   return start === null
     ? null
     : t("fleet.kpi.oldestWait", { elapsed: elapsedText(elapsedSince(start, now), t) });
+}
+
+export function awaitingAgeText(
+  name: string,
+  approvals: readonly Approval[],
+  readAt: number,
+  now: number,
+  t: Translate,
+): string {
+  const approval = approvals.find((candidate) => candidate.session === name);
+  const start = approval === undefined ? null : oldestWaitStart([approval], readAt);
+  return start === null ? "" : durationText(Math.max(0, now - start), t);
 }
 
 export function sortRows(rows: readonly FleetRow[], sort: FleetSort): FleetRow[] {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import {
   activityText,
+  awaitingAgeText,
   costText,
   countByKind,
   type FleetRow,
@@ -373,17 +374,26 @@ describe("cell and summary texts", () => {
   });
 
   it("writes the time since the last activity, yesterday, or nothing when unknown", () => {
-    expect(activityText(row("recent", { activityAt: now - 12 * 60_000 }), now, english)).toBe(
+    expect(activityText(row("recent", { activityAt: now - 12 * 60_000 }), now, "en", english)).toBe(
       "12 min",
     );
     expect(
       activityText(
         row("late", { activityAt: new Date(2026, 11, 6, 23, 0).getTime() }),
         now,
+        "en",
         english,
       ),
     ).toBe("yesterday");
-    expect(activityText(row("silent", { activityAt: null }), now, english)).toBe("");
+    expect(activityText(row("silent", { activityAt: null }), now, "en", english)).toBe("");
+  });
+
+  it("writes how long the oldest approval of a session has waited, from local instants only", () => {
+    const approvals: Approval[] = [
+      { id: "a", session: "recent", tool: "Bash", subject: "", ageMs: 40_000 },
+    ];
+    expect(awaitingAgeText("recent", approvals, now, now, english)).toBe("40 s");
+    expect(awaitingAgeText("other", approvals, now, now, english)).toBe("");
   });
 
   it("shows the 24-hour spend, or the unknown label when the daemon gave none", () => {

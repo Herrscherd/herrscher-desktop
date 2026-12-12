@@ -35,7 +35,6 @@ import SubagentLine from "./SubagentLine.svelte";
 interface Props {
   workspace: Workspace;
   version: string;
-  now: number;
   selected: string | null;
   turnRunning: boolean;
   onselect: (name: string) => void;
@@ -44,7 +43,7 @@ interface Props {
   overlay: boolean;
 }
 
-let { workspace, version, now, selected, turnRunning, onselect, onhide, onnew, overlay }: Props = $props();
+let { workspace, version, selected, turnRunning, onselect, onhide, onnew, overlay }: Props = $props();
 
 const { language, t } = useLocale();
 let query = $state("");
@@ -120,7 +119,6 @@ let showLineage = $state(true);
             {workspace}
             {session}
             sessions={workspace.sessions}
-            {now}
             active={session.name === selected}
             busy={session.name === selected && turnRunning}
             pinned
@@ -137,7 +135,6 @@ let showLineage = $state(true);
             {workspace}
             {session}
             sessions={workspace.sessions}
-            {now}
             active={session.name === selected}
             busy={session.name === selected && turnRunning}
             pinned={false}
@@ -154,7 +151,6 @@ let showLineage = $state(true);
             {workspace}
             {session}
             sessions={workspace.sessions}
-            {now}
             active={session.name === selected}
             busy={false}
             pinned={false}
