@@ -7,6 +7,7 @@ import {
   Field,
   Fields,
   IconButton,
+  Indent,
   Link,
   Progress,
   SidePanel,
@@ -26,7 +27,8 @@ import {
   pullRequestWatchTarget,
 } from "../model/pr";
 import type { Session } from "../model/sessions";
-import { subagentsOf } from "../model/subagents";
+import { lineageOf, subagentThread } from "../model/subagents";
+import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 
@@ -42,10 +44,20 @@ let { workspace, session, onclose, overlay }: Props = $props();
 const { language, t } = useLocale();
 const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
-const subagents = $derived(subagentsOf(workspace.sessions, session.name));
+const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.now));
+const lineage = $derived(lineageOf(workspace.sessions, session.name));
+const hasAgents = $derived(subagents.length > 0 || lineage !== null);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 let requestedTab = $state<PanelTab>("session");
-const tab = $derived(requestedTab === "agents" && subagents.length === 0 ? "session" : requestedTab);
+const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);
+const launchedAt = $derived(usage?.startedAt ?? null);
+
+function launchedText(parent: Session, instant: number): string {
+  return t("lineage.launchedAt", {
+    agent: parent.agent === "" ? t("session.noAgent") : parent.agent,
+    time: clockOfDay(instant, language),
+  });
+}
 
 $effect(() => {
   const target = pullRequestWatchTarget(tab, session.name);
@@ -79,7 +91,7 @@ function startedText(startedAt: number): string {
     <Button variant={tab === "git" ? "secondary" : "ghost"} size="sm" onclick={() => (requestedTab = "git")}>
       {t("panel.tabGit")}
     </Button>
-    {#if subagents.length > 0}
+    {#if hasAgents}
       <Button variant={tab === "agents" ? "secondary" : "ghost"} size="sm" onclick={() => (requestedTab = "agents")}>
         {t("panel.tabAgents")}
       </Button>
@@ -205,10 +217,36 @@ function startedText(startedAt: number): string {
       {/if}
     </Fields>
   {:else}
-    <Fields title={t("panel.tabAgents")}>
-      {#each subagents as subagent (subagent.name)}
-        <SubagentLine name={subagent.name} task={subagent.task} status={subagent.status} />
-      {/each}
-    </Fields>
+    {#if lineage !== null}
+      <Fields title={t("lineage.label")}>
+        <Indent depth={0}>
+          <SubagentLine name={lineage.root.name} task={lineage.root.task} status={lineage.root.status} />
+        </Indent>
+        {#each lineage.rows as row (row.session.name)}
+          <Indent depth={row.depth}>
+            <SubagentLine name={row.session.name} task={row.session.task} status={row.session.status} />
+          </Indent>
+        {/each}
+      </Fields>
+      <Fields title={t("lineage.thisAgent")}>
+        <Field term={t("panel.agent")}>
+          <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
+        </Field>
+        {#if launchedAt !== null}
+          <Field term={t("lineage.launchedBy")}><Text size="md" numeric>{launchedText(lineage.parent, launchedAt)}</Text></Field>
+        {/if}
+        <Button variant="secondary" size="sm" onclick={() => workspace.select(lineage.parent.name)}>
+          {t("lineage.bringBack")}
+        </Button>
+      </Fields>
+    {:else}
+      <Fields title={t("panel.tabAgents")}>
+        {#each subagents as subagent (subagent.name)}
+          <Indent depth={subagent.depth}>
+            <SubagentLine name={subagent.name} task={subagent.task} status={subagent.status} />
+          </Indent>
+        {/each}
+      </Fields>
+    {/if}
   {/if}
 </SidePanel>

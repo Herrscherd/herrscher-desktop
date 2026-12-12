@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Session } from "./sessions";
-import { lineageRows, parentChain, subagentsOf, subagentThread, topLevel } from "./subagents";
+import {
+  lineageOf,
+  lineageRows,
+  parentChain,
+  subagentsOf,
+  subagentThread,
+  topLevel,
+} from "./subagents";
 
 const now = Date.parse("2026-12-07T14:10:00Z");
 
@@ -290,5 +297,28 @@ describe("parent cycle contract", () => {
     expect(parentChain(sessions, "c").map((item) => item.name)).toEqual(["a"]);
     expect(subagentThread(sessions, "a", now).map((entry) => entry.name)).toEqual(["c"]);
     expect(subagentThread(sessions, "b", now)).toEqual([]);
+  });
+});
+
+describe("lineageOf", () => {
+  it("is empty for a top-level session", () => {
+    expect(lineageOf([session("lead", "")], "lead")).toBeNull();
+  });
+
+  it("names the top root, the direct parent and every descendant of the root", () => {
+    const sessions = [
+      session("lead", ""),
+      session("inventaire-tui", "lead"),
+      session("sous-sous", "inventaire-tui"),
+      session("schema-draft", "lead"),
+    ];
+    const lineage = lineageOf(sessions, "sous-sous");
+    expect(lineage?.root.name).toBe("lead");
+    expect(lineage?.parent.name).toBe("inventaire-tui");
+    expect(namesOf(lineage?.rows ?? [])).toEqual([
+      ["inventaire-tui", 1],
+      ["sous-sous", 2],
+      ["schema-draft", 1],
+    ]);
   });
 });

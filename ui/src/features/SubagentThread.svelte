@@ -3,7 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Indent, Text } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import type { SubagentEntry } from "../model/subagents";
-import { clockReading } from "../model/time";
+import { durationText } from "../model/time";
 import SubagentLine from "./SubagentLine.svelte";
 
 interface Props {
@@ -22,10 +22,7 @@ const { language, t } = useLocale();
         <SubagentLine name={entry.name} task={entry.task} status={entry.status}>
           {#snippet trailing()}
             {#if entry.elapsedMilliseconds !== null}
-              {@const clock = clockReading(entry.elapsedMilliseconds)}
-              <Text size="xs" tone="di" numeric>
-                {t("subagents.startedAgo", { minutes: clock.minutes, seconds: clock.seconds })}
-              </Text>
+              <Text size="xs" tone="di" numeric>{durationText(entry.elapsedMilliseconds, t)}</Text>
             {/if}
             <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
             <Button

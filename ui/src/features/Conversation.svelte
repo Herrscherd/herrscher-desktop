@@ -171,7 +171,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
   {#if session}
     {#if ancestors.length > 0}
       <Column>
-        <LineageBanner {session} {ancestors} onopen={(name) => workspace.select(name)} />
+        <LineageBanner {ancestors} onopen={(name) => workspace.select(name)} />
       </Column>
     {/if}
     <ScrollArea label={t("conversation.label")} stickToEnd>

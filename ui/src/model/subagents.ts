@@ -114,3 +114,19 @@ export function subagentThread(sessions: Session[], parent: string, now: number)
   const index = indexByName(sessions);
   return treeBelow(sessions, index, parent).map((row) => entryOf(row.session, row.depth, now));
 }
+
+export interface Lineage {
+  root: Session;
+  parent: Session;
+  rows: SubagentRow[];
+}
+
+export function lineageOf(sessions: Session[], name: string): Lineage | null {
+  const chain = parentChain(sessions, name);
+  const root = chain.at(0);
+  const parent = chain.at(-1);
+  if (root === undefined || parent === undefined) {
+    return null;
+  }
+  return { root, parent, rows: treeBelow(sessions, indexByName(sessions), root.name) };
+}

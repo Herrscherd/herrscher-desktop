@@ -63,6 +63,7 @@ export interface ToolCall {
   label: string;
   state: ToolState;
   error: string;
+  at: number | null;
 }
 
 export interface TodoItem {
@@ -325,7 +326,16 @@ function toolCallOf(value: unknown): ToolCall | null {
     label: [tool, detail].filter((part) => part !== "").join(" "),
     state,
     error: textOf(value.error),
+    at: instantOf(value.at),
   };
+}
+
+function instantOf(value: unknown): number | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const milliseconds = Date.parse(value);
+  return Number.isNaN(milliseconds) ? null : milliseconds;
 }
 
 function subagentOf(value: unknown): Subagent | null {

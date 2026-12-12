@@ -158,3 +158,81 @@ describe("foldEvent", () => {
     expect(transcript.lastSeq).toBe(4);
   });
 });
+
+describe("step timing from the daemon", () => {
+  it("dates a step from the daemon instant rather than the observation", () => {
+    const transcript = emptyTranscript();
+    foldAt(
+      transcript,
+      {
+        t: "status",
+        tool_call: { id: "d", tool: "Bash", state: "started", at: "2026-12-07T10:00:00Z" },
+        seq: 1,
+      },
+      5000,
+    );
+    expect(transcript.entries[0]).toMatchObject({ since: Date.parse("2026-12-07T10:00:00Z") });
+  });
+
+  it("ends a step at the daemon instant of its completion", () => {
+    const transcript = emptyTranscript();
+    foldAt(
+      transcript,
+      {
+        t: "status",
+        tool_call: { id: "d", tool: "Bash", state: "started", at: "2026-12-07T10:00:00Z" },
+        seq: 1,
+      },
+      5000,
+    );
+    foldAt(
+      transcript,
+      {
+        t: "tool_done",
+        tool_call: { id: "d", tool: "Bash", state: "succeeded", at: "2026-12-07T10:00:04Z" },
+        seq: 2,
+      },
+      9000,
+    );
+    expect(transcript.entries[0]).toMatchObject({
+      since: Date.parse("2026-12-07T10:00:00Z"),
+      endedAt: Date.parse("2026-12-07T10:00:04Z"),
+    });
+  });
+
+  it("falls back to the observation for the end when no instant is sent", () => {
+    const transcript = emptyTranscript();
+    foldAt(
+      transcript,
+      { t: "status", tool_call: { id: "g", tool: "Bash", state: "started" }, seq: 1 },
+      5000,
+    );
+    foldAt(
+      transcript,
+      { t: "tool_done", tool_call: { id: "g", tool: "Bash", state: "succeeded" }, seq: 2 },
+      9000,
+    );
+    expect(transcript.entries[0]).toMatchObject({ endedAt: 9000 });
+  });
+
+  it("leaves a running step without an end", () => {
+    const transcript = fold([
+      { t: "status", tool_call: { id: "g", tool: "Bash", state: "started" }, seq: 1 },
+    ]);
+    expect(transcript.entries[0]).toMatchObject({ endedAt: null });
+  });
+
+  it("ends a step first seen already finished at its daemon instant", () => {
+    const transcript = emptyTranscript();
+    foldAt(
+      transcript,
+      {
+        t: "tool_done",
+        tool_call: { id: "e", tool: "Bash", state: "succeeded", at: "2026-12-07T10:00:04Z" },
+        seq: 1,
+      },
+      9000,
+    );
+    expect(transcript.entries[0]).toMatchObject({ endedAt: Date.parse("2026-12-07T10:00:04Z") });
+  });
+});

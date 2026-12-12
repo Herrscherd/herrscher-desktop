@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, ToolState } from "./events";
-import { activeStep, groupTranscript, stepCount } from "./transcript";
+import {
+  activeStep,
+  finishedSpanMs,
+  groupTranscript,
+  runningSpanMs,
+  stepCount,
+  type ToolEntry,
+} from "./transcript";
 
 const user: Entry = { kind: "user", key: "u1", author: "Shan", text: "Bonjour" };
 
@@ -15,6 +22,7 @@ function tool(key: string, state: ToolState = "succeeded"): Entry {
     state,
     error: "",
     since: null,
+    endedAt: null,
   };
 }
 
@@ -97,5 +105,37 @@ describe("activeStep", () => {
 
   it("returns nothing when no step is started", () => {
     expect(activeStep(stepsOf([tool("a")]), true)).toBeNull();
+  });
+});
+
+describe("step spans", () => {
+  const dated = { ...tool("s"), since: 10_000, endedAt: 14_500 } as ToolEntry;
+
+  it("measures a finished step from its start to its end", () => {
+    expect(finishedSpanMs(dated as ToolEntry)).toBe(4_500);
+  });
+
+  it("gives no finished span while the step is still running", () => {
+    expect(finishedSpanMs({ ...dated, endedAt: null } as ToolEntry)).toBeNull();
+  });
+
+  it("gives no finished span when the start is unknown", () => {
+    expect(finishedSpanMs({ ...dated, since: null } as ToolEntry)).toBeNull();
+  });
+
+  it("never reports a negative finished span", () => {
+    expect(finishedSpanMs({ ...dated, endedAt: 9_000 } as ToolEntry)).toBe(0);
+  });
+
+  it("measures a running step up to now", () => {
+    expect(runningSpanMs({ ...dated, endedAt: null } as ToolEntry, 12_000)).toBe(2_000);
+  });
+
+  it("never reports a negative running span", () => {
+    expect(runningSpanMs({ ...dated, endedAt: null } as ToolEntry, 9_000)).toBe(0);
+  });
+
+  it("gives no running span when the start is unknown", () => {
+    expect(runningSpanMs({ ...dated, since: null, endedAt: null } as ToolEntry, 12_000)).toBeNull();
   });
 });
