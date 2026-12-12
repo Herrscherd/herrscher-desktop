@@ -23,7 +23,7 @@ let { label, pressed, keys, keyshortcuts, onclick, children }: Props = $props();
   {onclick}
 >
   <span aria-hidden="true">{@render children()}</span>
-  <span class="keys" aria-hidden="true">
+  <span class="keys" data-collapse-at="2" aria-hidden="true">
     {#each keys as key (key)}
       <Kbd>{key}</Kbd>
     {/each}
@@ -62,11 +62,5 @@ let { label, pressed, keys, keyshortcuts, onclick, children }: Props = $props();
   .keys {
     display: inline-flex;
     gap: 2px;
-  }
-
-  @container (max-width: 600px) {
-    .keys {
-      display: none;
-    }
   }
 </style>

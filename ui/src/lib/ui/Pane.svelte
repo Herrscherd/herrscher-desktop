@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { fitHeader } from "./headerFit";
 
 interface Props {
   label: string;
@@ -11,7 +12,7 @@ let { label, header, children }: Props = $props();
 </script>
 
 <main class="pane" aria-label={label}>
-  <header class="top">{@render header()}</header>
+  <header class="top" use:fitHeader>{@render header()}</header>
   {@render children()}
 </main>
 
@@ -33,6 +34,9 @@ let { label, header, children }: Props = $props();
     gap: 8px;
     flex: none;
     min-width: 0;
-    container-type: inline-size;
+  }
+
+  :global(header.top [data-collapsed]) {
+    display: none;
   }
 </style>

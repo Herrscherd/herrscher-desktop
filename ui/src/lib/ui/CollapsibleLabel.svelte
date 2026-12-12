@@ -6,12 +6,4 @@ interface Props {
 let { text }: Props = $props();
 </script>
 
-<span class="collapsible">{text}</span>
-
-<style>
-  @container (max-width: 680px) {
-    .collapsible {
-      display: none;
-    }
-  }
-</style>
+<span data-collapse-at="1">{text}</span>

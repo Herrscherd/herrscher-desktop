@@ -14,14 +14,14 @@ let { initials, project, title }: Props = $props();
 </script>
 
 <div class="crumb">
-  <span class="project">
+  <span class="project" data-collapse-at="3">
     <Badge text={initials} />
     <Text tone="mu" truncate title={project}>{project}</Text>
   </span>
-  <span class="chevron">
+  <span class="chevron" data-collapse-at="3">
     <Icon glyph={ChevronRight} size={14} tone="di" />
   </span>
-  <span class="task">
+  <span class="task" data-fit-title>
     <Text tone="fg" weight={500} truncate title={title}>{title}</Text>
   </span>
 </div>
@@ -51,12 +51,5 @@ let { initials, project, title }: Props = $props();
 
   .chevron {
     display: inline-flex;
-  }
-
-  @container (max-width: 520px) {
-    .project,
-    .chevron {
-      display: none;
-    }
   }
 </style>
