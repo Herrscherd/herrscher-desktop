@@ -652,8 +652,8 @@
   "salon.active": "Active, {count}",
   "salon.reconnecting": "Reconnecting to the stream…",
   "salon.lost": "Stream lost, reconnection abandoned. Reopen the session to resume.",
-  "fleet.spend.title": "Spend today",
-  "fleet.spend.window": "{count} h to now",
+  "fleet.spend.title": "Daily cost",
+  "fleet.spend.window": "Spent over 24 h",
   "fleet.spend.empty": "No spend in the last 24 h",
   "fleet.spend.accounts.one": "{count} account",
   "fleet.spend.accounts.many": "{count} accounts",
@@ -661,5 +661,9 @@
   "fleet.schedules.paused": "paused",
   "fleet.schedules.open": "Open session",
   "fleet.schedules.unlinked": "no live session",
-  "signal.schedules": "Schedules"
+  "signal.schedules": "Schedules",
+  "fleet.spend.axisNow": "now",
+  "fleet.surface.schedules": "Scheduled",
+  "fleet.hosts.localHint": "this machine",
+  "fleet.hosts.loadMeter": "Load"
 }

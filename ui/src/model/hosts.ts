@@ -98,6 +98,13 @@ function byName(left: HostRow, right: HostRow): number {
   return left.name.localeCompare(right.name);
 }
 
+export function loadRatio(host: HostRow): number | null {
+  if (host.load === null || host.cores === null || host.cores <= 0) {
+    return null;
+  }
+  return Math.min(1, host.load / host.cores);
+}
+
 export function hostTable(remote: readonly HostRow[]): HostRow[] {
   return [localHost(), ...[...remote].sort(byName)];
 }

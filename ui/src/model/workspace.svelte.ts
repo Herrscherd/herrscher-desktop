@@ -1,6 +1,6 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import { type Language, translator } from "../i18n";
-import { parseDaemonProbedAt, parseDaemonVersion } from "./app";
+import { parseDaemonVersion } from "./app";
 import {
   type ApprovalDetails,
   type ApprovalScope,
@@ -639,15 +639,6 @@ export class Workspace {
     this.#settle("health", readSignal(health, parseDaemonVersion, "health"), (version) => {
       this.version = version;
     });
-    const probe = readSignal(health, parseDaemonProbedAt, "health");
-    if (probe.ok) {
-      this.daemonClock.measure({
-        sentAt: healthCall.sentAt,
-        receivedAt: healthCall.receivedAt,
-        daemonAt: probe.value,
-        probe: "shallow",
-      });
-    }
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
     });

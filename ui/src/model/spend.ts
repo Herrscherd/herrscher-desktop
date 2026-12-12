@@ -1,3 +1,4 @@
+import { parseSpendReport, type SpendGap, spendGaps } from "./approvals";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
 export interface SpendBucket {
@@ -21,6 +22,7 @@ export interface DailySpend {
   cost: number;
   buckets: SpendBucket[];
   accounts: AccountSpend[];
+  gaps: SpendGap[];
 }
 
 function finiteOf(value: unknown): number | null {
@@ -62,10 +64,12 @@ export function parseDailySpend(json: string): DailySpend | null {
   if (cost === null) {
     return null;
   }
+  const report = parseSpendReport(json);
   return {
     cost,
     buckets: parseList(spend.buckets, parseBucket),
     accounts: parseList(spend.accounts, parseAccount),
+    gaps: report === null ? [] : spendGaps(report),
   };
 }
 

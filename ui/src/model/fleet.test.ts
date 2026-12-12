@@ -187,6 +187,13 @@ describe("surfaceRows", () => {
     expect(surfaceRows(rows, "app").map((item) => item.name)).toEqual(["alpha"]);
   });
 
+  it("keeps the sessions a schedule runs in for the schedules segment", () => {
+    expect(
+      surfaceRows(rows, "schedules", new Set(["beta", "gamma"])).map((item) => item.name),
+    ).toEqual(["beta", "gamma"]);
+    expect(surfaceRows(rows, "schedules").map((item) => item.name)).toEqual([]);
+  });
+
   it("keeps the sessions that follow the named gateway", () => {
     expect(surfaceRows(rows, "discord").map((item) => item.name)).toEqual(["beta"]);
     expect(surfaceRows(rows, "telegram").map((item) => item.name)).toEqual(["gamma"]);

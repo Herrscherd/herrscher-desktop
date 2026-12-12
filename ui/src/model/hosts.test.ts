@@ -6,6 +6,7 @@ import {
   hostStateLook,
   hostTable,
   hostTrustCommands,
+  loadRatio,
   loadText,
   localHost,
   parseHostRows,
@@ -218,5 +219,29 @@ describe("staleHostsKey", () => {
 
   it("says nothing when the last load failed, the failure notice covers that case", () => {
     expect(staleHostsKey(false, failedList)).toBeNull();
+  });
+});
+
+describe("loadRatio", () => {
+  const host = (load: number | null, cores: number | null): HostRow => ({
+    ...localHost(),
+    name: "build1",
+    local: false,
+    load,
+    cores,
+  });
+
+  it("divides the load by the core count", () => {
+    expect(loadRatio(host(2, 8))).toBe(0.25);
+  });
+
+  it("bounds the bar at full capacity when the load exceeds the cores", () => {
+    expect(loadRatio(host(6, 4))).toBe(1);
+  });
+
+  it("draws no bar without both a load and a core count", () => {
+    expect(loadRatio(host(null, 4))).toBeNull();
+    expect(loadRatio(host(2, null))).toBeNull();
+    expect(loadRatio(host(2, 0))).toBeNull();
   });
 });

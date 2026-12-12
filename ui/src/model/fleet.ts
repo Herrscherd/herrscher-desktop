@@ -109,13 +109,26 @@ export function fleetRows(sessions: readonly Session[], signals: FleetSignals): 
   return topLevel([...sessions]).map((session) => rowOf(session, signals));
 }
 
-export type FleetSurface = "all" | "app" | "discord" | "telegram";
+export type FleetSurface = "all" | "app" | "discord" | "telegram" | "schedules";
 
-export const fleetSurfaces: readonly FleetSurface[] = ["all", "app", "discord", "telegram"];
+export const fleetSurfaces: readonly FleetSurface[] = [
+  "all",
+  "app",
+  "discord",
+  "telegram",
+  "schedules",
+];
 
-export function surfaceRows(rows: readonly FleetRow[], surface: FleetSurface): FleetRow[] {
+export function surfaceRows(
+  rows: readonly FleetRow[],
+  surface: FleetSurface,
+  scheduled: ReadonlySet<string> = new Set(),
+): FleetRow[] {
   if (surface === "all") {
     return [...rows];
+  }
+  if (surface === "schedules") {
+    return rows.filter((row) => scheduled.has(row.name));
   }
   if (surface === "app") {
     return rows.filter((row) => row.gateways.length === 0);

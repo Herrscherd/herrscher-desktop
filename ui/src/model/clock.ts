@@ -1,5 +1,3 @@
-export const maxRoundTripMs = 250;
-
 export interface RoundTrip {
   sentAt: number;
   receivedAt: number;
@@ -22,7 +20,7 @@ export class DaemonClock {
       return;
     }
     const roundTrip = sample.receivedAt - sample.sentAt;
-    if (roundTrip < 0 || roundTrip > maxRoundTripMs) {
+    if (roundTrip < 0) {
       return;
     }
     if (this.#bestRoundTrip !== null && roundTrip >= this.#bestRoundTrip) {

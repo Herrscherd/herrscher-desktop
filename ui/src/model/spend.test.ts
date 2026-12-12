@@ -33,7 +33,7 @@ describe("parseDailySpend", () => {
 
   it("keeps an empty series when the daemon sends no buckets", () => {
     const spend = parseDailySpend(JSON.stringify({ spend: { cost: 0 } }));
-    expect(spend).toEqual({ cost: 0, buckets: [], accounts: [] });
+    expect(spend).toEqual({ cost: 0, buckets: [], accounts: [], gaps: [] });
   });
 
   it("drops a bucket whose start or cost is unreadable instead of rejecting the reply", () => {
@@ -50,6 +50,35 @@ describe("parseDailySpend", () => {
       }),
     );
     expect(spend?.buckets).toEqual([{ startsAt: Date.parse("2026-12-12T10:00:00Z"), cost: 1 }]);
+  });
+
+  it("names the gaps the daemon reports, so a partial total is not read as complete", () => {
+    const spend = parseDailySpend(
+      JSON.stringify({ ledgerTruncated: true, pricesMissing: true, spend: { cost: 1 } }),
+    );
+    expect(spend?.gaps.map((gap) => gap.key)).toEqual([
+      "approvals.spend.gap.ledgerTruncated",
+      "approvals.spend.gap.pricesMissing",
+    ]);
+  });
+
+  it("reports no gap when the daemon reports a complete total", () => {
+    expect(parseDailySpend(JSON.stringify({ spend: { cost: 1 } }))?.gaps).toEqual([]);
+  });
+
+  it("drops an account whose cost is unreadable instead of counting it as zero", () => {
+    const spend = parseDailySpend(
+      JSON.stringify({
+        spend: {
+          cost: 1,
+          accounts: [
+            { vendor: "claude", account: "work", cost: "x" },
+            { vendor: "codex", account: "plus", cost: 1 },
+          ],
+        },
+      }),
+    );
+    expect(spend?.accounts).toEqual([{ vendor: "codex", account: "plus", cost: 1 }]);
   });
 
   it("rejects a reply without a total", () => {

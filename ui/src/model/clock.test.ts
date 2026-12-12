@@ -171,11 +171,19 @@ describe("daemon clock, round-trip measurement", () => {
     expect(clock.uncertaintyMs).toBe(30);
   });
 
-  it("ignores a round trip above the ceiling", () => {
+  it("calibrates on a slow link and bounds the error by its half round trip", () => {
     const clock = new DaemonClock();
-    clock.measure(sample(started, 251, started - hour));
-    expect(clock.at(started)).toBeNull();
-    expect(clock.uncertaintyMs).toBeNull();
+    clock.measure(sample(started, 900, started + 450 - hour));
+    expect(clock.at(started + 450)).toBe(started + 450 - hour);
+    expect(clock.uncertaintyMs).toBe(450);
+  });
+
+  it("replaces a slow first sample with a faster one", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 900, started + 450 - hour));
+    clock.measure(sample(started + 10_000, 40, started + 10_020 - hour));
+    expect(clock.at(started + 10_020)).toBe(started + 10_020 - hour);
+    expect(clock.uncertaintyMs).toBe(20);
   });
 
   it("ignores a deep probe", () => {
