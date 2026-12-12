@@ -1,3 +1,34 @@
+import type { LucideIcon as IconGlyph } from "@lucide/svelte";
+import {
+  Archive as ArchiveGlyph,
+  Bell as BellGlyph,
+  Bot as BotGlyph,
+  Brain as BrainGlyph,
+  Circle as CircleGlyph,
+  Compass as CompassGlyph,
+  FilePen as FilePenGlyph,
+  FolderGit2 as FolderGitGlyph,
+  GitBranch as GitBranchGlyph,
+  LayoutGrid as LayoutGridGlyph,
+  Lock as LockGlyph,
+  MessageSquare as MessageSquareGlyph,
+  Monitor as MonitorGlyph,
+  Moon as MoonGlyph,
+  Palette as PaletteGlyph,
+  Pin as PinGlyph,
+  Plug as PlugGlyph,
+  Search as SearchGlyph,
+  Server as ServerGlyph,
+  Settings as SettingsGlyph,
+  Shield as ShieldGlyph,
+  Sun as SunGlyph,
+  Terminal as TerminalGlyph,
+  User as UserGlyph,
+  Users as UsersGlyph,
+  Wrench as WrenchGlyph,
+} from "@lucide/svelte";
+import type { NativeIconName } from "../../model/icons";
+
 export type { LucideIcon as IconGlyph } from "@lucide/svelte";
 export {
   Archive,
@@ -51,3 +82,32 @@ export {
   Wrench,
   X,
 } from "@lucide/svelte";
+
+export const nativeIcons: Record<NativeIconName, IconGlyph> = {
+  "message-square": MessageSquareGlyph,
+  "file-pen": FilePenGlyph,
+  "layout-grid": LayoutGridGlyph,
+  bot: BotGlyph,
+  compass: CompassGlyph,
+  settings: SettingsGlyph,
+  palette: PaletteGlyph,
+  circle: CircleGlyph,
+  shield: ShieldGlyph,
+  server: ServerGlyph,
+  plug: PlugGlyph,
+  lock: LockGlyph,
+  "git-branch": GitBranchGlyph,
+  "folder-git": FolderGitGlyph,
+  brain: BrainGlyph,
+  wrench: WrenchGlyph,
+  user: UserGlyph,
+  users: UsersGlyph,
+  terminal: TerminalGlyph,
+  search: SearchGlyph,
+  bell: BellGlyph,
+  pin: PinGlyph,
+  archive: ArchiveGlyph,
+  monitor: MonitorGlyph,
+  sun: SunGlyph,
+  moon: MoonGlyph,
+};

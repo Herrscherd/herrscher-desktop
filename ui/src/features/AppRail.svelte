@@ -1,61 +1,96 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Bot, Compass, FilePen, LayoutGrid, MessageSquare, Rail, RailItem, Settings } from "../lib/ui";
+import { Button, MenuItem, MenuList, nativeIcons, Popover, Rail, RailItem } from "../lib/ui";
+import { type RailEntry, shownRail } from "../model/registry";
+import type { Registry } from "../model/registry.svelte";
 
 interface Props {
+  registry: Registry;
   running: number;
-  firstRunOpen: boolean;
   firstRunEnabled: boolean;
-  fleetOpen: boolean;
-  agentsOpen: boolean;
-  reviewOpen: boolean;
-  settingsOpen: boolean;
-  onfirstrun: () => void;
-  onfleet: () => void;
-  onagents: () => void;
-  onreview: () => void;
-  onsessions: () => void;
-  onsettings: () => void;
 }
 
-let {
-  running,
-  firstRunOpen,
-  firstRunEnabled,
-  fleetOpen,
-  agentsOpen,
-  reviewOpen,
-  settingsOpen,
-  onfirstrun,
-  onfleet,
-  onagents,
-  onreview,
-  onsessions,
-  onsettings,
-}: Props = $props();
+let { registry, running, firstRunEnabled }: Props = $props();
 
-const { t } = useLocale();
+const { t, label } = useLocale();
+let menuFor = $state<string | null>(null);
+const shown = $derived(shownRail(registry.rail));
+const top = $derived(shown.filter((entry) => !entry.footer));
+const bottom = $derived(shown.filter((entry) => entry.footer));
+
+function glyphOf(entry: RailEntry) {
+  return entry.icon.kind === "native" ? nativeIcons[entry.icon.name] : undefined;
+}
+
+function svgOf(entry: RailEntry) {
+  return entry.icon.kind === "svg" ? entry.icon.svg : undefined;
+}
+
+function open(entry: RailEntry) {
+  if (!registry.isRouteActive(entry.route)) {
+    registry.open(entry.route);
+  }
+}
+
+function openMenu(event: MouseEvent, entry: RailEntry) {
+  event.preventDefault();
+  menuFor = entry.id;
+}
+
+function hide(entry: RailEntry) {
+  menuFor = null;
+  void registry.setHidden(entry.id, true);
+}
 </script>
 
-<Rail label={t("rail.label")}>
+{#snippet button(entry: RailEntry)}
   <RailItem
-    glyph={MessageSquare}
-    label={t("rail.sessions")}
-    active={!firstRunOpen && !fleetOpen && !agentsOpen && !reviewOpen && !settingsOpen}
-    count={running}
-    onclick={onsessions}
+    glyph={glyphOf(entry)}
+    svg={svgOf(entry)}
+    label={label(entry.text)}
+    active={registry.isRouteActive(entry.route)}
+    count={entry.id === "native.sessions" ? running : 0}
+    disabled={entry.needsDaemon && !firstRunEnabled}
+    onclick={() => open(entry)}
+    oncontextmenu={(event) => openMenu(event, entry)}
   />
-  <RailItem glyph={FilePen} label={t("rail.review")} active={reviewOpen} onclick={onreview} />
-  <RailItem glyph={LayoutGrid} label={t("rail.fleet")} active={fleetOpen} onclick={onfleet} />
-  <RailItem glyph={Bot} label={t("rail.agents")} active={agentsOpen} onclick={onagents} />
+{/snippet}
+
+{#snippet item(entry: RailEntry)}
+  {#if entry.hideable}
+    <Popover
+      open={menuFor === entry.id}
+      label={label(entry.text)}
+      align="start"
+      fixed
+      onclose={() => {
+        menuFor = null;
+      }}
+    >
+      {#snippet trigger()}
+        {@render button(entry)}
+      {/snippet}
+      <MenuList>
+        <MenuItem>
+          {#snippet leading()}{/snippet}
+          {#snippet children()}
+            <Button variant="ghost" size="sm" onclick={() => hide(entry)}>{t("rail.hide")}</Button>
+          {/snippet}
+        </MenuItem>
+      </MenuList>
+    </Popover>
+  {:else}
+    {@render button(entry)}
+  {/if}
+{/snippet}
+
+<Rail label={t("rail.label")}>
+  {#each top as entry (entry.id)}
+    {@render item(entry)}
+  {/each}
   {#snippet footer()}
-    <RailItem
-      glyph={Compass}
-      label={t("rail.firstRun")}
-      active={firstRunOpen}
-      disabled={!firstRunEnabled}
-      onclick={onfirstrun}
-    />
-    <RailItem glyph={Settings} label={t("rail.settings")} active={settingsOpen} onclick={onsettings} />
+    {#each bottom as entry (entry.id)}
+      {@render item(entry)}
+    {/each}
   {/snippet}
 </Rail>

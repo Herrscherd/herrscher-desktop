@@ -21,6 +21,8 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
+import { nativeRoute, sessionsRoute } from "../model/registry";
+import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
@@ -31,6 +33,7 @@ import FirstRun from "./FirstRun.svelte";
 import FleetView from "./FleetView.svelte";
 import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
+import PluginView from "./PluginView.svelte";
 import ReviewView from "./ReviewView.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
@@ -39,27 +42,33 @@ import ToastStack from "./ToastStack.svelte";
 
 interface Props {
   workspace: Workspace;
+  registry: Registry;
 }
 
-let { workspace }: Props = $props();
+let { workspace, registry }: Props = $props();
 
-const { t } = useLocale();
+const { t, label } = useLocale();
 let layout = $state<FocusState>({
   focused: readFocusFlag(focusStorage()),
   sidebarOpen: true,
   panelOpen: true,
 });
 let newSessionOpen = $state(false);
-let firstRunOpen = $state(false);
-let fleetOpen = $state(false);
-let agentsOpen = $state(false);
-let reviewOpen = $state(false);
-let settingsOpen = $state(false);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let viewportWidth = $state(window.innerWidth);
 let opener: HTMLElement | null = null;
 const platform = globalThis.navigator?.platform ?? "";
+const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
+const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
+const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
+const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
+const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
+const pluginRoute = $derived(registry.route.source === "plugin" ? registry.route : null);
+const pluginText = $derived(pluginRoute === null ? null : registry.viewText(pluginRoute.view));
+const pluginTitle = $derived(
+  pluginRoute === null ? "" : pluginText === null ? pluginRoute.view : label(pluginText),
+);
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
@@ -133,8 +142,8 @@ $effect(() => {
 });
 
 function closeFirstRun() {
-  firstRunOpen = false;
   markFirstRunSeen(firstRunStorage());
+  registry.open(sessionsRoute);
 }
 
 function openNewSessionFromFirstRun() {
@@ -145,10 +154,16 @@ function openNewSessionFromFirstRun() {
 $effect(() => {
   if (!firstRunChecked && workspace.online) {
     firstRunChecked = true;
-    firstRunOpen = shouldOpenFirstRun(true, hasSeenFirstRun(firstRunStorage()));
-    if (firstRunOpen) {
+    if (shouldOpenFirstRun(true, hasSeenFirstRun(firstRunStorage()))) {
+      registry.open(nativeRoute("firstRun"));
       paletteOpen = false;
     }
+  }
+});
+
+$effect(() => {
+  if (workspace.online && !registry.loaded) {
+    void registry.load();
   }
 });
 
@@ -189,7 +204,7 @@ function onkeydown(event: KeyboardEvent) {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
   } else if (settingsOpen && !paletteOpen && event.key === "Escape") {
-    settingsOpen = false;
+    registry.open(sessionsRoute);
   } else if (!paletteOpen && !newSessionOpen && !firstRunOpen && closeOverlayOnEscape(event)) {
     event.preventDefault();
   }
@@ -204,57 +219,7 @@ onMount(() => {
 <svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} {onkeydown} />
 
 <Frame>
-  <AppRail
-    {running}
-    {firstRunOpen}
-    firstRunEnabled={workspace.online}
-    {fleetOpen}
-    {agentsOpen}
-    {reviewOpen}
-    {settingsOpen}
-    onfirstrun={() => {
-      fleetOpen = false;
-      agentsOpen = false;
-      reviewOpen = false;
-      settingsOpen = false;
-      firstRunOpen = true;
-    }}
-    onfleet={() => {
-      firstRunOpen = false;
-      agentsOpen = false;
-      reviewOpen = false;
-      settingsOpen = false;
-      fleetOpen = true;
-    }}
-    onagents={() => {
-      firstRunOpen = false;
-      fleetOpen = false;
-      reviewOpen = false;
-      settingsOpen = false;
-      agentsOpen = true;
-    }}
-    onreview={() => {
-      firstRunOpen = false;
-      fleetOpen = false;
-      agentsOpen = false;
-      settingsOpen = false;
-      reviewOpen = true;
-    }}
-    onsessions={() => {
-      firstRunOpen = false;
-      fleetOpen = false;
-      agentsOpen = false;
-      reviewOpen = false;
-      settingsOpen = false;
-    }}
-    onsettings={() => {
-      firstRunOpen = false;
-      fleetOpen = false;
-      agentsOpen = false;
-      reviewOpen = false;
-      settingsOpen = true;
-    }}
-  />
+  <AppRail {registry} {running} firstRunEnabled={workspace.online} />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
       {#snippet header()}{/snippet}
@@ -278,10 +243,10 @@ onMount(() => {
       now={workspace.now}
       onopen={(name) => {
         workspace.select(name);
-        fleetOpen = false;
+        registry.open(sessionsRoute);
       }}
       onnew={() => {
-        fleetOpen = false;
+        registry.open(sessionsRoute);
         newSessionOpen = true;
       }}
     />
@@ -292,17 +257,18 @@ onMount(() => {
       {workspace}
       onopen={(name) => {
         workspace.select(name);
-        agentsOpen = false;
+        registry.open(sessionsRoute);
       }}
     />
   {:else if settingsOpen}
     <SettingsView
+      {registry}
       version={workspace.version}
       daemonOnline={workspace.online}
-      onclose={() => {
-        settingsOpen = false;
-      }}
+      onclose={() => registry.open(sessionsRoute)}
     />
+  {:else if pluginRoute !== null}
+    <PluginView title={pluginTitle} />
   {:else}
     {#if panes.list}
       <SessionList

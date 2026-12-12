@@ -1,6 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
+import { ArrowLeft, Button, DashedNote, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
+import type { Registry } from "../model/registry.svelte";
+import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
@@ -9,25 +11,17 @@ import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
-type SettingsSection =
-  | "providers"
-  | "mcp"
-  | "memory"
-  | "approvals"
-  | "hosts"
-  | "worktrees"
-  | "privacy";
-
 interface Props {
+  registry: Registry;
   version: string;
   daemonOnline: boolean;
   onclose: () => void;
 }
 
-let { version, daemonOnline, onclose }: Props = $props();
+let { registry, version, daemonOnline, onclose }: Props = $props();
 
-const { t } = useLocale();
-let section = $state<SettingsSection>("hosts");
+const { t, label } = useLocale();
+const section = $derived(registry.route.params.section ?? "hosts");
 </script>
 
 <Pane label={t("settings.label")}>
@@ -42,65 +36,19 @@ let section = $state<SettingsSection>("hosts");
           <Kbd>{t("keys.escape")}</Kbd>
         </Stack>
       {/snippet}
-      <Text size="xs" tone="di">{t("settings.group.agents")}</Text>
-      <ListItem
-        active={section === "providers"}
-        onclick={() => {
-          section = "providers";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.providers")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "mcp"}
-        onclick={() => {
-          section = "mcp";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.mcp")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "memory"}
-        onclick={() => {
-          section = "memory";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.memory")}</Text>
-      </ListItem>
-      <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
-      <ListItem
-        active={section === "approvals"}
-        onclick={() => {
-          section = "approvals";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.approvals")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "hosts"}
-        onclick={() => {
-          section = "hosts";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.hosts")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "worktrees"}
-        onclick={() => {
-          section = "worktrees";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.worktrees")}</Text>
-      </ListItem>
-      <Text size="xs" tone="di">{t("settings.group.sharing")}</Text>
-      <ListItem
-        active={section === "privacy"}
-        onclick={() => {
-          section = "privacy";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.privacy")}</Text>
-      </ListItem>
+      {#each registry.settings as group (group.key)}
+        <Text size="xs" tone="di">{t(group.key)}</Text>
+        {#each group.sections as item (item.id)}
+          <ListItem
+            active={section === item.id}
+            onclick={() => {
+              registry.open(item.route);
+            }}
+          >
+            <Text size="sm" tone="fg">{label(item.text)}</Text>
+          </ListItem>
+        {/each}
+      {/each}
       {#snippet footer()}
         {#if version !== ""}
           <Stack direction="row" gap={2} align="center">
@@ -126,6 +74,10 @@ let section = $state<SettingsSection>("hosts");
           <WorktreesSettings {daemonOnline} />
         {:else if section === "privacy"}
           <PrivacySettings {daemonOnline} />
+        {:else if section === "appearance"}
+          <AppearanceSettings {registry} />
+        {:else}
+          <DashedNote>{t("settings.plugin.pending")}</DashedNote>
         {/if}
       </Stack>
     </ScrollArea>

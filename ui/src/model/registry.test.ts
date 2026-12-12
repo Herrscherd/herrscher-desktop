@@ -1,0 +1,164 @@
+import { describe, expect, it } from "vitest";
+import type { UIBundle } from "./contributions";
+import { neutralIcon, resolveIcon } from "./icons";
+import { defaultProfile, type UIProfile, withHidden, withIcon } from "./profile";
+import {
+  buildRail,
+  buildSettings,
+  sameScreen,
+  sessionsRoute,
+  settingsRoute,
+  shownRail,
+  viewTextOf,
+} from "./registry";
+
+const fixture: UIBundle = {
+  kind: "fixture",
+  declaration: {
+    rail: [
+      { id: "fixture.late", label: "late", icon: "", order: 9, opens: "fixture.view" },
+      { id: "fixture.early", label: "early", icon: "board.svg", order: 1, opens: "fixture.view" },
+    ],
+    views: [{ id: "fixture.view", title: "view", params: [] }],
+    settings: [{ id: "fixture.setup", title: "setup", icon: "", order: 3 }],
+  },
+  icons: { "board.svg": "<svg></svg>" },
+};
+
+function profile(overrides: Partial<UIProfile["rail"]>): UIProfile {
+  return { ...defaultProfile, rail: { ...defaultProfile.rail, ...overrides } };
+}
+
+function ids(entries: { id: string }[]): string[] {
+  return entries.map((entry) => entry.id);
+}
+
+function shown(profile: UIProfile, bundles: UIBundle[] = []) {
+  return ids(shownRail(buildRail(bundles, profile)));
+}
+
+describe("buildRail", () => {
+  it("lists the native screens, with the footer entries last", () => {
+    const rail = buildRail([], defaultProfile);
+    expect(ids(rail)).toEqual([
+      "native.sessions",
+      "native.review",
+      "native.fleet",
+      "native.agents",
+      "native.firstRun",
+      "native.settings",
+    ]);
+  });
+
+  it("places plugin entries after the native screens, by their declared order", () => {
+    const rail = buildRail([fixture], defaultProfile);
+    expect(ids(rail).slice(4, 6)).toEqual(["fixture.early", "fixture.late"]);
+  });
+
+  it("opens a plugin entry on the view it names", () => {
+    const entry = buildRail([fixture], defaultProfile).find((item) => item.id === "fixture.early");
+    expect(entry?.route).toEqual({ source: "plugin", view: "fixture.view", params: {} });
+    expect(entry?.text).toEqual({ kind: "fixture", key: "early" });
+  });
+
+  it("keeps a hidden entry in the list it can be shown from, and leaves it out of the rail", () => {
+    const hidden = withHidden(defaultProfile, "native.fleet", true);
+    expect(buildRail([], hidden).find((entry) => entry.id === "native.fleet")?.hidden).toBe(true);
+    expect(shown(hidden)).not.toContain("native.fleet");
+  });
+
+  it("never hides the sessions screen or the settings screen", () => {
+    const hidden = withHidden(
+      withHidden(defaultProfile, "native.sessions", true),
+      "native.settings",
+      true,
+    );
+    expect(shown(hidden)).toEqual(expect.arrayContaining(["native.sessions", "native.settings"]));
+  });
+
+  it("applies the order the profile gives, and keeps the others after it", () => {
+    const reordered = profile({ order: ["native.agents", "native.review"] });
+    expect(ids(buildRail([], reordered)).slice(0, 3)).toEqual([
+      "native.agents",
+      "native.review",
+      "native.sessions",
+    ]);
+  });
+
+  it("replaces the icon of an entry from the profile, and falls back to a neutral icon for an unknown name", () => {
+    const replaced = buildRail([], withIcon(defaultProfile, "native.fleet", "shield"));
+    expect(replaced.find((item) => item.id === "native.fleet")?.icon).toEqual({
+      kind: "native",
+      name: "shield",
+    });
+    const unknown = buildRail([], withIcon(defaultProfile, "native.fleet", "no-such-icon"));
+    expect(unknown.find((item) => item.id === "native.fleet")?.icon).toEqual({
+      kind: "native",
+      name: neutralIcon,
+    });
+  });
+
+  it("shows a plugin icon file as its own SVG", () => {
+    const entry = buildRail([fixture], defaultProfile).find((item) => item.id === "fixture.early");
+    expect(entry?.icon).toEqual({ kind: "svg", svg: "<svg></svg>" });
+  });
+
+  it("takes an icon name that a plugin file does not declare as neutral", () => {
+    const entry = buildRail([fixture], defaultProfile).find((item) => item.id === "fixture.late");
+    expect(entry?.icon).toEqual({ kind: "native", name: neutralIcon });
+  });
+});
+
+describe("viewTextOf", () => {
+  it("gives the title of a plugin view under the plugin's kind", () => {
+    expect(viewTextOf([fixture], "fixture.view")).toEqual({ kind: "fixture", key: "view" });
+  });
+
+  it("gives nothing for a view no plugin declares", () => {
+    expect(viewTextOf([fixture], "fixture.missing")).toBeNull();
+  });
+});
+
+describe("buildSettings", () => {
+  it("groups the native sections and adds the plugin pages in their own group", () => {
+    const groups = buildSettings([fixture]);
+    expect(groups.map((group) => group.key)).toEqual([
+      "settings.group.agents",
+      "settings.group.execution",
+      "settings.group.sharing",
+      "settings.group.interface",
+      "settings.group.plugins",
+    ]);
+    expect(groups.at(-1)?.sections).toEqual([
+      {
+        id: "fixture.setup",
+        text: { kind: "fixture", key: "setup" },
+        route: settingsRoute("fixture.setup"),
+      },
+    ]);
+  });
+
+  it("adds no plugin group when no plugin declares a settings page", () => {
+    expect(buildSettings([]).map((group) => group.key)).not.toContain("settings.group.plugins");
+  });
+});
+
+describe("sameScreen", () => {
+  it("matches a screen whatever section of settings is open", () => {
+    expect(sameScreen(settingsRoute("hosts"), settingsRoute("privacy"))).toBe(true);
+    expect(sameScreen(settingsRoute("hosts"), sessionsRoute)).toBe(false);
+  });
+});
+
+describe("resolveIcon", () => {
+  it("prefers a plugin file of that name over a native icon", () => {
+    expect(resolveIcon("board.svg", { "board.svg": "<svg/>" })).toEqual({
+      kind: "svg",
+      svg: "<svg/>",
+    });
+  });
+
+  it("gives a neutral icon when the name is neither a file nor a native icon", () => {
+    expect(resolveIcon("board.svg", {})).toEqual({ kind: "native", name: neutralIcon });
+  });
+});

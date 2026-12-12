@@ -1,0 +1,49 @@
+export const nativeIconNames = [
+  "message-square",
+  "file-pen",
+  "layout-grid",
+  "bot",
+  "compass",
+  "settings",
+  "palette",
+  "circle",
+  "shield",
+  "server",
+  "plug",
+  "lock",
+  "git-branch",
+  "folder-git",
+  "brain",
+  "wrench",
+  "user",
+  "users",
+  "terminal",
+  "search",
+  "bell",
+  "pin",
+  "archive",
+  "monitor",
+  "sun",
+  "moon",
+] as const;
+
+export type NativeIconName = (typeof nativeIconNames)[number];
+
+export type IconRef = { kind: "native"; name: NativeIconName } | { kind: "svg"; svg: string };
+
+export const neutralIcon: NativeIconName = "circle";
+
+export function isNativeIcon(name: string): name is NativeIconName {
+  return (nativeIconNames as readonly string[]).includes(name);
+}
+
+export function resolveIcon(name: string, pluginIcons: Record<string, string>): IconRef {
+  const svg = pluginIcons[name];
+  if (name.endsWith(".svg") && svg !== undefined) {
+    return { kind: "svg", svg };
+  }
+  if (isNativeIcon(name)) {
+    return { kind: "native", name };
+  }
+  return { kind: "native", name: neutralIcon };
+}

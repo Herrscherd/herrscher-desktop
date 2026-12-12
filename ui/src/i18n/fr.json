@@ -636,5 +636,20 @@
   "salon.tab": "Coulisses",
   "salon.active": "Actifs, {count}",
   "salon.reconnecting": "Reconnexion au flux…",
-  "salon.lost": "Flux coupé, reconnexion abandonnée. Rouvre la session pour reprendre."
+  "salon.lost": "Flux coupé, reconnexion abandonnée. Rouvre la session pour reprendre.",
+  "settings.nav.appearance": "Apparence",
+  "settings.group.interface": "Interface",
+  "settings.group.plugins": "Extensions",
+  "settings.plugin.pending": "Cette page s'affichera avec le moteur de blocs, à venir.",
+  "theme.label": "Thème",
+  "theme.system": "Système",
+  "theme.light": "Clair",
+  "theme.dark": "Sombre",
+  "appearance.railTitle": "Entrées de la barre",
+  "appearance.railDescription": "Une entrée masquée quitte la barre mais reste disponible ici.",
+  "appearance.saveFailed": "Le réglage n'a pas pu être enregistré sur le daemon.",
+  "appearance.notPersistent": "Le daemon ne peut pas enregistrer ce réglage (profil illisible ou d'une version inconnue). Il reste actif pour cette session seulement.",
+  "rail.hide": "Masquer de la barre",
+  "rail.show": "Afficher dans la barre",
+  "plugin.view.pending": "Cette vue s'affichera avec le moteur de blocs, à venir."
 }
