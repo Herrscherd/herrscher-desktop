@@ -36,11 +36,37 @@ describe("parseContributions", () => {
       },
     ]);
     expect(parsed?.declaration.views).toEqual([
-      { id: "fixture.board.view", title: "fixture.board.title", params: ["row"] },
+      { id: "fixture.board.view", title: "fixture.board.title", params: ["row"], root: null },
     ]);
     expect(parsed?.declaration.settings).toEqual([
-      { id: "fixture.setup", title: "fixture.setup.title", icon: "", order: 1 },
+      { id: "fixture.setup", title: "fixture.setup.title", icon: "", order: 1, root: null },
     ]);
+  });
+
+  it("keeps the block tree a view declares as its root", () => {
+    const [parsed] =
+      parseContributions(
+        JSON.stringify([
+          bundle({
+            declaration: {
+              rail: [],
+              views: [
+                {
+                  id: "fixture.board.view",
+                  title: "fixture.board.title",
+                  params: [],
+                  root: { type: "stack", children: [{ type: "notice", text: "hello" }] },
+                },
+              ],
+              settings: [],
+            },
+          }),
+        ]),
+      ) ?? [];
+    expect(parsed?.declaration.views[0]?.root).toMatchObject({
+      type: "stack",
+      children: [{ type: "notice", text: "hello" }],
+    });
   });
 
   it("refuses a reply that is not a list", () => {

@@ -640,7 +640,6 @@
   "settings.nav.appearance": "Appearance",
   "settings.group.interface": "Interface",
   "settings.group.plugins": "Plugins",
-  "settings.plugin.pending": "This page will render once the block engine lands.",
   "theme.label": "Theme",
   "theme.system": "System",
   "theme.light": "Light",
@@ -650,5 +649,17 @@
   "appearance.saveFailed": "The setting could not be saved to the daemon.",
   "appearance.notPersistent": "The daemon cannot save this setting (unreadable or unknown-version profile). It stays active for this session only.",
   "rail.hide": "Hide from the bar",
-  "plugin.view.pending": "This view will render once the block engine lands."
+  "blocks.unknownType": "Update the app to show this block.",
+  "blocks.tooLarge": "This screen is nested too deeply or holds too many blocks to show.",
+  "blocks.loading": "Loading",
+  "blocks.failed": "Could not read the data",
+  "blocks.refused": "Access refused",
+  "blocks.unreadable": "The answer could not be read",
+  "blocks.emptyDefault": "Nothing to show",
+  "blocks.absent": "No value",
+  "blocks.actionDone": "Done",
+  "blocks.cancel": "Cancel",
+  "blocks.confirm": "Confirm",
+  "blocks.close": "Close",
+  "blocks.toastsLabel": "Action results"
 }

@@ -4,9 +4,17 @@ import { decodeJson, isRow, text } from "./wire";
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
 export type HealthState = (typeof healthStates)[number];
 
-export const healthGroups = ["core", "backends", "compaction", "memory", "keys"] as const;
+export const healthGroups = [
+  "core",
+  "backends",
+  "compaction",
+  "memory",
+  "keys",
+  "plugins",
+] as const;
 export type HealthGroup = (typeof healthGroups)[number];
 
+const pluginsGroup: HealthGroup = "plugins";
 const textArgKind = 1;
 const remedyRunCode = 43;
 
@@ -70,10 +78,10 @@ function parseCheck(value: unknown): HealthCheck | null {
   if (!isRow(value)) {
     return null;
   }
-  const group = oneOf(text(value, "group"), healthGroups);
+  const group = oneOf(text(value, "group"), healthGroups) ?? pluginsGroup;
   const state = oneOf(text(value, "state"), healthStates);
   const name = text(value, "name");
-  if (group === null || state === null || name === "") {
+  if (state === null || name === "") {
     return null;
   }
   return {

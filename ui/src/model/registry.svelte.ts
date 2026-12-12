@@ -15,10 +15,13 @@ import {
 import {
   buildRail,
   buildSettings,
+  type ContributedScreen,
   type Route,
   sameScreen,
   sessionsRoute,
+  settingsScreenOf,
   type Text,
+  viewScreenOf,
   viewTextOf,
 } from "./registry";
 import type { ThemeChoice } from "./theme";
@@ -94,6 +97,14 @@ export class Registry {
 
   viewText(view: string): Text | null {
     return viewTextOf(this.#bundles, view);
+  }
+
+  viewScreen(view: string): ContributedScreen | null {
+    return viewScreenOf(this.#bundles, view);
+  }
+
+  settingsScreen(page: string): ContributedScreen | null {
+    return settingsScreenOf(this.#bundles, page);
   }
 
   setHidden(id: string, hidden: boolean): Promise<void> {

@@ -1,4 +1,5 @@
 import type { MessageKey } from "../i18n";
+import type { BlockNode } from "./blockTree";
 import type { UIBundle } from "./contributions";
 import { type IconRef, resolveIcon } from "./icons";
 import type { UIProfile } from "./profile";
@@ -111,6 +112,31 @@ export function viewTextOf(bundles: UIBundle[], view: string): Text | null {
     const found = bundle.declaration.views.find((item) => item.id === view);
     if (found !== undefined) {
       return { kind: bundle.kind, key: found.title };
+    }
+  }
+  return null;
+}
+
+export interface ContributedScreen {
+  kind: string;
+  root: BlockNode | null;
+}
+
+export function viewScreenOf(bundles: UIBundle[], view: string): ContributedScreen | null {
+  for (const bundle of bundles) {
+    const found = bundle.declaration.views.find((item) => item.id === view);
+    if (found !== undefined) {
+      return { kind: bundle.kind, root: found.root };
+    }
+  }
+  return null;
+}
+
+export function settingsScreenOf(bundles: UIBundle[], page: string): ContributedScreen | null {
+  for (const bundle of bundles) {
+    const found = bundle.declaration.settings.find((item) => item.id === page);
+    if (found !== undefined) {
+      return { kind: bundle.kind, root: found.root };
     }
   }
   return null;

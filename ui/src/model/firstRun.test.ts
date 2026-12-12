@@ -106,6 +106,19 @@ describe("steps", () => {
     ]);
   });
 
+  it("shows the plugin checks on the providers step next to the backends", () => {
+    const withPlugin: HealthSnapshot = {
+      ...snapshot,
+      checks: [...snapshot.checks, check({ group: "plugins", name: "discord" })],
+    };
+    expect(checksForStep(withPlugin, "providers").map((item) => item.name)).toEqual([
+      "claude",
+      "codex",
+      "grok",
+      "discord",
+    ]);
+  });
+
   it("shows no check on the project step", () => {
     expect(checksForStep(snapshot, "project")).toEqual([]);
   });

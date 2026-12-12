@@ -1,9 +1,10 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { ArrowLeft, Button, DashedNote, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
+import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
 import type { Registry } from "../model/registry.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
+import BlockScreen from "./BlockScreen.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
@@ -22,6 +23,7 @@ let { registry, version, daemonOnline, onclose }: Props = $props();
 
 const { t, label } = useLocale();
 const section = $derived(registry.route.params.section ?? "hosts");
+const pluginPage = $derived(registry.settingsScreen(section));
 </script>
 
 <Pane label={t("settings.label")}>
@@ -77,7 +79,7 @@ const section = $derived(registry.route.params.section ?? "hosts");
         {:else if section === "appearance"}
           <AppearanceSettings {registry} />
         {:else}
-          <DashedNote>{t("settings.plugin.pending")}</DashedNote>
+          <BlockScreen root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
         {/if}
       </Stack>
     </ScrollArea>

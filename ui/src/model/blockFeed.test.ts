@@ -1,0 +1,175 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CommandOutcome } from "../daemon";
+import { Feed, type FeedState, feedStateOf, refreshMilliseconds } from "./blockFeed";
+
+function done(text: string): CommandOutcome {
+  return { ok: true, reply: { kind: "done", text, notice: "", output: "" } } as CommandOutcome;
+}
+
+function refused(reason: string): CommandOutcome {
+  return { ok: true, reply: { kind: "refused", reason, notice: "" } } as CommandOutcome;
+}
+
+function failed(detail: string): CommandOutcome {
+  return { ok: false, failure: { code: "daemon_unreachable", detail } } as CommandOutcome;
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+describe("feedStateOf", () => {
+  it("reads the value at the select pointer", () => {
+    expect(feedStateOf(done('{"items":[1,2]}'), "/items")).toEqual({
+      kind: "ready",
+      value: [1, 2],
+    });
+  });
+
+  it("reports an empty selection as empty", () => {
+    expect(feedStateOf(done('{"items":[]}'), "/items")).toEqual({ kind: "empty" });
+    expect(feedStateOf(done("{}"), "/items")).toEqual({ kind: "empty" });
+  });
+
+  it("reports a refused reply with its reason", () => {
+    expect(feedStateOf(refused("locked"), "")).toEqual({
+      kind: "failed",
+      cause: "refused",
+      detail: "locked",
+    });
+  });
+
+  it("reports a daemon failure with its detail", () => {
+    expect(feedStateOf(failed("socket gone"), "")).toEqual({
+      kind: "failed",
+      cause: "daemon",
+      detail: "socket gone",
+    });
+  });
+
+  it("reports a reply that is not JSON as unreadable", () => {
+    expect(feedStateOf(done("pas du json"), "")).toEqual({
+      kind: "failed",
+      cause: "unreadable",
+      detail: "",
+    });
+  });
+});
+
+describe("refreshMilliseconds", () => {
+  it("never refreshes more often than every five seconds", () => {
+    expect(refreshMilliseconds(1)).toBe(5000);
+  });
+
+  it("uses the period the contract asks for above the floor", () => {
+    expect(refreshMilliseconds(30)).toBe(30_000);
+  });
+
+  it("does not refresh at all when the period is zero", () => {
+    expect(refreshMilliseconds(0)).toBeNull();
+  });
+});
+
+describe("Feed", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reads once at start and publishes the result", async () => {
+    const published: FeedState[] = [];
+    const read = vi.fn(async () => done('{"name":"alpha"}'));
+    const feed = new Feed({
+      argv: ["sessions", "list"],
+      select: "/name",
+      everySeconds: 0,
+      read,
+      publish: (state) => published.push(state),
+    });
+    feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(read).toHaveBeenCalledWith(["sessions", "list"]);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(published).toEqual([{ kind: "ready", value: "alpha" }]);
+    feed.stop();
+  });
+
+  it("does not schedule a refresh when the period is zero", async () => {
+    const read = vi.fn(async () => done("{}"));
+    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 0, read, publish: () => {} });
+    feed.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    feed.stop();
+  });
+
+  it("refreshes at the period and never faster than five seconds", async () => {
+    const read = vi.fn(async () => done("{}"));
+    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 1, read, publish: () => {} });
+    feed.start();
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(read).toHaveBeenCalledTimes(2);
+    feed.stop();
+  });
+
+  it("stops refreshing once stopped", async () => {
+    const read = vi.fn(async () => done("{}"));
+    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
+    feed.start();
+    feed.stop();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores an answer that arrives after it was stopped", async () => {
+    const pending = deferred<CommandOutcome>();
+    const published: FeedState[] = [];
+    const feed = new Feed({
+      argv: ["x"],
+      select: "",
+      everySeconds: 0,
+      read: () => pending.promise,
+      publish: (state) => published.push(state),
+    });
+    feed.start();
+    feed.stop();
+    pending.resolve(done("{}"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(published).toEqual([]);
+  });
+
+  it("publishes only the answer of the latest attempt", async () => {
+    const first = deferred<CommandOutcome>();
+    const second = deferred<CommandOutcome>();
+    const published: FeedState[] = [];
+    let calls = 0;
+    const read = () => {
+      calls += 1;
+      return calls === 1 ? first.promise : second.promise;
+    };
+    const feed = new Feed({
+      argv: ["x"],
+      select: "",
+      everySeconds: 5,
+      read,
+      publish: (state) => published.push(state),
+    });
+    feed.start();
+    await vi.advanceTimersByTimeAsync(5000);
+    second.resolve(done('"new"'));
+    await vi.advanceTimersByTimeAsync(0);
+    first.resolve(done('"old"'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(published).toEqual([{ kind: "ready", value: "new" }]);
+    feed.stop();
+  });
+});

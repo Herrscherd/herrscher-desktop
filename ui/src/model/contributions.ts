@@ -1,3 +1,4 @@
+import { type BlockNode, parseBlock } from "./blockTree";
 import { decodeJson, isRow, type Row } from "./wire";
 
 export interface UIRailEntry {
@@ -12,6 +13,7 @@ export interface UIView {
   id: string;
   title: string;
   params: string[];
+  root: BlockNode | null;
 }
 
 export interface UISettingsPage {
@@ -19,6 +21,7 @@ export interface UISettingsPage {
   title: string;
   icon: string;
   order: number;
+  root: BlockNode | null;
 }
 
 export interface UIDeclaration {
@@ -71,7 +74,7 @@ function parseViews(declaration: Row): UIView[] {
     if (!nonEmpty(id) || !nonEmpty(title)) {
       return [];
     }
-    return [{ id, title, params: stringsOf(item, "params") }];
+    return [{ id, title, params: stringsOf(item, "params"), root: parseBlock(item.root) }];
   });
 }
 
@@ -112,7 +115,13 @@ function parseSettings(declaration: Row): UISettingsPage[] {
       return [];
     }
     return [
-      { id, title, icon: optionalString(item, "icon"), order: optionalNumber(item, "order") },
+      {
+        id,
+        title,
+        icon: optionalString(item, "icon"),
+        order: optionalNumber(item, "order"),
+        root: parseBlock(item.root),
+      },
     ];
   });
 }
