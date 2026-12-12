@@ -189,6 +189,14 @@ describe("daemon clock, round-trip measurement", () => {
     expect(clock.at(later + 100)).toBe(later + 100 - hour);
   });
 
+  it("replaces the best sample when the wall clock has moved back", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 40, started + 20 - hour));
+    const back = started - 60_000;
+    clock.measure(sample(back, 200, back + 100 - hour));
+    expect(clock.uncertaintyMs).toBe(100);
+  });
+
   it("calibrates on a slow link and bounds the error by its half round trip", () => {
     const clock = new DaemonClock();
     clock.measure(sample(started, 900, started + 450 - hour));

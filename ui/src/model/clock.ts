@@ -12,6 +12,11 @@ interface BestSample {
 
 export const bestSampleLifetimeMs = 10 * 60 * 1000;
 
+function isFresh(sampledAt: number, now: number): boolean {
+  const age = now - sampledAt;
+  return age >= 0 && age < bestSampleLifetimeMs;
+}
+
 export class DaemonClock {
   #offset: number | null = null;
   #best: BestSample | null = null;
@@ -34,7 +39,7 @@ export class DaemonClock {
     if (
       best !== null &&
       roundTrip >= best.roundTrip &&
-      sample.receivedAt - best.sampledAt < bestSampleLifetimeMs
+      isFresh(best.sampledAt, sample.receivedAt)
     ) {
       return;
     }
