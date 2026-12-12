@@ -80,6 +80,6 @@ function pluralFormOf(params: PluginParams, language: Language): PluralForm {
 
 function substitute(template: string, params: PluginParams): string {
   return template.replace(/\{\{\s*\.(\w+)\s*\}\}/g, (placeholder, name: string) =>
-    name in params ? String(params[name]) : placeholder,
+    Object.hasOwn(params, name) ? String(params[name]) : placeholder,
   );
 }

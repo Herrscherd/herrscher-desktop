@@ -10,6 +10,7 @@ const catalogs =
         messages: {
           "items.count": { one: "{{.Count}} élément", other: "{{.Count}} éléments" },
           greeting: { other: "Bonjour {{.Name}}" },
+          inherited: { other: "{{.constructor}} et {{.toString}} avec {{.Name}}" },
           plain: { other: "Simple" },
         },
       },
@@ -68,5 +69,13 @@ describe("translatePlugin", () => {
 
   it("uses the other form when no count is given", () => {
     expect(translatePlugin(catalogs, "fr", "fixture", "items.count")).toBe("{{.Count}} éléments");
+  });
+});
+
+describe("placeholders", () => {
+  it("leaves a placeholder naming an inherited property of the object as it is", () => {
+    expect(translatePlugin(catalogs, "fr", "fixture", "inherited", { Name: "Ana" })).toBe(
+      "{{.constructor}} et {{.toString}} avec Ana",
+    );
   });
 });
