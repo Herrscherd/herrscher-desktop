@@ -162,7 +162,7 @@
   "focus.modifier.meta": "⌘",
   "focus.shortcutKey": ".",
   "focus.costLabel": "Session cost: {cost}",
-  "focus.contextLabel": "context {percent} %",
+  "focus.contextLabel": "context {percent}%",
   "newSession.open": "New session",
   "newSession.title": "New session",
   "newSession.close": "Close",

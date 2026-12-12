@@ -51,7 +51,7 @@ function cellsOf(line: string): string[] {
 function isTableStart(lines: readonly string[], index: number): boolean {
   const header = lines[index] ?? "";
   const separator = lines[index + 1] ?? "";
-  return header.includes("|") && separatorPattern.test(separator.trim()) && separator.includes("-");
+  return header.includes("|") && separatorPattern.test(separator.trim());
 }
 
 export function markdownBlocks(source: string): MarkdownBlock[] {

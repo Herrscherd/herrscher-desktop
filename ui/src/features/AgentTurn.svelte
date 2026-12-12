@@ -37,6 +37,12 @@ interface Props {
 
 let { agent, model, effort, items, live, now }: Props = $props();
 
+const replyBlocks = $derived(
+  new Map<string, MarkdownBlock[]>(
+    items.flatMap((item) => (item.kind === "reply" ? [[item.key, markdownBlocks(item.entry.text)]] : [])),
+  ),
+);
+
 interface TableRow {
   key: string;
   cells: string[];
@@ -130,7 +136,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
       {/if}
     {:else}
       <Stack gap={2}>
-        {#each markdownBlocks(item.entry.text) as block, blockIndex (blockIndex)}
+        {#each replyBlocks.get(item.key) ?? [] as block, blockIndex (blockIndex)}
           {#if block.kind === "table"}
             <DataTable
               label={t("turn.tableLabel")}
@@ -143,7 +149,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
               {/snippet}
             </DataTable>
           {:else}
-            <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(markdownBlocks(item.entry.text), blockIndex)}<StreamCursor />{/if}</Text>
+            <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
           {/if}
         {/each}
         {#if item.entry.done}

@@ -4,11 +4,9 @@ import {
   isOpen,
   parseSessionList,
   type Session,
-  type SessionUsage,
   sortRecent,
   statusTone,
   titleOf,
-  tokenBudgetRatio,
 } from "./sessions";
 
 const row = {
@@ -137,30 +135,6 @@ describe("titleOf", () => {
     expect(titleOf({ ...sessionNamed("revue", {}), task: "Relire le schéma" })).toBe(
       "Relire le schéma",
     );
-  });
-});
-
-describe("tokenBudgetRatio", () => {
-  const budget = (usage: Partial<SessionUsage>): SessionUsage => ({
-    cost: 0,
-    tokensIn: 0,
-    tokensOut: 0,
-    turns: 0,
-    costCap: 0,
-    tokenCap: 0,
-    startedAt: null,
-    pausedReason: "",
-    ...usage,
-  });
-
-  it("sums the tokens read and written over the token cap", () => {
-    const split = budget({ tokensIn: 40000, tokensOut: 60000, tokenCap: 200000 });
-    expect(tokenBudgetRatio(split)).toBe(0.5);
-    expect(tokenBudgetRatio(budget({ tokensIn: 82000, tokenCap: 200000 }))).toBeCloseTo(0.41, 6);
-  });
-
-  it("has no ratio without a token cap", () => {
-    expect(tokenBudgetRatio(budget({ tokensIn: 82000, tokenCap: 0 }))).toBeNull();
   });
 });
 

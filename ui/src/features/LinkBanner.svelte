@@ -20,6 +20,7 @@ const connection = $derived(workspace.connection);
   <Banner announcement={t("daemon.starting")} lead={t("daemon.starting")} />
 {:else if connection.state === "offline"}
   <Banner
+    wrap
     announcement={t(`failure.${connection.failure.code}`)}
     lead={t("daemon.lostFor", { elapsed: formatSeconds(language, workspace.now - connection.since) })}
     detail={`${t("daemon.lostHint")} ${

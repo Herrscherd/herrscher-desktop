@@ -70,6 +70,9 @@ function apply(next: FocusState) {
   if (next.focused !== layout.focused) {
     writeFocusFlag(focusStorage(), next.focused);
   }
+  if ((next.panelOpen && !layout.panelOpen) || (next.sidebarOpen && !layout.sidebarOpen)) {
+    rememberOpener();
+  }
   layout = next;
 }
 
@@ -94,12 +97,12 @@ function hidePanel() {
   restoreOpener();
 }
 
-function isTextEntry(target: EventTarget | null): boolean {
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+function isComposerEntry(target: EventTarget | null): boolean {
+  return target instanceof HTMLTextAreaElement;
 }
 
 function closeOverlayOnEscape(event: KeyboardEvent): boolean {
-  if (event.key !== "Escape" || isTextEntry(event.target)) {
+  if (event.key !== "Escape" || isComposerEntry(event.target)) {
     return false;
   }
   if (panelOverlay && panes.panel) {
@@ -166,7 +169,7 @@ function choosePaletteCommand(choice: PaletteChoice) {
       apply(afterFocusToggle(layout, hasSelection));
       return;
     case "togglePanel":
-      apply(afterPanelRequest(layout, hasSelection));
+      layout = afterPanelRequest(layout, hasSelection);
       return;
   }
 }
@@ -174,6 +177,9 @@ function choosePaletteCommand(choice: PaletteChoice) {
 function togglePaletteOnShortcut(event: KeyboardEvent) {
   if (isPaletteShortcut(event, platform) && !newSessionOpen && !firstRunOpen) {
     event.preventDefault();
+    if (!paletteOpen) {
+      rememberOpener();
+    }
     paletteOpen = !paletteOpen;
   }
 }
@@ -325,16 +331,8 @@ onMount(() => {
       panelOpen={panes.panel}
       focused={panes.focusedView}
       ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
-      onshowsidebar={() => {
-        rememberOpener();
-        apply(afterListRequest(layout));
-      }}
-      ontogglepanel={() => {
-        if (!layout.panelOpen) {
-          rememberOpener();
-        }
-        apply(afterPanelRequest(layout, hasSelection));
-      }}
+      onshowsidebar={() => apply(afterListRequest(layout))}
+      ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
     />
     {#if newSessionOpen}
       <NewSession
