@@ -35,9 +35,27 @@ describe("readProfile", () => {
     expect(readProfile("[1,2]")).toEqual({ profile: defaultProfile, writable: false });
   });
 
-  it("falls back to the system theme when the stored theme is unknown", () => {
-    const text = JSON.stringify({ version: 1, theme: "neon" });
-    expect(readProfile(text).profile.theme).toBe("system");
+  it.each([
+    ["a theme outside the list", { theme: "neon", rail: { order: [], hidden: [], icons: {} } }],
+    ["a missing rail", { theme: "dark" }],
+    ["a rail that is not an object", { theme: "dark", rail: "native.fleet" }],
+    [
+      "an order that is not a list",
+      { theme: "dark", rail: { order: "native.fleet", hidden: [], icons: {} } },
+    ],
+    [
+      "a hidden list holding a value that is not a string",
+      { theme: "dark", rail: { order: [], hidden: ["native.fleet", 7], icons: {} } },
+    ],
+    [
+      "an icon that is not a string",
+      { theme: "dark", rail: { order: [], hidden: [], icons: { "native.bot": 1 } } },
+    ],
+  ])("gives the default profile, read only, when a version 1 profile holds %s", (_, body) => {
+    expect(readProfile(JSON.stringify({ version: 1, ...body }))).toEqual({
+      profile: defaultProfile,
+      writable: false,
+    });
   });
 });
 

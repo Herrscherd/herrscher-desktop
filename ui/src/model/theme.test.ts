@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseThemeChoice, themeAttribute } from "./theme";
+import { isThemeChoice, themeAttribute } from "./theme";
 
-describe("parseThemeChoice", () => {
-  it("keeps a known choice", () => {
-    expect(parseThemeChoice("light")).toBe("light");
-    expect(parseThemeChoice("dark")).toBe("dark");
+describe("isThemeChoice", () => {
+  it("accepts the three known choices", () => {
+    expect(["system", "light", "dark"].every(isThemeChoice)).toBe(true);
   });
 
-  it("falls back to the system choice for anything else", () => {
-    expect(parseThemeChoice("neon")).toBe("system");
-    expect(parseThemeChoice(undefined)).toBe("system");
+  it("rejects anything else", () => {
+    expect(isThemeChoice("neon")).toBe(false);
+    expect(isThemeChoice(undefined)).toBe(false);
   });
 });
 

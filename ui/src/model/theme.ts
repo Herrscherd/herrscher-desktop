@@ -2,8 +2,8 @@ export const themeChoices = ["system", "light", "dark"] as const;
 
 export type ThemeChoice = (typeof themeChoices)[number];
 
-export function parseThemeChoice(value: unknown): ThemeChoice {
-  return themeChoices.find((choice) => choice === value) ?? "system";
+export function isThemeChoice(value: unknown): value is ThemeChoice {
+  return themeChoices.some((choice) => choice === value);
 }
 
 export function themeAttribute(choice: ThemeChoice): "light" | "dark" | null {
