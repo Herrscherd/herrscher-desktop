@@ -37,9 +37,21 @@ interface Props {
 
 let { agent, model, effort, items, live, now }: Props = $props();
 
+const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
+
+function blocksOf(key: string, text: string): MarkdownBlock[] {
+  const cached = parsedReplies.get(key);
+  if (cached !== undefined && cached.text === text) {
+    return cached.blocks;
+  }
+  const blocks = markdownBlocks(text);
+  parsedReplies.set(key, { text, blocks });
+  return blocks;
+}
+
 const replyBlocks = $derived(
   new Map<string, MarkdownBlock[]>(
-    items.flatMap((item) => (item.kind === "reply" ? [[item.key, markdownBlocks(item.entry.text)]] : [])),
+    items.flatMap((item) => (item.kind === "reply" ? [[item.key, blocksOf(item.key, item.entry.text)]] : [])),
   ),
 );
 

@@ -63,4 +63,10 @@ let { label, pressed, keys, keyshortcuts, onclick, children }: Props = $props();
     display: inline-flex;
     gap: 2px;
   }
+
+  @container (max-width: 520px) {
+    .keys {
+      display: none;
+    }
+  }
 </style>

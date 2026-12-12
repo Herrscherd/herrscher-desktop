@@ -12,12 +12,8 @@ export function pinStorage(): FlagStorage | null {
 
 export function readPinned(storage: FlagStorage | null): ReadonlySet<string> {
   try {
-    const parsed: unknown = JSON.parse(storage?.getItem(pinnedStorageKey) ?? "[]");
-    return new Set(
-      Array.isArray(parsed)
-        ? parsed.filter((name): name is string => typeof name === "string")
-        : [],
-    );
+    const parsed = JSON.parse(storage?.getItem(pinnedStorageKey) ?? "[]") as unknown[];
+    return new Set(parsed.filter((name): name is string => typeof name === "string"));
   } catch {
     return new Set();
   }

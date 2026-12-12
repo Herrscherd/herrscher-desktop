@@ -33,5 +33,6 @@ let { label, header, children }: Props = $props();
     gap: 8px;
     flex: none;
     min-width: 0;
+    container-type: inline-size;
   }
 </style>

@@ -1,18 +1,16 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  Badge,
   Button,
   Card,
-  ChevronRight,
   Chip,
   CircleAlert,
   Column,
   Composer,
+  Crumb,
   DashedNote,
   Dock,
   EmptyState,
-  Icon,
   IconButton,
   Kbd,
   LoaderCircle,
@@ -126,10 +124,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />
     {/if}
     {#if session}
-      <Badge text={initials(project)} />
-      <Text tone="mu" truncate title={project}>{project}</Text>
-      <Icon glyph={ChevronRight} size={14} tone="di" />
-      <Text tone="fg" weight={500} truncate title={taskTitle}>{taskTitle}</Text>
+      <Crumb initials={initials(project)} {project} title={taskTitle} />
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
       {:else}
@@ -283,12 +278,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       {/if}
       {#each pendingTexts as text, index (index)}
         <Column width="full">
-          <QueuedLine label={t("composer.inQueue")} {text}>
-            {#snippet actions()}
-              <Button variant="ghost" size="sm" disabled>{t("composer.edit")}</Button>
-              <Button variant="ghost" size="sm" disabled>{t("composer.sendNow")}</Button>
-            {/snippet}
-          </QueuedLine>
+          <QueuedLine label={t("composer.inQueue")} {text} />
         </Column>
       {/each}
       <Composer

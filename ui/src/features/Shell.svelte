@@ -169,7 +169,7 @@ function choosePaletteCommand(choice: PaletteChoice) {
       apply(afterFocusToggle(layout, hasSelection));
       return;
     case "togglePanel":
-      layout = afterPanelRequest(layout, hasSelection);
+      apply(afterPanelRequest(layout, hasSelection));
       return;
   }
 }

@@ -10,6 +10,7 @@ export { default as Code } from "./Code.svelte";
 export { default as Column } from "./Column.svelte";
 export { default as ComboInput } from "./ComboInput.svelte";
 export { default as Composer } from "./Composer.svelte";
+export { default as Crumb } from "./Crumb.svelte";
 export { default as DashedNote } from "./DashedNote.svelte";
 export type { DataColumn } from "./DataTable.svelte";
 export { default as DataTable } from "./DataTable.svelte";

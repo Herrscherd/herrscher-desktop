@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeEventLine, type EventFrame } from "./eventFrame";
-import { emptyTranscript, foldEvent, isTurnRunning, type Transcript, turnElapsed } from "./events";
+import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
 
 function frameOf(line: object): EventFrame {
   const decoded = decodeEventLine(JSON.stringify(line));
@@ -157,35 +157,5 @@ describe("foldEvent", () => {
     const transcript = emptyTranscript();
     foldEvent(transcript, frameOf({ t: "paused", seq: 4 }));
     expect(transcript.lastSeq).toBe(4);
-  });
-});
-
-describe("turnElapsed", () => {
-  it("measures the running turn from the first event observed in it", () => {
-    const transcript = emptyTranscript();
-    foldAt(transcript, { t: "human", text: "first", seq: 1 }, 1000);
-    foldAt(transcript, { t: "reply", done: true, seq: 2 }, 5000);
-    foldAt(transcript, { t: "human", text: "second", seq: 3 }, 9000);
-    expect(turnElapsed(transcript, 12_000)).toBe(3000);
-  });
-
-  it("keeps the start of the turn across its streamed events", () => {
-    const transcript = emptyTranscript();
-    foldAt(transcript, { t: "human", text: "go", seq: 1 }, 1000);
-    foldAt(transcript, { t: "thinking", text: "…", seq: 2 }, 4000);
-    foldAt(transcript, { t: "chunk", text: "Hi", seq: 3 }, 6000);
-    expect(turnElapsed(transcript, 8000)).toBe(7000);
-  });
-
-  it("measures nothing once the turn is over", () => {
-    const transcript = emptyTranscript();
-    foldAt(transcript, { t: "human", text: "go", seq: 1 }, 1000);
-    foldAt(transcript, { t: "reply", done: true, seq: 2 }, 5000);
-    expect(turnElapsed(transcript, 6000)).toBeNull();
-  });
-
-  it("measures nothing when the start of the turn was not observed", () => {
-    const transcript = fold([{ t: "human", text: "go", seq: 1 }]);
-    expect(turnElapsed(transcript, 6000)).toBeNull();
   });
 });

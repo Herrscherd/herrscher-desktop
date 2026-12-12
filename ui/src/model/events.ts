@@ -152,14 +152,6 @@ export function foldEvent(
   return true;
 }
 
-export function turnElapsed(transcript: Transcript, now: number): number | null {
-  const turn = transcript.turn;
-  if (turn === null || turn.since === null || !isTurnRunning(transcript)) {
-    return null;
-  }
-  return Math.max(0, now - turn.since);
-}
-
 function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: number | null) {
   switch (frame.t) {
     case "human":
