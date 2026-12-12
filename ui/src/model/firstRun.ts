@@ -6,7 +6,7 @@ export const firstRunSteps = ["daemon", "providers", "project"] as const;
 export type FirstRunStep = (typeof firstRunSteps)[number];
 
 const stepGroups: Partial<Record<FirstRunStep, readonly HealthGroup[]>> = {
-  providers: ["backends", "plugins"],
+  providers: ["backends"],
 };
 
 const daemonGroup: HealthGroup = "core";

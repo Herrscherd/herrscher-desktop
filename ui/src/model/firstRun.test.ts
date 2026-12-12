@@ -106,7 +106,7 @@ describe("steps", () => {
     ]);
   });
 
-  it("shows the plugin checks on the providers step next to the backends", () => {
+  it("keeps the plugin checks off the providers step", () => {
     const withPlugin: HealthSnapshot = {
       ...snapshot,
       checks: [...snapshot.checks, check({ group: "plugins", name: "discord" })],
@@ -115,7 +115,6 @@ describe("steps", () => {
       "claude",
       "codex",
       "grok",
-      "discord",
     ]);
   });
 
