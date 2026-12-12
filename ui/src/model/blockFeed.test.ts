@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { Feed, type FeedState, feedStateOf, refreshMilliseconds } from "./blockFeed";
+import { Feed, type FeedState, feedKey, feedStateOf, refreshMilliseconds } from "./blockFeed";
 
 function done(text: string): CommandOutcome {
   return { ok: true, reply: { kind: "done", text, notice: "", output: "" } } as CommandOutcome;
@@ -147,29 +147,51 @@ describe("Feed", () => {
     expect(published).toEqual([]);
   });
 
-  it("publishes only the answer of the latest attempt", async () => {
+  it("does not start a read while the previous one is still waiting", async () => {
+    const read = vi.fn(() => new Promise<CommandOutcome>(() => {}));
+    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
+    feed.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    feed.stop();
+  });
+
+  it("reads again on the tick after the previous answer has arrived", async () => {
     const first = deferred<CommandOutcome>();
-    const second = deferred<CommandOutcome>();
-    const published: FeedState[] = [];
     let calls = 0;
-    const read = () => {
+    const read = vi.fn(() => {
       calls += 1;
-      return calls === 1 ? first.promise : second.promise;
-    };
-    const feed = new Feed({
-      argv: ["x"],
-      select: "",
-      everySeconds: 5,
-      read,
-      publish: (state) => published.push(state),
+      return calls === 1 ? first.promise : Promise.resolve(done("{}"));
     });
+    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
     feed.start();
     await vi.advanceTimersByTimeAsync(5000);
-    second.resolve(done('"new"'));
+    expect(read).toHaveBeenCalledTimes(1);
+    first.resolve(done("{}"));
     await vi.advanceTimersByTimeAsync(0);
-    first.resolve(done('"old"'));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(published).toEqual([{ kind: "ready", value: "new" }]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(read).toHaveBeenCalledTimes(2);
     feed.stop();
+  });
+});
+
+describe("feedKey", () => {
+  it("is the same for two bindings whose resolved params are equal", () => {
+    const left = feedKey(["sessions", "list"], { status: "open", limit: "10" }, "/items", 30);
+    const right = feedKey(["sessions", "list"], { limit: "10", status: "open" }, "/items", 30);
+    expect(left).toBe(right);
+  });
+
+  it("changes when a resolved param changes", () => {
+    expect(feedKey(["sessions", "list"], { status: "open" }, "", 30)).not.toBe(
+      feedKey(["sessions", "list"], { status: "closed" }, "", 30),
+    );
+  });
+
+  it("changes when the verb, the selection or the period changes", () => {
+    const base = feedKey(["sessions", "list"], {}, "", 30);
+    expect(feedKey(["agents", "list"], {}, "", 30)).not.toBe(base);
+    expect(feedKey(["sessions", "list"], {}, "/items", 30)).not.toBe(base);
+    expect(feedKey(["sessions", "list"], {}, "", 60)).not.toBe(base);
   });
 });

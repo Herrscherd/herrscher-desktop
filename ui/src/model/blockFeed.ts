@@ -44,10 +44,22 @@ export interface FeedOptions {
   publish: (state: FeedState) => void;
 }
 
+export function feedKey(
+  verb: string[],
+  params: Record<string, string>,
+  select: string,
+  everySeconds: number,
+): string {
+  const sortedParams = Object.keys(params)
+    .sort()
+    .map((name) => [name, params[name]]);
+  return JSON.stringify([verb, sortedParams, select, everySeconds]);
+}
+
 export class Feed {
   readonly #options: FeedOptions;
   #active = false;
-  #latest = 0;
+  #reading = false;
   #timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(options: FeedOptions) {
@@ -72,11 +84,17 @@ export class Feed {
   }
 
   async #load(): Promise<void> {
-    this.#latest += 1;
-    const attempt = this.#latest;
-    const outcome = await this.#options.read(this.#options.argv);
-    if (this.#active && attempt === this.#latest) {
-      this.#options.publish(feedStateOf(outcome, this.#options.select));
+    if (this.#reading) {
+      return;
+    }
+    this.#reading = true;
+    try {
+      const outcome = await this.#options.read(this.#options.argv);
+      if (this.#active) {
+        this.#options.publish(feedStateOf(outcome, this.#options.select));
+      }
+    } finally {
+      this.#reading = false;
     }
   }
 }
