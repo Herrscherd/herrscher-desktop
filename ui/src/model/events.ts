@@ -30,21 +30,11 @@ export interface Transcript {
   entries: Entry[];
   activity: string;
   lastSeq: number;
-  turn: { since: number | null } | null;
   todos: TodoItem[];
 }
 
-const turnOpeningFrames: ReadonlySet<EventFrame["t"]> = new Set([
-  "human",
-  "status",
-  "thinking",
-  "chunk",
-  "tool_done",
-  "reset",
-]);
-
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0, turn: null, todos: [] };
+  return { entries: [], activity: "", lastSeq: 0, todos: [] };
 }
 
 function openAnswer(transcript: Transcript): Extract<Entry, { kind: "assistant" }> | null {
@@ -130,14 +120,6 @@ function dropOpenAnswer(transcript: Transcript) {
   }
 }
 
-function trackTurn(transcript: Transcript, frame: EventFrame, observedAt: number | null) {
-  if (frame.t === "reply" && frame.done) {
-    transcript.turn = null;
-  } else if (transcript.turn === null && turnOpeningFrames.has(frame.t)) {
-    transcript.turn = { since: observedAt };
-  }
-}
-
 export function foldEvent(
   transcript: Transcript,
   frame: EventFrame,
@@ -147,17 +129,8 @@ export function foldEvent(
     return false;
   }
   transcript.lastSeq = Math.max(transcript.lastSeq, frame.seq);
-  trackTurn(transcript, frame, observedAt);
   applyEvent(transcript, frame, observedAt);
   return true;
-}
-
-export function turnElapsed(transcript: Transcript, now: number): number | null {
-  const turn = transcript.turn;
-  if (turn === null || turn.since === null || !isTurnRunning(transcript)) {
-    return null;
-  }
-  return Math.max(0, now - turn.since);
 }
 
 function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: number | null) {

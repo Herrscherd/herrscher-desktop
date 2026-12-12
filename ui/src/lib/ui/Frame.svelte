@@ -12,6 +12,7 @@ let { children }: Props = $props();
 
 <style>
   .frame {
+    position: relative;
     display: flex;
     height: 100%;
     overflow: hidden;

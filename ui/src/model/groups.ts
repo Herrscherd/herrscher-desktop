@@ -9,18 +9,20 @@ export interface SessionBadge {
 }
 
 export interface SessionGroups {
-  running: Session[];
-  paused: Session[];
+  pinned: Session[];
+  recent: Session[];
   archived: Session[];
 }
 
-export function groupSessions(sessions: readonly Session[]): SessionGroups {
-  const byStatus = (status: Session["status"]) =>
-    sortRecent(sessions.filter((session) => session.status === status));
+export function groupSessions(
+  sessions: readonly Session[],
+  pinned: ReadonlySet<string>,
+): SessionGroups {
+  const open = sessions.filter((session) => session.status !== "archived");
   return {
-    running: byStatus("running"),
-    paused: byStatus("paused"),
-    archived: byStatus("archived"),
+    pinned: sortRecent(open.filter((session) => pinned.has(session.name))),
+    recent: sortRecent(open.filter((session) => !pinned.has(session.name))),
+    archived: sortRecent(sessions.filter((session) => session.status === "archived")),
   };
 }
 

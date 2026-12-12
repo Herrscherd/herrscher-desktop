@@ -9,6 +9,8 @@ import {
   CircleAlert,
   CircleX,
   Code,
+  type DataColumn,
+  DataTable,
   Icon,
   LoaderCircle,
   Spacer,
@@ -19,18 +21,44 @@ import {
   Text,
 } from "../lib/ui";
 import { formatDollars } from "../model/format";
+import { type InlineRun, inlineRuns, type MarkdownBlock, markdownBlocks, type TableBlock } from "../model/markdown";
 import { stepClock } from "../model/time";
 import { activeStep, stepCount, type ToolEntry, type TurnItem } from "../model/transcript";
 import { toolLook, toolVerb } from "./toolLook";
 
 interface Props {
   agent: string;
+  model: string;
+  effort: string;
   items: TurnItem[];
   live: string | null;
   now: number;
 }
 
-let { agent, items, live, now }: Props = $props();
+let { agent, model, effort, items, live, now }: Props = $props();
+
+const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
+
+function blocksOf(key: string, text: string): MarkdownBlock[] {
+  const cached = parsedReplies.get(key);
+  if (cached !== undefined && cached.text === text) {
+    return cached.blocks;
+  }
+  const blocks = markdownBlocks(text);
+  parsedReplies.set(key, { text, blocks });
+  return blocks;
+}
+
+const replyBlocks = $derived(
+  new Map<string, MarkdownBlock[]>(
+    items.flatMap((item) => (item.kind === "reply" ? [[item.key, blocksOf(item.key, item.entry.text)]] : [])),
+  ),
+);
+
+interface TableRow {
+  key: string;
+  cells: string[];
+}
 
 const { language, t } = useLocale();
 const steps = $derived(stepCount(items));
@@ -39,6 +67,20 @@ let stepsOpen = $state(true);
 
 function elapsedOf(entry: ToolEntry): string {
   return entry.since === null ? "" : stepClock(now - entry.since);
+}
+
+const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
+
+function tableRows(block: TableBlock): TableRow[] {
+  return block.rows.map((cells, index) => ({ key: `${index}`, cells }));
+}
+
+function tableColumns(block: TableBlock): DataColumn[] {
+  return block.header.map((label, index) => ({ key: `${index}`, label }));
+}
+
+function isLastText(blocks: MarkdownBlock[], index: number): boolean {
+  return blocks.slice(index + 1).every((block) => block.kind !== "text");
 }
 </script>
 
@@ -49,10 +91,25 @@ function elapsedOf(entry: ToolEntry): string {
   {/if}
 {/snippet}
 
+{#snippet runs(parts: InlineRun[])}
+  {#each parts as part, index (index)}
+    {#if part.kind === "code"}
+      <Code>{part.text}</Code>
+    {:else if part.kind === "strong"}
+      <Text as="strong" weight={600} tone="fg">{part.text}</Text>
+    {:else}
+      {part.text}
+    {/if}
+  {/each}
+{/snippet}
+
 <Stack gap={2}>
   <Stack direction="row" align="center" gap={2}>
     <Icon glyph={Bot} size={16} tone="agent" />
     <Text size="md" weight={600} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
+    {#if meta !== ""}
+      <Text size="xs" tone="di">{meta}</Text>
+    {/if}
     {#if live !== null}
       <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
     {/if}
@@ -91,7 +148,23 @@ function elapsedOf(entry: ToolEntry): string {
       {/if}
     {:else}
       <Stack gap={2}>
-        <Text size="reply" wrap="pre" tone="tx">{item.entry.text}{#if !item.entry.done}<StreamCursor />{/if}</Text>
+        {#each replyBlocks.get(item.key) ?? [] as block, blockIndex (blockIndex)}
+          {#if block.kind === "table"}
+            <DataTable
+              label={t("turn.tableLabel")}
+              columns={tableColumns(block)}
+              rows={tableRows(block)}
+              rowKey={(row) => row.key}
+              wrap
+            >
+              {#snippet cell(row: TableRow, key: string)}
+                <Text size="md" tone="tx">{@render runs(inlineRuns(row.cells[Number(key)] ?? ""))}</Text>
+              {/snippet}
+            </DataTable>
+          {:else}
+            <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
+          {/if}
+        {/each}
         {#if item.entry.done}
           <Stack direction="row" gap={2} align="center">
             {#if item.entry.outcome !== "completed"}

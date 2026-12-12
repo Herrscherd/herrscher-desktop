@@ -16,6 +16,7 @@ export type ChipTone = "neutral" | "warn" | "info";
 
 export interface StatusLook {
   label: MessageKey;
+  short?: MessageKey;
   glyph: IconGlyph;
   spin?: boolean;
 }
@@ -31,9 +32,9 @@ export const statusLook: Record<SessionStatus, StatusLook> = {
 };
 
 const capLooks: Record<CapKind, StatusLook> = {
-  cost: { label: "status.capReached", glyph: CirclePause },
-  tokens: { label: "status.capReachedTokens", glyph: CirclePause },
-  cohort: { label: "status.capReachedCohort", glyph: CirclePause },
+  cost: { label: "status.capReached", short: "cap.badge", glyph: CirclePause },
+  tokens: { label: "status.capReachedTokens", short: "cap.badge", glyph: CirclePause },
+  cohort: { label: "status.capReachedCohort", short: "cap.badge", glyph: CirclePause },
 };
 
 const turnLook: StatusLook = {

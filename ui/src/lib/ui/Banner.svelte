@@ -7,12 +7,13 @@ interface Props {
   detail?: string;
   actions?: Snippet;
   tone?: "warn" | "info" | "err";
+  wrap?: boolean;
 }
 
-let { announcement, lead, detail, actions, tone = "warn" }: Props = $props();
+let { announcement, lead, detail, actions, tone = "warn", wrap = false }: Props = $props();
 </script>
 
-<div class="banner" data-tone={tone}>
+<div class="banner" class:wrap data-tone={tone}>
   {#if announcement}
     <span class="announcement" role="alert">{announcement}</span>
   {/if}
@@ -53,6 +54,13 @@ let { announcement, lead, detail, actions, tone = "warn" }: Props = $props();
     white-space: nowrap;
   }
 
+  .banner.wrap {
+    height: auto;
+    min-height: 40px;
+    padding-block: 6px;
+    flex-wrap: wrap;
+  }
+
   .text {
     flex: 1 1 auto;
     min-width: 0;
@@ -60,6 +68,14 @@ let { announcement, lead, detail, actions, tone = "warn" }: Props = $props();
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .banner.wrap .text {
+    flex: 1 1 0;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
   }
 
   .lead {

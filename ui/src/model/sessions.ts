@@ -139,13 +139,6 @@ export function statusTone(status: SessionStatus): StatusTone {
   return statusTones[status];
 }
 
-export function tokenBudgetRatio(usage: SessionUsage): number | null {
-  if (usage.tokenCap <= 0) {
-    return null;
-  }
-  return (usage.tokensIn + usage.tokensOut) / usage.tokenCap;
-}
-
 export function initials(label: string): string {
   const words = label.split(/[\s_\-./]+/).filter((word) => word !== "");
   const [first = "", second = ""] = words;

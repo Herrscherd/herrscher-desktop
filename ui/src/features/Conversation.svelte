@@ -1,18 +1,16 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  Badge,
   Button,
   Card,
-  ChevronRight,
   Chip,
   CircleAlert,
   Column,
   Composer,
+  Crumb,
   DashedNote,
   Dock,
   EmptyState,
-  Icon,
   IconButton,
   Kbd,
   LoaderCircle,
@@ -30,7 +28,7 @@ import {
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
-import { isTurnRunning, turnElapsed } from "../model/events";
+import { isTurnRunning } from "../model/events";
 import {
   focusShortcutKeys,
   focusSummary,
@@ -42,7 +40,6 @@ import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import { initials } from "../model/sessions";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
-import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
@@ -61,6 +58,7 @@ interface Props {
   sidebarOpen: boolean;
   panelOpen: boolean;
   focused: boolean;
+  sidebarOverlay: boolean;
   onshowsidebar: () => void;
   ontogglepanel: () => void;
   ontogglefocus: () => void;
@@ -71,6 +69,7 @@ let {
   sidebarOpen,
   panelOpen,
   focused,
+  sidebarOverlay,
   onshowsidebar,
   ontogglepanel,
   ontogglefocus,
@@ -78,13 +77,22 @@ let {
 
 const { language, t } = useLocale();
 const session = $derived(workspace.selected);
+const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
 const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
+const contextPercent = $derived.by(() => {
+  const ratio = contextRatio(selectedInfo ?? null);
+  return ratio === null ? null : Math.round(ratio * 100);
+});
+const toolbarModel = $derived(
+  [selectedInfo?.model ?? "", selectedInfo?.effort ?? ""].filter((part) => part !== "").join(", "),
+);
 const transcript = $derived(workspace.transcript);
 const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
 const project = $derived(session ? (session.project === "" ? t("session.noProject") : session.project) : "");
+const taskTitle = $derived(session === null ? "" : session.task === "" ? session.name : session.task);
 const archived = $derived(session?.status === "archived");
 const subagents = $derived(session ? subagentsOf(workspace.sessions, session.name) : []);
 const ancestors = $derived(session ? parentChain(workspace.sessions, session.name) : []);
@@ -95,8 +103,6 @@ const queued = $derived(
 );
 const pendingTexts = $derived(session ? queuedTexts(workspace.pending, session.name) : []);
 const activity = $derived(transcript.activity === "" ? t("conversation.working") : transcript.activity);
-const turnMilliseconds = $derived(offline ? null : turnElapsed(transcript, workspace.now));
-const turnClock = $derived(turnMilliseconds === null ? null : clockReading(turnMilliseconds));
 const lastBlock = $derived(blocks.at(-1));
 const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "user");
 const capKind = $derived(session === null ? null : capKindOf(session));
@@ -114,28 +120,23 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
 
 <Pane label={t("conversation.label")}>
   {#snippet header()}
-    {#if !sidebarOpen}
+    {#if !sidebarOpen || sidebarOverlay}
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />
     {/if}
     {#if session}
-      <Badge text={initials(project)} />
-      <Text tone="mu" truncate>{project}</Text>
-      <Icon glyph={ChevronRight} size={14} tone="di" />
-      <Text tone="fg" weight={500} truncate>{session.task === "" ? session.name : session.task}</Text>
+      <Crumb initials={initials(project)} {project} title={taskTitle} />
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
-      {:else if turnClock !== null && !awaiting}
-        <Chip tone="info" icon={LoaderCircle} spin
-          >{t("turn.running", { minutes: turnClock.minutes, seconds: turnClock.seconds })}</Chip
-        >
       {:else}
         {@const look = sessionLook(session, headerSignals)}
+        {@const chipText = t(look.short ?? look.label)}
+        {@const chipTitle = look.short === undefined ? undefined : t(look.label)}
         {#if look.spin}
-          <Chip tone={look.tone} icon={look.glyph} spin>{t(look.label)}</Chip>
+          <Chip tone={look.tone} icon={look.glyph} spin title={chipTitle}>{chipText}</Chip>
         {:else if awaiting}
-          <Chip tone={look.tone} icon={look.glyph}>{t(look.label)}</Chip>
+          <Chip tone={look.tone} icon={look.glyph} title={chipTitle}>{chipText}</Chip>
         {:else}
-          <Chip tone={look.tone}>{t(look.label)}</Chip>
+          <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
         {/if}
       {/if}
       <Spacer />
@@ -151,6 +152,10 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       </ToggleChip>
       {#if focused && summary !== null}
         <Pill label={t("focus.costLabel", { cost: costText })}>
+          {#if contextPercent !== null}
+            <Text size="xs" tone="mu" numeric>{t("focus.contextLabel", { percent: contextPercent })}</Text>
+            <Text size="xs" tone="di">·</Text>
+          {/if}
           <Text size="xs" tone="mu" numeric>{costText}</Text>
         </Pill>
       {/if}
@@ -180,6 +185,8 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             {:else}
               <AgentTurn
                 agent={session.agent}
+                model={selectedInfo?.model ?? ""}
+                effort={selectedInfo?.effort ?? ""}
                 items={block.items}
                 live={running && !offline && index === blocks.length - 1 ? activity : null}
                 now={workspace.now}
@@ -273,12 +280,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       {/if}
       {#each pendingTexts as text, index (index)}
         <Column width="full">
-          <QueuedLine label={t("composer.inQueue")} {text}>
-            {#snippet actions()}
-              <Button variant="ghost" size="sm" disabled>{t("composer.edit")}</Button>
-              <Button variant="ghost" size="sm" disabled>{t("composer.sendNow")}</Button>
-            {/snippet}
-          </QueuedLine>
+          <QueuedLine label={t("composer.inQueue")} {text} />
         </Column>
       {/each}
       <Composer
@@ -302,6 +304,11 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         onstop={() => workspace.interrupt()}
         onsubmit={(text) => workspace.send(text)}
       >
+        {#snippet toolbar()}
+          {#if toolbarModel !== ""}
+            <Text size="xs" tone="mu">{toolbarModel}</Text>
+          {/if}
+        {/snippet}
         {#snippet hint()}
           <Kbd>{t("composer.escape")}</Kbd>
           {t("composer.interruptHint")}

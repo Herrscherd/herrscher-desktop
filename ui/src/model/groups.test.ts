@@ -35,15 +35,18 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
 }
 
 describe("groupSessions", () => {
-  it("puts each session in the group of its state, most recent first", () => {
-    const groups = groupSessions([
-      session("old-run", { usage: usage({ startedAt: yesterday }) }),
-      session("new-run"),
-      session("held", { status: "paused" }),
-      session("closed", { status: "archived" }),
-    ]);
-    expect(groups.running.map((item) => item.name)).toEqual(["new-run", "old-run"]);
-    expect(groups.paused.map((item) => item.name)).toEqual(["held"]);
+  it("lists the pinned sessions first and the others as recent, most recent first", () => {
+    const groups = groupSessions(
+      [
+        session("old-run", { usage: usage({ startedAt: yesterday }) }),
+        session("new-run"),
+        session("held", { status: "paused" }),
+        session("closed", { status: "archived" }),
+      ],
+      new Set(["old-run"]),
+    );
+    expect(groups.pinned.map((item) => item.name)).toEqual(["old-run"]);
+    expect(groups.recent.map((item) => item.name)).toEqual(["new-run", "held"]);
     expect(groups.archived.map((item) => item.name)).toEqual(["closed"]);
   });
 
@@ -55,15 +58,20 @@ describe("groupSessions", () => {
       session("d"),
       session("e", { status: "paused" }),
     ];
-    const groups = groupSessions(sessions);
-    const placed = [...groups.running, ...groups.paused, ...groups.archived].map(
+    const groups = groupSessions(sessions, new Set(["b", "c", "e"]));
+    const placed = [...groups.pinned, ...groups.recent, ...groups.archived].map(
       (item) => item.name,
     );
     expect([...placed].sort()).toEqual(sessions.map((item) => item.name).sort());
     expect(new Set(placed).size).toBe(sessions.length);
-    expect(groups.running.every((item) => item.status === "running")).toBe(true);
-    expect(groups.paused.every((item) => item.status === "paused")).toBe(true);
+    expect(groups.pinned.every((item) => item.status !== "archived")).toBe(true);
     expect(groups.archived.every((item) => item.status === "archived")).toBe(true);
+  });
+
+  it("never lists an archived session as pinned, even when it was pinned", () => {
+    const groups = groupSessions([session("closed", { status: "archived" })], new Set(["closed"]));
+    expect(groups.pinned).toEqual([]);
+    expect(groups.archived.map((item) => item.name)).toEqual(["closed"]);
   });
 });
 

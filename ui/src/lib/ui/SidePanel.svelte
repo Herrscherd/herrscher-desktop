@@ -6,12 +6,13 @@ interface Props {
   header: Snippet;
   footer?: Snippet;
   children: Snippet;
+  overlay?: boolean;
 }
 
-let { label, header, footer, children }: Props = $props();
+let { label, header, footer, children, overlay = false }: Props = $props();
 </script>
 
-<aside class="side" aria-label={label}>
+<aside class="side" class:overlay aria-label={label}>
   <div class="head">{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
@@ -28,6 +29,15 @@ let { label, header, footer, children }: Props = $props();
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .side.overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    box-shadow: var(--shadow);
   }
 
   .head {

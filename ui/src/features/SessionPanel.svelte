@@ -34,9 +34,10 @@ interface Props {
   workspace: Workspace;
   session: Session;
   onclose: () => void;
+  overlay: boolean;
 }
 
-let { workspace, session, onclose }: Props = $props();
+let { workspace, session, onclose, overlay }: Props = $props();
 
 const { language, t } = useLocale();
 const usage = $derived(session.usage);
@@ -70,7 +71,7 @@ function startedText(startedAt: number): string {
 
 </script>
 
-<SidePanel label={t("panel.label")}>
+<SidePanel label={t("panel.label")} {overlay}>
   {#snippet header()}
     <Button variant={tab === "session" ? "secondary" : "ghost"} size="sm" onclick={() => (requestedTab = "session")}>
       {t("panel.tabSession")}
@@ -98,7 +99,7 @@ function startedText(startedAt: number): string {
         <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
       </Field>
       {#if info && info.model !== ""}
-        <Field term={t("panel.model")}><Text size="md" tone="tx" mono>{info.model}</Text></Field>
+        <Field term={t("panel.model")}><Text size="md" tone="tx">{info.model}</Text></Field>
       {/if}
       {#if info && info.effort !== ""}
         <Field term={t("panel.effort")}><Text size="md" tone="tx">{info.effort}</Text></Field>

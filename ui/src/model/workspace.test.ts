@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome, EventCursor, FollowEnd, StartOutcome } from "../daemon";
 import { translator } from "../i18n";
-import { turnElapsed } from "./events";
 import { Workspace } from "./workspace.svelte";
 
 const daemon = vi.hoisted(() => ({
@@ -456,16 +455,6 @@ describe("Workspace during a running turn", () => {
     expect(workspace.pending).toHaveLength(2);
     follows[0]?.emit({ t: "paused", text: "budget", seq: 2 });
     expect(workspace.pending).toEqual([]);
-  });
-
-  it("times the second turn from its own first event", async () => {
-    await openRunningTurn();
-    await advanceTo(60_000);
-    follows[0]?.emit({ t: "reply", done: true, seq: 2 });
-    await advanceTo(100_000);
-    follows[0]?.emit({ t: "human", who: "shan", text: "again", seq: 3 });
-    await advanceTo(103_000);
-    expect(turnElapsed(workspace.transcript, Date.now())).toBe(3000);
   });
 
   it("reports a turn as running only while its events say so, whatever the daemon status", async () => {
