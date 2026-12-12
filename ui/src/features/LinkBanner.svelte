@@ -3,7 +3,6 @@ import { useLocale } from "../i18n/context";
 import { Banner, Button, Card, Column, Preformatted, Text } from "../lib/ui";
 import { formatSeconds } from "../model/format";
 import type { Workspace } from "../model/workspace.svelte";
-import { canStartDaemon } from "./startable";
 
 interface Props {
   workspace: Workspace;
@@ -37,9 +36,6 @@ const connection = $derived(workspace.connection);
           diagnosing = !diagnosing;
         }}>{t("daemon.diagnostic")}</Button
       >
-      {#if canStartDaemon(connection.failure.code)}
-        <Button variant="outline" size="sm" onclick={() => workspace.start()}>{t("daemon.start")}</Button>
-      {/if}
       <Button variant="outline" size="sm" disabled={connection.retrying} onclick={() => workspace.reconnect()}
         >{t("daemon.retry")}</Button
       >

@@ -118,7 +118,6 @@
   "panel.tabSession": "Context",
   "panel.tabAgents": "Agents",
   "sidebar.archivedGroup": "Archived",
-  "turn.running": "Running, {minutes} min {seconds}",
   "composer.inQueue": "Queued",
   "composer.edit": "Edit",
   "composer.sendNow": "Send now",

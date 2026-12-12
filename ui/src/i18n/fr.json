@@ -118,7 +118,6 @@
   "panel.tabSession": "Contexte",
   "panel.tabAgents": "Agents",
   "sidebar.archivedGroup": "Archivées",
-  "turn.running": "En cours, {minutes} min {seconds}",
   "composer.inQueue": "En file",
   "composer.edit": "Modifier",
   "composer.sendNow": "Envoyer maintenant",

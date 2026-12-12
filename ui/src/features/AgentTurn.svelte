@@ -143,6 +143,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
               columns={tableColumns(block)}
               rows={tableRows(block)}
               rowKey={(row) => row.key}
+              wrap
             >
               {#snippet cell(row: TableRow, key: string)}
                 <Text size="md" tone="tx">{@render runs(inlineRuns(row.cells[Number(key)] ?? ""))}</Text>

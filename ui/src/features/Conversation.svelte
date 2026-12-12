@@ -30,7 +30,7 @@ import {
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
-import { isTurnRunning, turnElapsed } from "../model/events";
+import { isTurnRunning } from "../model/events";
 import {
   focusShortcutKeys,
   focusSummary,
@@ -42,7 +42,6 @@ import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import { initials } from "../model/sessions";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
-import { clockReading } from "../model/time";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
@@ -95,6 +94,7 @@ const transcript = $derived(workspace.transcript);
 const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
 const project = $derived(session ? (session.project === "" ? t("session.noProject") : session.project) : "");
+const taskTitle = $derived(session === null ? "" : session.task === "" ? session.name : session.task);
 const archived = $derived(session?.status === "archived");
 const subagents = $derived(session ? subagentsOf(workspace.sessions, session.name) : []);
 const ancestors = $derived(session ? parentChain(workspace.sessions, session.name) : []);
@@ -105,8 +105,6 @@ const queued = $derived(
 );
 const pendingTexts = $derived(session ? queuedTexts(workspace.pending, session.name) : []);
 const activity = $derived(transcript.activity === "" ? t("conversation.working") : transcript.activity);
-const turnMilliseconds = $derived(offline ? null : turnElapsed(transcript, workspace.now));
-const turnClock = $derived(turnMilliseconds === null ? null : clockReading(turnMilliseconds));
 const lastBlock = $derived(blocks.at(-1));
 const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "user");
 const capKind = $derived(session === null ? null : capKindOf(session));
@@ -129,15 +127,11 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
     {/if}
     {#if session}
       <Badge text={initials(project)} />
-      <Text tone="mu" truncate>{project}</Text>
+      <Text tone="mu" truncate title={project}>{project}</Text>
       <Icon glyph={ChevronRight} size={14} tone="di" />
-      <Text tone="fg" weight={500} truncate>{session.task === "" ? session.name : session.task}</Text>
+      <Text tone="fg" weight={500} truncate title={taskTitle}>{taskTitle}</Text>
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
-      {:else if turnClock !== null && !awaiting}
-        <Chip tone="info" icon={LoaderCircle} spin
-          >{t("turn.running", { minutes: turnClock.minutes, seconds: turnClock.seconds })}</Chip
-        >
       {:else}
         {@const look = sessionLook(session, headerSignals)}
         {#if look.spin}
