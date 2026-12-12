@@ -21,6 +21,7 @@ import {
 import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { groupSessions } from "../model/groups";
+import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
 import { filterSessions } from "../model/search";
 import type { Session } from "../model/sessions";
 import type { SignalFault } from "../model/signals";
@@ -49,7 +50,13 @@ const { language, t } = useLocale();
 let query = $state("");
 const roots = $derived(topLevel(workspace.sessions));
 const matches = $derived(filterSessions(roots, query));
-const groups = $derived(groupSessions(matches));
+let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
+const groups = $derived(groupSessions(matches, pinned));
+
+function togglePin(name: string) {
+  pinned = togglePinned(pinned, name);
+  writePinned(pinStorage(), pinned);
+}
 const matchedNames = $derived(new Set(filterSessions(workspace.sessions, query).map((session) => session.name)));
 const lineage = $derived(lineageRows(workspace.sessions).filter((row) => matchedNames.has(row.session.name)));
 const spend = $derived(workspace.spend24h);
@@ -73,8 +80,8 @@ function pausedReasonOf(session: Session): string {
 function faultReason(fault: SignalFault): string {
   return fault.kind === "refused" ? fault.reason : t(`failure.${fault.failure.code}`);
 }
-let showRunning = $state(true);
-let showPaused = $state(true);
+let showPinned = $state(true);
+let showRecent = $state(true);
 let showArchived = $state(false);
 let showLineage = $state(true);
 </script>
@@ -106,9 +113,9 @@ let showLineage = $state(true);
   {:else if matches.length === 0}
     <EmptyState glyph={Search} title={t("sessions.noMatch")} description={t("sessions.noMatchHint")} />
   {:else}
-    {#if groups.running.length > 0}
-      <SectionToggle title={t("sessions.groupRunning")} bind:open={showRunning}>
-        {#each groups.running as session (session.name)}
+    {#if groups.pinned.length > 0}
+      <SectionToggle title={t("sessions.groupPinned")} bind:open={showPinned}>
+        {#each groups.pinned as session (session.name)}
           <SessionRow
             {workspace}
             {session}
@@ -116,22 +123,26 @@ let showLineage = $state(true);
             {now}
             active={session.name === selected}
             busy={session.name === selected && turnRunning}
+            pinned
             {onselect}
+            ontogglepin={() => togglePin(session.name)}
           />
         {/each}
       </SectionToggle>
     {/if}
-    {#if groups.paused.length > 0}
-      <SectionToggle title={t("sessions.groupPaused")} bind:open={showPaused}>
-        {#each groups.paused as session (session.name)}
+    {#if groups.recent.length > 0}
+      <SectionToggle title={t("sessions.groupRecent")} bind:open={showRecent}>
+        {#each groups.recent as session (session.name)}
           <SessionRow
             {workspace}
             {session}
             sessions={workspace.sessions}
             {now}
             active={session.name === selected}
-            busy={false}
+            busy={session.name === selected && turnRunning}
+            pinned={false}
             {onselect}
+            ontogglepin={() => togglePin(session.name)}
           />
         {/each}
       </SectionToggle>
@@ -146,7 +157,9 @@ let showLineage = $state(true);
             {now}
             active={session.name === selected}
             busy={false}
+            pinned={false}
             {onselect}
+            ontogglepin={() => togglePin(session.name)}
           />
         {/each}
       </SectionToggle>

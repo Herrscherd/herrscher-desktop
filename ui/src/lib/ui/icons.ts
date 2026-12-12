@@ -31,6 +31,8 @@ export {
   Monitor,
   PanelLeft,
   PanelRight,
+  Pin,
+  PinOff,
   Play,
   Plug,
   Radio,
