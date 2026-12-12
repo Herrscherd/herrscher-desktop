@@ -56,6 +56,7 @@ const failureKeys = {
   daemon: "blocks.failed",
   refused: "blocks.refused",
   unreadable: "blocks.unreadable",
+  timeout: "blocks.timedOut",
 } as const;
 
 const translatePlugin = (key: string): string => tp(kind, key);

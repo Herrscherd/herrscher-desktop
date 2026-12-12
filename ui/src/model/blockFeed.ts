@@ -6,9 +6,15 @@ export type FeedState =
   | { kind: "loading" }
   | { kind: "ready"; value: unknown }
   | { kind: "empty" }
-  | { kind: "failed"; cause: "daemon" | "refused" | "unreadable"; detail: string };
+  | { kind: "failed"; cause: "daemon" | "refused" | "unreadable" | "timeout"; detail: string };
 
 export const minRefreshSeconds = 5;
+export const maxReadMilliseconds = 10_000;
+
+export function readTimeoutMilliseconds(everySeconds: number): number {
+  const period = refreshMilliseconds(everySeconds);
+  return period === null ? maxReadMilliseconds : Math.min(maxReadMilliseconds, period - 1);
+}
 
 export function refreshMilliseconds(everySeconds: number): number | null {
   if (!Number.isFinite(everySeconds) || everySeconds <= 0) {
@@ -58,12 +64,15 @@ export function feedKey(
 
 export class Feed {
   readonly #options: FeedOptions;
+  readonly #timeoutMilliseconds: number;
   #active = false;
   #reading = false;
+  #generation = 0;
   #timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(options: FeedOptions) {
     this.#options = options;
+    this.#timeoutMilliseconds = readTimeoutMilliseconds(options.everySeconds);
   }
 
   start(): void {
@@ -88,13 +97,26 @@ export class Feed {
       return;
     }
     this.#reading = true;
-    try {
-      const outcome = await this.#options.read(this.#options.argv);
-      if (this.#active) {
-        this.#options.publish(feedStateOf(outcome, this.#options.select));
-      }
-    } finally {
-      this.#reading = false;
+    this.#generation += 1;
+    const generation = this.#generation;
+    const state = await this.#readWithinDeadline();
+    this.#reading = false;
+    if (this.#active && generation === this.#generation) {
+      this.#options.publish(state);
     }
+  }
+
+  #readWithinDeadline(): Promise<FeedState> {
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<FeedState>((resolve) => {
+      deadline = setTimeout(
+        () => resolve({ kind: "failed", cause: "timeout", detail: "" }),
+        this.#timeoutMilliseconds,
+      );
+    });
+    const answered = this.#options
+      .read(this.#options.argv)
+      .then((outcome) => feedStateOf(outcome, this.#options.select));
+    return Promise.race([answered, expired]).finally(() => clearTimeout(deadline));
   }
 }

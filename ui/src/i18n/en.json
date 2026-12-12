@@ -655,6 +655,7 @@
   "blocks.failed": "Could not read the data",
   "blocks.refused": "Access refused",
   "blocks.unreadable": "The answer could not be read",
+  "blocks.timedOut": "No answer from the daemon",
   "blocks.emptyDefault": "Nothing to show",
   "blocks.absent": "No value",
   "blocks.actionDone": "Done",

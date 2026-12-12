@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { Feed, type FeedState, feedKey, feedStateOf, refreshMilliseconds } from "./blockFeed";
+import {
+  Feed,
+  type FeedState,
+  feedKey,
+  feedStateOf,
+  readTimeoutMilliseconds,
+  refreshMilliseconds,
+} from "./blockFeed";
 
 function done(text: string): CommandOutcome {
   return { ok: true, reply: { kind: "done", text, notice: "", output: "" } } as CommandOutcome;
@@ -151,8 +158,59 @@ describe("Feed", () => {
     const read = vi.fn(() => new Promise<CommandOutcome>(() => {}));
     const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
     feed.start();
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect(read).toHaveBeenCalledTimes(1);
+    feed.stop();
+  });
+
+  it("publishes a timeout failure when a read never answers, then reads again on the next tick", async () => {
+    let calls = 0;
+    const read = vi.fn(() => {
+      calls += 1;
+      return calls === 1 ? new Promise<CommandOutcome>(() => {}) : Promise.resolve(done("[1]"));
+    });
+    const published: FeedState[] = [];
+    const feed = new Feed({
+      argv: ["x"],
+      select: "",
+      everySeconds: 30,
+      read,
+      publish: (state) => published.push(state),
+    });
+    feed.start();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(published).toEqual([{ kind: "failed", cause: "timeout", detail: "" }]);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(published.at(-1)).toEqual({ kind: "ready", value: [1] });
+    expect(read).toHaveBeenCalledTimes(2);
+    feed.stop();
+  });
+
+  it("drops the late answer of an abandoned read", async () => {
+    const abandoned = deferred<CommandOutcome>();
+    const fresh = deferred<CommandOutcome>();
+    let calls = 0;
+    const read = () => {
+      const answer = calls === 0 ? abandoned.promise : fresh.promise;
+      calls += 1;
+      return answer;
+    };
+    const published: FeedState[] = [];
+    const feed = new Feed({
+      argv: ["x"],
+      select: "",
+      everySeconds: 30,
+      read,
+      publish: (state) => published.push(state),
+    });
+    feed.start();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(20_000);
+    fresh.resolve(done("[2]"));
+    await vi.advanceTimersByTimeAsync(0);
+    abandoned.resolve(done("[1]"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(published.at(-1)).toEqual({ kind: "ready", value: [2] });
     feed.stop();
   });
 
@@ -165,7 +223,7 @@ describe("Feed", () => {
     });
     const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
     feed.start();
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect(read).toHaveBeenCalledTimes(1);
     first.resolve(done("{}"));
     await vi.advanceTimersByTimeAsync(0);
@@ -193,5 +251,13 @@ describe("feedKey", () => {
     expect(feedKey(["agents", "list"], {}, "", 30)).not.toBe(base);
     expect(feedKey(["sessions", "list"], {}, "/items", 30)).not.toBe(base);
     expect(feedKey(["sessions", "list"], {}, "", 60)).not.toBe(base);
+  });
+});
+
+describe("readTimeoutMilliseconds", () => {
+  it("stays under the refresh period and never exceeds ten seconds", () => {
+    expect(readTimeoutMilliseconds(5)).toBe(4999);
+    expect(readTimeoutMilliseconds(30)).toBe(10_000);
+    expect(readTimeoutMilliseconds(0)).toBe(10_000);
   });
 });

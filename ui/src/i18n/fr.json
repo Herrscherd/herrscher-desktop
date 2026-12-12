@@ -655,6 +655,7 @@
   "blocks.failed": "Lecture impossible",
   "blocks.refused": "Accès refusé",
   "blocks.unreadable": "La réponse n'a pas pu être lue",
+  "blocks.timedOut": "Pas de réponse du démon",
   "blocks.emptyDefault": "Rien à afficher",
   "blocks.absent": "Aucune valeur",
   "blocks.actionDone": "Fait",
