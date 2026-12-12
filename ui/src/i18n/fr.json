@@ -119,8 +119,6 @@
   "panel.tabAgents": "Agents",
   "sidebar.archivedGroup": "Archivées",
   "composer.inQueue": "En file",
-  "composer.edit": "Modifier",
-  "composer.sendNow": "Envoyer maintenant",
   "composer.queueing": "Un autre message ira dans la file.",
   "composer.stop": "Interrompre le tour",
   "composer.escape": "Échap",

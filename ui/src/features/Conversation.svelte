@@ -129,12 +129,14 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         <Chip>{t("daemon.offlineChip")}</Chip>
       {:else}
         {@const look = sessionLook(session, headerSignals)}
+        {@const chipText = t(look.short ?? look.label)}
+        {@const chipTitle = look.short === undefined ? undefined : t(look.label)}
         {#if look.spin}
-          <Chip tone={look.tone} icon={look.glyph} spin>{t(look.label)}</Chip>
+          <Chip tone={look.tone} icon={look.glyph} spin title={chipTitle}>{chipText}</Chip>
         {:else if awaiting}
-          <Chip tone={look.tone} icon={look.glyph}>{t(look.label)}</Chip>
+          <Chip tone={look.tone} icon={look.glyph} title={chipTitle}>{chipText}</Chip>
         {:else}
-          <Chip tone={look.tone}>{t(look.label)}</Chip>
+          <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
         {/if}
       {/if}
       <Spacer />

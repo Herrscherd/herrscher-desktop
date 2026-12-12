@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Chip,
+  CollapsibleLabel,
   Copy,
   Icon,
   IconButton,
@@ -120,7 +121,8 @@ async function copyCommand() {
     <Button
       variant="strong"
       size="sm"
-      label={namedLabel}
+      label={namedLabel ?? triggerLabel}
+      title={namedLabel ?? triggerLabel}
       expanded={open}
       popup="dialog"
       bind:element={triggerButton}
@@ -128,7 +130,7 @@ async function copyCommand() {
       iconEnd={ChevronDown}
     >
       <Icon glyph={Share2} size={14} />
-      {triggerLabel}
+      <CollapsibleLabel text={triggerLabel} />
       <Stack direction="row" align="center" gap={1}>
         {#each gatewayNames as name (name)}
           <Icon glyph={Radio} size={12} tone="di" />

@@ -9,13 +9,22 @@ interface Props {
   outline?: boolean;
   icon?: IconGlyph;
   spin?: boolean;
+  title?: string | undefined;
   children: Snippet;
 }
 
-let { tone = "neutral", size = "md", outline = false, icon, spin = false, children }: Props = $props();
+let {
+  tone = "neutral",
+  size = "md",
+  outline = false,
+  icon,
+  spin = false,
+  title,
+  children,
+}: Props = $props();
 </script>
 
-<span class="chip" data-variant={tone} data-size={size} data-outline={outline || undefined}>
+<span class="chip" data-variant={tone} data-size={size} data-outline={outline || undefined} {title}>
   {#if icon}
     <Icon glyph={icon} size={12} {spin} />
   {/if}

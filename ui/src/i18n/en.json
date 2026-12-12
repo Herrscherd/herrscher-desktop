@@ -119,8 +119,6 @@
   "panel.tabAgents": "Agents",
   "sidebar.archivedGroup": "Archived",
   "composer.inQueue": "Queued",
-  "composer.edit": "Edit",
-  "composer.sendNow": "Send now",
   "composer.queueing": "Another message will wait in the queue.",
   "composer.stop": "Stop the turn",
   "composer.escape": "Esc",

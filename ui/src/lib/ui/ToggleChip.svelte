@@ -64,7 +64,7 @@ let { label, pressed, keys, keyshortcuts, onclick, children }: Props = $props();
     gap: 2px;
   }
 
-  @container (max-width: 520px) {
+  @container (max-width: 600px) {
     .keys {
       display: none;
     }

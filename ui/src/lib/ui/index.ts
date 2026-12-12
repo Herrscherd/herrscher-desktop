@@ -7,6 +7,7 @@ export { default as Card } from "./Card.svelte";
 export { default as Checkbox } from "./Checkbox.svelte";
 export { default as Chip } from "./Chip.svelte";
 export { default as Code } from "./Code.svelte";
+export { default as CollapsibleLabel } from "./CollapsibleLabel.svelte";
 export { default as Column } from "./Column.svelte";
 export { default as ComboInput } from "./ComboInput.svelte";
 export { default as Composer } from "./Composer.svelte";
