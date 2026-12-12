@@ -176,6 +176,21 @@ describe("Feed", () => {
     expect(read).toHaveBeenCalledTimes(readsAtStop);
   });
 
+  it("publishes once a read answered after a stop and a restart, without a second read", async () => {
+    const answer = deferred<CommandOutcome>();
+    const read = vi.fn(() => answer.promise);
+    const published: FeedState[] = [];
+    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 30, read, publish: (state) => published.push(state) });
+    feed.start();
+    feed.stop();
+    feed.start();
+    answer.resolve(done("[1]"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(published).toEqual([{ kind: "ready", value: [1] }]);
+    feed.stop();
+  });
+
   it("publishes a timeout failure when a read never answers, then reads again on the next tick", async () => {
     let calls = 0;
     const read = vi.fn(() => {
