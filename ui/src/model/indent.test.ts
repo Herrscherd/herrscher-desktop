@@ -9,4 +9,8 @@ describe("indentPixels", () => {
   it("never indents a depth below the first level", () => {
     expect(indentPixels(0)).toBe(0);
   });
+
+  it("caps the indent so a deep lineage stays inside the panel", () => {
+    expect([5, 6, 40].map((depth) => indentPixels(depth))).toEqual([64, 64, 64]);
+  });
 });

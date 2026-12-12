@@ -32,10 +32,10 @@ interface Props {
   effort: string;
   items: TurnItem[];
   live: string | null;
-  now: number;
+  daemonNow: number;
 }
 
-let { agent, model, effort, items, live, now }: Props = $props();
+let { agent, model, effort, items, live, daemonNow }: Props = $props();
 
 const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
 
@@ -66,7 +66,7 @@ const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
 let stepsOpen = $state(true);
 
 function elapsedOf(entry: ToolEntry): string {
-  const span = runningSpanMs(entry, now);
+  const span = runningSpanMs(entry, daemonNow);
   return span === null ? "" : stepClock(span);
 }
 

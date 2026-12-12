@@ -235,4 +235,18 @@ describe("step timing from the daemon", () => {
     );
     expect(transcript.entries[0]).toMatchObject({ endedAt: Date.parse("2026-12-07T10:00:04Z") });
   });
+
+  it("does not date the start of a step first seen already finished", () => {
+    const transcript = emptyTranscript();
+    foldAt(
+      transcript,
+      {
+        t: "tool_done",
+        tool_call: { id: "f", tool: "Bash", state: "succeeded", at: "2026-12-07T10:00:04Z" },
+        seq: 1,
+      },
+      9000,
+    );
+    expect(transcript.entries[0]).toMatchObject({ since: null });
+  });
 });

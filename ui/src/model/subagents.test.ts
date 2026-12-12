@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DaemonClock } from "./clock";
 import type { Session } from "./sessions";
 import {
   lineageOf,
@@ -320,5 +321,36 @@ describe("lineageOf", () => {
       ["sous-sous", 2],
       ["schema-draft", 1],
     ]);
+  });
+});
+
+describe("subagentThread on the daemon clock", () => {
+  const realStart = Date.parse("2026-12-07T14:10:00Z");
+  const hour = 3_600_000;
+
+  it("shows the real elapsed time when the daemon is an hour late", () => {
+    const clock = new DaemonClock();
+    clock.settle();
+    clock.observe(realStart, realStart - hour);
+    const sessions = [
+      session("lead", ""),
+      session("inventaire", "lead", { usage: startedAt(new Date(realStart - hour).toISOString()) }),
+    ];
+    const [entry] = subagentThread(sessions, "lead", clock.at(realStart + 5_000));
+    expect(entry?.elapsedMilliseconds).toBe(5_000);
+  });
+
+  it("shows the real elapsed time when the daemon runs 30 s ahead", () => {
+    const clock = new DaemonClock();
+    clock.settle();
+    clock.observe(realStart, realStart + 30_000);
+    const sessions = [
+      session("lead", ""),
+      session("inventaire", "lead", {
+        usage: startedAt(new Date(realStart + 30_000).toISOString()),
+      }),
+    ];
+    const [entry] = subagentThread(sessions, "lead", clock.at(realStart + 1_000));
+    expect(entry?.elapsedMilliseconds).toBe(1_000);
   });
 });

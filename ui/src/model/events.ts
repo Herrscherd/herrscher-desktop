@@ -83,9 +83,16 @@ function recordTool(
     label: call.label,
     state: call.state,
     error: call.error,
-    since: instant,
+    since: call.state === "started" ? instant : null,
     endedAt: call.state === "started" ? null : instant,
   });
+}
+
+export function daemonInstantOf(frame: EventFrame): number | null {
+  if (!("toolCall" in frame) || frame.toolCall === null) {
+    return null;
+  }
+  return frame.toolCall.at;
 }
 
 function appendChunk(transcript: Transcript, seq: number, text: string) {

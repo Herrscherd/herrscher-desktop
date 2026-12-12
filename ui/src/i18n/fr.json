@@ -101,8 +101,8 @@
   "subagents.one": "{count} sous-agent",
   "subagents.many": "{count} sous-agents",
   "subagents.thread": "Sous-agents",
-  "subagents.open": "Ouvrir",
-  "subagents.openNamed": "Ouvrir {name}",
+  "subagents.open": "Voir le fil",
+  "subagents.openNamed": "Voir le fil de {name}",
   "lineage.group": "Fils des sous-agents",
   "lineage.label": "Lignée",
   "lineage.launchedBy": "Lancé par",
@@ -110,6 +110,9 @@
   "lineage.launchedFrom": "Fil lancé par {agent} dans « {title} »",
   "lineage.bringBack": "Ramener dans la session",
   "lineage.thisAgent": "Ce sous-agent",
+  "lineage.running": "{count} en cours",
+  "lineage.stop": "Arrêter",
+  "lineage.stopLabel": "Arrêter le sous-agent",
   "tool.search": "Cherché",
   "tool.read": "Lu",
   "tool.agent": "Sous-agent",
@@ -629,5 +632,7 @@
   "git.checksState.passed": "Réussis",
   "git.checksState.failed": "Échoués",
   "git.checksState.action_required": "Action requise",
-  "turn.tableLabel": "Tableau de la réponse"
+  "turn.tableLabel": "Tableau de la réponse",
+  "salon.tab": "Coulisses",
+  "salon.active": "Actifs, {count}"
 }

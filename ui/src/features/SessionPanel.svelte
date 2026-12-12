@@ -44,9 +44,10 @@ let { workspace, session, onclose, overlay }: Props = $props();
 const { language, t } = useLocale();
 const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
-const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.now));
+const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
 const lineage = $derived(lineageOf(workspace.sessions, session.name));
 const hasAgents = $derived(subagents.length > 0 || lineage !== null);
+const runningCount = $derived(lineage?.rows.filter((row) => row.session.status === "running").length ?? 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 let requestedTab = $state<PanelTab>("session");
 const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);
@@ -219,6 +220,7 @@ function startedText(startedAt: number): string {
   {:else}
     {#if lineage !== null}
       <Fields title={t("lineage.label")}>
+        <Text size="xs" tone="di" numeric>{t("lineage.running", { count: runningCount })}</Text>
         <Indent depth={0}>
           <SubagentLine name={lineage.root.name} task={lineage.root.task} status={lineage.root.status} />
         </Indent>
@@ -235,9 +237,17 @@ function startedText(startedAt: number): string {
         {#if launchedAt !== null}
           <Field term={t("lineage.launchedBy")}><Text size="md" numeric>{launchedText(lineage.parent, launchedAt)}</Text></Field>
         {/if}
-        <Button variant="secondary" size="sm" onclick={() => workspace.select(lineage.parent.name)}>
-          {t("lineage.bringBack")}
-        </Button>
+        {#if usage}
+          <Field term={t("panel.cost")}><Text size="md" numeric>{formatDollars(language, usage.cost)}</Text></Field>
+        {/if}
+        <Stack direction="row" gap={2} align="center">
+          <Button variant="secondary" size="sm" onclick={() => workspace.select(lineage.parent.name)}>
+            {t("lineage.bringBack")}
+          </Button>
+          <Button variant="ghost" size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(session.name)}>
+            {t("lineage.stop")}
+          </Button>
+        </Stack>
       </Fields>
     {:else}
       <Fields title={t("panel.tabAgents")}>

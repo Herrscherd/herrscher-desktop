@@ -12,6 +12,7 @@ import {
   withoutVanished,
 } from "./approval";
 import { raisedCostCap } from "./cap";
+import { DaemonClock } from "./clock";
 import {
   type ApprovalRisk,
   type DecodedEvent,
@@ -19,7 +20,13 @@ import {
   newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
-import { emptyTranscript, foldEvent, isTurnRunning, type Transcript } from "./events";
+import {
+  daemonInstantOf,
+  emptyTranscript,
+  foldEvent,
+  isTurnRunning,
+  type Transcript,
+} from "./events";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
@@ -112,6 +119,10 @@ export class Workspace {
   connection = $state<Connection>({ state: "checking" });
   everOnline = $state(false);
   now = $state(Date.now());
+
+  get daemonNow(): number {
+    return this.daemonClock.at(this.now);
+  }
   sessions = $state<Session[]>([]);
   selectedName = $state<string | null>(null);
   transcript = $state<Transcript>(emptyTranscript());
@@ -166,6 +177,7 @@ export class Workspace {
   }
 
   #follow: EventFollow | null = null;
+  readonly daemonClock = new DaemonClock();
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
   #signalPoll: ReturnType<typeof setInterval> | null = null;
@@ -406,8 +418,8 @@ export class Workspace {
     await this.#submit(name, text);
   }
 
-  async interrupt() {
-    const name = this.selectedName;
+  async interrupt(target: string | null = this.selectedName) {
+    const name = target;
     if (name === null || !this.online) {
       return;
     }
@@ -937,7 +949,12 @@ export class Workspace {
     if (answered) {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
     }
-    if (!foldEvent(this.transcript, frame, Date.now())) {
+    if (frame.t === "caught_up") {
+      this.daemonClock.settle();
+    }
+    const observedAt = Date.now();
+    this.daemonClock.observe(observedAt, daemonInstantOf(frame));
+    if (!foldEvent(this.transcript, frame, this.daemonClock.at(observedAt))) {
       return;
     }
     if (frame.t === "human") {
