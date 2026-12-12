@@ -25,6 +25,7 @@ export { default as Field } from "./Field.svelte";
 export { default as Fields } from "./Fields.svelte";
 export { default as Footer } from "./Footer.svelte";
 export { default as Frame } from "./Frame.svelte";
+export { default as Grid } from "./Grid.svelte";
 export { default as Hx } from "./Hx.svelte";
 export { default as Icon } from "./Icon.svelte";
 export { default as IconButton } from "./IconButton.svelte";

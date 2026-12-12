@@ -5,15 +5,18 @@ import {
   Bars,
   Button,
   Card,
+  Chip,
   Circle,
   CircleAlert,
   CircleDashed,
   CirclePause,
   type DataColumn,
   DataTable,
+  Grid,
   Icon,
   type IconGlyph,
   IconGroup,
+  LiveStatus,
   LoaderCircle,
   Pane,
   Progress,
@@ -50,7 +53,7 @@ import {
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
-import { hostTable, loadRatio, loadText } from "../model/hosts";
+import { hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
 import { sessionsAwaitingApproval } from "../model/overview";
 import { vendorName } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
@@ -104,7 +107,7 @@ const oldestWait = $derived(
 const hostCards = $derived(
   hostTable(workspace.hostRows).map((host) => ({
     host,
-    sessions: rows.filter((row) => row.session.host === host.name).length,
+    sessions: sessionsOnHost(host, rows.map((row) => row.session.host)),
   })),
 );
 
@@ -244,7 +247,7 @@ function sortBy(key: FleetSortKey) {
 
 <Pane label={t("fleet.label")}>
   {#snippet header()}
-    <Stack direction="row" gap={3} align="center">
+    <Stack direction="row" gap={3} align="center" wrap>
       <Text as="h2" size="md" weight={600}>{t("fleet.title")}</Text>
       <Segmented
         label={t("fleet.surface.label")}
@@ -290,7 +293,41 @@ function sortBy(key: FleetSortKey) {
         </Card>
       {/if}
     </Stack>
-    {#if hostCards.length > 0}
+    {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null}
+      <Grid wide>
+      {#if workspace.approvals.length > 0}
+        <Card tone="warn">
+          <Text as="h3" size="md" weight={600}>{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
+          {#each workspace.approvals as approval (approval.id)}
+            {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
+            {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
+            <Text size="xs" mono>{approval.session} · {approval.tool}</Text>
+            <Text size="xs" tone="di">{approval.subject}</Text>
+            <Stack direction="row" gap={2} align="center" wrap>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={workspace.answeringApproval !== null || !workspace.online}
+                onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button
+              >
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={workspace.answeringApproval !== null || !workspace.online}
+                onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button
+              >
+              {#if !workspace.online}
+                <Chip>{t("daemon.offlineChip")}</Chip>
+                <Text size="xs" tone="warn">{t("fleet.approvals.offline")}</Text>
+              {/if}
+            </Stack>
+            {#if noticeText}
+              <LiveStatus message={noticeText} glyph={CircleAlert} tone="err" />
+            {/if}
+          {/each}
+        </Card>
+      {/if}
+          {#if hostCards.length > 0}
       <Stack direction="column" gap={2}>
         <Text as="h3" size="md" weight={600}>{t("fleet.hosts.title")}</Text>
         <Stack direction="row" gap={3} wrap>
@@ -358,6 +395,8 @@ function sortBy(key: FleetSortKey) {
         {/each}
       </Card>
     {/if}
+      </Grid>
+    {/if}
     {#if linkedSchedules.length > 0}
       <Stack direction="column" gap={2}>
         <Text as="h3" size="md" weight={600}>{t("fleet.schedules.title", { count: linkedSchedules.length })}</Text>
@@ -379,29 +418,6 @@ function sortBy(key: FleetSortKey) {
           </Stack>
         {/each}
       </Stack>
-    {/if}
-    {#if workspace.approvals.length > 0}
-      <Card tone="warn">
-        <Text as="h3" size="md" weight={600}>{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
-        {#each workspace.approvals as approval (approval.id)}
-          <Text size="xs" mono>{approval.session} · {approval.tool}</Text>
-          <Text size="xs" tone="di">{approval.subject}</Text>
-          <Stack direction="row" gap={2} align="center">
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={workspace.answeringApproval !== null}
-              onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button
-            >
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={workspace.answeringApproval !== null}
-              onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button
-            >
-          </Stack>
-        {/each}
-      </Card>
     {/if}
     <Stack direction="row" gap={3} align="center" wrap>
       <Text as="h3" size="md" weight={600}>{t("fleet.sessionsTable")}</Text>
@@ -429,4 +445,3 @@ function sortBy(key: FleetSortKey) {
     {/if}
   </Stack>
 </Pane>
-

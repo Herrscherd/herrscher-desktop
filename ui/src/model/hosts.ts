@@ -105,6 +105,15 @@ export function loadRatio(host: HostRow): number | null {
   return Math.min(1, host.load / host.cores);
 }
 
+export function sessionsOnHost(
+  host: Pick<HostRow, "name" | "local">,
+  sessionHosts: readonly string[],
+): number {
+  return sessionHosts.filter((sessionHost) =>
+    host.local ? sessionHost === "" : sessionHost === host.name,
+  ).length;
+}
+
 export function hostTable(remote: readonly HostRow[]): HostRow[] {
   return [localHost(), ...[...remote].sort(byName)];
 }

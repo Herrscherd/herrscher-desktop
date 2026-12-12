@@ -10,6 +10,7 @@ import {
   loadText,
   localHost,
   parseHostRows,
+  sessionsOnHost,
   staleHostsKey,
 } from "./hosts";
 import type { Listing } from "./listing";
@@ -63,6 +64,14 @@ describe("parseHostRows", () => {
     expect(parseHostRows(remoteJson({ cores: 8, memorybytes: 68_719_476_736 }))).toEqual([
       expect.objectContaining({ cores: 8, memoryBytes: 68_719_476_736 }),
     ]);
+  });
+
+  it("counts the sessions with no host on the local machine", () => {
+    expect(sessionsOnHost(localHost(), ["", "build1", "", ""])).toBe(3);
+  });
+
+  it("counts the sessions named after a remote host", () => {
+    expect(sessionsOnHost({ name: "build1", local: false }, ["", "build1", "build1"])).toBe(2);
   });
 
   it("reads the cores and memory keys the daemon sends on the wire", () => {

@@ -26,10 +26,11 @@ let { label, header, children }: Props = $props();
   }
 
   .top {
-    height: 44px;
-    padding: 0 8px 0 16px;
+    min-height: 44px;
+    padding: 0 16px;
     border-bottom: 1px solid var(--line);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     flex: none;

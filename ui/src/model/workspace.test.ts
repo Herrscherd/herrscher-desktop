@@ -1411,6 +1411,27 @@ describe("Workspace events from the daemon", () => {
     expect(workspace.approvalFor(sessionName)).not.toBeNull();
   });
 
+  it("shows that an answer was not sent when the daemon is away", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await selectFollowed();
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    up = false;
+    await workspace.refresh();
+    await workspace.answerApproval(approval, "once");
+    expect(commandCalls("allow")).toHaveLength(0);
+    expect(workspace.approvalNotice).toEqual({
+      id: "a1",
+      notice: {
+        session: sessionName,
+        kind: "failed",
+        failure: { code: "daemon_unreachable", detail: "" },
+      },
+    });
+  });
+
   it("sends one answer while an answer is in flight", async () => {
     scriptedReplies.approve = replyWith(approvalJson);
     await selectFollowed();

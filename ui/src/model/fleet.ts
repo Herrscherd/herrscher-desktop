@@ -136,6 +136,14 @@ export function surfaceRows(
   return rows.filter((row) => row.gateways.includes(surface));
 }
 
+function compareClaudeQuota(left: ClaudeQuota, right: ClaudeQuota): number {
+  return (
+    left.usedPercent - right.usedPercent ||
+    right.account.localeCompare(left.account) ||
+    right.window.localeCompare(left.window)
+  );
+}
+
 export function claudeQuotaOf(accounts: readonly AccountLimits[]): ClaudeQuota | null {
   let best: ClaudeQuota | null = null;
   for (const account of accounts) {
@@ -143,8 +151,13 @@ export function claudeQuotaOf(accounts: readonly AccountLimits[]): ClaudeQuota |
       continue;
     }
     for (const limit of account.limits) {
-      if (best === null || limit.usedPercent > best.usedPercent) {
-        best = { usedPercent: limit.usedPercent, account: account.account, window: limit.window };
+      const candidate = {
+        usedPercent: limit.usedPercent,
+        account: account.account,
+        window: limit.window,
+      };
+      if (best === null || compareClaudeQuota(candidate, best) > 0) {
+        best = candidate;
       }
     }
   }

@@ -225,6 +225,24 @@ describe("claudeQuotaOf", () => {
     });
   });
 
+  it("breaks a tie on the account name, whatever the order of the accounts", () => {
+    const personal: AccountLimits = {
+      vendor: "claude",
+      account: "Personnel",
+      status: "ready",
+      limits: [limit(50, "weekly")],
+    };
+    const work: AccountLimits = {
+      vendor: "claude",
+      account: "Travail",
+      status: "ready",
+      limits: [limit(50, "weekly")],
+    };
+    const expected = { usedPercent: 50, account: "Personnel", window: "weekly" };
+    expect(claudeQuotaOf([work, personal])).toEqual(expected);
+    expect(claudeQuotaOf([personal, work])).toEqual(expected);
+  });
+
   it("is null without a Claude account that reports a window", () => {
     expect(claudeQuotaOf([])).toBeNull();
     expect(

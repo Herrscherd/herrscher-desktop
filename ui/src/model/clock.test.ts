@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DaemonClock } from "./clock";
+import { bestSampleLifetimeMs, DaemonClock } from "./clock";
 import { decodeEventLine, type EventFrame } from "./eventFrame";
 import { emptyTranscript, foldEvent, type Transcript } from "./events";
 import { stepClock } from "./time";
@@ -169,6 +169,24 @@ describe("daemon clock, round-trip measurement", () => {
     clock.measure(sample(started + 10_000, 200, started + 10_100 - hour + 50));
     expect(clock.at(started + 10_030)).toBe(started + 10_030 - hour);
     expect(clock.uncertaintyMs).toBe(30);
+  });
+
+  it("keeps a best sample younger than its lifetime against a slower one", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 40, started + 20 - hour));
+    const later = started + bestSampleLifetimeMs - 1_000;
+    clock.measure(sample(later, 200, later + 100 - hour));
+    expect(clock.uncertaintyMs).toBe(20);
+    expect(clock.at(started + 20)).toBe(started + 20 - hour);
+  });
+
+  it("replaces a best sample older than its lifetime with a slower one", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 40, started + 20 - hour));
+    const later = started + bestSampleLifetimeMs + 1_000;
+    clock.measure(sample(later, 200, later + 100 - hour));
+    expect(clock.uncertaintyMs).toBe(100);
+    expect(clock.at(later + 100)).toBe(later + 100 - hour);
   });
 
   it("calibrates on a slow link and bounds the error by its half round trip", () => {

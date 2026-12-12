@@ -280,7 +280,18 @@ export class Workspace {
   }
 
   async answerApproval(approval: Approval, scope: ApprovalScope, reason = "") {
-    if (!this.online || this.answeringApproval !== null) {
+    if (this.answeringApproval !== null) {
+      return;
+    }
+    if (!this.online) {
+      this.approvalNotice = {
+        id: approval.id,
+        notice: {
+          session: approval.session,
+          kind: "failed",
+          failure: { code: "daemon_unreachable", detail: "" },
+        },
+      };
       return;
     }
     this.answeringApproval = approval.id;

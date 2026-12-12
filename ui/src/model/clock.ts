@@ -5,9 +5,16 @@ export interface RoundTrip {
   probe: "shallow" | "deep";
 }
 
+interface BestSample {
+  roundTrip: number;
+  sampledAt: number;
+}
+
+export const bestSampleLifetimeMs = 10 * 60 * 1000;
+
 export class DaemonClock {
   #offset: number | null = null;
-  #bestRoundTrip: number | null = null;
+  #best: BestSample | null = null;
 
   observe(observedAt: number, daemonAt: number | null, live: boolean): void {
     if (live && this.#offset === null && daemonAt !== null) {
@@ -23,20 +30,25 @@ export class DaemonClock {
     if (roundTrip < 0) {
       return;
     }
-    if (this.#bestRoundTrip !== null && roundTrip >= this.#bestRoundTrip) {
+    const best = this.#best;
+    if (
+      best !== null &&
+      roundTrip >= best.roundTrip &&
+      sample.receivedAt - best.sampledAt < bestSampleLifetimeMs
+    ) {
       return;
     }
     this.#offset = (sample.sentAt + sample.receivedAt) / 2 - sample.daemonAt;
-    this.#bestRoundTrip = roundTrip;
+    this.#best = { roundTrip, sampledAt: sample.receivedAt };
   }
 
   get uncertaintyMs(): number | null {
-    return this.#bestRoundTrip === null ? null : this.#bestRoundTrip / 2;
+    return this.#best === null ? null : this.#best.roundTrip / 2;
   }
 
   reset(): void {
     this.#offset = null;
-    this.#bestRoundTrip = null;
+    this.#best = null;
   }
 
   at(localAt: number): number | null {
