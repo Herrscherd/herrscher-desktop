@@ -154,11 +154,12 @@ describe("Feed", () => {
     expect(published).toEqual([]);
   });
 
-  it("does not start a read while the previous one is still waiting", async () => {
+  it("does not start a second read while one is in flight", async () => {
     const read = vi.fn(() => new Promise<CommandOutcome>(() => {}));
     const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
     feed.start();
-    await vi.advanceTimersByTimeAsync(4000);
+    feed.start();
+    await vi.advanceTimersByTimeAsync(0);
     expect(read).toHaveBeenCalledTimes(1);
     feed.stop();
   });
@@ -186,7 +187,7 @@ describe("Feed", () => {
     feed.stop();
   });
 
-  it("drops the late answer of an abandoned read", async () => {
+  it("ignores the late answer of a read that the deadline already abandoned", async () => {
     const abandoned = deferred<CommandOutcome>();
     const fresh = deferred<CommandOutcome>();
     let calls = 0;
@@ -259,5 +260,9 @@ describe("readTimeoutMilliseconds", () => {
     expect(readTimeoutMilliseconds(5)).toBe(4999);
     expect(readTimeoutMilliseconds(30)).toBe(10_000);
     expect(readTimeoutMilliseconds(0)).toBe(10_000);
+  });
+
+  it("stays under the floor period when the interval is below it", () => {
+    expect(readTimeoutMilliseconds(0.001)).toBe(4999);
   });
 });

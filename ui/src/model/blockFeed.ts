@@ -67,7 +67,6 @@ export class Feed {
   readonly #timeoutMilliseconds: number;
   #active = false;
   #reading = false;
-  #generation = 0;
   #timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(options: FeedOptions) {
@@ -97,11 +96,9 @@ export class Feed {
       return;
     }
     this.#reading = true;
-    this.#generation += 1;
-    const generation = this.#generation;
     const state = await this.#readWithinDeadline();
     this.#reading = false;
-    if (this.#active && generation === this.#generation) {
+    if (this.#active) {
       this.#options.publish(state);
     }
   }
