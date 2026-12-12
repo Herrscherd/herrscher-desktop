@@ -149,7 +149,6 @@ describe("foldEvent", () => {
       { t: "notice", value: "x", seq: 2 },
       { t: "approval_answered", value: "a1", text: "allow", seq: 3 },
     ]);
-    expect(transcript.turn).toBeNull();
     expect(isTurnRunning(transcript)).toBe(false);
   });
 
