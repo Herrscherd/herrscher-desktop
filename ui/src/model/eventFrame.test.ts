@@ -429,3 +429,32 @@ describe("protocol version", () => {
     expect(newerProtocolOf(decodeEventLine("[]"))).toBeNull();
   });
 });
+
+describe("tool call instants", () => {
+  it("reads the daemon instant of a tool call as epoch milliseconds", () => {
+    const frame = decodedFrameOf({
+      ...envelope,
+      t: "status",
+      tool_call: { id: "c1", tool: "Read", state: "started", at: "2026-12-07T10:00:00Z" },
+    });
+    expect(frame).toMatchObject({ toolCall: { at: Date.parse("2026-12-07T10:00:00Z") } });
+  });
+
+  it("leaves the instant empty when the daemon sends none", () => {
+    const frame = decodedFrameOf({
+      ...envelope,
+      t: "status",
+      tool_call: { id: "c1", tool: "Read", state: "started" },
+    });
+    expect(frame).toMatchObject({ toolCall: { at: null } });
+  });
+
+  it("leaves the instant empty when the daemon sends an unreadable one", () => {
+    const frame = decodedFrameOf({
+      ...envelope,
+      t: "status",
+      tool_call: { id: "c1", tool: "Read", state: "started", at: "bientôt" },
+    });
+    expect(frame).toMatchObject({ toolCall: { at: null } });
+  });
+});

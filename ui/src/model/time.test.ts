@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clockOfDay, clockReading, elapsedSince, stepClock } from "./time";
+import { translator } from "../i18n";
+import { clockOfDay, clockReading, durationText, elapsedSince, stepClock } from "./time";
 
 const now = new Date(2026, 11, 6, 15, 0).getTime();
 
@@ -60,5 +61,17 @@ describe("elapsedSince", () => {
 
   it("never reports a negative duration", () => {
     expect(elapsedSince(now + 5 * 60_000, now)).toEqual({ unit: "minutes", count: 0 });
+  });
+});
+
+describe("durationText", () => {
+  const t = translator("en");
+
+  it("writes a short duration in seconds only", () => {
+    expect(durationText(38_000, t)).toBe("38 s");
+  });
+
+  it("writes a longer duration in minutes and seconds", () => {
+    expect(durationText(161_000, t)).toBe("2 min 41");
   });
 });

@@ -22,8 +22,8 @@ import {
 } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import { type InlineRun, inlineRuns, type MarkdownBlock, markdownBlocks, type TableBlock } from "../model/markdown";
-import { stepClock } from "../model/time";
-import { activeStep, stepCount, type ToolEntry, type TurnItem } from "../model/transcript";
+import { durationText, stepClock } from "../model/time";
+import { activeStep, finishedSpanMs, runningSpanMs, stepCount, type ToolEntry, type TurnItem } from "../model/transcript";
 import { toolLook, toolVerb } from "./toolLook";
 
 interface Props {
@@ -32,10 +32,10 @@ interface Props {
   effort: string;
   items: TurnItem[];
   live: string | null;
-  now: number;
+  daemonNow: number | null;
 }
 
-let { agent, model, effort, items, live, now }: Props = $props();
+let { agent, model, effort, items, live, daemonNow }: Props = $props();
 
 const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
 
@@ -66,7 +66,13 @@ const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
 let stepsOpen = $state(true);
 
 function elapsedOf(entry: ToolEntry): string {
-  return entry.since === null ? "" : stepClock(now - entry.since);
+  const span = runningSpanMs(entry, daemonNow);
+  return span === null ? "" : stepClock(span);
+}
+
+function durationOf(entry: ToolEntry): string {
+  const span = finishedSpanMs(entry);
+  return span === null ? "" : durationText(span, t);
 }
 
 const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
@@ -141,7 +147,10 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
                 {#snippet aside()}{entry.error}{/snippet}
               </Step>
             {:else}
-              <Step glyph={toolLook(entry.tool).glyph}>{@render toolLabel(entry, false)}</Step>
+              <Step glyph={toolLook(entry.tool).glyph}>
+                {@render toolLabel(entry, false)}
+                {#snippet aside()}{durationOf(entry)}{/snippet}
+              </Step>
             {/if}
           {/each}
         </StepGroup>

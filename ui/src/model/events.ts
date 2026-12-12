@@ -16,6 +16,7 @@ export type Entry =
       state: ToolCall["state"];
       error: string;
       since: number | null;
+      endedAt: number | null;
     }
   | {
       kind: "assistant";
@@ -55,6 +56,7 @@ function recordTool(
   if (call === null) {
     return;
   }
+  const instant = call.at ?? observedAt;
   const known = transcript.entries.find(
     (entry): entry is Extract<Entry, { kind: "tool" }> =>
       entry.kind === "tool" && entry.id === call.id,
@@ -67,14 +69,30 @@ function recordTool(
       known.detail = call.detail;
       known.label = call.label;
     }
+    if (known.endedAt === null && call.state !== "started") {
+      known.endedAt = instant;
+    }
     return;
   }
   transcript.entries.push({
     kind: "tool",
     key: keyOf(seq, transcript),
-    ...call,
-    since: observedAt,
+    id: call.id,
+    tool: call.tool,
+    detail: call.detail,
+    label: call.label,
+    state: call.state,
+    error: call.error,
+    since: call.state === "started" ? instant : null,
+    endedAt: call.state === "started" ? null : instant,
   });
+}
+
+export function daemonInstantOf(frame: EventFrame): number | null {
+  if (!("toolCall" in frame) || frame.toolCall === null) {
+    return null;
+  }
+  return frame.toolCall.at;
 }
 
 function appendChunk(transcript: Transcript, seq: number, text: string) {

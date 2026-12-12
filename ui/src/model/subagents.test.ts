@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { DaemonClock } from "./clock";
 import type { Session } from "./sessions";
-import { lineageRows, parentChain, subagentsOf, subagentThread, topLevel } from "./subagents";
+import {
+  lineageOf,
+  lineageRows,
+  parentChain,
+  runningCountOf,
+  subagentsOf,
+  subagentThread,
+  topLevel,
+} from "./subagents";
 
 const now = Date.parse("2026-12-07T14:10:00Z");
 
@@ -98,6 +107,11 @@ describe("subagentThread", () => {
     expect(entries["en-cours"]?.elapsedMilliseconds).toBe(7 * 60_000);
     expect(entries["en-pause"]?.elapsedMilliseconds).toBeNull();
     expect(entries["sans-debut"]?.elapsedMilliseconds).toBeNull();
+  });
+
+  it("gives no elapsed time before the daemon clock is known, rather than zero", () => {
+    const sessions = [session("lead", ""), session("en-cours", "lead")];
+    expect(subagentThread(sessions, "lead", null)[0]?.elapsedMilliseconds).toBeNull();
   });
 
   it("never reports a negative elapsed time", () => {
@@ -290,5 +304,73 @@ describe("parent cycle contract", () => {
     expect(parentChain(sessions, "c").map((item) => item.name)).toEqual(["a"]);
     expect(subagentThread(sessions, "a", now).map((entry) => entry.name)).toEqual(["c"]);
     expect(subagentThread(sessions, "b", now)).toEqual([]);
+  });
+});
+
+describe("lineageOf", () => {
+  it("is empty for a top-level session", () => {
+    expect(lineageOf([session("lead", "")], "lead")).toBeNull();
+  });
+
+  it("names the top root, the direct parent and every descendant of the root", () => {
+    const sessions = [
+      session("lead", ""),
+      session("inventaire-tui", "lead"),
+      session("sous-sous", "inventaire-tui"),
+      session("schema-draft", "lead"),
+    ];
+    const lineage = lineageOf(sessions, "sous-sous");
+    expect(lineage?.root.name).toBe("lead");
+    expect(lineage?.parent.name).toBe("inventaire-tui");
+    expect(namesOf(lineage?.rows ?? [])).toEqual([
+      ["inventaire-tui", 1],
+      ["sous-sous", 2],
+      ["schema-draft", 1],
+    ]);
+  });
+});
+
+describe("subagentThread on the daemon clock", () => {
+  const realStart = Date.parse("2026-12-07T14:10:00Z");
+  const hour = 3_600_000;
+
+  it("shows the real elapsed time when the daemon is an hour late", () => {
+    const clock = new DaemonClock();
+    clock.observe(realStart, realStart - hour, true);
+    const sessions = [
+      session("lead", ""),
+      session("inventaire", "lead", { usage: startedAt(new Date(realStart - hour).toISOString()) }),
+    ];
+    const [entry] = subagentThread(sessions, "lead", clock.at(realStart + 5_000));
+    expect(entry?.elapsedMilliseconds).toBe(5_000);
+  });
+
+  it("shows the real elapsed time when the daemon runs 30 s ahead", () => {
+    const clock = new DaemonClock();
+    clock.observe(realStart, realStart + 30_000, true);
+    const sessions = [
+      session("lead", ""),
+      session("inventaire", "lead", {
+        usage: startedAt(new Date(realStart + 30_000).toISOString()),
+      }),
+    ];
+    const [entry] = subagentThread(sessions, "lead", clock.at(realStart + 1_000));
+    expect(entry?.elapsedMilliseconds).toBe(1_000);
+  });
+});
+
+describe("lineage running count", () => {
+  it("counts the root when it runs, as the lineage footer of the maquette does", () => {
+    const sessions = [
+      session("lead", ""),
+      session("inventaire", "lead"),
+      session("schema", "lead"),
+      session("revue", "lead", { status: "paused" }),
+    ];
+    const lineage = lineageOf(sessions, "inventaire");
+    if (lineage === null) {
+      throw new Error("no lineage");
+    }
+    expect(runningCountOf(lineage)).toBe(3);
   });
 });

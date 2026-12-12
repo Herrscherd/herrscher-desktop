@@ -38,6 +38,13 @@ export function stepClock(milliseconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+export function durationText(milliseconds: number, t: Translate): string {
+  const { minutes, seconds } = clockReading(milliseconds);
+  return minutes === 0
+    ? t("turn.durationSeconds", { seconds })
+    : t("turn.durationMinutes", { minutes, seconds });
+}
+
 export function elapsedSince(startedAt: number, now: number): Elapsed {
   const startDay = startOfDay(new Date(startedAt));
   const nowDay = startOfDay(new Date(now));

@@ -1,38 +1,24 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, ChevronRight, Icon, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Card, Spacer, Stack, Text } from "../lib/ui";
 import { type Session, titleOf } from "../model/sessions";
-import { clockOfDay } from "../model/time";
 
 interface Props {
-  session: Session;
   ancestors: Session[];
   onopen: (name: string) => void;
 }
 
-let { session, ancestors, onopen }: Props = $props();
-const { language, t } = useLocale();
+let { ancestors, onopen }: Props = $props();
+const { t } = useLocale();
 const parent = $derived(ancestors.at(-1));
-const launchedAt = $derived(session.usage?.startedAt ?? null);
 </script>
 
 {#if parent !== undefined}
   <Card label={t("lineage.label")}>
-    {#if launchedAt !== null && parent.agent !== ""}
-      <Text size="xs" tone="di" numeric>
-        {t("lineage.launchedBy", { agent: parent.agent, time: clockOfDay(launchedAt, language) })}
-      </Text>
-    {/if}
     <Stack direction="row" align="center" gap={2} grow>
-      <Text size="xs" tone="di">{t("lineage.launchedIn")}</Text>
-      {#each ancestors as ancestor (ancestor.name)}
-        <Icon glyph={ChevronRight} size={12} tone="di" />
-        <Button variant="ghost" size="sm" label={t("subagents.openNamed", { name: titleOf(ancestor) })} onclick={() => onopen(ancestor.name)}>
-          {titleOf(ancestor)}
-        </Button>
-      {/each}
+      <Text size="md" tone="tx">{t("lineage.launchedFrom", { agent: parent.agent === "" ? t("session.noAgent") : parent.agent, title: titleOf(parent) })}</Text>
       <Spacer />
-      <Button variant="secondary" size="sm" onclick={() => onopen(parent.name)}>{t("lineage.backToParent")}</Button>
+      <Button variant="secondary" size="sm" onclick={() => onopen(parent.name)}>{t("lineage.bringBack")}</Button>
     </Stack>
   </Card>
 {/if}

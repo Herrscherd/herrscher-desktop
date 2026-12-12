@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -38,6 +39,7 @@ import {
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
+import { Salon } from "../model/salon.svelte";
 import { initials } from "../model/sessions";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
@@ -49,6 +51,7 @@ import ComposerContext from "./ComposerContext.svelte";
 import FollowMenu from "./FollowMenu.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
+import SalonFeed from "./SalonFeed.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import UserTurn from "./UserTurn.svelte";
@@ -96,7 +99,7 @@ const taskTitle = $derived(session === null ? "" : session.task === "" ? session
 const archived = $derived(session?.status === "archived");
 const subagents = $derived(session ? subagentsOf(workspace.sessions, session.name) : []);
 const ancestors = $derived(session ? parentChain(workspace.sessions, session.name) : []);
-const thread = $derived(session ? subagentThread(workspace.sessions, session.name, workspace.now) : []);
+const thread = $derived(session ? subagentThread(workspace.sessions, session.name, workspace.daemonNow) : []);
 const offline = $derived(!workspace.online);
 const queued = $derived(
   workspace.queued !== null && workspace.queued.session === session?.name ? workspace.queued : null,
@@ -115,6 +118,14 @@ const headerSignals = $derived({
   awaiting,
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
+let view = $state<"conversation" | "salon">("conversation");
+const salonShown = $derived(view === "salon" && thread.length > 0);
+const salonAgents = $derived(session ? [session, ...thread] : []);
+const salon = untrack(() => new Salon());
+$effect(() => {
+  salon.sync(salonShown ? salonAgents.map((agent) => agent.name) : []);
+});
+onDestroy(() => salon.close());
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
 
@@ -140,6 +151,11 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/if}
       {/if}
       <Spacer />
+      {#if thread.length > 0}
+        <Button variant={salonShown ? "secondary" : "ghost"} size="sm" onclick={() => (view = salonShown ? "conversation" : "salon")}>
+          {t("salon.tab")}
+        </Button>
+      {/if}
       <FollowMenu {session} />
       <ToggleChip
         label={t("focus.label")}
@@ -171,11 +187,13 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
   {#if session}
     {#if ancestors.length > 0}
       <Column>
-        <LineageBanner {session} {ancestors} onopen={(name) => workspace.select(name)} />
+        <LineageBanner {ancestors} onopen={(name) => workspace.select(name)} />
       </Column>
     {/if}
     <ScrollArea label={t("conversation.label")} stickToEnd>
-      {#if transcript.entries.length === 0}
+      {#if salonShown}
+        <SalonFeed {salon} {workspace} agents={salonAgents} />
+      {:else if transcript.entries.length === 0}
         <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
       {:else}
         <Column>
@@ -189,7 +207,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
                 effort={selectedInfo?.effort ?? ""}
                 items={block.items}
                 live={running && !offline && index === blocks.length - 1 ? activity : null}
-                now={workspace.now}
+                daemonNow={workspace.daemonNow}
               />
             {/if}
           {/each}
@@ -267,6 +285,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Card>
       </Column>
     {/if}
+    {#if !salonShown}
     <Dock centered={focused}>
       <ComposerContext {session} {subagents} contextRatio={contextRatio(workspace.infoOf(session.name))} />
       {#if queued}
@@ -315,6 +334,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/snippet}
       </Composer>
     </Dock>
+    {/if}
   {:else}
     <EmptyState glyph={MessageSquare} title={t("conversation.pick")} description={t("conversation.pickHint")} />
   {/if}

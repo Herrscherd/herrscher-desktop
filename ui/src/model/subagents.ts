@@ -89,15 +89,15 @@ export function parentChain(sessions: Session[], name: string): Session[] {
   return chain.reverse();
 }
 
-function runningFor(session: Session, now: number): number | null {
+function runningFor(session: Session, daemonNow: number | null): number | null {
   const startedAt = session.usage?.startedAt ?? null;
-  if (session.status !== "running" || startedAt === null) {
+  if (session.status !== "running" || startedAt === null || daemonNow === null) {
     return null;
   }
-  return Math.max(0, now - startedAt);
+  return Math.max(0, daemonNow - startedAt);
 }
 
-function entryOf(session: Session, depth: number, now: number): SubagentEntry {
+function entryOf(session: Session, depth: number, daemonNow: number | null): SubagentEntry {
   return {
     name: session.name,
     depth,
@@ -106,11 +106,39 @@ function entryOf(session: Session, depth: number, now: number): SubagentEntry {
     agent: session.agent,
     cost: session.usage?.cost ?? 0,
     turns: session.usage?.turns ?? 0,
-    elapsedMilliseconds: runningFor(session, now),
+    elapsedMilliseconds: runningFor(session, daemonNow),
   };
 }
 
-export function subagentThread(sessions: Session[], parent: string, now: number): SubagentEntry[] {
+export function subagentThread(
+  sessions: Session[],
+  parent: string,
+  daemonNow: number | null,
+): SubagentEntry[] {
   const index = indexByName(sessions);
-  return treeBelow(sessions, index, parent).map((row) => entryOf(row.session, row.depth, now));
+  return treeBelow(sessions, index, parent).map((row) =>
+    entryOf(row.session, row.depth, daemonNow),
+  );
+}
+
+export interface Lineage {
+  root: Session;
+  parent: Session;
+  rows: SubagentRow[];
+}
+
+export function runningCountOf(lineage: Lineage): number {
+  return [lineage.root, ...lineage.rows.map((row) => row.session)].filter(
+    (session) => session.status === "running",
+  ).length;
+}
+
+export function lineageOf(sessions: Session[], name: string): Lineage | null {
+  const chain = parentChain(sessions, name);
+  const root = chain.at(0);
+  const parent = chain.at(-1);
+  if (root === undefined || parent === undefined) {
+    return null;
+  }
+  return { root, parent, rows: treeBelow(sessions, indexByName(sessions), root.name) };
 }
