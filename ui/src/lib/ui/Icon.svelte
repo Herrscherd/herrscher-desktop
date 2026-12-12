@@ -1,25 +1,37 @@
 <script lang="ts">
 import type { IconGlyph } from "./icons";
+import { svgDataUrl } from "./svgIcon";
 import type { Tone } from "./tone";
 
 interface Props {
-  glyph: IconGlyph;
+  glyph?: IconGlyph | undefined;
+  svg?: string | undefined;
   size?: 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
   tone?: Tone;
   spin?: boolean;
   label?: string;
 }
 
-let { glyph: Glyph, size = 16, tone, spin = false, label }: Props = $props();
+let { glyph: Glyph, svg, size = 16, tone, spin = false, label }: Props = $props();
+
+const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`);
 </script>
+
+{#snippet mark()}
+  {#if Glyph !== undefined}
+    <Glyph {size} strokeWidth={1.75} />
+  {:else}
+    <span class="plugin-mark" style:width="{size}px" style:height="{size}px" style:--icon-url={maskImage}></span>
+  {/if}
+{/snippet}
 
 {#if label === undefined}
   <span class="icon" class:spin data-tone={tone} aria-hidden="true">
-    <Glyph {size} strokeWidth={1.75} />
+    {@render mark()}
   </span>
 {:else}
   <span class="icon" class:spin data-tone={tone} role="img" aria-label={label}>
-    <Glyph {size} strokeWidth={1.75} />
+    {@render mark()}
   </span>
 {/if}
 
@@ -28,6 +40,13 @@ let { glyph: Glyph, size = 16, tone, spin = false, label }: Props = $props();
     display: inline-flex;
     flex: none;
     line-height: 0;
+  }
+
+  .plugin-mark {
+    display: inline-block;
+    background: currentColor;
+    mask: var(--icon-url) center / contain no-repeat;
+    -webkit-mask: var(--icon-url) center / contain no-repeat;
   }
 
   .spin {

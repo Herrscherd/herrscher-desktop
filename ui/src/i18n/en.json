@@ -636,5 +636,19 @@
   "salon.tab": "Backstage",
   "salon.active": "Active, {count}",
   "salon.reconnecting": "Reconnecting to the stream…",
-  "salon.lost": "Stream lost, reconnection abandoned. Reopen the session to resume."
+  "salon.lost": "Stream lost, reconnection abandoned. Reopen the session to resume.",
+  "settings.nav.appearance": "Appearance",
+  "settings.group.interface": "Interface",
+  "settings.group.plugins": "Plugins",
+  "settings.plugin.pending": "This page will render once the block engine lands.",
+  "theme.label": "Theme",
+  "theme.system": "System",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "appearance.railTitle": "Bar entries",
+  "appearance.railDescription": "A hidden entry leaves the bar but stays reachable from here.",
+  "appearance.saveFailed": "The setting could not be saved to the daemon.",
+  "appearance.notPersistent": "The daemon cannot save this setting (unreadable or unknown-version profile). It stays active for this session only.",
+  "rail.hide": "Hide from the bar",
+  "plugin.view.pending": "This view will render once the block engine lands."
 }

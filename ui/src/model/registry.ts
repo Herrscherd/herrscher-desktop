@@ -1,0 +1,189 @@
+import type { MessageKey } from "../i18n";
+import type { UIBundle } from "./contributions";
+import { type IconRef, resolveIcon } from "./icons";
+import type { UIProfile } from "./profile";
+
+export interface Route {
+  source: "native" | "plugin";
+  view: string;
+  params: Record<string, string>;
+}
+
+export type Text = { kind: null; key: MessageKey } | { kind: string; key: string };
+
+export interface RailEntry {
+  id: string;
+  text: Text;
+  icon: IconRef;
+  route: Route;
+  footer: boolean;
+  hideable: boolean;
+  hidden: boolean;
+  needsDaemon: boolean;
+}
+
+export interface SettingsSection {
+  id: string;
+  text: Text;
+  route: Route;
+}
+
+export interface SettingsGroup {
+  key: MessageKey;
+  sections: SettingsSection[];
+}
+
+export const sessionsRoute: Route = { source: "native", view: "sessions", params: {} };
+
+export function settingsRoute(section: string): Route {
+  return { source: "native", view: "settings", params: { section } };
+}
+
+export function nativeRoute(view: string): Route {
+  return { source: "native", view, params: {} };
+}
+
+export function sameScreen(left: Route, right: Route): boolean {
+  return left.source === right.source && left.view === right.view;
+}
+
+interface RailDraft extends Omit<RailEntry, "icon" | "hidden"> {
+  iconName: string;
+  pluginIcons: Record<string, string>;
+}
+
+const nativeRail: RailDraft[] = [
+  nativeEntry("sessions", "rail.sessions", "message-square", { hideable: false }),
+  nativeEntry("review", "rail.review", "file-pen"),
+  nativeEntry("fleet", "rail.fleet", "layout-grid"),
+  nativeEntry("agents", "rail.agents", "bot"),
+  nativeEntry("firstRun", "rail.firstRun", "compass", { footer: true, needsDaemon: true }),
+  nativeEntry("settings", "rail.settings", "settings", { footer: true, hideable: false }),
+];
+
+interface NativeOptions {
+  footer?: boolean;
+  hideable?: boolean;
+  needsDaemon?: boolean;
+}
+
+function nativeEntry(
+  view: string,
+  key: MessageKey,
+  iconName: string,
+  options: NativeOptions = {},
+): RailDraft {
+  return {
+    id: `native.${view}`,
+    text: { kind: null, key },
+    iconName,
+    pluginIcons: {},
+    route: view === "settings" ? settingsRoute("hosts") : { source: "native", view, params: {} },
+    footer: options.footer ?? false,
+    hideable: options.hideable ?? true,
+    needsDaemon: options.needsDaemon ?? false,
+  };
+}
+
+export function buildRail(bundles: UIBundle[], profile: UIProfile): RailEntry[] {
+  const drafts = [...nativeRail, ...pluginRail(bundles)];
+  const top = ordered(
+    drafts.filter((draft) => !draft.footer),
+    profile.rail.order,
+  );
+  const footer = ordered(
+    drafts.filter((draft) => draft.footer),
+    profile.rail.order,
+  );
+  return [...top, ...footer].map(({ iconName, pluginIcons, ...entry }) => ({
+    ...entry,
+    icon: resolveIcon(profile.rail.icons[entry.id] ?? iconName, pluginIcons),
+    hidden: entry.hideable && profile.rail.hidden.includes(entry.id),
+  }));
+}
+
+export function shownRail(entries: RailEntry[]): RailEntry[] {
+  return entries.filter((entry) => !entry.hidden);
+}
+
+export function viewTextOf(bundles: UIBundle[], view: string): Text | null {
+  for (const bundle of bundles) {
+    const found = bundle.declaration.views.find((item) => item.id === view);
+    if (found !== undefined) {
+      return { kind: bundle.kind, key: found.title };
+    }
+  }
+  return null;
+}
+
+function pluginRail(bundles: UIBundle[]): RailDraft[] {
+  return bundles
+    .flatMap((bundle) =>
+      bundle.declaration.rail.map((entry) => ({
+        order: entry.order,
+        draft: {
+          id: entry.id,
+          text: { kind: bundle.kind, key: entry.label },
+          iconName: entry.icon,
+          pluginIcons: bundle.icons,
+          route: { source: "plugin" as const, view: entry.opens, params: {} },
+          footer: false,
+          hideable: true,
+          needsDaemon: false,
+        },
+      })),
+    )
+    .sort((left, right) => left.order - right.order)
+    .map((item) => item.draft);
+}
+
+function ordered(drafts: RailDraft[], order: string[]): RailDraft[] {
+  const rank = (id: string) => {
+    const index = order.indexOf(id);
+    return index === -1 ? order.length : index;
+  };
+  return drafts
+    .map((draft, index) => ({ draft, index }))
+    .sort((left, right) => rank(left.draft.id) - rank(right.draft.id) || left.index - right.index)
+    .map((item) => item.draft);
+}
+
+export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
+  const groups: SettingsGroup[] = [
+    {
+      key: "settings.group.agents",
+      sections: [native("providers"), native("mcp"), native("memory")],
+    },
+    {
+      key: "settings.group.execution",
+      sections: [native("approvals"), native("hosts"), native("worktrees")],
+    },
+    { key: "settings.group.sharing", sections: [native("privacy")] },
+    { key: "settings.group.interface", sections: [native("appearance")] },
+  ];
+  const pages = bundles
+    .flatMap((bundle) =>
+      bundle.declaration.settings.map((page) => ({
+        order: page.order,
+        section: {
+          id: page.id,
+          text: { kind: bundle.kind, key: page.title },
+          route: settingsRoute(page.id),
+        },
+      })),
+    )
+    .sort((left, right) => left.order - right.order)
+    .map((item) => item.section);
+  if (pages.length > 0) {
+    groups.push({ key: "settings.group.plugins", sections: pages });
+  }
+  return groups;
+}
+
+function native(id: string): SettingsSection {
+  return {
+    id,
+    text: { kind: null, key: `settings.nav.${id}` as MessageKey },
+    route: settingsRoute(id),
+  };
+}
