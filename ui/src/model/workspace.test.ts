@@ -28,6 +28,9 @@ const row = {
   status: "running",
   worktree: "/w/fix-auth",
   gateways: [],
+  host: "",
+  branch: "",
+  account: "",
   resumable: true,
   usage: { cost: 0, tokens_in: 0, tokens_out: 0, turns: 0, cost_cap: 0 },
 };
@@ -1624,7 +1627,9 @@ describe("Workspace approval details and answers", () => {
     follows[0]?.emit({ t: "approval", value: "a1", text: deadlineText, seq: 1 });
     follows[0]?.emit({ t: "approval_risk", value: "a1", text: "high", seq: 2 });
     await settle();
-    expect(workspace.approvalExpiry(approval)).toBe(Date.parse(deadlineText));
+    workspace.now = 1_000_000;
+    workspace.daemonClock.observe(1_000_000, Date.parse(deadlineText) - 90_000, true);
+    expect(workspace.approvalRemaining(approval)).toBe(90_000);
     expect(workspace.approvalRisk(approval)).toBe("high");
   });
 
@@ -1634,7 +1639,8 @@ describe("Workspace approval details and answers", () => {
       { id: "a1", session: sessionName, tool: "Bash", subject: "rm", age: 60_000_000_000 },
     ]);
     const approval = await listingApproval(aged);
-    expect(workspace.approvalExpiry(approval)).toBe(1_240_000);
+    workspace.now = 1_000_000;
+    expect(workspace.approvalRemaining(approval)).toBe(240_000);
   });
 
   it("reports a failed answer and keeps the approval listed", async () => {

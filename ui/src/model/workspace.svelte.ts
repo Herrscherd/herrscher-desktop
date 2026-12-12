@@ -5,7 +5,7 @@ import {
   type ApprovalDetails,
   type ApprovalScope,
   approvalAnswerArgv,
-  expiryOf,
+  approvalRemainingMs,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -27,6 +27,7 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
+import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
@@ -48,7 +49,7 @@ import {
   parseApprovals,
   parseOverview,
   parseSessionInfo,
-  parseSpend,
+  parseUsageInstant,
   type SessionInfo,
   sessionsAwaitingApproval,
 } from "./overview";
@@ -60,10 +61,13 @@ import {
   parsePullRequestDetails,
   parsePullRequestShow,
 } from "./pr";
+import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
+import { parseSchedules, type ScheduleRow } from "./schedules";
 import { parseSessionList, type Session } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
+import { type DailySpend, parseDailySpend } from "./spend";
 
 export type { QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -143,7 +147,14 @@ export class Workspace {
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
-  spend24h = $state<number | null>(null);
+  dailySpend = $state.raw<DailySpend | null>(null);
+  schedules = $state.raw<ScheduleRow[]>([]);
+
+  get spend24h(): number | null {
+    return this.dailySpend?.cost ?? null;
+  }
+  usageLimits = $state<AccountLimits[]>([]);
+  hostRows = $state.raw<HostRow[]>([]);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
@@ -254,8 +265,14 @@ export class Workspace {
     return this.approvals.find((approval) => approval.session === name) ?? null;
   }
 
-  approvalExpiry(approval: Approval): number {
-    return expiryOf(approval, this.approvalsReadAt, this.approvalDetails[approval.id]);
+  approvalRemaining(approval: Approval): number {
+    return approvalRemainingMs(
+      approval,
+      this.approvalsReadAt,
+      this.approvalDetails[approval.id],
+      this.now,
+      this.daemonNow,
+    );
   }
 
   approvalRisk(approval: Approval): ApprovalRisk | null {
@@ -595,16 +612,30 @@ export class Workspace {
   async #refreshSignals() {
     const generation = ++this.#signalGeneration;
     const language = this.#language;
-    const [health, overview, approvals, infos, usage] = await Promise.all([
-      runCommand(["health", "--json"], language),
-      runCommand(["session", "overview"], language),
-      runCommand(["approve", "list", "--json"], language),
-      runCommand(["session", "info"], language),
-      runCommand(["usage", "--range", "24h", "--json"], language),
-    ]);
+    const timed = async (args: string[]) => {
+      const sentAt = Date.now();
+      const reply = await runCommand(args, language);
+      return { reply, sentAt, receivedAt: Date.now() };
+    };
+    const [healthCall, overview, approvals, infos, usageCall, hosts, schedules] = await Promise.all(
+      [
+        timed(["health", "--json"]),
+        runCommand(["session", "overview"], language),
+        runCommand(["approve", "list", "--json"], language),
+        runCommand(["session", "info"], language),
+        timed(["usage", "--range", "24h", "--json"]),
+        runCommand(["host", "list", "--json"], language),
+        runCommand(["schedule", "list", "--json"], language),
+      ],
+    );
+    const health = healthCall.reply;
+    const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
       return;
     }
+    this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
+      this.hostRows = list;
+    });
     this.#settle("health", readSignal(health, parseDaemonVersion, "health"), (version) => {
       this.version = version;
     });
@@ -620,9 +651,25 @@ export class Workspace {
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
     });
-    this.#settle("usage", readSignal(usage, parseSpend, "usage"), (spend) => {
-      this.spend24h = spend;
+    this.#settle("usage", readSignal(usage, parseDailySpend, "usage"), (spend) => {
+      this.dailySpend = spend;
     });
+    this.#settle("schedules", readSignal(schedules, parseSchedules, "schedules"), (list) => {
+      this.schedules = list;
+    });
+    const usageLimits = readSignal(usage, parseUsageLimits, "usage");
+    if (usageLimits.ok) {
+      this.usageLimits = usageLimits.value;
+    }
+    const usageInstant = readSignal(usage, parseUsageInstant, "usage");
+    if (usageInstant.ok) {
+      this.daemonClock.measure({
+        sentAt: usageCall.sentAt,
+        receivedAt: usageCall.receivedAt,
+        daemonAt: usageInstant.value,
+        probe: "shallow",
+      });
+    }
   }
 
   #announceApprovals() {

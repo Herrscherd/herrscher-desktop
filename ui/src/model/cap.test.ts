@@ -22,6 +22,9 @@ function sessionWith(
     status,
     worktree: "",
     gateways: [],
+    host: "",
+    branch: "",
+    account: "",
     task: "",
     parent: "",
     usage:

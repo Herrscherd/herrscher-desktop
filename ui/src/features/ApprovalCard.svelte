@@ -2,7 +2,6 @@
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, CircleAlert, Icon, LiveStatus, Preformatted, Spacer, Stack, Text, TextField } from "../lib/ui";
 import type { ApprovalScope } from "../model/approval";
-import { remainingMs } from "../model/approval";
 import type { ApprovalRisk } from "../model/eventFrame";
 import type { Approval } from "../model/overview";
 import { clockReading } from "../model/time";
@@ -11,20 +10,18 @@ import type { SendNotice } from "../model/workspace.svelte";
 interface Props {
   approval: Approval;
   risk: ApprovalRisk | null;
-  expiresAt: number;
-  now: number;
+  remaining: number;
   busy: boolean;
   offline: boolean;
   notice: SendNotice | null;
   onanswer: (scope: ApprovalScope, reason: string) => void;
 }
 
-let { approval, risk, expiresAt, now, busy, offline, notice, onanswer }: Props = $props();
+let { approval, risk, remaining, busy, offline, notice, onanswer }: Props = $props();
 
 const { t } = useLocale();
 let refusing = $state(false);
 let reason = $state("");
-const remaining = $derived(remainingMs(expiresAt, now));
 const clock = $derived(clockReading(remaining));
 const locked = $derived(busy || offline);
 const expiryLabel = $derived(

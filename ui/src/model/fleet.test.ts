@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import {
   activityText,
+  awaitingAgeText,
+  claudeQuotaOf,
   costText,
   countByKind,
   type FleetRow,
@@ -10,13 +12,14 @@ import {
   fleetRows,
   fleetTotals,
   gatewayStrip,
-  hasGatewaySurface,
   oldestWaitText,
   sortRows,
   spendText,
+  surfaceRows,
   toggleSort,
 } from "./fleet";
 import type { Approval, Overview, SessionInfo } from "./overview";
+import type { AccountLimits } from "./providers";
 import type { Session, SessionUsage } from "./sessions";
 
 const english = translator("en");
@@ -45,6 +48,9 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
     status: "running",
     worktree: "",
     gateways: [],
+    host: "",
+    branch: "",
+    account: "",
     task: "",
     parent: "",
     usage: null,
@@ -53,7 +59,7 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
 }
 
 function overview(name: string, overrides: Partial<Overview> = {}): Overview {
-  return { name, state: "idle", cost: 0, lastTs: null, ...overrides };
+  return { name, state: "idle", cost: 0, lastTs: null, vendor: null, ...overrides };
 }
 
 function info(name: string, overrides: Partial<SessionInfo> = {}): SessionInfo {
@@ -86,6 +92,7 @@ function row(name: string, overrides: Partial<FleetRow> = {}): FleetRow {
     activityAt: null,
     gateways: [],
     session: session(name),
+    vendor: null,
     ...overrides,
   };
 }
@@ -162,18 +169,67 @@ describe("fleetRows", () => {
   });
 });
 
-describe("hasGatewaySurface", () => {
-  it("is false when no session follows a gateway, so the surfaces column stays hidden", () => {
-    expect(hasGatewaySurface(fleetRows([session("alpha")], signals()))).toBe(false);
-    expect(hasGatewaySurface([])).toBe(false);
+describe("surfaceRows", () => {
+  const rows = fleetRows(
+    [
+      session("alpha"),
+      session("beta", { gateways: ["discord"] }),
+      session("gamma", { gateways: ["telegram"] }),
+    ],
+    signals(),
+  );
+
+  it("keeps every session for the all segment", () => {
+    expect(surfaceRows(rows, "all").map((item) => item.name)).toEqual(["alpha", "beta", "gamma"]);
   });
 
-  it("is true as soon as one session follows a gateway", () => {
-    const rows = fleetRows(
-      [session("alpha"), session("beta", { gateways: ["telegram"] })],
-      signals(),
-    );
-    expect(hasGatewaySurface(rows)).toBe(true);
+  it("keeps the sessions with no gateway for the app segment", () => {
+    expect(surfaceRows(rows, "app").map((item) => item.name)).toEqual(["alpha"]);
+  });
+
+  it("keeps the sessions a schedule runs in for the schedules segment", () => {
+    expect(
+      surfaceRows(rows, "schedules", new Set(["beta", "gamma"])).map((item) => item.name),
+    ).toEqual(["beta", "gamma"]);
+    expect(surfaceRows(rows, "schedules").map((item) => item.name)).toEqual([]);
+  });
+
+  it("keeps the sessions that follow the named gateway", () => {
+    expect(surfaceRows(rows, "discord").map((item) => item.name)).toEqual(["beta"]);
+    expect(surfaceRows(rows, "telegram").map((item) => item.name)).toEqual(["gamma"]);
+  });
+});
+
+describe("claudeQuotaOf", () => {
+  const limit = (usedPercent: number, window: "weekly" | "five-hour") => ({
+    window,
+    scope: window,
+    usedPercent,
+    resetsAt: "",
+  });
+
+  it("returns the most used Claude window across accounts", () => {
+    const accounts: AccountLimits[] = [
+      {
+        vendor: "claude",
+        account: "Personnel",
+        status: "ready",
+        limits: [limit(62, "weekly"), limit(20, "five-hour")],
+      },
+      { vendor: "codex", account: "Work", status: "ready", limits: [limit(95, "weekly")] },
+    ];
+    expect(claudeQuotaOf(accounts)).toEqual({
+      usedPercent: 62,
+      account: "Personnel",
+      window: "weekly",
+    });
+  });
+
+  it("is null without a Claude account that reports a window", () => {
+    expect(claudeQuotaOf([])).toBeNull();
+    expect(
+      claudeQuotaOf([{ vendor: "claude", account: "Personnel", status: "failed", limits: [] }]),
+    ).toBeNull();
   });
 });
 
@@ -373,17 +429,26 @@ describe("cell and summary texts", () => {
   });
 
   it("writes the time since the last activity, yesterday, or nothing when unknown", () => {
-    expect(activityText(row("recent", { activityAt: now - 12 * 60_000 }), now, english)).toBe(
+    expect(activityText(row("recent", { activityAt: now - 12 * 60_000 }), now, "en", english)).toBe(
       "12 min",
     );
     expect(
       activityText(
         row("late", { activityAt: new Date(2026, 11, 6, 23, 0).getTime() }),
         now,
+        "en",
         english,
       ),
     ).toBe("yesterday");
-    expect(activityText(row("silent", { activityAt: null }), now, english)).toBe("");
+    expect(activityText(row("silent", { activityAt: null }), now, "en", english)).toBe("");
+  });
+
+  it("writes how long the oldest approval of a session has waited, from local instants only", () => {
+    const approvals: Approval[] = [
+      { id: "a", session: "recent", tool: "Bash", subject: "", ageMs: 40_000 },
+    ];
+    expect(awaitingAgeText("recent", approvals, now, now, english)).toBe("40 s");
+    expect(awaitingAgeText("other", approvals, now, now, english)).toBe("");
   });
 
   it("shows the 24-hour spend, or the unknown label when the daemon gave none", () => {

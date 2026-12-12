@@ -1,12 +1,14 @@
 import type { Language, Translate } from "../i18n";
+import { activityLabel, activityReading } from "./activity";
 import { oldestWaitStart } from "./approval";
 import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
+import type { AccountLimits, LimitWindowName } from "./providers";
 import { filterSessions } from "./search";
 import type { Session } from "./sessions";
 import { topLevel } from "./subagents";
-import { elapsedSince, elapsedText } from "./time";
+import { durationText, elapsedSince, elapsedText } from "./time";
 
 export type FleetFilter = "all" | BadgeKind;
 
@@ -41,12 +43,19 @@ export interface FleetRow {
   project: string;
   agent: string;
   model: string;
+  vendor: string | null;
   kind: BadgeKind;
   cost: number | null;
   turns: number | null;
   activityAt: number | null;
   gateways: readonly string[];
   session: Session;
+}
+
+export interface ClaudeQuota {
+  usedPercent: number;
+  account: string;
+  window: LimitWindowName;
 }
 
 export interface FleetSignals {
@@ -86,6 +95,7 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
     project: session.project,
     agent: session.agent,
     model: info?.model ?? "",
+    vendor: overview?.vendor ?? null,
     kind: badge.kind,
     cost: session.usage?.cost ?? overview?.cost ?? null,
     turns: session.usage?.turns ?? null,
@@ -99,8 +109,46 @@ export function fleetRows(sessions: readonly Session[], signals: FleetSignals): 
   return topLevel([...sessions]).map((session) => rowOf(session, signals));
 }
 
-export function hasGatewaySurface(rows: readonly FleetRow[]): boolean {
-  return rows.some((row) => row.gateways.length > 0);
+export type FleetSurface = "all" | "app" | "discord" | "telegram" | "schedules";
+
+export const fleetSurfaces: readonly FleetSurface[] = [
+  "all",
+  "app",
+  "discord",
+  "telegram",
+  "schedules",
+];
+
+export function surfaceRows(
+  rows: readonly FleetRow[],
+  surface: FleetSurface,
+  scheduled: ReadonlySet<string> = new Set(),
+): FleetRow[] {
+  if (surface === "all") {
+    return [...rows];
+  }
+  if (surface === "schedules") {
+    return rows.filter((row) => scheduled.has(row.name));
+  }
+  if (surface === "app") {
+    return rows.filter((row) => row.gateways.length === 0);
+  }
+  return rows.filter((row) => row.gateways.includes(surface));
+}
+
+export function claudeQuotaOf(accounts: readonly AccountLimits[]): ClaudeQuota | null {
+  let best: ClaudeQuota | null = null;
+  for (const account of accounts) {
+    if (account.vendor.toLowerCase() !== "claude") {
+      continue;
+    }
+    for (const limit of account.limits) {
+      if (best === null || limit.usedPercent > best.usedPercent) {
+        best = { usedPercent: limit.usedPercent, account: account.account, window: limit.window };
+      }
+    }
+  }
+  return best;
 }
 
 const gatewayIconLimit = 3;
@@ -197,8 +245,13 @@ export function costText(row: FleetRow, language: Language): string {
   return row.cost === null ? "" : formatDollars(language, row.cost);
 }
 
-export function activityText(row: FleetRow, now: number, t: Translate): string {
-  return row.activityAt === null ? "" : elapsedText(elapsedSince(row.activityAt, now), t);
+export function activityText(
+  row: FleetRow,
+  daemonNow: number | null,
+  language: Language,
+  t: Translate,
+): string {
+  return activityLabel(activityReading(row.activityAt, daemonNow), language, t);
 }
 
 export function spendText(spend24h: number | null, language: Language, t: Translate): string {
@@ -220,6 +273,18 @@ export function oldestWaitText(
   return start === null
     ? null
     : t("fleet.kpi.oldestWait", { elapsed: elapsedText(elapsedSince(start, now), t) });
+}
+
+export function awaitingAgeText(
+  name: string,
+  approvals: readonly Approval[],
+  readAt: number,
+  now: number,
+  t: Translate,
+): string {
+  const approval = approvals.find((candidate) => candidate.session === name);
+  const start = approval === undefined ? null : oldestWaitStart([approval], readAt);
+  return start === null ? "" : durationText(Math.max(0, now - start), t);
 }
 
 export function sortRows(rows: readonly FleetRow[], sort: FleetSort): FleetRow[] {

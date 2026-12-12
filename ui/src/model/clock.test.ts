@@ -52,7 +52,7 @@ describe("daemon clock, daemon an hour late", () => {
   it("keeps the offset fixed after the first live observation", () => {
     const clock = new DaemonClock();
     clock.observe(started, started - hour, true);
-    clock.observe(started + 60_000, started + 60_000 - hour, true);
+    clock.observe(started + 60_000, started + 60_000 - hour + 7_000, true);
     expect(clock.at(started + 65_000)).toBe(started + 65_000 - hour);
   });
 
@@ -130,5 +130,80 @@ describe("daemon clock, no instant yet", () => {
     const clock = new DaemonClock();
     clock.observe(started, null, true);
     expect(clock.at(started)).toBeNull();
+  });
+});
+
+function sample(
+  sentAt: number,
+  roundTrip: number,
+  daemonAt: number,
+  probe: "shallow" | "deep" = "shallow",
+) {
+  return { sentAt, receivedAt: sentAt + roundTrip, daemonAt, probe };
+}
+
+describe("daemon clock, round-trip measurement", () => {
+  it("places the daemon instant at the middle of the round trip", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 200, started - hour + 100));
+    expect(clock.at(started + 200)).toBe(started + 200 - hour);
+  });
+
+  it("bounds the error by half the round trip", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 80, started));
+    expect(clock.uncertaintyMs).toBe(40);
+  });
+
+  it("keeps the sample with the smallest round trip", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 200, started - hour));
+    clock.measure(sample(started + 10_000, 60, started + 10_030 - hour));
+    expect(clock.uncertaintyMs).toBe(30);
+    expect(clock.at(started + 10_030)).toBe(started + 10_030 - hour);
+  });
+
+  it("does not replace the best sample with a slower one", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 60, started + 30 - hour));
+    clock.measure(sample(started + 10_000, 200, started + 10_100 - hour + 50));
+    expect(clock.at(started + 10_030)).toBe(started + 10_030 - hour);
+    expect(clock.uncertaintyMs).toBe(30);
+  });
+
+  it("calibrates on a slow link and bounds the error by its half round trip", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 900, started + 450 - hour));
+    expect(clock.at(started + 450)).toBe(started + 450 - hour);
+    expect(clock.uncertaintyMs).toBe(450);
+  });
+
+  it("replaces a slow first sample with a faster one", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 900, started + 450 - hour));
+    clock.measure(sample(started + 10_000, 40, started + 10_020 - hour));
+    expect(clock.at(started + 10_020)).toBe(started + 10_020 - hour);
+    expect(clock.uncertaintyMs).toBe(20);
+  });
+
+  it("ignores a deep probe", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 40, started - hour, "deep"));
+    expect(clock.at(started)).toBeNull();
+  });
+
+  it("replaces an event seed with a measured sample", () => {
+    const clock = new DaemonClock();
+    clock.observe(started, started - 2 * hour, true);
+    clock.measure(sample(started, 20, started + 10 - hour));
+    expect(clock.at(started + 10)).toBe(started + 10 - hour);
+  });
+
+  it("forgets its sample on reset", () => {
+    const clock = new DaemonClock();
+    clock.measure(sample(started, 20, started - hour));
+    clock.reset();
+    expect(clock.at(started)).toBeNull();
+    expect(clock.uncertaintyMs).toBeNull();
   });
 });
