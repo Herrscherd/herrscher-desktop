@@ -640,7 +640,6 @@
   "settings.nav.appearance": "Apparence",
   "settings.group.interface": "Interface",
   "settings.group.plugins": "Extensions",
-  "settings.plugin.pending": "Cette page s'affichera avec le moteur de blocs, à venir.",
   "theme.label": "Thème",
   "theme.system": "Système",
   "theme.light": "Clair",
@@ -650,5 +649,18 @@
   "appearance.saveFailed": "Le réglage n'a pas pu être enregistré sur le daemon.",
   "appearance.notPersistent": "Le daemon ne peut pas enregistrer ce réglage (profil illisible ou d'une version inconnue). Il reste actif pour cette session seulement.",
   "rail.hide": "Masquer de la barre",
-  "plugin.view.pending": "Cette vue s'affichera avec le moteur de blocs, à venir."
+  "blocks.unknownType": "Mets l'app à jour pour afficher ce bloc.",
+  "blocks.tooLarge": "Cet écran est trop imbriqué ou compte trop de blocs pour être affiché.",
+  "blocks.loading": "Chargement",
+  "blocks.failed": "Lecture impossible",
+  "blocks.refused": "Accès refusé",
+  "blocks.unreadable": "La réponse n'a pas pu être lue",
+  "blocks.emptyDefault": "Rien à afficher",
+  "blocks.absent": "Aucune valeur",
+  "blocks.actionDone": "Fait",
+  "blocks.cancel": "Annuler",
+  "blocks.confirm": "Confirmer",
+  "blocks.confirmRun": "Lancer « {label} » ?",
+  "blocks.close": "Fermer",
+  "blocks.toastsLabel": "Résultats des actions"
 }

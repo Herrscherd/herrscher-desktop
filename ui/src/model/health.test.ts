@@ -33,19 +33,25 @@ describe("parseHealth", () => {
     expect(snapshot?.checks.map((check) => check.name)).toEqual(["daemon"]);
   });
 
-  it("skips a check whose group is unknown and keeps the others", () => {
+  it("files a check of a group unknown to this client under the plugins group", () => {
     const snapshot = parseHealth(
-      snapshotJson(`${daemonRow},{"group":"future","name":"thing","state":"ok"}`),
+      snapshotJson(`${daemonRow},{"group":"gateways","name":"discord","state":"ok"}`),
     );
-    expect(snapshot?.checks.map((check) => check.name)).toEqual(["daemon"]);
+    expect(snapshot?.checks.map((check) => [check.name, check.group])).toEqual([
+      ["daemon", "core"],
+      ["discord", "plugins"],
+    ]);
   });
 
-  it("drops the gateway and forge checks, which plugins now declare", () => {
+  it("keeps a check of a plugin group with its state and its name", () => {
     const snapshot = parseHealth(
-      snapshotJson(
-        `${daemonRow},{"group":"gateways","name":"discord","state":"ok"},{"group":"forge","name":"github","state":"ok"}`,
-      ),
+      snapshotJson(`${daemonRow},{"group":"future","name":"thing","state":"down"}`),
     );
+    expect(snapshot?.checks[1]).toMatchObject({ group: "plugins", name: "thing", state: "down" });
+  });
+
+  it("skips a check without a name", () => {
+    const snapshot = parseHealth(snapshotJson(`${daemonRow},{"group":"forge","state":"ok"}`));
     expect(snapshot?.checks.map((check) => check.name)).toEqual(["daemon"]);
   });
 
@@ -150,7 +156,7 @@ describe("stateLook", () => {
 describe("parseHealth on a full daemon answer", () => {
   const daemonAnswer = `{"pid":1128,"started":"2026-12-06T20:20:34.377934281+01:00","socket":"/run/sample/herrscher-command.sock","version":"v0.130.1","probed_at":"2026-12-06T19:31:55.890065684+01:00","elapsed_ns":1062304234,"checks":[{"group":"core","name":"daemon","state":"ok","latency_ns":21627,"socket":"/run/sample/herrscher-command.sock"},{"group":"gateways","name":"telegram","state":"off","latency_ns":41867},{"group":"gateways","name":"discord","state":"ok","latency_ns":215048188,"detail":"{\\"code\\":37,\\"args\\":[{\\"name\\":\\"Name\\",\\"kind\\":1,\\"value\\":\\"Herrscher\\"}]}"},{"group":"gateways","name":"terminal","state":"ok","latency_ns":28894},{"group":"backends","name":"claude","state":"ok","latency_ns":125742978,"detail":"{\\"code\\":36}"},{"group":"backends","name":"antigravity","state":"ok","latency_ns":1062040795,"detail":"{\\"code\\":36}"},{"group":"backends","name":"codex","state":"ok","latency_ns":39630573,"detail":"{\\"code\\":36}"},{"group":"backends","name":"cursor","state":"degraded","latency_ns":684446328,"detail":"{\\"code\\":41,\\"args\\":[{\\"name\\":\\"Reason\\",\\"kind\\":1,\\"value\\":\\"account check failed\\"}]}","remedy":"{\\"code\\":43,\\"args\\":[{\\"name\\":\\"Command\\",\\"kind\\":1,\\"value\\":\\"cursor-agent login\\"}]}"},{"group":"backends","name":"grok","state":"ok","latency_ns":758456400,"detail":"{\\"code\\":36}"},{"group":"backends","name":"pixellab","state":"ok","latency_ns":403193,"detail":"{\\"code\\":36}"},{"group":"memory","name":"obsidian","state":"ok","latency_ns":14462},{"group":"forge","name":"github","state":"ok","latency_ns":707808957,"detail":"{\\"code\\":37,\\"args\\":[{\\"name\\":\\"Name\\",\\"kind\\":1,\\"value\\":\\"octocat\\"}]}","forge":{"source":4,"login":"octocat","quota":{"remaining":4778,"reset":"2026-12-06T20:19:19+01:00"},"repo":"example/sample-repo","permission":5}},{"group":"core","name":"self-tools","state":"ok","latency_ns":10123,"self_tools":{"plugin_writes":"allow","enabled":true,"exposure":"core","tools":23,"schema_bytes":14423}},{"group":"core","name":"rtk","state":"ok","latency_ns":6875,"rtk":{"present":true,"version":"1.0.1","user_hook":true}},{"group":"core","name":"drives","state":"ok","latency_ns":41779554,"connector":{"name":"drives","count":0}},{"group":"compaction","name":"jev","state":"ok","latency_ns":145889904,"detail":"{\\"code\\":36}"},{"group":"compaction","name":"backend","state":"ok","latency_ns":5623}],"compact_stack":["jev","backend"]}`;
 
-  it("keeps the native checks of a full daemon answer and drops the plugin groups", () => {
+  it("keeps every check of a full daemon answer, plugin groups included", () => {
     const snapshot = parseHealth(daemonAnswer);
     expect(snapshot?.daemon).toEqual({
       pid: 1128,
@@ -159,6 +165,9 @@ describe("parseHealth on a full daemon answer", () => {
     });
     expect(snapshot?.checks.map((check) => check.name)).toEqual([
       "daemon",
+      "telegram",
+      "discord",
+      "terminal",
       "claude",
       "antigravity",
       "codex",
@@ -166,6 +175,7 @@ describe("parseHealth on a full daemon answer", () => {
       "grok",
       "pixellab",
       "obsidian",
+      "github",
       "self-tools",
       "rtk",
       "drives",

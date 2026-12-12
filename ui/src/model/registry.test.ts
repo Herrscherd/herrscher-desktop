@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseBlock } from "./blockTree";
 import type { UIBundle } from "./contributions";
 import { neutralIcon, resolveIcon } from "./icons";
 import { defaultProfile, type UIProfile, withHidden, withIcon } from "./profile";
@@ -8,7 +9,9 @@ import {
   sameScreen,
   sessionsRoute,
   settingsRoute,
+  settingsScreenOf,
   shownRail,
+  viewScreenOf,
   viewTextOf,
 } from "./registry";
 
@@ -19,8 +22,8 @@ const fixture: UIBundle = {
       { id: "fixture.late", label: "late", icon: "", order: 9, opens: "fixture.view" },
       { id: "fixture.early", label: "early", icon: "board.svg", order: 1, opens: "fixture.view" },
     ],
-    views: [{ id: "fixture.view", title: "view", params: [] }],
-    settings: [{ id: "fixture.setup", title: "setup", icon: "", order: 3 }],
+    views: [{ id: "fixture.view", title: "view", params: [], root: null }],
+    settings: [{ id: "fixture.setup", title: "setup", icon: "", order: 3, root: null }],
   },
   icons: { "board.svg": "<svg></svg>" },
 };
@@ -160,5 +163,37 @@ describe("resolveIcon", () => {
 
   it("gives a neutral icon when the name is neither a file nor a native icon", () => {
     expect(resolveIcon("board.svg", {})).toEqual({ kind: "native", name: neutralIcon });
+  });
+});
+
+describe("screens a plugin declares", () => {
+  const notice = parseBlock({ type: "notice", text: "hello" });
+  const withScreens: UIBundle = {
+    kind: "fixture",
+    declaration: {
+      rail: [],
+      views: [{ id: "fixture.view", title: "view", params: [], root: notice }],
+      settings: [{ id: "fixture.setup", title: "setup", icon: "", order: 1, root: notice }],
+    },
+    icons: {},
+  };
+
+  it("gives the block tree of a declared view under the kind of its plugin", () => {
+    expect(viewScreenOf([withScreens], "fixture.view")).toEqual({ kind: "fixture", root: notice });
+  });
+
+  it("gives no screen for a view no plugin declares", () => {
+    expect(viewScreenOf([withScreens], "fixture.absent")).toBeNull();
+  });
+
+  it("gives the block tree of a declared settings page under the kind of its plugin", () => {
+    expect(settingsScreenOf([withScreens], "fixture.setup")).toEqual({
+      kind: "fixture",
+      root: notice,
+    });
+  });
+
+  it("gives no screen for a settings page no plugin declares", () => {
+    expect(settingsScreenOf([withScreens], "fixture.absent")).toBeNull();
   });
 });

@@ -66,6 +66,7 @@ const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
 const pluginRoute = $derived(registry.route.source === "plugin" ? registry.route : null);
 const pluginText = $derived(pluginRoute === null ? null : registry.viewText(pluginRoute.view));
+const pluginScreen = $derived(pluginRoute === null ? null : registry.viewScreen(pluginRoute.view));
 const pluginTitle = $derived(
   pluginRoute === null ? "" : pluginText === null ? pluginRoute.view : label(pluginText),
 );
@@ -268,7 +269,13 @@ onMount(() => {
       onclose={() => registry.open(sessionsRoute)}
     />
   {:else if pluginRoute !== null}
-    <PluginView title={pluginTitle} />
+    <PluginView
+      kind={pluginScreen === null ? "" : pluginScreen.kind}
+      title={pluginTitle}
+      root={pluginScreen === null ? null : pluginScreen.root}
+      params={pluginRoute.params}
+      {registry}
+    />
   {:else}
     {#if panes.list}
       <SessionList
