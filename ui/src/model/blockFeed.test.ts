@@ -180,7 +180,13 @@ describe("Feed", () => {
     const answer = deferred<CommandOutcome>();
     const read = vi.fn(() => answer.promise);
     const published: FeedState[] = [];
-    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 30, read, publish: (state) => published.push(state) });
+    const feed = new Feed({
+      argv: ["x"],
+      select: "",
+      everySeconds: 30,
+      read,
+      publish: (state) => published.push(state),
+    });
     feed.start();
     feed.stop();
     feed.start();
