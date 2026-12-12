@@ -929,7 +929,7 @@ export class Workspace {
   }
 
   #receive(name: string, line: string, flow: { live: boolean }) {
-    if (flow !== this.#flow || name !== this.selectedName) {
+    if (flow !== this.#flow) {
       return;
     }
     const decoded = decodeEventLine(line);

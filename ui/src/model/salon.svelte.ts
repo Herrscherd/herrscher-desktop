@@ -33,7 +33,6 @@ export class Salon {
   readonly #newClock: (name: string) => DaemonClock;
   readonly #open: OpenFollow;
   readonly #flows = new Map<string, Flow>();
-  #wanted: readonly string[] = [];
 
   constructor(
     open: OpenFollow = followSession,
@@ -53,7 +52,6 @@ export class Salon {
   }
 
   sync(names: readonly string[]) {
-    this.#wanted = names;
     for (const name of this.following) {
       if (!names.includes(name)) {
         this.#stop(name);
@@ -112,7 +110,7 @@ export class Salon {
     const delay = retryDelaysMs[flow.retries] ?? retryDelaysMs[retryDelaysMs.length - 1] ?? 0;
     flow.timer = setTimeout(() => {
       flow.timer = null;
-      if (this.#flows.get(name) === flow && this.#wanted.includes(name)) {
+      if (this.#flows.get(name) === flow) {
         this.#start(name, flow.retries + 1);
       }
     }, delay);
