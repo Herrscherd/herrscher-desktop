@@ -27,7 +27,7 @@ import {
   pullRequestWatchTarget,
 } from "../model/pr";
 import type { Session } from "../model/sessions";
-import { lineageOf, subagentThread } from "../model/subagents";
+import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import SubagentLine from "./SubagentLine.svelte";
@@ -47,7 +47,7 @@ const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
 const lineage = $derived(lineageOf(workspace.sessions, session.name));
 const hasAgents = $derived(subagents.length > 0 || lineage !== null);
-const runningCount = $derived(lineage?.rows.filter((row) => row.session.status === "running").length ?? 0);
+const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 let requestedTab = $state<PanelTab>("session");
 const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);

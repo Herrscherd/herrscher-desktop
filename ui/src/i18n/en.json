@@ -634,5 +634,7 @@
   "git.checksState.action_required": "Action required",
   "turn.tableLabel": "Answer table",
   "salon.tab": "Backstage",
-  "salon.active": "Active, {count}"
+  "salon.active": "Active, {count}",
+  "salon.reconnecting": "Reconnecting to the stream…",
+  "salon.lost": "Stream lost, reconnection abandoned. Reopen the session to resume."
 }

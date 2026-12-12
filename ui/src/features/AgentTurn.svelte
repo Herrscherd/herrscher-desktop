@@ -32,7 +32,7 @@ interface Props {
   effort: string;
   items: TurnItem[];
   live: string | null;
-  daemonNow: number;
+  daemonNow: number | null;
 }
 
 let { agent, model, effort, items, live, daemonNow }: Props = $props();

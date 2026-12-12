@@ -1,19 +1,38 @@
-import { type EventFollow, followEvents } from "../daemon";
+import { type EventFollow, type FollowEnd, followEvents } from "../daemon";
 import type { DaemonClock } from "./clock";
 import { decodeEventLine, sessionOf } from "./eventFrame";
-import { daemonInstantOf, emptyTranscript, foldEvent, type Transcript } from "./events";
+import {
+  daemonInstantOf,
+  emptyTranscript,
+  foldEvent,
+  isTurnRunning,
+  type Transcript,
+} from "./events";
 
 export type OpenFollow = (name: string, onLine: (line: string) => void) => EventFollow;
+
+export type Link = "following" | "reconnecting" | "lost";
+
+const retryDelaysMs = [1_000, 2_000, 4_000, 8_000, 16_000] as const;
 
 export function followSession(name: string, onLine: (line: string) => void): EventFollow {
   return followEvents({ session: name, since: 0 }, onLine);
 }
 
+interface Flow {
+  follow: EventFollow | null;
+  live: boolean;
+  retries: number;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+
 export class Salon {
   transcripts: Record<string, Transcript> = $state({});
+  links: Record<string, Link> = $state({});
   readonly #clock: DaemonClock;
   readonly #open: OpenFollow;
-  readonly #follows = new Map<string, EventFollow>();
+  readonly #flows = new Map<string, Flow>();
+  #wanted: readonly string[] = [];
 
   constructor(clock: DaemonClock, open: OpenFollow = followSession) {
     this.#clock = clock;
@@ -21,18 +40,24 @@ export class Salon {
   }
 
   get following(): string[] {
-    return [...this.#follows.keys()];
+    return [...this.#flows.keys()];
+  }
+
+  isWorking(name: string): boolean {
+    const transcript = this.transcripts[name];
+    return transcript !== undefined && isTurnRunning(transcript);
   }
 
   sync(names: readonly string[]) {
+    this.#wanted = names;
     for (const name of this.following) {
       if (!names.includes(name)) {
         this.#stop(name);
       }
     }
     for (const name of names) {
-      if (!this.#follows.has(name)) {
-        this.#start(name);
+      if (!this.#flows.has(name)) {
+        this.#start(name, 0);
       }
     }
   }
@@ -41,25 +66,53 @@ export class Salon {
     this.sync([]);
   }
 
-  #start(name: string) {
+  #start(name: string, retries: number) {
     this.transcripts[name] = emptyTranscript();
-    this.#follows.set(
-      name,
-      this.#open(name, (line) => this.#receive(name, line)),
-    );
+    this.links[name] = retries === 0 ? "following" : "reconnecting";
+    this.#clock.reset();
+    const flow: Flow = { follow: null, live: false, retries, timer: null };
+    this.#flows.set(name, flow);
+    flow.follow = this.#open(name, (line) => this.#receive(name, flow, line));
+    void flow.follow.ended.then((end) => this.#ended(name, flow, end));
   }
 
   #stop(name: string) {
-    const follow = this.#follows.get(name);
-    this.#follows.delete(name);
+    const flow = this.#flows.get(name);
+    this.#flows.delete(name);
     delete this.transcripts[name];
-    void follow?.stop();
+    delete this.links[name];
+    if (flow === undefined) {
+      return;
+    }
+    if (flow.timer !== null) {
+      clearTimeout(flow.timer);
+    }
+    void flow.follow?.stop().catch(() => false);
   }
 
-  #receive(name: string, line: string) {
+  #ended(name: string, flow: Flow, end: FollowEnd) {
+    if (this.#flows.get(name) !== flow || end.kind !== "failed") {
+      return;
+    }
+    flow.follow = null;
+    if (flow.retries >= retryDelaysMs.length) {
+      this.links[name] = "lost";
+      return;
+    }
+    this.links[name] = "reconnecting";
+    const delay = retryDelaysMs[flow.retries] ?? retryDelaysMs[retryDelaysMs.length - 1] ?? 0;
+    flow.timer = setTimeout(() => {
+      flow.timer = null;
+      if (this.#flows.get(name) === flow && this.#wanted.includes(name)) {
+        this.#start(name, flow.retries + 1);
+      }
+    }, delay);
+  }
+
+  #receive(name: string, flow: Flow, line: string) {
     const transcript = this.transcripts[name];
     const decoded = decodeEventLine(line);
-    if (transcript === undefined || decoded.kind !== "frame") {
+    if (this.#flows.get(name) !== flow || transcript === undefined || decoded.kind !== "frame") {
       return;
     }
     const session = sessionOf(decoded);
@@ -67,10 +120,12 @@ export class Salon {
       return;
     }
     if (decoded.frame.t === "caught_up") {
-      this.#clock.settle();
+      flow.live = true;
+      flow.retries = 0;
+      this.links[name] = "following";
     }
     const observedAt = Date.now();
-    this.#clock.observe(observedAt, daemonInstantOf(decoded.frame));
+    this.#clock.observe(observedAt, daemonInstantOf(decoded.frame), flow.live);
     foldEvent(transcript, decoded.frame, this.#clock.at(observedAt));
   }
 }

@@ -5,6 +5,7 @@ import {
   lineageOf,
   lineageRows,
   parentChain,
+  runningCountOf,
   subagentsOf,
   subagentThread,
   topLevel,
@@ -330,8 +331,7 @@ describe("subagentThread on the daemon clock", () => {
 
   it("shows the real elapsed time when the daemon is an hour late", () => {
     const clock = new DaemonClock();
-    clock.settle();
-    clock.observe(realStart, realStart - hour);
+    clock.observe(realStart, realStart - hour, true);
     const sessions = [
       session("lead", ""),
       session("inventaire", "lead", { usage: startedAt(new Date(realStart - hour).toISOString()) }),
@@ -342,8 +342,7 @@ describe("subagentThread on the daemon clock", () => {
 
   it("shows the real elapsed time when the daemon runs 30 s ahead", () => {
     const clock = new DaemonClock();
-    clock.settle();
-    clock.observe(realStart, realStart + 30_000);
+    clock.observe(realStart, realStart + 30_000, true);
     const sessions = [
       session("lead", ""),
       session("inventaire", "lead", {
@@ -352,5 +351,21 @@ describe("subagentThread on the daemon clock", () => {
     ];
     const [entry] = subagentThread(sessions, "lead", clock.at(realStart + 1_000));
     expect(entry?.elapsedMilliseconds).toBe(1_000);
+  });
+});
+
+describe("lineage running count", () => {
+  it("counts the root when it runs, as the lineage footer of the maquette does", () => {
+    const sessions = [
+      session("lead", ""),
+      session("inventaire", "lead"),
+      session("schema", "lead"),
+      session("revue", "lead", { status: "paused" }),
+    ];
+    const lineage = lineageOf(sessions, "inventaire");
+    if (lineage === null) {
+      throw new Error("no lineage");
+    }
+    expect(runningCountOf(lineage)).toBe(3);
   });
 });

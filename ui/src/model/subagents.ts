@@ -89,15 +89,15 @@ export function parentChain(sessions: Session[], name: string): Session[] {
   return chain.reverse();
 }
 
-function runningFor(session: Session, daemonNow: number): number | null {
+function runningFor(session: Session, daemonNow: number | null): number | null {
   const startedAt = session.usage?.startedAt ?? null;
-  if (session.status !== "running" || startedAt === null) {
+  if (session.status !== "running" || startedAt === null || daemonNow === null) {
     return null;
   }
   return Math.max(0, daemonNow - startedAt);
 }
 
-function entryOf(session: Session, depth: number, daemonNow: number): SubagentEntry {
+function entryOf(session: Session, depth: number, daemonNow: number | null): SubagentEntry {
   return {
     name: session.name,
     depth,
@@ -113,7 +113,7 @@ function entryOf(session: Session, depth: number, daemonNow: number): SubagentEn
 export function subagentThread(
   sessions: Session[],
   parent: string,
-  daemonNow: number,
+  daemonNow: number | null,
 ): SubagentEntry[] {
   const index = indexByName(sessions);
   return treeBelow(sessions, index, parent).map((row) =>
@@ -125,6 +125,12 @@ export interface Lineage {
   root: Session;
   parent: Session;
   rows: SubagentRow[];
+}
+
+export function runningCountOf(lineage: Lineage): number {
+  return [lineage.root, ...lineage.rows.map((row) => row.session)].filter(
+    (session) => session.status === "running",
+  ).length;
 }
 
 export function lineageOf(sessions: Session[], name: string): Lineage | null {

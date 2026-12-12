@@ -120,7 +120,7 @@ export class Workspace {
   everOnline = $state(false);
   now = $state(Date.now());
 
-  get daemonNow(): number {
+  get daemonNow(): number | null {
     return this.daemonClock.at(this.now);
   }
   sessions = $state<Session[]>([]);
@@ -177,6 +177,7 @@ export class Workspace {
   }
 
   #follow: EventFollow | null = null;
+  #flow: { live: boolean } | null = null;
   readonly daemonClock = new DaemonClock();
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
@@ -835,7 +836,12 @@ export class Workspace {
 
   #followFrom(name: string, since: number) {
     this.#stopFollow();
-    const follow = followEvents({ session: name, since }, (line) => this.#receive(name, line));
+    const flow = { live: false };
+    this.#flow = flow;
+    this.daemonClock.reset();
+    const follow = followEvents({ session: name, since }, (line) =>
+      this.#receive(name, line, flow),
+    );
     this.#follow = follow;
     void follow.ended.then((end) => {
       if (this.#follow !== follow || end.kind !== "failed") {
@@ -851,6 +857,7 @@ export class Workspace {
   #stopFollow() {
     const follow = this.#follow;
     this.#follow = null;
+    this.#flow = null;
     if (follow) {
       void follow.stop();
     }
@@ -921,8 +928,8 @@ export class Workspace {
     this.#stopPullRequestPoll();
   }
 
-  #receive(name: string, line: string) {
-    if (name !== this.selectedName) {
+  #receive(name: string, line: string, flow: { live: boolean }) {
+    if (flow !== this.#flow || name !== this.selectedName) {
       return;
     }
     const decoded = decodeEventLine(line);
@@ -950,10 +957,10 @@ export class Workspace {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
     }
     if (frame.t === "caught_up") {
-      this.daemonClock.settle();
+      flow.live = true;
     }
     const observedAt = Date.now();
-    this.daemonClock.observe(observedAt, daemonInstantOf(frame));
+    this.daemonClock.observe(observedAt, daemonInstantOf(frame), flow.live);
     if (!foldEvent(this.transcript, frame, this.daemonClock.at(observedAt))) {
       return;
     }

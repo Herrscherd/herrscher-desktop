@@ -73,6 +73,6 @@ export function finishedSpanMs(entry: ToolEntry): number | null {
   return Math.max(0, entry.endedAt - entry.since);
 }
 
-export function runningSpanMs(entry: ToolEntry, now: number): number | null {
-  return entry.since === null ? null : Math.max(0, now - entry.since);
+export function runningSpanMs(entry: ToolEntry, now: number | null): number | null {
+  return entry.since === null || now === null ? null : Math.max(0, now - entry.since);
 }

@@ -19,7 +19,18 @@ interface Props {
 
 let { salon, workspace, agents }: Props = $props();
 const { t } = useLocale();
-const active = $derived(agents.filter((agent) => agent.status === "running").length);
+const active = $derived(agents.filter((agent) => salon.isWorking(agent.name)).length);
+
+function linkNoticeOf(name: string): string | null {
+  const link = salon.links[name];
+  if (link === "reconnecting") {
+    return t("salon.reconnecting");
+  }
+  if (link === "lost") {
+    return t("salon.lost");
+  }
+  return null;
+}
 
 function liveOf(transcript: Transcript): string | null {
   if (!isTurnRunning(transcript)) {
@@ -36,6 +47,9 @@ function liveOf(transcript: Transcript): string | null {
     {@const model = workspace.infoOf(agent.name)}
     <Card label={agent.task === "" ? agent.name : agent.task}>
       <Text size="xs" tone="di">{agent.name}</Text>
+      {#if linkNoticeOf(agent.name)}
+        <Text size="xs" tone="warn">{linkNoticeOf(agent.name)}</Text>
+      {/if}
       {#if transcript}
         {#each groupTranscript(transcript.entries) as block (block.key)}
           {#if block.kind === "user"}

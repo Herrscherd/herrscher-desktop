@@ -634,5 +634,7 @@
   "git.checksState.action_required": "Action requise",
   "turn.tableLabel": "Tableau de la réponse",
   "salon.tab": "Coulisses",
-  "salon.active": "Actifs, {count}"
+  "salon.active": "Actifs, {count}",
+  "salon.reconnecting": "Reconnexion au flux…",
+  "salon.lost": "Flux coupé, reconnexion abandonnée. Rouvre la session pour reprendre."
 }
