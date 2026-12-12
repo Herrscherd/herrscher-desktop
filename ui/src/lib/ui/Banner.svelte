@@ -58,6 +58,7 @@ let { announcement, lead, detail, actions, tone = "warn", wrap = false }: Props 
     height: auto;
     min-height: 40px;
     padding-block: 6px;
+    flex-wrap: wrap;
   }
 
   .text {
@@ -70,6 +71,7 @@ let { announcement, lead, detail, actions, tone = "warn", wrap = false }: Props 
   }
 
   .banner.wrap .text {
+    flex: 1 1 280px;
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
