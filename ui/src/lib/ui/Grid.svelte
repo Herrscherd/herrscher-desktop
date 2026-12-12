@@ -24,7 +24,7 @@ let { gap = 4, wide = false, children }: Props = $props();
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+    align-items: stretch;
   }
 
   @container (min-width: 880px) {

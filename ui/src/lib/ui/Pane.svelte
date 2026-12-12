@@ -28,7 +28,7 @@ let { label, header, children }: Props = $props();
   .top {
     min-height: 44px;
     padding: 8px 16px;
-    border-bottom: 1px solid var(--line);
+    box-shadow: inset 0 -1px 0 var(--line);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

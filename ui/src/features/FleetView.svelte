@@ -10,19 +10,26 @@ import {
   CircleAlert,
   CircleDashed,
   CirclePause,
+  Coins,
   type DataColumn,
   DataTable,
+  Dot,
   Grid,
   Icon,
   type IconGlyph,
   IconGroup,
+  Laptop,
+  LayoutGrid,
   LiveStatus,
   LoaderCircle,
+  Monogram,
   Pane,
+  Plus,
   Progress,
   Radio,
   SearchField,
   Segmented,
+  Server,
   Spacer,
   Stack,
   StatusMark,
@@ -248,7 +255,8 @@ function sortBy(key: FleetSortKey) {
 
 <Pane label={t("fleet.label")}>
   {#snippet header()}
-    <Stack direction="row" gap={3} align="center" wrap>
+    <Stack direction="row" gap={2} align="center" wrap>
+      <Icon glyph={LayoutGrid} size={15} tone="mu" />
       <Text as="h2" size="md" weight={600}>{t("fleet.title")}</Text>
       <Segmented
         label={t("fleet.surface.label")}
@@ -264,46 +272,63 @@ function sortBy(key: FleetSortKey) {
         label={t("sessions.searchLabel")}
         placeholder={t("fleet.search")}
       />
-      <Button variant="primary" size="sm" onclick={onnew}>{t("newSession.open")}</Button>
+      <Button variant="primary" size="sm" icon={Plus} onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
-  <Stack direction="column" gap={4} padding={4}>
+  <Stack direction="column" gap={3} padding={4}>
     <Stack direction="row" gap={3} wrap>
-      <Card>
-        <Text size="xl" weight={600} numeric>{totals.byKind.working}</Text>
-        <Text size="xs" tone="di">
-          {t("fleet.kpi.working")} · {t(totals.sessions === 1 ? "fleet.kpi.workingHint.one" : "fleet.kpi.workingHint.many", { count: totals.sessions })}
-        </Text>
+      <Card grow>
+        <Text size="xs" tone="di">{t("fleet.kpi.working")}</Text>
+        <Stack direction="row" gap={2} align="center">
+          <Text size="xl" weight={600} numeric>{totals.byKind.working}</Text>
+          <Text size="xs" tone="di" truncate>
+            {t(totals.sessions === 1 ? "fleet.kpi.workingHint.one" : "fleet.kpi.workingHint.many", { count: totals.sessions })}
+          </Text>
+        </Stack>
       </Card>
-      <Card tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}>
-        <Text size="xl" weight={600} numeric>{totals.byKind.awaiting}</Text>
+      <Card grow tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}>
         <Text size="xs" tone="di">{t("fleet.kpi.awaiting")}</Text>
-        {#if oldestWait !== null}
-          <Text size="xs" tone="di" numeric>{oldestWait}</Text>
-        {/if}
+        <Stack direction="row" gap={2} align="center">
+          <Text size="xl" weight={600} numeric>{totals.byKind.awaiting}</Text>
+          {#if oldestWait !== null}
+            <Text size="xs" tone="di" numeric truncate>{oldestWait}</Text>
+          {/if}
+        </Stack>
       </Card>
-      <Card>
-        <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
+      <Card grow>
         <Text size="xs" tone="di">{t("fleet.kpi.spend")}</Text>
+        <Stack direction="row" gap={2} align="center">
+          <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
+        </Stack>
       </Card>
       {#if quota !== null}
-        <Card>
-          <Text size="xl" weight={600} numeric>{quota.usedPercent} %</Text>
+        <Card grow>
           <Text size="xs" tone="di">{t("fleet.kpi.quota")}</Text>
-          <Text size="xs" tone="di">{quota.account}, {t(`fleet.window.${quota.window}`)}</Text>
+          <Stack direction="row" gap={2} align="center">
+            <Text size="xl" weight={600} numeric>{quota.usedPercent} %</Text>
+            <Text size="xs" tone="di" truncate>{quota.account}, {t(`fleet.window.${quota.window}`)}</Text>
+          </Stack>
         </Card>
       {/if}
     </Stack>
     {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null}
-      <Grid wide>
+      <Grid wide gap={3}>
         {#if workspace.approvals.length > 0}
           <Card tone="warn">
-            <Text as="h3" size="md" weight={600}>{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
+            {#snippet header()}
+              <Icon glyph={CircleAlert} size={13} tone="warn" />
+              <Text as="h3" size="sm" weight={600}>{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
+            {/snippet}
             {#each workspace.approvals as approval (approval.id)}
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
-              <Text size="xs" mono>{approval.session} · {approval.tool}</Text>
-              <Text size="xs" tone="di">{approval.subject}</Text>
+              <Stack direction="row" gap={2} align="center">
+                <Monogram letter={approval.session.charAt(0).toUpperCase()} size="sm" />
+                <Text size="sm" weight={600} truncate>{approval.session}</Text>
+                <Spacer />
+                <Text size="xs" tone="di">{approval.tool}</Text>
+              </Stack>
+              <Text size="xs" mono truncate>{approval.subject}</Text>
               <Stack direction="row" gap={2} align="center" wrap>
                 <Button
                   variant="primary"
@@ -312,7 +337,7 @@ function sortBy(key: FleetSortKey) {
                   onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button
                 >
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   disabled={workspace.answeringApproval !== null || !workspace.online}
                   onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button
@@ -329,39 +354,50 @@ function sortBy(key: FleetSortKey) {
           </Card>
         {/if}
         {#if hostCards.length > 0}
-          <Stack direction="column" gap={2}>
-            <Text as="h3" size="md" weight={600}>{t("fleet.hosts.title")}</Text>
-            <Stack direction="row" gap={3} wrap>
-              {#each hostCards as card (card.host.name)}
-                <Card>
-                  <Text size="sm" weight={600} mono>{card.host.name}</Text>
+          <Card>
+            {#snippet header()}
+              <Icon glyph={Server} size={13} tone="mu" />
+              <Text as="h3" size="sm" weight={600}>{t("fleet.hosts.title")}</Text>
+            {/snippet}
+            {#each hostCards as card (card.host.name)}
+              <Stack direction="column" gap={2}>
+                <Stack direction="row" gap={2} align="center">
+                  <Icon glyph={card.host.local ? Laptop : Server} size={14} tone="mu" />
+                  <Text size="sm" weight={600} mono truncate>{card.host.name}</Text>
+                  <Dot tone="ok" />
                   {#if card.host.local}
-                    <Text size="xs" tone="di">{t("fleet.hosts.localHint")}</Text>
+                    <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
                   {/if}
-                  <Text size="xs" tone="di" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
-                  {#if card.host.load !== null}
-                    <Stack direction="row" gap={2} align="center">
-                      {#if loadRatio(card.host) !== null}
-                        <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
-                      {/if}
-                      <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
-                    </Stack>
-                  {/if}
+                  <Spacer />
+                  <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
+                </Stack>
+                {#if card.host.load !== null}
+                  <Stack direction="row" gap={2} align="center">
+                    {#if loadRatio(card.host) !== null}
+                      <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
+                    {/if}
+                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
+                  </Stack>
+                {/if}
+                <Stack direction="row" gap={3} wrap>
                   {#if card.host.cores !== null}
                     <Text size="xs" tone="di" numeric>{t(card.host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", { count: card.host.cores })}</Text>
                   {/if}
                   {#if card.host.memoryBytes !== null}
                     <Text size="xs" tone="di" numeric>{t("fleet.hosts.ram", { gib: gibText(card.host.memoryBytes) })}</Text>
                   {/if}
-                </Card>
-              {/each}
-            </Stack>
-          </Stack>
+                </Stack>
+              </Stack>
+            {/each}
+          </Card>
         {/if}
         {#if workspace.dailySpend !== null}
           <Card>
-            <Stack direction="row" gap={3} align="baseline" wrap>
-              <Text as="h3" size="md" weight={600}>{t("fleet.spend.title")}</Text>
+            {#snippet header()}
+              <Icon glyph={Coins} size={13} tone="mu" />
+              <Text as="h3" size="sm" weight={600}>{t("fleet.spend.title")}</Text>
+            {/snippet}
+            <Stack direction="row" gap={2} align="baseline" wrap>
               <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
               <Text size="xs" tone="di">{t("fleet.spend.window")}</Text>
             </Stack>
@@ -388,10 +424,10 @@ function sortBy(key: FleetSortKey) {
             {/if}
             {#each spendVendors as vendor (vendor.vendor)}
               <Stack direction="row" gap={2} align="center">
-                <Text size="xs" tone="di">{vendorName(vendor.vendor)}</Text>
+                <Text size="xs" tone="mu">{vendorName(vendor.vendor)}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
                 <Spacer />
-                <Text size="xs" tone="di" numeric>{formatDollars(language, vendor.cost)}</Text>
+                <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>
               </Stack>
             {/each}
           </Card>
@@ -420,30 +456,32 @@ function sortBy(key: FleetSortKey) {
         {/each}
       </Stack>
     {/if}
-    <Stack direction="row" gap={3} align="center" wrap>
-      <Text as="h3" size="md" weight={600}>{t("fleet.sessionsTable")}</Text>
-      <Spacer />
-      <Segmented
-        label={t("fleet.filter.label")}
-        options={filterOptions}
-        value={filter}
-        onselect={(option) => {
-          filter = option;
-        }}
-      />
-    </Stack>
-    {#if visible.length === 0}
-      <Text tone="di">{rows.length === 0 ? t("fleet.none") : t("fleet.empty")}</Text>
-    {:else}
-      <DataTable
-        label={t("fleet.sessionsTable")}
-        {columns}
-        rows={visible}
-        rowKey={(row) => row.name}
-        {cell}
-        compactMaxWidth={900}
-        onsort={(key) => sortBy(key as FleetSortKey)}
-      />
-    {/if}
+    <Card>
+      {#snippet header()}
+        <Text as="h3" size="sm" weight={600}>{t("fleet.sessionsTable")}</Text>
+        <Spacer />
+        <Segmented
+          label={t("fleet.filter.label")}
+          options={filterOptions}
+          value={filter}
+          onselect={(option) => {
+            filter = option;
+          }}
+        />
+      {/snippet}
+      {#if visible.length === 0}
+        <Text tone="di">{rows.length === 0 ? t("fleet.none") : t("fleet.empty")}</Text>
+      {:else}
+        <DataTable
+          label={t("fleet.sessionsTable")}
+          {columns}
+          rows={visible}
+          rowKey={(row) => row.name}
+          {cell}
+          compactMaxWidth={900}
+          onsort={(key) => sortBy(key as FleetSortKey)}
+        />
+      {/if}
+    </Card>
   </Stack>
 </Pane>
