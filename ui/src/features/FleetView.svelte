@@ -2,6 +2,7 @@
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
+  Bars,
   Button,
   Card,
   Circle,
@@ -46,9 +47,12 @@ import {
   surfaceRows,
   toggleSort,
 } from "../model/fleet";
+import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
 import { loadText } from "../model/hosts";
 import { sessionsAwaitingApproval } from "../model/overview";
+import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
+import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -92,6 +96,12 @@ const hostCards = $derived(
     host,
     sessions: rows.filter((row) => row.session.host === host.name).length,
   })),
+);
+
+const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 8));
+const spendVendors = $derived(vendorTotals(workspace.dailySpend?.accounts ?? []));
+const linkedSchedules = $derived(
+  linkSchedules(workspace.schedules, new Set(rows.map((row) => row.name))),
 );
 
 function gibText(bytes: number): string {
@@ -290,6 +300,56 @@ function sortBy(key: FleetSortKey) {
         </Stack>
       </Stack>
     {/if}
+    {#if workspace.dailySpend !== null}
+      <Card>
+        <Stack direction="row" gap={3} align="baseline" wrap>
+          <Text as="h3" size="md" weight={600}>{t("fleet.spend.title")}</Text>
+          <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
+          <Text size="xs" tone="di">{t("fleet.spend.window", { count: spendBuckets.length })}</Text>
+        </Stack>
+        {#if spendBuckets.length === 0}
+          <Text size="xs" tone="di">{t("fleet.spend.empty")}</Text>
+        {:else}
+          <Bars
+            label={t("fleet.spend.title")}
+            bars={spendBuckets.map((bucket) => ({
+              height: barHeight(bucket.cost, spendBuckets),
+              title: formatDollars(language, bucket.cost),
+            }))}
+          />
+        {/if}
+        {#each spendVendors as vendor (vendor.vendor)}
+          <Stack direction="row" gap={2} align="center">
+            <Text size="xs" tone="di" mono>{vendor.vendor}</Text>
+            <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
+            <Spacer />
+            <Text size="xs" tone="di" numeric>{formatDollars(language, vendor.cost)}</Text>
+          </Stack>
+        {/each}
+      </Card>
+    {/if}
+    {#if linkedSchedules.length > 0}
+      <Stack direction="column" gap={2}>
+        <Text as="h3" size="md" weight={600}>{t("fleet.schedules.title", { count: linkedSchedules.length })}</Text>
+        {#each linkedSchedules as entry (entry.schedule.name)}
+          <Stack direction="row" gap={3} align="center" wrap>
+            <Text size="sm" mono>{entry.schedule.name}</Text>
+            <Text size="xs" tone="di" mono>{scheduleCadence(entry.schedule)}</Text>
+            <Text size="xs" tone="di" mono>{scheduleTargetName(entry.schedule)}</Text>
+            {#if entry.schedule.paused}
+              <Text size="xs" tone="warn">{t("fleet.schedules.paused")}</Text>
+            {/if}
+            <Spacer />
+            {#if entry.session !== null}
+              {@const session = entry.session}
+              <Button variant="ghost" size="sm" onclick={() => onopen(session)}>{t("fleet.schedules.open")}</Button>
+            {:else}
+              <Text size="xs" tone="di">{t("fleet.schedules.unlinked")}</Text>
+            {/if}
+          </Stack>
+        {/each}
+      </Stack>
+    {/if}
     {#if workspace.approvals.length > 0}
       <Card tone="warn">
         <Text as="h3" size="md" weight={600}>{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
@@ -325,3 +385,4 @@ function sortBy(key: FleetSortKey) {
     {/if}
   </Stack>
 </Pane>
+

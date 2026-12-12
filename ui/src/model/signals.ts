@@ -1,6 +1,13 @@
 import type { CommandOutcome, Failure } from "../daemon";
 
-export type SignalName = "health" | "overview" | "approvals" | "sessionInfo" | "usage" | "hosts";
+export type SignalName =
+  | "health"
+  | "overview"
+  | "approvals"
+  | "sessionInfo"
+  | "usage"
+  | "hosts"
+  | "schedules";
 
 export type SignalFault =
   | { kind: "refused"; reason: string }
@@ -36,4 +43,5 @@ export const signalNames: readonly SignalName[] = [
   "sessionInfo",
   "usage",
   "hosts",
+  "schedules",
 ];

@@ -64,6 +64,14 @@ describe("parseHostRows", () => {
     ]);
   });
 
+  it("reads the cores and memory keys the daemon sends on the wire", () => {
+    const wire =
+      '[{"name":"build1","local":false,"ssh":"deploy@build1","workspace":"/srv/herrscher","cores":4,"memorybytes":8589934592}]';
+    expect(parseHostRows(wire)).toEqual([
+      expect.objectContaining({ cores: 4, memoryBytes: 8_589_934_592 }),
+    ]);
+  });
+
   it("reads a host the daemon has never checked as unchecked", () => {
     expect(parseHostRows(remoteJson({}))).toEqual([
       {

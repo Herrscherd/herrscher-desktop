@@ -651,5 +651,15 @@
   "salon.tab": "Coulisses",
   "salon.active": "Actifs, {count}",
   "salon.reconnecting": "Reconnexion au flux…",
-  "salon.lost": "Flux coupé, reconnexion abandonnée. Rouvre la session pour reprendre."
+  "salon.lost": "Flux coupé, reconnexion abandonnée. Rouvre la session pour reprendre.",
+  "fleet.spend.title": "Coût du jour",
+  "fleet.spend.window": "{count} h jusqu'à maintenant",
+  "fleet.spend.empty": "Aucune dépense sur 24 h",
+  "fleet.spend.accounts.one": "{count} compte",
+  "fleet.spend.accounts.many": "{count} comptes",
+  "fleet.schedules.title": "Planifiées · {count}",
+  "fleet.schedules.paused": "en pause",
+  "fleet.schedules.open": "Ouvrir la session",
+  "fleet.schedules.unlinked": "pas de session active",
+  "signal.schedules": "Planifications"
 }

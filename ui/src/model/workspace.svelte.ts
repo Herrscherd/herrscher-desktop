@@ -49,7 +49,6 @@ import {
   parseApprovals,
   parseOverview,
   parseSessionInfo,
-  parseSpend,
   parseUsageInstant,
   type SessionInfo,
   sessionsAwaitingApproval,
@@ -65,8 +64,10 @@ import {
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
+import { parseSchedules, type ScheduleRow } from "./schedules";
 import { parseSessionList, type Session } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
+import { type DailySpend, parseDailySpend } from "./spend";
 
 export type { QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -146,7 +147,12 @@ export class Workspace {
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
-  spend24h = $state<number | null>(null);
+  dailySpend = $state.raw<DailySpend | null>(null);
+  schedules = $state.raw<ScheduleRow[]>([]);
+
+  get spend24h(): number | null {
+    return this.dailySpend?.cost ?? null;
+  }
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
@@ -611,14 +617,17 @@ export class Workspace {
       const reply = await runCommand(args, language);
       return { reply, sentAt, receivedAt: Date.now() };
     };
-    const [healthCall, overview, approvals, infos, usageCall, hosts] = await Promise.all([
-      timed(["health", "--json"]),
-      runCommand(["session", "overview"], language),
-      runCommand(["approve", "list", "--json"], language),
-      runCommand(["session", "info"], language),
-      timed(["usage", "--range", "24h", "--json"]),
-      runCommand(["host", "list", "--json"], language),
-    ]);
+    const [healthCall, overview, approvals, infos, usageCall, hosts, schedules] = await Promise.all(
+      [
+        timed(["health", "--json"]),
+        runCommand(["session", "overview"], language),
+        runCommand(["approve", "list", "--json"], language),
+        runCommand(["session", "info"], language),
+        timed(["usage", "--range", "24h", "--json"]),
+        runCommand(["host", "list", "--json"], language),
+        runCommand(["schedule", "list", "--json"], language),
+      ],
+    );
     const health = healthCall.reply;
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
@@ -651,8 +660,11 @@ export class Workspace {
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
     });
-    this.#settle("usage", readSignal(usage, parseSpend, "usage"), (spend) => {
-      this.spend24h = spend;
+    this.#settle("usage", readSignal(usage, parseDailySpend, "usage"), (spend) => {
+      this.dailySpend = spend;
+    });
+    this.#settle("schedules", readSignal(schedules, parseSchedules, "schedules"), (list) => {
+      this.schedules = list;
     });
     const usageLimits = readSignal(usage, parseUsageLimits, "usage");
     if (usageLimits.ok) {

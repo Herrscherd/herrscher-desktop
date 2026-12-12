@@ -159,12 +159,3 @@ export function parseUsageInstant(json: string): number | null {
   const at = Date.parse(text(decoded, "at"));
   return Number.isNaN(at) ? null : at;
 }
-
-export function parseSpend(json: string): number | null {
-  const decoded = decodeJson(json);
-  if (!isRow(decoded) || !isRow(decoded.spend)) {
-    return null;
-  }
-  const cost = decoded.spend.cost;
-  return typeof cost === "number" && Number.isFinite(cost) ? cost : null;
-}

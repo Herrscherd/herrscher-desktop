@@ -4,7 +4,6 @@ import {
   parseApprovals,
   parseOverview,
   parseSessionInfo,
-  parseSpend,
   parseUsageInstant,
   sessionsAwaitingApproval,
 } from "./overview";
@@ -169,32 +168,5 @@ describe("parseUsageInstant", () => {
 
   it("returns null without a readable instant", () => {
     expect(parseUsageInstant('{"spend":{"cost":1}}')).toBeNull();
-  });
-});
-
-describe("parseSpend", () => {
-  it("reads the cost of the spend block of a usage reply", () => {
-    expect(
-      parseSpend(
-        JSON.stringify({
-          at: "x",
-          range: "24h",
-          spend: { cost: 4.25, sessions: 2, tokens: 9, buckets: [] },
-          limits: {},
-        }),
-      ),
-    ).toBe(4.25);
-  });
-
-  it("reads a zero spend as zero, not as absent", () => {
-    expect(parseSpend('{"spend":{"cost":0}}')).toBe(0);
-  });
-
-  it("returns null when the spend block or its cost is missing or not a number", () => {
-    expect(parseSpend('{"limits":{}}')).toBeNull();
-    expect(parseSpend('{"spend":{}}')).toBeNull();
-    expect(parseSpend('{"spend":{"cost":"4"}}')).toBeNull();
-    expect(parseSpend("[]")).toBeNull();
-    expect(parseSpend("nope")).toBeNull();
   });
 });
