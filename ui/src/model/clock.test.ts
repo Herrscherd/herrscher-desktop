@@ -132,3 +132,24 @@ describe("daemon clock, no instant yet", () => {
     expect(clock.at(started)).toBeNull();
   });
 });
+
+describe("daemon clock, calibrated from a snapshot", () => {
+  it("takes the offset from the first daemon instant it is given", () => {
+    const clock = new DaemonClock();
+    clock.calibrate(started + hour, started);
+    expect(clock.at(started + 2 * hour)).toBe(started + hour);
+  });
+
+  it("keeps the first offset and ignores later snapshots", () => {
+    const clock = new DaemonClock();
+    clock.calibrate(started, started);
+    clock.calibrate(started + hour, started);
+    expect(clock.at(started + hour)).toBe(started + hour);
+  });
+
+  it("stays unknown without a daemon instant", () => {
+    const clock = new DaemonClock();
+    clock.calibrate(started, null);
+    expect(clock.at(started)).toBeNull();
+  });
+});

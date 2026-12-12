@@ -5,6 +5,7 @@ import {
   parseOverview,
   parseSessionInfo,
   parseSpend,
+  parseUsageInstant,
   sessionsAwaitingApproval,
 } from "./overview";
 
@@ -16,6 +17,9 @@ describe("parseOverview", () => {
           name: "fix-auth",
           vendor: "claude",
           gateways: ["terminal"],
+          host: "",
+          branch: "",
+          account: "",
           state: "working",
           cost: 0.42,
           last_ts: "2026-12-06T18:50:23Z",
@@ -145,6 +149,18 @@ describe("parseSessionInfo", () => {
     const info = parseSessionInfo(JSON.stringify([{ Name: "a" }]))?.get("a");
     expect(info?.contextTokens).toBe(0);
     expect(info?.contextWindow).toBe(0);
+  });
+});
+
+describe("parseUsageInstant", () => {
+  it("reads the instant the usage snapshot was taken", () => {
+    expect(parseUsageInstant('{"at":"2026-12-12T10:00:00Z"}')).toBe(
+      Date.parse("2026-12-12T10:00:00Z"),
+    );
+  });
+
+  it("returns null without a readable instant", () => {
+    expect(parseUsageInstant('{"spend":{"cost":1}}')).toBeNull();
   });
 });
 

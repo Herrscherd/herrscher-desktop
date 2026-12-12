@@ -144,6 +144,15 @@ export function parseSessionInfo(json: string): Map<string, SessionInfo> | null 
   return infos;
 }
 
+export function parseUsageInstant(json: string): number | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
+  }
+  const at = Date.parse(text(decoded, "at"));
+  return Number.isNaN(at) ? null : at;
+}
+
 export function parseSpend(json: string): number | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !isRow(decoded.spend)) {

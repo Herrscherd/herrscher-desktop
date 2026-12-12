@@ -19,6 +19,9 @@ export interface Session {
   project: string;
   status: SessionStatus;
   worktree: string;
+  host: string;
+  branch: string;
+  account: string;
   gateways: string[];
   task: string;
   parent: string;
@@ -79,6 +82,9 @@ function parseSession(value: unknown): Session | null {
     project: text(value, "project"),
     status,
     worktree: text(value, "worktree"),
+    host: text(value, "host"),
+    branch: text(value, "branch"),
+    account: text(value, "account"),
     gateways,
     task: text(value, "task"),
     parent: text(value, "parent"),

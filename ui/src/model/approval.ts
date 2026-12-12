@@ -58,19 +58,17 @@ export function withoutVanished(
   return kept.length === Object.keys(details).length ? details : Object.fromEntries(kept);
 }
 
-export function expiryOf(
+export function approvalRemainingMs(
   approval: Approval,
   readAt: number,
   detail: ApprovalDetail | undefined,
+  now: number,
+  daemonNow: number | null,
 ): number {
-  if (detail?.deadline != null) {
-    return detail.deadline;
+  if (detail?.deadline != null && daemonNow !== null) {
+    return Math.max(0, detail.deadline - daemonNow);
   }
-  return readAt + Math.max(0, approvalWaitMs - approval.ageMs);
-}
-
-export function remainingMs(expiry: number, now: number): number {
-  return Math.max(0, expiry - now);
+  return Math.max(0, readAt + Math.max(0, approvalWaitMs - approval.ageMs) - now);
 }
 
 export function oldestWaitStart(approvals: readonly Approval[], readAt: number): number | null {

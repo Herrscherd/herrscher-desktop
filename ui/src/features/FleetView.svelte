@@ -27,19 +27,23 @@ import {
 import {
   activityText,
   awaitingAgeText,
+  claudeQuotaOf,
   costText,
   type FleetFilter,
   type FleetRow,
   type FleetSort,
   type FleetSortKey,
+  type FleetSurface,
   filterRows,
   fleetFilters,
   fleetRows,
+  fleetSurfaces,
   fleetTotals,
   gatewayStrip,
   oldestWaitText,
   sortRows,
   spendText,
+  surfaceRows,
   toggleSort,
 } from "../model/fleet";
 import type { BadgeKind } from "../model/groups";
@@ -64,6 +68,7 @@ let { workspace, onopen, onnew }: Props = $props();
 
 const { language, t } = useLocale();
 let filter = $state<FleetFilter>("all");
+let surface = $state<FleetSurface>("all");
 let query = $state("");
 let sort = $state<FleetSort>({ key: "kind", direction: "ascending" });
 
@@ -75,7 +80,8 @@ const rows = $derived(
   }),
 );
 const totals = $derived(fleetTotals(rows));
-const visible = $derived(sortRows(filterRows(rows, filter, query), sort));
+const visible = $derived(sortRows(filterRows(surfaceRows(rows, surface), filter, query), sort));
+const quota = $derived(claudeQuotaOf(workspace.usageLimits));
 const oldestWait = $derived(
   oldestWaitText(workspace.approvals, rows, workspace.approvalsReadAt, workspace.now, t),
 );
@@ -87,6 +93,20 @@ const filterLabel: Record<FleetFilter, MessageKey> = {
   paused: "fleet.filter.paused",
   archived: "fleet.filter.archived",
   idle: "status.idle",
+};
+
+const surfaceOptions = $derived(
+  fleetSurfaces.map((option) => ({
+    value: option,
+    label: `${t(surfaceLabel[option])} ${surfaceRows(rows, option).length}`,
+  })),
+);
+
+const surfaceLabel: Record<FleetSurface, MessageKey> = {
+  all: "fleet.filter.all",
+  app: "fleet.surface.app",
+  discord: "fleet.surface.discord",
+  telegram: "fleet.surface.telegram",
 };
 
 const filterOptions = $derived(
@@ -104,7 +124,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 const sortableColumns: SortableColumn[] = [
   { key: "title", label: "fleet.col.title" },
   { key: "kind", label: "fleet.col.kind", width: "160px", compactWidth: "60px" },
-  { key: "model", label: "fleet.col.model", width: "16%", compactWidth: "66px" },
+  { key: "model", label: "fleet.col.model", width: "16%", compactWidth: "112px" },
   { key: "cost", label: "fleet.col.cost", width: "118px" },
 ];
 
@@ -121,6 +141,8 @@ function columnOf(column: SortableColumn): DataColumn {
 
 const columns = $derived<DataColumn[]>([
   ...sortableColumns.map(columnOf),
+  { key: "host", label: t("fleet.col.host"), width: "12%", compactWidth: "72px", hideWhenCompact: true },
+  { key: "branch", label: t("fleet.col.branch"), width: "16%", compactWidth: "72px", hideWhenCompact: true },
   { key: "gateways", label: t("fleet.col.gateways"), width: "84px" },
 ]);
 
@@ -157,6 +179,10 @@ function sortBy(key: FleetSortKey) {
     </Stack>
   {:else if key === "model"}
     <Text size="xs" tone="di" mono title={row.model}>{row.model}</Text>
+  {:else if key === "host"}
+    <Text size="xs" tone="di" mono>{row.session.host === "" ? t("fleet.host.local") : row.session.host}</Text>
+  {:else if key === "branch"}
+    <Text size="xs" tone="di" mono title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
     <Text size="xs" tone="di" numeric>{costText(row, language)}</Text>
   {:else}
@@ -175,18 +201,16 @@ function sortBy(key: FleetSortKey) {
 
 <Pane label={t("fleet.label")}>
   {#snippet header()}
-    <Stack direction="row" gap={3} align="center" wrap>
+    <Stack direction="row" gap={3} align="center">
       <Text as="h2" size="md" weight={600}>{t("fleet.title")}</Text>
-      <Stack direction="row" gap={1} align="center" wrap>
-        <Segmented
-          label={t("fleet.filter.label")}
-          options={filterOptions}
-          value={filter}
-          onselect={(option) => {
-            filter = option;
-          }}
-        />
-      </Stack>
+      <Segmented
+        label={t("fleet.surface.label")}
+        options={surfaceOptions}
+        value={surface}
+        onselect={(option) => {
+          surface = option;
+        }}
+      />
       <Spacer />
       <SearchField
         bind:value={query}
@@ -215,6 +239,25 @@ function sortBy(key: FleetSortKey) {
         <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
         <Text size="xs" tone="di">{t("fleet.kpi.spend")}</Text>
       </Card>
+      {#if quota !== null}
+        <Card>
+          <Text size="xl" weight={600} numeric>{quota.usedPercent} %</Text>
+          <Text size="xs" tone="di">{t("fleet.kpi.quota")}</Text>
+          <Text size="xs" tone="di">{quota.account} · {t(`fleet.window.${quota.window}`)}</Text>
+        </Card>
+      {/if}
+    </Stack>
+    <Stack direction="row" gap={3} align="center" wrap>
+      <Text as="h3" size="md" weight={600}>{t("fleet.sessionsTable")}</Text>
+      <Spacer />
+      <Segmented
+        label={t("fleet.filter.label")}
+        options={filterOptions}
+        value={filter}
+        onselect={(option) => {
+          filter = option;
+        }}
+      />
     </Stack>
     {#if visible.length === 0}
       <Text tone="di">{rows.length === 0 ? t("fleet.none") : t("fleet.empty")}</Text>

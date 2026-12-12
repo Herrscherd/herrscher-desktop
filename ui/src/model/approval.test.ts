@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalAnswerArgv,
-  approvalWaitMs,
-  expiryOf,
-  remainingMs,
+  approvalRemainingMs,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -64,29 +62,24 @@ describe("withoutApproval", () => {
   });
 });
 
-describe("expiryOf", () => {
-  it("uses the deadline the event carried", () => {
-    const deadline = Date.parse("2026-12-07T10:05:00Z");
-    expect(expiryOf(approval, 1_000, { deadline, risk: null })).toBe(deadline);
+describe("approvalRemainingMs", () => {
+  it("counts a daemon deadline down with the daemon clock", () => {
+    const detail = { deadline: 50_000, risk: null };
+    expect(approvalRemainingMs(approval, 1_000, detail, 999_999, 40_000)).toBe(10_000);
   });
 
-  it("falls back to the wait left by the daemon's own age when no event was seen", () => {
-    expect(expiryOf(approval, 1_000_000, undefined)).toBe(1_000_000 + approvalWaitMs - 60_000);
+  it("falls back to the age estimate while the daemon clock is unknown", () => {
+    const detail = { deadline: 50_000, risk: null };
+    expect(approvalRemainingMs(approval, 1_000, detail, 4_000, null)).toBe(237_000);
   });
 
-  it("does not place the expiry before the read when the age already exceeds the wait", () => {
-    const aged = { ...approval, ageMs: approvalWaitMs + 30_000 };
-    expect(expiryOf(aged, 1_000_000, undefined)).toBe(1_000_000);
-  });
-});
-
-describe("remainingMs", () => {
-  it("counts down to the expiry", () => {
-    expect(remainingMs(10_000, 4_000)).toBe(6_000);
+  it("estimates from the reported age when no deadline is known", () => {
+    expect(approvalRemainingMs(approval, 1_000, undefined, 4_000, 40_000)).toBe(237_000);
   });
 
-  it("never goes below zero once the expiry has passed", () => {
-    expect(remainingMs(10_000, 12_000)).toBe(0);
+  it("never goes below zero once the deadline has passed", () => {
+    const detail = { deadline: 50_000, risk: null };
+    expect(approvalRemainingMs(approval, 1_000, detail, 4_000, 60_000)).toBe(0);
   });
 });
 

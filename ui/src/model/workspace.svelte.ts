@@ -1,11 +1,11 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import { type Language, translator } from "../i18n";
-import { parseDaemonVersion } from "./app";
+import { parseDaemonProbedAt, parseDaemonVersion } from "./app";
 import {
   type ApprovalDetails,
   type ApprovalScope,
   approvalAnswerArgv,
-  expiryOf,
+  approvalRemainingMs,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -49,6 +49,7 @@ import {
   parseOverview,
   parseSessionInfo,
   parseSpend,
+  parseUsageInstant,
   type SessionInfo,
   sessionsAwaitingApproval,
 } from "./overview";
@@ -60,6 +61,7 @@ import {
   parsePullRequestDetails,
   parsePullRequestShow,
 } from "./pr";
+import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSessionList, type Session } from "./sessions";
@@ -144,6 +146,7 @@ export class Workspace {
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
   spend24h = $state<number | null>(null);
+  usageLimits = $state<AccountLimits[]>([]);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
@@ -254,8 +257,14 @@ export class Workspace {
     return this.approvals.find((approval) => approval.session === name) ?? null;
   }
 
-  approvalExpiry(approval: Approval): number {
-    return expiryOf(approval, this.approvalsReadAt, this.approvalDetails[approval.id]);
+  approvalRemaining(approval: Approval): number {
+    return approvalRemainingMs(
+      approval,
+      this.approvalsReadAt,
+      this.approvalDetails[approval.id],
+      this.now,
+      this.daemonNow,
+    );
   }
 
   approvalRisk(approval: Approval): ApprovalRisk | null {
@@ -608,6 +617,10 @@ export class Workspace {
     this.#settle("health", readSignal(health, parseDaemonVersion, "health"), (version) => {
       this.version = version;
     });
+    const probe = readSignal(health, parseDaemonProbedAt, "health");
+    if (probe.ok) {
+      this.daemonClock.calibrate(Date.now(), probe.value);
+    }
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
     });
@@ -623,6 +636,14 @@ export class Workspace {
     this.#settle("usage", readSignal(usage, parseSpend, "usage"), (spend) => {
       this.spend24h = spend;
     });
+    const usageLimits = readSignal(usage, parseUsageLimits, "usage");
+    if (usageLimits.ok) {
+      this.usageLimits = usageLimits.value;
+    }
+    const usageInstant = readSignal(usage, parseUsageInstant, "usage");
+    if (usageInstant.ok) {
+      this.daemonClock.calibrate(Date.now(), usageInstant.value);
+    }
   }
 
   #announceApprovals() {

@@ -50,7 +50,6 @@ function close() {
   {/snippet}
   <Stack gap={2} padding={2}>
     <Stack direction="row" align="center" gap={2}>
-      <Text as="h2" size="md" weight={600}>{t("notifications.title")}</Text>
       <Chip tone="info" size="xs">{workspace.notifications.length}</Chip>
       <Spacer />
       <Button size="sm" variant="ghost" onclick={() => workspace.markAllNotificationsRead()}>

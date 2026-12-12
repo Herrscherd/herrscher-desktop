@@ -4,6 +4,7 @@ import { oldestWaitStart } from "./approval";
 import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
+import type { AccountLimits, LimitWindowName } from "./providers";
 import { filterSessions } from "./search";
 import type { Session } from "./sessions";
 import { topLevel } from "./subagents";
@@ -48,6 +49,12 @@ export interface FleetRow {
   activityAt: number | null;
   gateways: readonly string[];
   session: Session;
+}
+
+export interface ClaudeQuota {
+  usedPercent: number;
+  account: string;
+  window: LimitWindowName;
 }
 
 export interface FleetSignals {
@@ -100,8 +107,33 @@ export function fleetRows(sessions: readonly Session[], signals: FleetSignals): 
   return topLevel([...sessions]).map((session) => rowOf(session, signals));
 }
 
-export function hasGatewaySurface(rows: readonly FleetRow[]): boolean {
-  return rows.some((row) => row.gateways.length > 0);
+export type FleetSurface = "all" | "app" | "discord" | "telegram";
+
+export const fleetSurfaces: readonly FleetSurface[] = ["all", "app", "discord", "telegram"];
+
+export function surfaceRows(rows: readonly FleetRow[], surface: FleetSurface): FleetRow[] {
+  if (surface === "all") {
+    return [...rows];
+  }
+  if (surface === "app") {
+    return rows.filter((row) => row.gateways.length === 0);
+  }
+  return rows.filter((row) => row.gateways.includes(surface));
+}
+
+export function claudeQuotaOf(accounts: readonly AccountLimits[]): ClaudeQuota | null {
+  let best: ClaudeQuota | null = null;
+  for (const account of accounts) {
+    if (account.vendor.toLowerCase() !== "claude") {
+      continue;
+    }
+    for (const limit of account.limits) {
+      if (best === null || limit.usedPercent > best.usedPercent) {
+        best = { usedPercent: limit.usedPercent, account: account.account, window: limit.window };
+      }
+    }
+  }
+  return best;
 }
 
 const gatewayIconLimit = 3;

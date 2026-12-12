@@ -2,7 +2,13 @@ export class DaemonClock {
   #offset: number | null = null;
 
   observe(observedAt: number, daemonAt: number | null, live: boolean): void {
-    if (live && this.#offset === null && daemonAt !== null) {
+    if (live) {
+      this.calibrate(observedAt, daemonAt);
+    }
+  }
+
+  calibrate(observedAt: number, daemonAt: number | null): void {
+    if (this.#offset === null && daemonAt !== null) {
       this.#offset = observedAt - daemonAt;
     }
   }
