@@ -16,7 +16,7 @@ interface Props {
 
 let { label, options, value, onselect, selectOnEnter }: Props = $props();
 
-let inputs: (HTMLInputElement | undefined)[] = [];
+let inputs: (HTMLInputElement | undefined)[] = $state([]);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 const groupName = `seg-${Math.random().toString(36).slice(2)}`;
 
