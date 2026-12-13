@@ -86,11 +86,17 @@ export interface PaletteKeyPress {
   isComposing: boolean;
 }
 
-export function paletteKeyAction(press: PaletteKeyPress): ListboxKeyAction | null {
+export type PaletteKeyAction = Exclude<ListboxKeyAction, "first" | "last">;
+
+export function paletteKeyAction(press: PaletteKeyPress): PaletteKeyAction | null {
   if (press.isComposing) {
     return null;
   }
-  return listboxKeyAction(press.key);
+  const action = listboxKeyAction(press.key);
+  if (action === "first" || action === "last") {
+    return null;
+  }
+  return action;
 }
 
 export interface PalettePress extends ShortcutPress {

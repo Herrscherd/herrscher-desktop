@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialActive, listboxKeyAction, stepActive } from "./listbox";
+import { initialActive, listboxKeyAction, moveActive, stepActive } from "./listbox";
 
 describe("stepActive", () => {
   it("has no active option in an empty list", () => {
@@ -59,6 +59,11 @@ describe("listboxKeyAction", () => {
     expect(listboxKeyAction("ArrowUp")).toBe(-1);
   });
 
+  it("jumps to the first option on Home and to the last on End", () => {
+    expect(listboxKeyAction("Home")).toBe("first");
+    expect(listboxKeyAction("End")).toBe("last");
+  });
+
   it("chooses the active option on Enter", () => {
     expect(listboxKeyAction("Enter")).toBe("choose");
   });
@@ -66,5 +71,22 @@ describe("listboxKeyAction", () => {
   it("ignores every other key", () => {
     expect(listboxKeyAction("a")).toBeNull();
     expect(listboxKeyAction("Tab")).toBeNull();
+  });
+});
+
+describe("moveActive", () => {
+  it("moves one option at a time for arrow keys", () => {
+    expect(moveActive(4, 1, 1)).toBe(2);
+    expect(moveActive(4, 1, -1)).toBe(0);
+  });
+
+  it("jumps to the first option on first and to the last on last", () => {
+    expect(moveActive(4, 2, "first")).toBe(0);
+    expect(moveActive(4, 1, "last")).toBe(3);
+  });
+
+  it("has no active option when jumping in an empty list", () => {
+    expect(moveActive(0, -1, "first")).toBe(-1);
+    expect(moveActive(0, -1, "last")).toBe(-1);
   });
 });

@@ -11,7 +11,7 @@ import {
   Text,
 } from "../lib/ui";
 import { type AgentOption, agentDetail, agentInitial } from "../model/agents";
-import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
+import { initialActive, listboxKeyAction, moveActive } from "../model/listbox";
 
 interface Props {
   value?: string;
@@ -67,7 +67,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     }
     return;
   }
-  active = stepActive(rows.length, active, action);
+  active = moveActive(rows.length, active, action);
 }
 </script>
 

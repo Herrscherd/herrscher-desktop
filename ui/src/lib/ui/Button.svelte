@@ -9,6 +9,7 @@ interface Props {
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
+  gap?: 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
   width?: number | undefined;
   disabled?: boolean;
@@ -29,6 +30,7 @@ let {
   icon,
   iconSize,
   tight = false,
+  gap = undefined,
   iconEnd,
   width,
   disabled = false,
@@ -53,6 +55,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   data-size={size}
   class:tight
   style:width={width === undefined ? undefined : `${width}px`}
+  style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
   {disabled}
   {onclick}

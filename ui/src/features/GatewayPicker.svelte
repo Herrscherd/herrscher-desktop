@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
+import { Icon, Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
+import { Share2 } from "../lib/ui/icons";
 
 interface Props {
   value?: string[];
@@ -14,11 +15,8 @@ const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
 
-const triggerLabel = $derived(
-  value.length === 0
-    ? `${t("newSession.followOn")}: ${t("newSession.gatewayDefault")}`
-    : `${t("newSession.followOn")}: ${value.join(", ")}`,
-);
+const valueLabel = $derived(value.length === 0 ? t("newSession.gatewayDefault") : value.join(", "));
+const triggerLabel = $derived(`${t("newSession.followOn")}: ${valueLabel}`);
 
 function toggle(kind: string) {
   value = value.includes(kind) ? value.filter((chosen) => chosen !== kind) : [...value, kind];
@@ -31,10 +29,13 @@ function toggle(kind: string) {
   bind:open
   width={300}
   chevron={false}
+  triggerGap={5}
   align="start"
 >
   {#snippet content()}
-    <Text tone="fg" size="sm" truncate>{triggerLabel}</Text>
+    <Icon glyph={Share2} size={13} tight="start" />
+    <Text tone="di" size="sm">{t("newSession.followOn")}</Text>
+    <Text tone="fg" size="sm" truncate>{valueLabel}</Text>
   {/snippet}
   {#snippet panel()}
     <Listbox id={listId} label={t("newSession.followOn")} tabbable>

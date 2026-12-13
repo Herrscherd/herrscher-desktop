@@ -15,7 +15,7 @@ import {
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
 import { branchOnEnter, rankBranches, typedBranch } from "../model/branchSuggestions";
-import { listboxKeyAction, stepActive } from "../model/listbox";
+import { listboxKeyAction, moveActive } from "../model/listbox";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
 interface Props {
@@ -75,12 +75,12 @@ function choose(option: BranchOption, close: (restoreFocus: boolean) => void) {
 
 function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   const action = listboxKeyAction(event.key);
-  if (action === null) {
+  if (action === null || ((action === "first" || action === "last") && event.target instanceof HTMLInputElement)) {
     return;
   }
   event.preventDefault();
   if (action !== "choose") {
-    active = stepActive(rows.length, active, action);
+    active = moveActive(rows.length, active, action);
     return;
   }
   const typed = query.trim();

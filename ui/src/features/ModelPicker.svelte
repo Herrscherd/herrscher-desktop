@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  BrandMark,
   Button,
   Chip,
   Listbox,
@@ -13,7 +14,7 @@ import {
   Text,
 } from "../lib/ui";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
-import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
+import { initialActive, listboxKeyAction, moveActive } from "../model/listbox";
 import {
   contextLabel,
   filterModels,
@@ -58,6 +59,7 @@ const vendors = $derived(vendorsOf(models));
 const chosen = $derived(modelByKey(models, value));
 const efforts = $derived(knownEfforts(chosen?.efforts ?? []));
 const chosenEffort = $derived(efforts.find((level) => level === effort));
+const claudeMark = $derived(chosen?.vendor === "claude");
 const triggerEffort = $derived(chosenEffort === undefined ? "" : effortName(chosenEffort));
 const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
 const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
@@ -93,6 +95,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   if (action === null || (action === "choose" && event.target instanceof HTMLButtonElement)) {
     return;
   }
+  if ((action === "first" || action === "last") && event.target instanceof HTMLInputElement) {
+    return;
+  }
   event.preventDefault();
   if (action === "choose") {
     const row = rows[active];
@@ -101,7 +106,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     }
     return;
   }
-  active = stepActive(rows.length, active, action);
+  active = moveActive(rows.length, active, action);
 }
 </script>
 
@@ -117,6 +122,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
+    {#if claudeMark}
+      <BrandMark mark="claude" size={13} decorative tight />
+    {/if}
     {chosen?.label ?? t("newSession.modelDefault")}{triggerEffort === "" ? "" : ` ${triggerEffort}`}
   {/snippet}
   {#snippet panel({ close })}

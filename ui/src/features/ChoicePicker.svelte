@@ -1,7 +1,7 @@
 <script lang="ts">
 import { Icon, Listbox, ListboxOption, Picker, Text } from "../lib/ui";
 import type { IconGlyph } from "../lib/ui/icons";
-import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
+import { initialActive, listboxKeyAction, moveActive } from "../model/listbox";
 
 interface Option {
   value: string;
@@ -53,7 +53,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     }
     return;
   }
-  active = stepActive(options.length, active, action);
+  active = moveActive(options.length, active, action);
 }
 </script>
 
@@ -62,6 +62,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   triggerLabel={triggerLabel}
   bind:open
   chevron={false}
+  triggerGap={showLabel ? 5 : undefined}
   align="start"
   onopen={() => {
     active = initialActive(options.length, selectedIndex);
@@ -69,7 +70,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    <Icon glyph={icon} size={13} tight />
+    <Icon glyph={icon} size={13} tight={showLabel ? "start" : "both"} />
     {#if showLabel}
       <Text tone="di" size="sm">{label}</Text>
     {/if}

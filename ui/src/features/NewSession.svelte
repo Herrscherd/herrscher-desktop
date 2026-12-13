@@ -285,7 +285,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           />
         {/snippet}
       </PromptFrame>
-      <Stack direction="row" gap={2} align="center">
+      <Stack direction="row" gap={0} align="center">
         <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
         <ChoicePicker
           bind:value={isolation}
