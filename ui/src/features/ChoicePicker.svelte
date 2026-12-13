@@ -58,6 +58,8 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
 </script>
 
 <Picker
+  chevronSize={12}
+  variant="ghost"
   label={label}
   triggerLabel={triggerLabel}
   bind:open
@@ -74,7 +76,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     {#if showLabel}
       <Text tone="di" size="sm">{label}</Text>
     {/if}
-    <Text tone="fg" size="sm" truncate>{chosen}</Text>
+    <Text tone={showLabel ? "title" : "mu"} size="sm" truncate>{chosen}</Text>
   {/snippet}
   {#snippet panel({ close })}
     <Listbox id={listId} label={label} tabbable {activeId}>

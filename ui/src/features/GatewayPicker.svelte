@@ -24,6 +24,8 @@ function toggle(kind: string) {
 </script>
 
 <Picker
+  chevronSize={12}
+  variant="ghost"
   label={t("newSession.followOn")}
   triggerLabel={triggerLabel}
   bind:open
@@ -35,7 +37,7 @@ function toggle(kind: string) {
   {#snippet content()}
     <Icon glyph={Share2} size={13} tight="start" />
     <Text tone="di" size="sm">{t("newSession.followOn")}</Text>
-    <Text tone="fg" size="sm" truncate>{valueLabel}</Text>
+    <Text tone="title" size="sm" truncate>{valueLabel}</Text>
   {/snippet}
   {#snippet panel()}
     <Listbox id={listId} label={t("newSession.followOn")} tabbable>

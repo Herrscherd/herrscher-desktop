@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
+import { Icon, Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
+import { Server } from "../lib/ui/icons";
 import { type HostRow, isHostMissing, localHostName } from "../model/hosts";
 
 interface Props {
@@ -20,6 +21,8 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
 </script>
 
 <Picker
+  chevronSize={12}
+  variant="ghost"
   label={t("newSession.host")}
   triggerLabel={triggerLabel}
   bind:open
@@ -28,7 +31,8 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
   align="start"
 >
   {#snippet content()}
-    <Text tone={missing ? "err" : "fg"} size="sm" truncate>{triggerLabel}</Text>
+    <Icon glyph={Server} size={13} tight="start" />
+    <Text tone={missing ? "err" : "mu"} size="sm" truncate>{triggerLabel}</Text>
     {#if missing}
       <Text tone="err" size="xs">{t("newSession.hostUnavailable")}</Text>
     {/if}

@@ -13,6 +13,8 @@ interface Props {
   open?: boolean;
   width?: number;
   chevron?: boolean;
+  chevronSize?: 12 | 14;
+  variant?: "secondary" | "ghost";
   triggerGap?: 5 | 6 | undefined;
   align?: "start" | "end";
   onopen?: () => void;
@@ -27,6 +29,8 @@ let {
   open = $bindable(false),
   width,
   chevron = true,
+  chevronSize = 14,
+  variant = "secondary",
   triggerGap = undefined,
   align,
   onopen,
@@ -112,13 +116,14 @@ function onwindowkeydown(event: KeyboardEvent) {
   <Popover {label} {open} {width} {align} fixed>
     {#snippet trigger()}
       <Button
-        variant="secondary"
+        {variant}
         size="sm"
+        tight={chevron}
         label={triggerLabel}
         expanded={open}
         popup="dialog"
         iconEnd={chevron ? ChevronDown : undefined}
-        iconSize={12}
+        iconSize={chevronSize}
         gap={triggerGap}
         bind:element={triggerElement}
         onclick={toggle}

@@ -22,6 +22,7 @@ function initials(project: string): string {
 </script>
 
 <Picker
+  chevronSize={12}
   label={t("newSession.project")}
   triggerLabel={triggerLabel}
   bind:open

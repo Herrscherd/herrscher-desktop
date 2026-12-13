@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  Avatar,
   CircleDashed,
   Icon,
   Listbox,
@@ -10,6 +11,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { MessageSquare } from "../lib/ui/icons";
 import { type AgentOption, agentDetail, agentInitial } from "../model/agents";
 import { initialActive, listboxKeyAction, moveActive } from "../model/listbox";
 
@@ -72,6 +74,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
 </script>
 
 <Picker
+  chevronSize={12}
   label={t("newSession.agent")}
   triggerLabel={triggerLabel}
   bind:open
@@ -84,7 +87,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
 >
   {#snippet content()}
     {#if chosen === null}
-      <Icon glyph={CircleDashed} size={14} tone="mu" />
+      <Avatar glyph={MessageSquare} />
       {t("session.noAgent")}
     {:else}
       <Monogram letter={agentInitial(chosen.name)} size="sm" />

@@ -91,6 +91,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
 </script>
 
 <Picker
+  chevronSize={12}
   label={t("newSession.base")}
   triggerLabel={shownBase}
   bind:open
