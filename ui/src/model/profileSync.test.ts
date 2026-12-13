@@ -12,7 +12,7 @@ import {
 
 const rev = (n: number) => n.toString(16).padStart(64, "0");
 
-const start: Snapshot = { revision: rev(1), profile: defaultProfile, writable: true };
+const start: Snapshot = { revision: rev(1), profile: defaultProfile, writable: true, issue: null };
 const compact = (profile: UIProfile): UIProfile => ({
   ...profile,
   appearance: { ...profile.appearance, density: "compact" },
@@ -31,6 +31,12 @@ describe("parseRevisionRead", () => {
       revision: absentRevision,
       profileText: "",
     });
+  });
+
+  it("reads an unreadable stored profile under its known revision, without text", () => {
+    expect(
+      parseRevisionRead(JSON.stringify({ revision: rev(9), profile: null, unreadable: true })),
+    ).toEqual({ revision: rev(9), profileText: null });
   });
 
   it("refuses anything that is not a revision, so no write is guarded by a guess", () => {
@@ -60,7 +66,7 @@ describe("applyWithRevision", () => {
     expect(read).not.toHaveBeenCalled();
     expect(result).toEqual({
       kind: "saved",
-      snapshot: { revision: rev(2), profile: compact(defaultProfile), writable: true },
+      snapshot: { revision: rev(2), profile: compact(defaultProfile), writable: true, issue: null },
     });
   });
 
@@ -75,13 +81,14 @@ describe("applyWithRevision", () => {
         revision: rev(2),
         profile: other,
         writable: true,
+        issue: null,
       }),
     );
     const result = await applyWithRevision(start, compact, write, read);
     expect(write).toHaveBeenNthCalledWith(2, compact(other), rev(2));
     expect(result).toEqual({
       kind: "saved",
-      snapshot: { revision: rev(3), profile: compact(other), writable: true },
+      snapshot: { revision: rev(3), profile: compact(other), writable: true, issue: null },
     });
   });
 
@@ -91,13 +98,18 @@ describe("applyWithRevision", () => {
     let revision = 1;
     const read = vi.fn(async (): Promise<Snapshot> => {
       revision += 1;
-      return { revision: rev(revision), profile: other, writable: true };
+      return { revision: rev(revision), profile: other, writable: true, issue: null };
     });
     const result = await applyWithRevision(start, compact, write, read);
     expect(write).toHaveBeenCalledTimes(maxRevisionAttempts);
     expect(result).toEqual({
       kind: "conflict",
-      snapshot: { revision: rev(maxRevisionAttempts + 1), profile: other, writable: true },
+      snapshot: {
+        revision: rev(maxRevisionAttempts + 1),
+        profile: other,
+        writable: true,
+        issue: null,
+      },
     });
   });
 
@@ -126,18 +138,63 @@ describe("applyWithRevision", () => {
     expect(write).toHaveBeenCalledTimes(1);
   });
 
+  it("lets a change through when the predicate allows it, even for a profile that is not writable", async () => {
+    const corrupt: Snapshot = {
+      revision: rev(1),
+      profile: defaultProfile,
+      writable: false,
+      issue: "corrupt",
+    };
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "saved", revision: rev(2) }));
+    const result = await applyWithRevision(
+      corrupt,
+      () => defaultProfile,
+      write,
+      async () => null,
+      (snapshot) => snapshot.issue === "corrupt",
+    );
+    expect(write).toHaveBeenCalledWith(defaultProfile, rev(1));
+    expect(result.kind).toBe("saved");
+  });
+
+  it("refuses a reset of a profile the predicate does not allow, without writing", async () => {
+    const future: Snapshot = {
+      revision: rev(1),
+      profile: defaultProfile,
+      writable: false,
+      issue: "future",
+    };
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "saved", revision: rev(2) }));
+    const result = await applyWithRevision(
+      future,
+      () => defaultProfile,
+      write,
+      async () => null,
+      (snapshot) => snapshot.issue === "corrupt",
+    );
+    expect(result).toEqual({ kind: "readonly", snapshot: future });
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it("never writes a profile that is not writable, and hands back the state it read", async () => {
     const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "failed" }));
-    const read = vi.fn(async (): Promise<Snapshot> => ({ ...start, writable: false }));
-    expect(await applyWithRevision({ ...start, writable: false }, compact, write, read)).toEqual({
+    const read = vi.fn(async (): Promise<Snapshot> => ({ ...start, writable: false, issue: null }));
+    expect(
+      await applyWithRevision({ ...start, writable: false, issue: null }, compact, write, read),
+    ).toEqual({
       kind: "readonly",
-      snapshot: { ...start, writable: false },
+      snapshot: { ...start, writable: false, issue: null },
     });
     expect(write).not.toHaveBeenCalled();
   });
 
   it("reports readonly when the other window made the profile unwritable before the retry", async () => {
-    const frozen: Snapshot = { revision: rev(2), profile: defaultProfile, writable: false };
+    const frozen: Snapshot = {
+      revision: rev(2),
+      profile: defaultProfile,
+      writable: false,
+      issue: null,
+    };
     const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "refused", reason: "stale" }));
     const read = vi.fn(async (): Promise<Snapshot> => frozen);
     expect(await applyWithRevision(start, compact, write, read)).toEqual({

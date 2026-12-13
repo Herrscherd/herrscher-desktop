@@ -67,11 +67,8 @@ import {
 } from "./surfaces";
 import type { ThemeChoice } from "./theme";
 
-interface PrefsState {
-  revision: string | null;
-  profile: UIProfile;
-  issue: ProfileIssue | null;
-  writable: boolean;
+function isResettable(snapshot: Snapshot): boolean {
+  return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
 }
 
 export class Registry {
@@ -231,22 +228,18 @@ export class Registry {
 
   resetProfile(): Promise<void> {
     return this.#enqueue(async () => {
-      if (this.#issue === "future" || this.profileStatus !== "readonly") {
+      const revision = this.#revisionOf();
+      if (this.profileStatus !== "readonly" || revision === null) {
         return;
       }
-      const outcome = await runCommand(["ui", "prefs", "reset"], this.#locale.language);
-      if (!outcome.ok) {
-        this.#saveFailure = outcome.failure;
-      } else if (outcome.reply.kind === "refused") {
-        this.#saveFailure = { code: "command_refused", detail: outcome.reply.reason };
-      } else {
-        this.#profile = defaultProfile;
-        this.#read = { kind: "read", writable: true, revision: absentRevision };
-        this.#issue = null;
-        this.#refused = false;
-        this.#conflict = false;
-        this.#saveFailure = null;
-      }
+      const result = await applyWithRevision(
+        this.#snapshot(revision),
+        () => defaultProfile,
+        (_profile, known) => this.#reset(known),
+        () => this.#readState(),
+        isResettable,
+      );
+      await this.#settle(result);
     });
   }
 
@@ -323,10 +316,10 @@ export class Registry {
         return;
       }
       const result = await applyWithRevision(
-        { revision, profile: this.#profile, writable: true },
+        this.#snapshot(revision),
         change,
         (next, known) => this.#write(next, known),
-        () => this.#readSnapshot(),
+        () => this.#readState(),
       );
       await this.#settle(result);
     });
@@ -342,46 +335,31 @@ export class Registry {
     return this.#read.kind === "read" ? this.#read.revision : null;
   }
 
-  #adopt(state: PrefsState): void {
+  #snapshot(revision: string): Snapshot {
+    return { revision, profile: this.#profile, writable: this.persistent, issue: this.#issue };
+  }
+
+  #adopt(state: Snapshot): void {
     this.#profile = state.profile;
     this.#issue = state.issue;
     this.#read = { kind: "read", writable: state.writable, revision: state.revision };
   }
 
-  async #readState(): Promise<PrefsState | null> {
-    const language = this.#locale.language;
+  async #readState(): Promise<Snapshot | null> {
     const revisioned = await reading(
       ["ui", "prefs", "get", "--revision", "--json"],
-      language,
+      this.#locale.language,
       parseRevisionRead,
       "ui prefs",
     );
-    if (revisioned.ok) {
-      const { revision, profileText } = revisioned.value;
-      return { revision, ...readProfile(profileText) };
-    }
-    const bare = await reading(
-      ["ui", "prefs", "get", "--json"],
-      language,
-      (text) => readProfile(text),
-      "ui prefs",
-    );
-    if (bare.ok && bare.value.issue !== null) {
-      return { revision: null, ...bare.value };
-    }
-    return null;
-  }
-
-  async #adoptFresh(snapshot: Snapshot): Promise<void> {
-    this.#adopt((await this.#readState()) ?? { ...snapshot, issue: null });
-  }
-
-  async #readSnapshot(): Promise<Snapshot | null> {
-    const state = await this.#readState();
-    if (state === null || state.revision === null) {
+    if (!revisioned.ok) {
       return null;
     }
-    return { revision: state.revision, profile: state.profile, writable: state.writable };
+    const { revision, profileText } = revisioned.value;
+    if (profileText === null) {
+      return { revision, profile: defaultProfile, writable: false, issue: "corrupt" };
+    }
+    return { revision, ...readProfile(profileText) };
   }
 
   async #write(next: UIProfile, known: string): Promise<WriteResult> {
@@ -409,11 +387,26 @@ export class Registry {
     return { kind: "saved", revision: saved };
   }
 
+  async #reset(known: string): Promise<WriteResult> {
+    const outcome = await runCommand(
+      ["ui", "prefs", "reset", "--if-revision", known],
+      this.#locale.language,
+    );
+    if (!outcome.ok) {
+      this.#saveFailure = outcome.failure;
+      return { kind: "failed" };
+    }
+    if (outcome.reply.kind === "refused") {
+      return { kind: "refused", reason: outcome.reply.reason };
+    }
+    return { kind: "saved", revision: absentRevision };
+  }
+
   async #settle(result: ApplyResult): Promise<void> {
     switch (result.kind) {
       case "saved":
-        this.#profile = result.snapshot.profile;
-        this.#read = { kind: "read", writable: true, revision: result.snapshot.revision };
+        this.#adopt(result.snapshot);
+        this.#refused = false;
         this.#saveFailure = null;
         this.#conflict = false;
         return;
@@ -423,10 +416,11 @@ export class Registry {
         }
         return;
       case "readonly":
-        await this.#adoptFresh(result.snapshot);
+        this.#adopt(result.snapshot);
+        this.#conflict = result.snapshot.writable;
         return;
       case "conflict":
-        await this.#adoptFresh(result.snapshot);
+        this.#adopt(result.snapshot);
         this.#conflict = true;
         return;
       case "failed":

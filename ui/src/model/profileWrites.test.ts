@@ -19,6 +19,8 @@ interface Fake {
   text: string | null;
   version: number;
   beforeSet: Array<() => void>;
+  holds: Array<Promise<void>>;
+  log: string[];
   refuseSets: number;
   setFailure: Failure | null;
   revisionedReadFails: boolean;
@@ -48,47 +50,66 @@ function done(text: string): CommandOutcome {
   return { ok: true, reply: { kind: "done", text, notice: null, output: null } };
 }
 
+function refused(): CommandOutcome {
+  return { ok: true, reply: { kind: "refused", reason: staleReason, notice: null } };
+}
+
 function failed(failure: Failure): CommandOutcome {
   return { ok: false, failure };
 }
 
-function answer(fake: Fake, argv: string[]): CommandOutcome {
+function readRevisioned(fake: Fake): CommandOutcome {
+  if (fake.revisionedReadFails) {
+    return failed({ code: "reply_unreadable", detail: "ui prefs" });
+  }
+  const revision = revisionOf(fake);
+  if (fake.text !== null && isCorrupt(fake.text)) {
+    return done(JSON.stringify({ revision, profile: null, unreadable: true }));
+  }
+  const profile = fake.text === null || fake.text.trim() === "" ? null : JSON.parse(fake.text);
+  return done(JSON.stringify({ revision, profile }));
+}
+
+function setProfile(fake: Fake, argv: string[]): CommandOutcome {
+  if (fake.setFailure !== null) {
+    const failure = fake.setFailure;
+    fake.setFailure = null;
+    return failed(failure);
+  }
+  fake.beforeSet.shift()?.();
+  if (fake.refuseSets > 0) {
+    fake.refuseSets -= 1;
+    return refused();
+  }
+  if (argv[argv.indexOf("--if-revision") + 1] !== revisionOf(fake)) {
+    return refused();
+  }
+  fake.text = argv[argv.indexOf("--profile") + 1] ?? "";
+  fake.version += 1;
+  return done(hex(fake.version));
+}
+
+async function answer(fake: Fake, argv: string[]): Promise<CommandOutcome> {
   if (argv[1] === "contributions") {
     return done("[]");
   }
   if (argv[2] === "get" && argv.includes("--revision")) {
-    if (fake.revisionedReadFails || (fake.text !== null && isCorrupt(fake.text))) {
-      return failed({ code: "reply_unreadable", detail: "ui prefs" });
-    }
-    const profile = fake.text === null || fake.text.trim() === "" ? null : JSON.parse(fake.text);
-    return done(JSON.stringify({ revision: revisionOf(fake), profile }));
-  }
-  if (argv[2] === "get") {
-    return done(fake.text ?? "");
+    fake.log.push("get");
+    return readRevisioned(fake);
   }
   if (argv[2] === "reset") {
+    if (argv[argv.indexOf("--if-revision") + 1] !== revisionOf(fake)) {
+      return refused();
+    }
     fake.text = null;
     return done("");
   }
   if (argv[2] === "set") {
-    if (fake.setFailure !== null) {
-      const failure = fake.setFailure;
-      fake.setFailure = null;
-      return failed(failure);
-    }
-    const hook = fake.beforeSet.shift();
-    hook?.();
-    if (fake.refuseSets > 0) {
-      fake.refuseSets -= 1;
-      return { ok: true, reply: { kind: "refused", reason: staleReason, notice: null } };
-    }
-    const expected = argv[argv.indexOf("--if-revision") + 1];
-    if (expected !== revisionOf(fake)) {
-      return { ok: true, reply: { kind: "refused", reason: staleReason, notice: null } };
-    }
-    fake.text = argv[argv.indexOf("--profile") + 1] ?? "";
-    fake.version += 1;
-    return done(hex(fake.version));
+    fake.log.push("set:start");
+    await fake.holds.shift();
+    const outcome = setProfile(fake, argv);
+    fake.log.push("set:end");
+    return outcome;
   }
   return failed({ code: "daemon_unreachable", detail: "" });
 }
@@ -98,12 +119,24 @@ function fakeDaemon(initial: string | null): Fake {
     text: initial,
     version: 1,
     beforeSet: [],
+    holds: [],
+    log: [],
     refuseSets: 0,
     setFailure: null,
     revisionedReadFails: false,
   };
   vi.mocked(runCommand).mockImplementation(async (argv) => answer(fake, argv));
   return fake;
+}
+
+function holdNextSet(fake: Fake): () => void {
+  let release = () => {};
+  fake.holds.push(
+    new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+  );
+  return () => release();
 }
 
 function otherWindowWrites(fake: Fake, profile: string): void {
@@ -158,6 +191,7 @@ describe("profile writes", () => {
     await registry.resetProfile();
     expect(sentWith("set")).toEqual([]);
     expect(sentWith("reset")).toHaveLength(1);
+    expect(revisionSent(sentWith("reset")[0])).toBe(hex(1));
     expect(registry.profileIssue).toBeNull();
     expect(registry.persistent).toBe(true);
     expect(registry.theme).toBe("system");
@@ -311,5 +345,43 @@ describe("profile writes", () => {
     const sent = sentWith("set");
     expect(sent).toHaveLength(1);
     expect(revisionSent(sent[0])).toBe(hex(2));
+  });
+
+  it("does not wipe a profile another window wrote since the corrupt read, and reports the conflict", async () => {
+    const { registry, fake } = await loaded("{not json");
+    otherWindowWrites(fake, darkProfile);
+    await registry.resetProfile();
+    expect(sentWith("reset")).toHaveLength(1);
+    expect(fake.text).toBe(darkProfile);
+    expect(registry.profileConflict).toBe(true);
+    expect(registry.theme).toBe("dark");
+  });
+
+  it("sends the writes and the re-reads of two windows in the order they were issued", async () => {
+    const { registry, fake } = await loaded("");
+    fake.log = [];
+    const release = holdNextSet(fake);
+    const first = registry.setDensity("compact");
+    const second = registry.setAccent("teal");
+    await vi.waitFor(() => expect(fake.log).toEqual(["set:start"]));
+    release();
+    await Promise.all([first, second]);
+    expect(fake.log).toEqual(["set:start", "set:end", "set:start", "set:end"]);
+    expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal" });
+    expect(registry.saveFailure).toBeNull();
+    expect(sentWith("set").map(revisionSent)).toEqual([hex(1), hex(2)]);
+  });
+
+  it("reads the profile only after a write in flight has been saved", async () => {
+    const { registry, fake } = await loaded("");
+    fake.log = [];
+    const release = holdNextSet(fake);
+    const writing = registry.setTheme("dark");
+    await vi.waitFor(() => expect(fake.log).toEqual(["set:start"]));
+    const refreshing = registry.refresh();
+    release();
+    await Promise.all([writing, refreshing]);
+    expect(fake.log).toEqual(["set:start", "set:end", "get"]);
+    expect(registry.theme).toBe("dark");
   });
 });
