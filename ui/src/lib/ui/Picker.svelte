@@ -12,7 +12,6 @@ interface Props {
   triggerLabel: string;
   open?: boolean;
   width?: number;
-  triggerWidth?: number | undefined;
   chevron?: boolean;
   align?: "start" | "end";
   onopen?: () => void;
@@ -26,7 +25,6 @@ let {
   triggerLabel,
   open = $bindable(false),
   width,
-  triggerWidth,
   chevron = true,
   align,
   onopen,
@@ -118,7 +116,6 @@ function onwindowkeydown(event: KeyboardEvent) {
         expanded={open}
         popup="dialog"
         iconEnd={chevron ? ChevronDown : undefined}
-        width={triggerWidth}
         bind:element={triggerElement}
         onclick={toggle}
       >

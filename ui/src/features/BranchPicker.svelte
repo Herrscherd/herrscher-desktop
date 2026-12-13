@@ -95,7 +95,6 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   triggerLabel={shownBase}
   bind:open
   width={460}
-  triggerWidth={234}
   chevron={false}
   align="start"
   {onopen}

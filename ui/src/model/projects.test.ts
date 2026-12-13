@@ -21,6 +21,10 @@ describe("parseProjectList", () => {
     ]);
   });
 
+  it("drops null, list and number entries before reading names", () => {
+    expect(parseProjectList('[null,[],1,{"name":"gamma"}]')).toEqual([{ name: "gamma", repos: 0 }]);
+  });
+
   it("refuses an answer that is not a list", () => {
     expect(parseProjectList('{"name":"alpha"}')).toBeNull();
     expect(parseProjectList("pas du json")).toBeNull();

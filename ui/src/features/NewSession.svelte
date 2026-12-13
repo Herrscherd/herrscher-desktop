@@ -242,6 +242,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           <AgentPicker bind:value={agent} {agents} />
           <ModelPicker bind:value={modelChoice} {models} />
           <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} />
+          <HostPicker bind:value={host} hosts={workspace.hostRows} />
           <Spacer />
           <TextField
             bind:value={costCap}
@@ -265,8 +266,7 @@ function onPromptKeydown(event: KeyboardEvent) {
       </PromptFrame>
       <Stack direction="row" gap={2} align="center">
         <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
-        <ChoicePicker bind:value={isolation} label={t("newSession.isolation")} options={isolationOptions} triggerWidth={136} />
-        <HostPicker bind:value={host} hosts={workspace.hostRows} />
+        <ChoicePicker bind:value={isolation} label={t("newSession.isolation")} options={isolationOptions} />
       </Stack>
     </Stack>
     {#if skills.length > 0}

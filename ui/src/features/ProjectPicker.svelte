@@ -26,7 +26,6 @@ function initials(project: string): string {
   triggerLabel={triggerLabel}
   bind:open
   width={300}
-  triggerWidth={179}
   align="start"
 >
   {#snippet content()}
