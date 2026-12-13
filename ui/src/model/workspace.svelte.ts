@@ -542,10 +542,7 @@ export class Workspace {
       this.sessions.map((session) => session.name),
     );
     const lifetime = this.#lifetime;
-    const outcome = await runCommand(
-      sessionCreateArgv(name, draft, this.usageLimits),
-      this.#language,
-    );
+    const outcome = await runCommand(sessionCreateArgv(name, draft), this.#language);
     if (!outcome.ok) {
       return { kind: "failed", failure: outcome.failure };
     }

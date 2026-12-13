@@ -21,6 +21,7 @@ export interface SessionDraft {
   base: string;
   agent: string;
   model: ModelChoice | null;
+  account: string;
   approvals: ApprovalMode;
   costCap: string;
   shared: boolean;
@@ -103,30 +104,36 @@ export function isLaunchKey(press: LaunchPress): boolean {
   return press.key === "Enter" && (press.ctrlKey || press.metaKey) && !press.isComposing;
 }
 
-function isLocalHost(host: string): boolean {
-  const name = host.trim();
-  return name === "" || name === localHostName;
+function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {
+  const names = accounts
+    .filter((entry) => entry.vendor === vendor && entry.account !== "")
+    .map((entry) => entry.account);
+  return [...new Set(names)];
 }
 
-export function launchAccountOf(draft: SessionDraft, accounts: readonly AccountLimits[]): string {
-  if (draft.model === null || !isLocalHost(draft.host)) {
-    return "";
+export function chosenAccountOf(
+  vendor: string,
+  chosen: string,
+  accounts: readonly AccountLimits[],
+): string {
+  return accountNamesOf(vendor, accounts).includes(chosen) ? chosen : "";
+}
+
+export function shownAccountOf(
+  vendor: string,
+  chosen: string,
+  accounts: readonly AccountLimits[],
+): string {
+  const owned = chosenAccountOf(vendor, chosen, accounts);
+  if (owned !== "") {
+    return owned;
   }
-  const vendor = draft.model.vendor;
-  const names = new Set(
-    accounts
-      .filter((entry) => entry.vendor === vendor && entry.account !== "")
-      .map((entry) => entry.account),
-  );
+  const names = accountNamesOf(vendor, accounts);
   const [only] = names;
-  return names.size === 1 && only !== undefined ? only : "";
+  return names.length === 1 && only !== undefined ? only : "";
 }
 
-export function sessionCreateArgv(
-  name: string,
-  draft: SessionDraft,
-  accounts: readonly AccountLimits[] = [],
-): string[] {
+export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
   const argv = ["session", "create", `--name=${name}`];
   argv.push(`--project=${draft.project.trim()}`);
   const base = draft.base.trim();
@@ -139,9 +146,8 @@ export function sessionCreateArgv(
       argv.push(`--effort=${draft.model.effort}`);
     }
   }
-  const account = launchAccountOf(draft, accounts);
-  if (account !== "") {
-    argv.push(`--account=${account}`);
+  if (draft.account !== "") {
+    argv.push(`--account=${draft.account}`);
   }
   if (draft.agent !== "") {
     argv.push(`--agent=${draft.agent}`);

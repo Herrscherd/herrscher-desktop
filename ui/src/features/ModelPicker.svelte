@@ -3,13 +3,17 @@ import { useLocale } from "../i18n/context";
 import {
   BrandMark,
   Button,
+  Check,
   Chip,
+  Icon,
   Listbox,
   ListboxHeading,
   ListboxOption,
+  Monogram,
   Picker,
   PickerSearch,
   PickerSplit,
+  Separator,
   Stack,
   Text,
 } from "../lib/ui";
@@ -23,15 +27,24 @@ import {
   modelKey,
   vendorsOf,
 } from "../model/models";
+import { chosenAccountOf, shownAccountOf } from "../model/newSession";
+import type { AccountLimits } from "../model/providers";
 
 interface Props {
   value?: string;
   effort?: string;
   account?: string;
+  accounts?: AccountLimits[];
   models: ModelOption[];
 }
 
-let { value = $bindable(""), effort = $bindable(""), account = "", models }: Props = $props();
+let {
+  value = $bindable(""),
+  effort = $bindable(""),
+  account = $bindable(""),
+  accounts = [],
+  models,
+}: Props = $props();
 
 interface Row {
   key: string;
@@ -39,6 +52,7 @@ interface Row {
   model: ModelOption | null;
 }
 
+const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"];
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
@@ -62,6 +76,10 @@ const efforts = $derived(knownEfforts(chosen?.efforts ?? []));
 const chosenEffort = $derived(efforts.find((level) => level === effort));
 const claudeMark = $derived(chosen?.vendor === "claude");
 const triggerEffort = $derived(chosenEffort === undefined ? "" : effortName(chosenEffort));
+const vendorAccounts = $derived(
+  accounts.filter((entry) => entry.vendor === (chosen?.vendor ?? "") && entry.account !== ""),
+);
+const shownAccount = $derived(shownAccountOf(chosen?.vendor ?? "", account, accounts));
 const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
 const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const triggerLabel = $derived(
@@ -75,15 +93,31 @@ function optionId(index: number): string {
 function choose(row: Row, close: (restoreFocus: boolean) => void) {
   value = row.key;
   effort = "";
+  account = chosenAccountOf(row.model?.vendor ?? "", account, accounts);
   close(true);
 }
 
-function effortName(level: Effort): string {
+function effortName(level: Effort) {
   return t(effortLabelKey(level));
 }
 
 function toggleEffort(level: Effort) {
   effort = effort === level ? "" : level;
+}
+
+function toggleAccount(name: string) {
+  account = account === name ? "" : name;
+}
+
+function usedPercentOf(entry: AccountLimits): string {
+  if (entry.limits.length === 0) {
+    return "";
+  }
+  return `${Math.round(Math.max(...entry.limits.map((limit) => limit.usedPercent)))} %`;
+}
+
+function initialOf(name: string): string {
+  return name.slice(0, 1).toLocaleUpperCase();
 }
 
 function pickVendor(name: string) {
@@ -131,9 +165,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     {#if triggerEffort !== ""}
       <Text size="sm" tone="di">{triggerEffort}</Text>
     {/if}
-    {#if account !== ""}
+    {#if shownAccount !== ""}
       <Text size="sm" tone="di">·</Text>
-      <Text size="sm" tone="di">{account}</Text>
+      <Text size="sm" tone="di">{shownAccount}</Text>
     {/if}
   {/snippet}
   {#snippet panel({ close })}
@@ -200,7 +234,36 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           {/each}
         </Stack>
       {/if}
+      {#if vendorAccounts.length > 0}
+        <Separator />
+        <Stack direction="row" gap={2} align="center">
+          <Text size="xs" tone="di" weight={500}>{t("newSession.accountHeading")}</Text>
+          <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
+        </Stack>
+        {#each vendorAccounts as entry, index (entry.account)}
+          <Button
+            variant="ghost"
+            size="row"
+            pressed={account === entry.account}
+            onclick={() => toggleAccount(entry.account)}
+          >
+            <Monogram
+              letter={initialOf(entry.account)}
+              size="xs"
+              tone="account"
+              fill={accountFills[index % accountFills.length]}
+            />
+            <Stack direction="column" gap={0}>
+              <Text tone="fg" size="sm" truncate>{entry.account}</Text>
+              <Text tone="di" size="xs" truncate>{entry.vendor}</Text>
+            </Stack>
+            <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
+            {#if account === entry.account}
+              <Icon glyph={Check} size={13} tone="fg" />
+            {/if}
+          </Button>
+        {/each}
+      {/if}
     </PickerSplit>
   {/snippet}
 </Picker>
-

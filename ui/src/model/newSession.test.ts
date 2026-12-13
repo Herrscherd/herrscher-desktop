@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   approvalModeOf,
   canLaunch,
+  chosenAccountOf,
   isCostCap,
   isLaunchKey,
-  launchAccountOf,
   projectsOf,
   type SessionDraft,
   sessionCreateArgv,
   sessionNameFor,
+  shownAccountOf,
   withProject,
 } from "./newSession";
 import type { AccountLimits } from "./providers";
@@ -20,6 +21,7 @@ const draft: SessionDraft = {
   base: "",
   agent: "",
   model: null,
+  account: "",
   approvals: "ask",
   costCap: "",
   shared: false,
@@ -229,7 +231,7 @@ describe("sessionCreateArgv", () => {
   });
 });
 
-describe("launchAccountOf", () => {
+describe("account choice", () => {
   const claudeModel = { id: "opus", vendor: "claude", effort: "" };
   const account = (vendor: string, name: string): AccountLimits => ({
     vendor,
@@ -237,38 +239,49 @@ describe("launchAccountOf", () => {
     status: "ready",
     limits: [],
   });
+  const personal = account("claude", "Personnel");
+  const work = account("claude", "Travail");
 
-  it("names the only account of the chosen model's vendor", () => {
-    const accounts = [account("claude", "Personnel"), account("codex", "Work")];
-    expect(launchAccountOf({ ...draft, model: claudeModel }, accounts)).toBe("Personnel");
+  it("shows the only account of the vendor but sends nothing until one is chosen", () => {
+    expect(shownAccountOf("claude", "", [personal])).toBe("Personnel");
+    expect(chosenAccountOf("claude", "", [personal])).toBe("");
+    expect(
+      sessionCreateArgv("n", { ...draft, model: claudeModel, account: "" }).some((arg) =>
+        arg.startsWith("--account="),
+      ),
+    ).toBe(false);
   });
 
-  it("names nothing when the vendor has several accounts, so the daemon balances them", () => {
-    const accounts = [account("claude", "Personnel"), account("claude", "Travail")];
-    expect(launchAccountOf({ ...draft, model: claudeModel }, accounts)).toBe("");
+  it("shows nothing when the vendor has several accounts", () => {
+    expect(shownAccountOf("claude", "", [personal, work])).toBe("");
   });
 
-  it("names nothing without a chosen model or for a remote host", () => {
-    const accounts = [account("claude", "Personnel")];
-    expect(launchAccountOf(draft, accounts)).toBe("");
-    expect(launchAccountOf({ ...draft, model: claudeModel, host: "build1" }, accounts)).toBe("");
-    expect(launchAccountOf({ ...draft, model: claudeModel, host: "local" }, accounts)).toBe(
-      "Personnel",
+  it("sends the account the user chose, among several", () => {
+    expect(chosenAccountOf("claude", "Travail", [personal, work])).toBe("Travail");
+    expect(sessionCreateArgv("n", { ...draft, model: claudeModel, account: "Travail" })).toContain(
+      "--account=Travail",
     );
   });
 
-  it("ignores accounts of other vendors and blank names", () => {
-    const accounts = [account("codex", "Work"), account("claude", "")];
-    expect(launchAccountOf({ ...draft, model: claudeModel }, accounts)).toBe("");
+  it("drops a chosen account that belongs to another vendor", () => {
+    const codex = account("codex", "Work");
+    expect(chosenAccountOf("codex", "Personnel", [personal, codex])).toBe("");
+    expect(shownAccountOf("codex", "Personnel", [personal, codex])).toBe("Work");
   });
 
-  it("sends --account with the session when the account is unambiguous", () => {
-    const accounts = [account("claude", "Personnel")];
-    expect(sessionCreateArgv("n", { ...draft, model: claudeModel }, accounts)).toContain(
-      "--account=Personnel",
-    );
-    expect(sessionCreateArgv("n", { ...draft, model: claudeModel })).not.toContain(
-      "--account=Personnel",
-    );
+  it("names nothing without a chosen model", () => {
+    expect(shownAccountOf("", "", [personal])).toBe("");
+    expect(chosenAccountOf("", "Personnel", [personal])).toBe("");
+  });
+
+  it("still sends the chosen account to a remote host, which answers the refusal", () => {
+    expect(
+      sessionCreateArgv("n", {
+        ...draft,
+        model: claudeModel,
+        host: "build1",
+        account: "Personnel",
+      }),
+    ).toContain("--account=Personnel");
   });
 });

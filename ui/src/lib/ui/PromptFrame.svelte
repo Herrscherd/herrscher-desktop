@@ -4,14 +4,18 @@ import type { Snippet } from "svelte";
 interface Props {
   body: Snippet;
   foot: Snippet;
+  end: Snippet;
 }
 
-let { body, foot }: Props = $props();
+let { body, foot, end }: Props = $props();
 </script>
 
 <div class="frame">
   <div class="body">{@render body()}</div>
-  <div class="foot">{@render foot()}</div>
+  <div class="foot">
+    <div class="choices">{@render foot()}</div>
+    <div class="end">{@render end()}</div>
+  </div>
 </div>
 
 <style>
@@ -26,9 +30,24 @@ let { body, foot }: Props = $props();
 
   .foot {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
     padding: 6px 8px 8px;
+  }
+
+  .choices {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .end {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
   }
 </style>

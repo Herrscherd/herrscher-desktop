@@ -181,6 +181,8 @@
   "newSession.model": "Model",
   "newSession.modelDefault": "Default model",
   "newSession.effort": "Effort",
+  "newSession.accountHeading": "Account",
+  "newSession.accountFallback": "switches when quota runs out",
   "newSession.effort.low": "low",
   "newSession.effort.medium": "medium",
   "newSession.effort.high": "high",

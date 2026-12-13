@@ -181,6 +181,8 @@
   "newSession.model": "Modèle",
   "newSession.modelDefault": "Modèle par défaut",
   "newSession.effort": "Effort",
+  "newSession.accountHeading": "Compte",
+  "newSession.accountFallback": "bascule si quota épuisé",
   "newSession.effort.low": "bas",
   "newSession.effort.medium": "moyen",
   "newSession.effort.high": "élevé",

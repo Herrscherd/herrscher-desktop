@@ -36,9 +36,9 @@ import {
   approvalModeOf,
   approvalModes,
   canLaunch,
+  chosenAccountOf,
   isCostCap,
   isLaunchKey,
-  launchAccountOf,
   projectsOf,
   type SessionDraft,
   withProject,
@@ -68,6 +68,7 @@ let base = $state("");
 let agent = $state("");
 let modelChoice = $state("");
 let effort = $state("");
+let accountChoice = $state("");
 let approvals = $state("ask");
 let isolation = $state("worktree");
 let host = $state("");
@@ -98,6 +99,7 @@ const draft = $derived<SessionDraft>({
           vendor: chosenModel.vendor,
           effort: chosenModel.efforts.includes(effort) ? effort : "",
         },
+  account: chosenAccountOf(chosenModel?.vendor ?? "", accountChoice, workspace.usageLimits),
   approvals: approvalModeOf(approvals),
   costCap,
   shared: isolation === "shared",
@@ -107,7 +109,6 @@ const draft = $derived<SessionDraft>({
 const hostMissing = $derived(isHostMissing(host, workspace.hostRows));
 const ready = $derived(canLaunch(draft) && !launching && !hostMissing);
 const projectMissing = $derived(project.trim() === "");
-const launchAccount = $derived(launchAccountOf(draft, workspace.usageLimits));
 const projects = $derived(projectsOf(workspace.sessions));
 const branchProject = $derived(branchProjectOf(project));
 const branchList = $derived(branches?.ok ? branches.value : null);
@@ -261,10 +262,17 @@ function onPromptKeydown(event: KeyboardEvent) {
         {#snippet foot()}
           <Spacer width={28} />
           <AgentPicker bind:value={agent} {agents} />
-          <ModelPicker bind:value={modelChoice} bind:effort account={launchAccount} {models} />
+          <ModelPicker
+            bind:value={modelChoice}
+            bind:effort
+            bind:account={accountChoice}
+            accounts={workspace.usageLimits}
+            {models}
+          />
           <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} icon={Pencil} />
           <HostPicker bind:value={host} hosts={workspace.hostRows} />
-          <Spacer />
+        {/snippet}
+        {#snippet end()}
           <TextField
             bind:value={costCap}
             label={t("newSession.costCap")}
