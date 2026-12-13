@@ -47,7 +47,8 @@ function hide(entry: RailEntry) {
   <RailItem
     glyph={glyphOf(entry)}
     svg={svgOf(entry)}
-    label={label(entry.text)}
+    label={entry.user ? t("userApps.railLabel", { label: label(entry.text) }) : label(entry.text)}
+    own={entry.user}
     active={registry.isRouteActive(entry.route)}
     count={entry.id === "native.sessions" ? running : 0}
     disabled={entry.needsDaemon && !firstRunEnabled}

@@ -9,13 +9,24 @@ interface Props {
   active?: boolean;
   count?: number;
   dot?: boolean;
+  own?: boolean;
   disabled?: boolean;
   onclick?: () => void;
   oncontextmenu?: (event: MouseEvent) => void;
 }
 
-let { glyph, svg, label, active = false, count = 0, dot = false, disabled = false, onclick, oncontextmenu }: Props =
-  $props();
+let {
+  glyph,
+  svg,
+  label,
+  active = false,
+  count = 0,
+  dot = false,
+  own = false,
+  disabled = false,
+  onclick,
+  oncontextmenu,
+}: Props = $props();
 </script>
 
 <button
@@ -35,6 +46,9 @@ let { glyph, svg, label, active = false, count = 0, dot = false, disabled = fals
   {/if}
   {#if dot}
     <span class="dot" aria-hidden="true"></span>
+  {/if}
+  {#if own}
+    <span class="dot own" aria-hidden="true"></span>
   {/if}
 </button>
 
@@ -109,5 +123,12 @@ let { glyph, svg, label, active = false, count = 0, dot = false, disabled = fals
     border-radius: 50%;
     background: var(--warn);
     box-shadow: 0 0 0 2px var(--rail);
+  }
+  .dot.own {
+    top: auto;
+    right: auto;
+    bottom: 6px;
+    left: 6px;
+    background: var(--pri);
   }
 </style>

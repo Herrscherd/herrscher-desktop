@@ -21,6 +21,7 @@ export interface RailEntry {
   hideable: boolean;
   hidden: boolean;
   needsDaemon: boolean;
+  user: boolean;
 }
 
 export interface SettingsSection {
@@ -83,6 +84,7 @@ function nativeEntry(
     footer: options.footer ?? false,
     hideable: options.hideable ?? true,
     needsDaemon: options.needsDaemon ?? false,
+    user: false,
   };
 }
 
@@ -163,6 +165,7 @@ function pluginRail(bundles: UIBundle[]): RailDraft[] {
           footer: false,
           hideable: true,
           needsDaemon: false,
+          user: bundle.origin === "user",
         },
       })),
     )
@@ -192,7 +195,7 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
       sections: [native("approvals"), native("hosts"), native("worktrees")],
     },
     { key: "settings.group.sharing", sections: [native("privacy")] },
-    { key: "settings.group.interface", sections: [native("appearance")] },
+    { key: "settings.group.interface", sections: [native("appearance"), native("apps")] },
   ];
   const pages = bundles
     .flatMap((bundle) =>
