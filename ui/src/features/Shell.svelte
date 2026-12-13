@@ -353,7 +353,8 @@ onMount(() => {
   <ToastStack {workspace} />
   {#if paletteOpen}
     <CommandPalette
-      sessions={workspace.sessions.map((session) => session.name)}
+      sessions={workspace.sessions}
+      current={workspace.selected}
       {platform}
       onchoose={choosePaletteCommand}
       onclose={() => {

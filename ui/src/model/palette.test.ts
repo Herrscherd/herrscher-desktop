@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import type { DaemonVerb } from "./commands";
+import { terminalCommand } from "./follow";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
@@ -9,6 +10,7 @@ import {
   type PalettePress,
   paletteKeyAction,
 } from "./palette";
+import type { Session } from "./sessions";
 
 const translate = translator("en");
 
@@ -20,8 +22,31 @@ const accounts: DaemonVerb = {
   tool: false,
 };
 
-function entriesFor(platform: string, sessions: string[] = [], verbs: DaemonVerb[] = []) {
-  return buildPaletteEntries({ sessions, verbs, platform, translate });
+function session(overrides: Partial<Session> = {}): Session {
+  return {
+    name: "alpha",
+    agent: "",
+    project: "herrscher",
+    status: "paused",
+    worktree: "",
+    host: "",
+    branch: "",
+    account: "",
+    gateways: [],
+    task: "",
+    parent: "",
+    usage: null,
+    ...overrides,
+  };
+}
+
+function entriesFor(
+  platform: string,
+  sessions: Session[] = [],
+  verbs: DaemonVerb[] = [],
+  current: Session | null = null,
+) {
+  return buildPaletteEntries({ sessions, current, verbs, platform, translate });
 }
 
 function press(overrides: Partial<PalettePress> = {}): PalettePress {
@@ -38,8 +63,23 @@ function press(overrides: Partial<PalettePress> = {}): PalettePress {
 
 describe("buildPaletteEntries", () => {
   it("lists the app actions first, then sessions, then daemon verbs", () => {
-    const groups = entriesFor("Linux", ["alpha"], [overview]).map((entry) => entry.group);
+    const groups = entriesFor("Linux", [session()], [overview]).map((entry) => entry.group);
     expect(groups).toEqual(["actions", "actions", "actions", "actions", "sessions", "commands"]);
+  });
+
+  it("puts the copy of the terminal command first when a session is current", () => {
+    const alpha = session();
+    const entries = entriesFor("Linux", [alpha], [], alpha);
+    expect(entries[0]).toMatchObject({
+      group: "current",
+      label: "Copy the terminal command",
+      command: { kind: "copy", text: terminalCommand },
+    });
+    expect(entries.filter((entry) => entry.group === "current")).toHaveLength(1);
+  });
+
+  it("adds no current group without a session", () => {
+    expect(entriesFor("Linux").some((entry) => entry.group === "current")).toBe(false);
   });
 
   it("labels each action with its translated copy", () => {
@@ -56,10 +96,30 @@ describe("buildPaletteEntries", () => {
     expect(focus("MacIntel")).toBe("Meta+.");
   });
 
-  it("selects a session by its name", () => {
+  it("selects a session by its name, with its task as detail", () => {
     expect(
-      entriesFor("Linux", ["alpha"]).find((entry) => entry.group === "sessions"),
-    ).toMatchObject({ label: "alpha", command: { kind: "select", name: "alpha" } });
+      entriesFor("Linux", [session({ task: "Inventory" })]).find(
+        (entry) => entry.group === "sessions",
+      ),
+    ).toMatchObject({
+      label: "alpha",
+      detail: "Inventory",
+      command: { kind: "select", name: "alpha" },
+    });
+  });
+
+  it("marks a session with its project initials and its status when running", () => {
+    const [running] = entriesFor("Linux", [
+      session({ name: "synchro", project: "roblox-studio", status: "running" }),
+    ]).filter((entry) => entry.group === "sessions");
+    expect(running).toMatchObject({ badge: "RS", statusLabel: "Running" });
+  });
+
+  it("shows no status for a session that is not running", () => {
+    const [paused] = entriesFor("Linux", [session({ status: "paused" })]).filter(
+      (entry) => entry.group === "sessions",
+    );
+    expect(paused?.statusLabel).toBeNull();
   });
 
   it("runs a safe read verb directly", () => {
@@ -80,7 +140,11 @@ describe("buildPaletteEntries", () => {
 });
 
 describe("filterPaletteEntries", () => {
-  const entries = entriesFor("Linux", ["alpha", "beta"], [overview, accounts]);
+  const entries = entriesFor(
+    "Linux",
+    [session({ name: "alpha" }), session({ name: "beta" })],
+    [overview, accounts],
+  );
 
   it("keeps the whole palette for an empty query", () => {
     expect(filterPaletteEntries(entries, "")).toEqual(entries);
@@ -111,13 +175,13 @@ describe("paletteKeyAction", () => {
     expect(paletteKeyAction({ key: "ArrowUp", isComposing: false })).toBe(-1);
   });
 
-  it("chooses the active option on Enter", () => {
-    expect(paletteKeyAction({ key: "Enter", isComposing: false })).toBe("choose");
+  it("jumps to the first and last option on Home and End", () => {
+    expect(paletteKeyAction({ key: "Home", isComposing: false })).toBe("first");
+    expect(paletteKeyAction({ key: "End", isComposing: false })).toBe("last");
   });
 
-  it("leaves Home and End to the search field's caret", () => {
-    expect(paletteKeyAction({ key: "Home", isComposing: false })).toBeNull();
-    expect(paletteKeyAction({ key: "End", isComposing: false })).toBeNull();
+  it("chooses the active option on Enter", () => {
+    expect(paletteKeyAction({ key: "Enter", isComposing: false })).toBe("choose");
   });
 
   it("ignores Enter while an IME composition is open", () => {

@@ -1,16 +1,19 @@
 import type { Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { focusShortcutKeys, type ShortcutPress, shortcutModifier } from "./focus";
+import { terminalCommand } from "./follow";
 import { filterByQuery } from "./fuzzy";
 import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
+import { initials, type Session } from "./sessions";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
 
-export type PaletteGroup = "actions" | "sessions" | "commands";
+export type PaletteGroup = "current" | "actions" | "sessions" | "commands";
 
 export type PaletteCommand =
   | { kind: "action"; action: PaletteActionId }
   | { kind: "select"; name: string }
+  | { kind: "copy"; text: string }
   | { kind: "run"; verb: DaemonVerb }
   | { kind: "usage"; verb: DaemonVerb };
 
@@ -21,12 +24,15 @@ export interface PaletteEntry {
   group: PaletteGroup;
   label: string;
   detail: string;
+  badge: string | null;
+  statusLabel: string | null;
   shortcut: string | null;
   command: PaletteCommand;
 }
 
 export interface PaletteSource {
-  sessions: string[];
+  sessions: Session[];
+  current: Session | null;
   verbs: DaemonVerb[];
   platform: string;
   translate: Translate;
@@ -40,7 +46,30 @@ const actionLabels = {
 } as const;
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
-  return [...actionEntries(source), ...sessionEntries(source), ...verbEntries(source)];
+  return [
+    ...currentEntries(source),
+    ...actionEntries(source),
+    ...sessionEntries(source),
+    ...verbEntries(source),
+  ];
+}
+
+function currentEntries({ current, translate }: PaletteSource): PaletteEntry[] {
+  if (current === null) {
+    return [];
+  }
+  return [
+    {
+      key: "current:copy-terminal",
+      group: "current",
+      label: translate("palette.action.copyAttach"),
+      detail: terminalCommand,
+      badge: null,
+      statusLabel: null,
+      shortcut: null,
+      command: { kind: "copy", text: terminalCommand },
+    },
+  ];
 }
 
 function actionEntries({ platform, translate }: PaletteSource): PaletteEntry[] {
@@ -50,19 +79,23 @@ function actionEntries({ platform, translate }: PaletteSource): PaletteEntry[] {
     group: "actions",
     label: translate(actionLabels[action]),
     detail: "",
+    badge: null,
+    statusLabel: null,
     shortcut: action === "toggleFocus" ? focusShortcut : null,
     command: { kind: "action", action },
   }));
 }
 
 function sessionEntries({ sessions, translate }: PaletteSource): PaletteEntry[] {
-  return sessions.map((name) => ({
-    key: `session:${name}`,
+  return sessions.map((session) => ({
+    key: `session:${session.name}`,
     group: "sessions",
-    label: name,
-    detail: translate("palette.detail.session"),
+    label: session.name,
+    detail: session.task,
+    badge: initials(session.project),
+    statusLabel: session.status === "running" ? translate("status.running") : null,
     shortcut: null,
-    command: { kind: "select", name },
+    command: { kind: "select", name: session.name },
   }));
 }
 
@@ -72,6 +105,8 @@ function verbEntries({ verbs }: PaletteSource): PaletteEntry[] {
     group: "commands",
     label: verbKey(verb),
     detail: verbUsage(verb),
+    badge: null,
+    statusLabel: null,
     shortcut: null,
     command: isSafeReadVerb(verb) ? { kind: "run", verb } : { kind: "usage", verb },
   }));
@@ -86,17 +121,11 @@ export interface PaletteKeyPress {
   isComposing: boolean;
 }
 
-export type PaletteKeyAction = Exclude<ListboxKeyAction, "first" | "last">;
-
-export function paletteKeyAction(press: PaletteKeyPress): PaletteKeyAction | null {
+export function paletteKeyAction(press: PaletteKeyPress): ListboxKeyAction | null {
   if (press.isComposing) {
     return null;
   }
-  const action = listboxKeyAction(press.key);
-  if (action === "first" || action === "last") {
-    return null;
-  }
-  return action;
+  return listboxKeyAction(press.key);
 }
 
 export interface PalettePress extends ShortcutPress {

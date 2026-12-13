@@ -4,6 +4,8 @@ import { type CommandReply, type Failure, runCommand } from "../daemon";
 import type { MessageKey, Translate } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
+  Badge,
+  Chip,
   Listbox,
   ListboxHeading,
   Palette,
@@ -14,7 +16,7 @@ import {
   Text,
 } from "../lib/ui";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
-import { initialActive, stepActive } from "../model/listbox";
+import { initialActive, moveActive } from "../model/listbox";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
@@ -23,19 +25,22 @@ import {
   type PaletteGroup,
   paletteKeyAction,
 } from "../model/palette";
+import { initials, type Session } from "../model/sessions";
 
 interface Props {
-  sessions: string[];
+  sessions: Session[];
+  current: Session | null;
   platform: string;
   onchoose: (choice: PaletteChoice) => void;
   onclose: () => void;
 }
 
-let { sessions, platform, onchoose, onclose }: Props = $props();
+let { sessions, current, platform, onchoose, onclose }: Props = $props();
 
 const { language, t } = useLocale();
 const listboxId = "palette-options";
 const groupLabels = {
+  current: "palette.group.current",
   actions: "palette.group.actions",
   sessions: "palette.group.sessions",
   commands: "palette.group.commands",
@@ -53,7 +58,7 @@ let loadFailure = $state<Failure | null>(null);
 let notice = $state<Notice | null>(null);
 
 const entries = $derived(
-  buildPaletteEntries({ sessions, verbs: verbs ?? [], platform, translate: t }),
+  buildPaletteEntries({ sessions, current, verbs: verbs ?? [], platform, translate: t }),
 );
 const visible = $derived(filterPaletteEntries(entries, query));
 const activeIndex = $derived(initialActive(visible.length, active));
@@ -85,6 +90,15 @@ async function runVerb(verb: DaemonVerb) {
     : { tone: "err", text: failureText(outcome.failure) };
 }
 
+async function copyCommand(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notice = { tone: "tx", text: t("follow.copied") };
+  } catch {
+    notice = { tone: "err", text: t("follow.copyFailed") };
+  }
+}
+
 async function choose(entry: PaletteEntry) {
   const command = entry.command;
   if (command.kind === "run") {
@@ -93,6 +107,10 @@ async function choose(entry: PaletteEntry) {
   }
   if (command.kind === "usage") {
     notice = { tone: "tx", text: t("palette.usage", { usage: verbUsage(command.verb) }) };
+    return;
+  }
+  if (command.kind === "copy") {
+    await copyCommand(command.text);
     return;
   }
   onchoose(command);
@@ -111,13 +129,20 @@ function onkeydown(event: KeyboardEvent) {
     }
     return;
   }
-  active = stepActive(visible.length, activeIndex, action);
+  active = moveActive(visible.length, activeIndex, action);
+}
+
+function trailingKeys(entry: PaletteEntry, index: number): string[] {
+  if (entry.shortcut !== null) {
+    return entry.shortcut.split("+");
+  }
+  return index === activeIndex ? [t("keys.enter")] : [];
 }
 
 onMount(() => {
-  let current = true;
+  let mounted = true;
   void loadDaemonVerbs(language).then((listing) => {
-    if (!current) {
+    if (!mounted) {
       return;
     }
     if (listing.ok) {
@@ -127,10 +152,19 @@ onMount(() => {
     }
   });
   return () => {
-    current = false;
+    mounted = false;
   };
 });
 </script>
+
+{#snippet contextChip()}
+  {#if current !== null}
+    <Chip size="xs">
+      <Badge text={initials(current.project)} size={14} />
+      {current.task}
+    </Chip>
+  {/if}
+{/snippet}
 
 <Palette label={t("palette.label")} {onclose}>
   {#snippet search()}
@@ -144,6 +178,7 @@ onMount(() => {
       oninput={() => {
         active = 0;
       }}
+      context={current !== null && current.task !== "" ? contextChip : undefined}
       {onkeydown}
     />
   {/snippet}
@@ -154,14 +189,16 @@ onMount(() => {
     <Listbox id={listboxId} label={t("palette.label")} {activeId}>
       {#each visible as entry, index (entry.key)}
         {#if index === 0 || visible[index - 1]?.group !== entry.group}
-          <ListboxHeading>{t(groupLabels[entry.group])}</ListboxHeading>
+          <ListboxHeading dense>{t(groupLabels[entry.group])}</ListboxHeading>
         {/if}
         <PaletteOption
           id={optionId(index)}
           active={index === activeIndex}
           label={entry.label}
           detail={entry.detail}
-          keys={entry.shortcut?.split("+") ?? []}
+          badge={entry.badge}
+          statusLabel={entry.statusLabel}
+          keys={trailingKeys(entry, index)}
           onchoose={() => void choose(entry)}
           onhover={() => {
             active = index;

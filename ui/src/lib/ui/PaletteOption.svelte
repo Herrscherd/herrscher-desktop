@@ -1,4 +1,5 @@
 <script lang="ts">
+import Badge from "./Badge.svelte";
 import Kbd from "./Kbd.svelte";
 import ListboxOption from "./ListboxOption.svelte";
 
@@ -7,43 +8,57 @@ interface Props {
   active: boolean;
   label: string;
   detail: string;
+  badge: string | null;
+  statusLabel: string | null;
   keys: string[];
   onchoose: () => void;
   onhover: () => void;
 }
 
-let { id, active, label, detail, keys, onchoose, onhover }: Props = $props();
+let { id, active, label, detail, badge, statusLabel, keys, onchoose, onhover }: Props = $props();
 </script>
 
-<ListboxOption {id} selected={false} {active} {onchoose} {onhover}>
-  <span class="label">{label}</span>
-  {#if detail !== ""}
-    <span class="detail">{detail}</span>
+<ListboxOption {id} selected={false} {active} compact {onchoose} {onhover}>
+  {#if badge !== null}
+    <Badge text={badge} size={16} />
   {/if}
-  <span class="grow"></span>
+  <span class="text">
+    <span class="label">{label}</span>
+    {#if detail !== ""}
+      <span class="detail">{detail}</span>
+    {/if}
+  </span>
+  {#if statusLabel !== null}
+    <span class="status">{statusLabel}</span>
+  {/if}
   {#each keys as key (key)}
     <Kbd>{key}</Kbd>
   {/each}
 </ListboxOption>
 
 <style>
-  .label {
-    color: var(--tx);
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .detail {
+  .text {
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
-    color: var(--di);
-    font-family: var(--mono);
-    font-size: 11.5px;
+    color: var(--tx);
+    font-size: 12.5px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .grow {
-    flex: 1 1 auto;
+  .label {
+    color: var(--tx);
+  }
+
+  .detail {
+    margin-left: 8px;
+    color: var(--di);
+  }
+
+  .status {
+    flex: none;
+    color: var(--info);
+    font-size: 11px;
   }
 </style>
