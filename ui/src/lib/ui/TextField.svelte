@@ -9,6 +9,7 @@ interface Props {
   compact?: boolean;
   focusOnMount?: boolean;
   describedby?: string | undefined;
+  secret?: boolean;
 }
 
 let {
@@ -19,6 +20,7 @@ let {
   compact = false,
   focusOnMount = false,
   describedby,
+  secret = false,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -34,7 +36,7 @@ onMount(() => {
   bind:this={input}
   class="text-field"
   class:compact
-  type="text"
+  type={secret ? "password" : "text"}
   autocomplete="off"
   spellcheck="false"
   aria-label={label}

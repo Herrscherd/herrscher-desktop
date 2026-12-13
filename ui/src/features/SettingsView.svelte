@@ -8,6 +8,7 @@ import BlockScreen from "./BlockScreen.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
+import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
@@ -79,7 +80,12 @@ const pluginPage = $derived(registry.settingsScreen(section));
         {:else if section === "appearance"}
           <AppearanceSettings {registry} />
         {:else}
-          <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
+          {#key section}
+            <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
+            {#if pluginPage !== null}
+              <PluginSettingsForm kind={pluginPage.kind} />
+            {/if}
+          {/key}
         {/if}
       </Stack>
     </ScrollArea>
