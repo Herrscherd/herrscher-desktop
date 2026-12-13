@@ -7,7 +7,7 @@ import {
   parseSpendReport,
   type SpendReport,
 } from "./approvals";
-import { type HealthSnapshot, parseHealth } from "./health";
+import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import {
@@ -58,6 +58,10 @@ export function loadHosts(language: Language): Promise<Listing<string>> {
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
   return listing(["host", "list", "--json"], language, parseHostRows, "host list");
+}
+
+export function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {
+  return reading(["health", "--json"], language, parseGatewayKinds, "health");
 }
 
 export function loadHealthSnapshot(language: Language): Promise<Reading<HealthSnapshot>> {

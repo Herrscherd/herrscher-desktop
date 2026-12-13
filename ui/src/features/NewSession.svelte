@@ -28,7 +28,7 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
-import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
+import { loadAgents, loadBranches, loadGatewayKinds, loadModels, loadSkills } from "../model/creation";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
@@ -46,6 +46,8 @@ import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
 import BranchPicker from "./BranchPicker.svelte";
+import GatewayPicker from "./GatewayPicker.svelte";
+import HostPicker from "./HostPicker.svelte";
 import ModelPicker from "./ModelPicker.svelte";
 import ProjectPicker from "./ProjectPicker.svelte";
 
@@ -64,6 +66,9 @@ let agent = $state("");
 let modelChoice = $state("");
 let approvals = $state("ask");
 let isolation = $state("worktree");
+let host = $state("");
+let gateways = $state<string[]>([]);
+let gatewayChoices = $state<string[]>([]);
 let skills = $state<SkillOption[]>([]);
 let costCap = $state("");
 let models = $state<ModelOption[]>([]);
@@ -85,6 +90,8 @@ const draft = $derived<SessionDraft>({
   approvals: approvalModeOf(approvals),
   costCap,
   shared: isolation === "shared",
+  host,
+  gateways,
 });
 const ready = $derived(canLaunch(draft) && !launching);
 const projects = $derived(projectsOf(workspace.sessions));
@@ -142,11 +149,15 @@ function chooseProject(next: string) {
 }
 
 async function loadChoices() {
-  const [modelListing, agentListing, skillListing] = await Promise.all([
+  const [modelListing, agentListing, skillListing, gatewayReading] = await Promise.all([
     loadModels(language),
     loadAgents(language),
     loadSkills(language),
+    loadGatewayKinds(language),
   ]);
+  if (gatewayReading.ok) {
+    gatewayChoices = gatewayReading.value;
+  }
   if (skillListing.ok) {
     skills = skillListing.items;
   }
@@ -234,6 +245,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           />
         {/snippet}
         {#snippet foot()}
+          <Spacer width={28} />
           <AgentPicker bind:value={agent} {agents} />
           <ModelPicker bind:value={modelChoice} {models} />
           <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
@@ -259,6 +271,8 @@ function onPromptKeydown(event: KeyboardEvent) {
         {/snippet}
       </PromptFrame>
       <Stack direction="row" gap={2} align="center">
+        <HostPicker bind:value={host} hosts={workspace.hostRows} />
+        <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
         <Select bind:value={isolation} label={t("newSession.isolation")} groups={isolationGroups} />
       </Stack>
     </Stack>

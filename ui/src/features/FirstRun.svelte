@@ -26,8 +26,8 @@ import {
   type FirstRunStep,
   firstRunSteps,
   neighbourStep,
-  readyCount,
   searchChecks,
+  stateCounts,
 } from "../model/firstRun";
 import { type HealthSnapshot, parseHealth } from "../model/health";
 import { readingOutcome } from "../model/listing";
@@ -56,6 +56,7 @@ const isLastStep = $derived(step === firstRunSteps[firstRunSteps.length - 1]);
 const stepChecks = $derived(snapshot === null ? [] : checksForStep(snapshot, step));
 const shownChecks = $derived(searchChecks(stepChecks, query));
 const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
+const counts = $derived(stateCounts(stepChecks));
 
 async function refresh() {
   const read = readingOutcome(await runCommand(["health", "--json"], language), parseHealth, "health");
@@ -143,7 +144,9 @@ onMount(() => {
       {#if daemon === null}
         <Text tone="mu">{t("firstRun.daemon.missing")}</Text>
       {:else}
-        <FirstRunCheck check={daemon} />
+        <Card>
+          <FirstRunCheck check={daemon} />
+        </Card>
       {/if}
       <Stack gap={1}>
         <Text size="sm" tone="di">{t("firstRun.daemon.version")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
@@ -160,15 +163,28 @@ onMount(() => {
       {#if stepChecks.length === 0}
         <Text tone="mu">{t("firstRun.none.providers")}</Text>
       {:else}
-        <Text size="sm" tone="di" numeric>{t("firstRun.counter", { ready: readyCount(stepChecks), total: stepChecks.length })}</Text>
-        {#if shownChecks.length === 0}
-          <Text tone="mu">{t("firstRun.none.search")}</Text>
-        {/if}
-        <Stack gap={2}>
+        <Card>
+          {#snippet header()}
+            <Text size="sm" tone="di" numeric>
+              {t("firstRun.summary", { detected: counts.detected, pending: counts.pending, off: counts.off })}
+            </Text>
+            <Spacer />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={RotateCw}
+              disabled={load.kind === "loading"}
+              onclick={() => void refresh()}>{t("firstRun.scan")}</Button>
+          {/snippet}
+          {#if shownChecks.length === 0}
+            <Stack padding={2} paddingX={3}>
+              <Text tone="mu">{t("firstRun.none.search")}</Text>
+            </Stack>
+          {/if}
           {#each shownChecks as check (`${check.name}:${check.account}`)}
             <FirstRunCheck {check} />
           {/each}
-        </Stack>
+        </Card>
       {/if}
     {:else}
       <Card>

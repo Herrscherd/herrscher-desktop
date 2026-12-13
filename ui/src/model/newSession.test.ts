@@ -21,6 +21,8 @@ const draft: SessionDraft = {
   approvals: "ask",
   costCap: "",
   shared: false,
+  host: "",
+  gateways: [],
 };
 
 describe("sessionNameFor", () => {
@@ -149,6 +151,21 @@ describe("sessionCreateArgv", () => {
   it("passes --shared only when the draft works in the main copy", () => {
     expect(sessionCreateArgv("fix-login", { ...draft, shared: true })).toContain("--shared");
     expect(sessionCreateArgv("fix-login", draft)).not.toContain("--shared");
+  });
+  it("passes --host only for a registered host and --gateways for the chosen kinds", () => {
+    expect(sessionCreateArgv("fix-login", { ...draft, host: "build1" })).toContain("--host=build1");
+    expect(sessionCreateArgv("fix-login", { ...draft, host: "local" })).not.toContain(
+      "--host=local",
+    );
+    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--host"))).toBe(
+      false,
+    );
+    expect(
+      sessionCreateArgv("fix-login", { ...draft, gateways: ["discord", "telegram"] }),
+    ).toContain("--gateways=discord,telegram");
+    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--gateways"))).toBe(
+      false,
+    );
   });
   it("sends the name, the project and the approval mode for a bare draft", () => {
     expect(sessionCreateArgv("fix-login", draft)).toEqual([

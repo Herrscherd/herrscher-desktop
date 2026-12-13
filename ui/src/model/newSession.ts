@@ -1,3 +1,4 @@
+import { localHostName } from "./hosts";
 import type { Session } from "./sessions";
 
 export const approvalModes = ["ask", "accept-edits", "plan", "auto", "bypass"] as const;
@@ -21,6 +22,8 @@ export interface SessionDraft {
   approvals: ApprovalMode;
   costCap: string;
   shared: boolean;
+  host: string;
+  gateways: string[];
 }
 
 export interface LaunchPress {
@@ -114,6 +117,13 @@ export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
   argv.push(`--approvals=${draft.approvals}`);
   if (draft.shared) {
     argv.push("--shared");
+  }
+  const host = draft.host.trim();
+  if (host !== "" && host !== localHostName) {
+    argv.push(`--host=${host}`);
+  }
+  if (draft.gateways.length > 0) {
+    argv.push(`--gateways=${draft.gateways.join(",")}`);
   }
   const costCap = draft.costCap.trim();
   if (costCap !== "") {

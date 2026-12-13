@@ -751,6 +751,8 @@ describe("Workspace session creation", () => {
     approvals: "ask" as const,
     costCap: "",
     shared: false,
+    host: "",
+    gateways: [],
   };
 
   it("creates the session under a slug of the prompt, selects it and sends the prompt", async () => {
@@ -1840,6 +1842,8 @@ describe("Workspace after dispose", () => {
       approvals: "ask",
       costCap: "",
       shared: false,
+      host: "",
+      gateways: [],
     });
     workspace.dispose();
     const callsBefore = daemon.runCommand.mock.calls.length;
