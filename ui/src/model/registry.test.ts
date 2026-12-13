@@ -19,6 +19,8 @@ const fixture: UIBundle = {
   kind: "fixture",
   declaration: {
     palette: [],
+    panels: [],
+    menus: [],
     status: [],
     notices: [],
     widgets: [],
@@ -178,6 +180,8 @@ describe("screens a plugin declares", () => {
     kind: "fixture",
     declaration: {
       palette: [],
+      panels: [],
+      menus: [],
       status: [],
       notices: [],
       widgets: [],

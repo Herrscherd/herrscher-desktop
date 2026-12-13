@@ -6,8 +6,8 @@ export interface Scope {
   object: unknown;
 }
 
-export function scopeOf(view: Record<string, string>): Scope {
-  return { view, row: undefined, object: undefined };
+export function scopeOf(view: Record<string, string>, object: unknown = undefined): Scope {
+  return { view, row: undefined, object };
 }
 
 const viewPrefix = "$view.";

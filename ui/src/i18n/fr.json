@@ -697,6 +697,5 @@
   "palette.group.plugins": "Extensions",
   "palette.detail.plugin": "Vue du plugin",
   "status.label": "État des plugins",
-  "widgets.label": "Widgets des plugins",
   "status.open": "Ouvrir"
 }

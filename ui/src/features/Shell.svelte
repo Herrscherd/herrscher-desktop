@@ -325,6 +325,7 @@ onMount(() => {
     {/if}
     {#if panes.panel && workspace.selected}
       <SessionPanel
+        {registry}
         {workspace}
         session={workspace.selected}
         overlay={panelOverlay}

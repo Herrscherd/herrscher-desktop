@@ -697,6 +697,5 @@
   "palette.group.plugins": "Extensions",
   "palette.detail.plugin": "Plugin view",
   "status.label": "Plugin status",
-  "widgets.label": "Plugin widgets",
   "status.open": "Open"
 }
