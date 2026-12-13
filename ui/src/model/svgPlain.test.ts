@@ -35,6 +35,9 @@ describe("isPlainSvg", () => {
     ["an unclosed root", "<svg><path/>"],
     ["an oversized drawing", `<svg>${"a".repeat(maxPluginSvgLength)}</svg>`],
     ["an empty value", "   "],
+    ["a stylesheet processing instruction", '<?xml-stylesheet href="a.css"?><svg/>'],
+    ["a self-closed closing tag", "<svg></svg/>"],
+    ["a self-closed closing tag inside the root", "<svg><path></path/></svg>"],
   ])("rejects %s", (_, svg) => {
     expect(isPlainSvg(svg)).toBe(false);
   });

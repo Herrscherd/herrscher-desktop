@@ -48,7 +48,7 @@ const tagPattern =
   /<(\/?)([a-z][a-z0-9]*)((?:\s+[a-z][a-z0-9:-]*\s*=\s*(?:"[^"<>&]*"|'[^'<>&]*'))*)\s*(\/?)>/iy;
 const attributePattern = /([a-z][a-z0-9:-]*)\s*=\s*("[^"]*"|'[^']*')/gi;
 const forbiddenValuePattern = /url\s*\(|javascript|expression\s*\(/i;
-const prologPattern = /^<\?xml[^<>]*\?>\s*/i;
+const prologPattern = /^<\?xml\s[^<>]*\?>\s*/;
 
 export function isPlainSvg(svg: string): boolean {
   const body = svg.trim().replace(prologPattern, "");
@@ -78,7 +78,11 @@ function isPlainMarkup(body: string): boolean {
     }
     const [whole, closing = "", rawName = "", attributes = "", selfClosing = ""] = match;
     const name = rawName.toLowerCase();
-    if (!allowedTags.has(name) || !attributesAllowed(attributes)) {
+    if (
+      !allowedTags.has(name) ||
+      !attributesAllowed(attributes) ||
+      (closing !== "" && selfClosing !== "")
+    ) {
       return false;
     }
     if (!rootSeen && (name !== "svg" || closing !== "")) {
