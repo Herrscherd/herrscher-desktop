@@ -13,6 +13,8 @@ interface Props {
   paddingX?: Gap;
   paddingCss?: string | undefined;
   gutter?: boolean;
+  height?: number | undefined;
+  sunk?: boolean;
   children: Snippet;
 }
 
@@ -27,6 +29,8 @@ let {
   paddingX,
   paddingCss,
   gutter = false,
+  height = undefined,
+  sunk = false,
   children,
 }: Props = $props();
 </script>
@@ -35,7 +39,9 @@ let {
   class="stack"
   class:grow
   class:wrap
+  class:sunk
   style:flex-direction={direction}
+  style:height={height === undefined ? undefined : `${height}px`}
   style:gap="{gap * 4}px"
   style:padding={paddingCss ?? `${padding * 4}px`}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
@@ -59,6 +65,10 @@ let {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .sunk {
+    background: var(--sunk);
   }
 
   .stack[data-align="start"] {

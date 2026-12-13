@@ -2,7 +2,13 @@
   color-scheme: dark;
   --bg: #000;
   --sb: #0a0a0a;
+  --sunk: #0a0a0a;
+  --diff-tx: #d4d4d4;
+  --diff-gutter: #6e6e6e;
+  --removed-tint: rgba(248, 113, 113, 0.08);
+  --removed-gutter-tint: rgba(248, 113, 113, 0.14);
   --card: #0f0f0f;
+  --card-raised: #121212;
   --pop: #141414;
   --line: rgba(255, 255, 255, 0.08);
   --line2: rgba(255, 255, 255, 0.12);

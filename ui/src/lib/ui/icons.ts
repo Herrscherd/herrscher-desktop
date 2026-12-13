@@ -18,6 +18,7 @@ export {
   Compass,
   Copy,
   Dot as ActiveDot,
+  FileCode,
   FilePen,
   FileText,
   FolderGit2,
@@ -40,6 +41,7 @@ export {
   Plug,
   Plus,
   Radio,
+  Reply,
   RotateCw,
   Search,
   Send,
@@ -53,6 +55,7 @@ export {
   Unplug,
   User,
   UserPlus,
+  WandSparkles,
   Wrench,
   X,
 } from "@lucide/svelte";

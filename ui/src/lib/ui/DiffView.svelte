@@ -28,7 +28,9 @@ const pairs = $derived(splitLines(lines));
           <span class="cell {item.right?.kind ?? 'empty'}"><span class="gutter">{item.right?.newLine ?? ""}</span><span class="text">{item.right?.text ?? ""}</span></span>
         </div>
         {#if afterLine !== undefined && item.right !== null}
-          {@render afterLine(item.right)}
+          <div class="after">
+            {@render afterLine(item.right)}
+          </div>
         {/if}
       {/if}
     {/each}
@@ -45,7 +47,9 @@ const pairs = $derived(splitLines(lines));
           </span>
         </div>
         {#if afterLine !== undefined}
-          {@render afterLine(item.line)}
+          <div class="after">
+            {@render afterLine(item.line)}
+          </div>
         {/if}
       {/if}
     {/each}
@@ -58,9 +62,16 @@ const pairs = $derived(splitLines(lines));
     min-height: 0;
     overflow: auto;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 20px;
+    color: var(--diff-tx);
+  }
+
+  .after {
+    font-family: var(--font);
+    font-size: 12.5px;
     color: var(--tx);
+    white-space: normal;
   }
 
   .line,
@@ -83,7 +94,7 @@ const pairs = $derived(splitLines(lines));
     flex: 0 0 44px;
     padding-right: 10px;
     text-align: right;
-    color: var(--di);
+    color: var(--diff-gutter);
     user-select: none;
   }
 
@@ -99,8 +110,11 @@ const pairs = $derived(splitLines(lines));
   }
 
   .removed {
-    color: var(--err);
-    background: var(--err-tint);
+    background: var(--removed-tint);
+  }
+
+  .removed .gutter {
+    background: var(--removed-gutter-tint);
   }
 
   .empty {

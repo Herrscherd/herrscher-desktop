@@ -8,6 +8,7 @@ import {
   Check,
   Chip,
   DiffView,
+  FileCode,
   Footer,
   GitBranch,
   Icon,
@@ -16,6 +17,7 @@ import {
   Monogram,
   Notice,
   Pane,
+  Reply,
   SearchField,
   Segmented,
   Separator,
@@ -25,6 +27,7 @@ import {
   Stack,
   Text,
   TextField,
+  WandSparkles,
 } from "../lib/ui";
 import { conclusionKey } from "../model/checkConclusion";
 import { formatDateTime } from "../model/format";
@@ -346,17 +349,17 @@ function onkeydown(event: KeyboardEvent) {
   {:else}
     {#snippet threadCard(thread: ReviewThread, indent: string)}
       <Stack paddingCss={indent}>
-        <Card dense>
+        <Card dense surface="raised">
           <Stack gap={2}>
             {#each thread.comments as comment, index (index)}
               <Stack direction="row" gap={2} align="center">
-                <Text size="sm" tone="fg" weight={600}>{comment.author}</Text>
+                <Text size="md" tone="fg" weight={500}>{comment.author}</Text>
                 <Text size="xs" tone="di" numeric title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
                 {/if}
               </Stack>
-              <Text size="sm" tone="tx" wrap="pre">{comment.body}</Text>
+              <Text size="md" tone="tx" wrap="pre">{comment.body}</Text>
             {/each}
             {#if name !== null && !thread.resolved}
               {#if replying === thread.id}
@@ -369,10 +372,10 @@ function onkeydown(event: KeyboardEvent) {
                 </Stack>
               {:else}
                 <Stack direction="row" gap={2} align="center">
-                  <Button variant="ghost" size="sm" onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
+                  <Button variant="ghost" size="sm" icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
                   </Button>
-                  <Button variant="outline" size="sm" disabled={actionBusy} onclick={() => fixThread(name, thread)}>
+                  <Button variant="outline" size="sm" icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
                     {t("review.fix")}
                   </Button>
                 </Stack>
@@ -401,7 +404,7 @@ function onkeydown(event: KeyboardEvent) {
         </Stack>
       {/if}
     {/snippet}
-    <Stack direction="row" gap={2} align="center" paddingCss="0 16px">
+    <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40}>
       <Segmented
         label={t("review.tabsLabel")}
         options={[
@@ -499,7 +502,8 @@ function onkeydown(event: KeyboardEvent) {
         </Sidebar>
         <Stack direction="column" grow>
           {#if current !== null}
-            <Stack direction="row" gap={2} align="center" paddingCss="0 16px">
+            <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
+              <Icon glyph={FileCode} size={14} tone="warn" />
               <Text size="md" tone="fg" mono truncate>{fileLabel(current)}</Text>
               <Stack direction="row" gap={1} align="center">
                 <Text size="xs" tone="ok" numeric>+{current.added}</Text>
@@ -576,10 +580,8 @@ function onkeydown(event: KeyboardEvent) {
           </Footer>
         </Stack>
         <SidePanel label={t("review.reviewers.label")}>
-          {#snippet header()}
-            <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
-          {/snippet}
           <Stack direction="column" gap={4} padding={3}>
+            <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
             {#if reviewers.length === 0}
               <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
             {/if}
