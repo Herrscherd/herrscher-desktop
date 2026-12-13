@@ -7,18 +7,19 @@ interface Props {
   size?: 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
   tone?: Tone;
   spin?: boolean;
+  tight?: boolean;
   label?: string;
 }
 
-let { glyph: Glyph, size = 16, tone, spin = false, label }: Props = $props();
+let { glyph: Glyph, size = 16, tone, spin = false, tight = false, label }: Props = $props();
 </script>
 
 {#if label === undefined}
-  <span class="icon" class:spin data-tone={tone} aria-hidden="true">
+  <span class="icon" class:spin class:tight data-tone={tone} aria-hidden="true">
     <Glyph {size} strokeWidth={1.75} />
   </span>
 {:else}
-  <span class="icon" class:spin data-tone={tone} role="img" aria-label={label}>
+  <span class="icon" class:spin class:tight data-tone={tone} role="img" aria-label={label}>
     <Glyph {size} strokeWidth={1.75} />
   </span>
 {/if}
@@ -32,6 +33,10 @@ let { glyph: Glyph, size = 16, tone, spin = false, label }: Props = $props();
 
   .spin {
     animation: spin 1s linear infinite;
+  }
+
+  .tight {
+    margin-inline: -2px;
   }
 
   @keyframes spin {

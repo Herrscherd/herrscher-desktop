@@ -184,6 +184,7 @@
   "newSession.effort.low": "bas",
   "newSession.effort.medium": "moyen",
   "newSession.effort.high": "élevé",
+  "newSession.effort.max": "max",
   "newSession.approvals": "Approbations",
   "newSession.approval.ask": "Demander",
   "newSession.approval.accept-edits": "Accepter les éditions",

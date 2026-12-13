@@ -12,6 +12,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
 import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
 import {
   contextLabel,
@@ -55,9 +56,9 @@ const rows = $derived<Row[]>([
 ]);
 const vendors = $derived(vendorsOf(models));
 const chosen = $derived(modelByKey(models, value));
-const efforts = $derived(chosen?.efforts ?? []);
-const chosenEffort = $derived(efforts.includes(effort) ? effort : "");
-const triggerEffort = $derived(chosenEffort === "" ? "" : effortName(chosenEffort));
+const efforts = $derived(knownEfforts(chosen?.efforts ?? []));
+const chosenEffort = $derived(efforts.find((level) => level === effort));
+const triggerEffort = $derived(chosenEffort === undefined ? "" : effortName(chosenEffort));
 const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
 const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const triggerLabel = $derived(
@@ -74,20 +75,11 @@ function choose(row: Row, close: (restoreFocus: boolean) => void) {
   close(true);
 }
 
-function effortName(level: string): string {
-  if (level === "low") {
-    return t("newSession.effort.low");
-  }
-  if (level === "medium") {
-    return t("newSession.effort.medium");
-  }
-  if (level === "high") {
-    return t("newSession.effort.high");
-  }
-  return level;
+function effortName(level: Effort): string {
+  return t(effortLabelKey(level));
 }
 
-function toggleEffort(level: string) {
+function toggleEffort(level: Effort) {
   effort = effort === level ? "" : level;
 }
 

@@ -184,6 +184,7 @@
   "newSession.effort.low": "low",
   "newSession.effort.medium": "medium",
   "newSession.effort.high": "high",
+  "newSession.effort.max": "max",
   "newSession.approvals": "Approvals",
   "newSession.approval.ask": "Ask",
   "newSession.approval.accept-edits": "Accept edits",

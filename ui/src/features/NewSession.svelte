@@ -6,12 +6,14 @@ import {
   ArrowUp,
   Button,
   Card,
+  FolderTree,
   Icon,
   IconButton,
   Kbd,
   LoaderCircle,
   Notice,
   Pane,
+  Pencil,
   PromptFrame,
   Spacer,
   Stack,
@@ -260,7 +262,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           <Spacer width={28} />
           <AgentPicker bind:value={agent} {agents} />
           <ModelPicker bind:value={modelChoice} bind:effort {models} />
-          <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} />
+          <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} icon={Pencil} />
           <HostPicker bind:value={host} hosts={workspace.hostRows} />
           <Spacer />
           <TextField
@@ -285,7 +287,13 @@ function onPromptKeydown(event: KeyboardEvent) {
       </PromptFrame>
       <Stack direction="row" gap={2} align="center">
         <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
-        <ChoicePicker bind:value={isolation} label={t("newSession.isolation")} options={isolationOptions} />
+        <ChoicePicker
+          bind:value={isolation}
+          label={t("newSession.isolation")}
+          options={isolationOptions}
+          icon={FolderTree}
+          showLabel
+        />
       </Stack>
     </Stack>
     {#if skills.length > 0}

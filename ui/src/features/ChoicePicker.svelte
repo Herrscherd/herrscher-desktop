@@ -1,5 +1,6 @@
 <script lang="ts">
-import { Listbox, ListboxOption, Picker, Text } from "../lib/ui";
+import { Icon, Listbox, ListboxOption, Picker, Text } from "../lib/ui";
+import type { IconGlyph } from "../lib/ui/icons";
 import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
 
 interface Option {
@@ -12,9 +13,11 @@ interface Props {
   value?: string;
   label: string;
   options: Option[];
+  icon: IconGlyph;
+  showLabel?: boolean;
 }
 
-let { value = $bindable(""), label, options }: Props = $props();
+let { value = $bindable(""), label, options, icon, showLabel = false }: Props = $props();
 
 const uid = $props.id();
 const listId = `${uid}-list`;
@@ -66,6 +69,10 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
+    <Icon glyph={icon} size={13} tight />
+    {#if showLabel}
+      <Text tone="di" size="sm">{label}</Text>
+    {/if}
     <Text tone="fg" size="sm" truncate>{chosen}</Text>
   {/snippet}
   {#snippet panel({ close })}
@@ -87,3 +94,4 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     </Listbox>
   {/snippet}
 </Picker>
+
