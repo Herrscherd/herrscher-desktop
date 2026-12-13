@@ -64,6 +64,7 @@ let project = $state("");
 let base = $state("");
 let agent = $state("");
 let modelChoice = $state("");
+let effort = $state("");
 let approvals = $state("ask");
 let isolation = $state("worktree");
 let host = $state("");
@@ -86,7 +87,14 @@ const draft = $derived<SessionDraft>({
   project,
   base,
   agent,
-  model: chosenModel === null ? null : { id: chosenModel.id, vendor: chosenModel.vendor },
+  model:
+    chosenModel === null
+      ? null
+      : {
+          id: chosenModel.id,
+          vendor: chosenModel.vendor,
+          effort: chosenModel.efforts.includes(effort) ? effort : "",
+        },
   approvals: approvalModeOf(approvals),
   costCap,
   shared: isolation === "shared",
@@ -101,11 +109,22 @@ const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
 const isolationOptions = $derived([
-  { value: "worktree", label: t("newSession.isolation.worktree") },
-  { value: "shared", label: t("newSession.isolation.shared") },
+  {
+    value: "worktree",
+    label: t("newSession.isolation.worktree"),
+    short: t("newSession.isolation.worktree"),
+  },
+  { value: "shared", label: t("newSession.isolation.shared"), short: t("newSession.isolation.shared") },
 ]);
 const approvalOptions = $derived(
-  approvalModes.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
+  approvalModes.map((mode) => {
+    const label = t(`newSession.approval.${mode}`);
+    return {
+      value: mode,
+      label,
+      short: mode === "accept-edits" ? t("newSession.approval.short.accept-edits") : label,
+    };
+  }),
 );
 
 onMount(() => {
@@ -240,7 +259,7 @@ function onPromptKeydown(event: KeyboardEvent) {
         {#snippet foot()}
           <Spacer width={28} />
           <AgentPicker bind:value={agent} {agents} />
-          <ModelPicker bind:value={modelChoice} {models} />
+          <ModelPicker bind:value={modelChoice} bind:effort {models} />
           <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} />
           <HostPicker bind:value={host} hosts={workspace.hostRows} />
           <Spacer />

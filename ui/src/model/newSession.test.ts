@@ -205,8 +205,24 @@ describe("sessionCreateArgv", () => {
   });
 
   it("sends the model with its vendor when one is chosen", () => {
-    const argv = sessionCreateArgv("n", { ...draft, model: { id: "opus", vendor: "anthropic" } });
+    const argv = sessionCreateArgv("n", {
+      ...draft,
+      model: { id: "opus", vendor: "anthropic", effort: "" },
+    });
     expect(argv).toContain("--model=opus");
     expect(argv).toContain("--vendor=anthropic");
+  });
+
+  it("sends the chosen effort with the model and nothing when no effort is chosen", () => {
+    const chosen = sessionCreateArgv("n", {
+      ...draft,
+      model: { id: "opus", vendor: "anthropic", effort: "high" },
+    });
+    expect(chosen).toContain("--effort=high");
+    const unchosen = sessionCreateArgv("n", {
+      ...draft,
+      model: { id: "opus", vendor: "anthropic", effort: "" },
+    });
+    expect(unchosen.some((arg) => arg.startsWith("--effort"))).toBe(false);
   });
 });

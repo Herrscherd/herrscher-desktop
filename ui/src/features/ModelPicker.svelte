@@ -9,6 +9,7 @@ import {
   Picker,
   PickerSearch,
   PickerSplit,
+  Stack,
   Text,
 } from "../lib/ui";
 import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
@@ -23,10 +24,11 @@ import {
 
 interface Props {
   value?: string;
+  effort?: string;
   models: ModelOption[];
 }
 
-let { value = $bindable(""), models }: Props = $props();
+let { value = $bindable(""), effort = $bindable(""), models }: Props = $props();
 
 interface Row {
   key: string;
@@ -53,6 +55,9 @@ const rows = $derived<Row[]>([
 ]);
 const vendors = $derived(vendorsOf(models));
 const chosen = $derived(modelByKey(models, value));
+const efforts = $derived(chosen?.efforts ?? []);
+const chosenEffort = $derived(efforts.includes(effort) ? effort : "");
+const triggerEffort = $derived(chosenEffort === "" ? "" : effortName(chosenEffort));
 const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
 const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const triggerLabel = $derived(
@@ -65,7 +70,25 @@ function optionId(index: number): string {
 
 function choose(row: Row, close: (restoreFocus: boolean) => void) {
   value = row.key;
+  effort = "";
   close(true);
+}
+
+function effortName(level: string): string {
+  if (level === "low") {
+    return t("newSession.effort.low");
+  }
+  if (level === "medium") {
+    return t("newSession.effort.medium");
+  }
+  if (level === "high") {
+    return t("newSession.effort.high");
+  }
+  return level;
+}
+
+function toggleEffort(level: string) {
+  effort = effort === level ? "" : level;
 }
 
 function pickVendor(name: string) {
@@ -102,7 +125,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    {chosen?.label ?? t("newSession.modelDefault")}
+    {chosen?.label ?? t("newSession.modelDefault")}{triggerEffort === "" ? "" : ` ${triggerEffort}`}
   {/snippet}
   {#snippet panel({ close })}
     <PickerSplit sideWidth="196px">
@@ -155,6 +178,19 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           </ListboxOption>
         {/each}
       </Listbox>
+      {#if efforts.length > 0}
+        <Stack direction="row" gap={2} align="center">
+          <Text size="sm" tone="di">{t("newSession.effort")}</Text>
+          {#each efforts as level (level)}
+            <Button
+              variant="ghost"
+              size="sm"
+              pressed={chosenEffort === level}
+              onclick={() => toggleEffort(level)}>{effortName(level)}</Button
+            >
+          {/each}
+        </Stack>
+      {/if}
     </PickerSplit>
   {/snippet}
 </Picker>

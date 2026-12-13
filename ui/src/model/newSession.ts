@@ -11,6 +11,7 @@ export function approvalModeOf(value: string): ApprovalMode {
 export interface ModelChoice {
   id: string;
   vendor: string;
+  effort: string;
 }
 
 export interface SessionDraft {
@@ -110,6 +111,9 @@ export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
   }
   if (draft.model !== null) {
     argv.push(`--model=${draft.model.id}`, `--vendor=${draft.model.vendor}`);
+    if (draft.model.effort !== "") {
+      argv.push(`--effort=${draft.model.effort}`);
+    }
   }
   if (draft.agent !== "") {
     argv.push(`--agent=${draft.agent}`);

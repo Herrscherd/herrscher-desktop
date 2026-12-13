@@ -30,7 +30,7 @@ function snapshot(checks: HealthCheck[]): HealthSnapshot {
 }
 
 function model(vendor: string, label: string): ModelOption {
-  return { id: label.toLowerCase(), label, vendor, contextWindow: 0 };
+  return { id: label.toLowerCase(), label, vendor, efforts: [], contextWindow: 0 };
 }
 
 function usageJson(accounts: unknown[]): string {

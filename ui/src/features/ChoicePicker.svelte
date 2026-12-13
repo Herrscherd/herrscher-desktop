@@ -5,6 +5,7 @@ import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
 interface Option {
   value: string;
   label: string;
+  short: string;
 }
 
 interface Props {
@@ -20,7 +21,7 @@ const listId = `${uid}-list`;
 let open = $state(false);
 let active = $state(-1);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
-const chosen = $derived(options.find((option) => option.value === value)?.label ?? "");
+const chosen = $derived(options.find((option) => option.value === value)?.short ?? "");
 const triggerLabel = $derived(`${label}: ${chosen}`);
 const activeId = $derived(active >= 0 && active < options.length ? optionId(active) : undefined);
 
@@ -65,7 +66,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    <Text tone="fg" size="sm" truncate>{triggerLabel}</Text>
+    <Text tone="fg" size="sm" truncate>{chosen}</Text>
   {/snippet}
   {#snippet panel({ close })}
     <Listbox id={listId} label={label} tabbable {activeId}>
