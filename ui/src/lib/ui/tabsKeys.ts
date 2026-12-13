@@ -25,3 +25,11 @@ export function keyedSelection<Value>(
 ): Value | undefined {
   return current === target ? undefined : target;
 }
+
+export function tabElementId(group: string, tab: string): string {
+  return `${group}-tab-${tab}`;
+}
+
+export function panelElementId(group: string): string {
+  return `${group}-panel`;
+}

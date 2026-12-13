@@ -12,16 +12,13 @@ interface Props {
   value: Value | undefined;
   onselect: (value: Value) => void;
   selectOnEnter?: boolean;
-  semantics?: "radio" | "tabs";
-  id?: string;
 }
 
-let { label, options, value, onselect, selectOnEnter, semantics = "radio", id }: Props = $props();
+let { label, options, value, onselect, selectOnEnter }: Props = $props();
 
 let controls: (HTMLElement | undefined)[] = $state([]);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 const groupName = `seg-${Math.random().toString(36).slice(2)}`;
-const baseId = $derived(id ?? groupName);
 
 function selectByKey(option: Option | undefined) {
   if (option === undefined) {
@@ -50,27 +47,6 @@ function handleKey(event: KeyboardEvent, index: number) {
 }
 </script>
 
-{#if semantics === "tabs"}
-  <div class="seg" role="tablist" aria-label={label}>
-    {#each options as option, index (option.value)}
-      <button
-        bind:this={controls[index]}
-        id="{baseId}-tab-{option.value}"
-        class="option"
-        class:on={index === selectedIndex}
-        type="button"
-        role="tab"
-        aria-selected={index === selectedIndex}
-        aria-controls="{baseId}-panel"
-        tabindex={index === tabStopIndex(options.length, selectedIndex) ? 0 : -1}
-        onclick={() => onselect(option.value)}
-        onkeydown={(event) => handleKey(event, index)}
-      >
-        <span>{option.label}</span>
-      </button>
-    {/each}
-  </div>
-{:else}
   <fieldset class="seg" aria-label={label}>
     {#each options as option, index (option.value)}
       <label class="option" class:on={index === selectedIndex}>
@@ -89,7 +65,6 @@ function handleKey(event: KeyboardEvent, index: number) {
       </label>
     {/each}
   </fieldset>
-{/if}
 
 <style>
   .seg {

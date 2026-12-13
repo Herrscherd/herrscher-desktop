@@ -15,6 +15,7 @@ interface Props {
   width?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap";
+  loose?: boolean;
   children: Snippet;
 }
 
@@ -31,6 +32,7 @@ let {
   width,
   title,
   wrap = "normal",
+  loose = false,
   children,
 }: Props = $props();
 </script>
@@ -45,6 +47,7 @@ let {
   class:numeric
   class:truncate
   class:dense
+  class:loose
   data-size={size}
   data-tone={tone}
   data-weight={weight}
@@ -63,6 +66,10 @@ let {
 
   .text[data-size="xs"] {
     font-size: 11px;
+  }
+
+  .text.loose {
+    line-height: 1.55;
   }
 
   .text[data-size="caption"] {

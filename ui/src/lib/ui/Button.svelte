@@ -9,6 +9,7 @@ interface Props {
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
+  loose?: boolean;
   gap?: 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
   width?: number | undefined;
@@ -30,6 +31,7 @@ let {
   icon,
   iconSize,
   tight = false,
+  loose = false,
   gap = undefined,
   iconEnd,
   width,
@@ -54,6 +56,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   data-variant={variant}
   data-size={size}
   class:tight
+  class:loose
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -120,6 +123,10 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     gap: 8px;
     font-size: 12.5px;
     font-weight: 400;
+  }
+
+  .button.loose {
+    line-height: 17.4px;
   }
 
   .button.tight > :global(.icon:first-child) {

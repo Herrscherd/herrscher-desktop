@@ -17,6 +17,7 @@ import {
   Monogram,
   Notice,
   Pane,
+  panelElementId,
   Reply,
   SearchField,
   Segmented,
@@ -25,8 +26,11 @@ import {
   SidePanel,
   Spacer,
   Stack,
+  TabPanel,
+  Tabs,
   Text,
   TextField,
+  tabElementId,
   WandSparkles,
 } from "../lib/ui";
 import { conclusionKey } from "../model/checkConclusion";
@@ -178,6 +182,9 @@ async function refresh(target: string) {
 }
 
 async function runAction(action: () => Promise<Failure | null>, target: string, after: () => void = () => {}) {
+  if (actionBusy) {
+    return;
+  }
   actionBusy = true;
   actionFailure = await action();
   actionBusy = false;
@@ -367,15 +374,15 @@ function onkeydown(event: KeyboardEvent) {
                 {/if}
                 {#if index === 0 && name !== null && !thread.resolved}
                   <Spacer />
-                  <Button variant="ghost" size="sm" icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
+                  <Button variant="ghost" size="sm" loose icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
                   </Button>
-                  <Button variant="outline" size="sm" icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
+                  <Button variant="outline" size="sm" loose icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
                     {t("review.fix")}
                   </Button>
                 {/if}
               </Stack>
-              <Text size="md" tone="tx" wrap="pre">{comment.body}</Text>
+              <Text size="md" tone="tx" wrap="pre" loose>{comment.body}</Text>
             {/each}
             {#if name !== null && !thread.resolved && replying === thread.id}
               <Stack direction="row" gap={2} align="end">
@@ -410,16 +417,16 @@ function onkeydown(event: KeyboardEvent) {
       {/if}
     {/snippet}
     <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40}>
-      <Segmented
-        semantics="tabs"
+      <Tabs
+        variant="bar"
         id="review-tabs"
         label={t("review.tabsLabel")}
-        options={[
-          { value: "files", label: t("review.tab.files", { count: changes.totals.files }) },
-          { value: "conversation", label: t("review.tab.conversation", { count: review.threads.length }) },
-          { value: "checks", label: t("review.tab.checks", { count: review.checks.length }) },
+        tabs={[
+          { id: "files", label: t("review.tab.files", { count: changes.totals.files }) },
+          { id: "conversation", label: t("review.tab.conversation", { count: review.threads.length }) },
+          { id: "checks", label: t("review.tab.checks", { count: review.checks.length }) },
         ]}
-        value={tab}
+        active={tab}
         onselect={(value) => {
           tab = value;
         }}
@@ -442,12 +449,12 @@ function onkeydown(event: KeyboardEvent) {
       {#if tab === "files"}
         <Stack direction="row" gap={1} align="center">
           <Kbd>J</Kbd><Kbd>K</Kbd>
-          <Text size="xs" tone="di">{t("review.nextFile")}</Text>
+          <Text size="xs" tone="di" wrap="nowrap">{t("review.nextFile")}</Text>
         </Stack>
       {/if}
     </Stack>
     <Separator />
-    <Stack direction="column" grow id="review-tabs-panel" role="tabpanel" labelledBy="review-tabs-tab-{tab}">
+    <TabPanel id={panelElementId("review-tabs")} labelledBy={tabElementId("review-tabs", tab)} grow>
     {#if tab === "conversation"}
       <Stack direction="column" gap={3} padding={3} grow>
         {#if review.threads.length === 0}
@@ -534,9 +541,9 @@ function onkeydown(event: KeyboardEvent) {
                 <Text size="xs" tone="ok" numeric>+{current.added}</Text>
                 <Text size="xs" tone="err" numeric>−{current.removed}</Text>
               </Stack>
-              <Text size="xs" tone="di" numeric>{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
+              <Text size="xs" tone="di" numeric wrap="nowrap">{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
               <Spacer />
-              <Button variant="outline" size="sm" icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
+              <Button variant="outline" size="sm" loose icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
                 if (viewed.has(current.path)) {
                   viewed.delete(current.path);
                 } else {
@@ -587,14 +594,6 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          {#if actionFailure !== null}
-            <Stack padding={3}>
-              <Notice
-                lead={t(`failure.${actionFailure.code}`)}
-                detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail}
-              />
-            </Stack>
-          {/if}
           <Footer>
             <Stack direction="row" gap={2} align="center">
               <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
@@ -606,26 +605,36 @@ function onkeydown(event: KeyboardEvent) {
         </Stack>
         {#if !reviewersOverlay || reviewersShown}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
-          <Stack direction="column" gap={4}>
+          <Stack direction="column" gap={2}>
             <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
-            {#if reviewers.length === 0}
-              <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
-            {/if}
-            {#each reviewers as reviewer (reviewer.author)}
-              <Stack direction="row" gap={2} align="center">
-                <Monogram letter={reviewer.author.slice(0, 1).toUpperCase()} size="sm" tone="avatar" />
-                <Stack direction="column">
-                  <Text size="sm" tone="fg" weight={500} truncate>{reviewer.author}</Text>
-                  <Text size="xs" tone="di" truncate>{remarksText(reviewer.remarks)}, {ageText(reviewer.latest)}</Text>
+            <Stack direction="column" gap={4}>
+              {#if reviewers.length === 0}
+                <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
+              {/if}
+              {#each reviewers as reviewer (reviewer.author)}
+                <Stack direction="row" gap={2} align="center">
+                  <Monogram letter={reviewer.author.slice(0, 1).toUpperCase()} size="sm" tone="avatar" />
+                  <Stack direction="column">
+                    <Text size="sm" tone="fg" weight={500} truncate>{reviewer.author}</Text>
+                    <Text size="xs" tone="di" truncate>{remarksText(reviewer.remarks)}, {ageText(reviewer.latest)}</Text>
+                  </Stack>
                 </Stack>
-              </Stack>
-            {/each}
+              {/each}
+            </Stack>
           </Stack>
         </SidePanel>
         {/if}
       </Stack>
     {/if}
-    </Stack>
+    </TabPanel>
+    {#if actionFailure !== null}
+      <Stack padding={3}>
+        <Notice
+          lead={t(`failure.${actionFailure.code}`)}
+          detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail}
+        />
+      </Stack>
+    {/if}
   {/if}
 </Pane>
 
