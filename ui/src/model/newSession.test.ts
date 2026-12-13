@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountDetailOf,
   approvalModeOf,
   canLaunch,
   chosenAccountOf,
@@ -151,6 +152,24 @@ describe("approvalModeOf", () => {
   });
 });
 
+describe("accountDetailOf", () => {
+  const entry = (plan: string): AccountLimits => ({
+    vendor: "claude",
+    account: "Personnel",
+    plan,
+    status: "ready",
+    limits: [],
+  });
+
+  it("shows the plan the usage reports", () => {
+    expect(accountDetailOf(entry("Claude Max"))).toBe("Claude Max");
+  });
+
+  it("falls back to the vendor when the usage reports no plan", () => {
+    expect(accountDetailOf(entry(""))).toBe("claude");
+  });
+});
+
 describe("sessionCreateArgv", () => {
   it("passes --shared only when the draft works in the main copy", () => {
     expect(sessionCreateArgv("fix-login", { ...draft, shared: true })).toContain("--shared");
@@ -236,6 +255,7 @@ describe("account choice", () => {
   const account = (vendor: string, name: string): AccountLimits => ({
     vendor,
     account: name,
+    plan: "",
     status: "ready",
     limits: [],
   });

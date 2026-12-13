@@ -12,6 +12,7 @@ interface Props {
   triggerLabel: string;
   open?: boolean;
   width?: number;
+  flush?: boolean;
   chevron?: boolean;
   chevronSize?: 12 | 14;
   variant?: "secondary" | "ghost";
@@ -28,6 +29,7 @@ let {
   triggerLabel,
   open = $bindable(false),
   width,
+  flush = false,
   chevron = true,
   chevronSize = 14,
   variant = "secondary",
@@ -113,7 +115,7 @@ function onwindowkeydown(event: KeyboardEvent) {
 />
 
 <div class="picker" data-keyboard={keyboardMode || undefined} bind:this={root}>
-  <Popover {label} {open} {width} {align} fixed>
+  <Popover {label} {open} {width} {align} {flush} fixed>
     {#snippet trigger()}
       <Button
         {variant}

@@ -27,7 +27,7 @@ import {
   modelKey,
   vendorsOf,
 } from "../model/models";
-import { chosenAccountOf, shownAccountOf } from "../model/newSession";
+import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
 import type { AccountLimits } from "../model/providers";
 
 interface Props {
@@ -151,6 +151,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   triggerLabel={triggerLabel}
   bind:open
   width={580}
+  flush
   align="start"
   onopen={() => {
     active = initialActive(rows.length, selectedIndex);
@@ -236,33 +237,35 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
       {/if}
       {#if vendorAccounts.length > 0}
         <Separator />
-        <Stack direction="row" gap={2} align="center">
-          <Text size="xs" tone="di" weight={500}>{t("newSession.accountHeading")}</Text>
-          <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
+        <Stack direction="column" gap={0}>
+          <Stack direction="row" gap={2} align="center" padding={1} paddingX={2}>
+            <Text size="xs" tone="di" weight={500}>{t("newSession.accountHeading")}</Text>
+            <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
+          </Stack>
+          {#each vendorAccounts as entry, index (entry.account)}
+            <Button
+              variant="ghost"
+              size="account"
+              pressed={account === entry.account}
+              onclick={() => toggleAccount(entry.account)}
+            >
+              <Monogram
+                letter={initialOf(entry.account)}
+                size="xs"
+                tone="account"
+                fill={accountFills[index % accountFills.length]}
+              />
+              <Stack direction="column" gap={0} grow>
+                <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
+                <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry)}</Text>
+              </Stack>
+              <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
+              {#if account === entry.account}
+                <Icon glyph={Check} size={13} tone="fg" />
+              {/if}
+            </Button>
+          {/each}
         </Stack>
-        {#each vendorAccounts as entry, index (entry.account)}
-          <Button
-            variant="ghost"
-            size="account"
-            pressed={account === entry.account}
-            onclick={() => toggleAccount(entry.account)}
-          >
-            <Monogram
-              letter={initialOf(entry.account)}
-              size="xs"
-              tone="account"
-              fill={accountFills[index % accountFills.length]}
-            />
-            <Stack direction="column" gap={0} grow>
-              <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
-              <Text tone="di" size="xs" dense truncate>{entry.vendor}</Text>
-            </Stack>
-            <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
-            {#if account === entry.account}
-              <Icon glyph={Check} size={13} tone="fg" />
-            {/if}
-          </Button>
-        {/each}
       {/if}
     </PickerSplit>
   {/snippet}

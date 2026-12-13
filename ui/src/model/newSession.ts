@@ -119,6 +119,10 @@ export function chosenAccountOf(
   return accountNamesOf(vendor, accounts).includes(chosen) ? chosen : "";
 }
 
+export function accountDetailOf(entry: AccountLimits): string {
+  return entry.plan !== "" ? entry.plan : entry.vendor;
+}
+
 export function shownAccountOf(
   vendor: string,
   chosen: string,

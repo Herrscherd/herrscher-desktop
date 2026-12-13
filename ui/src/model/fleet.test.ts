@@ -213,10 +213,17 @@ describe("claudeQuotaOf", () => {
       {
         vendor: "claude",
         account: "Personnel",
+        plan: "",
         status: "ready",
         limits: [limit(62, "weekly"), limit(20, "five-hour")],
       },
-      { vendor: "codex", account: "Work", status: "ready", limits: [limit(95, "weekly")] },
+      {
+        vendor: "codex",
+        account: "Work",
+        plan: "",
+        status: "ready",
+        limits: [limit(95, "weekly")],
+      },
     ];
     expect(claudeQuotaOf(accounts)).toEqual({
       usedPercent: 62,
@@ -229,12 +236,14 @@ describe("claudeQuotaOf", () => {
     const personal: AccountLimits = {
       vendor: "claude",
       account: "Personnel",
+      plan: "",
       status: "ready",
       limits: [limit(50, "weekly")],
     };
     const work: AccountLimits = {
       vendor: "claude",
       account: "Travail",
+      plan: "",
       status: "ready",
       limits: [limit(50, "weekly")],
     };
@@ -246,7 +255,9 @@ describe("claudeQuotaOf", () => {
   it("is null without a Claude account that reports a window", () => {
     expect(claudeQuotaOf([])).toBeNull();
     expect(
-      claudeQuotaOf([{ vendor: "claude", account: "Personnel", status: "failed", limits: [] }]),
+      claudeQuotaOf([
+        { vendor: "claude", account: "Personnel", plan: "", status: "failed", limits: [] },
+      ]),
     ).toBeNull();
   });
 });

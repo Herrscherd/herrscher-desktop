@@ -25,6 +25,7 @@ export interface LimitRow {
 export interface AccountLimits {
   vendor: string;
   account: string;
+  plan: string;
   status: LimitsStatusName;
   limits: LimitRow[];
 }
@@ -57,6 +58,7 @@ function parseAccountLimits(value: unknown): AccountLimits | null {
   return {
     vendor,
     account: text(value, "account"),
+    plan: text(value, "plan"),
     status,
     limits: parseLimitRows(value.limits),
   };
