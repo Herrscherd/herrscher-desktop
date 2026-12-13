@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterByQuery, fuzzyScore } from "./fuzzy";
+import { filterByFields, filterByQuery, fuzzyScore } from "./fuzzy";
 
 describe("fuzzyScore", () => {
   it("matches everything for an empty query", () => {
@@ -81,5 +81,20 @@ describe("filterByQuery", () => {
 
   it("returns nothing when no item matches", () => {
     expect(filterByQuery(labels, "qqq", (label) => label)).toEqual([]);
+  });
+});
+
+describe("filterByFields", () => {
+  const rows = [
+    { label: "Ouvrir", detail: "Passerelle Telegram" },
+    { label: "Autre", detail: "rien" },
+  ];
+
+  it("matches the query against any of the fields", () => {
+    expect(filterByFields(rows, "tele", (row) => [row.label, row.detail])).toEqual([rows[0]]);
+  });
+
+  it("matches a field only inside its own text", () => {
+    expect(filterByFields(rows, "ouvr rien", (row) => [row.label, row.detail])).toEqual([]);
   });
 });

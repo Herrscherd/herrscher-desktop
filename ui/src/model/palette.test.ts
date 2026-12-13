@@ -221,6 +221,16 @@ describe("filterPaletteEntries", () => {
     expect(labels).toEqual(["session accounts"]);
   });
 
+  it("finds an entry through its subtitle when the label does not match", () => {
+    const withTask = entriesFor(
+      [session({ name: "alpha" }), session({ name: "gamma", task: "Suivie sur Telegram" })],
+      [overview, accounts],
+    );
+    const labels = filterPaletteEntries(withTask, "tele").map((entry) => entry.label);
+    expect(labels).toContain("gamma");
+    expect(labels).not.toContain("alpha");
+  });
+
   it("returns nothing when no entry matches", () => {
     expect(filterPaletteEntries(entries, "zzz")).toEqual<PaletteEntry[]>([]);
   });

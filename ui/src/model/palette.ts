@@ -2,10 +2,10 @@ import type { Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { type ShortcutPress, shortcutModifier } from "./focus";
 import { terminalCommand } from "./follow";
-import { filterByQuery } from "./fuzzy";
+import { filterByFields } from "./fuzzy";
 import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
 import { accountDetailOf } from "./newSession";
-import type { AccountLimits } from "./providers";
+import { type AccountLimits, maxUsedPercent } from "./providers";
 import { initials, type Session } from "./sessions";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
@@ -99,14 +99,11 @@ function accountEntries({ current, accounts, translate }: PaletteSource): Palett
 
 function quotaDetail(entry: AccountLimits, translate: Translate): string {
   const plan = accountDetailOf(entry);
-  const usages = entry.limits.map((row) => row.usedPercent);
-  if (usages.length === 0) {
+  const percent = maxUsedPercent(entry);
+  if (percent === null) {
     return plan;
   }
-  return translate("palette.account.quota", {
-    plan,
-    percent: String(Math.round(Math.max(...usages))),
-  });
+  return translate("palette.account.quota", { plan, percent: String(percent) });
 }
 
 function actionEntries({ translate }: PaletteSource): PaletteEntry[] {
@@ -149,7 +146,7 @@ function verbEntries({ verbs }: PaletteSource): PaletteEntry[] {
 }
 
 export function filterPaletteEntries(entries: PaletteEntry[], query: string): PaletteEntry[] {
-  return filterByQuery(entries, query, (entry) => entry.label);
+  return filterByFields(entries, query, (entry) => [entry.label, entry.detail]);
 }
 
 export interface PaletteKeyPress {
