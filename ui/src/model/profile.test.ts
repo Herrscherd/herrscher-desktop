@@ -342,4 +342,33 @@ describe("rail icons", () => {
   it("reads a profile whose icon is over the plugin icon size as corrupt", () => {
     expect(readProfile(textWith(svgOf(maxPluginSvgLength + 1)))).toEqual(readOnly("corrupt"));
   });
+
+  it("reads a hidden list of exactly the entry cap and reports one more as corrupt", () => {
+    const hidden = (count: number) => Array.from({ length: count }, (_, index) => `entry.${index}`);
+    const textOf = (count: number) =>
+      JSON.stringify({
+        version: 1,
+        theme: "dark",
+        rail: { order: [], hidden: hidden(count), icons: {} },
+      });
+    expect(readProfile(textOf(maxProfileEntries)).profile.rail.hidden).toHaveLength(
+      maxProfileEntries,
+    );
+    expect(readProfile(textOf(maxProfileEntries + 1))).toEqual(readOnly("corrupt"));
+  });
+
+  it("reads an icon map of exactly the entry cap and reports one more as corrupt", () => {
+    const icons = (count: number) =>
+      Object.fromEntries(Array.from({ length: count }, (_, index) => [`plugin.${index}`, "bot"]));
+    const textOf = (count: number) =>
+      JSON.stringify({
+        version: 1,
+        theme: "dark",
+        rail: { order: [], hidden: [], icons: icons(count) },
+      });
+    expect(Object.keys(readProfile(textOf(maxProfileEntries)).profile.rail.icons)).toHaveLength(
+      maxProfileEntries,
+    );
+    expect(readProfile(textOf(maxProfileEntries + 1))).toEqual(readOnly("corrupt"));
+  });
 });

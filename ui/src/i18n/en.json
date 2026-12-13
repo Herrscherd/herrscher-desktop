@@ -647,7 +647,7 @@
   "appearance.railTitle": "Bar entries",
   "appearance.railDescription": "A hidden entry leaves the bar but stays reachable from here.",
   "appearance.saveFailed": "The setting could not be saved to the daemon.",
-  "appearance.notPersistent": "The daemon cannot save this setting (unreadable or unknown-version profile). It stays active for this session only.",
+  "appearance.notPersistent": "The profile is read only (unreadable, too large or from a newer version): no change is saved and the controls are disabled. A reset below makes it writable again when the profile is unreadable or too large.",
   "rail.hide": "Hide from the bar",
   "blocks.unknownType": "Update the app to show this block.",
   "blocks.tooLarge": "This screen is nested too deeply or holds too many blocks to show.",

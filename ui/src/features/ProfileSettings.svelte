@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Button,
+  Frozen,
   IconButton,
   Notice,
   SettingRow,
@@ -88,6 +89,16 @@ function saveLayout() {
 </script>
 
 <Stack direction="column" gap={4}>
+  {#if registry.profileIssue !== null}
+    <Notice lead={t(issueLabels[registry.profileIssue])} />
+    {#if registry.profileIssue !== "future"}
+      <Button variant="secondary" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
+    {/if}
+  {/if}
+  {#if registry.profileRefused}
+    <Notice lead={t("profile.refused")} />
+  {/if}
+  <Frozen frozen={registry.loaded && !registry.persistent}>
   <Stack direction="column" gap={2}>
     <Text as="h3" size="sm" weight={600}>{t("shortcuts.title")}</Text>
     <Text size="xs" tone="mu">{t("shortcuts.description")}</Text>
@@ -151,19 +162,6 @@ function saveLayout() {
       {/snippet}
     </SettingRow>
   {/each}
-  {#each registry.notices as notice (notice.key)}
-    <SettingRow title={notice.label}>
-      {#snippet control()}
-        <Switch
-          checked={!registry.mutedNotices.includes(notice.key)}
-          label={notice.label}
-          onchange={(on) => void registry.setNoticeMuted(notice.key, !on)}
-        />
-      {/snippet}
-    </SettingRow>
-  {:else}
-    <Text size="xs" tone="di">{t("notices.empty")}</Text>
-  {/each}
 
   <Stack direction="column" gap={2}>
     <Text as="h3" size="sm" weight={600}>{t("layouts.title")}</Text>
@@ -173,15 +171,6 @@ function saveLayout() {
     <TextField bind:value={layoutName} label={t("layouts.name")} placeholder={t("layouts.name")} compact />
     <Button variant="secondary" size="sm" disabled={!registry.canSaveLayout(layoutName)} onclick={saveLayout}>{t("layouts.save")}</Button>
   </Stack>
-  {#if registry.profileIssue !== null}
-    <Notice lead={t(issueLabels[registry.profileIssue])} />
-    {#if registry.profileIssue !== "future"}
-      <Button variant="secondary" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
-    {/if}
-  {/if}
-  {#if registry.profileRefused}
-    <Notice lead={t("profile.refused")} />
-  {/if}
   {#if layoutFull}
     <Notice lead={t("layouts.full")} />
   {/if}
@@ -197,4 +186,5 @@ function saveLayout() {
   {:else}
     <Text size="xs" tone="di">{t("layouts.empty")}</Text>
   {/each}
+  </Frozen>
 </Stack>

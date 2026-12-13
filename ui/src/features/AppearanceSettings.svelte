@@ -4,6 +4,7 @@ import { useLocale } from "../i18n/context";
 import {
   ArrowDown,
   ArrowUp,
+  Frozen,
   IconButton,
   Notice,
   Segmented,
@@ -52,6 +53,10 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
 </script>
 
 <Stack direction="column" gap={4}>
+  {#if registry.loaded && !registry.persistent}
+    <Notice lead={t("appearance.notPersistent")} />
+  {/if}
+  <Frozen frozen={registry.loaded && !registry.persistent}>
   <SettingRow title={t("theme.label")}>
     {#snippet control()}
       <Segmented
@@ -110,11 +115,9 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
       />
     {/snippet}
   </SettingRow>
+  </Frozen>
   <ProfileSettings {registry} />
   {#if registry.saveFailure !== null}
     <Notice lead={t("appearance.saveFailed")} detail={registry.saveFailure.detail} />
-  {/if}
-  {#if registry.loaded && !registry.persistent}
-    <Notice lead={t("appearance.notPersistent")} />
   {/if}
 </Stack>

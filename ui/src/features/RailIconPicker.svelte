@@ -3,7 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Button, FilePicker, Select, Stack, Text } from "../lib/ui";
 import { nativeIconNames } from "../model/icons";
 import type { Registry } from "../model/registry.svelte";
-import { isPlainSvg } from "../model/svgPlain";
+import { isIconFileSize, isPlainSvg } from "../model/svgPlain";
 
 interface Props {
   registry: Registry;
@@ -34,6 +34,10 @@ const options = $derived([
 ]);
 
 async function upload(file: File) {
+  if (!isIconFileSize(file.size)) {
+    refused = true;
+    return;
+  }
   const text = await file.text();
   if (!isPlainSvg(text)) {
     refused = true;

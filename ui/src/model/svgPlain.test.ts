@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isPlainSvg, maxPluginSvgLength } from "./svgPlain";
+import { isIconFileSize, isPlainSvg, maxPluginSvgLength } from "./svgPlain";
+
+describe("isIconFileSize", () => {
+  it("accepts a file up to the plugin icon size and refuses one byte more", () => {
+    expect(isIconFileSize(maxPluginSvgLength)).toBe(true);
+    expect(isIconFileSize(maxPluginSvgLength + 1)).toBe(false);
+  });
+});
 
 describe("isPlainSvg", () => {
   it("accepts a plain svg drawing", () => {
