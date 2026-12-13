@@ -220,6 +220,10 @@ function sortMarker(key: FleetSortKey): string {
   return sort.direction === "ascending" ? " ↑" : " ↓";
 }
 
+function gatewaysOf(session: string): readonly string[] {
+  return rows.find((row) => row.name === session)?.gateways ?? [];
+}
+
 function startableHost(host: HostRow): boolean {
   return !host.local && hostState(host, workspace.online) === "offline";
 }
@@ -250,17 +254,17 @@ function startableHost(host: HostRow): boolean {
   {:else if key === "model"}
     <Stack direction="row" gap={2} align="center">
       {#if row.vendor !== null}
-        <Text size="xs" tone="di" title={vendorName(row.vendor)}>{vendorName(row.vendor)}</Text>
-        <Text size="xs" tone="di">·</Text>
+        <Text size="md" tone="mu" title={vendorName(row.vendor)}>{vendorName(row.vendor)}</Text>
+        <Text size="md" tone="mu">·</Text>
       {/if}
-      <Text size="xs" tone="di" mono title={row.model}>{row.model}</Text>
+      <Text size="md" tone="mu" title={row.model}>{row.model}</Text>
     </Stack>
   {:else if key === "host"}
-    <Text size="xs" tone="di" mono>{row.session.host === "" ? t("fleet.host.local") : row.session.host}</Text>
+    <Text size="md" tone="mu">{row.session.host === "" ? t("fleet.host.local") : row.session.host}</Text>
   {:else if key === "branch"}
-    <Text size="xs" tone="di" mono title={row.session.branch}>{row.session.branch}</Text>
+    <Text size="sm" tone="mu" mono title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
-    <Text size="xs" tone="di" numeric>{costText(row, language)}</Text>
+    <Text size="md" tone="tx" numeric>{costText(row, language)}</Text>
   {:else}
     {@const strip = gatewayStrip(row.gateways)}
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
@@ -280,19 +284,21 @@ function startableHost(host: HostRow): boolean {
   {/if}
 {/snippet}
 
-<Pane label={t("fleet.label")}>
+<Pane label={t("fleet.label")} tightEnd>
   {#snippet header()}
-    <Stack direction="row" gap={2} align="center" wrap>
+    <Stack direction="row" gap={2} align="center" wrap grow>
       <Icon glyph={LayoutGrid} size={15} tone="mu" />
-      <Text as="h2" size="md" weight={600}>{t("fleet.title")}</Text>
-      <Segmented
-        label={t("fleet.surface.label")}
-        options={surfaceOptions}
-        value={surface}
-        onselect={(option) => {
-          surface = option;
-        }}
-      />
+      <Text as="h2" weight={500} tone="fg">{t("fleet.title")}</Text>
+      <Stack direction="row" paddingX={2}>
+        <Segmented
+          label={t("fleet.surface.label")}
+          options={surfaceOptions}
+          value={surface}
+          onselect={(option) => {
+            surface = option;
+          }}
+        />
+      </Stack>
       <Spacer />
       <SearchField
         bind:value={query}
@@ -306,35 +312,36 @@ function startableHost(host: HostRow): boolean {
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
     <Stack direction="row" gap={3} wrap>
       <Card grow dense>
-        <Text size="xs" tone="di">{t("fleet.kpi.working")}</Text>
+        <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.working")}</Text>
         <Stack direction="row" gap={2} align="center">
-          <Text size="xl" weight={600} numeric>{totals.byKind.working}</Text>
-          <Text size="xs" tone="di" truncate>
+          <Text size="kpi" weight={600} tone="fg" numeric>{totals.byKind.working}</Text>
+          <Text size="sm" tone="di" truncate>
             {t(totals.sessions === 1 ? "fleet.kpi.workingHint.one" : "fleet.kpi.workingHint.many", { count: totals.sessions })}
           </Text>
         </Stack>
       </Card>
       <Card grow dense tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}>
-        <Text size="xs" tone="di">{t("fleet.kpi.awaiting")}</Text>
+        <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.awaiting")}</Text>
         <Stack direction="row" gap={2} align="center">
-          <Text size="xl" weight={600} numeric>{totals.byKind.awaiting}</Text>
+          <Text size="kpi" weight={600} tone="fg" numeric>{totals.byKind.awaiting}</Text>
           {#if oldestWait !== null}
-            <Text size="xs" tone="di" numeric truncate>{oldestWait}</Text>
+            <Text size="sm" tone="di" numeric truncate>{oldestWait}</Text>
           {/if}
         </Stack>
       </Card>
       <Card grow dense>
-        <Text size="xs" tone="di">{t("fleet.kpi.spend")}</Text>
+        <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.spend")}</Text>
         <Stack direction="row" gap={2} align="center">
-          <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
+          <Text size="kpi" weight={600} tone="fg" numeric>{spendText(workspace.spend24h, language, t)}</Text>
         </Stack>
       </Card>
       {#if quota !== null}
         <Card grow dense>
-          <Text size="xs" tone="di">{t("fleet.kpi.quota")}</Text>
+          <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.quota")}</Text>
           <Stack direction="row" gap={2} align="center">
-            <Text size="xl" weight={600} numeric>{quota.usedPercent} %</Text>
-            <Text size="xs" tone="di" truncate>{quota.account}, {t(`fleet.window.${quota.window}`)}</Text>
+            <BrandMark mark="claude" size={12} />
+            <Text size="kpi" weight={600} tone="fg" numeric>{quota.usedPercent} %</Text>
+            <Text size="sm" tone="di" truncate>{quota.account}, {t(`fleet.window.${quota.window}`)}</Text>
           </Stack>
         </Card>
       {/if}
@@ -345,14 +352,22 @@ function startableHost(host: HostRow): boolean {
           <Card tone="warn">
             {#snippet header()}
               <Icon glyph={CircleAlert} size={13} tone="warn" />
-              <Text as="h3" size="sm" weight={600}>{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
+              <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
             {/snippet}
             {#each workspace.approvals as approval (approval.id)}
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
                 <Monogram letter={approval.session.charAt(0).toUpperCase()} size="sm" />
-                  <Text size="sm" weight={600} truncate>{approval.session}</Text>
+                  <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
+                {#each gatewaysOf(approval.session) as gateway (gateway)}
+                  {@const mark = gatewayMark(gateway)}
+                  {#if mark !== null}
+                    <BrandMark {mark} size={12} />
+                  {:else}
+                    <Icon glyph={Radio} size={12} tone="di" />
+                  {/if}
+                {/each}
                 <Spacer />
                 <Text size="xs" tone="di" numeric>
                   {awaitingAgeText(approval.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)}
@@ -388,13 +403,13 @@ function startableHost(host: HostRow): boolean {
           <Card>
             {#snippet header()}
               <Icon glyph={Server} size={13} tone="mu" />
-              <Text as="h3" size="sm" weight={600}>{t("fleet.hosts.title")}</Text>
+              <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.hosts.title")}</Text>
             {/snippet}
             {#each hostCards as card (card.host.name)}
               <Stack direction="column" gap={2}>
                 <Stack direction="row" gap={2} align="center">
                   <Icon glyph={card.host.local ? Laptop : Server} size={14} tone="mu" />
-                  <Text size="sm" weight={600} mono truncate>{card.host.name}</Text>
+                  <Text size="md" weight={500} tone="fg" mono truncate>{card.host.name}</Text>
                   <Dot tone={hostState(card.host, workspace.online) === "offline" ? "idle" : "ok"} />
                   {#if card.host.local}
                     <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
@@ -433,10 +448,10 @@ function startableHost(host: HostRow): boolean {
           <Card>
             {#snippet header()}
               <Icon glyph={Coins} size={13} tone="mu" />
-              <Text as="h3" size="sm" weight={600}>{t("fleet.spend.title")}</Text>
+              <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.spend.title")}</Text>
             {/snippet}
             <Stack direction="row" gap={2} align="baseline" wrap>
-              <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
+              <Text size="xl" weight={600} tone="fg" numeric>{spendText(workspace.spend24h, language, t)}</Text>
               <Text size="xs" tone="di">{t("fleet.spend.window")}</Text>
             </Stack>
             {#each workspace.dailySpend?.gaps ?? [] as gap (gap.key)}
@@ -501,7 +516,7 @@ function startableHost(host: HostRow): boolean {
     {/if}
     <Card>
       {#snippet header()}
-        <Text as="h3" size="sm" weight={600}>{t("fleet.sessionsTable")}</Text>
+        <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.sessionsTable")}</Text>
         <Spacer />
         <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
         <Button variant="ghost" size="sm" onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>

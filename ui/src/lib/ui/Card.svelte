@@ -62,5 +62,6 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card.dense .body {
     padding: 10px 12px;
+    gap: 4px;
   }
 </style>
