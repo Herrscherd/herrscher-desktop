@@ -90,6 +90,22 @@ describe("profile writes", () => {
     expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal" });
   });
 
+  it("does not reset a profile that is writable or whose read failed", async () => {
+    const writable = await loaded("");
+    await writable.resetProfile();
+    expect(writesSent()).toEqual([]);
+    vi.mocked(runCommand).mockReset();
+    vi.mocked(runCommand).mockResolvedValue({
+      ok: false,
+      failure: { code: "daemon_unreachable", detail: "" },
+    });
+    const unreadable = new Registry(locale);
+    await unreadable.load();
+    await unreadable.resetProfile();
+    expect(writesSent()).toEqual([]);
+    expect(unreadable.persistent).toBe(false);
+  });
+
   it("freezes a profile whose read failed, offers no write and becomes writable only after a successful read", async () => {
     vi.mocked(runCommand).mockImplementation(async (argv) => {
       if (argv[1] === "prefs" && argv[2] === "get") {
