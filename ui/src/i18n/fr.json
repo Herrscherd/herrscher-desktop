@@ -670,5 +670,11 @@
   "fleet.hosts.localHint": "ce poste",
   "fleet.hosts.offline": "éteint",
   "fleet.hosts.loadMeter": "Charge",
-  "fleet.sort.activity": "Activité"
+  "fleet.sort.activity": "Activité",
+  "newSession.branchLocal": "Branches locales",
+  "newSession.newWorktree": "nouveau worktree",
+  "newSession.isolation": "Isolation",
+  "newSession.isolation.worktree": "worktree",
+  "newSession.isolation.shared": "copie principale",
+  "newSession.skillsHeading": "Lancer une skill"
 }

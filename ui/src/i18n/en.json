@@ -670,5 +670,11 @@
   "fleet.hosts.localHint": "this machine",
   "fleet.hosts.offline": "stopped",
   "fleet.hosts.loadMeter": "Load",
-  "fleet.sort.activity": "Activity"
+  "fleet.sort.activity": "Activity",
+  "newSession.branchLocal": "Local branches",
+  "newSession.newWorktree": "new worktree",
+  "newSession.isolation": "Isolation",
+  "newSession.isolation.worktree": "worktree",
+  "newSession.isolation.shared": "main copy",
+  "newSession.skillsHeading": "Run a skill"
 }

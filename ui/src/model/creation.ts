@@ -24,6 +24,7 @@ import {
   parseDeviceListing,
 } from "./privacy";
 import { type AccountLimits, parseUsageLimits } from "./providers";
+import { parseSkillList, type SkillOption } from "./skills";
 import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
 
 export function loadWorktrees(language: Language): Promise<Listing<WorktreeRow>> {
@@ -45,6 +46,10 @@ export function loadModels(language: Language): Promise<Listing<ModelOption>> {
 
 export function loadAgents(language: Language): Promise<Listing<AgentOption>> {
   return listing(["agent", "list", "--json"], language, parseAgentList, "agent list");
+}
+
+export function loadSkills(language: Language): Promise<Listing<SkillOption>> {
+  return listing(["skill", "list", "--json"], language, parseSkillList, "skill list");
 }
 
 export function loadHosts(language: Language): Promise<Listing<string>> {

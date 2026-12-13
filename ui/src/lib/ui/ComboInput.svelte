@@ -7,7 +7,6 @@ interface Props {
   controls: string | undefined;
   activeId?: string | undefined;
   onkeydown?: (event: KeyboardEvent) => void;
-  onfocus?: () => void;
 }
 
 let {
@@ -18,7 +17,6 @@ let {
   controls,
   activeId,
   onkeydown,
-  onfocus,
 }: Props = $props();
 </script>
 
@@ -29,7 +27,6 @@ let {
   autocomplete="off"
   spellcheck="false"
   aria-label={label}
-  {onfocus}
   aria-autocomplete="list"
   aria-expanded={expanded}
   aria-controls={controls}

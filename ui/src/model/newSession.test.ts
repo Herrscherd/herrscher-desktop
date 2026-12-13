@@ -20,6 +20,7 @@ const draft: SessionDraft = {
   model: null,
   approvals: "ask",
   costCap: "",
+  shared: false,
 };
 
 describe("sessionNameFor", () => {
@@ -145,6 +146,10 @@ describe("approvalModeOf", () => {
 });
 
 describe("sessionCreateArgv", () => {
+  it("passes --shared only when the draft works in the main copy", () => {
+    expect(sessionCreateArgv("fix-login", { ...draft, shared: true })).toContain("--shared");
+    expect(sessionCreateArgv("fix-login", draft)).not.toContain("--shared");
+  });
   it("sends the name, the project and the approval mode for a bare draft", () => {
     expect(sessionCreateArgv("fix-login", draft)).toEqual([
       "session",

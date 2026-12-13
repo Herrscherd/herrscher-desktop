@@ -4,6 +4,8 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUp,
+  Button,
+  Card,
   Icon,
   IconButton,
   Kbd,
@@ -26,7 +28,7 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
-import { loadAgents, loadBranches, loadModels } from "../model/creation";
+import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
@@ -39,10 +41,11 @@ import {
   type SessionDraft,
   withProject,
 } from "../model/newSession";
+import type { SkillOption } from "../model/skills";
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
-import BranchField from "./BranchField.svelte";
+import BranchPicker from "./BranchPicker.svelte";
 import ModelPicker from "./ModelPicker.svelte";
 import ProjectPicker from "./ProjectPicker.svelte";
 
@@ -60,6 +63,8 @@ let base = $state("");
 let agent = $state("");
 let modelChoice = $state("");
 let approvals = $state("ask");
+let isolation = $state("worktree");
+let skills = $state<SkillOption[]>([]);
 let costCap = $state("");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
@@ -79,6 +84,7 @@ const draft = $derived<SessionDraft>({
   model: chosenModel === null ? null : { id: chosenModel.id, vendor: chosenModel.vendor },
   approvals: approvalModeOf(approvals),
   costCap,
+  shared: isolation === "shared",
 });
 const ready = $derived(canLaunch(draft) && !launching);
 const projects = $derived(projectsOf(workspace.sessions));
@@ -86,6 +92,15 @@ const branchProject = $derived(branchProjectOf(project));
 const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
+const isolationGroups: SelectGroup[] = [
+  {
+    label: null,
+    options: [
+      { value: "worktree", label: t("newSession.isolation.worktree") },
+      { value: "shared", label: t("newSession.isolation.shared") },
+    ],
+  },
+];
 const approvalGroups: SelectGroup[] = [
   {
     label: null,
@@ -127,10 +142,14 @@ function chooseProject(next: string) {
 }
 
 async function loadChoices() {
-  const [modelListing, agentListing] = await Promise.all([
+  const [modelListing, agentListing, skillListing] = await Promise.all([
     loadModels(language),
     loadAgents(language),
+    loadSkills(language),
   ]);
+  if (skillListing.ok) {
+    skills = skillListing.items;
+  }
   if (modelListing.ok) {
     models = modelListing.items;
   } else {
@@ -196,48 +215,78 @@ function onPromptKeydown(event: KeyboardEvent) {
       <Text as="p" size="heading" weight={500} tone="fg">{t("newSession.heading")}</Text>
       <Stack direction="row" gap={2} align="start">
         <ProjectPicker bind:value={() => project, chooseProject} {projects} />
-        <BranchField bind:value={base} label={t("newSession.base")} branches={branchList} status={branchStatus} />
+        <BranchPicker bind:value={base} branches={branchList} status={branchStatus} />
       </Stack>
     </Stack>
     {#if draft.project.trim() === ""}
       <Text size="xs" tone="mu">{t("newSession.projectRequired")}</Text>
     {/if}
-    <PromptFrame>
-      {#snippet body()}
-        <TextArea
-          bind:value={prompt}
-          label={t("newSession.heading")}
-          placeholder={t("newSession.promptPlaceholder")}
-          focusOnMount
-          variant="composer"
-          onkeydown={onPromptKeydown}
-        />
-      {/snippet}
-      {#snippet foot()}
-        <AgentPicker bind:value={agent} {agents} />
-        <ModelPicker bind:value={modelChoice} {models} />
-        <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
+    <Stack direction="column" gap={6}>
+      <PromptFrame>
+        {#snippet body()}
+          <TextArea
+            bind:value={prompt}
+            label={t("newSession.heading")}
+            placeholder={t("newSession.promptPlaceholder")}
+            focusOnMount
+            variant="composer"
+            onkeydown={onPromptKeydown}
+          />
+        {/snippet}
+        {#snippet foot()}
+          <AgentPicker bind:value={agent} {agents} />
+          <ModelPicker bind:value={modelChoice} {models} />
+          <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
+          <Spacer />
+          <TextField
+            bind:value={costCap}
+            label={t("newSession.costCap")}
+            placeholder={t("newSession.costCapPlaceholder")}
+            inputmode="decimal"
+            compact
+          />
+          {#if launching}
+            <Icon glyph={LoaderCircle} tone="di" spin />
+            <Text size="xs" tone="di">{t("newSession.creating")}</Text>
+          {/if}
+          <IconButton
+            glyph={ArrowUp}
+            label={t("newSession.submit")}
+            variant="send"
+            disabled={!ready}
+            onclick={() => void launch()}
+          />
+        {/snippet}
+      </PromptFrame>
+      <Stack direction="row" gap={2} align="center">
+        <Select bind:value={isolation} label={t("newSession.isolation")} groups={isolationGroups} />
+      </Stack>
+    </Stack>
+    {#if skills.length > 0}
+      <Stack direction="row" gap={5}>
         <Spacer />
-        <TextField
-          bind:value={costCap}
-          label={t("newSession.costCap")}
-          placeholder={t("newSession.costCapPlaceholder")}
-          inputmode="decimal"
-          compact
-        />
-        {#if launching}
-          <Icon glyph={LoaderCircle} tone="di" spin />
-          <Text size="xs" tone="di">{t("newSession.creating")}</Text>
-        {/if}
-        <IconButton
-          glyph={ArrowUp}
-          label={t("newSession.submit")}
-          variant="send"
-          disabled={!ready}
-          onclick={() => void launch()}
-        />
-      {/snippet}
-    </PromptFrame>
+        <Card label={t("newSession.skillsHeading")} grow>
+          {#snippet header()}
+            <Text size="xs" tone="mu">{t("newSession.skillsHeading")}</Text>
+          {/snippet}
+          <Stack direction="column" gap={1}>
+            {#each skills as skill (skill.name)}
+              <Button
+                variant="plain"
+                size="row"
+                label={skill.name}
+                onclick={() => {
+                  prompt = `/${skill.name} `;
+                }}
+              >
+                <Text tone="fg" size="sm" mono>{skill.name}</Text>
+                <Text tone="di" size="xs" truncate>{skill.description}</Text>
+              </Button>
+            {/each}
+          </Stack>
+        </Card>
+      </Stack>
+    {/if}
     {#if !isCostCap(costCap)}
       <Text size="xs" tone="err">{t("newSession.costCapInvalid")}</Text>
     {/if}

@@ -9,7 +9,8 @@ interface Props {
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
-  iconEnd?: IconGlyph;
+  iconEnd?: IconGlyph | undefined;
+  width?: number | undefined;
   disabled?: boolean;
   type?: "button" | "submit";
   onclick?: () => void;
@@ -29,6 +30,7 @@ let {
   iconSize,
   tight = false,
   iconEnd,
+  width,
   disabled = false,
   type = "button",
   onclick,
@@ -50,6 +52,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   data-variant={variant}
   data-size={size}
   class:tight
+  style:width={width === undefined ? undefined : `${width}px`}
   {type}
   {disabled}
   {onclick}

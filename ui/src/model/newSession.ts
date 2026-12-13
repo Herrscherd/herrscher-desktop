@@ -20,6 +20,7 @@ export interface SessionDraft {
   model: ModelChoice | null;
   approvals: ApprovalMode;
   costCap: string;
+  shared: boolean;
 }
 
 export interface LaunchPress {
@@ -111,6 +112,9 @@ export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
     argv.push(`--agent=${draft.agent}`);
   }
   argv.push(`--approvals=${draft.approvals}`);
+  if (draft.shared) {
+    argv.push("--shared");
+  }
   const costCap = draft.costCap.trim();
   if (costCap !== "") {
     argv.push(`--cost_cap=${costCap}`);

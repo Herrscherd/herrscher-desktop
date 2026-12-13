@@ -26,14 +26,15 @@ function initials(project: string): string {
   triggerLabel={triggerLabel}
   bind:open
   width={300}
+  triggerWidth={179}
   align="start"
 >
   {#snippet content()}
     {#if value === ""}
-      {t("newSession.projectPlaceholder")}
+      <Text tone="di" size="sm" truncate>{t("newSession.projectPlaceholder")}</Text>
     {:else}
       <Monogram letter={initials(value)} size="sm" />
-      {value}
+      <Text tone="fg" size="sm" truncate>{value}</Text>
     {/if}
   {/snippet}
   {#snippet panel({ close })}
