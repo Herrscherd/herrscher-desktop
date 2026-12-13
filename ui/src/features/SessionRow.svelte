@@ -80,7 +80,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
         {#if isCapPause(session)}
           <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
         {:else if elapsedText !== ""}
-          <Text size="xs" tone={busy ? "info" : badge.kind === "paused" ? "warn" : "di"} numeric>
+          <Text size="xs" tone={busy ? "info" : badge.kind === "paused" ? "warn" : "di"} numeric truncate>
             {elapsedText}
           </Text>
         {/if}

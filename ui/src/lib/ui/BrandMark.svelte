@@ -63,14 +63,15 @@ const marks: Record<BrandMarkName, { label: string; viewBox: string; fill: strin
 interface Props {
   mark: BrandMarkName;
   size?: 11 | 12 | 14;
+  decorative?: boolean;
 }
 
-let { mark, size = 12 }: Props = $props();
+let { mark, size = 12, decorative = false }: Props = $props();
 
 const shape = $derived(marks[mark]);
 </script>
 
-<svg role="img" aria-label={shape.label} width={size} height={size} viewBox={shape.viewBox} fill={shape.fill} style="flex-shrink:0">
+<svg role={decorative ? undefined : "img"} aria-label={decorative ? undefined : shape.label} aria-hidden={decorative ? "true" : undefined} width={size} height={size} viewBox={shape.viewBox} fill={shape.fill} style="flex-shrink:0">
   {#each shape.paths as path, index (index)}
     <path d={path.d} fill-rule={path.evenodd ? "evenodd" : undefined} clip-rule={path.evenodd ? "evenodd" : undefined} />
   {/each}

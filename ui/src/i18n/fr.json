@@ -668,7 +668,5 @@
   "fleet.surface.schedules": "Planifiées",
   "fleet.hosts.localHint": "ce poste",
   "fleet.hosts.loadMeter": "Charge",
-  "fleet.hosts.offline": "éteint",
-  "fleet.hosts.start": "Démarrer",
   "fleet.sort.activity": "Activité"
 }

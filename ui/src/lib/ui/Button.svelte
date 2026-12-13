@@ -49,7 +49,7 @@ const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
   class="button"
   data-variant={variant}
   data-size={size}
-  data-tight={tight}
+  class:tight
   {type}
   {disabled}
   {onclick}
@@ -96,11 +96,11 @@ const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
     font-size: 12px;
   }
 
-  .button[data-tight="true"] > :global(.icon:first-child) {
+  .button.tight > :global(.icon:first-child) {
     margin-left: -2px;
   }
 
-  .button[data-tight="true"] > :global(.icon:last-child) {
+  .button.tight > :global(.icon:last-child) {
     margin-right: -2px;
   }
 

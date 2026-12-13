@@ -668,7 +668,5 @@
   "fleet.surface.schedules": "Scheduled",
   "fleet.hosts.localHint": "this machine",
   "fleet.hosts.loadMeter": "Load",
-  "fleet.hosts.offline": "stopped",
-  "fleet.hosts.start": "Start",
   "fleet.sort.activity": "Activity"
 }

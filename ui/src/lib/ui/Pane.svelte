@@ -6,14 +6,14 @@ interface Props {
   label: string;
   header: Snippet;
   children: Snippet;
-  tightEnd?: boolean;
+  fluidHeader?: boolean;
 }
 
-let { label, header, children, tightEnd = false }: Props = $props();
+let { label, header, children, fluidHeader = false }: Props = $props();
 </script>
 
 <main class="pane" aria-label={label}>
-  <header class="top" class:tight-end={tightEnd} use:fitHeader>{@render header()}</header>
+  <header class="top" class:fluid={fluidHeader} use:fitHeader>{@render header()}</header>
   {@render children()}
 </main>
 
@@ -27,19 +27,23 @@ let { label, header, children, tightEnd = false }: Props = $props();
   }
 
   .top {
-    min-height: 44px;
-    padding: 8px 16px;
-    box-shadow: inset 0 -1px 0 var(--line);
+    height: 44px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--line);
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     flex: none;
     min-width: 0;
   }
 
-  .top.tight-end {
-    padding-right: 8px;
+  .top.fluid {
+    height: auto;
+    min-height: 44px;
+    padding: 8px 8px 8px 16px;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--line);
+    flex-wrap: wrap;
   }
 
   :global(header.top [data-collapsed]) {

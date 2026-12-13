@@ -64,7 +64,7 @@ import {
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
-import { type HostRow, hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
+import { hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
 import { sessionsAwaitingApproval } from "../model/overview";
 import { vendorName } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
@@ -219,10 +219,6 @@ function sortMarker(key: FleetSortKey): string {
 function gatewaysOf(session: string): readonly string[] {
   return rows.find((row) => row.name === session)?.gateways ?? [];
 }
-
-function startableHost(host: HostRow): boolean {
-  return !host.local && hostState(host, workspace.online) === "offline";
-}
 </script>
 
 {#snippet cell(row: FleetRow, key: string, compact: boolean)}
@@ -284,7 +280,7 @@ function startableHost(host: HostRow): boolean {
   {/if}
 {/snippet}
 
-<Pane label={t("fleet.label")} tightEnd>
+<Pane label={t("fleet.label")} fluidHeader>
   {#snippet header()}
     <Stack direction="row" gap={2} align="center" wrap grow>
       <Icon glyph={LayoutGrid} size={15} tone="mu" />
@@ -359,7 +355,7 @@ function startableHost(host: HostRow): boolean {
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
                 <Monogram letter={approval.session.charAt(0).toUpperCase()} size="sm" />
-                  <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
+                <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
                   {@const mark = gatewayMark(gateway)}
                   {#if mark !== null}
@@ -417,13 +413,6 @@ function startableHost(host: HostRow): boolean {
                   <Spacer />
                   <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
                 </Stack>
-                {#if startableHost(card.host)}
-                  <Stack direction="row" gap={2} align="center">
-                    <Text size="xs" tone="di">{t("fleet.hosts.offline")}</Text>
-                    <Spacer />
-                    <Button variant="ghost" size="sm" onclick={onnew}>{t("fleet.hosts.start")}</Button>
-                  </Stack>
-                {/if}
                 {#if card.host.load !== null}
                   <Stack direction="row" gap={2} align="center">
                     {#if loadRatio(card.host) !== null}
@@ -480,7 +469,7 @@ function startableHost(host: HostRow): boolean {
               <Stack direction="row" gap={2} align="center">
                 {@const mark = vendorMarks[vendor.vendor]}
                 {#if mark !== undefined}
-                  <BrandMark {mark} size={12} />
+                  <BrandMark {mark} size={12} decorative />
                 {/if}
                 <Text size="xs" tone="mu">{vendorName(vendor.vendor)}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
