@@ -87,6 +87,23 @@ function parseCheck(value: unknown): HealthCheck | null {
   };
 }
 
+export function parseGatewayKinds(json: string): string[] | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded) || !Array.isArray(decoded.checks)) {
+    return null;
+  }
+  const kinds: string[] = [];
+  for (const row of decoded.checks) {
+    if (isRow(row) && text(row, "group") === "gateways" && text(row, "state") === "ok") {
+      const name = text(row, "name");
+      if (name !== "") {
+        kinds.push(name);
+      }
+    }
+  }
+  return kinds;
+}
+
 export function parseHealth(json: string): HealthSnapshot | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !Array.isArray(decoded.checks)) {

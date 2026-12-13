@@ -322,22 +322,23 @@ onMount(() => {
         }}
       />
     {/if}
-    <Conversation
-      {workspace}
-      sidebarOpen={panes.list}
-      {sidebarOverlay}
-      panelOpen={panes.panel}
-      focused={panes.focusedView}
-      ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
-      onshowsidebar={() => apply(afterListRequest(layout))}
-      ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
-    />
     {#if newSessionOpen}
       <NewSession
         {workspace}
         onclose={() => {
           newSessionOpen = false;
         }}
+      />
+    {:else}
+      <Conversation
+        {workspace}
+        sidebarOpen={panes.list}
+        {sidebarOverlay}
+        panelOpen={panes.panel}
+        focused={panes.focusedView}
+        ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
+        onshowsidebar={() => apply(afterListRequest(layout))}
+        ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
       />
     {/if}
     {#if panes.panel && workspace.selected}

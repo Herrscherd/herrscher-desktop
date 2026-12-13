@@ -5,11 +5,13 @@ import type { IconGlyph } from "./icons";
 
 interface Props {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger" | "plain";
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
-  iconEnd?: IconGlyph;
+  gap?: 5 | 6 | undefined;
+  iconEnd?: IconGlyph | undefined;
+  width?: number | undefined;
   disabled?: boolean;
   type?: "button" | "submit";
   onclick?: () => void;
@@ -28,7 +30,9 @@ let {
   icon,
   iconSize,
   tight = false,
+  gap = undefined,
   iconEnd,
+  width,
   disabled = false,
   type = "button",
   onclick,
@@ -41,7 +45,7 @@ let {
   children,
 }: Props = $props();
 
-const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
+const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
 </script>
 
 <button
@@ -50,6 +54,8 @@ const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
   data-variant={variant}
   data-size={size}
   class:tight
+  style:width={width === undefined ? undefined : `${width}px`}
+  style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
   {disabled}
   {onclick}
@@ -94,6 +100,26 @@ const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
     padding: 0 8px;
     border-radius: 6px;
     font-size: 12px;
+  }
+
+  .button[data-size="row"] {
+    width: 100%;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 6px;
+    justify-content: flex-start;
+    font-size: 12.5px;
+  }
+
+  .button[data-size="account"] {
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 6px;
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 400;
   }
 
   .button.tight > :global(.icon:first-child) {

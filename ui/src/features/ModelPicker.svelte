@@ -1,17 +1,32 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  BrandMark,
   Button,
+  Check,
   Chip,
+  Icon,
   Listbox,
   ListboxHeading,
   ListboxOption,
+  Monogram,
   Picker,
   PickerSearch,
   PickerSplit,
+  SectionLabel,
+  Segmented,
+  Separator,
+  Stack,
   Text,
 } from "../lib/ui";
-import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
+import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
+import {
+  initialActive,
+  isNativeChoice,
+  type KeyTarget,
+  listboxKeyAction,
+  moveActive,
+} from "../model/listbox";
 import {
   contextLabel,
   filterModels,
@@ -20,13 +35,24 @@ import {
   modelKey,
   vendorsOf,
 } from "../model/models";
+import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
+import type { AccountLimits } from "../model/providers";
 
 interface Props {
   value?: string;
+  effort?: string;
+  account?: string;
+  accounts?: AccountLimits[];
   models: ModelOption[];
 }
 
-let { value = $bindable(""), models }: Props = $props();
+let {
+  value = $bindable(""),
+  effort = $bindable(""),
+  account = $bindable(""),
+  accounts = [],
+  models,
+}: Props = $props();
 
 interface Row {
   key: string;
@@ -34,6 +60,7 @@ interface Row {
   model: ModelOption | null;
 }
 
+const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"];
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
@@ -53,6 +80,17 @@ const rows = $derived<Row[]>([
 ]);
 const vendors = $derived(vendorsOf(models));
 const chosen = $derived(modelByKey(models, value));
+const efforts = $derived(knownEfforts(chosen?.efforts ?? []));
+const chosenEffort = $derived(efforts.find((level) => level === effort));
+const claudeMark = $derived(chosen?.vendor === "claude");
+const effortOptions = $derived(
+  efforts.map((level) => ({ value: level, label: effortName(level) })),
+);
+const triggerEffort = $derived(chosenEffort === undefined ? "" : effortName(chosenEffort));
+const vendorAccounts = $derived(
+  accounts.filter((entry) => entry.vendor === (chosen?.vendor ?? "") && entry.account !== ""),
+);
+const shownAccount = $derived(shownAccountOf(chosen?.vendor ?? "", account, accounts));
 const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
 const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const triggerLabel = $derived(
@@ -65,7 +103,32 @@ function optionId(index: number): string {
 
 function choose(row: Row, close: (restoreFocus: boolean) => void) {
   value = row.key;
+  effort = "";
+  account = chosenAccountOf(row.model?.vendor ?? "", account, accounts);
   close(true);
+}
+
+function effortName(level: Effort) {
+  return t(effortLabelKey(level));
+}
+
+function toggleEffort(level: Effort) {
+  effort = effort === level ? "" : level;
+}
+
+function toggleAccount(name: string) {
+  account = account === name ? "" : name;
+}
+
+function usedPercentOf(entry: AccountLimits): string {
+  if (entry.limits.length === 0) {
+    return "";
+  }
+  return `${Math.round(Math.max(...entry.limits.map((limit) => limit.usedPercent)))} %`;
+}
+
+function initialOf(name: string): string {
+  return name.slice(0, 1).toLocaleUpperCase();
 }
 
 function pickVendor(name: string) {
@@ -73,9 +136,20 @@ function pickVendor(name: string) {
   active = 0;
 }
 
+function keyTargetOf(event: KeyboardEvent): KeyTarget {
+  const target = event.target;
+  return {
+    tagName: target instanceof Element ? target.tagName : "",
+    inputType: target instanceof HTMLInputElement ? target.type : "",
+  };
+}
+
 function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   const action = listboxKeyAction(event.key);
-  if (action === null || (action === "choose" && event.target instanceof HTMLButtonElement)) {
+  if (action === null || (action === "choose" && isNativeChoice(keyTargetOf(event)))) {
+    return;
+  }
+  if ((action === "first" || action === "last") && event.target instanceof HTMLInputElement) {
     return;
   }
   event.preventDefault();
@@ -86,15 +160,17 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     }
     return;
   }
-  active = stepActive(rows.length, active, action);
+  active = moveActive(rows.length, active, action);
 }
 </script>
 
 <Picker
+  chevronSize={12}
   label={t("newSession.model")}
   triggerLabel={triggerLabel}
   bind:open
-  width={480}
+  width={580}
+  flush
   align="start"
   onopen={() => {
     active = initialActive(rows.length, selectedIndex);
@@ -102,21 +178,31 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    {chosen?.label ?? t("newSession.modelDefault")}
+    {#if claudeMark}
+      <BrandMark mark="claude" size={13} decorative tight />
+    {/if}
+    <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>
+    {#if triggerEffort !== ""}
+      <Text size="sm" tone="di">{triggerEffort}</Text>
+    {/if}
+    {#if shownAccount !== ""}
+      <Text size="sm" tone="di">·</Text>
+      <Text size="sm" tone="di">{shownAccount}</Text>
+    {/if}
   {/snippet}
   {#snippet panel({ close })}
-    <PickerSplit>
+    <PickerSplit sideWidth="196px">
       {#snippet side()}
         <Button
           variant="ghost"
-          size="sm"
+          size="row"
           pressed={vendor === ""}
           onclick={() => pickVendor("")}>{t("newSession.allVendors")}</Button
         >
         {#each vendors as name (name)}
           <Button
             variant="ghost"
-            size="sm"
+            size="row"
             pressed={vendor === name}
             onclick={() => pickVendor(name)}>{name}</Button
           >
@@ -155,6 +241,57 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           </ListboxOption>
         {/each}
       </Listbox>
+      {#if efforts.length > 0 || vendorAccounts.length > 0}
+        <Stack direction="column" gap={1}>
+          {#if efforts.length > 0}
+            <Stack direction="row" gap={2} align="center" paddingCss="8px 8px 6px">
+              <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
+              <Segmented
+                label={t("newSession.effort")}
+                options={effortOptions}
+                value={chosenEffort}
+                onselect={toggleEffort}
+                selectOnEnter
+              />
+            </Stack>
+          {/if}
+          {#if vendorAccounts.length > 0}
+            <Separator />
+            <Stack direction="column" gap={0}>
+              <SectionLabel inset>
+                {t("newSession.accountHeading")}
+                {#snippet aside()}
+                  <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
+                {/snippet}
+              </SectionLabel>
+              {#each vendorAccounts as entry, index (entry.account)}
+                <Button
+                  variant="ghost"
+                  size="account"
+                  pressed={account === entry.account}
+                  onclick={() => toggleAccount(entry.account)}
+                >
+                  <Monogram
+                    letter={initialOf(entry.account)}
+                    size="xs"
+                    tone="account"
+                    fill={accountFills[index % accountFills.length]}
+                  />
+                  <Stack direction="column" gap={0} grow>
+                    <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
+                    <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry)}</Text>
+                  </Stack>
+                  <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
+                  {#if account === entry.account}
+                    <Icon glyph={Check} size={13} tone="fg" />
+                  {/if}
+                </Button>
+              {/each}
+            </Stack>
+          {/if}
+        </Stack>
+      {/if}
     </PickerSplit>
   {/snippet}
 </Picker>
+

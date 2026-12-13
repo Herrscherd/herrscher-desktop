@@ -62,17 +62,24 @@ const marks: Record<BrandMarkName, { label: string; viewBox: string; fill: strin
 <script lang="ts">
 interface Props {
   mark: BrandMarkName;
-  size?: 11 | 12 | 14;
+  size?: 11 | 12 | 13 | 14;
   decorative?: boolean;
+  tight?: boolean;
 }
 
-let { mark, size = 12, decorative = false }: Props = $props();
+let { mark, size = 12, decorative = false, tight = false }: Props = $props();
 
 const shape = $derived(marks[mark]);
 </script>
 
-<svg role={decorative ? undefined : "img"} aria-label={decorative ? undefined : shape.label} aria-hidden={decorative ? "true" : undefined} width={size} height={size} viewBox={shape.viewBox} fill={shape.fill} style="flex-shrink:0">
+<svg role={decorative ? undefined : "img"} aria-label={decorative ? undefined : shape.label} aria-hidden={decorative ? "true" : undefined} width={size} height={size} viewBox={shape.viewBox} fill={shape.fill} class:tight style="flex-shrink:0">
   {#each shape.paths as path, index (index)}
     <path d={path.d} fill-rule={path.evenodd ? "evenodd" : undefined} clip-rule={path.evenodd ? "evenodd" : undefined} />
   {/each}
 </svg>
+
+<style>
+  .tight {
+    margin-left: -2px;
+  }
+</style>

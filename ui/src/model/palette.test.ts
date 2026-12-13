@@ -115,6 +115,11 @@ describe("paletteKeyAction", () => {
     expect(paletteKeyAction({ key: "Enter", isComposing: false })).toBe("choose");
   });
 
+  it("leaves Home and End to the search field's caret", () => {
+    expect(paletteKeyAction({ key: "Home", isComposing: false })).toBeNull();
+    expect(paletteKeyAction({ key: "End", isComposing: false })).toBeNull();
+  });
+
   it("ignores Enter while an IME composition is open", () => {
     expect(paletteKeyAction({ key: "Enter", isComposing: true })).toBeNull();
   });

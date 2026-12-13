@@ -29,6 +29,8 @@
   --search: rgba(255, 255, 255, 0.03);
   --search-line: rgba(255, 255, 255, 0.05);
   --tile: rgba(255, 255, 255, 0.08);
+  --avatar: #262626;
+  --avatar-edge: #3a3a3a;
   --kbd: rgba(255, 255, 255, 0.06);
   --kbd-edge: rgba(255, 255, 255, 0.06);
   --code: rgba(255, 255, 255, 0.06);

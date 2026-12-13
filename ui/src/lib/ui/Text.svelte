@@ -5,12 +5,14 @@ import type { Tone } from "./tone";
 interface Props {
   id?: string | undefined;
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
-  size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "display" | "reply";
+  size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "display" | "reply" | "heading" | "title";
   tone?: Tone;
   weight?: 400 | 500 | 600;
   mono?: boolean;
   numeric?: boolean;
   truncate?: boolean;
+  dense?: boolean;
+  width?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre";
   children: Snippet;
@@ -25,6 +27,8 @@ let {
   mono = false,
   numeric = false,
   truncate = false,
+  dense = false,
+  width,
   title,
   wrap = "normal",
   children,
@@ -35,10 +39,12 @@ let {
   this={as}
   {id}
   {title}
+  style:width={width}
   class="text"
   class:mono
   class:numeric
   class:truncate
+  class:dense
   data-size={size}
   data-tone={tone}
   data-weight={weight}
@@ -93,6 +99,16 @@ let {
     letter-spacing: -0.02em;
   }
 
+  .text[data-size="heading"] {
+    font-size: 19px;
+    letter-spacing: -0.015em;
+  }
+
+  .text[data-size="title"] {
+    font-size: 18px;
+    letter-spacing: -0.015em;
+  }
+
   .text[data-size="reply"] {
     font-size: 13.5px;
     line-height: 1.6;
@@ -125,5 +141,9 @@ let {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .text.dense {
+    line-height: 1.2;
   }
 </style>
