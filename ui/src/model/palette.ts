@@ -1,4 +1,4 @@
-import type { Translate } from "../i18n";
+import type { MessageKey, Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { type ShortcutPress, shortcutModifier } from "./focus";
 import { terminalCommand } from "./follow";
@@ -7,20 +7,31 @@ import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
 import { accountDetailOf } from "./newSession";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import { initials, type Session } from "./sessions";
+import { type SettingsSection, settingsSections } from "./settings";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
 
-export type PaletteGroup = "current" | "accounts" | "actions" | "sessions" | "commands";
+export type PaletteGroup =
+  | "current"
+  | "accounts"
+  | "actions"
+  | "sessions"
+  | "settings"
+  | "commands";
 
 export type PaletteCommand =
   | { kind: "action"; action: PaletteActionId }
   | { kind: "select"; name: string }
   | { kind: "account"; session: string; profile: string }
+  | { kind: "settings"; section: SettingsSection }
   | { kind: "copy"; text: string }
   | { kind: "run"; verb: DaemonVerb }
   | { kind: "usage"; verb: DaemonVerb };
 
-export type PaletteChoice = Extract<PaletteCommand, { kind: "action" | "select" | "account" }>;
+export type PaletteChoice = Extract<
+  PaletteCommand,
+  { kind: "action" | "select" | "account" | "settings" }
+>;
 
 export interface PaletteEntry {
   key: string;
@@ -48,14 +59,38 @@ const actionLabels = {
   togglePanel: "palette.action.togglePanel",
 } as const;
 
+const settingsLabels = {
+  providers: "settings.nav.providers",
+  mcp: "settings.nav.mcp",
+  memory: "settings.nav.memory",
+  approvals: "settings.nav.approvals",
+  hosts: "settings.nav.hosts",
+  worktrees: "settings.nav.worktrees",
+  privacy: "settings.nav.privacy",
+} as const satisfies Record<SettingsSection, MessageKey>;
+
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
   return [
     ...currentEntries(source),
     ...accountEntries(source),
     ...actionEntries(source),
     ...sessionEntries(source),
+    ...settingsEntries(source),
     ...verbEntries(source),
   ];
+}
+
+function settingsEntries({ translate }: PaletteSource): PaletteEntry[] {
+  return settingsSections.map((section) => ({
+    key: `settings:${section}`,
+    group: "settings",
+    label: translate(settingsLabels[section]),
+    detail: "",
+    badge: null,
+    statusLabel: null,
+    note: null,
+    command: { kind: "settings", section },
+  }));
 }
 
 function currentEntries({ current, translate }: PaletteSource): PaletteEntry[] {

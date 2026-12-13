@@ -45,6 +45,7 @@ const groupLabels = {
   accounts: "palette.group.accounts",
   actions: "palette.group.actions",
   sessions: "palette.group.sessions",
+  settings: "palette.group.settings",
   commands: "palette.group.commands",
 } as const satisfies Record<PaletteGroup, MessageKey>;
 

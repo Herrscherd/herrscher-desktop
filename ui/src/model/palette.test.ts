@@ -12,6 +12,7 @@ import {
 } from "./palette";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
+import { settingsSections } from "./settings";
 
 const translate = translator("en");
 
@@ -61,6 +62,10 @@ function entriesFor(
   return buildPaletteEntries({ sessions, current, accounts, verbs, translate });
 }
 
+function entryNamed(entries: PaletteEntry[], label: string) {
+  return entries.find((entry) => entry.label === label);
+}
+
 function press(overrides: Partial<PalettePress> = {}): PalettePress {
   return {
     key: "k",
@@ -76,9 +81,17 @@ function press(overrides: Partial<PalettePress> = {}): PalettePress {
 const claudeCurrent = session({ name: "alpha", agent: "claude", account: "perso" });
 
 describe("buildPaletteEntries", () => {
-  it("lists the app actions first, then sessions, then daemon verbs", () => {
+  it("lists the app actions first, then sessions, settings and daemon verbs", () => {
     const groups = entriesFor([session()], [overview]).map((entry) => entry.group);
-    expect(groups).toEqual(["actions", "actions", "actions", "actions", "sessions", "commands"]);
+    expect(groups).toEqual([
+      "actions",
+      "actions",
+      "actions",
+      "actions",
+      "sessions",
+      ...settingsSections.map(() => "settings"),
+      "commands",
+    ]);
   });
 
   it("puts the copy of the terminal command first when a session is current", () => {
@@ -131,14 +144,14 @@ describe("buildPaletteEntries", () => {
   });
 
   it("runs a safe read verb directly", () => {
-    expect(entriesFor([], [overview])[4]?.command).toEqual({
+    expect(entryNamed(entriesFor([], [overview]), "session overview")?.command).toEqual({
       kind: "run",
       verb: overview,
     });
   });
 
   it("only shows the usage of a verb that is not safe to run blind", () => {
-    const entry = entriesFor([], [accounts])[4];
+    const entry = entryNamed(entriesFor([], [accounts]), "session accounts");
     expect(entry).toMatchObject({
       label: "session accounts",
       detail: "session accounts --name <name>",
@@ -218,7 +231,7 @@ describe("filterPaletteEntries", () => {
 
   it("puts a closer match before a looser one", () => {
     const labels = filterPaletteEntries(entries, "acc").map((entry) => entry.label);
-    expect(labels).toEqual(["session accounts"]);
+    expect(labels).toEqual(["session accounts", "Providers and accounts"]);
   });
 
   it("finds an entry through its subtitle when the label does not match", () => {
@@ -233,6 +246,29 @@ describe("filterPaletteEntries", () => {
 
   it("returns nothing when no entry matches", () => {
     expect(filterPaletteEntries(entries, "zzz")).toEqual<PaletteEntry[]>([]);
+  });
+});
+
+describe("settings group", () => {
+  const settingsEntries = () =>
+    entriesFor([session()], [overview]).filter((entry) => entry.group === "settings");
+
+  it("lists one entry per settings section, in the sidebar order", () => {
+    expect(settingsEntries().map((entry) => entry.command)).toEqual(
+      settingsSections.map((section) => ({ kind: "settings", section })),
+    );
+  });
+
+  it("names each entry with the section label and no invented subtitle", () => {
+    const mcp = settingsEntries().find(
+      (entry) => entry.command.kind === "settings" && entry.command.section === "mcp",
+    );
+    expect(mcp).toMatchObject({ label: "MCP servers", detail: "", badge: null, note: null });
+  });
+
+  it("is found by a query on its section name", () => {
+    const labels = filterPaletteEntries(settingsEntries(), "mcp").map((entry) => entry.label);
+    expect(labels).toEqual(["MCP servers"]);
   });
 });
 

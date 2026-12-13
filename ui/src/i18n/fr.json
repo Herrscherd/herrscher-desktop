@@ -528,6 +528,7 @@
   "palette.group.current": "Cette session",
   "palette.group.actions": "Actions",
   "palette.group.sessions": "Sessions",
+  "palette.group.settings": "Réglages",
   "palette.group.commands": "Commandes du daemon",
   "palette.group.accounts": "Comptes",
   "palette.account.continue": "Continuer avec {account}",

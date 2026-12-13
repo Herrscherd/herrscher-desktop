@@ -21,6 +21,7 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
+import { defaultSettingsSection, type SettingsSection } from "../model/settings";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
@@ -55,6 +56,7 @@ let fleetOpen = $state(false);
 let agentsOpen = $state(false);
 let reviewOpen = $state(false);
 let settingsOpen = $state(false);
+let settingsSection = $state<SettingsSection>(defaultSettingsSection);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let viewportWidth = $state(window.innerWidth);
@@ -160,6 +162,11 @@ function choosePaletteCommand(choice: PaletteChoice) {
   }
   if (choice.kind === "account") {
     void workspace.setAccount(choice.session, choice.profile);
+    return;
+  }
+  if (choice.kind === "settings") {
+    settingsSection = choice.section;
+    settingsOpen = true;
     return;
   }
   switch (choice.action) {
@@ -302,6 +309,7 @@ onMount(() => {
     <SettingsView
       version={workspace.version}
       daemonOnline={workspace.online}
+      initialSection={settingsSection}
       onclose={() => {
         settingsOpen = false;
       }}

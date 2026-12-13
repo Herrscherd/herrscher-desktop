@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
+import { defaultSettingsSection, type SettingsSection } from "../model/settings";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
@@ -9,25 +10,26 @@ import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
-type SettingsSection =
-  | "providers"
-  | "mcp"
-  | "memory"
-  | "approvals"
-  | "hosts"
-  | "worktrees"
-  | "privacy";
-
 interface Props {
   version: string;
   daemonOnline: boolean;
+  initialSection?: SettingsSection;
   onclose: () => void;
 }
 
-let { version, daemonOnline, onclose }: Props = $props();
+let {
+  version,
+  daemonOnline,
+  initialSection = defaultSettingsSection,
+  onclose,
+}: Props = $props();
 
 const { t } = useLocale();
-let section = $state<SettingsSection>("hosts");
+let section = $state<SettingsSection>(initialSection);
+
+$effect(() => {
+  section = initialSection;
+});
 </script>
 
 <Pane label={t("settings.label")}>
