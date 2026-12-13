@@ -7,6 +7,7 @@ import { nextTabIndex, panelElementId, tabElementId } from "./tabsKeys";
 interface Tab {
   id: Id;
   label: string;
+  count?: number;
 }
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
   tabs: Tab[];
   active: Id;
   onselect: (id: Id) => void;
-  variant?: "stacked" | "bar";
+  variant?: "stacked" | "bar" | "underline";
   children?: Snippet;
 }
 
@@ -36,7 +37,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
 </script>
 
 {#snippet tablist()}
-  <div class="list" class:bar={variant === "bar"} role="tablist" aria-label={label}>
+  <div class="list" class:bar={variant === "bar"} class:underline={variant === "underline"} role="tablist" aria-label={label}>
     {#each tabs as tab, index (tab.id)}
       <button
         bind:this={buttons[index]}
@@ -51,6 +52,9 @@ function moveFocus(event: KeyboardEvent, index: number) {
         onkeydown={(event) => moveFocus(event, index)}
       >
         {tab.label}
+        {#if tab.count !== undefined}
+          <span class="count">{tab.count}</span>
+        {/if}
       </button>
     {/each}
   </div>
@@ -59,10 +63,14 @@ function moveFocus(event: KeyboardEvent, index: number) {
 {#if variant === "bar"}
   {@render tablist()}
 {:else}
-  <Stack direction="column" gap={3} grow>
-    <Stack direction="row" gap={1} align="center" wrap>
+  <Stack direction="column" gap={variant === "underline" ? 0 : 3} grow>
+    {#if variant === "underline"}
       {@render tablist()}
-    </Stack>
+    {:else}
+      <Stack direction="row" gap={1} align="center" wrap>
+        {@render tablist()}
+      </Stack>
+    {/if}
     <TabPanel id={panelElementId(id)} labelledBy={tabElementId(id, active)}>
       {@render children?.()}
     </TabPanel>
@@ -118,13 +126,34 @@ function moveFocus(event: KeyboardEvent, index: number) {
     background: var(--seg);
   }
 
+  .list.underline {
+    height: 38px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    gap: 2px;
+    flex: none;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+
   .list.bar .tab {
     height: 22px;
     padding: 0 8px;
     border-radius: var(--r-xs);
     font: 400 12px / 17.4px var(--font);
     color: var(--mu);
-    background: none;
+  }
+
+  .list.underline .tab {
+    height: 38px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 0;
+    font: 400 12.5px / 1 var(--font);
+    color: var(--di);
   }
 
   .list.bar .tab:hover {
@@ -132,8 +161,25 @@ function moveFocus(event: KeyboardEvent, index: number) {
     background: none;
   }
 
+  .list.underline .tab:hover {
+    color: var(--tx);
+    background: none;
+  }
+
   .list.bar .tab[aria-selected="true"] {
     color: var(--fg);
     background: var(--seg-on);
+  }
+
+  .list.underline .tab[aria-selected="true"] {
+    color: var(--fg);
+    background: none;
+    box-shadow: inset 0 -2px 0 var(--fg);
+  }
+
+  .count {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--di);
   }
 </style>
