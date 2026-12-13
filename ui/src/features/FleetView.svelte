@@ -2,6 +2,7 @@
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
+  ArrowUp,
   Bars,
   BrandMark,
   type BrandMarkName,
@@ -123,7 +124,6 @@ const hostCards = $derived(
 
 const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 12));
 const spendVendors = $derived(vendorTotals(workspace.dailySpend?.accounts ?? []));
-const spendStart = $derived(spendBuckets.at(0));
 
 const vendorMarks: Partial<Record<string, BrandMarkName>> = { claude: "claude", codex: "openai", grok: "grok" };
 
@@ -133,10 +133,6 @@ function gatewayMark(gateway: string): BrandMarkName | null {
 
 function gibText(bytes: number): string {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(bytes / 1024 ** 3);
-}
-
-function hourText(instant: number): string {
-  return new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(instant);
 }
 
 const filterLabel: Record<FleetFilter, MessageKey> = {
@@ -231,20 +227,24 @@ function startableHost(host: HostRow): boolean {
 
 {#snippet cell(row: FleetRow, key: string, compact: boolean)}
   {#if key === "title"}
-    <Button variant="ghost" size="sm" title={row.title} onclick={() => onopen(row.name)}>{row.title}</Button>
+    <Button variant="plain" title={row.title} onclick={() => onopen(row.name)}>
+      <Text size="md" truncate>{row.title}</Text>
+    </Button>
   {:else if key === "kind"}
     {@const look = kindLook[row.kind]}
+    {@const statusTone = row.kind === "awaiting" ? "warn" : look.tone === "info" ? "info" : "tx"}
     <Stack direction="row" gap={2} align="center">
       <StatusMark
         glyph={look.glyph}
         tone={look.tone}
-        textTone={look.tone === "info" ? "info" : "tx"}
+        textTone={statusTone}
+        textSize="md"
         spin={look.spin ?? false}
         label={t(look.label)}
         {compact}
       />
       {#if !compact}
-        <Text size="xs" tone="di" numeric>
+        <Text size="md" tone={statusTone} numeric>
           {row.kind === "awaiting"
             ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
             : activityText(row, workspace.daemonNow, language, t)}
@@ -262,7 +262,7 @@ function startableHost(host: HostRow): boolean {
   {:else if key === "host"}
     <Text size="md" tone="mu">{row.session.host === "" ? t("fleet.host.local") : row.session.host}</Text>
   {:else if key === "branch"}
-    <Text size="sm" tone="mu" mono title={row.session.branch}>{row.session.branch}</Text>
+    <Text size="caption" tone="mu" mono title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
     <Text size="md" tone="tx" numeric>{costText(row, language)}</Text>
   {:else}
@@ -306,7 +306,7 @@ function startableHost(host: HostRow): boolean {
         placeholder={t("fleet.search")}
         width={220}
       />
-      <Button variant="primary" size="sm" icon={Plus} onclick={onnew}>{t("newSession.open")}</Button>
+      <Button variant="primary" size="sm" icon={Plus} iconSize={13} tight onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
@@ -469,8 +469,8 @@ function startableHost(host: HostRow): boolean {
                 }))}
               />
               <Stack direction="row" gap={2} align="center">
-                {#if spendStart !== undefined}
-                  <Text size="xs" tone="di" numeric>{hourText(spendStart.startsAt)}</Text>
+                {#if spendBuckets.length > 0}
+                  <Text size="xs" tone="di" numeric>{t("fleet.spend.hoursAgo", { count: spendBuckets.length })}</Text>
                 {/if}
                 <Spacer />
                 <Text size="xs" tone="di">{t("fleet.spend.axisNow")}</Text>
@@ -519,7 +519,7 @@ function startableHost(host: HostRow): boolean {
         <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.sessionsTable")}</Text>
         <Spacer />
         <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
-        <Button variant="ghost" size="sm" onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
+        <Button variant="ghost" size="sm" icon={ArrowUp} iconSize={12} tight onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
         <Segmented
           label={t("fleet.filter.label")}
           options={filterOptions}

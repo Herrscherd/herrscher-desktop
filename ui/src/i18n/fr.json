@@ -663,6 +663,7 @@
   "fleet.schedules.open": "Ouvrir la session",
   "fleet.schedules.unlinked": "pas de session active",
   "signal.schedules": "Planifications",
+  "fleet.spend.hoursAgo": "{count} h",
   "fleet.spend.axisNow": "maintenant",
   "fleet.surface.schedules": "Planifiées",
   "fleet.hosts.localHint": "ce poste",

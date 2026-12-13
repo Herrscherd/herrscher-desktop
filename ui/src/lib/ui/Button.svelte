@@ -4,9 +4,11 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
-  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger";
+  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger" | "plain";
   size?: "sm" | "md";
   icon?: IconGlyph;
+  iconSize?: 12 | 13 | 14 | 16;
+  tight?: boolean;
   iconEnd?: IconGlyph;
   disabled?: boolean;
   type?: "button" | "submit";
@@ -24,6 +26,8 @@ let {
   variant = "outline",
   size = "md",
   icon,
+  iconSize,
+  tight = false,
   iconEnd,
   disabled = false,
   type = "button",
@@ -36,6 +40,8 @@ let {
   element = $bindable(),
   children,
 }: Props = $props();
+
+const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
 </script>
 
 <button
@@ -43,6 +49,7 @@ let {
   class="button"
   data-variant={variant}
   data-size={size}
+  data-tight={tight}
   {type}
   {disabled}
   {onclick}
@@ -53,11 +60,11 @@ let {
   aria-pressed={pressed}
 >
   {#if icon}
-    <Icon glyph={icon} size={size === "sm" ? 14 : 16} />
+    <Icon glyph={icon} size={glyphSize} />
   {/if}
   {@render children()}
   {#if iconEnd}
-    <Icon glyph={iconEnd} size={size === "sm" ? 14 : 16} />
+    <Icon glyph={iconEnd} size={glyphSize} />
   {/if}
 </button>
 
@@ -87,6 +94,14 @@ let {
     padding: 0 8px;
     border-radius: 6px;
     font-size: 12px;
+  }
+
+  .button[data-tight="true"] > :global(.icon:first-child) {
+    margin-left: -2px;
+  }
+
+  .button[data-tight="true"] > :global(.icon:last-child) {
+    margin-right: -2px;
   }
 
   .button:disabled {
@@ -155,5 +170,19 @@ let {
 
   .button[data-variant="danger"]:hover:enabled {
     background: var(--err-wash);
+  }
+
+  .button[data-variant="plain"] {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    font-weight: 400;
+    border-radius: 2px;
+  }
+
+  .button[data-variant="plain"]:hover:enabled {
+    color: var(--fg);
+    text-decoration: underline;
   }
 </style>
