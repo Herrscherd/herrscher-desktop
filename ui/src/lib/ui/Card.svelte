@@ -4,16 +4,17 @@ import type { Snippet } from "svelte";
 interface Props {
   tone?: "neutral" | "warn" | "err";
   grow?: boolean;
+  dense?: boolean;
   label?: string;
   header?: Snippet;
   children: Snippet;
 }
 
-let { tone = "neutral", grow = false, label, header, children }: Props = $props();
+let { tone = "neutral", grow = false, dense = false, label, header, children }: Props = $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow data-variant={tone} {...group}>
+<div class="card" class:grow class:dense data-variant={tone} {...group}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}
@@ -57,5 +58,9 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .card.dense .body {
+    padding: 10px 12px;
   }
 </style>

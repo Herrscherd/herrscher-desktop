@@ -3,6 +3,8 @@ import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Bars,
+  BrandMark,
+  type BrandMarkName,
   Button,
   Card,
   Chip,
@@ -18,6 +20,7 @@ import {
   Icon,
   type IconGlyph,
   IconGroup,
+  isBrandMarkName,
   Laptop,
   LayoutGrid,
   LiveStatus,
@@ -60,7 +63,7 @@ import {
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
-import { hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
+import { type HostRow, hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
 import { sessionsAwaitingApproval } from "../model/overview";
 import { vendorName } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
@@ -118,9 +121,15 @@ const hostCards = $derived(
   })),
 );
 
-const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 8));
+const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 12));
 const spendVendors = $derived(vendorTotals(workspace.dailySpend?.accounts ?? []));
 const spendStart = $derived(spendBuckets.at(0));
+
+const vendorMarks: Partial<Record<string, BrandMarkName>> = { claude: "claude", codex: "openai", grok: "grok" };
+
+function gatewayMark(gateway: string): BrandMarkName | null {
+  return isBrandMarkName(gateway) ? gateway : null;
+}
 
 function gibText(bytes: number): string {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(bytes / 1024 ** 3);
@@ -142,7 +151,10 @@ const filterLabel: Record<FleetFilter, MessageKey> = {
 const surfaceOptions = $derived(
   fleetSurfaces.map((option) => ({
     value: option,
-    label: `${t(surfaceLabel[option])} ${surfaceRows(rows, option, scheduledSessions).length}`,
+    label:
+      option === "all"
+        ? `${t(surfaceLabel[option])} ${surfaceRows(rows, option, scheduledSessions).length}`
+        : t(surfaceLabel[option]),
   })),
 );
 
@@ -177,7 +189,6 @@ function columnOf(column: SortableColumn): DataColumn {
   return {
     key: column.key,
     label: t(column.label),
-    sort: column.key === sort.key ? sort.direction : "none",
     width: column.width,
     compactWidth: column.compactWidth,
     hideWhenCompact: column.hideWhenCompact,
@@ -200,6 +211,17 @@ function countOf(kind: FleetFilter): number {
 
 function sortBy(key: FleetSortKey) {
   sort = toggleSort(sort, key);
+}
+
+function sortMarker(key: FleetSortKey): string {
+  if (sort.key !== key) {
+    return "";
+  }
+  return sort.direction === "ascending" ? " ↑" : " ↓";
+}
+
+function startableHost(host: HostRow): boolean {
+  return !host.local && hostState(host, workspace.online) === "offline";
 }
 </script>
 
@@ -244,7 +266,12 @@ function sortBy(key: FleetSortKey) {
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
     <IconGroup label={list}>
       {#each strip.shown as gateway (gateway)}
-        <Icon glyph={Radio} size={12} tone="di" />
+        {@const mark = gatewayMark(gateway)}
+        {#if mark !== null}
+          <BrandMark mark={mark} size={12} />
+        {:else}
+          <Icon glyph={Radio} size={12} tone="di" />
+        {/if}
       {/each}
       {#if strip.hidden > 0}
         <Text size="xs" tone="di" numeric>+{strip.hidden}</Text>
@@ -271,13 +298,14 @@ function sortBy(key: FleetSortKey) {
         bind:value={query}
         label={t("sessions.searchLabel")}
         placeholder={t("fleet.search")}
+        width={220}
       />
       <Button variant="primary" size="sm" icon={Plus} onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
-  <Stack direction="column" gap={3} padding={4}>
+  <Stack direction="column" gap={3} padding={4} paddingX={5}>
     <Stack direction="row" gap={3} wrap>
-      <Card grow>
+      <Card grow dense>
         <Text size="xs" tone="di">{t("fleet.kpi.working")}</Text>
         <Stack direction="row" gap={2} align="center">
           <Text size="xl" weight={600} numeric>{totals.byKind.working}</Text>
@@ -286,7 +314,7 @@ function sortBy(key: FleetSortKey) {
           </Text>
         </Stack>
       </Card>
-      <Card grow tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}>
+      <Card grow dense tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}>
         <Text size="xs" tone="di">{t("fleet.kpi.awaiting")}</Text>
         <Stack direction="row" gap={2} align="center">
           <Text size="xl" weight={600} numeric>{totals.byKind.awaiting}</Text>
@@ -295,14 +323,14 @@ function sortBy(key: FleetSortKey) {
           {/if}
         </Stack>
       </Card>
-      <Card grow>
+      <Card grow dense>
         <Text size="xs" tone="di">{t("fleet.kpi.spend")}</Text>
         <Stack direction="row" gap={2} align="center">
           <Text size="xl" weight={600} numeric>{spendText(workspace.spend24h, language, t)}</Text>
         </Stack>
       </Card>
       {#if quota !== null}
-        <Card grow>
+        <Card grow dense>
           <Text size="xs" tone="di">{t("fleet.kpi.quota")}</Text>
           <Stack direction="row" gap={2} align="center">
             <Text size="xl" weight={600} numeric>{quota.usedPercent} %</Text>
@@ -324,8 +352,11 @@ function sortBy(key: FleetSortKey) {
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
                 <Monogram letter={approval.session.charAt(0).toUpperCase()} size="sm" />
-                <Text size="sm" weight={600} truncate>{approval.session}</Text>
+                  <Text size="sm" weight={600} truncate>{approval.session}</Text>
                 <Spacer />
+                <Text size="xs" tone="di" numeric>
+                  {awaitingAgeText(approval.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)}
+                </Text>
                 <Text size="xs" tone="di">{approval.tool}</Text>
               </Stack>
               <Text size="xs" mono truncate>{approval.subject}</Text>
@@ -364,13 +395,20 @@ function sortBy(key: FleetSortKey) {
                 <Stack direction="row" gap={2} align="center">
                   <Icon glyph={card.host.local ? Laptop : Server} size={14} tone="mu" />
                   <Text size="sm" weight={600} mono truncate>{card.host.name}</Text>
-                  <Dot tone="ok" />
+                  <Dot tone={hostState(card.host, workspace.online) === "offline" ? "idle" : "ok"} />
                   {#if card.host.local}
                     <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
                   {/if}
                   <Spacer />
                   <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
                 </Stack>
+                {#if startableHost(card.host)}
+                  <Stack direction="row" gap={2} align="center">
+                    <Text size="xs" tone="di">{t("fleet.hosts.offline")}</Text>
+                    <Spacer />
+                    <Button variant="ghost" size="sm" onclick={onnew}>{t("fleet.hosts.start")}</Button>
+                  </Stack>
+                {/if}
                 {#if card.host.load !== null}
                   <Stack direction="row" gap={2} align="center">
                     {#if loadRatio(card.host) !== null}
@@ -409,6 +447,7 @@ function sortBy(key: FleetSortKey) {
             {:else}
               <Bars
                 label={t("fleet.spend.title")}
+                height={76}
                 bars={spendBuckets.map((bucket) => ({
                   height: barHeight(bucket.cost, spendBuckets),
                   title: formatDollars(language, bucket.cost),
@@ -424,6 +463,10 @@ function sortBy(key: FleetSortKey) {
             {/if}
             {#each spendVendors as vendor (vendor.vendor)}
               <Stack direction="row" gap={2} align="center">
+                {@const mark = vendorMarks[vendor.vendor]}
+                {#if mark !== undefined}
+                  <BrandMark {mark} size={12} />
+                {/if}
                 <Text size="xs" tone="mu">{vendorName(vendor.vendor)}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
                 <Spacer />
@@ -460,6 +503,8 @@ function sortBy(key: FleetSortKey) {
       {#snippet header()}
         <Text as="h3" size="sm" weight={600}>{t("fleet.sessionsTable")}</Text>
         <Spacer />
+        <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
+        <Button variant="ghost" size="sm" onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
         <Segmented
           label={t("fleet.filter.label")}
           options={filterOptions}
@@ -479,7 +524,6 @@ function sortBy(key: FleetSortKey) {
           rowKey={(row) => row.name}
           {cell}
           compactMaxWidth={900}
-          onsort={(key) => sortBy(key as FleetSortKey)}
         />
       {/if}
     </Card>
