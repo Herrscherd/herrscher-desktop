@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseContributions } from "./contributions";
-import {
-  menuNodesOf,
-  noticeCategoriesOf,
-  paletteNavigationsOf,
-  panelsOf,
-  statusItemsOf,
-  widgetsOf,
-} from "./surfaces";
+import { menuNodesOf, paletteNavigationsOf, panelsOf, statusItemsOf, widgetsOf } from "./surfaces";
 
 const translate = (kind: string, key: string) => `${kind}:${key}`;
 
@@ -59,12 +52,9 @@ describe("contributed surfaces", () => {
     expect(items[0]?.route).toEqual({ source: "plugin", view: "fixture.board", params: {} });
   });
 
-  it("resolves widget titles and notice labels through the plugin translator", () => {
+  it("resolves widget titles through the plugin translator", () => {
     expect(widgetsOf(bundles(), translate).map((widget) => widget.title)).toEqual([
       "fixture:fixture.summary",
-    ]);
-    expect(noticeCategoriesOf(bundles(), translate)).toEqual([
-      { key: "fixture/alert", label: "fixture:fixture.alert", tone: "warning" },
     ]);
   });
 

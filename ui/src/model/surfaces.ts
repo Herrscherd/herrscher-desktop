@@ -23,12 +23,6 @@ export interface ContributedWidget {
   root: BlockNode;
 }
 
-export interface ContributedNotice {
-  key: string;
-  label: string;
-  tone: string;
-}
-
 function keyOf(bundle: UIBundle, id: string): string {
   return `${bundle.kind}/${id}`;
 }
@@ -76,19 +70,6 @@ export function widgetsOf(bundles: UIBundle[], translate: PluginTranslate): Cont
       key: keyOf(bundle, widget.id),
       title: resolve(translate, bundle.kind, widget.title),
       root: widget.root,
-    })),
-  );
-}
-
-export function noticeCategoriesOf(
-  bundles: UIBundle[],
-  translate: PluginTranslate,
-): ContributedNotice[] {
-  return bundles.flatMap((bundle) =>
-    bundle.declaration.notices.map((notice) => ({
-      key: keyOf(bundle, notice.id),
-      label: resolve(translate, bundle.kind, notice.label),
-      tone: notice.tone,
     })),
   );
 }
