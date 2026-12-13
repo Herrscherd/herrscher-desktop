@@ -15,6 +15,7 @@ interface Props {
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
+  relative?: boolean;
   children: Snippet;
 }
 
@@ -31,6 +32,7 @@ let {
   gutter = false,
   height = undefined,
   sunk = false,
+  relative = false,
   children,
 }: Props = $props();
 </script>
@@ -40,6 +42,7 @@ let {
   class:grow
   class:wrap
   class:sunk
+  class:relative
   style:flex-direction={direction}
   style:height={height === undefined ? undefined : `${height}px`}
   style:gap="{gap * 4}px"
@@ -69,6 +72,10 @@ let {
 
   .sunk {
     background: var(--sunk);
+  }
+
+  .relative {
+    position: relative;
   }
 
   .stack[data-align="start"] {

@@ -131,6 +131,6 @@ const pairs = $derived(splitLines(lines));
   }
 
   .context {
-    color: var(--tx);
+    color: var(--diff-tx);
   }
 </style>

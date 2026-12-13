@@ -31,6 +31,7 @@ import {
 } from "../lib/ui";
 import { conclusionKey } from "../model/checkConclusion";
 import { formatDateTime } from "../model/format";
+import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import {
   type ChecksState,
   loadPullRequestDetails,
@@ -101,6 +102,11 @@ let replyBody = $state("");
 let actionBusy = $state(false);
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
+let viewportWidth = $state(window.innerWidth);
+let filesShown = $state(false);
+let reviewersShown = $state(false);
+const filesOverlay = $derived(collapsesSidebar(viewportWidth));
+const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 
 $effect(() => {
   const target = name;
@@ -313,7 +319,7 @@ function onkeydown(event: KeyboardEvent) {
 }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window bind:innerWidth={viewportWidth} {onkeydown} />
 
 <Pane label={t("review.label")}>
   {#snippet header()}
@@ -417,6 +423,16 @@ function onkeydown(event: KeyboardEvent) {
           tab = value;
         }}
       />
+      {#if tab === "files" && filesOverlay}
+        <Button variant="ghost" size="sm" onclick={() => { filesShown = !filesShown; }}>
+          {filesShown ? t("review.files.hide") : t("review.files.show")}
+        </Button>
+      {/if}
+      {#if tab === "files" && reviewersOverlay}
+        <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
+          {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
+        </Button>
+      {/if}
       <Spacer />
       <Icon glyph={GitBranch} size={12} tone="mu" />
       <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
@@ -458,7 +474,8 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
       </Stack>
     {:else}
-      <Stack direction="row" align="stretch" grow>
+      <Stack direction="row" align="stretch" grow relative>
+        {#if !filesOverlay || filesShown}
         <Sidebar label={t("review.filesLabel")}>
           {#snippet header()}
             <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
@@ -477,7 +494,12 @@ function onkeydown(event: KeyboardEvent) {
             <Text size="xs" tone="di">{t("review.noMatch")}</Text>
           {/if}
           {#each visible as file (file.path)}
-            <ListItem active={current?.path === file.path} onclick={() => { picked = file.path; }}>
+            <ListItem active={current?.path === file.path} onclick={() => {
+              picked = file.path;
+              if (filesOverlay) {
+                filesShown = false;
+              }
+            }}>
               <Stack direction="row" gap={2} align="center">
                 <Text size="xs" tone="di">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
                 <Text size="sm" tone="tx" mono truncate>{fileLabel(file)}</Text>
@@ -500,11 +522,12 @@ function onkeydown(event: KeyboardEvent) {
             </Stack>
           {/snippet}
         </Sidebar>
+        {/if}
         <Stack direction="column" grow>
           {#if current !== null}
             <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
-              <Text size="md" tone="fg" mono truncate>{fileLabel(current)}</Text>
+              <Text size="sm" tone="fg" mono truncate>{fileLabel(current)}</Text>
               <Stack direction="row" gap={1} align="center">
                 <Text size="xs" tone="ok" numeric>+{current.added}</Text>
                 <Text size="xs" tone="err" numeric>−{current.removed}</Text>
@@ -579,7 +602,8 @@ function onkeydown(event: KeyboardEvent) {
             {@render prFooter()}
           </Footer>
         </Stack>
-        <SidePanel label={t("review.reviewers.label")}>
+        {#if !reviewersOverlay || reviewersShown}
+        <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
           <Stack direction="column" gap={4} padding={3}>
             <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
             {#if reviewers.length === 0}
@@ -596,6 +620,7 @@ function onkeydown(event: KeyboardEvent) {
             {/each}
           </Stack>
         </SidePanel>
+        {/if}
       </Stack>
     {/if}
   {/if}
