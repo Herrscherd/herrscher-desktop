@@ -1,5 +1,5 @@
 import { focusShortcutKeys, shortcutModifier } from "./focus";
-import { effectiveShortcut, type ShortcutTarget } from "./shortcuts";
+import { effectiveShortcut, type KeyPress, type ShortcutTarget, targetForPress } from "./shortcuts";
 
 export const builtinShortcutIds = ["palette", "focus"] as const;
 
@@ -20,4 +20,15 @@ export function builtinShortcutTargets(
     id,
     shortcut: effectiveShortcut(defaultShortcutOf(id, platform), overrides, id),
   }));
+}
+
+export interface PressedKey extends KeyPress {
+  repeat: boolean;
+}
+
+export function commandForPress(targets: ShortcutTarget[], press: PressedKey): string | undefined {
+  if (press.repeat) {
+    return undefined;
+  }
+  return targetForPress(targets, press)?.id;
 }

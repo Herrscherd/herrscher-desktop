@@ -32,8 +32,8 @@ let {
   class:grow
   class:wrap
   style:flex-direction={direction}
-  style:gap="{gap * 4}px"
-  style:padding="{padding * 4}px"
+  style:gap="calc({gap * 4}px * var(--density-scale, 1))"
+  style:padding="calc({padding * 4}px * var(--density-scale, 1))"
   style:padding-inline={gutter ? "24px" : undefined}
   data-align={align}
   data-justify={justify}

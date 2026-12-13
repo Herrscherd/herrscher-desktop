@@ -3,9 +3,11 @@ import {
   announcePending,
   approvalNotifications,
   bodyOfNotification,
+  builtinNotices,
   dismissToast,
   enqueueToast,
   feedOf,
+  isNoticeMuted,
   markAllRead,
   markRead,
   type NotificationItem,
@@ -135,5 +137,17 @@ describe("announcePending", () => {
 describe("notification presentation", () => {
   it("shows the subject of an approval", () => {
     expect(bodyOfNotification(pending("a1"))).toBe("cmd a1");
+  });
+});
+
+describe("muted built-in notices", () => {
+  it("silences only the category it names", () => {
+    expect(isNoticeMuted(["send.failed"], "send.failed")).toBe(true);
+    expect(isNoticeMuted(["send.failed"], "send.refused")).toBe(false);
+    expect(isNoticeMuted([], "approval")).toBe(false);
+  });
+
+  it("knows the approval and both send categories", () => {
+    expect([...builtinNotices]).toEqual(["approval", "send.failed", "send.refused"]);
   });
 });

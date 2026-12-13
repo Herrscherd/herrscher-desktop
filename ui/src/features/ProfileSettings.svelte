@@ -18,7 +18,8 @@ import {
   builtinShortcutIds,
   builtinShortcutTargets,
 } from "../model/commandShortcuts";
-import { maxLayouts } from "../model/profile";
+import { type BuiltinNotice, builtinNotices } from "../model/notifications";
+import { maxLayouts, type ProfileIssue } from "../model/profile";
 import type { Registry } from "../model/registry.svelte";
 import { canonicalShortcut, shortcutConflicts } from "../model/shortcuts";
 
@@ -38,6 +39,16 @@ const targets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const conflicting = $derived(shortcutConflicts(targets));
 let drafts = $state<Record<BuiltinShortcutId, string>>({ palette: "", focus: "" });
 let problem = $state<{ id: string; kind: "invalid" | "conflict" } | null>(null);
+const issueLabels: Record<ProfileIssue, MessageKey> = {
+  corrupt: "profile.issue.corrupt",
+  tooLarge: "profile.issue.tooLarge",
+  future: "profile.issue.future",
+};
+const builtinNoticeLabels: Record<BuiltinNotice, MessageKey> = {
+  approval: "notices.builtin.approval",
+  "send.failed": "notices.builtin.sendFailed",
+  "send.refused": "notices.builtin.sendRefused",
+};
 let layoutName = $state("");
 const layoutFull = $derived(registry.layouts.length >= maxLayouts);
 
@@ -129,6 +140,17 @@ function saveLayout() {
     <Text as="h3" size="sm" weight={600}>{t("notices.title")}</Text>
     <Text size="xs" tone="mu">{t("notices.description")}</Text>
   </Stack>
+  {#each builtinNotices as category (category)}
+    <SettingRow title={t(builtinNoticeLabels[category])}>
+      {#snippet control()}
+        <Switch
+          checked={!registry.mutedNotices.includes(category)}
+          label={t(builtinNoticeLabels[category])}
+          onchange={(on) => void registry.setNoticeMuted(category, !on)}
+        />
+      {/snippet}
+    </SettingRow>
+  {/each}
   {#each registry.notices as notice (notice.key)}
     <SettingRow title={notice.label}>
       {#snippet control()}
@@ -151,13 +173,25 @@ function saveLayout() {
     <TextField bind:value={layoutName} label={t("layouts.name")} placeholder={t("layouts.name")} compact />
     <Button variant="secondary" size="sm" disabled={!registry.canSaveLayout(layoutName)} onclick={saveLayout}>{t("layouts.save")}</Button>
   </Stack>
+  {#if registry.profileIssue !== null}
+    <Notice lead={t(issueLabels[registry.profileIssue])} />
+    {#if registry.profileIssue !== "future"}
+      <Button variant="secondary" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
+    {/if}
+  {/if}
+  {#if registry.profileRefused}
+    <Notice lead={t("profile.refused")} />
+  {/if}
   {#if layoutFull}
     <Notice lead={t("layouts.full")} />
   {/if}
   {#each registry.layouts as layout (layout.name)}
     <SettingRow title={layout.name}>
       {#snippet control()}
-        <Button variant="ghost" size="sm" onclick={() => void registry.recallLayout(layout.name)}>{t("layouts.recall")}</Button>
+        <Stack direction="row" gap={2} align="center">
+          <Button variant="ghost" size="sm" onclick={() => void registry.recallLayout(layout.name)}>{t("layouts.recall")}</Button>
+          <Button variant="ghost" size="sm" onclick={() => void registry.deleteLayout(layout.name)}>{t("layouts.delete")}</Button>
+        </Stack>
       {/snippet}
     </SettingRow>
   {:else}

@@ -44,6 +44,9 @@ export function resolveIcon(name: string, pluginIcons: Record<string, string>): 
   if (name.endsWith(".svg") && svg !== undefined && isPlainSvg(svg)) {
     return { kind: "svg", svg };
   }
+  if (name.startsWith("<") && isPlainSvg(name)) {
+    return { kind: "svg", svg: name };
+  }
   if (isNativeIcon(name)) {
     return { kind: "native", name };
   }

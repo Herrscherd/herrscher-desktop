@@ -2,7 +2,7 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn } from "../lib/ui";
-import { builtinShortcutTargets } from "../model/commandShortcuts";
+import { builtinShortcutTargets, commandForPress } from "../model/commandShortcuts";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -23,7 +23,6 @@ import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import type { PaletteChoice } from "../model/palette";
 import { nativeRoute, sessionsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
-import { targetForPress } from "../model/shortcuts";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
@@ -181,6 +180,10 @@ function choosePaletteCommand(choice: PaletteChoice) {
     registry.open({ source: "plugin", view: choice.view, params: {} });
     return;
   }
+  if (choice.kind === "layout") {
+    void registry.recallLayout(choice.name);
+    return;
+  }
   switch (choice.action) {
     case "newSession":
       newSessionOpen = true;
@@ -198,10 +201,7 @@ function choosePaletteCommand(choice: PaletteChoice) {
 }
 
 function shortcutAction(event: KeyboardEvent): string | undefined {
-  if (event.repeat) {
-    return undefined;
-  }
-  return targetForPress(shortcutTargets, event)?.id;
+  return commandForPress(shortcutTargets, event);
 }
 
 function togglePaletteOnShortcut(event: KeyboardEvent) {
@@ -348,6 +348,7 @@ onMount(() => {
       sessions={workspace.sessions.map((session) => session.name)}
       {platform}
       contributed={registry.contributedActions}
+      layouts={registry.layouts.map((layout) => layout.name)}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;

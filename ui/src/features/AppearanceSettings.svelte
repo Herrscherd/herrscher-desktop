@@ -12,9 +12,18 @@ import {
   Switch,
   Text,
 } from "../lib/ui";
+import {
+  type Accent,
+  accents,
+  type Density,
+  densities,
+  isAccent,
+  isDensity,
+} from "../model/profile";
 import type { Registry } from "../model/registry.svelte";
 import { type ThemeChoice, themeChoices } from "../model/theme";
 import ProfileSettings from "./ProfileSettings.svelte";
+import RailIconPicker from "./RailIconPicker.svelte";
 
 interface Props {
   registry: Registry;
@@ -29,6 +38,17 @@ const themeLabels: Record<ThemeChoice, MessageKey> = {
   dark: "theme.dark",
 };
 const themeOptions = themeChoices.map((choice) => ({ value: choice, label: t(themeLabels[choice]) }));
+const densityLabels: Record<Density, MessageKey> = {
+  comfortable: "appearance.comfortable",
+  compact: "appearance.compact",
+};
+const accentLabels: Record<Accent, MessageKey> = {
+  indigo: "appearance.accent.indigo",
+  teal: "appearance.accent.teal",
+  amber: "appearance.accent.amber",
+};
+const densityOptions = densities.map((choice) => ({ value: choice, label: t(densityLabels[choice]) }));
+const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentLabels[choice]) }));
 </script>
 
 <Stack direction="column" gap={4}>
@@ -60,10 +80,39 @@ const themeOptions = themeChoices.map((choice) => ({ value: choice, label: t(the
         </Stack>
       {/snippet}
     </SettingRow>
+    <RailIconPicker {registry} id={entry.id} label={label(entry.text)} />
   {/each}
+  <SettingRow title={t("appearance.density")}>
+    {#snippet control()}
+      <Segmented
+        label={t("appearance.density")}
+        options={densityOptions}
+        value={registry.profile.appearance.density}
+        onselect={(choice) => {
+          if (isDensity(choice)) {
+            void registry.setDensity(choice);
+          }
+        }}
+      />
+    {/snippet}
+  </SettingRow>
+  <SettingRow title={t("appearance.accent")}>
+    {#snippet control()}
+      <Segmented
+        label={t("appearance.accent")}
+        options={accentOptions}
+        value={registry.profile.appearance.accent}
+        onselect={(choice) => {
+          if (isAccent(choice)) {
+            void registry.setAccent(choice);
+          }
+        }}
+      />
+    {/snippet}
+  </SettingRow>
   <ProfileSettings {registry} />
   {#if registry.saveFailure !== null}
-    <Notice lead={t("appearance.saveFailed")} />
+    <Notice lead={t("appearance.saveFailed")} detail={registry.saveFailure.detail} />
   {/if}
   {#if registry.loaded && !registry.persistent}
     <Notice lead={t("appearance.notPersistent")} />

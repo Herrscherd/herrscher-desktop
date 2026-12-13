@@ -6,13 +6,20 @@ import type { BlockNode } from "./blockTree";
 import { parseContributions, type UIBundle, type UIObject } from "./contributions";
 import { listing, reading } from "./listing";
 import {
+  type Accent,
   canSaveLayout,
+  type Density,
   defaultProfile,
+  deleteLayout,
+  fitsProfile,
+  type ProfileIssue,
   readProfile,
   recallLayout,
   saveLayout,
   serializeProfile,
   type UIProfile,
+  withAccent,
+  withDensity,
   withHidden,
   withIcon,
   withNoticeMuted,
@@ -56,6 +63,8 @@ export class Registry {
   #profile = $state<UIProfile>(defaultProfile);
   #writable = $state(false);
   #loaded = $state(false);
+  #issue = $state<ProfileIssue | null>(null);
+  #refused = $state(false);
   #route = $state<Route>(sessionsRoute);
   #saveFailure = $state<Failure | null>(null);
 
@@ -128,6 +137,14 @@ export class Registry {
     return this.#profile.theme;
   }
 
+  get profileIssue(): ProfileIssue | null {
+    return this.#issue;
+  }
+
+  get profileRefused(): boolean {
+    return this.#refused;
+  }
+
   get saveFailure(): Failure | null {
     return this.#saveFailure;
   }
@@ -161,12 +178,32 @@ export class Registry {
     if (prefs.ok) {
       this.#profile = prefs.value.profile;
       this.#writable = prefs.value.writable;
+      this.#issue = prefs.value.issue;
     }
     this.#loaded = contributions.ok && prefs.ok;
   }
 
   setTheme(theme: ThemeChoice): Promise<void> {
     return this.#update((profile) => withTheme(profile, theme));
+  }
+
+  setDensity(density: Density): Promise<void> {
+    return this.#update((profile) => withDensity(profile, density));
+  }
+
+  setAccent(accent: Accent): Promise<void> {
+    return this.#update((profile) => withAccent(profile, accent));
+  }
+
+  async resetProfile(): Promise<void> {
+    if (this.#issue === "future") {
+      return;
+    }
+    this.#profile = defaultProfile;
+    this.#writable = true;
+    this.#issue = null;
+    this.#refused = false;
+    await this.#persist();
   }
 
   viewText(view: string): Text | null {
@@ -227,15 +264,29 @@ export class Registry {
     return this.#update((profile) => saveLayout(profile, name));
   }
 
+  deleteLayout(name: string): Promise<void> {
+    return this.#update((profile) => deleteLayout(profile, name));
+  }
+
   recallLayout(name: string): Promise<void> {
     return this.#update((profile) => recallLayout(profile, name));
   }
 
   async #update(change: (profile: UIProfile) => UIProfile): Promise<void> {
-    this.#profile = change(this.#profile);
     if (!this.#writable) {
       return;
     }
+    const next = change(this.#profile);
+    if (!fitsProfile(next)) {
+      this.#refused = true;
+      return;
+    }
+    this.#refused = false;
+    this.#profile = next;
+    await this.#persist();
+  }
+
+  async #persist(): Promise<void> {
     const outcome = await runCommand(
       ["ui", "prefs", "set", "--profile", serializeProfile(this.#profile)],
       this.#locale.language,

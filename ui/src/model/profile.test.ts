@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   canSaveLayout,
   defaultProfile,
+  deleteLayout,
+  fitsProfile,
   maxLayouts,
+  maxProfileBytes,
+  maxProfileEntries,
+  maxProfileText,
   readProfile,
   recallLayout,
   saveLayout,
@@ -14,10 +19,17 @@ import {
   withTheme,
   withWidgetHidden,
 } from "./profile";
+import { maxPluginSvgLength } from "./svgPlain";
+
+const readOnly = (issue: "corrupt" | "future" | "tooLarge") => ({
+  profile: defaultProfile,
+  writable: false,
+  issue,
+});
 
 describe("readProfile", () => {
   it("gives the default profile, writable, when the daemon holds none", () => {
-    expect(readProfile("")).toEqual({ profile: defaultProfile, writable: true });
+    expect(readProfile("")).toEqual({ profile: defaultProfile, writable: true, issue: null });
   });
 
   it("reads a version 1 profile", () => {
@@ -29,6 +41,7 @@ describe("readProfile", () => {
     expect(readProfile(text)).toEqual({
       profile: {
         theme: "light",
+        appearance: { density: "comfortable", accent: "indigo" },
         rail: { order: ["a"], hidden: ["b"], icons: { a: "bot" } },
         shortcuts: {},
         mutedNotices: [],
@@ -36,17 +49,48 @@ describe("readProfile", () => {
         layouts: [],
       },
       writable: true,
+      issue: null,
     });
   });
 
-  it("gives the default profile and refuses to write over an unknown version", () => {
-    const text = JSON.stringify({ version: 2, theme: "light" });
-    expect(readProfile(text)).toEqual({ profile: defaultProfile, writable: false });
+  it("reads the appearance and refuses values outside its choices", () => {
+    const rail = { order: [], hidden: [], icons: {} };
+    const good = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail,
+      appearance: { density: "compact", accent: "teal" },
+    });
+    expect(readProfile(good).profile.appearance).toEqual({ density: "compact", accent: "teal" });
+    const bad = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail,
+      appearance: { density: "huge", accent: "teal" },
+    });
+    expect(readProfile(bad)).toEqual(readOnly("corrupt"));
   });
 
-  it("gives the default profile and refuses to write over an unreadable one", () => {
-    expect(readProfile("{not json")).toEqual({ profile: defaultProfile, writable: false });
-    expect(readProfile("[1,2]")).toEqual({ profile: defaultProfile, writable: false });
+  it("reports a future version as read only and never reads its content", () => {
+    const text = JSON.stringify({ version: 2, theme: "light", rail: { order: [] } });
+    expect(readProfile(text)).toEqual(readOnly("future"));
+  });
+
+  it("reports an unreadable profile as corrupt and read only", () => {
+    expect(readProfile("{not json")).toEqual(readOnly("corrupt"));
+    expect(readProfile("[1,2]")).toEqual(readOnly("corrupt"));
+    expect(readProfile(JSON.stringify({ theme: "dark" }))).toEqual(readOnly("corrupt"));
+  });
+
+  it("reports a profile over the daemon limit as too large and read only", () => {
+    const padding = "x".repeat(maxProfileBytes);
+    const text = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail: { order: [], hidden: [], icons: {} },
+      padding,
+    });
+    expect(readProfile(text)).toEqual(readOnly("tooLarge"));
   });
 
   it.each([
@@ -65,18 +109,67 @@ describe("readProfile", () => {
       "an icon that is not a string",
       { theme: "dark", rail: { order: [], hidden: [], icons: { "native.bot": 1 } } },
     ],
-  ])("gives the default profile, read only, when a version 1 profile holds %s", (_, body) => {
-    expect(readProfile(JSON.stringify({ version: 1, ...body }))).toEqual({
-      profile: defaultProfile,
-      writable: false,
+  ])("reports a version 1 profile holding %s as corrupt and read only", (_, body) => {
+    expect(readProfile(JSON.stringify({ version: 1, ...body }))).toEqual(readOnly("corrupt"));
+  });
+
+  it("refuses an identifier or a shortcut longer than the text bound", () => {
+    const longId = "a".repeat(maxProfileText + 1);
+    const rail = { order: [], hidden: [], icons: {} };
+    const text = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail,
+      shortcuts: { [longId]: "Control+J" },
     });
+    expect(readProfile(text)).toEqual(readOnly("corrupt"));
+  });
+
+  it("accepts exactly the shortcut cap and refuses one entry more", () => {
+    const rail = { order: [], hidden: [], icons: {} };
+    const shortcuts = (count: number) =>
+      Object.fromEntries(Array.from({ length: count }, (_, index) => [`cmd.${index}`, ""]));
+    const atCap = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail,
+      shortcuts: shortcuts(maxProfileEntries),
+    });
+    const overCap = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail,
+      shortcuts: shortcuts(maxProfileEntries + 1),
+    });
+    expect(readProfile(atCap).writable).toBe(true);
+    expect(readProfile(overCap)).toEqual(readOnly("corrupt"));
+  });
+});
+
+describe("fitsProfile", () => {
+  it("accepts the default profile and refuses one serialized over the limit", () => {
+    expect(fitsProfile(defaultProfile)).toBe(true);
+    const long = "x".repeat(maxProfileText);
+    const order = Array.from({ length: maxProfileEntries }, (_, index) =>
+      `${index}${long}`.slice(0, maxProfileText),
+    );
+    const layouts = Array.from({ length: maxLayouts }, (_, index) => ({
+      name: `layout ${index}`,
+      rail: { order, hidden: order },
+      widgets: { order, hidden: order },
+    }));
+    expect(fitsProfile({ ...defaultProfile, layouts })).toBe(false);
   });
 });
 
 describe("serializeProfile", () => {
   it("writes the version so the next read accepts it", () => {
     const profile = withHidden(withTheme(defaultProfile, "dark"), "native.fleet", true);
-    expect(readProfile(serializeProfile(profile))).toEqual({ profile, writable: true });
+    expect(readProfile(serializeProfile(profile))).toEqual({
+      profile,
+      writable: true,
+      issue: null,
+    });
   });
 });
 
@@ -124,6 +217,7 @@ describe("interface preferences", () => {
         ],
       },
       writable: true,
+      issue: null,
     });
   });
 
@@ -134,7 +228,7 @@ describe("interface preferences", () => {
       rail: { order: [], hidden: [], icons: {} },
       shortcuts: { "action:toggleFocus": "shift+f" },
     });
-    expect(readProfile(text)).toEqual({ profile: defaultProfile, writable: false });
+    expect(readProfile(text)).toEqual(readOnly("corrupt"));
   });
 
   it("refuses a profile with more layouts than allowed, or two layouts with one name", () => {
@@ -191,5 +285,61 @@ describe("interface preferences", () => {
     expect(withNoticeMuted(muted, "k", false).mutedNotices).toEqual([]);
     const hidden = withWidgetHidden(withWidgetHidden(defaultProfile, "w", true), "w", false);
     expect(hidden.widgets.hidden).toEqual([]);
+  });
+});
+
+describe("layouts at the cap", () => {
+  const full = () => {
+    let profile = defaultProfile;
+    for (let index = 0; index < maxLayouts; index += 1) {
+      profile = saveLayout(profile, `layout ${index}`);
+    }
+    return profile;
+  };
+
+  it("replaces an existing layout by name even when the cap is reached", () => {
+    const profile = full();
+    expect(canSaveLayout(profile, "layout 3")).toBe(true);
+    const replaced = saveLayout(withHidden(profile, "native.fleet", true), "layout 3");
+    expect(replaced.layouts).toHaveLength(maxLayouts);
+    expect(replaced.layouts[3]?.rail.hidden).toEqual(["native.fleet"]);
+  });
+
+  it("refuses a new name at the cap", () => {
+    const profile = full();
+    expect(canSaveLayout(profile, "one more")).toBe(false);
+    expect(saveLayout(profile, "one more")).toBe(profile);
+  });
+
+  it("deletes a layout and frees a slot for a new name", () => {
+    const deleted = deleteLayout(full(), "layout 0");
+    expect(deleted.layouts.map((item) => item.name)).not.toContain("layout 0");
+    expect(canSaveLayout(deleted, "one more")).toBe(true);
+  });
+
+  it("recalls a layout by name and leaves the profile alone for an unknown one", () => {
+    const profile = saveLayout(withHidden(defaultProfile, "native.fleet", true), "Focus");
+    const cleared = withHidden(profile, "native.fleet", false);
+    expect(recallLayout(cleared, "Focus").rail.hidden).toEqual(["native.fleet"]);
+    expect(recallLayout(cleared, "missing")).toBe(cleared);
+  });
+});
+
+describe("rail icons", () => {
+  const svgOf = (length: number) => `<svg>${"a".repeat(length - 11)}</svg>`;
+  const textWith = (svg: string) =>
+    JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail: { order: [], hidden: [], icons: { "plugin.x": svg } },
+    });
+
+  it("keeps a user svg up to the plugin icon size", () => {
+    const svg = svgOf(maxPluginSvgLength);
+    expect(readProfile(textWith(svg)).profile.rail.icons["plugin.x"]).toBe(svg);
+  });
+
+  it("reads a profile whose icon is over the plugin icon size as corrupt", () => {
+    expect(readProfile(textWith(svgOf(maxPluginSvgLength + 1)))).toEqual(readOnly("corrupt"));
   });
 });

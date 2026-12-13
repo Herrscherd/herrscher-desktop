@@ -14,9 +14,13 @@ export type PaletteCommand =
   | { kind: "select"; name: string }
   | { kind: "run"; verb: DaemonVerb }
   | { kind: "usage"; verb: DaemonVerb }
-  | { kind: "open"; view: string };
+  | { kind: "open"; view: string }
+  | { kind: "layout"; name: string };
 
-export type PaletteChoice = Extract<PaletteCommand, { kind: "action" | "select" | "open" }>;
+export type PaletteChoice = Extract<
+  PaletteCommand,
+  { kind: "action" | "select" | "open" | "layout" }
+>;
 
 export interface PaletteEntry {
   key: string;
@@ -33,6 +37,7 @@ export interface PaletteSource {
   platform: string;
   translate: Translate;
   contributed?: ContributedAction[];
+  layouts?: string[];
 }
 
 const actionLabels = {
@@ -48,7 +53,19 @@ export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
     ...sessionEntries(source),
     ...verbEntries(source),
     ...contributedEntries(source),
+    ...layoutEntries(source),
   ];
+}
+
+function layoutEntries({ layouts = [], translate }: PaletteSource): PaletteEntry[] {
+  return layouts.map((name) => ({
+    key: `layout:${name}`,
+    group: "commands",
+    label: name,
+    detail: translate("layouts.recall"),
+    shortcut: null,
+    command: { kind: "layout", name },
+  }));
 }
 
 function contributedEntries({ contributed = [], translate }: PaletteSource): PaletteEntry[] {

@@ -22,6 +22,7 @@ export { default as Dot } from "./Dot.svelte";
 export { default as EmptyState } from "./EmptyState.svelte";
 export { default as Field } from "./Field.svelte";
 export { default as Fields } from "./Fields.svelte";
+export { default as FilePicker } from "./FilePicker.svelte";
 export { default as Footer } from "./Footer.svelte";
 export { default as Frame } from "./Frame.svelte";
 export { default as Hx } from "./Hx.svelte";

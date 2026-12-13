@@ -1,4 +1,5 @@
 import { isShortcut } from "./shortcuts";
+import { maxPluginSvgLength } from "./svgPlain";
 import { isThemeChoice, type ThemeChoice } from "./theme";
 import { decodeJson, isRow, type Row } from "./wire";
 
@@ -7,6 +8,18 @@ export const maxProfileEntries = 256;
 export const maxProfileText = 128;
 export const maxLayouts = 8;
 export const maxLayoutName = 40;
+export const maxProfileBytes = 256 << 10;
+export const densities = ["comfortable", "compact"] as const;
+export const accents = ["indigo", "teal", "amber"] as const;
+
+export type Density = (typeof densities)[number];
+export type Accent = (typeof accents)[number];
+export type ProfileIssue = "corrupt" | "future" | "tooLarge";
+
+export interface Appearance {
+  density: Density;
+  accent: Accent;
+}
 
 export interface RailPrefs {
   order: string[];
@@ -32,6 +45,7 @@ export interface SavedLayout {
 
 export interface UIProfile {
   theme: ThemeChoice;
+  appearance: Appearance;
   rail: RailPrefs;
   shortcuts: Record<string, string>;
   mutedNotices: string[];
@@ -42,12 +56,16 @@ export interface UIProfile {
 export interface ProfileRead {
   profile: UIProfile;
   writable: boolean;
+  issue: ProfileIssue | null;
 }
 
 const emptyWidgets: WidgetPrefs = { order: [], hidden: [] };
 
+export const defaultAppearance: Appearance = { density: "comfortable", accent: "indigo" };
+
 export const defaultProfile: UIProfile = {
   theme: "system",
+  appearance: defaultAppearance,
   rail: { order: [], hidden: [], icons: {} },
   shortcuts: {},
   mutedNotices: [],
@@ -56,23 +74,40 @@ export const defaultProfile: UIProfile = {
 };
 
 export function readProfile(text: string): ProfileRead {
+  if (byteLength(text) > maxProfileBytes) {
+    return readOnlyWith("tooLarge");
+  }
   if (text.trim() === "") {
-    return { profile: defaultProfile, writable: true };
+    return { profile: defaultProfile, writable: true, issue: null };
   }
   const decoded = decodeJson(text);
-  if (!isRow(decoded) || decoded.version !== profileVersion) {
-    return readOnlyDefault;
+  if (!isRow(decoded)) {
+    return readOnlyWith("corrupt");
   }
-  const profile = profileOf(decoded);
-  return profile === null ? readOnlyDefault : { profile, writable: true };
+  if (typeof decoded.version === "number" && decoded.version > profileVersion) {
+    return readOnlyWith("future");
+  }
+  const profile = decoded.version === profileVersion ? profileOf(decoded) : null;
+  return profile === null ? readOnlyWith("corrupt") : { profile, writable: true, issue: null };
 }
 
-const readOnlyDefault: ProfileRead = { profile: defaultProfile, writable: false };
+function readOnlyWith(issue: ProfileIssue): ProfileRead {
+  return { profile: defaultProfile, writable: false, issue };
+}
+
+export function fitsProfile(profile: UIProfile): boolean {
+  return byteLength(serializeProfile(profile)) <= maxProfileBytes;
+}
+
+function byteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
 
 export function serializeProfile(profile: UIProfile): string {
   return JSON.stringify({
     version: profileVersion,
     theme: profile.theme,
+    appearance: profile.appearance,
     rail: profile.rail,
     shortcuts: profile.shortcuts,
     mutedNotices: profile.mutedNotices,
@@ -101,6 +136,14 @@ export function withIcon(profile: UIProfile, id: string, icon: string | null): U
     icons[id] = icon;
   }
   return { ...profile, rail: { ...profile.rail, icons } };
+}
+
+export function withDensity(profile: UIProfile, density: Density): UIProfile {
+  return { ...profile, appearance: { ...profile.appearance, density } };
+}
+
+export function withAccent(profile: UIProfile, accent: Accent): UIProfile {
+  return { ...profile, appearance: { ...profile.appearance, accent } };
 }
 
 export function withRailOrder(profile: UIProfile, order: string[]): UIProfile {
@@ -165,6 +208,10 @@ export function saveLayout(profile: UIProfile, name: string): UIProfile {
   return { ...profile, layouts };
 }
 
+export function deleteLayout(profile: UIProfile, name: string): UIProfile {
+  return { ...profile, layouts: profile.layouts.filter((item) => item.name !== name) };
+}
+
 export function recallLayout(profile: UIProfile, name: string): UIProfile {
   const layout = profile.layouts.find((item) => item.name === name);
   if (layout === undefined) {
@@ -182,18 +229,27 @@ function profileOf(row: Row): UIProfile | null {
   if (!isThemeChoice(row.theme) || !isRow(rail)) {
     return null;
   }
-  if (!isStringList(rail.order) || !isStringList(rail.hidden) || !isStringMap(rail.icons)) {
+  if (!isStringList(rail.order) || !isStringList(rail.hidden) || !isIconMap(rail.icons)) {
     return null;
   }
   const shortcuts = row.shortcuts === undefined ? {} : shortcutsOf(row.shortcuts);
   const mutedNotices = row.mutedNotices === undefined ? [] : stringListOf(row.mutedNotices);
   const widgets = row.widgets === undefined ? emptyWidgets : arrangementOf(row.widgets);
   const layouts = row.layouts === undefined ? [] : layoutsOf(row.layouts);
-  if (shortcuts === null || mutedNotices === null || widgets === null || layouts === null) {
+  const appearance =
+    row.appearance === undefined ? defaultAppearance : appearanceOf(row.appearance);
+  if (
+    shortcuts === null ||
+    mutedNotices === null ||
+    widgets === null ||
+    layouts === null ||
+    appearance === null
+  ) {
     return null;
   }
   return {
     theme: row.theme,
+    appearance,
     rail: { order: rail.order, hidden: rail.hidden, icons: rail.icons },
     shortcuts,
     mutedNotices,
@@ -212,6 +268,28 @@ function shortcutsOf(value: unknown): Record<string, string> | null {
       isBounded(id) && typeof shortcut === "string" && (shortcut === "" || isShortcut(shortcut)),
   );
   return valid ? Object.fromEntries(entries as [string, string][]) : null;
+}
+
+export function isDensity(value: unknown): value is Density {
+  return isOneOf(densities, value);
+}
+
+export function isAccent(value: unknown): value is Accent {
+  return isOneOf(accents, value);
+}
+
+function appearanceOf(value: unknown): Appearance | null {
+  if (!isRow(value) || !isDensity(value.density) || !isAccent(value.accent)) {
+    return null;
+  }
+  return { density: value.density, accent: value.accent };
+}
+
+function isOneOf<const T extends readonly string[]>(
+  choices: T,
+  value: unknown,
+): value is T[number] {
+  return choices.some((choice) => choice === value);
 }
 
 function arrangementOf(value: unknown): WidgetPrefs | null {
@@ -264,12 +342,13 @@ function isStringList(value: unknown): value is string[] {
   );
 }
 
-function isStringMap(value: unknown): value is Record<string, string> {
+function isIconMap(value: unknown): value is Record<string, string> {
   return (
     isRow(value) &&
     Object.keys(value).length <= maxProfileEntries &&
     Object.entries(value).every(
-      ([key, item]) => isBounded(key) && typeof item === "string" && isBounded(item),
+      ([key, item]) =>
+        isBounded(key) && typeof item === "string" && item.length <= maxPluginSvgLength,
     )
   );
 }

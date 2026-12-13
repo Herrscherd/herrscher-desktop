@@ -28,12 +28,13 @@ import type { ContributedAction } from "../model/surfaces";
 interface Props {
   sessions: string[];
   contributed: ContributedAction[];
+  layouts: string[];
   platform: string;
   onchoose: (choice: PaletteChoice) => void;
   onclose: () => void;
 }
 
-let { sessions, contributed, platform, onchoose, onclose }: Props = $props();
+let { sessions, contributed, layouts, platform, onchoose, onclose }: Props = $props();
 
 const { language, t } = useLocale();
 const listboxId = "palette-options";
@@ -56,7 +57,7 @@ let loadFailure = $state<Failure | null>(null);
 let notice = $state<Notice | null>(null);
 
 const entries = $derived(
-  buildPaletteEntries({ sessions, verbs: verbs ?? [], contributed, platform, translate: t }),
+  buildPaletteEntries({ sessions, verbs: verbs ?? [], contributed, layouts, platform, translate: t }),
 );
 const visible = $derived(filterPaletteEntries(entries, query));
 const activeIndex = $derived(initialActive(visible.length, active));

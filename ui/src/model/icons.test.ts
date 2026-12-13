@@ -25,4 +25,16 @@ describe("resolveIcon", () => {
   it("keeps a native icon name", () => {
     expect(resolveIcon("bell", {})).toEqual({ kind: "native", name: "bell" });
   });
+
+  it("keeps a user svg stored as the icon when it passes the filter", () => {
+    const svg = '<svg viewBox="0 0 16 16"><path d="M0 0h16v16H0z"/></svg>';
+    expect(resolveIcon(svg, {})).toEqual({ kind: "svg", svg });
+  });
+
+  it("falls back to the neutral icon for a stored svg that the filter refuses", () => {
+    expect(resolveIcon('<svg onload="alert(1)"><path d="M0 0"/></svg>', {})).toEqual({
+      kind: "native",
+      name: neutralIcon,
+    });
+  });
 });

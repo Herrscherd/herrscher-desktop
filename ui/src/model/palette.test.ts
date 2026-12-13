@@ -110,3 +110,17 @@ describe("paletteKeyAction", () => {
     expect(paletteKeyAction({ key: "Tab", isComposing: false })).toBeNull();
   });
 });
+
+describe("saved layouts in the palette", () => {
+  it("offers one entry per saved layout that recalls it", () => {
+    const entries = buildPaletteEntries({
+      sessions: [],
+      verbs: [],
+      platform: "Linux",
+      translate: (key: string) => key,
+      layouts: ["Focus", "Review"],
+    }).filter((entry) => entry.command.kind === "layout");
+    expect(entries.map((entry) => entry.label)).toEqual(["Focus", "Review"]);
+    expect(entries[1]?.command).toEqual({ kind: "layout", name: "Review" });
+  });
+});
