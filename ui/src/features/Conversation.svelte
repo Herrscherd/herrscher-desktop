@@ -222,6 +222,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           {#if pendingApproval !== null}
             {#key pendingApproval.id}
               <ApprovalCard
+                {registry}
                 approval={pendingApproval}
                 risk={workspace.approvalRisk(pendingApproval)}
                 expiresAt={workspace.approvalExpiry(pendingApproval)}

@@ -114,4 +114,58 @@ describe("contributed surfaces", () => {
     expect(nodes).toHaveLength(1);
     expect(nodes[0]?.actions.map((action) => action.id)).toEqual(["stop"]);
   });
+
+  it("places the approval and account panels and menus on their own objects", () => {
+    const bundles =
+      parseContributions(
+        JSON.stringify([
+          {
+            kind: "fixture",
+            declaration: {
+              panels: [
+                {
+                  id: "quota",
+                  title: "fixture.quota",
+                  icon: "",
+                  object: "account",
+                  root: { type: "stat", bind: { verb: ["fixture", "quota"] } },
+                },
+                {
+                  id: "risk",
+                  title: "fixture.risk",
+                  icon: "",
+                  object: "approval",
+                  root: { type: "stat", bind: { verb: ["fixture", "risk"] } },
+                },
+              ],
+              menus: [
+                {
+                  object: "approval",
+                  action: { id: "allow", label: "fixture.allow", run: ["fixture", "allow"] },
+                },
+                {
+                  object: "account",
+                  action: { id: "rotate", label: "fixture.rotate", run: ["fixture", "rotate"] },
+                },
+              ],
+            },
+            icons: {},
+          },
+        ]),
+      ) ?? [];
+    expect(panelsOf(bundles, "approval", translate).map((panel) => panel.key)).toEqual([
+      "fixture/risk",
+    ]);
+    expect(panelsOf(bundles, "account", translate).map((panel) => panel.key)).toEqual([
+      "fixture/quota",
+    ]);
+    expect(panelsOf(bundles, "instance", translate)).toEqual([]);
+    expect(menuNodesOf(bundles, "approval")[0]?.actions.map((action) => action.id)).toEqual([
+      "allow",
+    ]);
+    expect(menuNodesOf(bundles, "account")[0]?.actions.map((action) => action.id)).toEqual([
+      "rotate",
+    ]);
+    expect(menuNodesOf(bundles, "instance")).toEqual([]);
+  });
 });
