@@ -125,7 +125,10 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     {#if claudeMark}
       <BrandMark mark="claude" size={13} decorative tight />
     {/if}
-    {chosen?.label ?? t("newSession.modelDefault")}{triggerEffort === "" ? "" : ` ${triggerEffort}`}
+    <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>
+    {#if triggerEffort !== ""}
+      <Text size="sm" tone="di">{triggerEffort}</Text>
+    {/if}
   {/snippet}
   {#snippet panel({ close })}
     <PickerSplit sideWidth="196px">

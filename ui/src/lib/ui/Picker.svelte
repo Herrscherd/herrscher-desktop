@@ -118,6 +118,7 @@ function onwindowkeydown(event: KeyboardEvent) {
         expanded={open}
         popup="dialog"
         iconEnd={chevron ? ChevronDown : undefined}
+        iconSize={12}
         gap={triggerGap}
         bind:element={triggerElement}
         onclick={toggle}
