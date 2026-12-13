@@ -5,7 +5,7 @@ import type { IconGlyph } from "./icons";
 
 interface Props {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger" | "plain";
-  size?: "sm" | "md" | "row";
+  size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
@@ -109,6 +109,17 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     border-radius: 6px;
     justify-content: flex-start;
     font-size: 12.5px;
+  }
+
+  .button[data-size="account"] {
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 6px;
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 400;
   }
 
   .button.tight > :global(.icon:first-child) {

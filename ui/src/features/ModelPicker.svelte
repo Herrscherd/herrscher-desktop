@@ -243,7 +243,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
         {#each vendorAccounts as entry, index (entry.account)}
           <Button
             variant="ghost"
-            size="row"
+            size="account"
             pressed={account === entry.account}
             onclick={() => toggleAccount(entry.account)}
           >
@@ -253,9 +253,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
               tone="account"
               fill={accountFills[index % accountFills.length]}
             />
-            <Stack direction="column" gap={0}>
-              <Text tone="fg" size="sm" truncate>{entry.account}</Text>
-              <Text tone="di" size="xs" truncate>{entry.vendor}</Text>
+            <Stack direction="column" gap={0} grow>
+              <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
+              <Text tone="di" size="xs" dense truncate>{entry.vendor}</Text>
             </Stack>
             <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
             {#if account === entry.account}
