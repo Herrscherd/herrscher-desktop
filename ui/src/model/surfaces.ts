@@ -1,5 +1,5 @@
 import type { BlockNode } from "./blockTree";
-import type { UIBundle, UIWidget } from "./contributions";
+import type { UIBundle, UIObject, UIWidget } from "./contributions";
 import type { Route } from "./registry";
 
 export type PluginTranslate = (kind: string, key: string) => string;
@@ -90,5 +90,48 @@ export function noticeCategoriesOf(
       label: resolve(translate, bundle.kind, notice.label),
       tone: notice.tone,
     })),
+  );
+}
+
+export interface ContributedObjectPanel {
+  key: string;
+  title: string;
+  icon: string;
+  root: BlockNode;
+}
+
+export function panelsOf(
+  bundles: UIBundle[],
+  object: UIObject,
+  translate: PluginTranslate,
+): ContributedObjectPanel[] {
+  return bundles.flatMap((bundle) =>
+    bundle.declaration.panels
+      .filter((panel) => panel.object === object)
+      .map((panel) => ({
+        key: keyOf(bundle, panel.id),
+        title: resolve(translate, bundle.kind, panel.title),
+        icon: panel.icon,
+        root: panel.root,
+      })),
+  );
+}
+
+export function menuNodesOf(bundles: UIBundle[], object: UIObject): BlockNode[] {
+  return bundles.flatMap((bundle) =>
+    bundle.declaration.menus
+      .filter((item) => item.object === object)
+      .map((item) => ({
+        type: "card",
+        title: "",
+        text: "",
+        empty: "",
+        tone: "",
+        href: "",
+        bind: null,
+        fields: [],
+        actions: [item.action],
+        children: [],
+      })),
   );
 }

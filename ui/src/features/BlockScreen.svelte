@@ -12,16 +12,17 @@ interface Props {
   root: BlockNode | null;
   params: Record<string, string>;
   registry: Registry;
+  object?: unknown;
 }
 
-let { kind, root, params, registry }: Props = $props();
+let { kind, root, params, registry, object = undefined }: Props = $props();
 
 const { t } = useLocale();
 
 let toasts = $state<BlockToast[]>([]);
 let latestToast = 0;
 
-const refs = $derived(scopeOf(params));
+const refs = $derived(scopeOf(params, object));
 const tooLarge = $derived(root !== null && !fitsBlockLimits(root));
 
 function notify(outcome: { tone: "ok" | "err"; text: string }) {

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { parseContributions } from "./contributions";
-import { noticeCategoriesOf, paletteNavigationsOf, statusItemsOf, widgetsOf } from "./surfaces";
+import {
+  menuNodesOf,
+  noticeCategoriesOf,
+  paletteNavigationsOf,
+  panelsOf,
+  statusItemsOf,
+  widgetsOf,
+} from "./surfaces";
 
 const translate = (kind: string, key: string) => `${kind}:${key}`;
 
@@ -59,5 +66,52 @@ describe("contributed surfaces", () => {
     expect(noticeCategoriesOf(bundles(), translate)).toEqual([
       { key: "fixture/alert", label: "fixture:fixture.alert", tone: "warning" },
     ]);
+  });
+
+  it("lists the panels and menu entries declared for one object only", () => {
+    const withObjects =
+      parseContributions(
+        JSON.stringify([
+          {
+            kind: "fixture",
+            declaration: {
+              panels: [
+                {
+                  id: "usage",
+                  title: "fixture.usage",
+                  icon: "",
+                  object: "session",
+                  root: { type: "stat", bind: { verb: ["fixture", "usage"] } },
+                },
+                {
+                  id: "quota",
+                  title: "fixture.quota",
+                  icon: "",
+                  object: "account",
+                  root: { type: "stat", bind: { verb: ["fixture", "quota"] } },
+                },
+              ],
+              menus: [
+                {
+                  object: "session",
+                  action: { id: "stop", label: "fixture.stop", run: ["fixture", "stop"] },
+                },
+                {
+                  object: "approval",
+                  action: { id: "allow", label: "fixture.allow", run: ["fixture", "allow"] },
+                },
+              ],
+            },
+            icons: {},
+          },
+        ]),
+      ) ?? [];
+    expect(panelsOf(withObjects, "session", translate).map((panel) => panel.key)).toEqual([
+      "fixture/usage",
+    ]);
+    expect(panelsOf(withObjects, "session", translate)[0]?.title).toBe("fixture:fixture.usage");
+    const nodes = menuNodesOf(withObjects, "session");
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]?.actions.map((action) => action.id)).toEqual(["stop"]);
   });
 });

@@ -2,7 +2,8 @@ import { type Failure, runCommand } from "../daemon";
 import type { Locale } from "../i18n/context";
 import { parseCatalogs } from "../i18n/plugin";
 import { moveEntry, orderBy, visibleIn } from "./arrangement";
-import { parseContributions, type UIBundle } from "./contributions";
+import type { BlockNode } from "./blockTree";
+import { parseContributions, type UIBundle, type UIObject } from "./contributions";
 import { listing, reading } from "./listing";
 import {
   canSaveLayout,
@@ -37,10 +38,13 @@ import {
 import {
   type ContributedAction,
   type ContributedNotice,
+  type ContributedObjectPanel,
   type ContributedStatus,
   type ContributedWidget,
+  menuNodesOf,
   noticeCategoriesOf,
   paletteNavigationsOf,
+  panelsOf,
   statusItemsOf,
   widgetsOf,
 } from "./surfaces";
@@ -106,6 +110,14 @@ export class Registry {
 
   canSaveLayout(name: string): boolean {
     return canSaveLayout(this.#profile, name);
+  }
+
+  panelsFor(object: UIObject): ContributedObjectPanel[] {
+    return panelsOf(this.#bundles, object, this.#translate);
+  }
+
+  menusFor(object: UIObject): BlockNode[] {
+    return menuNodesOf(this.#bundles, object);
   }
 
   get notices(): ContributedNotice[] {

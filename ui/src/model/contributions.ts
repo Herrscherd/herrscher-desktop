@@ -10,6 +10,23 @@ import { decodeJson, isRow, type Row } from "./wire";
 
 export const maxSurfaceItems = 64;
 
+export const uiObjects = ["session", "instance", "account", "approval"] as const;
+
+export type UIObject = (typeof uiObjects)[number];
+
+export interface UIPanel {
+  id: string;
+  title: string;
+  icon: string;
+  object: UIObject;
+  root: BlockNode;
+}
+
+export interface UIMenuItem {
+  object: UIObject;
+  action: ActionNode;
+}
+
 export interface UIRailEntry {
   id: string;
   label: string;
@@ -60,6 +77,8 @@ export interface UIDeclaration {
   rail: UIRailEntry[];
   views: UIView[];
   settings: UISettingsPage[];
+  panels: UIPanel[];
+  menus: UIMenuItem[];
   palette: ActionNode[];
   status: UIStatusItem[];
   notices: UINoticeCategory[];
@@ -96,6 +115,8 @@ function parseBundle(value: unknown): UIBundle | null {
       rail: parseRail(declaration, views),
       views,
       settings: parseSettings(declaration),
+      panels: parsePanels(declaration),
+      menus: parseMenus(declaration),
       palette: listOf(declaration, "palette")
         .flatMap((item) => parseAction(item) ?? [])
         .slice(0, maxSurfaceItems),
@@ -168,6 +189,46 @@ function parseSettings(declaration: Row): UISettingsPage[] {
       },
     ];
   });
+}
+
+function parsePanels(declaration: Row): UIPanel[] {
+  return listOf(declaration, "panels")
+    .flatMap((item) => {
+      if (!isRow(item)) {
+        return [];
+      }
+      const id = stringOf(item, "id");
+      const title = stringOf(item, "title");
+      const object = objectOf(item.object);
+      const root = parseBlock(item.root);
+      if (!nonEmpty(id) || !nonEmpty(title) || object === null || root === null) {
+        return [];
+      }
+      return [{ id, title, icon: optionalString(item, "icon"), object, root }];
+    })
+    .slice(0, maxSurfaceItems);
+}
+
+function parseMenus(declaration: Row): UIMenuItem[] {
+  return listOf(declaration, "menus")
+    .flatMap((item) => {
+      if (!isRow(item)) {
+        return [];
+      }
+      const object = objectOf(item.object);
+      const action = parseAction(item.action);
+      if (object === null || action === null) {
+        return [];
+      }
+      return [{ object, action }];
+    })
+    .slice(0, maxSurfaceItems);
+}
+
+function objectOf(value: unknown): UIObject | null {
+  return typeof value === "string" && (uiObjects as readonly string[]).includes(value)
+    ? (value as UIObject)
+    : null;
 }
 
 function parseStatus(declaration: Row, views: UIView[]): UIStatusItem[] {

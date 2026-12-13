@@ -697,7 +697,6 @@
   "palette.group.plugins": "Extensions",
   "palette.detail.plugin": "Plugin view",
   "status.label": "Plugin status",
-  "widgets.label": "Plugin widgets",
   "status.open": "Open",
   "shortcuts.title": "Shortcuts",
   "shortcuts.description": "Combine Control or Command with a key. Leave a field empty to restore the default.",

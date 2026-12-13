@@ -697,7 +697,6 @@
   "palette.group.plugins": "Extensions",
   "palette.detail.plugin": "Vue du plugin",
   "status.label": "État des plugins",
-  "widgets.label": "Widgets des plugins",
   "status.open": "Ouvrir",
   "shortcuts.title": "Raccourcis",
   "shortcuts.description": "Associez Contrôle ou Commande à une touche. Laissez un champ vide pour rétablir la valeur par défaut.",
