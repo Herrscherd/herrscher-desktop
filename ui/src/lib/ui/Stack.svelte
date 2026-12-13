@@ -86,6 +86,10 @@ let {
     scrollbar-width: thin;
   }
 
+  .scrollX > :global(*) {
+    min-width: auto;
+  }
+
   .stack[data-align="start"] {
     align-items: flex-start;
   }
