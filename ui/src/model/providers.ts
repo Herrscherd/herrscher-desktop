@@ -227,6 +227,16 @@ export function percentText(value: number, language: Language): string {
 
 const accountVendors = ["claude", "codex", "grok"] as const;
 
+const vendorNames = new Map([
+  ["claude", "Claude"],
+  ["codex", "Codex"],
+  ["grok", "Grok"],
+]);
+
+export function vendorName(vendor: string): string {
+  return vendorNames.get(vendor.toLowerCase()) ?? vendor;
+}
+
 export function addAccountCommand(vendor: string): string | null {
   if (oneOf(vendor, accountVendors) === null) {
     return null;

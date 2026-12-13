@@ -6,9 +6,10 @@ interface Props {
   value: string;
   label: string;
   placeholder: string;
+  width?: number;
 }
 
-let { value = $bindable(""), label, placeholder }: Props = $props();
+let { value = $bindable(""), label, placeholder, width }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -18,7 +19,7 @@ function clearOnEscape(event: KeyboardEvent) {
 }
 </script>
 
-<div class="search">
+<div class="search" style:width={width === undefined ? undefined : `${width}px`} style:flex={width === undefined ? undefined : "none"}>
   <Icon glyph={Search} size={14} tone="di" />
   <input
     class="field"

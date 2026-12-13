@@ -275,7 +275,6 @@ onMount(() => {
   {:else if fleetOpen}
     <FleetView
       {workspace}
-      now={workspace.now}
       onopen={(name) => {
         workspace.select(name);
         fleetOpen = false;
@@ -308,7 +307,6 @@ onMount(() => {
       <SessionList
         {workspace}
         version={workspace.version}
-        now={workspace.now}
         selected={workspace.selectedName}
         turnRunning={workspace.turnRunning}
         onselect={(name) => {

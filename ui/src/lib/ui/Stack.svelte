@@ -10,6 +10,7 @@ interface Props {
   grow?: boolean;
   wrap?: boolean;
   padding?: Gap;
+  paddingX?: Gap;
   gutter?: boolean;
   children: Snippet;
 }
@@ -22,6 +23,7 @@ let {
   grow = false,
   wrap = false,
   padding = 0,
+  paddingX,
   gutter = false,
   children,
 }: Props = $props();
@@ -34,7 +36,7 @@ let {
   style:flex-direction={direction}
   style:gap="{gap * 4}px"
   style:padding="{padding * 4}px"
-  style:padding-inline={gutter ? "24px" : undefined}
+  style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
   data-align={align}
   data-justify={justify}
 >

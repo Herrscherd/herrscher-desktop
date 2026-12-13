@@ -1,6 +1,9 @@
 export { default as AccountRow } from "./AccountRow.svelte";
 export { default as Badge } from "./Badge.svelte";
 export { default as Banner } from "./Banner.svelte";
+export { default as Bars } from "./Bars.svelte";
+export type { BrandMarkName } from "./BrandMark.svelte";
+export { default as BrandMark, isBrandMarkName } from "./BrandMark.svelte";
 export { default as Bubble } from "./Bubble.svelte";
 export { default as Button } from "./Button.svelte";
 export { default as Card } from "./Card.svelte";
@@ -24,6 +27,7 @@ export { default as Field } from "./Field.svelte";
 export { default as Fields } from "./Fields.svelte";
 export { default as Footer } from "./Footer.svelte";
 export { default as Frame } from "./Frame.svelte";
+export { default as Grid } from "./Grid.svelte";
 export { default as Hx } from "./Hx.svelte";
 export { default as Icon } from "./Icon.svelte";
 export { default as IconButton } from "./IconButton.svelte";

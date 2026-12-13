@@ -220,8 +220,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
               <ApprovalCard
                 approval={pendingApproval}
                 risk={workspace.approvalRisk(pendingApproval)}
-                expiresAt={workspace.approvalExpiry(pendingApproval)}
-                now={workspace.now}
+                remaining={workspace.approvalRemaining(pendingApproval)}
                 busy={workspace.answeringApproval !== null}
                 {offline}
                 notice={workspace.approvalNotice?.id === pendingApproval.id ? workspace.approvalNotice.notice : null}
