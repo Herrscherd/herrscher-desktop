@@ -42,11 +42,11 @@ describe("selectsOnKey", () => {
     expect(selectsOnKey("Enter", true)).toBe(true);
   });
 
-  it("leaves Enter alone by default, as in the fleet selectors", () => {
-    expect(selectsOnKey("Enter", false)).toBe(false);
+  it("leaves Enter alone when the caller does not pass the prop, as in the fleet selectors", () => {
+    expect(selectsOnKey("Enter", undefined)).toBe(false);
   });
 
-  it("never chooses on arrow keys, which only move the focus", () => {
+  it("does not run the Enter choice on an arrow key", () => {
     expect(selectsOnKey("ArrowRight", true)).toBe(false);
   });
 });

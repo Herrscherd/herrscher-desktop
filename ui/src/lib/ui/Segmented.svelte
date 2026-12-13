@@ -14,7 +14,7 @@ interface Props {
   selectOnEnter?: boolean;
 }
 
-let { label, options, value, onselect, selectOnEnter = false }: Props = $props();
+let { label, options, value, onselect, selectOnEnter }: Props = $props();
 
 let inputs: (HTMLInputElement | undefined)[] = [];
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
