@@ -3,25 +3,33 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   BrandMark,
+  Card,
+  Chip,
   Field,
-  Fields,
+  Icon,
+  isBrandMarkName,
   ListItem,
   Monogram,
   Notice,
+  SectionLabel,
+  Separator,
   SidePanel,
   Stack,
   Tabs,
   Text,
+  User,
 } from "../lib/ui";
 import { brandOf } from "../model/agentPresentation";
 import {
   type AgentProfile,
+  gatewaysOf,
   loadAgentProfile,
   replyKey,
   type SwitchState,
   switchKeys,
 } from "../model/agentProfile";
 import { agentInitial } from "../model/agents";
+import { overlaysPanel } from "../model/layout";
 import type { Session } from "../model/sessions";
 import SoulEditor from "./SoulEditor.svelte";
 
@@ -68,6 +76,13 @@ $effect(() => {
 });
 
 const engineMark = $derived(load.state === "ready" ? brandOf(load.profile.backend) : null);
+let viewportWidth = $state(window.innerWidth);
+const panelOverlay = $derived(overlaysPanel(viewportWidth));
+const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile) : []);
+
+function gatewayLabel(kind: string): string {
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
 
 function replyLabel(rule: string): string {
   const key = replyKey(rule);
@@ -83,15 +98,25 @@ function reload() {
 }
 </script>
 
+<svelte:window bind:innerWidth={viewportWidth} />
+
 <Stack direction="row" align="stretch" grow>
   <Stack direction="column" grow>
-    <Stack direction="row" gap={2} align="center">
+    <Stack direction="row" align="center" gap={2} height={44} paddingCss="0 8px 0 16px">
       <Monogram letter={agentInitial(name)} />
-      <Text as="h2" size="md" weight={600}>{name}</Text>
-      <Text size="xs" tone="di" numeric>
+      <Text as="h2" size="base" weight={500} tone="fg" wrap="nowrap">{name}</Text>
+      <Stack direction="row" align="center" gap={2} grow scrollX>
+        {#if load.state === "ready"}
+          {#each load.profile.tags as tag (tag)}
+            <Chip tone="agent">{tag}</Chip>
+          {/each}
+        {/if}
+      </Stack>
+      <Text size="sm" tone="di" numeric wrap="nowrap">
         {t(sessions.length === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessions.length })}
       </Text>
     </Stack>
+    <Separator />
     <Tabs
       id="agent-detail"
       label={t("agents.tabsLabel")}
@@ -125,29 +150,38 @@ function reload() {
           detail={load.failure.detail === "" ? t("daemon.noDetail") : load.failure.detail}
         />
       {:else if tab === "profile"}
-        <Stack direction="column" gap={4}>
-          <Fields title={t("agents.section.identity")}>
-            <Field term={t("agents.field.name")}>
+        <Stack direction="column" gap={4} paddingCss="16px 20px 0" grow>
+          <Card flush>
+            {#snippet header()}
+              <Stack direction="row" align="center" gap={2}>
+                <Text tone="mu"><Icon glyph={User} size={14} /></Text>
+                {t("agents.section.identity")}
+              </Stack>
+            {/snippet}
+            <Field variant="row" term={t("agents.field.name")}>
               <Text tone="tx">{load.profile.name}</Text>
             </Field>
-            <Field term={t("agents.field.tags")}>
+            <Field variant="row" term={t("agents.field.tags")}>
               <Text tone="tx">{load.profile.tags.length === 0 ? t("agents.notSet") : load.profile.tags.join(", ")}</Text>
             </Field>
-            <Field term={t("agents.field.backend")}>
+            <Field variant="row" term={t("agents.field.backend")}>
               <Text tone="tx">{load.profile.backend === "" ? t("agents.notSet") : load.profile.backend}</Text>
             </Field>
-          </Fields>
-          <Fields title={t("agents.section.behavior")}>
-            <Field term={t("agents.field.reply")}>
+          </Card>
+          <Card flush>
+            {#snippet header()}
+              {t("agents.section.behavior")}
+            {/snippet}
+            <Field variant="row" term={t("agents.field.reply")}>
               <Text tone="tx">{replyLabel(load.profile.reply)}</Text>
             </Field>
-            <Field term={t("agents.field.contextDelta")}>
+            <Field variant="row" term={t("agents.field.contextDelta")}>
               <Text tone="tx">{switchLabel(load.profile.contextDelta)}</Text>
             </Field>
-            <Field term={t("agents.field.stablePrefix")}>
+            <Field variant="row" term={t("agents.field.stablePrefix")}>
               <Text tone="tx">{switchLabel(load.profile.stablePrefix)}</Text>
             </Field>
-          </Fields>
+          </Card>
         </Stack>
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
@@ -155,16 +189,55 @@ function reload() {
     </Tabs>
   </Stack>
   {#if load.state === "ready"}
-    <SidePanel label={t("agents.side.engine")}>
-      <Stack direction="column" gap={2} padding={3}>
-        <Text size="xs" tone="di" weight={500}>{t("agents.side.engine")}</Text>
-        <Stack direction="row" gap={2} align="center">
-          <Text size="sm" tone="di" width="92px">{t("agents.side.provider")}</Text>
-          {#if engineMark !== null}
-            <BrandMark mark={engineMark} size={12} decorative />
-          {/if}
-          <Text size="sm" tone="mu">{load.profile.backend === "" ? t("agents.notSet") : load.profile.backend}</Text>
+    <SidePanel label={t("agents.side.title")} flush overlay={panelOverlay}>
+      {#snippet header()}
+        <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
+      {/snippet}
+      <Stack direction="column" gap={0}>
+        <Stack direction="column" gap={2} paddingCss="12px 14px">
+          <SectionLabel>{t("agents.side.inHerrscher")}</SectionLabel>
+          <Stack direction="row" align="center" gap={2} highlight paddingCss="7px 8px">
+            <Monogram letter={agentInitial(load.profile.name)} />
+            <Stack direction="column" grow>
+              <Text tone="fg" size="sm" truncate>{load.profile.name}</Text>
+              {#if load.profile.tags.length > 0}
+                <Text size="xs" tone="di" truncate>{load.profile.tags.join(", ")}</Text>
+              {/if}
+            </Stack>
+          </Stack>
         </Stack>
+        <Separator />
+        <Stack direction="column" gap={2} paddingCss="12px 14px">
+          <SectionLabel>{t("agents.side.engine")}</SectionLabel>
+          <Stack direction="row" gap={2} align="center">
+            <Text size="sm" tone="di" width="92px">{t("agents.side.provider")}</Text>
+            {#if engineMark !== null}
+              <BrandMark mark={engineMark} size={12} decorative />
+            {/if}
+            <Text size="sm" tone="mu">{load.profile.backend === "" ? t("agents.notSet") : load.profile.backend}</Text>
+          </Stack>
+        </Stack>
+        {#each gateways as gateway (gateway.kind)}
+          <Separator />
+          <Stack direction="column" gap={2} paddingCss="12px 14px">
+            <SectionLabel>
+              {#if isBrandMarkName(gateway.kind)}
+                <BrandMark mark={gateway.kind} size={12} decorative />
+              {/if}
+              {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
+            </SectionLabel>
+            <Text size="sm" tone="mu">
+              {gateway.linked ? t("agents.side.botLinked") : t("agents.side.botNone", { name: load.profile.name })}
+            </Text>
+            {#if gateway.conversations.length > 0}
+              <Stack direction="row" gap={1} wrap>
+                {#each gateway.conversations as conversation (conversation)}
+                  <Chip size="xs">{conversation}</Chip>
+                {/each}
+              </Stack>
+            {/if}
+          </Stack>
+        {/each}
       </Stack>
     </SidePanel>
   {/if}

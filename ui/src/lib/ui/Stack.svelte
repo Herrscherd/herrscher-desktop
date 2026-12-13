@@ -15,6 +15,7 @@ interface Props {
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
+  highlight?: boolean;
   relative?: boolean;
   scrollX?: boolean;
   children: Snippet;
@@ -33,6 +34,7 @@ let {
   gutter = false,
   height = undefined,
   sunk = false,
+  highlight = false,
   relative = false,
   scrollX = false,
   children,
@@ -44,6 +46,7 @@ let {
   class:grow
   class:wrap
   class:sunk
+  class:highlight
   class:relative
   class:scrollX
   style:flex-direction={direction}
@@ -75,6 +78,11 @@ let {
 
   .sunk {
     background: var(--sunk);
+  }
+
+  .highlight {
+    background: var(--active);
+    border-radius: 8px;
   }
 
   .relative {

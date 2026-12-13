@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentSessions, parseAgentProfile, replyKey } from "./agentProfile";
+import { agentSessions, gatewaysOf, parseAgentProfile, replyKey } from "./agentProfile";
 import type { Session } from "./sessions";
 
 const profileJson = JSON.stringify({
@@ -22,8 +22,38 @@ describe("parseAgentProfile", () => {
       backend: "claude",
       soul: "# Reviewer\n\nTu relis.",
       reply: "mention",
+      channels: [],
+      tokens: {},
       contextDelta: "on",
       stablePrefix: "inherit",
+    });
+  });
+
+  it("reads the bot tokens and the channels the agent speaks in", () => {
+    expect(
+      parseAgentProfile(
+        JSON.stringify({
+          ...JSON.parse(profileJson),
+          channels: ["discord:1234", "telegram:-99"],
+          tokens: { discord: true, telegram: false },
+        }),
+      ),
+    ).toMatchObject({
+      channels: ["discord:1234", "telegram:-99"],
+      tokens: { discord: true, telegram: false },
+    });
+  });
+
+  it("ignores token entries that are not flags", () => {
+    expect(
+      parseAgentProfile(
+        JSON.stringify({ ...JSON.parse(profileJson), tokens: { discord: "yes", telegram: true } }),
+      ),
+    ).toMatchObject({ tokens: { telegram: true } });
+    expect(
+      parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), tokens: null })),
+    ).toMatchObject({
+      tokens: {},
     });
   });
 
@@ -62,6 +92,38 @@ describe("parseAgentProfile", () => {
     expect(
       parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), stablePrefix: undefined })),
     ).toBeNull();
+  });
+});
+
+describe("gatewaysOf", () => {
+  const profile = (channels: string[], tokens: Record<string, boolean>) => ({
+    name: "reviewer",
+    tags: [],
+    backend: "claude",
+    soul: "",
+    reply: "mention",
+    channels,
+    tokens,
+    contextDelta: "inherit" as const,
+    stablePrefix: "inherit" as const,
+  });
+
+  it("lists each gateway with its link state and the conversations of that gateway", () => {
+    expect(
+      gatewaysOf(
+        profile(["discord:1234", "telegram:-99", "discord:5678"], {
+          telegram: false,
+          discord: true,
+        }),
+      ),
+    ).toEqual([
+      { kind: "discord", linked: true, conversations: ["1234", "5678"] },
+      { kind: "telegram", linked: false, conversations: ["-99"] },
+    ]);
+  });
+
+  it("is empty when the daemon reports no gateway", () => {
+    expect(gatewaysOf(profile([], {}))).toEqual([]);
   });
 });
 

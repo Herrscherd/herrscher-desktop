@@ -3,14 +3,14 @@ import type { Snippet } from "svelte";
 
 interface Props {
   term: string;
-  variant?: "default" | "form";
+  variant?: "default" | "form" | "row";
   children: Snippet;
 }
 
 let { term, variant = "default", children }: Props = $props();
 </script>
 
-<div class="field" class:form={variant === "form"}>
+<div class="field" class:form={variant === "form"} class:row={variant === "row"}>
   <dt class="term">{term}</dt>
   <dd class="value">{@render children()}</dd>
 </div>
@@ -31,9 +31,23 @@ let { term, variant = "default", children }: Props = $props();
     padding: 6px 0;
   }
 
+  .field.row {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 12px;
+    min-height: 40px;
+  }
+
+  .field.row:not(:first-child) {
+    border-top: 1px solid var(--line);
+  }
+
   .term {
     font-size: 12.5px;
     color: var(--di);
+  }
+
+  .field.row .term {
+    color: var(--mu);
   }
 
   .field.form .term {
