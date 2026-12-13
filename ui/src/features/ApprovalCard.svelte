@@ -5,10 +5,13 @@ import type { ApprovalScope } from "../model/approval";
 import { remainingMs } from "../model/approval";
 import type { ApprovalRisk } from "../model/eventFrame";
 import type { Approval } from "../model/overview";
+import type { Registry } from "../model/registry.svelte";
 import { clockReading } from "../model/time";
 import type { SendNotice } from "../model/workspace.svelte";
+import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
 interface Props {
+  registry: Registry;
   approval: Approval;
   risk: ApprovalRisk | null;
   expiresAt: number;
@@ -19,7 +22,7 @@ interface Props {
   onanswer: (scope: ApprovalScope, reason: string) => void;
 }
 
-let { approval, risk, expiresAt, now, busy, offline, notice, onanswer }: Props = $props();
+let { registry, approval, risk, expiresAt, now, busy, offline, notice, onanswer }: Props = $props();
 
 const { t } = useLocale();
 let refusing = $state(false);
@@ -82,4 +85,5 @@ function refuse() {
     </Stack>
     <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
   </Stack>
+  <ObjectSurfaces {registry} object="approval" row={approval} />
 </Card>

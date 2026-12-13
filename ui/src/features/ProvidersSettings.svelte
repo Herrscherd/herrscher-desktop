@@ -13,13 +13,16 @@ import {
   type ProviderPage,
   providerPage,
 } from "../model/providers";
+import type { Registry } from "../model/registry.svelte";
 import { clockOfDay } from "../model/time";
+import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
 interface Props {
+  registry: Registry;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { registry, daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
@@ -110,6 +113,7 @@ function toggleAdding(name: string) {
         {/if}
       {/each}
     {/if}
+    <ObjectSurfaces {registry} object="account" row={account} />
   </Stack>
 {/snippet}
 
