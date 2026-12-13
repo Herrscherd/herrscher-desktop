@@ -1,5 +1,5 @@
 <script lang="ts" generics="Value extends string">
-import { nextTabIndex } from "./tabsKeys";
+import { nextTabIndex, tabStopIndex } from "./tabsKeys";
 
 interface Option {
   value: Value;
@@ -9,13 +9,14 @@ interface Option {
 interface Props {
   label: string;
   options: readonly Option[];
-  value: Value;
+  value: Value | undefined;
   onselect: (value: Value) => void;
 }
 
 let { label, options, value, onselect }: Props = $props();
 
 let inputs: (HTMLInputElement | undefined)[] = [];
+const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 const groupName = `seg-${Math.random().toString(36).slice(2)}`;
 
 function moveSelection(event: KeyboardEvent, index: number) {
@@ -32,7 +33,7 @@ function moveSelection(event: KeyboardEvent, index: number) {
 
 <fieldset class="seg" aria-label={label}>
   {#each options as option, index (option.value)}
-    <label class="option" class:on={value === option.value}>
+    <label class="option" class:on={index === selectedIndex}>
       <input
         bind:this={inputs[index]}
         class="native"
@@ -40,7 +41,7 @@ function moveSelection(event: KeyboardEvent, index: number) {
         name={groupName}
         value={option.value}
         checked={value === option.value}
-        tabindex={value === option.value ? 0 : -1}
+        tabindex={index === tabStopIndex(options.length, selectedIndex) ? 0 : -1}
         onclick={() => onselect(option.value)}
         onkeydown={(event) => moveSelection(event, index)}
       />

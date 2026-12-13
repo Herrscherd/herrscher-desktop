@@ -14,6 +14,7 @@ import {
   PickerSearch,
   PickerSplit,
   SectionLabel,
+  Segmented,
   Separator,
   Stack,
   Text,
@@ -76,6 +77,9 @@ const chosen = $derived(modelByKey(models, value));
 const efforts = $derived(knownEfforts(chosen?.efforts ?? []));
 const chosenEffort = $derived(efforts.find((level) => level === effort));
 const claudeMark = $derived(chosen?.vendor === "claude");
+const effortOptions = $derived(
+  efforts.map((level) => ({ value: level, label: effortName(level) })),
+);
 const triggerEffort = $derived(chosenEffort === undefined ? "" : effortName(chosenEffort));
 const vendorAccounts = $derived(
   accounts.filter((entry) => entry.vendor === (chosen?.vendor ?? "") && entry.account !== ""),
@@ -228,14 +232,12 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           {#if efforts.length > 0}
             <Stack direction="row" gap={2} align="center" inset="8px 8px 6px">
               <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
-              {#each efforts as level (level)}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  pressed={chosenEffort === level}
-                  onclick={() => toggleEffort(level)}>{effortName(level)}</Button
-                >
-              {/each}
+              <Segmented
+                label={t("newSession.effort")}
+                options={effortOptions}
+                value={chosenEffort}
+                onselect={toggleEffort}
+              />
             </Stack>
           {/if}
           {#if vendorAccounts.length > 0}

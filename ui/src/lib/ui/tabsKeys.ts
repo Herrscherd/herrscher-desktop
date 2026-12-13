@@ -10,3 +10,7 @@ export function nextTabIndex(index: number, count: number, key: string): number 
   }
   return null;
 }
+
+export function tabStopIndex(count: number, selected: number): number {
+  return selected >= 0 && selected < count ? selected : 0;
+}

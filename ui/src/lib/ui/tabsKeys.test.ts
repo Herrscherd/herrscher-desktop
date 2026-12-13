@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextTabIndex } from "./tabsKeys";
+import { nextTabIndex, tabStopIndex } from "./tabsKeys";
 
 describe("nextTabIndex", () => {
   it("moves to the next tab on ArrowRight", () => {
@@ -22,5 +22,16 @@ describe("nextTabIndex", () => {
 
   it("has no tab to move to when the list is empty", () => {
     expect(nextTabIndex(0, 0, "ArrowRight")).toBeNull();
+  });
+});
+
+describe("tabStopIndex", () => {
+  it("keeps the tab stop on the selected option", () => {
+    expect(tabStopIndex(4, 2)).toBe(2);
+  });
+
+  it("falls back to the first option when none is selected", () => {
+    expect(tabStopIndex(4, -1)).toBe(0);
+    expect(tabStopIndex(4, 7)).toBe(0);
   });
 });
