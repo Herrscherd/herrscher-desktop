@@ -667,6 +667,7 @@
   "fleet.spend.axisNow": "now",
   "fleet.surface.schedules": "Scheduled",
   "fleet.hosts.localHint": "this machine",
+  "fleet.hosts.offline": "stopped",
   "fleet.hosts.loadMeter": "Load",
   "fleet.sort.activity": "Activity"
 }

@@ -667,6 +667,7 @@
   "fleet.spend.axisNow": "maintenant",
   "fleet.surface.schedules": "Planifiées",
   "fleet.hosts.localHint": "ce poste",
+  "fleet.hosts.offline": "éteint",
   "fleet.hosts.loadMeter": "Charge",
   "fleet.sort.activity": "Activité"
 }

@@ -411,7 +411,11 @@ function gatewaysOf(session: string): readonly string[] {
                     <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
                   {/if}
                   <Spacer />
-                  <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
+                  {#if hostState(card.host, workspace.online) === "offline"}
+                    <Text size="xs" tone="mu">{t("fleet.hosts.offline")}</Text>
+                  {:else}
+                    <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
+                  {/if}
                 </Stack>
                 {#if card.host.load !== null}
                   <Stack direction="row" gap={2} align="center">
