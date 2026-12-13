@@ -231,7 +231,7 @@ onMount(() => {
 });
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} {onkeydown} />
+<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} {onkeydown} onfocus={() => void registry.refresh()} />
 
 <ShellColumn>
 {#snippet children()}

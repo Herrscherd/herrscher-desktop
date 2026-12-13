@@ -1,0 +1,149 @@
+import { describe, expect, it, vi } from "vitest";
+import { defaultProfile, type UIProfile } from "./profile";
+import {
+  absentRevision,
+  applyWithRevision,
+  isRevision,
+  maxRevisionAttempts,
+  parseRevisionRead,
+  type Snapshot,
+  type WriteResult,
+} from "./profileSync";
+
+const rev = (n: number) => n.toString(16).padStart(64, "0");
+
+const start: Snapshot = { revision: rev(1), profile: defaultProfile, writable: true };
+const compact = (profile: UIProfile): UIProfile => ({
+  ...profile,
+  appearance: { ...profile.appearance, density: "compact" },
+});
+
+describe("parseRevisionRead", () => {
+  it("reads the revision and the profile of a stored profile", () => {
+    const parsed = parseRevisionRead(
+      JSON.stringify({ revision: rev(7), profile: { version: 1, theme: "dark" } }),
+    );
+    expect(parsed).toEqual({ revision: rev(7), profileText: '{"version":1,"theme":"dark"}' });
+  });
+
+  it("reads an absent profile as an empty text under the absent revision", () => {
+    expect(parseRevisionRead(JSON.stringify({ revision: absentRevision, profile: null }))).toEqual({
+      revision: absentRevision,
+      profileText: "",
+    });
+  });
+
+  it("refuses anything that is not a revision, so no write is guarded by a guess", () => {
+    expect(parseRevisionRead("not json")).toBeNull();
+    expect(parseRevisionRead("[]")).toBeNull();
+    expect(parseRevisionRead(JSON.stringify({ profile: null }))).toBeNull();
+    expect(parseRevisionRead(JSON.stringify({ revision: "ABC", profile: null }))).toBeNull();
+    expect(
+      parseRevisionRead(JSON.stringify({ revision: rev(1).slice(1), profile: null })),
+    ).toBeNull();
+  });
+
+  it("accepts only 64 lowercase hexadecimal characters as a revision", () => {
+    expect(isRevision(rev(255))).toBe(true);
+    expect(isRevision(rev(255).toUpperCase())).toBe(false);
+    expect(isRevision(`${rev(1)}0`)).toBe(false);
+  });
+});
+
+describe("applyWithRevision", () => {
+  it("writes the change under the revision it read and saves in one attempt", async () => {
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "saved", revision: rev(2) }));
+    const read = vi.fn(async () => null);
+    const result = await applyWithRevision(start, compact, write, read);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith(compact(defaultProfile), rev(1));
+    expect(read).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      kind: "saved",
+      snapshot: { revision: rev(2), profile: compact(defaultProfile), writable: true },
+    });
+  });
+
+  it("re-reads after a stale refusal and re-applies the change to the fresh profile", async () => {
+    const other: UIProfile = { ...defaultProfile, theme: "dark" };
+    const write = vi
+      .fn<(profile: UIProfile, revision: string) => Promise<WriteResult>>()
+      .mockResolvedValueOnce({ kind: "refused", reason: "stale" })
+      .mockResolvedValueOnce({ kind: "saved", revision: rev(3) });
+    const read = vi.fn(
+      async (): Promise<Snapshot> => ({
+        revision: rev(2),
+        profile: other,
+        writable: true,
+      }),
+    );
+    const result = await applyWithRevision(start, compact, write, read);
+    expect(write).toHaveBeenNthCalledWith(2, compact(other), rev(2));
+    expect(result).toEqual({
+      kind: "saved",
+      snapshot: { revision: rev(3), profile: compact(other), writable: true },
+    });
+  });
+
+  it("stops after the bounded number of writes and hands back the disk profile as a conflict", async () => {
+    const other: UIProfile = { ...defaultProfile, theme: "light" };
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "refused", reason: "stale" }));
+    let revision = 1;
+    const read = vi.fn(async (): Promise<Snapshot> => {
+      revision += 1;
+      return { revision: rev(revision), profile: other, writable: true };
+    });
+    const result = await applyWithRevision(start, compact, write, read);
+    expect(write).toHaveBeenCalledTimes(maxRevisionAttempts);
+    expect(result).toEqual({
+      kind: "conflict",
+      snapshot: { revision: rev(maxRevisionAttempts + 1), profile: other, writable: true },
+    });
+  });
+
+  it("reports a genuine refusal without retrying when the revision did not move", async () => {
+    const write = vi.fn(
+      async (): Promise<WriteResult> => ({ kind: "refused", reason: "bad profile" }),
+    );
+    const read = vi.fn(async (): Promise<Snapshot> => start);
+    const result = await applyWithRevision(start, compact, write, read);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ kind: "refused", reason: "bad profile" });
+  });
+
+  it("stops with a failure when the write fails, without retrying", async () => {
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "failed" }));
+    const read = vi.fn(async () => null);
+    expect(await applyWithRevision(start, compact, write, read)).toEqual({ kind: "failed" });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("stops with a failure when the re-read after a refusal cannot be made", async () => {
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "refused", reason: "stale" }));
+    const read = vi.fn(async () => null);
+    expect(await applyWithRevision(start, compact, write, read)).toEqual({ kind: "failed" });
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("never writes a profile that is not writable, and hands back the state it read", async () => {
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "failed" }));
+    const read = vi.fn(async (): Promise<Snapshot> => ({ ...start, writable: false }));
+    expect(await applyWithRevision({ ...start, writable: false }, compact, write, read)).toEqual({
+      kind: "readonly",
+      snapshot: { ...start, writable: false },
+    });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("reports readonly when the other window made the profile unwritable before the retry", async () => {
+    const frozen: Snapshot = { revision: rev(2), profile: defaultProfile, writable: false };
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "refused", reason: "stale" }));
+    const read = vi.fn(async (): Promise<Snapshot> => frozen);
+    expect(await applyWithRevision(start, compact, write, read)).toEqual({
+      kind: "readonly",
+      snapshot: frozen,
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+});

@@ -33,6 +33,15 @@ import {
   withWidgetOrder,
 } from "./profile";
 import {
+  type ApplyResult,
+  absentRevision,
+  applyWithRevision,
+  isRevision,
+  parseRevisionRead,
+  type Snapshot,
+  type WriteResult,
+} from "./profileSync";
+import {
   buildRail,
   buildSettings,
   type ContributedScreen,
@@ -58,14 +67,23 @@ import {
 } from "./surfaces";
 import type { ThemeChoice } from "./theme";
 
+interface PrefsState {
+  revision: string | null;
+  profile: UIProfile;
+  issue: ProfileIssue | null;
+  writable: boolean;
+}
+
 export class Registry {
   readonly #locale: Locale;
+  #queue: Promise<void> = Promise.resolve();
   #bundles = $state<UIBundle[]>([]);
   #profile = $state<UIProfile>(defaultProfile);
   #read = $state<PrefsRead>({ kind: "pending" });
   #loaded = $state(false);
   #issue = $state<ProfileIssue | null>(null);
   #refused = $state(false);
+  #conflict = $state(false);
   #route = $state<Route>(sessionsRoute);
   #saveFailure = $state<Failure | null>(null);
 
@@ -171,21 +189,28 @@ export class Registry {
     const language = this.#locale.language;
     const daemonReads = Promise.all([
       listing(["ui", "contributions", "--json"], language, parseContributions, "ui contributions"),
-      reading(["ui", "prefs", "get", "--json"], language, (text) => readProfile(text), "ui prefs"),
+      this.#readState(),
     ]);
     const [[contributions, prefs]] = await Promise.all([daemonReads, this.#loadCatalogs()]);
     if (contributions.ok) {
       this.#bundles = contributions.items;
     }
-    if (prefs.ok) {
-      this.#profile = prefs.value.profile;
-      this.#issue = prefs.value.issue;
-      this.#read = { kind: "read", writable: prefs.value.writable };
-    } else {
+    if (prefs === null) {
       this.#issue = null;
       this.#read = { kind: "failed" };
+    } else {
+      this.#adopt(prefs);
     }
-    this.#loaded = contributions.ok && prefs.ok;
+    this.#loaded = contributions.ok && prefs !== null;
+  }
+
+  refresh(): Promise<void> {
+    return this.#enqueue(async () => {
+      const fresh = await this.#readState();
+      if (fresh !== null) {
+        this.#adopt(fresh);
+      }
+    });
   }
 
   setTheme(theme: ThemeChoice): Promise<void> {
@@ -200,15 +225,29 @@ export class Registry {
     return this.#update((profile) => withAccent(profile, accent));
   }
 
-  async resetProfile(): Promise<void> {
-    if (this.#issue === "future" || this.profileStatus !== "readonly") {
-      return;
-    }
-    this.#profile = defaultProfile;
-    this.#read = { kind: "read", writable: true };
-    this.#issue = null;
-    this.#refused = false;
-    await this.#persist();
+  get profileConflict(): boolean {
+    return this.#conflict;
+  }
+
+  resetProfile(): Promise<void> {
+    return this.#enqueue(async () => {
+      if (this.#issue === "future" || this.profileStatus !== "readonly") {
+        return;
+      }
+      const outcome = await runCommand(["ui", "prefs", "reset"], this.#locale.language);
+      if (!outcome.ok) {
+        this.#saveFailure = outcome.failure;
+      } else if (outcome.reply.kind === "refused") {
+        this.#saveFailure = { code: "command_refused", detail: outcome.reply.reason };
+      } else {
+        this.#profile = defaultProfile;
+        this.#read = { kind: "read", writable: true, revision: absentRevision };
+        this.#issue = null;
+        this.#refused = false;
+        this.#conflict = false;
+        this.#saveFailure = null;
+      }
+    });
   }
 
   viewText(view: string): Text | null {
@@ -277,31 +316,122 @@ export class Registry {
     return this.#update((profile) => recallLayout(profile, name));
   }
 
-  async #update(change: (profile: UIProfile) => UIProfile): Promise<void> {
-    if (!this.persistent) {
-      return;
-    }
-    const next = change(this.#profile);
-    if (!fitsProfile(next)) {
-      this.#refused = true;
-      return;
-    }
-    this.#refused = false;
-    this.#profile = next;
-    await this.#persist();
+  #update(change: (profile: UIProfile) => UIProfile): Promise<void> {
+    return this.#enqueue(async () => {
+      const revision = this.#revisionOf();
+      if (!this.persistent || revision === null) {
+        return;
+      }
+      const result = await applyWithRevision(
+        { revision, profile: this.#profile, writable: true },
+        change,
+        (next, known) => this.#write(next, known),
+        () => this.#readSnapshot(),
+      );
+      await this.#settle(result);
+    });
   }
 
-  async #persist(): Promise<void> {
+  #enqueue(task: () => Promise<void>): Promise<void> {
+    const run = this.#queue.then(task);
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  #revisionOf(): string | null {
+    return this.#read.kind === "read" ? this.#read.revision : null;
+  }
+
+  #adopt(state: PrefsState): void {
+    this.#profile = state.profile;
+    this.#issue = state.issue;
+    this.#read = { kind: "read", writable: state.writable, revision: state.revision };
+  }
+
+  async #readState(): Promise<PrefsState | null> {
+    const language = this.#locale.language;
+    const revisioned = await reading(
+      ["ui", "prefs", "get", "--revision", "--json"],
+      language,
+      parseRevisionRead,
+      "ui prefs",
+    );
+    if (revisioned.ok) {
+      const { revision, profileText } = revisioned.value;
+      return { revision, ...readProfile(profileText) };
+    }
+    const bare = await reading(
+      ["ui", "prefs", "get", "--json"],
+      language,
+      (text) => readProfile(text),
+      "ui prefs",
+    );
+    if (bare.ok && bare.value.issue !== null) {
+      return { revision: null, ...bare.value };
+    }
+    return null;
+  }
+
+  async #adoptFresh(snapshot: Snapshot): Promise<void> {
+    this.#adopt((await this.#readState()) ?? { ...snapshot, issue: null });
+  }
+
+  async #readSnapshot(): Promise<Snapshot | null> {
+    const state = await this.#readState();
+    if (state === null || state.revision === null) {
+      return null;
+    }
+    return { revision: state.revision, profile: state.profile, writable: state.writable };
+  }
+
+  async #write(next: UIProfile, known: string): Promise<WriteResult> {
+    if (!fitsProfile(next)) {
+      this.#refused = true;
+      return { kind: "refused", reason: "" };
+    }
+    this.#refused = false;
     const outcome = await runCommand(
-      ["ui", "prefs", "set", "--profile", serializeProfile(this.#profile)],
+      ["ui", "prefs", "set", "--profile", serializeProfile(next), "--if-revision", known],
       this.#locale.language,
     );
     if (!outcome.ok) {
       this.#saveFailure = outcome.failure;
-    } else if (outcome.reply.kind === "refused") {
-      this.#saveFailure = { code: "command_refused", detail: outcome.reply.reason };
-    } else {
-      this.#saveFailure = null;
+      return { kind: "failed" };
+    }
+    if (outcome.reply.kind === "refused") {
+      return { kind: "refused", reason: outcome.reply.reason };
+    }
+    const saved = outcome.reply.text.trim();
+    if (!isRevision(saved)) {
+      this.#saveFailure = { code: "reply_unreadable", detail: "ui prefs set" };
+      return { kind: "failed" };
+    }
+    return { kind: "saved", revision: saved };
+  }
+
+  async #settle(result: ApplyResult): Promise<void> {
+    switch (result.kind) {
+      case "saved":
+        this.#profile = result.snapshot.profile;
+        this.#read = { kind: "read", writable: true, revision: result.snapshot.revision };
+        this.#saveFailure = null;
+        this.#conflict = false;
+        return;
+      case "refused":
+        if (result.reason !== "") {
+          this.#saveFailure = { code: "command_refused", detail: result.reason };
+        }
+        return;
+      case "readonly":
+        await this.#adoptFresh(result.snapshot);
+        return;
+      case "conflict":
+        await this.#adoptFresh(result.snapshot);
+        this.#conflict = true;
+        return;
+      case "failed":
+        this.#saveFailure ??= { code: "reply_unreadable", detail: "ui prefs" };
+        return;
     }
   }
 

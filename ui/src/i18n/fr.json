@@ -738,6 +738,7 @@
   "profile.issue.future": "Le profil d'interface enregistré vient d'une version plus récente. Il est affiché en lecture seule et n'est jamais réécrit.",
   "profile.reset": "Réinitialiser le profil d'interface",
   "profile.refused": "Cette modification n'a pas été enregistrée : le profil d'interface dépasserait la limite du daemon de 256 Kio.",
+  "profile.conflict": "Votre dernière modification n'a pas été enregistrée : le profil a changé dans une autre fenêtre pendant l'enregistrement. Le profil actuel est affiché ; refaites la modification.",
   "layouts.delete": "Supprimer",
   "notices.builtin.approval": "Demandes d'approbation",
   "notices.builtin.sendFailed": "Échecs d'envoi de message",
