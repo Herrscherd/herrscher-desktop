@@ -12,11 +12,12 @@ interface Props {
   value: Value | undefined;
   onselect: (value: Value) => void;
   selectOnEnter?: boolean;
+  loose?: boolean;
 }
 
-let { label, options, value, onselect, selectOnEnter }: Props = $props();
+let { label, options, value, onselect, selectOnEnter, loose = false }: Props = $props();
 
-let controls: (HTMLElement | undefined)[] = $state([]);
+let inputs: (HTMLInputElement | undefined)[] = $state([]);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 const groupName = `seg-${Math.random().toString(36).slice(2)}`;
 
@@ -43,28 +44,28 @@ function handleKey(event: KeyboardEvent, index: number) {
   }
   event.preventDefault();
   selectByKey(target);
-  controls[next]?.focus();
+  inputs[next]?.focus();
 }
 </script>
 
-  <fieldset class="seg" aria-label={label}>
-    {#each options as option, index (option.value)}
-      <label class="option" class:on={index === selectedIndex}>
-        <input
-          bind:this={controls[index]}
-          class="native"
-          type="radio"
-          name={groupName}
-          value={option.value}
-          checked={value === option.value}
-          tabindex={index === tabStopIndex(options.length, selectedIndex) ? 0 : -1}
-          onclick={() => onselect(option.value)}
-          onkeydown={(event) => handleKey(event, index)}
-        />
-        <span>{option.label}</span>
-      </label>
-    {/each}
-  </fieldset>
+<fieldset class="seg" class:loose aria-label={label}>
+  {#each options as option, index (option.value)}
+    <label class="option" class:on={index === selectedIndex}>
+      <input
+        bind:this={inputs[index]}
+        class="native"
+        type="radio"
+        name={groupName}
+        value={option.value}
+        checked={value === option.value}
+        tabindex={index === tabStopIndex(options.length, selectedIndex) ? 0 : -1}
+        onclick={() => onselect(option.value)}
+        onkeydown={(event) => handleKey(event, index)}
+      />
+      <span>{option.label}</span>
+    </label>
+  {/each}
+</fieldset>
 
 <style>
   .seg {
@@ -83,17 +84,13 @@ function handleKey(event: KeyboardEvent, index: number) {
   .option {
     position: relative;
     height: 22px;
-    margin: 0;
     padding: 0 8px;
-    border: 0;
     border-radius: var(--r-xs);
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-family: var(--font);
     font-size: 12px;
     color: var(--mu);
-    background: none;
     cursor: pointer;
     transition:
       background-color var(--motion) ease-out,
@@ -117,9 +114,12 @@ function handleKey(event: KeyboardEvent, index: number) {
     cursor: inherit;
   }
 
-  .option:focus-visible,
   .option:has(.native:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  .seg.loose .option {
+    line-height: 17.4px;
   }
 </style>

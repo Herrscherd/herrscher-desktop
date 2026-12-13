@@ -374,10 +374,10 @@ function onkeydown(event: KeyboardEvent) {
                 {/if}
                 {#if index === 0 && name !== null && !thread.resolved}
                   <Spacer />
-                  <Button variant="ghost" size="sm" loose icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
+                  <Button variant="ghost" size="sm" loose iconBleed icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
                   </Button>
-                  <Button variant="outline" size="sm" loose icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
+                  <Button variant="outline" size="sm" loose iconBleed icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
                     {t("review.fix")}
                   </Button>
                 {/if}
@@ -416,7 +416,7 @@ function onkeydown(event: KeyboardEvent) {
         </Stack>
       {/if}
     {/snippet}
-    <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40}>
+    <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
       <Tabs
         variant="bar"
         id="review-tabs"
@@ -543,7 +543,7 @@ function onkeydown(event: KeyboardEvent) {
               </Stack>
               <Text size="xs" tone="di" numeric wrap="nowrap">{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
               <Spacer />
-              <Button variant="outline" size="sm" loose icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
+              <Button variant="outline" size="sm" loose iconBleed icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
                 if (viewed.has(current.path)) {
                   viewed.delete(current.path);
                 } else {
@@ -556,6 +556,7 @@ function onkeydown(event: KeyboardEvent) {
                 {expanded ? t("review.collapseAll") : t("review.expandAll")}
               </Button>
               <Segmented
+                loose
                 label={t("review.view.label")}
                 options={[
                   { value: "unified", label: t("review.view.unified") },
@@ -605,8 +606,10 @@ function onkeydown(event: KeyboardEvent) {
         </Stack>
         {#if !reviewersOverlay || reviewersShown}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
-          <Stack direction="column" gap={2}>
-            <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
+          <Stack direction="column" gap={0}>
+            <Stack paddingCss="0 0 6px">
+              <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
+            </Stack>
             <Stack direction="column" gap={4}>
               {#if reviewers.length === 0}
                 <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
@@ -637,4 +640,3 @@ function onkeydown(event: KeyboardEvent) {
     {/if}
   {/if}
 </Pane>
-

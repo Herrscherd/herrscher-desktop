@@ -16,6 +16,7 @@ interface Props {
   height?: number | undefined;
   sunk?: boolean;
   relative?: boolean;
+  scrollX?: boolean;
   children: Snippet;
 }
 
@@ -33,6 +34,7 @@ let {
   height = undefined,
   sunk = false,
   relative = false,
+  scrollX = false,
   children,
 }: Props = $props();
 </script>
@@ -43,6 +45,7 @@ let {
   class:wrap
   class:sunk
   class:relative
+  class:scrollX
   style:flex-direction={direction}
   style:height={height === undefined ? undefined : `${height}px`}
   style:gap="{gap * 4}px"
@@ -76,6 +79,11 @@ let {
 
   .relative {
     position: relative;
+  }
+
+  .scrollX {
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 
   .stack[data-align="start"] {

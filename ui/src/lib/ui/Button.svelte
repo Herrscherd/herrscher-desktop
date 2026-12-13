@@ -10,6 +10,7 @@ interface Props {
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
   loose?: boolean;
+  iconBleed?: boolean;
   gap?: 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
   width?: number | undefined;
@@ -32,6 +33,7 @@ let {
   iconSize,
   tight = false,
   loose = false,
+  iconBleed = false,
   gap = undefined,
   iconEnd,
   width,
@@ -57,6 +59,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   data-size={size}
   class:tight
   class:loose
+  class:iconBleed
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -135,6 +138,10 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
 
   .button.tight > :global(.icon:last-child) {
     margin-right: -2px;
+  }
+
+  .button.iconBleed > :global(.icon) {
+    margin: 0 -2px;
   }
 
   .button:disabled {
