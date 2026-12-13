@@ -23,15 +23,17 @@ import {
   type PaletteGroup,
   paletteKeyAction,
 } from "../model/palette";
+import type { ContributedAction } from "../model/surfaces";
 
 interface Props {
   sessions: string[];
+  contributed: ContributedAction[];
   platform: string;
   onchoose: (choice: PaletteChoice) => void;
   onclose: () => void;
 }
 
-let { sessions, platform, onchoose, onclose }: Props = $props();
+let { sessions, contributed, platform, onchoose, onclose }: Props = $props();
 
 const { language, t } = useLocale();
 const listboxId = "palette-options";
@@ -39,6 +41,7 @@ const groupLabels = {
   actions: "palette.group.actions",
   sessions: "palette.group.sessions",
   commands: "palette.group.commands",
+  plugins: "palette.group.plugins",
 } as const satisfies Record<PaletteGroup, MessageKey>;
 
 interface Notice {
@@ -53,7 +56,7 @@ let loadFailure = $state<Failure | null>(null);
 let notice = $state<Notice | null>(null);
 
 const entries = $derived(
-  buildPaletteEntries({ sessions, verbs: verbs ?? [], platform, translate: t }),
+  buildPaletteEntries({ sessions, verbs: verbs ?? [], contributed, platform, translate: t }),
 );
 const visible = $derived(filterPaletteEntries(entries, query));
 const activeIndex = $derived(initialActive(visible.length, active));

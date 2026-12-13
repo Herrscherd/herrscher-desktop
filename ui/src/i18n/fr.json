@@ -693,5 +693,10 @@
   "pluginSettings.readonly.values.detail": "Le démon ne les montre pas à votre rôle. Vous voyez seulement les déclarations.",
   "pluginSettings.unknown": "Inconnu",
   "pluginSettings.readonly.unknownRole.lead": "Votre rôle n'a pas pu être lu",
-  "pluginSettings.readonly.unknownRole.detail": "Les réglages s'affichent en lecture seule."
+  "pluginSettings.readonly.unknownRole.detail": "Les réglages s'affichent en lecture seule.",
+  "palette.group.plugins": "Extensions",
+  "palette.detail.plugin": "Vue du plugin",
+  "status.label": "État des plugins",
+  "widgets.label": "Widgets des plugins",
+  "status.open": "Ouvrir"
 }

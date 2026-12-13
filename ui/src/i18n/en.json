@@ -693,5 +693,10 @@
   "pluginSettings.readonly.values.detail": "The daemon does not show them to your role. You see the declarations only.",
   "pluginSettings.unknown": "Unknown",
   "pluginSettings.readonly.unknownRole.lead": "Your role could not be read",
-  "pluginSettings.readonly.unknownRole.detail": "The settings are shown read only."
+  "pluginSettings.readonly.unknownRole.detail": "The settings are shown read only.",
+  "palette.group.plugins": "Extensions",
+  "palette.detail.plugin": "Plugin view",
+  "status.label": "Plugin status",
+  "widgets.label": "Plugin widgets",
+  "status.open": "Open"
 }

@@ -3,18 +3,20 @@ import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands"
 import { focusShortcutKeys, type ShortcutPress, shortcutModifier } from "./focus";
 import { filterByQuery } from "./fuzzy";
 import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
+import type { ContributedAction } from "./surfaces";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
 
-export type PaletteGroup = "actions" | "sessions" | "commands";
+export type PaletteGroup = "actions" | "sessions" | "commands" | "plugins";
 
 export type PaletteCommand =
   | { kind: "action"; action: PaletteActionId }
   | { kind: "select"; name: string }
   | { kind: "run"; verb: DaemonVerb }
-  | { kind: "usage"; verb: DaemonVerb };
+  | { kind: "usage"; verb: DaemonVerb }
+  | { kind: "open"; view: string };
 
-export type PaletteChoice = Extract<PaletteCommand, { kind: "action" | "select" }>;
+export type PaletteChoice = Extract<PaletteCommand, { kind: "action" | "select" | "open" }>;
 
 export interface PaletteEntry {
   key: string;
@@ -30,6 +32,7 @@ export interface PaletteSource {
   verbs: DaemonVerb[];
   platform: string;
   translate: Translate;
+  contributed?: ContributedAction[];
 }
 
 const actionLabels = {
@@ -40,7 +43,23 @@ const actionLabels = {
 } as const;
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
-  return [...actionEntries(source), ...sessionEntries(source), ...verbEntries(source)];
+  return [
+    ...actionEntries(source),
+    ...sessionEntries(source),
+    ...verbEntries(source),
+    ...contributedEntries(source),
+  ];
+}
+
+function contributedEntries({ contributed = [], translate }: PaletteSource): PaletteEntry[] {
+  return contributed.map(({ key, label, view }) => ({
+    key: `plugin:${key}`,
+    group: "plugins",
+    label,
+    detail: translate("palette.detail.plugin"),
+    shortcut: null,
+    command: { kind: "open", view },
+  }));
 }
 
 function actionEntries({ platform, translate }: PaletteSource): PaletteEntry[] {

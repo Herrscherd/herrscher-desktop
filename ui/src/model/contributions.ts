@@ -1,5 +1,14 @@
-import { type BlockNode, parseBlock } from "./blockTree";
+import {
+  type ActionNode,
+  type BlockNode,
+  type BlockTone,
+  oneOfTone,
+  parseAction,
+  parseBlock,
+} from "./blockTree";
 import { decodeJson, isRow, type Row } from "./wire";
+
+export const maxSurfaceItems = 64;
 
 export interface UIRailEntry {
   id: string;
@@ -25,10 +34,36 @@ export interface UISettingsPage {
   root: BlockNode | null;
 }
 
+export interface UIStatusItem {
+  id: string;
+  label: string;
+  icon: string;
+  opens: string;
+  root: BlockNode;
+}
+
+export interface UINoticeCategory {
+  id: string;
+  label: string;
+  icon: string;
+  tone: BlockTone;
+}
+
+export interface UIWidget {
+  id: string;
+  title: string;
+  icon: string;
+  root: BlockNode;
+}
+
 export interface UIDeclaration {
   rail: UIRailEntry[];
   views: UIView[];
   settings: UISettingsPage[];
+  palette: ActionNode[];
+  status: UIStatusItem[];
+  notices: UINoticeCategory[];
+  widgets: UIWidget[];
 }
 
 export interface UIBundle {
@@ -53,13 +88,20 @@ function parseBundle(value: unknown): UIBundle | null {
   if (kind === null || kind === "" || !isRow(value.declaration)) {
     return null;
   }
-  const views = parseViews(value.declaration);
+  const declaration = value.declaration;
+  const views = parseViews(declaration);
   return {
     kind,
     declaration: {
-      rail: parseRail(value.declaration, views),
+      rail: parseRail(declaration, views),
       views,
-      settings: parseSettings(value.declaration),
+      settings: parseSettings(declaration),
+      palette: listOf(declaration, "palette")
+        .flatMap((item) => parseAction(item) ?? [])
+        .slice(0, maxSurfaceItems),
+      status: parseStatus(declaration, views),
+      notices: parseNotices(declaration),
+      widgets: parseWidgets(declaration),
     },
     icons: parseIcons(value.icons),
   };
@@ -126,6 +168,75 @@ function parseSettings(declaration: Row): UISettingsPage[] {
       },
     ];
   });
+}
+
+function parseStatus(declaration: Row, views: UIView[]): UIStatusItem[] {
+  return listOf(declaration, "status")
+    .flatMap((item) => {
+      if (!isRow(item)) {
+        return [];
+      }
+      const id = stringOf(item, "id");
+      const label = stringOf(item, "label");
+      if (!nonEmpty(id) || !nonEmpty(label) || !isRow(item.bind)) {
+        return [];
+      }
+      const root = parseBlock({ type: "stat", title: label, bind: item.bind });
+      if (root === null || root.bind === null) {
+        return [];
+      }
+      const opens = optionalString(item, "opens");
+      return [
+        {
+          id,
+          label,
+          icon: optionalString(item, "icon"),
+          opens: views.some((view) => view.id === opens) ? opens : "",
+          root,
+        },
+      ];
+    })
+    .slice(0, maxSurfaceItems);
+}
+
+function parseNotices(declaration: Row): UINoticeCategory[] {
+  return listOf(declaration, "notices")
+    .flatMap((item) => {
+      if (!isRow(item)) {
+        return [];
+      }
+      const id = stringOf(item, "id");
+      const label = stringOf(item, "label");
+      if (!nonEmpty(id) || !nonEmpty(label)) {
+        return [];
+      }
+      return [
+        {
+          id,
+          label,
+          icon: optionalString(item, "icon"),
+          tone: oneOfTone(optionalString(item, "tone")),
+        },
+      ];
+    })
+    .slice(0, maxSurfaceItems);
+}
+
+function parseWidgets(declaration: Row): UIWidget[] {
+  return listOf(declaration, "widgets")
+    .flatMap((item) => {
+      if (!isRow(item)) {
+        return [];
+      }
+      const id = stringOf(item, "id");
+      const title = stringOf(item, "title");
+      const root = parseBlock(item.root);
+      if (!nonEmpty(id) || !nonEmpty(title) || root === null) {
+        return [];
+      }
+      return [{ id, title, icon: optionalString(item, "icon"), root }];
+    })
+    .slice(0, maxSurfaceItems);
 }
 
 function parseIcons(value: unknown): Record<string, string> {

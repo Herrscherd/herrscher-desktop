@@ -25,6 +25,16 @@ import {
   viewScreenOf,
   viewTextOf,
 } from "./registry";
+import {
+  type ContributedAction,
+  type ContributedNotice,
+  type ContributedStatus,
+  type ContributedWidget,
+  noticeCategoriesOf,
+  paletteNavigationsOf,
+  statusItemsOf,
+  widgetsOf,
+} from "./surfaces";
 import type { ThemeChoice } from "./theme";
 
 export class Registry {
@@ -35,6 +45,8 @@ export class Registry {
   #loaded = $state(false);
   #route = $state<Route>(sessionsRoute);
   #saveFailure = $state<Failure | null>(null);
+
+  readonly #translate = (kind: string, key: string): string => this.#locale.tp(kind, key);
 
   readonly rail = $derived(buildRail(this.#bundles, this.#profile));
   readonly settings = $derived(buildSettings(this.#bundles));
@@ -49,6 +61,22 @@ export class Registry {
 
   get profile(): UIProfile {
     return this.#profile;
+  }
+
+  get contributedActions(): ContributedAction[] {
+    return paletteNavigationsOf(this.#bundles, this.#translate);
+  }
+
+  get statusItems(): ContributedStatus[] {
+    return statusItemsOf(this.#bundles, this.#translate);
+  }
+
+  get widgets(): ContributedWidget[] {
+    return widgetsOf(this.#bundles, this.#translate);
+  }
+
+  get notices(): ContributedNotice[] {
+    return noticeCategoriesOf(this.#bundles, this.#translate);
   }
 
   get theme(): ThemeChoice {

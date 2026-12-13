@@ -18,6 +18,10 @@ import {
 const fixture: UIBundle = {
   kind: "fixture",
   declaration: {
+    palette: [],
+    status: [],
+    notices: [],
+    widgets: [],
     rail: [
       { id: "fixture.late", label: "late", icon: "", order: 9, opens: "fixture.view" },
       { id: "fixture.early", label: "early", icon: "board.svg", order: 1, opens: "fixture.view" },
@@ -173,6 +177,10 @@ describe("screens a plugin declares", () => {
   const withScreens: UIBundle = {
     kind: "fixture",
     declaration: {
+      palette: [],
+      status: [],
+      notices: [],
+      widgets: [],
       rail: [],
       views: [{ id: "fixture.view", title: "view", params: [], root: notice }],
       settings: [
