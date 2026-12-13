@@ -11,7 +11,7 @@ interface Props {
   label: string;
   detail: string;
   badge: string | null;
-  icon: IconGlyph | null;
+  icon?: IconGlyph | null;
   statusLabel: string | null;
   note: string | null;
   keys: string[];
@@ -25,7 +25,7 @@ let {
   label,
   detail,
   badge,
-  icon,
+  icon = null,
   statusLabel,
   note,
   keys,

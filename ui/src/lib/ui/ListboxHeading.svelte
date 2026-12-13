@@ -22,4 +22,8 @@ let { dense = false, children }: Props = $props();
   .heading.dense {
     padding: 6px 8px 3px;
   }
+
+  .heading.dense :global(.text) {
+    display: block;
+  }
 </style>
