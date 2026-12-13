@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import type { Locale } from "../i18n/context";
-import { defaultProfile, serializeProfile } from "./profile";
+import { defaultProfile, maxProfileBytes, serializeProfile } from "./profile";
 import { absentRevision } from "./profileSync";
 import { Registry } from "./registry.svelte";
 
@@ -345,6 +345,19 @@ describe("profile writes", () => {
     const sent = sentWith("set");
     expect(sent).toHaveLength(1);
     expect(revisionSent(sent[0])).toBe(hex(2));
+  });
+
+  it("resets an oversized profile under the revision it read", async () => {
+    const oversized = JSON.stringify({ version: 1, pad: "x".repeat(maxProfileBytes) });
+    const { registry, fake } = await loaded(oversized);
+    expect(registry.profileIssue).toBe("tooLarge");
+    expect(registry.persistent).toBe(false);
+    await registry.resetProfile();
+    expect(sentWith("reset")).toHaveLength(1);
+    expect(revisionSent(sentWith("reset")[0])).toBe(hex(1));
+    expect(fake.text).toBeNull();
+    expect(registry.profileIssue).toBeNull();
+    expect(registry.persistent).toBe(true);
   });
 
   it("does not wipe a profile another window wrote since the corrupt read, and reports the conflict", async () => {
