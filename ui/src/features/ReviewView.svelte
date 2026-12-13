@@ -5,23 +5,37 @@ import { useLocale } from "../i18n/context";
 import {
   Button,
   Card,
+  Check,
+  Chip,
   DiffView,
   Footer,
   GitBranch,
   Icon,
+  Kbd,
   ListItem,
+  Monogram,
   Notice,
   Pane,
   SearchField,
   Segmented,
+  Separator,
   Sidebar,
+  SidePanel,
+  Spacer,
   Stack,
   Text,
   TextField,
 } from "../lib/ui";
 import { conclusionKey } from "../model/checkConclusion";
 import { formatDateTime } from "../model/format";
-import { type ChecksState, loadPullRequestShow, type PullRequest, type PullRequestCheck } from "../model/pr";
+import {
+  type ChecksState,
+  loadPullRequestDetails,
+  loadPullRequestShow,
+  type PullRequest,
+  type PullRequestCheck,
+  type PullRequestDetails,
+} from "../model/pr";
 import {
   type ChangedFile,
   type FileStatus,
@@ -34,11 +48,14 @@ import {
   shortHead,
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../model/reviewActions";
+import { ageOf, reviewersOf } from "../model/reviewers";
 import {
   fileLevelThreads,
+  fixRequestText,
   loadThreads,
   openThreadCount,
   type ReviewThread,
+  threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
 import type { Workspace } from "../model/workspace.svelte";
@@ -51,6 +68,7 @@ interface Review {
   changes: ReviewChanges;
   threads: ReviewThread[];
   pullRequest: PullRequest | null;
+  details: PullRequestDetails | null;
   checks: PullRequestCheck[];
 }
 
@@ -129,12 +147,17 @@ async function readReview(target: string): Promise<Load> {
   if (!checks.ok) {
     return { state: "failed", failure: checks.failure };
   }
+  const details = pullRequest === null ? { ok: true as const, value: null } : await loadPullRequestDetails(target, language);
+  if (!details.ok) {
+    return { state: "failed", failure: details.failure };
+  }
   return {
     state: "ready",
     review: {
       changes: changes.value,
       threads: threads.value,
       pullRequest,
+      details: details.value,
       checks: checks.value,
     },
   };
@@ -177,11 +200,13 @@ function openRequest(target: string) {
 
 function askAgent(target: string, threads: ReviewThread[]) {
   const open = threads.filter((thread) => !thread.resolved);
-  const lines = open.map((thread) => {
-    const place = thread.line === null ? thread.path : `${thread.path}:${thread.line}`;
-    return `- ${place} : ${thread.comments[0]?.body ?? ""}`;
-  });
+  const lines = open.map((thread) => `- ${threadPlace(thread)} : ${thread.comments[0]?.body ?? ""}`);
   const text = [t("review.agentRequest"), ...lines].join("\n");
+  void runAction(() => sendToAgent(target, text, language), target);
+}
+
+function fixThread(target: string, thread: ReviewThread) {
+  const text = fixRequestText(t("review.fixRequest"), thread);
   void runAction(() => sendToAgent(target, text, language), target);
 }
 
@@ -204,6 +229,11 @@ function checksTone(checks: ChecksState): "ok" | "err" | "warn" | "di" {
     return "warn";
   }
   return "di";
+}
+
+function chipTone(checks: ChecksState): "ok" | "err" | "warn" | "neutral" {
+  const tone = checksTone(checks);
+  return tone === "di" ? "neutral" : tone;
 }
 
 function checkStatusLabel(status: string): string {
@@ -232,6 +262,18 @@ function openThreadsText(threads: ReviewThread[]): string {
     return t("review.gate.none");
   }
   return open === 1 ? t("review.gate.openOne") : t("review.gate.openCount", { count: open });
+}
+
+function ageText(createdAt: string): string {
+  const age = ageOf(Date.now(), createdAt);
+  if (age === null) {
+    return "";
+  }
+  return age.unit === "now" ? t("review.age.now") : t(`review.age.${age.unit}`, { count: age.count });
+}
+
+function remarksText(count: number): string {
+  return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -272,23 +314,18 @@ function onkeydown(event: KeyboardEvent) {
 
 <Pane label={t("review.label")}>
   {#snippet header()}
-    <Text as="h2" size="md" weight={600}>{t("review.title")}</Text>
-    {#if name !== null}
-      <Text size="xs" tone="di" mono truncate>{name}</Text>
-    {/if}
-    {#if load.state === "ready"}
-      <Segmented
-        label={t("review.tabsLabel")}
-        options={[
-          { value: "conversation", label: t("review.tab.conversation") },
-          { value: "files", label: t("review.tab.files", { count: load.review.changes.totals.files }) },
-          { value: "checks", label: t("review.tab.checks") },
-        ]}
-        value={tab}
-        onselect={(value) => {
-          tab = value;
-        }}
-      />
+    {#if load.state === "ready" && load.review.pullRequest !== null}
+      {#if name !== null}
+        <Text size="xs" tone="di" mono truncate>{name}</Text>
+      {/if}
+      <Text size="md" tone="fg" weight={600} mono>#{load.review.pullRequest.number}</Text>
+      <Text size="md" tone="fg" weight={500} truncate>{load.review.details?.title ?? ""}</Text>
+      <Chip tone={chipTone(load.review.pullRequest.checks)}>{t(`review.checks.${load.review.pullRequest.checks}`)}</Chip>
+    {:else}
+      <Text as="h2" size="md" weight={600}>{t("review.title")}</Text>
+      {#if name !== null}
+        <Text size="xs" tone="di" mono truncate>{name}</Text>
+      {/if}
     {/if}
   {/snippet}
   {#if name === null}
@@ -314,7 +351,7 @@ function onkeydown(event: KeyboardEvent) {
             {#each thread.comments as comment, index (index)}
               <Stack direction="row" gap={2} align="center">
                 <Text size="sm" tone="fg" weight={600}>{comment.author}</Text>
-                <Text size="xs" tone="di" numeric>{formatDateTime(language, comment.createdAt)}</Text>
+                <Text size="xs" tone="di" numeric title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
                 {/if}
@@ -331,9 +368,12 @@ function onkeydown(event: KeyboardEvent) {
                   <Button variant="ghost" size="sm" onclick={() => { replying = null; }}>{t("review.reply.cancel")}</Button>
                 </Stack>
               {:else}
-                <Stack direction="row">
+                <Stack direction="row" gap={2} align="center">
                   <Button variant="ghost" size="sm" onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={actionBusy} onclick={() => fixThread(name, thread)}>
+                    {t("review.fix")}
                   </Button>
                 </Stack>
               {/if}
@@ -350,6 +390,7 @@ function onkeydown(event: KeyboardEvent) {
     {@const diffNewLines = new Set(currentLines.flatMap((line) => (line.newLine === null ? [] : [line.newLine])))}
     {@const currentThreads = current === null ? [] : review.threads.filter((thread) => thread.path === current.path)}
     {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, diffNewLines)}
+    {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
       {#if review.pullRequest === null}
         <Stack direction="row" gap={2} align="end">
@@ -360,13 +401,39 @@ function onkeydown(event: KeyboardEvent) {
         </Stack>
       {/if}
     {/snippet}
+    <Stack direction="row" gap={2} align="center" paddingCss="0 16px">
+      <Segmented
+        label={t("review.tabsLabel")}
+        options={[
+          { value: "files", label: t("review.tab.files", { count: changes.totals.files }) },
+          { value: "conversation", label: t("review.tab.conversation", { count: review.threads.length }) },
+          { value: "checks", label: t("review.tab.checks", { count: review.checks.length }) },
+        ]}
+        value={tab}
+        onselect={(value) => {
+          tab = value;
+        }}
+      />
+      <Spacer />
+      <Icon glyph={GitBranch} size={12} tone="mu" />
+      <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
+      <Text size="xs" tone="di">→</Text>
+      <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
+      {#if tab === "files"}
+        <Stack direction="row" gap={1} align="center">
+          <Kbd>J</Kbd><Kbd>K</Kbd>
+          <Text size="xs" tone="di">{t("review.nextFile")}</Text>
+        </Stack>
+      {/if}
+    </Stack>
+    <Separator />
     {#if tab === "conversation"}
       <Stack direction="column" gap={3} padding={3} grow>
         {#if review.threads.length === 0}
           <Text size="md" tone="di">{t("review.conversation.empty")}</Text>
         {/if}
         {#each review.threads as thread (thread.id)}
-          <Text size="xs" tone="di" mono>{thread.line === null ? thread.path : `${thread.path}:${thread.line}`}</Text>
+          <Text size="xs" tone="di" mono>{threadPlace(thread)}</Text>
           {@render threadCard(thread, "0")}
         {/each}
       </Stack>
@@ -431,37 +498,45 @@ function onkeydown(event: KeyboardEvent) {
           {/snippet}
         </Sidebar>
         <Stack direction="column" grow>
+          {#if current !== null}
+            <Stack direction="row" gap={2} align="center" paddingCss="0 16px">
+              <Text size="md" tone="fg" mono truncate>{fileLabel(current)}</Text>
+              <Stack direction="row" gap={1} align="center">
+                <Text size="xs" tone="ok" numeric>+{current.added}</Text>
+                <Text size="xs" tone="err" numeric>−{current.removed}</Text>
+              </Stack>
+              <Text size="xs" tone="di" numeric>{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
+              <Spacer />
+              <Button variant="outline" size="sm" icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
+                if (viewed.has(current.path)) {
+                  viewed.delete(current.path);
+                } else {
+                  viewed.add(current.path);
+                }
+              }}>
+                {t("review.viewed")}
+              </Button>
+              <Button variant="ghost" size="sm" onclick={() => { expanded = !expanded; }}>
+                {expanded ? t("review.collapseAll") : t("review.expandAll")}
+              </Button>
+              <Segmented
+                label={t("review.view.label")}
+                options={[
+                  { value: "unified", label: t("review.view.unified") },
+                  { value: "split", label: t("review.view.split") },
+                ]}
+                value={view}
+                onselect={(value) => {
+                  view = value;
+                }}
+              />
+            </Stack>
+            <Separator />
+          {/if}
           <Stack direction="column" gap={2} padding={3} grow>
             {#if current === null}
               <Text size="md" tone="di">{t("review.selectFile")}</Text>
             {:else}
-              <Stack direction="row" gap={2} align="center" wrap>
-                <Text size="md" tone="fg" mono truncate>{fileLabel(current)}</Text>
-                <Text size="xs" tone="di">{statusLabel(current.status)}</Text>
-                <Button variant="ghost" size="sm" pressed={viewed.has(current.path)} onclick={() => {
-                  if (viewed.has(current.path)) {
-                    viewed.delete(current.path);
-                  } else {
-                    viewed.add(current.path);
-                  }
-                }}>
-                  {t("review.viewed")}
-                </Button>
-                <Button variant="ghost" size="sm" onclick={() => { expanded = !expanded; }}>
-                  {expanded ? t("review.collapseAll") : t("review.expandAll")}
-                </Button>
-                <Segmented
-                  label={t("review.view.label")}
-                  options={[
-                    { value: "unified", label: t("review.view.unified") },
-                    { value: "split", label: t("review.view.split") },
-                  ]}
-                  value={view}
-                  onselect={(value) => {
-                    view = value;
-                  }}
-                />
-              </Stack>
               {#each fileThreads as thread (thread.id)}
                 {@render threadCard(thread, "6px 0 8px")}
               {/each}
@@ -493,10 +568,6 @@ function onkeydown(event: KeyboardEvent) {
           {/if}
           <Footer>
             <Stack direction="row" gap={2} align="center">
-              <Icon glyph={GitBranch} size={12} tone="mu" />
-              <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
-              <Text size="xs" tone="di">→</Text>
-              <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
               <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
               </Button>
@@ -504,7 +575,27 @@ function onkeydown(event: KeyboardEvent) {
             {@render prFooter()}
           </Footer>
         </Stack>
+        <SidePanel label={t("review.reviewers.label")}>
+          {#snippet header()}
+            <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
+          {/snippet}
+          <Stack direction="column" gap={4} padding={3}>
+            {#if reviewers.length === 0}
+              <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
+            {/if}
+            {#each reviewers as reviewer (reviewer.author)}
+              <Stack direction="row" gap={2} align="center">
+                <Monogram letter={reviewer.author.slice(0, 1).toUpperCase()} size="sm" tone="avatar" />
+                <Stack direction="column">
+                  <Text size="sm" tone="fg" weight={500} truncate>{reviewer.author}</Text>
+                  <Text size="xs" tone="di" truncate>{remarksText(reviewer.remarks)}, {ageText(reviewer.latest)}</Text>
+                </Stack>
+              </Stack>
+            {/each}
+          </Stack>
+        </SidePanel>
       </Stack>
     {/if}
   {/if}
 </Pane>
+

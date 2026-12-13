@@ -117,6 +117,18 @@ export function loadPullRequestShow(
   );
 }
 
+export function loadPullRequestDetails(
+  name: string,
+  language: Language,
+): Promise<Reading<PullRequestDetails>> {
+  return reading(
+    ["session", "pr", "status", `--name=${name}`, "--json"],
+    language,
+    parsePullRequestDetails,
+    "session pr status",
+  );
+}
+
 export function parsePullRequestDetails(json: string): PullRequestDetails | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded)) {

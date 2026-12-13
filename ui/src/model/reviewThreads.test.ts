@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   fileLevelThreads,
+  fixRequestText,
   openThreadCount,
   parseThreads,
   type ReviewThread,
   threadCountByPath,
+  threadPlace,
   threadsAt,
 } from "./reviewThreads";
 
@@ -81,5 +83,26 @@ describe("fileLevelThreads", () => {
     ];
     const found = fileLevelThreads(threads, "x.go", new Set([3, 4]));
     expect(found.map((thread) => thread.id)).toEqual(["b", "c"]);
+  });
+});
+
+describe("threadPlace", () => {
+  it("names the line of a thread, or only its file when it has none", () => {
+    const base = { id: "a", resolved: false, comments: [] };
+    expect(threadPlace({ ...base, path: "x.go", line: 12 })).toBe("x.go:12");
+    expect(threadPlace({ ...base, path: "x.go", line: null })).toBe("x.go");
+  });
+});
+
+describe("fixRequestText", () => {
+  it("lists the place and the first comment after the prompt", () => {
+    const thread = {
+      id: "a",
+      path: "x.go",
+      line: 3,
+      resolved: false,
+      comments: [{ author: "Grok", body: "bug", createdAt: "" }],
+    };
+    expect(fixRequestText("Corrige :", thread)).toBe("Corrige :\n- x.go:3 : bug");
   });
 });
