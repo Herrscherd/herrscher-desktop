@@ -263,6 +263,7 @@ onMount(() => {
       fleetOpen = false;
       agentsOpen = false;
       reviewOpen = false;
+      settingsSection = defaultSettingsSection;
       settingsOpen = true;
     }}
   />

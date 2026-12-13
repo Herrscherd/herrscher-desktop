@@ -534,7 +534,7 @@
   "palette.account.continue": "Continue with {account}",
   "palette.account.quota": "{plan}, {percent}% of quota",
   "palette.account.hot": "switches live",
-  "palette.action.copyAttach": "Copy the terminal command",
+  "palette.action.copyTerminal": "Copy the terminal command",
   "palette.action.newSession": "New session",
   "palette.action.reconnect": "Reconnect",
   "palette.action.toggleFocus": "Focus mode",

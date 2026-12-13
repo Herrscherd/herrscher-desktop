@@ -33,12 +33,15 @@ export type PaletteChoice = Extract<
   { kind: "action" | "select" | "account" | "settings" }
 >;
 
+export type PaletteIcon = "terminal";
+
 export interface PaletteEntry {
   key: string;
   group: PaletteGroup;
   label: string;
   detail: string;
   badge: string | null;
+  icon?: PaletteIcon;
   statusLabel: string | null;
   note: string | null;
   command: PaletteCommand;
@@ -101,9 +104,10 @@ function currentEntries({ current, translate }: PaletteSource): PaletteEntry[] {
     {
       key: "current:copy-terminal",
       group: "current",
-      label: translate("palette.action.copyAttach"),
+      label: translate("palette.action.copyTerminal"),
       detail: terminalCommand,
       badge: null,
+      icon: "terminal",
       statusLabel: null,
       note: null,
       command: { kind: "copy", text: terminalCommand },

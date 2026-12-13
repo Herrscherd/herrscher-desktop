@@ -1,7 +1,7 @@
 <script lang="ts">
 import Badge from "./Badge.svelte";
 import Icon from "./Icon.svelte";
-import { LoaderCircle } from "./icons";
+import { type IconGlyph, LoaderCircle } from "./icons";
 import Kbd from "./Kbd.svelte";
 import ListboxOption from "./ListboxOption.svelte";
 
@@ -11,6 +11,7 @@ interface Props {
   label: string;
   detail: string;
   badge: string | null;
+  icon: IconGlyph | null;
   statusLabel: string | null;
   note: string | null;
   keys: string[];
@@ -24,6 +25,7 @@ let {
   label,
   detail,
   badge,
+  icon,
   statusLabel,
   note,
   keys,
@@ -35,6 +37,9 @@ let {
 <ListboxOption {id} selected={false} {active} compact {onchoose} {onhover}>
   {#if badge !== null}
     <Badge text={badge} size={16} />
+  {/if}
+  {#if icon !== null}
+    <Icon glyph={icon} size={14} tone="mu" />
   {/if}
   <span class="text">
     <span class="label">{label}</span>

@@ -6,6 +6,7 @@ import { useLocale } from "../i18n/context";
 import {
   Badge,
   Chip,
+  type IconGlyph,
   Listbox,
   ListboxHeading,
   Palette,
@@ -13,6 +14,7 @@ import {
   PaletteNotice,
   PaletteOption,
   PaletteSearch,
+  SquareTerminal,
   Text,
 } from "../lib/ui";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
@@ -23,6 +25,7 @@ import {
   type PaletteChoice,
   type PaletteEntry,
   type PaletteGroup,
+  type PaletteIcon,
   paletteKeyAction,
 } from "../model/palette";
 import type { AccountLimits } from "../model/providers";
@@ -48,6 +51,10 @@ const groupLabels = {
   settings: "palette.group.settings",
   commands: "palette.group.commands",
 } as const satisfies Record<PaletteGroup, MessageKey>;
+
+const paletteIcons = {
+  terminal: SquareTerminal,
+} as const satisfies Record<PaletteIcon, IconGlyph>;
 
 interface Notice {
   tone: "tx" | "err";
@@ -197,6 +204,7 @@ onMount(() => {
           label={entry.label}
           detail={entry.detail}
           badge={entry.badge}
+          icon={entry.icon === undefined ? null : paletteIcons[entry.icon]}
           statusLabel={entry.statusLabel}
           note={entry.note}
           keys={trailingKeys(index)}
