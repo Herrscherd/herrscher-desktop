@@ -89,4 +89,24 @@ describe("profile writes", () => {
     });
     expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal" });
   });
+
+  it("freezes a profile whose read failed, offers no write and becomes writable only after a successful read", async () => {
+    vi.mocked(runCommand).mockImplementation(async (argv) => {
+      if (argv[1] === "prefs" && argv[2] === "get") {
+        return { ok: false, failure: { code: "daemon_unreachable", detail: "" } };
+      }
+      return done(argv[1] === "contributions" ? "[]" : "");
+    });
+    const registry = new Registry(locale);
+    expect(registry.profileStatus).toBe("loading");
+    await registry.load();
+    expect(registry.profileStatus).toBe("unreadable");
+    expect(registry.persistent).toBe(false);
+    await registry.setTheme("dark");
+    expect(writesSent()).toEqual([]);
+    daemonHolds("");
+    await registry.load();
+    expect(registry.profileStatus).toBe("writable");
+    expect(registry.persistent).toBe(true);
+  });
 });

@@ -352,3 +352,20 @@ function isIconMap(value: unknown): value is Record<string, string> {
     )
   );
 }
+
+export type PrefsRead =
+  | { kind: "pending" }
+  | { kind: "failed" }
+  | { kind: "read"; writable: boolean };
+
+export type ProfileStatus = "loading" | "unreadable" | "readonly" | "writable";
+
+export function profileStatusOf(read: PrefsRead): ProfileStatus {
+  if (read.kind === "pending") {
+    return "loading";
+  }
+  if (read.kind === "failed") {
+    return "unreadable";
+  }
+  return read.writable ? "writable" : "readonly";
+}

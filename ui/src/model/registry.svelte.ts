@@ -12,7 +12,10 @@ import {
   defaultProfile,
   deleteLayout,
   fitsProfile,
+  type PrefsRead,
   type ProfileIssue,
+  type ProfileStatus,
+  profileStatusOf,
   readProfile,
   recallLayout,
   saveLayout,
@@ -59,7 +62,7 @@ export class Registry {
   readonly #locale: Locale;
   #bundles = $state<UIBundle[]>([]);
   #profile = $state<UIProfile>(defaultProfile);
-  #writable = $state(false);
+  #read = $state<PrefsRead>({ kind: "pending" });
   #loaded = $state(false);
   #issue = $state<ProfileIssue | null>(null);
   #refused = $state(false);
@@ -144,7 +147,11 @@ export class Registry {
   }
 
   get persistent(): boolean {
-    return this.#writable;
+    return this.profileStatus === "writable";
+  }
+
+  get profileStatus(): ProfileStatus {
+    return profileStatusOf(this.#read);
   }
 
   get loaded(): boolean {
@@ -160,6 +167,7 @@ export class Registry {
   }
 
   async load(): Promise<void> {
+    this.#read = { kind: "pending" };
     const language = this.#locale.language;
     const daemonReads = Promise.all([
       listing(["ui", "contributions", "--json"], language, parseContributions, "ui contributions"),
@@ -171,8 +179,11 @@ export class Registry {
     }
     if (prefs.ok) {
       this.#profile = prefs.value.profile;
-      this.#writable = prefs.value.writable;
       this.#issue = prefs.value.issue;
+      this.#read = { kind: "read", writable: prefs.value.writable };
+    } else {
+      this.#issue = null;
+      this.#read = { kind: "failed" };
     }
     this.#loaded = contributions.ok && prefs.ok;
   }
@@ -190,11 +201,11 @@ export class Registry {
   }
 
   async resetProfile(): Promise<void> {
-    if (this.#issue === "future") {
+    if (this.#issue === "future" || this.profileStatus !== "readonly") {
       return;
     }
     this.#profile = defaultProfile;
-    this.#writable = true;
+    this.#read = { kind: "read", writable: true };
     this.#issue = null;
     this.#refused = false;
     await this.#persist();
@@ -267,7 +278,7 @@ export class Registry {
   }
 
   async #update(change: (profile: UIProfile) => UIProfile): Promise<void> {
-    if (!this.#writable) {
+    if (!this.persistent) {
       return;
     }
     const next = change(this.#profile);

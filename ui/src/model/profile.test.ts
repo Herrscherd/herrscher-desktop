@@ -10,6 +10,7 @@ import {
   maxProfileBytes,
   maxProfileEntries,
   maxProfileText,
+  profileStatusOf,
   readProfile,
   recallLayout,
   saveLayout,
@@ -377,5 +378,17 @@ describe("rail icons", () => {
   it("accepts a layout name up to the length bound and refuses one character more", () => {
     expect(isLayoutName("x".repeat(maxLayoutName))).toBe(true);
     expect(isLayoutName("x".repeat(maxLayoutName + 1))).toBe(false);
+  });
+});
+
+describe("profileStatusOf", () => {
+  it("never reports a profile writable while its read is pending or has failed", () => {
+    expect(profileStatusOf({ kind: "pending" })).toBe("loading");
+    expect(profileStatusOf({ kind: "failed" })).toBe("unreadable");
+  });
+
+  it("reports a read profile writable only when the daemon allows writes", () => {
+    expect(profileStatusOf({ kind: "read", writable: true })).toBe("writable");
+    expect(profileStatusOf({ kind: "read", writable: false })).toBe("readonly");
   });
 });

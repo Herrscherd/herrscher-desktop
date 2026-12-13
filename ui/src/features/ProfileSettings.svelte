@@ -98,7 +98,7 @@ function saveLayout() {
   {#if registry.profileRefused}
     <Notice lead={t("profile.refused")} />
   {/if}
-  <Frozen frozen={registry.loaded && !registry.persistent}>
+  <Frozen frozen={!registry.persistent}>
   <Stack direction="column" gap={2}>
     <Text as="h3" size="sm" weight={600}>{t("shortcuts.title")}</Text>
     <Text size="xs" tone="mu">{t("shortcuts.description")}</Text>
