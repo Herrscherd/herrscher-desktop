@@ -52,7 +52,15 @@ export interface SettingCurrent {
 export interface PluginSettingsPage {
   spec: SettingsSpec;
   current: SettingCurrent[] | null;
+  role: string | null;
 }
+
+export type FormAccess = "edit" | "readonly";
+
+export type ShownValue =
+  | { state: "unknown" }
+  | { state: "secret"; set: boolean }
+  | { state: "value"; value: string };
 
 export type SettingError = "required" | "url" | "number" | "duration" | "choice" | "multi";
 
@@ -152,9 +160,42 @@ export function parseSettingsCurrent(json: string): SettingCurrent[] | null {
   return current;
 }
 
+export function parseRole(json: string): string | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
+  }
+  const role = textOf(decoded, "role");
+  return role === "" ? null : role;
+}
+
+export function pageSettings(spec: SettingsSpec, keys: readonly string[]): SettingsSpec {
+  if (keys.length === 0) {
+    return spec;
+  }
+  const settings = keys.flatMap((key) => spec.settings.filter((setting) => setting.key === key));
+  return { ...spec, settings };
+}
+
+export function formAccessOf(role: string | null, current: SettingCurrent[] | null): FormAccess {
+  return role === "owner" && current !== null ? "edit" : "readonly";
+}
+
+export function shownValueOf(spec: SettingSpec, current: SettingCurrent[] | null): ShownValue {
+  if (current === null) {
+    return { state: "unknown" };
+  }
+  const item = current.find((entry) => entry.key === spec.key);
+  if (spec.secret) {
+    return { state: "secret", set: item?.set === true };
+  }
+  return { state: "value", value: effectiveValue(spec, item) };
+}
+
 export async function loadPluginSettings(
   language: Language,
   plugin: string,
+  keys: readonly string[],
 ): Promise<Reading<PluginSettingsPage>> {
   const spec = await reading(
     commandArgv(["settings", "describe"], { plugin }, true),
@@ -165,18 +206,21 @@ export async function loadPluginSettings(
   if (!spec.ok) {
     return spec;
   }
+  const role = await reading(commandArgv(["whoami"], {}, true), language, parseRole, "whoami");
   const values = await reading(
     commandArgv(["settings", "get"], { plugin }, true),
     language,
     parseSettingsCurrent,
     "settings get",
   );
+  const scoped = pageSettings(spec.value, keys);
+  const roleName = role.ok ? role.value : null;
   if (!values.ok) {
     return values.failure.code === "command_refused"
-      ? { ok: true, value: { spec: spec.value, current: null } }
+      ? { ok: true, value: { spec: scoped, current: null, role: roleName } }
       : values;
   }
-  return { ok: true, value: { spec: spec.value, current: values.value } };
+  return { ok: true, value: { spec: scoped, current: values.value, role: roleName } };
 }
 
 export function setArgv(plugin: string, key: string, value: string): string[] {
@@ -326,6 +370,18 @@ export async function saveSettings(
     }
   }
   return results;
+}
+
+export function forgetSecretDrafts(spec: SettingsSpec, drafts: FormDrafts): FormDrafts {
+  const values = { ...drafts.values };
+  const cleared = { ...drafts.cleared };
+  for (const setting of spec.settings) {
+    if (setting.secret) {
+      values[setting.key] = "";
+      delete cleared[setting.key];
+    }
+  }
+  return { values, cleared };
 }
 
 export function needsRestart(results: readonly SaveResult[]): boolean {

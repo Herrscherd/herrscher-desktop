@@ -1,12 +1,15 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Banner, Button, Notice, SectionToggle, Stack, Text } from "../lib/ui";
+import { pluginText } from "../model/blockText";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import {
   draftsOf,
   type FormDrafts,
   failedSaves,
+  forgetSecretDrafts,
+  formAccessOf,
   groupsOf,
   loadPluginSettings,
   needsRestart,
@@ -14,22 +17,25 @@ import {
   pendingChanges,
   type SaveResult,
   type SettingSpec,
+  type SettingsSpec,
   saveSettings,
+  shownValueOf,
 } from "../model/pluginSettings";
 import SettingInput from "./SettingInput.svelte";
 
 interface Props {
   kind: string;
+  keys: string[];
 }
 
-let { kind }: Props = $props();
+let { kind, keys }: Props = $props();
 
 const { language, t, tp } = useLocale();
 const startLoad = latestRequests();
 
 let page = $state<Reading<PluginSettingsPage> | null>(null);
 let drafts = $state<FormDrafts>({ values: {}, cleared: {} });
-let results = $state<SaveResult[]>([]);
+let lastSave = $state<SaveResult[]>([]);
 let saving = $state(false);
 
 const loaded = $derived(page?.ok ? page.value : null);
@@ -38,39 +44,45 @@ const changes = $derived(
   loaded === null ? [] : pendingChanges(loaded.spec, loaded.current, drafts),
 );
 const blocked = $derived(changes.some((change) => change.error !== null));
-const readonly = $derived(loaded !== null && loaded.current === null);
-const failures = $derived(failedSaves(results));
+const access = $derived(
+  loaded === null ? "readonly" : formAccessOf(loaded.role, loaded.current),
+);
+const readonly = $derived(access === "readonly");
+const failures = $derived(failedSaves(lastSave));
 
 $effect(() => {
-  void reload(kind);
+  void reload(kind, keys);
 });
 
-async function reload(plugin: string) {
-  await applyLatest(startLoad, () => loadPluginSettings(language, plugin), (next) => {
-    page = next;
-    results = [];
-    if (next.ok) {
-      drafts = draftsOf(next.value);
-    }
-  });
+async function reload(plugin: string, scope: string[]) {
+  await applyLatest(
+    startLoad,
+    () => loadPluginSettings(language, plugin, scope),
+    (next) => {
+      page = next;
+      drafts = next.ok ? draftsOf(next.value) : { values: {}, cleared: {} };
+    },
+  );
 }
 
 async function save() {
-  if (loaded === null || blocked || saving || changes.length === 0) {
+  if (loaded === null || readonly || blocked || saving || changes.length === 0) {
     return;
   }
+  const spec = loaded.spec;
   saving = true;
-  results = await saveSettings(language, kind, changes);
+  lastSave = await saveSettings(language, kind, changes);
+  drafts = forgetSecretDrafts(spec, drafts);
   saving = false;
   if (failures.length === 0) {
-    await reload(kind);
+    await reload(kind, keys);
   }
 }
 
 function revert() {
   if (loaded !== null) {
     drafts = draftsOf(loaded);
-    results = [];
+    lastSave = [];
   }
 }
 
@@ -85,15 +97,18 @@ function clear(key: string, clearing: boolean) {
   }
 }
 
-function titleOf(key: string): string {
-  const setting = loaded?.spec.settings.find((item) => item.key === key);
-  return setting === undefined || setting.label === "" ? key : tp(kind, setting.label);
+function titleOf(setting: SettingSpec): string {
+  const label = pluginText(setting.label, (key) => tp(kind, key));
+  return label === "" ? setting.key : label;
 }
 
-function settingsOf(group: string, advanced: boolean) {
-  return (loaded?.spec.settings ?? []).filter(
-    (setting) => setting.group === group && setting.advanced === advanced,
-  );
+function titleOfKey(key: string): string {
+  const setting = loaded?.spec.settings.find((item) => item.key === key);
+  return setting === undefined ? key : titleOf(setting);
+}
+
+function settingsOf(spec: SettingsSpec, group: string, advanced: boolean): SettingSpec[] {
+  return spec.settings.filter((setting) => setting.group === group && setting.advanced === advanced);
 }
 </script>
 
@@ -101,9 +116,10 @@ function settingsOf(group: string, advanced: boolean) {
   <SettingInput
     {kind}
     spec={setting}
+    title={titleOf(setting)}
     bind:value={() => draftOf(setting.key), (next) => (drafts.values[setting.key] = next)}
     clearing={drafts.cleared[setting.key] === true}
-    current={loaded?.current?.find((item) => item.key === setting.key)}
+    shown={shownValueOf(setting, loaded?.current ?? null)}
     error={changes.find((change) => change.key === setting.key)?.error ?? null}
     {readonly}
     onclear={(clearing) => {
@@ -123,20 +139,22 @@ function settingsOf(group: string, advanced: boolean) {
   {:else if loaded !== null && loaded.spec.settings.length === 0}
     <Text tone="di">{t("pluginSettings.empty")}</Text>
   {:else if loaded !== null}
-    {#if readonly}
-      <Banner tone="info" lead={t("pluginSettings.readonly.lead")} detail={t("pluginSettings.readonly.detail")} />
+    {#if readonly && loaded.role !== "owner"}
+      <Banner tone="info" lead={t("pluginSettings.readonly.role.lead")} detail={t("pluginSettings.readonly.role.detail")} />
+    {:else if readonly}
+      <Banner tone="info" lead={t("pluginSettings.readonly.values.lead")} detail={t("pluginSettings.readonly.values.detail")} />
     {/if}
     {#each groups as group (group)}
       <Stack direction="column" gap={2}>
         {#if group !== ""}
           <Text as="h3" weight={600}>{tp(kind, group)}</Text>
         {/if}
-        {#each settingsOf(group, false) as setting (setting.key)}
+        {#each settingsOf(loaded.spec, group, false) as setting (setting.key)}
           {@render field(setting)}
         {/each}
-        {#if settingsOf(group, true).length > 0}
+        {#if settingsOf(loaded.spec, group, true).length > 0}
           <SectionToggle title={t("pluginSettings.advanced")} open={false}>
-            {#each settingsOf(group, true) as setting (setting.key)}
+            {#each settingsOf(loaded.spec, group, true) as setting (setting.key)}
               {@render field(setting)}
             {/each}
           </SectionToggle>
@@ -152,13 +170,13 @@ function settingsOf(group: string, advanced: boolean) {
       </Stack>
     {/if}
     {#each failures as failure (failure.key)}
-      <Notice lead={failure.detail === "" ? t("daemon.noDetail") : failure.detail} detail={titleOf(failure.key)} />
+      <Notice lead={failure.detail === "" ? t("daemon.noDetail") : failure.detail} detail={titleOfKey(failure.key)} />
     {/each}
     {#if failures.length > 0}
       <Text size="sm" tone="err">{t("pluginSettings.saveFailed")}</Text>
-    {:else if results.length > 0 && needsRestart(results)}
+    {:else if lastSave.length > 0 && needsRestart(lastSave)}
       <Banner tone="info" lead={t("pluginSettings.restart.lead")} detail={t("pluginSettings.restart.detail")} />
-    {:else if results.length > 0}
+    {:else if lastSave.length > 0}
       <Text size="sm" tone="ok">{t("pluginSettings.saved")}</Text>
     {/if}
   {/if}

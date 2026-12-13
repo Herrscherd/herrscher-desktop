@@ -667,8 +667,6 @@
   "pluginSettings.loading": "Loading the settings",
   "pluginSettings.empty": "This plugin declares no setting.",
   "pluginSettings.advanced": "Advanced",
-  "pluginSettings.readonly.lead": "You can see these settings without their values",
-  "pluginSettings.readonly.detail": "The daemon does not show the values to your role.",
   "pluginSettings.readonly.none": "Not shown",
   "pluginSettings.secret.set": "Set",
   "pluginSettings.secret.unset": "Not set",
@@ -688,5 +686,10 @@
   "pluginSettings.saved": "Settings saved",
   "pluginSettings.saveFailed": "Some settings were not saved",
   "pluginSettings.restart.lead": "Restart the daemon to apply these settings",
-  "pluginSettings.restart.detail": "The plugin reads them only when it starts."
+  "pluginSettings.restart.detail": "The plugin reads them only when it starts.",
+  "pluginSettings.readonly.role.lead": "Only the owner can change these settings",
+  "pluginSettings.readonly.role.detail": "You can see them read only.",
+  "pluginSettings.readonly.values.lead": "The values cannot be read",
+  "pluginSettings.readonly.values.detail": "The daemon does not show them to your role. You see the declarations only.",
+  "pluginSettings.unknown": "Unknown"
 }

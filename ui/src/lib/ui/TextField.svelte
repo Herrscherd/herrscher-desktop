@@ -37,7 +37,7 @@ onMount(() => {
   class="text-field"
   class:compact
   type={secret ? "password" : "text"}
-  autocomplete="off"
+  autocomplete={secret ? "new-password" : "off"}
   spellcheck="false"
   aria-label={label}
   aria-describedby={describedby}

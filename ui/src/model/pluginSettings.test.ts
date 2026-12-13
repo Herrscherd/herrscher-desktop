@@ -3,8 +3,13 @@ import type { CommandOutcome } from "../daemon";
 import {
   type FormDrafts,
   failedSaves,
+  forgetSecretDrafts,
+  formAccessOf,
   groupsOf,
   multiValues,
+  needsRestart,
+  pageSettings,
+  parseRole,
   parseSettingsCurrent,
   parseSettingsSpec,
   pendingChanges,
@@ -14,6 +19,7 @@ import {
   saveOutcome,
   setArgv,
   settingError,
+  shownValueOf,
   toggleChoice,
 } from "./pluginSettings";
 
@@ -341,5 +347,98 @@ describe("failedSaves", () => {
         { key: "token", ok: false, detail: "only the owner sets a setting" },
       ]),
     ).toEqual([{ key: "token", detail: "only the owner sets a setting" }]);
+  });
+});
+
+describe("pageSettings", () => {
+  const page: SettingsSpec = {
+    plugin: "p",
+    settings: [spec({ key: "a" }), spec({ key: "b" }), spec({ key: "c" })],
+  };
+
+  it("keeps every setting when the page lists none", () => {
+    expect(pageSettings(page, []).settings.map((item) => item.key)).toEqual(["a", "b", "c"]);
+  });
+
+  it("keeps only the listed keys, in the order the page gives", () => {
+    expect(pageSettings(page, ["c", "a"]).settings.map((item) => item.key)).toEqual(["c", "a"]);
+  });
+
+  it("drops a listed key the plugin does not declare", () => {
+    expect(pageSettings(page, ["missing", "b"]).settings.map((item) => item.key)).toEqual(["b"]);
+  });
+});
+
+describe("read only access", () => {
+  it("parses the role from whoami", () => {
+    expect(parseRole(JSON.stringify({ role: "owner", organisations: [] }))).toBe("owner");
+    expect(parseRole(JSON.stringify({ role: "" }))).toBeNull();
+    expect(parseRole("not json")).toBeNull();
+  });
+
+  it("edits only as owner with values in hand", () => {
+    expect(formAccessOf("owner", [])).toBe("edit");
+  });
+
+  it("is read only for a member, a viewer or an unknown role", () => {
+    expect(formAccessOf("member", [])).toBe("readonly");
+    expect(formAccessOf("viewer", [])).toBe("readonly");
+    expect(formAccessOf(null, [])).toBe("readonly");
+  });
+
+  it("is read only when the values cannot be read", () => {
+    expect(formAccessOf("owner", null)).toBe("readonly");
+  });
+
+  it("shows unknown rather than the default when the values are refused", () => {
+    expect(shownValueOf(spec({ key: "a", default: "d" }), null)).toEqual({ state: "unknown" });
+    expect(shownValueOf(spec({ key: "s", secret: true, kind: "secret" }), null)).toEqual({
+      state: "unknown",
+    });
+  });
+
+  it("shows the default for an unset value once the values are known", () => {
+    expect(shownValueOf(spec({ key: "a", default: "d" }), [])).toEqual({
+      state: "value",
+      value: "d",
+    });
+  });
+
+  it("shows a secret only as set or unset", () => {
+    const secret = spec({ key: "s", kind: "secret", secret: true });
+    expect(shownValueOf(secret, [{ key: "s", secret: true, set: true, value: "" }])).toEqual({
+      state: "secret",
+      set: true,
+    });
+    expect(shownValueOf(secret, [])).toEqual({ state: "secret", set: false });
+  });
+});
+
+describe("saved state", () => {
+  it("asks for a restart when a saved setting needs one", () => {
+    expect(needsRestart([{ key: "a", ok: true, restart: true }])).toBe(true);
+  });
+
+  it("asks for no restart when the saved setting does not need one", () => {
+    expect(needsRestart([{ key: "a", ok: true, restart: false }])).toBe(false);
+  });
+
+  it("asks for no restart when the save failed", () => {
+    expect(needsRestart([{ key: "a", ok: false, detail: "x" }])).toBe(false);
+  });
+
+  it("empties the secrets and keeps the other drafts", () => {
+    const page: SettingsSpec = {
+      plugin: "p",
+      settings: [spec({ key: "s", kind: "secret", secret: true }), spec({ key: "a" })],
+    };
+    const drafts = {
+      values: { s: "hunter2", a: "x" },
+      cleared: { s: true, a: false },
+    };
+    expect(forgetSecretDrafts(page, drafts)).toEqual({
+      values: { s: "", a: "x" },
+      cleared: { a: false },
+    });
   });
 });

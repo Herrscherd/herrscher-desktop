@@ -16,6 +16,7 @@ import {
   buildRail,
   buildSettings,
   type ContributedScreen,
+  type ContributedSettingsScreen,
   type Route,
   sameScreen,
   sessionsRoute,
@@ -103,7 +104,7 @@ export class Registry {
     return viewScreenOf(this.#bundles, view);
   }
 
-  settingsScreen(page: string): ContributedScreen | null {
+  settingsScreen(page: string): ContributedSettingsScreen | null {
     return settingsScreenOf(this.#bundles, page);
   }
 

@@ -4,18 +4,19 @@ import { Button, Checkbox, Segmented, Select, SettingRow, Stack, Switch, Text, T
 import { pluginText } from "../model/blockText";
 import {
   multiValues,
-  type SettingCurrent,
   type SettingError,
   type SettingSpec,
+  type ShownValue,
   toggleChoice,
 } from "../model/pluginSettings";
 
 interface Props {
   kind: string;
   spec: SettingSpec;
+  title: string;
   value?: string;
   clearing: boolean;
-  current: SettingCurrent | undefined;
+  shown: ShownValue;
   error: SettingError | null;
   readonly: boolean;
   onclear: (clear: boolean) => void;
@@ -24,9 +25,10 @@ interface Props {
 let {
   kind,
   spec,
+  title,
   value = $bindable(""),
   clearing,
-  current,
+  shown,
   error,
   readonly,
   onclear,
@@ -34,22 +36,30 @@ let {
 
 const { t, tp } = useLocale();
 
-const title = $derived(pluginText(spec.label, (key) => tp(kind, key)));
 const help = $derived(pluginText(spec.help, (key) => tp(kind, key)));
 const choiceOptions = $derived(
   spec.choices.map((choice) => ({ value: choice.value, label: tp(kind, choice.label) })),
 );
-const readonlyText = $derived(value === "" ? t("pluginSettings.readonly.none") : value);
+const secretSet = $derived(shown.state === "secret" && shown.set);
+const shownText = $derived(
+  shown.state === "value" && shown.value !== "" ? shown.value : t("pluginSettings.readonly.none"),
+);
 </script>
 
 {#snippet control()}
   <Stack direction="column" gap={2}>
     {#if spec.secret}
       <Stack direction="row" gap={2} align="center">
-        <Text size="sm" tone={current?.set === true ? "ok" : "di"}>
-          {current?.set === true ? t("pluginSettings.secret.set") : t("pluginSettings.secret.unset")}
+        <Text size="sm" tone={secretSet ? "ok" : "di"}>
+          {#if shown.state === "unknown"}
+            {t("pluginSettings.unknown")}
+          {:else if secretSet}
+            {t("pluginSettings.secret.set")}
+          {:else}
+            {t("pluginSettings.secret.unset")}
+          {/if}
         </Text>
-        {#if !readonly && !clearing && current?.set === true}
+        {#if !readonly && !clearing && secretSet}
           <Button variant="outline" size="sm" onclick={() => onclear(true)}>{t("pluginSettings.secret.clear")}</Button>
         {/if}
         {#if clearing}
@@ -66,7 +76,7 @@ const readonlyText = $derived(value === "" ? t("pluginSettings.readonly.none") :
         />
       {/if}
     {:else if readonly}
-      <Text size="sm" tone="mu" mono>{readonlyText}</Text>
+      <Text size="sm" tone="mu" mono>{shown.state === "unknown" ? t("pluginSettings.unknown") : shownText}</Text>
     {:else if spec.kind === "bool"}
       <Switch
         checked={value === "true"}
@@ -112,4 +122,4 @@ const readonlyText = $derived(value === "" ? t("pluginSettings.readonly.none") :
   </Stack>
 {/snippet}
 
-<SettingRow title={title} description={help} {control} divided />
+<SettingRow {title} description={help} {control} divided />

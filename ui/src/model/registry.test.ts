@@ -23,7 +23,9 @@ const fixture: UIBundle = {
       { id: "fixture.early", label: "early", icon: "board.svg", order: 1, opens: "fixture.view" },
     ],
     views: [{ id: "fixture.view", title: "view", params: [], root: null }],
-    settings: [{ id: "fixture.setup", title: "setup", icon: "", order: 3, root: null }],
+    settings: [
+      { id: "fixture.setup", title: "setup", icon: "", order: 3, settings: [], root: null },
+    ],
   },
   icons: { "board.svg": "<svg></svg>" },
 };
@@ -173,7 +175,9 @@ describe("screens a plugin declares", () => {
     declaration: {
       rail: [],
       views: [{ id: "fixture.view", title: "view", params: [], root: notice }],
-      settings: [{ id: "fixture.setup", title: "setup", icon: "", order: 1, root: notice }],
+      settings: [
+        { id: "fixture.setup", title: "setup", icon: "", order: 1, settings: [], root: notice },
+      ],
     },
     icons: {},
   };
@@ -190,7 +194,28 @@ describe("screens a plugin declares", () => {
     expect(settingsScreenOf([withScreens], "fixture.setup")).toEqual({
       kind: "fixture",
       root: notice,
+      settings: [],
     });
+  });
+
+  it("gives the setting keys a settings page lists, in its order", () => {
+    const listing = {
+      ...withScreens,
+      declaration: {
+        ...withScreens.declaration,
+        settings: [
+          {
+            id: "fixture.setup",
+            title: "setup",
+            icon: "",
+            order: 3,
+            settings: ["b", "a"],
+            root: null,
+          },
+        ],
+      },
+    };
+    expect(settingsScreenOf([listing], "fixture.setup")?.settings).toEqual(["b", "a"]);
   });
 
   it("gives no screen for a settings page no plugin declares", () => {
