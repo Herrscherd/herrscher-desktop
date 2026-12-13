@@ -1,23 +1,26 @@
 import type { Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
-import { focusShortcutKeys, type ShortcutPress, shortcutModifier } from "./focus";
+import { type ShortcutPress, shortcutModifier } from "./focus";
 import { terminalCommand } from "./follow";
 import { filterByQuery } from "./fuzzy";
 import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
+import { accountDetailOf } from "./newSession";
+import type { AccountLimits } from "./providers";
 import { initials, type Session } from "./sessions";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
 
-export type PaletteGroup = "current" | "actions" | "sessions" | "commands";
+export type PaletteGroup = "current" | "accounts" | "actions" | "sessions" | "commands";
 
 export type PaletteCommand =
   | { kind: "action"; action: PaletteActionId }
   | { kind: "select"; name: string }
+  | { kind: "account"; session: string; profile: string }
   | { kind: "copy"; text: string }
   | { kind: "run"; verb: DaemonVerb }
   | { kind: "usage"; verb: DaemonVerb };
 
-export type PaletteChoice = Extract<PaletteCommand, { kind: "action" | "select" }>;
+export type PaletteChoice = Extract<PaletteCommand, { kind: "action" | "select" | "account" }>;
 
 export interface PaletteEntry {
   key: string;
@@ -26,15 +29,15 @@ export interface PaletteEntry {
   detail: string;
   badge: string | null;
   statusLabel: string | null;
-  shortcut: string | null;
+  note: string | null;
   command: PaletteCommand;
 }
 
 export interface PaletteSource {
   sessions: Session[];
   current: Session | null;
+  accounts: AccountLimits[];
   verbs: DaemonVerb[];
-  platform: string;
   translate: Translate;
 }
 
@@ -48,6 +51,7 @@ const actionLabels = {
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
   return [
     ...currentEntries(source),
+    ...accountEntries(source),
     ...actionEntries(source),
     ...sessionEntries(source),
     ...verbEntries(source),
@@ -66,14 +70,46 @@ function currentEntries({ current, translate }: PaletteSource): PaletteEntry[] {
       detail: terminalCommand,
       badge: null,
       statusLabel: null,
-      shortcut: null,
+      note: null,
       command: { kind: "copy", text: terminalCommand },
     },
   ];
 }
 
-function actionEntries({ platform, translate }: PaletteSource): PaletteEntry[] {
-  const focusShortcut = focusShortcutKeys(shortcutModifier(platform));
+function accountEntries({ current, accounts, translate }: PaletteSource): PaletteEntry[] {
+  if (current === null) {
+    return [];
+  }
+  return accounts
+    .filter(
+      (entry) =>
+        entry.vendor === current.agent && entry.account !== "" && entry.account !== current.account,
+    )
+    .map((entry) => ({
+      key: `account:${entry.vendor}:${entry.account}`,
+      group: "accounts",
+      label: translate("palette.account.continue", { account: entry.account }),
+      detail: quotaDetail(entry, translate),
+      badge: entry.account.charAt(0).toUpperCase(),
+      statusLabel: null,
+      note: translate("palette.account.hot"),
+      command: { kind: "account", session: current.name, profile: entry.account },
+    }));
+}
+
+function quotaDetail(entry: AccountLimits, translate: Translate): string {
+  const plan = accountDetailOf(entry);
+  const usages = entry.limits.map((row) => row.usedPercent);
+  if (usages.length === 0) {
+    return plan;
+  }
+  return translate("palette.account.quota", {
+    plan,
+    percent: String(Math.round(Math.max(...usages))),
+  });
+}
+
+function actionEntries({ translate }: PaletteSource): PaletteEntry[] {
   return (Object.keys(actionLabels) as PaletteActionId[]).map((action) => ({
     key: `action:${action}`,
     group: "actions",
@@ -81,7 +117,7 @@ function actionEntries({ platform, translate }: PaletteSource): PaletteEntry[] {
     detail: "",
     badge: null,
     statusLabel: null,
-    shortcut: action === "toggleFocus" ? focusShortcut : null,
+    note: null,
     command: { kind: "action", action },
   }));
 }
@@ -94,7 +130,7 @@ function sessionEntries({ sessions, translate }: PaletteSource): PaletteEntry[] 
     detail: session.task,
     badge: initials(session.project),
     statusLabel: session.status === "running" ? translate("status.running") : null,
-    shortcut: null,
+    note: null,
     command: { kind: "select", name: session.name },
   }));
 }
@@ -107,7 +143,7 @@ function verbEntries({ verbs }: PaletteSource): PaletteEntry[] {
     detail: verbUsage(verb),
     badge: null,
     statusLabel: null,
-    shortcut: null,
+    note: null,
     command: isSafeReadVerb(verb) ? { kind: "run", verb } : { kind: "usage", verb },
   }));
 }

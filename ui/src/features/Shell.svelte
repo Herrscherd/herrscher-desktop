@@ -158,6 +158,10 @@ function choosePaletteCommand(choice: PaletteChoice) {
     workspace.select(choice.name);
     return;
   }
+  if (choice.kind === "account") {
+    void workspace.setAccount(choice.session, choice.profile);
+    return;
+  }
   switch (choice.action) {
     case "newSession":
       newSessionOpen = true;
@@ -355,7 +359,7 @@ onMount(() => {
     <CommandPalette
       sessions={workspace.sessions}
       current={workspace.selected}
-      {platform}
+      accounts={workspace.usageLimits}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;

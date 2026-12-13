@@ -1,5 +1,7 @@
 <script lang="ts">
 import Badge from "./Badge.svelte";
+import Icon from "./Icon.svelte";
+import { LoaderCircle } from "./icons";
 import Kbd from "./Kbd.svelte";
 import ListboxOption from "./ListboxOption.svelte";
 
@@ -10,12 +12,24 @@ interface Props {
   detail: string;
   badge: string | null;
   statusLabel: string | null;
+  note: string | null;
   keys: string[];
   onchoose: () => void;
   onhover: () => void;
 }
 
-let { id, active, label, detail, badge, statusLabel, keys, onchoose, onhover }: Props = $props();
+let {
+  id,
+  active,
+  label,
+  detail,
+  badge,
+  statusLabel,
+  note,
+  keys,
+  onchoose,
+  onhover,
+}: Props = $props();
 </script>
 
 <ListboxOption {id} selected={false} {active} compact {onchoose} {onhover}>
@@ -29,7 +43,13 @@ let { id, active, label, detail, badge, statusLabel, keys, onchoose, onhover }: 
     {/if}
   </span>
   {#if statusLabel !== null}
-    <span class="status">{statusLabel}</span>
+    <span class="status">
+      <Icon glyph={LoaderCircle} size={12} tone="info" spin />
+      {statusLabel}
+    </span>
+  {/if}
+  {#if note !== null}
+    <span class="note">{note}</span>
   {/if}
   {#each keys as key (key)}
     <Kbd>{key}</Kbd>
@@ -57,8 +77,17 @@ let { id, active, label, detail, badge, statusLabel, keys, onchoose, onhover }: 
   }
 
   .status {
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    gap: 4px;
     color: var(--info);
+    font-size: 11px;
+  }
+
+  .note {
+    flex: none;
+    color: var(--di);
     font-size: 11px;
   }
 </style>

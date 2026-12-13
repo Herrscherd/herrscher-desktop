@@ -10,6 +10,7 @@ import {
   type PalettePress,
   paletteKeyAction,
 } from "./palette";
+import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
 
 const translate = translator("en");
@@ -40,13 +41,24 @@ function session(overrides: Partial<Session> = {}): Session {
   };
 }
 
+function account(overrides: Partial<AccountLimits> = {}): AccountLimits {
+  return {
+    vendor: "claude",
+    account: "travail",
+    plan: "Claude Team",
+    status: "ready",
+    limits: [],
+    ...overrides,
+  };
+}
+
 function entriesFor(
-  platform: string,
   sessions: Session[] = [],
   verbs: DaemonVerb[] = [],
   current: Session | null = null,
+  accounts: AccountLimits[] = [],
 ) {
-  return buildPaletteEntries({ sessions, current, verbs, platform, translate });
+  return buildPaletteEntries({ sessions, current, accounts, verbs, translate });
 }
 
 function press(overrides: Partial<PalettePress> = {}): PalettePress {
@@ -61,15 +73,16 @@ function press(overrides: Partial<PalettePress> = {}): PalettePress {
   };
 }
 
+const claudeCurrent = session({ name: "alpha", agent: "claude", account: "perso" });
+
 describe("buildPaletteEntries", () => {
   it("lists the app actions first, then sessions, then daemon verbs", () => {
-    const groups = entriesFor("Linux", [session()], [overview]).map((entry) => entry.group);
+    const groups = entriesFor([session()], [overview]).map((entry) => entry.group);
     expect(groups).toEqual(["actions", "actions", "actions", "actions", "sessions", "commands"]);
   });
 
   it("puts the copy of the terminal command first when a session is current", () => {
-    const alpha = session();
-    const entries = entriesFor("Linux", [alpha], [], alpha);
+    const entries = entriesFor([claudeCurrent], [], claudeCurrent);
     expect(entries[0]).toMatchObject({
       group: "current",
       label: "Copy the terminal command",
@@ -79,28 +92,23 @@ describe("buildPaletteEntries", () => {
   });
 
   it("adds no current group without a session", () => {
-    expect(entriesFor("Linux").some((entry) => entry.group === "current")).toBe(false);
+    expect(entriesFor().some((entry) => entry.group === "current")).toBe(false);
   });
 
   it("labels each action with its translated copy", () => {
-    const labels = entriesFor("Linux")
+    const labels = entriesFor()
       .filter((entry) => entry.group === "actions")
       .map((entry) => entry.label);
     expect(labels).toEqual(["New session", "Reconnect", "Focus mode", "Toggle panel"]);
   });
 
-  it("shows the focus shortcut for the platform", () => {
-    const focus = (platform: string) =>
-      entriesFor(platform).find((entry) => entry.key === "action:toggleFocus")?.shortcut;
-    expect(focus("Linux")).toBe("Control+.");
-    expect(focus("MacIntel")).toBe("Meta+.");
+  it("adds no note to the actions", () => {
+    expect(entriesFor().every((entry) => entry.note === null)).toBe(true);
   });
 
   it("selects a session by its name, with its task as detail", () => {
     expect(
-      entriesFor("Linux", [session({ task: "Inventory" })]).find(
-        (entry) => entry.group === "sessions",
-      ),
+      entriesFor([session({ task: "Inventory" })]).find((entry) => entry.group === "sessions"),
     ).toMatchObject({
       label: "alpha",
       detail: "Inventory",
@@ -109,28 +117,28 @@ describe("buildPaletteEntries", () => {
   });
 
   it("marks a session with its project initials and its status when running", () => {
-    const [running] = entriesFor("Linux", [
+    const [running] = entriesFor([
       session({ name: "synchro", project: "roblox-studio", status: "running" }),
     ]).filter((entry) => entry.group === "sessions");
     expect(running).toMatchObject({ badge: "RS", statusLabel: "Running" });
   });
 
   it("shows no status for a session that is not running", () => {
-    const [paused] = entriesFor("Linux", [session({ status: "paused" })]).filter(
+    const [paused] = entriesFor([session({ status: "paused" })]).filter(
       (entry) => entry.group === "sessions",
     );
     expect(paused?.statusLabel).toBeNull();
   });
 
   it("runs a safe read verb directly", () => {
-    expect(entriesFor("Linux", [], [overview])[4]?.command).toEqual({
+    expect(entriesFor([], [overview])[4]?.command).toEqual({
       kind: "run",
       verb: overview,
     });
   });
 
   it("only shows the usage of a verb that is not safe to run blind", () => {
-    const entry = entriesFor("Linux", [], [accounts])[4];
+    const entry = entriesFor([], [accounts])[4];
     expect(entry).toMatchObject({
       label: "session accounts",
       detail: "session accounts --name <name>",
@@ -139,9 +147,58 @@ describe("buildPaletteEntries", () => {
   });
 });
 
+describe("account entries", () => {
+  it("offers each other account of the same vendor as the current session", () => {
+    const entries = entriesFor([], [], claudeCurrent, [
+      account({ account: "perso" }),
+      account({ account: "travail", plan: "Claude Team", limits: [limit(18), limit(9)] }),
+      account({ vendor: "codex", account: "codex-perso" }),
+    ]).filter((entry) => entry.group === "accounts");
+    expect(entries).toEqual([
+      {
+        key: "account:claude:travail",
+        group: "accounts",
+        label: "Continue with travail",
+        detail: "Claude Team, 18% of quota",
+        badge: "T",
+        statusLabel: null,
+        note: "switches live",
+        command: { kind: "account", session: "alpha", profile: "travail" },
+      },
+    ]);
+  });
+
+  it("reports the plan alone when the account has no limit reading", () => {
+    const [entry] = entriesFor([], [], claudeCurrent, [account({ plan: "" })]).filter(
+      (item) => item.group === "accounts",
+    );
+    expect(entry?.detail).toBe("claude");
+  });
+
+  it("shows no account group without a current session", () => {
+    expect(entriesFor([], [], null, [account()]).some((entry) => entry.group === "accounts")).toBe(
+      false,
+    );
+  });
+
+  it("ignores an account without a name", () => {
+    expect(
+      entriesFor([], [], claudeCurrent, [account({ account: "" })]).some(
+        (entry) => entry.group === "accounts",
+      ),
+    ).toBe(false);
+  });
+
+  it("places the account group after the current group and before the actions", () => {
+    const groups = entriesFor([session()], [], claudeCurrent, [account()]).map(
+      (entry) => entry.group,
+    );
+    expect(groups.slice(0, 2)).toEqual(["current", "accounts"]);
+  });
+});
+
 describe("filterPaletteEntries", () => {
   const entries = entriesFor(
-    "Linux",
     [session({ name: "alpha" }), session({ name: "beta" })],
     [overview, accounts],
   );
@@ -225,3 +282,7 @@ describe("isPaletteShortcut", () => {
     expect(isPaletteShortcut(press({ ctrlKey: true, metaKey: true }), "Linux")).toBe(false);
   });
 });
+
+function limit(usedPercent: number): AccountLimits["limits"][number] {
+  return { window: "weekly", scope: "", usedPercent, resetsAt: "" };
+}

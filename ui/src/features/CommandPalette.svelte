@@ -25,22 +25,24 @@ import {
   type PaletteGroup,
   paletteKeyAction,
 } from "../model/palette";
+import type { AccountLimits } from "../model/providers";
 import { initials, type Session } from "../model/sessions";
 
 interface Props {
   sessions: Session[];
   current: Session | null;
-  platform: string;
+  accounts: AccountLimits[];
   onchoose: (choice: PaletteChoice) => void;
   onclose: () => void;
 }
 
-let { sessions, current, platform, onchoose, onclose }: Props = $props();
+let { sessions, current, accounts, onchoose, onclose }: Props = $props();
 
 const { language, t } = useLocale();
 const listboxId = "palette-options";
 const groupLabels = {
   current: "palette.group.current",
+  accounts: "palette.group.accounts",
   actions: "palette.group.actions",
   sessions: "palette.group.sessions",
   commands: "palette.group.commands",
@@ -58,7 +60,7 @@ let loadFailure = $state<Failure | null>(null);
 let notice = $state<Notice | null>(null);
 
 const entries = $derived(
-  buildPaletteEntries({ sessions, current, verbs: verbs ?? [], platform, translate: t }),
+  buildPaletteEntries({ sessions, current, accounts, verbs: verbs ?? [], translate: t }),
 );
 const visible = $derived(filterPaletteEntries(entries, query));
 const activeIndex = $derived(initialActive(visible.length, active));
@@ -132,10 +134,7 @@ function onkeydown(event: KeyboardEvent) {
   active = moveActive(visible.length, activeIndex, action);
 }
 
-function trailingKeys(entry: PaletteEntry, index: number): string[] {
-  if (entry.shortcut !== null) {
-    return entry.shortcut.split("+");
-  }
+function trailingKeys(index: number): string[] {
   return index === activeIndex ? [t("keys.enter")] : [];
 }
 
@@ -198,7 +197,8 @@ onMount(() => {
           detail={entry.detail}
           badge={entry.badge}
           statusLabel={entry.statusLabel}
-          keys={trailingKeys(entry, index)}
+          note={entry.note}
+          keys={trailingKeys(index)}
           onchoose={() => void choose(entry)}
           onhover={() => {
             active = index;
