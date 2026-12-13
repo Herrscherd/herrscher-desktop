@@ -15,6 +15,10 @@ export function tabStopIndex(count: number, selected: number): number {
   return selected >= 0 && selected < count ? selected : 0;
 }
 
+export function selectsOnKey(key: string, selectOnEnter: boolean): boolean {
+  return selectOnEnter && key === "Enter";
+}
+
 export function keyedSelection<Value>(
   current: Value | undefined,
   target: Value,

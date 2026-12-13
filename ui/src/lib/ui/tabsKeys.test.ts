@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyedSelection, nextTabIndex, tabStopIndex } from "./tabsKeys";
+import { keyedSelection, nextTabIndex, selectsOnKey, tabStopIndex } from "./tabsKeys";
 
 describe("nextTabIndex", () => {
   it("moves to the next tab on ArrowRight", () => {
@@ -34,6 +34,20 @@ describe("tabStopIndex", () => {
     expect(tabStopIndex(4, -1)).toBe(0);
     expect(tabStopIndex(4, 7)).toBe(0);
     expect(tabStopIndex(4, 4)).toBe(0);
+  });
+});
+
+describe("selectsOnKey", () => {
+  it("chooses the focused option on Enter when the segmented control opts in", () => {
+    expect(selectsOnKey("Enter", true)).toBe(true);
+  });
+
+  it("leaves Enter alone by default, as in the fleet selectors", () => {
+    expect(selectsOnKey("Enter", false)).toBe(false);
+  });
+
+  it("never chooses on arrow keys, which only move the focus", () => {
+    expect(selectsOnKey("ArrowRight", true)).toBe(false);
   });
 });
 

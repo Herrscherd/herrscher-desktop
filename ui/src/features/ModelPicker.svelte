@@ -251,6 +251,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
                 options={effortOptions}
                 value={chosenEffort}
                 onselect={toggleEffort}
+                selectOnEnter
               />
             </Stack>
           {/if}

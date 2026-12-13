@@ -1,5 +1,5 @@
 <script lang="ts" generics="Value extends string">
-import { keyedSelection, nextTabIndex, tabStopIndex } from "./tabsKeys";
+import { keyedSelection, nextTabIndex, selectsOnKey, tabStopIndex } from "./tabsKeys";
 
 interface Option {
   value: Value;
@@ -11,9 +11,10 @@ interface Props {
   options: readonly Option[];
   value: Value | undefined;
   onselect: (value: Value) => void;
+  selectOnEnter?: boolean;
 }
 
-let { label, options, value, onselect }: Props = $props();
+let { label, options, value, onselect, selectOnEnter = false }: Props = $props();
 
 let inputs: (HTMLInputElement | undefined)[] = [];
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
@@ -30,7 +31,7 @@ function selectByKey(option: Option | undefined) {
 }
 
 function handleKey(event: KeyboardEvent, index: number) {
-  if (event.key === "Enter") {
+  if (selectsOnKey(event.key, selectOnEnter)) {
     event.preventDefault();
     selectByKey(options[index]);
     return;
