@@ -66,7 +66,7 @@ import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
 import { hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
 import { sessionsAwaitingApproval } from "../model/overview";
-import { vendorName } from "../model/providers";
+import { percentText, vendorName } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
 import type { Workspace } from "../model/workspace.svelte";
@@ -336,7 +336,7 @@ function gatewaysOf(session: string): readonly string[] {
           <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.quota")}</Text>
           <Stack direction="row" gap={2} align="center">
             <BrandMark mark="claude" size={12} />
-            <Text size="kpi" weight={600} tone="fg" numeric>{quota.usedPercent}&nbsp;%</Text>
+            <Text size="kpi" weight={600} tone="fg" numeric>{percentText(quota.usedPercent, language)}</Text>
             <Text size="sm" tone="di" truncate>{quota.account}, {t(`fleet.window.${quota.window}`)}</Text>
           </Stack>
         </Card>
