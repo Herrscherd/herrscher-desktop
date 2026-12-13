@@ -10,10 +10,10 @@ import {
   ListboxHeading,
   ListboxOption,
   Monogram,
-  PanelHeading,
   Picker,
   PickerSearch,
   PickerSplit,
+  SectionLabel,
   Separator,
   Stack,
   Text,
@@ -223,53 +223,55 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           </ListboxOption>
         {/each}
       </Listbox>
-      {#if efforts.length > 0}
-        <Stack direction="row" gap={2} align="center">
-          <Text size="sm" tone="di">{t("newSession.effort")}</Text>
-          {#each efforts as level (level)}
-            <Button
-              variant="ghost"
-              size="sm"
-              pressed={chosenEffort === level}
-              onclick={() => toggleEffort(level)}>{effortName(level)}</Button
-            >
-          {/each}
-        </Stack>
-      {/if}
-      {#if vendorAccounts.length > 0}
+      {#if efforts.length > 0 || vendorAccounts.length > 0}
         <Stack direction="column" gap={1}>
-          <Separator />
-          <Stack direction="column" gap={0}>
-            <PanelHeading>
-              <Text size="xs" tone="di" weight={500}>{t("newSession.accountHeading")}</Text>
-              {#snippet aside()}
-                <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
-              {/snippet}
-            </PanelHeading>
-            {#each vendorAccounts as entry, index (entry.account)}
-              <Button
-                variant="ghost"
-                size="account"
-                pressed={account === entry.account}
-                onclick={() => toggleAccount(entry.account)}
-              >
-                <Monogram
-                  letter={initialOf(entry.account)}
-                  size="xs"
-                  tone="account"
-                  fill={accountFills[index % accountFills.length]}
-                />
-                <Stack direction="column" gap={0} grow>
-                  <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
-                  <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry)}</Text>
-                </Stack>
-                <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
-                {#if account === entry.account}
-                  <Icon glyph={Check} size={13} tone="fg" />
-                {/if}
-              </Button>
-            {/each}
-          </Stack>
+          {#if efforts.length > 0}
+            <Stack direction="row" gap={2} align="center">
+              <Text size="sm" tone="di">{t("newSession.effort")}</Text>
+              {#each efforts as level (level)}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  pressed={chosenEffort === level}
+                  onclick={() => toggleEffort(level)}>{effortName(level)}</Button
+                >
+              {/each}
+            </Stack>
+          {/if}
+          {#if vendorAccounts.length > 0}
+            <Separator />
+            <Stack direction="column" gap={0}>
+              <SectionLabel inset>
+                {t("newSession.accountHeading")}
+                {#snippet aside()}
+                  <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
+                {/snippet}
+              </SectionLabel>
+              {#each vendorAccounts as entry, index (entry.account)}
+                <Button
+                  variant="ghost"
+                  size="account"
+                  pressed={account === entry.account}
+                  onclick={() => toggleAccount(entry.account)}
+                >
+                  <Monogram
+                    letter={initialOf(entry.account)}
+                    size="xs"
+                    tone="account"
+                    fill={accountFills[index % accountFills.length]}
+                  />
+                  <Stack direction="column" gap={0} grow>
+                    <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
+                    <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry)}</Text>
+                  </Stack>
+                  <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
+                  {#if account === entry.account}
+                    <Icon glyph={Check} size={13} tone="fg" />
+                  {/if}
+                </Button>
+              {/each}
+            </Stack>
+          {/if}
         </Stack>
       {/if}
     </PickerSplit>

@@ -51,7 +51,6 @@ export { default as PaletteNotice } from "./PaletteNotice.svelte";
 export { default as PaletteOption } from "./PaletteOption.svelte";
 export { default as PaletteSearch } from "./PaletteSearch.svelte";
 export { default as Pane } from "./Pane.svelte";
-export { default as PanelHeading } from "./PanelHeading.svelte";
 export { default as Picker } from "./Picker.svelte";
 export { default as PickerSearch } from "./PickerSearch.svelte";
 export { default as PickerSplit } from "./PickerSplit.svelte";
