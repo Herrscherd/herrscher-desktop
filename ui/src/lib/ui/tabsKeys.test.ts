@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextTabIndex, tabStopIndex } from "./tabsKeys";
+import { keyedSelection, nextTabIndex, tabStopIndex } from "./tabsKeys";
 
 describe("nextTabIndex", () => {
   it("moves to the next tab on ArrowRight", () => {
@@ -33,5 +33,21 @@ describe("tabStopIndex", () => {
   it("falls back to the first option when none is selected", () => {
     expect(tabStopIndex(4, -1)).toBe(0);
     expect(tabStopIndex(4, 7)).toBe(0);
+    expect(tabStopIndex(4, 4)).toBe(0);
+  });
+});
+
+describe("keyedSelection", () => {
+  it("selects an option that is not chosen yet", () => {
+    expect(keyedSelection("bas", "moyen")).toBe("moyen");
+  });
+
+  it("selects the first option when nothing is chosen", () => {
+    expect(keyedSelection(undefined, "bas")).toBe("bas");
+  });
+
+  it("returns nothing for the option already chosen, so an arrow key never unselects it", () => {
+    expect(keyedSelection("élevé", "élevé")).toBeUndefined();
+    expect(keyedSelection("bas", "bas")).toBeUndefined();
   });
 });

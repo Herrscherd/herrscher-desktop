@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialActive, listboxKeyAction, moveActive, stepActive } from "./listbox";
+import { initialActive, isNativeChoice, listboxKeyAction, moveActive, stepActive } from "./listbox";
 
 describe("stepActive", () => {
   it("has no active option in an empty list", () => {
@@ -71,6 +71,21 @@ describe("listboxKeyAction", () => {
   it("ignores every other key", () => {
     expect(listboxKeyAction("a")).toBeNull();
     expect(listboxKeyAction("Tab")).toBeNull();
+  });
+});
+
+describe("isNativeChoice", () => {
+  it("leaves Enter to a button, which its own click handles", () => {
+    expect(isNativeChoice({ tagName: "BUTTON", inputType: "" })).toBe(true);
+  });
+
+  it("leaves Enter to a radio option, so choosing an effort does not close the picker", () => {
+    expect(isNativeChoice({ tagName: "INPUT", inputType: "radio" })).toBe(true);
+  });
+
+  it("does not leave Enter to the search field or to a list option", () => {
+    expect(isNativeChoice({ tagName: "INPUT", inputType: "text" })).toBe(false);
+    expect(isNativeChoice({ tagName: "DIV", inputType: "" })).toBe(false);
   });
 });
 

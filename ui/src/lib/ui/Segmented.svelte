@@ -1,5 +1,5 @@
 <script lang="ts" generics="Value extends string">
-import { nextTabIndex, tabStopIndex } from "./tabsKeys";
+import { keyedSelection, nextTabIndex, tabStopIndex } from "./tabsKeys";
 
 interface Option {
   value: Value;
@@ -19,14 +19,29 @@ let inputs: (HTMLInputElement | undefined)[] = [];
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 const groupName = `seg-${Math.random().toString(36).slice(2)}`;
 
-function moveSelection(event: KeyboardEvent, index: number) {
+function selectByKey(option: Option | undefined) {
+  if (option === undefined) {
+    return;
+  }
+  const chosen = keyedSelection(value, option.value);
+  if (chosen !== undefined) {
+    onselect(chosen);
+  }
+}
+
+function handleKey(event: KeyboardEvent, index: number) {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    selectByKey(options[index]);
+    return;
+  }
   const next = nextTabIndex(index, options.length, event.key);
   const target = next === null ? undefined : options[next];
   if (next === null || target === undefined) {
     return;
   }
   event.preventDefault();
-  onselect(target.value);
+  selectByKey(target);
   inputs[next]?.focus();
 }
 </script>
@@ -43,7 +58,7 @@ function moveSelection(event: KeyboardEvent, index: number) {
         checked={value === option.value}
         tabindex={index === tabStopIndex(options.length, selectedIndex) ? 0 : -1}
         onclick={() => onselect(option.value)}
-        onkeydown={(event) => moveSelection(event, index)}
+        onkeydown={(event) => handleKey(event, index)}
       />
       <span>{option.label}</span>
     </label>

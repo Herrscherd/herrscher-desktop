@@ -38,6 +38,17 @@ export function listboxKeyAction(key: string): ListboxKeyAction | null {
   return null;
 }
 
+export interface KeyTarget {
+  tagName: string;
+  inputType: string;
+}
+
+export function isNativeChoice(target: KeyTarget): boolean {
+  return (
+    target.tagName === "BUTTON" || (target.tagName === "INPUT" && target.inputType === "radio")
+  );
+}
+
 export function moveActive(count: number, active: number, action: ListboxMoveAction): number {
   if (action === "first") {
     return initialActive(count, 0);

@@ -14,3 +14,10 @@ export function nextTabIndex(index: number, count: number, key: string): number 
 export function tabStopIndex(count: number, selected: number): number {
   return selected >= 0 && selected < count ? selected : 0;
 }
+
+export function keyedSelection<Value>(
+  current: Value | undefined,
+  target: Value,
+): Value | undefined {
+  return current === target ? undefined : target;
+}

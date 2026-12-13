@@ -20,7 +20,13 @@ import {
   Text,
 } from "../lib/ui";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
-import { initialActive, listboxKeyAction, moveActive } from "../model/listbox";
+import {
+  initialActive,
+  isNativeChoice,
+  type KeyTarget,
+  listboxKeyAction,
+  moveActive,
+} from "../model/listbox";
 import {
   contextLabel,
   filterModels,
@@ -130,9 +136,17 @@ function pickVendor(name: string) {
   active = 0;
 }
 
+function keyTargetOf(event: KeyboardEvent): KeyTarget {
+  const target = event.target;
+  return {
+    tagName: target instanceof Element ? target.tagName : "",
+    inputType: target instanceof HTMLInputElement ? target.type : "",
+  };
+}
+
 function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   const action = listboxKeyAction(event.key);
-  if (action === null || (action === "choose" && event.target instanceof HTMLButtonElement)) {
+  if (action === null || (action === "choose" && isNativeChoice(keyTargetOf(event)))) {
     return;
   }
   if ((action === "first" || action === "last") && event.target instanceof HTMLInputElement) {
@@ -230,7 +244,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
       {#if efforts.length > 0 || vendorAccounts.length > 0}
         <Stack direction="column" gap={1}>
           {#if efforts.length > 0}
-            <Stack direction="row" gap={2} align="center" inset="8px 8px 6px">
+            <Stack direction="row" gap={2} align="center" paddingCss="8px 8px 6px">
               <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
               <Segmented
                 label={t("newSession.effort")}
