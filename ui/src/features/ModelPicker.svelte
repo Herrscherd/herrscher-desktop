@@ -94,7 +94,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   label={t("newSession.model")}
   triggerLabel={triggerLabel}
   bind:open
-  width={480}
+  width={580}
   align="start"
   onopen={() => {
     active = initialActive(rows.length, selectedIndex);
@@ -105,18 +105,18 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     {chosen?.label ?? t("newSession.modelDefault")}
   {/snippet}
   {#snippet panel({ close })}
-    <PickerSplit>
+    <PickerSplit sideWidth="196px">
       {#snippet side()}
         <Button
           variant="ghost"
-          size="sm"
+          size="row"
           pressed={vendor === ""}
           onclick={() => pickVendor("")}>{t("newSession.allVendors")}</Button
         >
         {#each vendors as name (name)}
           <Button
             variant="ghost"
-            size="sm"
+            size="row"
             pressed={vendor === name}
             onclick={() => pickVendor(name)}>{name}</Button
           >
@@ -158,3 +158,4 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     </PickerSplit>
   {/snippet}
 </Picker>
+

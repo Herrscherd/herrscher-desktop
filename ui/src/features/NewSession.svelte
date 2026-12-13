@@ -4,19 +4,18 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUp,
-  Button,
-  Card,
-  Dialog,
-  Field,
   Icon,
   IconButton,
   Kbd,
   LoaderCircle,
   Notice,
+  Pane,
+  PromptFrame,
   Select,
   type SelectGroup,
   Spacer,
   Stack,
+  Stage,
   Text,
   TextArea,
   TextField,
@@ -45,6 +44,7 @@ import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
 import BranchField from "./BranchField.svelte";
 import ModelPicker from "./ModelPicker.svelte";
+import ProjectPicker from "./ProjectPicker.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -161,6 +161,12 @@ async function launch() {
   }
 }
 
+function onWindowKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && !event.defaultPrevented) {
+    onclose();
+  }
+}
+
 function onPromptKeydown(event: KeyboardEvent) {
   if (isLaunchKey(event)) {
     event.preventDefault();
@@ -169,82 +175,80 @@ function onPromptKeydown(event: KeyboardEvent) {
 }
 </script>
 
-<Dialog title={t("newSession.title")} closeLabel={t("newSession.close")} {onclose}>
-  {#snippet hints()}
-    <Kbd>{t("search.shortcutModifier")}</Kbd>
-    <Kbd>{t("keys.enter")}</Kbd>
-    <Text size="xs" tone="mu">{t("newSession.launchHint")}</Text>
-    <Kbd>{t("keys.escape")}</Kbd>
-    <Text size="xs" tone="mu">{t("newSession.closeHint")}</Text>
+<svelte:window onkeydown={onWindowKeydown} />
+
+<Pane label={t("newSession.title")}>
+  {#snippet header()}
+    <Text size="base" weight={500} tone="fg">{t("newSession.title")}</Text>
+    <Spacer />
+    <Stack direction="row" gap={1} align="center">
+      <Kbd>{t("search.shortcutModifier")}</Kbd>
+      <Kbd>{t("keys.enter")}</Kbd>
+      <Text size="xs" tone="di">{t("newSession.launchHint")}</Text>
+    </Stack>
+    <Stack direction="row" gap={1} align="center">
+      <Kbd>{t("keys.escape")}</Kbd>
+      <Text size="xs" tone="di">{t("newSession.closeHint")}</Text>
+    </Stack>
   {/snippet}
-  <Text as="p" weight={500} tone="fg">{t("newSession.heading")}</Text>
-  {#if projects.length > 0}
-    <Stack direction="row" gap={2} wrap>
-      {#each projects as known (known)}
-        <Button
-          size="sm"
-          variant={known === project ? "strong" : "outline"}
-          onclick={() => chooseProject(known)}>{known}</Button
-        >
-      {/each}
+  <Stage width={680} top={150} gap={10}>
+    <Stack direction="column" gap={5}>
+      <Text as="p" size="heading" weight={500} tone="fg">{t("newSession.heading")}</Text>
+      <Stack direction="row" gap={2} align="start">
+        <ProjectPicker bind:value={() => project, chooseProject} {projects} />
+        <BranchField bind:value={base} label={t("newSession.base")} branches={branchList} status={branchStatus} />
+      </Stack>
     </Stack>
-  {/if}
-  <Field term={t("newSession.project")}>
-    <TextField
-      bind:value={() => project, chooseProject}
-      label={t("newSession.project")}
-      placeholder={t("newSession.projectPlaceholder")}
-    />
-  </Field>
-  {#if draft.project.trim() === ""}
-    <Text size="xs" tone="mu">{t("newSession.projectRequired")}</Text>
-  {/if}
-  <Field term={t("newSession.base")}>
-    <BranchField bind:value={base} label={t("newSession.base")} branches={branchList} status={branchStatus} />
-  </Field>
-  <Card>
-    <TextArea
-      bind:value={prompt}
-      label={t("newSession.heading")}
-      placeholder={t("newSession.promptPlaceholder")}
-      focusOnMount
-      onkeydown={onPromptKeydown}
-    />
-    <Stack direction="row" gap={2} align="center" wrap padding={2}>
-      <AgentPicker bind:value={agent} {agents} />
-      <ModelPicker bind:value={modelChoice} {models} />
-      <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
-      <TextField
-        bind:value={costCap}
-        label={t("newSession.costCap")}
-        placeholder={t("newSession.costCapPlaceholder")}
-        inputmode="decimal"
-        compact
+    {#if draft.project.trim() === ""}
+      <Text size="xs" tone="mu">{t("newSession.projectRequired")}</Text>
+    {/if}
+    <PromptFrame>
+      {#snippet body()}
+        <TextArea
+          bind:value={prompt}
+          label={t("newSession.heading")}
+          placeholder={t("newSession.promptPlaceholder")}
+          focusOnMount
+          variant="composer"
+          onkeydown={onPromptKeydown}
+        />
+      {/snippet}
+      {#snippet foot()}
+        <AgentPicker bind:value={agent} {agents} />
+        <ModelPicker bind:value={modelChoice} {models} />
+        <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
+        <Spacer />
+        <TextField
+          bind:value={costCap}
+          label={t("newSession.costCap")}
+          placeholder={t("newSession.costCapPlaceholder")}
+          inputmode="decimal"
+          compact
+        />
+        {#if launching}
+          <Icon glyph={LoaderCircle} tone="di" spin />
+          <Text size="xs" tone="di">{t("newSession.creating")}</Text>
+        {/if}
+        <IconButton
+          glyph={ArrowUp}
+          label={t("newSession.submit")}
+          variant="send"
+          disabled={!ready}
+          onclick={() => void launch()}
+        />
+      {/snippet}
+    </PromptFrame>
+    {#if !isCostCap(costCap)}
+      <Text size="xs" tone="err">{t("newSession.costCapInvalid")}</Text>
+    {/if}
+    {#if refusal !== null}
+      <Notice lead={t("newSession.notCreated")} detail={refusal} />
+    {/if}
+    {#if notice !== null}
+      <Notice
+        lead={t(`failure.${notice.code}`)}
+        detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
       />
-      <Spacer />
-      {#if launching}
-        <Icon glyph={LoaderCircle} tone="di" spin />
-        <Text size="xs" tone="di">{t("newSession.creating")}</Text>
-      {/if}
-      <IconButton
-        glyph={ArrowUp}
-        label={t("newSession.submit")}
-        variant="send"
-        disabled={!ready}
-        onclick={() => void launch()}
-      />
-    </Stack>
-  </Card>
-  {#if !isCostCap(costCap)}
-    <Text size="xs" tone="err">{t("newSession.costCapInvalid")}</Text>
-  {/if}
-  {#if refusal !== null}
-    <Notice lead={t("newSession.notCreated")} detail={refusal} />
-  {/if}
-  {#if notice !== null}
-    <Notice
-      lead={t(`failure.${notice.code}`)}
-      detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
-    />
-  {/if}
-</Dialog>
+    {/if}
+  </Stage>
+</Pane>

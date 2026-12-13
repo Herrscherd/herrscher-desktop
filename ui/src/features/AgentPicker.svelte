@@ -102,6 +102,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           id={optionId(index)}
           selected={row.key === value}
           active={index === active}
+          roomy
           onchoose={() => choose(row, close)}
           onhover={() => {
             active = index;
@@ -109,13 +110,16 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
         >
           {#if row.agent === null}
             <Icon glyph={CircleDashed} size={14} tone="mu" />
-            <Text tone="fg" size="md">{t("session.noAgent")}</Text>
+            <Stack direction="column">
+              <Text tone="fg" size="md" truncate>{t("session.noAgent")}</Text>
+              <Text size="caption" tone="di" truncate>{t("newSession.noAgentDetail")}</Text>
+            </Stack>
           {:else}
             <Monogram letter={agentInitial(row.agent.name)} />
             <Stack direction="column">
               <Text tone="fg" size="md" truncate>{row.agent.name}</Text>
               {#if agentDetail(row.agent) !== ""}
-                <Text size="xs" tone="di" truncate>{agentDetail(row.agent)}</Text>
+                <Text size="caption" tone="di" truncate>{agentDetail(row.agent)}</Text>
               {/if}
             </Stack>
           {/if}

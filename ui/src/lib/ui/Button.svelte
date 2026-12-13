@@ -5,7 +5,7 @@ import type { IconGlyph } from "./icons";
 
 interface Props {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger" | "plain";
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "row";
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
@@ -41,7 +41,7 @@ let {
   children,
 }: Props = $props();
 
-const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
+const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
 </script>
 
 <button
@@ -94,6 +94,15 @@ const glyphSize = $derived(iconSize ?? (size === "sm" ? 14 : 16));
     padding: 0 8px;
     border-radius: 6px;
     font-size: 12px;
+  }
+
+  .button[data-size="row"] {
+    width: 100%;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 6px;
+    justify-content: flex-start;
+    font-size: 12.5px;
   }
 
   .button.tight > :global(.icon:first-child) {

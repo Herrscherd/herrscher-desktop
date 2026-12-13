@@ -6,7 +6,6 @@ import {
   Button,
   Card,
   Chip,
-  Column,
   EmptyState,
   ListItem,
   LoaderCircle,
@@ -17,6 +16,7 @@ import {
   Sidebar,
   Spacer,
   Stack,
+  Stage,
   StepMark,
   Text,
 } from "../lib/ui";
@@ -128,10 +128,10 @@ onMount(() => {
       disabled={load.kind === "loading"}
       onclick={() => void refresh()}>{t("firstRun.refresh")}</Button>
   {/snippet}
-  <Column width={680}>
+  <Stage width={680} top={44} gap={14}>
     <Stack gap={1}>
       <Text size="sm" tone="di">{t("firstRun.stepOf", { step: stepNumber, total: firstRunSteps.length })}</Text>
-      <Text as="h1" size="display" weight={600}>{t(`firstRun.titles.${step}`)}</Text>
+      <Text as="h1" size="title" weight={600} tone="fg">{t(`firstRun.titles.${step}`)}</Text>
       <Text size="md" tone="mu">{t(`firstRun.leads.${step}`)}</Text>
     </Stack>
 
@@ -182,10 +182,11 @@ onMount(() => {
     {/if}
 
     <Stack direction="row" gap={2} align="center">
-      <Button variant="ghost" disabled={stepNumber === 1} onclick={back}>{t("firstRun.back")}</Button>
+      <Button variant="ghost" size="sm" disabled={stepNumber === 1} onclick={back}>{t("firstRun.back")}</Button>
       <Spacer />
-      <Button variant="ghost" onclick={onclose}>{t("firstRun.later")}</Button>
-      <Button variant="primary" onclick={advance}>{t("firstRun.continue")}</Button>
+      <Button variant="ghost" size="sm" onclick={onclose}>{t("firstRun.later")}</Button>
+      <Button variant="primary" size="sm" onclick={advance}>{t("firstRun.continue")}</Button>
     </Stack>
-  </Column>
+  </Stage>
 </Pane>
+

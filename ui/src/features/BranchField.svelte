@@ -20,12 +20,13 @@ const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 let active = $state(-1);
+let open = $state(false);
 let shownNames: readonly string[] = [];
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const suggestions = $derived(rankBranches(options, value));
 const suggestionNames = $derived(suggestions.map((option) => option.name));
-const isExpanded = $derived(suggestions.length > 0);
+const isExpanded = $derived(open && suggestions.length > 0);
 const activeId = $derived(
   active >= 0 && active < suggestions.length ? optionId(active) : undefined,
 );
@@ -57,9 +58,21 @@ function optionId(index: number): string {
 function choose(option: BranchOption) {
   value = option.name;
   active = -1;
+  open = false;
+}
+
+function onwindowpointerdown(event: PointerEvent) {
+  if (!(event.target instanceof Element) || event.target.closest("[role=combobox], [role=listbox]") === null) {
+    open = false;
+  }
 }
 
 function onkeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && isExpanded) {
+    event.preventDefault();
+    open = false;
+    return;
+  }
   const action = listboxKeyAction(event.key);
   if (action === null) {
     return;
@@ -71,12 +84,16 @@ function onkeydown(event: KeyboardEvent) {
     event.preventDefault();
     value = branchOnEnter(suggestions, value, active);
     active = -1;
+    open = false;
     return;
   }
   event.preventDefault();
+  open = true;
   active = stepActive(suggestions.length, active, action);
 }
 </script>
+
+<svelte:window onpointerdown={onwindowpointerdown} />
 
 <Stack direction="column" gap={2} grow>
   <Stack direction="column">
@@ -85,6 +102,9 @@ function onkeydown(event: KeyboardEvent) {
       {label}
       placeholder={t("newSession.basePlaceholder")}
       expanded={isExpanded}
+      onfocus={() => {
+        open = true;
+      }}
       controls={isExpanded ? listId : undefined}
       {activeId}
       {onkeydown}

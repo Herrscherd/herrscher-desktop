@@ -196,6 +196,7 @@
   "newSession.agentNamed": "Agent : {name}",
   "newSession.modelNamed": "Modèle : {name}",
   "newSession.agentsHeading": "Tes agents",
+  "newSession.noAgentDetail": "aucune âme, le CLAUDE.md du dépôt et les MCP par défaut",
   "newSession.modelSearch": "Chercher un modèle",
   "newSession.allVendors": "Tous",
   "newSession.notCreated": "La session n'a pas été créée.",
