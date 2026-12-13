@@ -42,7 +42,7 @@ describe("selectsOnKey", () => {
     expect(selectsOnKey("Enter", true)).toBe(true);
   });
 
-  it("leaves Enter alone when the caller does not pass the prop, as in the fleet selectors", () => {
+  it("treats an absent prop as no Enter choice", () => {
     expect(selectsOnKey("Enter", undefined)).toBe(false);
   });
 
