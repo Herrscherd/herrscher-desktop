@@ -13,8 +13,6 @@ import {
   Notice,
   Pane,
   PromptFrame,
-  Select,
-  type SelectGroup,
   Spacer,
   Stack,
   Stage,
@@ -47,6 +45,7 @@ import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
 import BranchPicker from "./BranchPicker.svelte";
+import ChoicePicker from "./ChoicePicker.svelte";
 import GatewayPicker from "./GatewayPicker.svelte";
 import HostPicker from "./HostPicker.svelte";
 import ModelPicker from "./ModelPicker.svelte";
@@ -101,21 +100,13 @@ const branchProject = $derived(branchProjectOf(project));
 const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
-const isolationGroups: SelectGroup[] = [
-  {
-    label: null,
-    options: [
-      { value: "worktree", label: t("newSession.isolation.worktree") },
-      { value: "shared", label: t("newSession.isolation.shared") },
-    ],
-  },
-];
-const approvalGroups: SelectGroup[] = [
-  {
-    label: null,
-    options: approvalModes.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
-  },
-];
+const isolationOptions = $derived([
+  { value: "worktree", label: t("newSession.isolation.worktree") },
+  { value: "shared", label: t("newSession.isolation.shared") },
+]);
+const approvalOptions = $derived(
+  approvalModes.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
+);
 
 onMount(() => {
   void loadChoices();
@@ -250,7 +241,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           <Spacer width={28} />
           <AgentPicker bind:value={agent} {agents} />
           <ModelPicker bind:value={modelChoice} {models} />
-          <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
+          <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} />
           <Spacer />
           <TextField
             bind:value={costCap}
@@ -273,9 +264,9 @@ function onPromptKeydown(event: KeyboardEvent) {
         {/snippet}
       </PromptFrame>
       <Stack direction="row" gap={2} align="center">
-        <HostPicker bind:value={host} hosts={workspace.hostRows} />
         <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
-        <Select bind:value={isolation} label={t("newSession.isolation")} groups={isolationGroups} />
+        <ChoicePicker bind:value={isolation} label={t("newSession.isolation")} options={isolationOptions} triggerWidth={136} />
+        <HostPicker bind:value={host} hosts={workspace.hostRows} />
       </Stack>
     </Stack>
     {#if skills.length > 0}

@@ -9,10 +9,12 @@ import {
   EmptyState,
   ListItem,
   LoaderCircle,
+  Monogram,
   Notice,
   Pane,
   RotateCw,
   SearchField,
+  Separator,
   Sidebar,
   Spacer,
   Stack,
@@ -20,6 +22,7 @@ import {
   StepMark,
   Text,
 } from "../lib/ui";
+import { loadProjects } from "../model/creation";
 import {
   checksForStep,
   daemonCheck,
@@ -30,7 +33,8 @@ import {
   stateCounts,
 } from "../model/firstRun";
 import { type HealthSnapshot, parseHealth } from "../model/health";
-import { readingOutcome } from "../model/listing";
+import { type Listing, readingOutcome } from "../model/listing";
+import type { ProjectRow } from "../model/projects";
 import FirstRunCheck from "./FirstRunCheck.svelte";
 
 interface Props {
@@ -48,6 +52,7 @@ type Load =
   | { kind: "failed"; failure: Failure };
 
 let load = $state<Load>({ kind: "loading" });
+let projects = $state<Listing<ProjectRow> | null>(null);
 let step = $state<FirstRunStep>("daemon");
 let query = $state("");
 const snapshot = $derived(load.kind === "ready" ? load.snapshot : null);
@@ -59,8 +64,14 @@ const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
 const counts = $derived(stateCounts(stepChecks));
 
 async function refresh() {
-  const read = readingOutcome(await runCommand(["health", "--json"], language), parseHealth, "health");
+  const [health, projectList] = await Promise.all([runCommand(["health", "--json"], language), loadProjects(language)]);
+  const read = readingOutcome(health, parseHealth, "health");
   load = read.ok ? { kind: "ready", snapshot: read.value } : { kind: "failed", failure: read.failure };
+  projects = projectList;
+}
+
+function projectInitials(name: string): string {
+  return name.slice(0, 2).toUpperCase();
 }
 
 function markState(index: number): "done" | "current" | "todo" {
@@ -187,14 +198,32 @@ onMount(() => {
         </Card>
       {/if}
     {:else}
-      <Card>
-        <Stack gap={3}>
-          <Text tone="mu">{t("firstRun.project.missing")}</Text>
-          <Stack direction="row">
-            <Button variant="accent" onclick={onnewsession}>{t("firstRun.project.open")}</Button>
-          </Stack>
-        </Stack>
-      </Card>
+      {#if projects !== null && !projects.ok}
+        <Notice lead={t(`failure.${projects.failure.code}`)} detail={projects.failure.detail} />
+      {:else if projects !== null && projects.items.length === 0}
+        <Text tone="mu">{t("firstRun.none.projects")}</Text>
+      {:else if projects !== null}
+        <Card>
+          {#each projects.items as project, index (project.name)}
+            {#if index > 0}
+              <Separator />
+            {/if}
+            <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
+              <Monogram letter={projectInitials(project.name)} />
+              <Text tone="fg" size="md" weight={500} truncate>{project.name}</Text>
+              <Spacer />
+              <Text size="sm" tone="di" numeric>
+                {project.repos === 1
+                  ? t("firstRun.project.repoOne")
+                  : t("firstRun.project.repoMany", { count: project.repos })}
+              </Text>
+            </Stack>
+          {/each}
+        </Card>
+      {/if}
+      <Stack direction="row">
+        <Button variant="accent" onclick={onnewsession}>{t("firstRun.project.open")}</Button>
+      </Stack>
     {/if}
 
     <Stack direction="row" gap={2} align="center">

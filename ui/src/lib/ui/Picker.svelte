@@ -12,7 +12,7 @@ interface Props {
   triggerLabel: string;
   open?: boolean;
   width?: number;
-  triggerWidth?: number;
+  triggerWidth?: number | undefined;
   chevron?: boolean;
   align?: "start" | "end";
   onopen?: () => void;

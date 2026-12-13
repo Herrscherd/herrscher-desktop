@@ -392,7 +392,6 @@
   "firstRun.copied": "Copied",
   "firstRun.none.providers": "The daemon reports no provider.",
   "firstRun.none.search": "No row matches the search.",
-  "firstRun.project.missing": "The daemon has no verb to list or add a project.",
   "firstRun.project.open": "Open New session",
   "health.notice.connected": "Connected",
   "health.notice.signedInAs": "Signed in as {name}",
@@ -683,5 +682,8 @@
   "firstRun.summary": "{detected} detected, {pending} to check, {off} offline",
   "newSession.isolation.worktree": "worktree",
   "newSession.isolation.shared": "main copy",
-  "newSession.skillsHeading": "Run a skill"
+  "newSession.skillsHeading": "Run a skill",
+  "firstRun.none.projects": "No project is registered on this machine.",
+  "firstRun.project.repoOne": "1 repository",
+  "firstRun.project.repoMany": "{count} repositories"
 }

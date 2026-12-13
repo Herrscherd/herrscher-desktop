@@ -23,6 +23,7 @@ import {
   parseApprovalRequests,
   parseDeviceListing,
 } from "./privacy";
+import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { parseSkillList, type SkillOption } from "./skills";
 import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
@@ -58,6 +59,10 @@ export function loadHosts(language: Language): Promise<Listing<string>> {
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
   return listing(["host", "list", "--json"], language, parseHostRows, "host list");
+}
+
+export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {
+  return listing(["project", "list", "--json"], language, parseProjectList, "project list");
 }
 
 export function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {

@@ -392,7 +392,6 @@
   "firstRun.copied": "Copiée",
   "firstRun.none.providers": "Le daemon n'indique aucun fournisseur.",
   "firstRun.none.search": "Aucune ligne ne correspond à la recherche.",
-  "firstRun.project.missing": "Le daemon n'a aucun verbe pour lister ou ajouter un projet.",
   "firstRun.project.open": "Ouvrir Nouvelle session",
   "health.notice.connected": "Connecté",
   "health.notice.signedInAs": "Connecté en tant que {name}",
@@ -683,5 +682,8 @@
   "firstRun.summary": "{detected} détectés, {pending} à vérifier, {off} hors ligne",
   "newSession.isolation.worktree": "worktree",
   "newSession.isolation.shared": "copie principale",
-  "newSession.skillsHeading": "Lancer une skill"
+  "newSession.skillsHeading": "Lancer une skill",
+  "firstRun.none.projects": "Aucun projet n'est enregistré sur ce poste.",
+  "firstRun.project.repoOne": "1 dépôt",
+  "firstRun.project.repoMany": "{count} dépôts"
 }

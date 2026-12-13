@@ -76,6 +76,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   triggerLabel={triggerLabel}
   bind:open
   width={380}
+  triggerWidth={117}
   align="start"
   onopen={() => {
     active = initialActive(rows.length, selectedIndex);

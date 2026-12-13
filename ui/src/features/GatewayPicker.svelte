@@ -30,6 +30,7 @@ function toggle(kind: string) {
   triggerLabel={triggerLabel}
   bind:open
   width={300}
+  triggerWidth={195}
   chevron={false}
   align="start"
 >
