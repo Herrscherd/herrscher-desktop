@@ -27,10 +27,11 @@ import {
 interface Props {
   value?: string;
   effort?: string;
+  account?: string;
   models: ModelOption[];
 }
 
-let { value = $bindable(""), effort = $bindable(""), models }: Props = $props();
+let { value = $bindable(""), effort = $bindable(""), account = "", models }: Props = $props();
 
 interface Row {
   key: string;
@@ -129,6 +130,10 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>
     {#if triggerEffort !== ""}
       <Text size="sm" tone="di">{triggerEffort}</Text>
+    {/if}
+    {#if account !== ""}
+      <Text size="sm" tone="di">·</Text>
+      <Text size="sm" tone="di">{account}</Text>
     {/if}
   {/snippet}
   {#snippet panel({ close })}

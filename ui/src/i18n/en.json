@@ -172,7 +172,7 @@
   "newSession.heading": "What are we working on?",
   "newSession.promptPlaceholder": "Describe the task for the agent…",
   "newSession.project": "Project",
-  "newSession.projectPlaceholder": "Project folder",
+  "newSession.projectChoose": "Choose a project",
   "newSession.projectRequired": "Choose a project to start the session.",
   "newSession.promptRequired": "Write an instruction to start the session.",
   "newSession.base": "Branch",

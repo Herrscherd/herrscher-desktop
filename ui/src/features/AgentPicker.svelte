@@ -1,7 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  Avatar,
   CircleDashed,
   Icon,
   Listbox,
@@ -87,7 +86,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
 >
   {#snippet content()}
     {#if chosen === null}
-      <Avatar glyph={MessageSquare} />
+      <Monogram glyph={MessageSquare} size="sm" tone="avatar" />
       {t("session.noAgent")}
     {:else}
       <Monogram letter={agentInitial(chosen.name)} size="sm" />

@@ -118,7 +118,7 @@ function onwindowkeydown(event: KeyboardEvent) {
       <Button
         {variant}
         size="sm"
-        tight={chevron}
+        tight={chevron && chevronSize === 12}
         label={triggerLabel}
         expanded={open}
         popup="dialog"

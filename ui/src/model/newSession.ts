@@ -1,4 +1,5 @@
 import { localHostName } from "./hosts";
+import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
 
 export const approvalModes = ["ask", "accept-edits", "plan", "auto", "bypass"] as const;
@@ -102,7 +103,30 @@ export function isLaunchKey(press: LaunchPress): boolean {
   return press.key === "Enter" && (press.ctrlKey || press.metaKey) && !press.isComposing;
 }
 
-export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
+function isLocalHost(host: string): boolean {
+  const name = host.trim();
+  return name === "" || name === localHostName;
+}
+
+export function launchAccountOf(draft: SessionDraft, accounts: readonly AccountLimits[]): string {
+  if (draft.model === null || !isLocalHost(draft.host)) {
+    return "";
+  }
+  const vendor = draft.model.vendor;
+  const names = new Set(
+    accounts
+      .filter((entry) => entry.vendor === vendor && entry.account !== "")
+      .map((entry) => entry.account),
+  );
+  const [only] = names;
+  return names.size === 1 && only !== undefined ? only : "";
+}
+
+export function sessionCreateArgv(
+  name: string,
+  draft: SessionDraft,
+  accounts: readonly AccountLimits[] = [],
+): string[] {
   const argv = ["session", "create", `--name=${name}`];
   argv.push(`--project=${draft.project.trim()}`);
   const base = draft.base.trim();
@@ -114,6 +138,10 @@ export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
     if (draft.model.effort !== "") {
       argv.push(`--effort=${draft.model.effort}`);
     }
+  }
+  const account = launchAccountOf(draft, accounts);
+  if (account !== "") {
+    argv.push(`--account=${account}`);
   }
   if (draft.agent !== "") {
     argv.push(`--agent=${draft.agent}`);

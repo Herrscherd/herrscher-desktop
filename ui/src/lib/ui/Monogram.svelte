@@ -1,13 +1,24 @@
 <script lang="ts">
+import Icon from "./Icon.svelte";
+import type { IconGlyph } from "./icons";
+
 interface Props {
-  letter: string;
+  letter?: string;
+  glyph?: IconGlyph;
   size?: "sm" | "md";
+  tone?: "tile" | "avatar" | "project";
 }
 
-let { letter, size = "md" }: Props = $props();
+let { letter = "", glyph, size = "md", tone = "tile" }: Props = $props();
 </script>
 
-<span class="monogram" data-size={size} aria-hidden="true">{letter}</span>
+<span class="monogram" data-size={size} data-tone={tone} aria-hidden="true">
+  {#if glyph === undefined}
+    {letter}
+  {:else}
+    <Icon {glyph} size={10} />
+  {/if}
+</span>
 
 <style>
   .monogram {
@@ -28,5 +39,20 @@ let { letter, size = "md" }: Props = $props();
     width: 16px;
     height: 16px;
     font-size: 10px;
+  }
+
+  .monogram[data-tone="avatar"] {
+    color: var(--mu);
+    background: var(--avatar);
+    box-shadow: inset 0 0 0 1px var(--avatar-edge);
+  }
+
+  .monogram[data-tone="project"] {
+    border-radius: 4px;
+    font: 600 8px / 1 var(--font);
+    letter-spacing: 0.02em;
+    color: var(--title);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
   }
 </style>

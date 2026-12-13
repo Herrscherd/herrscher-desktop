@@ -4,12 +4,14 @@ import {
   canLaunch,
   isCostCap,
   isLaunchKey,
+  launchAccountOf,
   projectsOf,
   type SessionDraft,
   sessionCreateArgv,
   sessionNameFor,
   withProject,
 } from "./newSession";
+import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
 
 const draft: SessionDraft = {
@@ -224,5 +226,49 @@ describe("sessionCreateArgv", () => {
       model: { id: "opus", vendor: "anthropic", effort: "" },
     });
     expect(unchosen.some((arg) => arg.startsWith("--effort"))).toBe(false);
+  });
+});
+
+describe("launchAccountOf", () => {
+  const claudeModel = { id: "opus", vendor: "claude", effort: "" };
+  const account = (vendor: string, name: string): AccountLimits => ({
+    vendor,
+    account: name,
+    status: "ready",
+    limits: [],
+  });
+
+  it("names the only account of the chosen model's vendor", () => {
+    const accounts = [account("claude", "Personnel"), account("codex", "Work")];
+    expect(launchAccountOf({ ...draft, model: claudeModel }, accounts)).toBe("Personnel");
+  });
+
+  it("names nothing when the vendor has several accounts, so the daemon balances them", () => {
+    const accounts = [account("claude", "Personnel"), account("claude", "Travail")];
+    expect(launchAccountOf({ ...draft, model: claudeModel }, accounts)).toBe("");
+  });
+
+  it("names nothing without a chosen model or for a remote host", () => {
+    const accounts = [account("claude", "Personnel")];
+    expect(launchAccountOf(draft, accounts)).toBe("");
+    expect(launchAccountOf({ ...draft, model: claudeModel, host: "build1" }, accounts)).toBe("");
+    expect(launchAccountOf({ ...draft, model: claudeModel, host: "local" }, accounts)).toBe(
+      "Personnel",
+    );
+  });
+
+  it("ignores accounts of other vendors and blank names", () => {
+    const accounts = [account("codex", "Work"), account("claude", "")];
+    expect(launchAccountOf({ ...draft, model: claudeModel }, accounts)).toBe("");
+  });
+
+  it("sends --account with the session when the account is unambiguous", () => {
+    const accounts = [account("claude", "Personnel")];
+    expect(sessionCreateArgv("n", { ...draft, model: claudeModel }, accounts)).toContain(
+      "--account=Personnel",
+    );
+    expect(sessionCreateArgv("n", { ...draft, model: claudeModel })).not.toContain(
+      "--account=Personnel",
+    );
   });
 });

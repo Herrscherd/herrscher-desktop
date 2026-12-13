@@ -14,7 +14,7 @@ const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
 
-const triggerLabel = $derived(value === "" ? t("newSession.projectPlaceholder") : value);
+const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : value);
 
 function initials(project: string): string {
   return project.slice(0, 2).toUpperCase();
@@ -31,9 +31,9 @@ function initials(project: string): string {
 >
   {#snippet content()}
     {#if value === ""}
-      <Text tone="di" size="sm" truncate>{t("newSession.projectPlaceholder")}</Text>
+      <Text tone="di" size="sm" truncate>{t("newSession.projectChoose")}</Text>
     {:else}
-      <Monogram letter={initials(value)} size="sm" />
+      <Monogram letter={initials(value)} size="sm" tone="project" />
       <Text tone="fg" size="sm" truncate>{value}</Text>
     {/if}
   {/snippet}
@@ -59,7 +59,7 @@ function initials(project: string): string {
       <TextField
         bind:value
         label={t("newSession.project")}
-        placeholder={t("newSession.projectPlaceholder")}
+        placeholder={t("newSession.projectChoose")}
         compact
       />
     </Stack>

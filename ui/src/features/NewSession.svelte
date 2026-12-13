@@ -38,6 +38,7 @@ import {
   canLaunch,
   isCostCap,
   isLaunchKey,
+  launchAccountOf,
   projectsOf,
   type SessionDraft,
   withProject,
@@ -105,6 +106,8 @@ const draft = $derived<SessionDraft>({
 });
 const hostMissing = $derived(isHostMissing(host, workspace.hostRows));
 const ready = $derived(canLaunch(draft) && !launching && !hostMissing);
+const projectMissing = $derived(project.trim() === "");
+const launchAccount = $derived(launchAccountOf(draft, workspace.usageLimits));
 const projects = $derived(projectsOf(workspace.sessions));
 const branchProject = $derived(branchProjectOf(project));
 const branchList = $derived(branches?.ok ? branches.value : null);
@@ -243,9 +246,6 @@ function onPromptKeydown(event: KeyboardEvent) {
         <BranchPicker bind:value={base} branches={branchList} status={branchStatus} />
       </Stack>
     </Stack>
-    {#if draft.project.trim() === ""}
-      <Text size="xs" tone="mu">{t("newSession.projectRequired")}</Text>
-    {/if}
     <Stack direction="column" gap={6}>
       <PromptFrame>
         {#snippet body()}
@@ -261,7 +261,7 @@ function onPromptKeydown(event: KeyboardEvent) {
         {#snippet foot()}
           <Spacer width={28} />
           <AgentPicker bind:value={agent} {agents} />
-          <ModelPicker bind:value={modelChoice} bind:effort {models} />
+          <ModelPicker bind:value={modelChoice} bind:effort account={launchAccount} {models} />
           <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} icon={Pencil} />
           <HostPicker bind:value={host} hosts={workspace.hostRows} />
           <Spacer />
@@ -278,7 +278,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           {/if}
           <IconButton
             glyph={ArrowUp}
-            label={t("newSession.submit")}
+            label={projectMissing ? t("newSession.projectRequired") : t("newSession.submit")}
             variant="send"
             disabled={!ready}
             onclick={() => void launch()}
