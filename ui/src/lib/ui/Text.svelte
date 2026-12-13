@@ -11,6 +11,7 @@ interface Props {
   mono?: boolean;
   numeric?: boolean;
   truncate?: boolean;
+  dense?: boolean;
   title?: string | undefined;
   wrap?: "normal" | "pre";
   children: Snippet;
@@ -25,6 +26,7 @@ let {
   mono = false,
   numeric = false,
   truncate = false,
+  dense = false,
   title,
   wrap = "normal",
   children,
@@ -39,6 +41,7 @@ let {
   class:mono
   class:numeric
   class:truncate
+  class:dense
   data-size={size}
   data-tone={tone}
   data-weight={weight}
@@ -135,5 +138,9 @@ let {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .text.dense {
+    line-height: 1.2;
   }
 </style>

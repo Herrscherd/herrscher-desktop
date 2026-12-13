@@ -41,7 +41,6 @@ onMount(() => {
 
 <style>
   .field {
-    display: block;
     width: 100%;
     min-height: 72px;
     max-height: 240px;
@@ -55,6 +54,7 @@ onMount(() => {
   }
 
   .field[data-variant="composer"] {
+    display: block;
     min-height: 62px;
     padding: 12px 14px 6px;
     resize: none;

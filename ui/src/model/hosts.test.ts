@@ -6,6 +6,7 @@ import {
   hostStateLook,
   hostTable,
   hostTrustCommands,
+  isHostMissing,
   loadRatio,
   loadText,
   localHost,
@@ -252,5 +253,18 @@ describe("loadRatio", () => {
     expect(loadRatio(host(null, 4))).toBeNull();
     expect(loadRatio(host(2, null))).toBeNull();
     expect(loadRatio(host(2, 0))).toBeNull();
+  });
+});
+
+describe("isHostMissing", () => {
+  const hosts = [{ ...localHost(), local: false, name: "build1" }];
+
+  it("accepts the local machine and a host still listed", () => {
+    expect(isHostMissing("", hosts)).toBe(false);
+    expect(isHostMissing("build1", hosts)).toBe(false);
+  });
+
+  it("flags a chosen host the daemon no longer lists", () => {
+    expect(isHostMissing("build1", [])).toBe(true);
   });
 });

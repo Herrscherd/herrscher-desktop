@@ -29,3 +29,8 @@ export function branchOnEnter(
   const option = suggestions[highlighted];
   return option === undefined ? typed : option.name;
 }
+
+export function typedBranch(query: string): string | null {
+  const name = query.trim();
+  return name === "" ? null : name;
+}

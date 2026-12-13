@@ -675,6 +675,7 @@
   "newSession.isolation": "Isolation",
   "newSession.host": "Host",
   "newSession.hostLocal": "This machine",
+  "newSession.hostUnavailable": "Host unavailable, pick another",
   "newSession.followOn": "Follow on",
   "newSession.gatewayDefault": "default gateways",
   "newSession.gatewayNone": "No gateway is ready on this daemon",

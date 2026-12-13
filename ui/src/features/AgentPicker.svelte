@@ -4,7 +4,6 @@ import {
   CircleDashed,
   Icon,
   Listbox,
-  ListboxHeading,
   ListboxOption,
   Monogram,
   Picker,
@@ -95,9 +94,6 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   {#snippet panel({ close })}
     <Listbox id={listId} label={t("newSession.agent")} tabbable {activeId}>
       {#each rows as row, index (row.key)}
-        {#if index === 1}
-          <ListboxHeading>{t("newSession.agentsHeading")}</ListboxHeading>
-        {/if}
         <ListboxOption
           id={optionId(index)}
           selected={row.key === value}
@@ -111,15 +107,15 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           {#if row.agent === null}
             <Icon glyph={CircleDashed} size={14} tone="mu" />
             <Stack direction="column">
-              <Text tone="fg" size="md" truncate>{t("session.noAgent")}</Text>
-              <Text size="caption" tone="di" truncate>{t("newSession.noAgentDetail")}</Text>
+              <Text tone="fg" size="md" truncate dense>{t("session.noAgent")}</Text>
+              <Text size="caption" tone="di" truncate dense>{t("newSession.noAgentDetail")}</Text>
             </Stack>
           {:else}
             <Monogram letter={agentInitial(row.agent.name)} />
             <Stack direction="column">
-              <Text tone="fg" size="md" truncate>{row.agent.name}</Text>
+              <Text tone="fg" size="md" truncate dense>{row.agent.name}</Text>
               {#if agentDetail(row.agent) !== ""}
-                <Text size="caption" tone="di" truncate>{agentDetail(row.agent)}</Text>
+                <Text size="caption" tone="di" truncate dense>{agentDetail(row.agent)}</Text>
               {/if}
             </Stack>
           {/if}

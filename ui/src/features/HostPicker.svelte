@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
-import { type HostRow, localHostName } from "../model/hosts";
+import { type HostRow, isHostMissing, localHostName } from "../model/hosts";
 
 interface Props {
   value?: string;
@@ -15,8 +15,8 @@ const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
 
-const chosen = $derived(hosts.find((host) => host.name === value) ?? null);
-const triggerLabel = $derived(chosen?.name ?? t("newSession.hostLocal"));
+const missing = $derived(isHostMissing(value, hosts));
+const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
 </script>
 
 <Picker
@@ -28,13 +28,16 @@ const triggerLabel = $derived(chosen?.name ?? t("newSession.hostLocal"));
   align="start"
 >
   {#snippet content()}
-    <Text tone="fg" size="sm" truncate>{triggerLabel}</Text>
+    <Text tone={missing ? "err" : "fg"} size="sm" truncate>{triggerLabel}</Text>
+    {#if missing}
+      <Text tone="err" size="xs">{t("newSession.hostUnavailable")}</Text>
+    {/if}
   {/snippet}
   {#snippet panel({ close })}
     <Listbox id={listId} label={t("newSession.host")} tabbable>
       <ListboxOption
         id={`${listId}-local`}
-        selected={chosen === null}
+        selected={value === ""}
         active={false}
         roomy
         onchoose={() => {

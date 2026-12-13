@@ -170,3 +170,7 @@ export function hostTrustCommands(name: string): string {
   const fingerprintStep = `herrscher host trust --name=${name}`;
   return `${fingerprintStep}\n${fingerprintStep} --host-key=<empreinte>`;
 }
+
+export function isHostMissing(host: string, hosts: readonly HostRow[]): boolean {
+  return host !== "" && !hosts.some((row) => row.name === host);
+}

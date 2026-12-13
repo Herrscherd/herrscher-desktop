@@ -53,6 +53,7 @@ const snapshot: HealthSnapshot = {
     check({ name: "claude", account: "work", state: "degraded" }),
     check({ name: "codex", state: "off" }),
     check({ name: "grok" }),
+    check({ name: "gemini", state: "down" }),
   ],
 };
 
@@ -103,6 +104,7 @@ describe("steps", () => {
       "claude",
       "codex",
       "grok",
+      "gemini",
     ]);
   });
 
@@ -127,6 +129,6 @@ describe("search and counts", () => {
   });
 
   it("counts the rows by the state they show", () => {
-    expect(stateCounts(snapshot.checks)).toEqual({ detected: 2, pending: 1, off: 1 });
+    expect(stateCounts(snapshot.checks)).toEqual({ detected: 2, pending: 2, off: 1 });
   });
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Chip,
@@ -13,7 +14,7 @@ import {
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
-import { branchOnEnter, rankBranches } from "../model/branchSuggestions";
+import { branchOnEnter, rankBranches, typedBranch } from "../model/branchSuggestions";
 import { listboxKeyAction, stepActive } from "../model/listbox";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
@@ -48,12 +49,26 @@ function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
 
+let wasOpen = false;
+
+$effect(() => {
+  if (wasOpen && !open) {
+    const typed = typedBranch(untrack(() => query));
+    if (typed !== null) {
+      value = typed;
+    }
+    query = "";
+  }
+  wasOpen = open;
+});
+
 function onopen() {
   query = "";
   active = -1;
 }
 
 function choose(option: BranchOption, close: (restoreFocus: boolean) => void) {
+  query = "";
   value = option.name;
   close(true);
 }
@@ -68,7 +83,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     active = stepActive(rows.length, active, action);
     return;
   }
-  value = branchOnEnter(rows, query.trim(), active);
+  const typed = query.trim();
+  query = "";
+  value = branchOnEnter(rows, typed, active);
   close(true);
 }
 </script>

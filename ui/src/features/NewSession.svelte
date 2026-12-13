@@ -29,6 +29,7 @@ import {
   branchProjectOf,
 } from "../model/branchChoices";
 import { loadAgents, loadBranches, loadGatewayKinds, loadModels, loadSkills } from "../model/creation";
+import { isHostMissing } from "../model/hosts";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
@@ -93,7 +94,8 @@ const draft = $derived<SessionDraft>({
   host,
   gateways,
 });
-const ready = $derived(canLaunch(draft) && !launching);
+const hostMissing = $derived(isHostMissing(host, workspace.hostRows));
+const ready = $derived(canLaunch(draft) && !launching && !hostMissing);
 const projects = $derived(projectsOf(workspace.sessions));
 const branchProject = $derived(branchProjectOf(project));
 const branchList = $derived(branches?.ok ? branches.value : null);
@@ -277,8 +279,7 @@ function onPromptKeydown(event: KeyboardEvent) {
       </Stack>
     </Stack>
     {#if skills.length > 0}
-      <Stack direction="row" gap={5}>
-        <Spacer />
+      <Stack direction="row">
         <Card label={t("newSession.skillsHeading")} grow>
           {#snippet header()}
             <Text size="xs" tone="mu">{t("newSession.skillsHeading")}</Text>
