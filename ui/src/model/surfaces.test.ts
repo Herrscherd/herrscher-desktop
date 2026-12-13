@@ -52,7 +52,7 @@ describe("contributed surfaces", () => {
     expect(items[0]?.route).toEqual({ source: "plugin", view: "fixture.board", params: {} });
   });
 
-  it("resolves widget titles and notice labels through the plugin translator", () => {
+  it("resolves widget titles through the plugin translator", () => {
     expect(widgetsOf(bundles(), translate).map((widget) => widget.title)).toEqual([
       "fixture:fixture.summary",
     ]);
