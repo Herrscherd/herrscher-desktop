@@ -4,9 +4,7 @@ import type { DaemonVerb } from "./commands";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
-  isPaletteShortcut,
   type PaletteEntry,
-  type PalettePress,
   paletteKeyAction,
 } from "./palette";
 
@@ -22,18 +20,6 @@ const accounts: DaemonVerb = {
 
 function entriesFor(platform: string, sessions: string[] = [], verbs: DaemonVerb[] = []) {
   return buildPaletteEntries({ sessions, verbs, platform, translate });
-}
-
-function press(overrides: Partial<PalettePress> = {}): PalettePress {
-  return {
-    key: "k",
-    ctrlKey: false,
-    metaKey: false,
-    altKey: false,
-    shiftKey: false,
-    repeat: false,
-    ...overrides,
-  };
 }
 
 describe("buildPaletteEntries", () => {
@@ -122,37 +108,5 @@ describe("paletteKeyAction", () => {
   it("ignores other keys", () => {
     expect(paletteKeyAction({ key: "a", isComposing: false })).toBeNull();
     expect(paletteKeyAction({ key: "Tab", isComposing: false })).toBeNull();
-  });
-});
-
-describe("isPaletteShortcut", () => {
-  it("opens on Control+K outside macOS", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true }), "Linux")).toBe(true);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "K" }), "Win32")).toBe(true);
-  });
-
-  it("opens on Command+K on macOS only", () => {
-    expect(isPaletteShortcut(press({ metaKey: true }), "MacIntel")).toBe(true);
-    expect(isPaletteShortcut(press({ ctrlKey: true }), "MacIntel")).toBe(false);
-    expect(isPaletteShortcut(press({ metaKey: true }), "Linux")).toBe(false);
-  });
-
-  it("ignores a repeat, an Alt chord, another key or no modifier", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, repeat: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, altKey: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "j" }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press(), "Linux")).toBe(false);
-  });
-
-  it("refuses Shift, so Ctrl+Shift+K belongs to something else", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, shiftKey: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "K", shiftKey: true }), "Linux")).toBe(
-      false,
-    );
-    expect(isPaletteShortcut(press({ metaKey: true, shiftKey: true }), "MacIntel")).toBe(false);
-  });
-
-  it("refuses both modifiers pressed together", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, metaKey: true }), "Linux")).toBe(false);
   });
 });

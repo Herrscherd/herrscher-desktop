@@ -1,6 +1,6 @@
 import type { Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
-import { focusShortcutKeys, type ShortcutPress, shortcutModifier } from "./focus";
+import { focusShortcutKeys, shortcutModifier } from "./focus";
 import { filterByQuery } from "./fuzzy";
 import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
 import type { ContributedAction } from "./surfaces";
@@ -110,17 +110,4 @@ export function paletteKeyAction(press: PaletteKeyPress): ListboxKeyAction | nul
     return null;
   }
   return listboxKeyAction(press.key);
-}
-
-export interface PalettePress extends ShortcutPress {
-  shiftKey: boolean;
-}
-
-export function isPaletteShortcut(press: PalettePress, platform: string): boolean {
-  if (press.repeat || press.altKey || press.shiftKey || press.key.toLowerCase() !== "k") {
-    return false;
-  }
-  return shortcutModifier(platform) === "meta"
-    ? press.metaKey && !press.ctrlKey
-    : press.ctrlKey && !press.metaKey;
 }

@@ -1,9 +1,20 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Notice, Segmented, SettingRow, Stack, Switch, Text } from "../lib/ui";
+import {
+  ArrowDown,
+  ArrowUp,
+  IconButton,
+  Notice,
+  Segmented,
+  SettingRow,
+  Stack,
+  Switch,
+  Text,
+} from "../lib/ui";
 import type { Registry } from "../model/registry.svelte";
 import { type ThemeChoice, themeChoices } from "../model/theme";
+import ProfileSettings from "./ProfileSettings.svelte";
 
 interface Props {
   registry: Registry;
@@ -38,14 +49,19 @@ const themeOptions = themeChoices.map((choice) => ({ value: choice, label: t(the
   {#each registry.rail.filter((entry) => entry.hideable) as entry (entry.id)}
     <SettingRow title={label(entry.text)}>
       {#snippet control()}
-        <Switch
-          checked={!entry.hidden}
-          label={label(entry.text)}
-          onchange={(shown) => void registry.setHidden(entry.id, !shown)}
-        />
+        <Stack direction="row" gap={2} align="center">
+          <IconButton glyph={ArrowUp} label={t("arrange.up")} onclick={() => void registry.moveRail(entry.id, -1)} />
+          <IconButton glyph={ArrowDown} label={t("arrange.down")} onclick={() => void registry.moveRail(entry.id, 1)} />
+          <Switch
+            checked={!entry.hidden}
+            label={label(entry.text)}
+            onchange={(shown) => void registry.setHidden(entry.id, !shown)}
+          />
+        </Stack>
       {/snippet}
     </SettingRow>
   {/each}
+  <ProfileSettings {registry} />
   {#if registry.saveFailure !== null}
     <Notice lead={t("appearance.saveFailed")} />
   {/if}

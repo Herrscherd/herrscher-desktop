@@ -2,6 +2,7 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn } from "../lib/ui";
+import { builtinShortcutTargets } from "../model/commandShortcuts";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -14,15 +15,15 @@ import {
   afterPanelRequest,
   type FocusState,
   focusStorage,
-  isFocusShortcut,
   readFocusFlag,
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
-import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
+import type { PaletteChoice } from "../model/palette";
 import { nativeRoute, sessionsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import { targetForPress } from "../model/shortcuts";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
@@ -71,6 +72,7 @@ const pluginScreen = $derived(pluginRoute === null ? null : registry.viewScreen(
 const pluginTitle = $derived(
   pluginRoute === null ? "" : pluginText === null ? pluginRoute.view : label(pluginText),
 );
+const shortcutTargets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
@@ -195,8 +197,15 @@ function choosePaletteCommand(choice: PaletteChoice) {
   }
 }
 
+function shortcutAction(event: KeyboardEvent): string | undefined {
+  if (event.repeat) {
+    return undefined;
+  }
+  return targetForPress(shortcutTargets, event)?.id;
+}
+
 function togglePaletteOnShortcut(event: KeyboardEvent) {
-  if (isPaletteShortcut(event, platform) && !newSessionOpen && !firstRunOpen) {
+  if (shortcutAction(event) === "palette" && !newSessionOpen && !firstRunOpen) {
     event.preventDefault();
     if (!paletteOpen) {
       rememberOpener();
@@ -206,7 +215,7 @@ function togglePaletteOnShortcut(event: KeyboardEvent) {
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (!paletteOpen && isFocusShortcut(event)) {
+  if (!paletteOpen && shortcutAction(event) === "focus") {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
   } else if (settingsOpen && !paletteOpen && event.key === "Escape") {

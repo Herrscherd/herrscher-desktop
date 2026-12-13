@@ -6,26 +6,12 @@ import {
   type FlagStorage,
   focusShortcutKeys,
   focusSummary,
-  isFocusShortcut,
   readFocusFlag,
   shortcutModifier,
   visiblePanes,
   writeFocusFlag,
 } from "./focus";
 import type { Session } from "./sessions";
-
-function press(
-  key: string,
-  modifiers: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; repeat?: boolean } = {},
-) {
-  return {
-    key,
-    ctrlKey: modifiers.ctrlKey ?? false,
-    metaKey: modifiers.metaKey ?? false,
-    altKey: modifiers.altKey ?? false,
-    repeat: modifiers.repeat ?? false,
-  };
-}
 
 function session(usage: Session["usage"]): Session {
   return {
@@ -71,30 +57,6 @@ const throwingStorage: FlagStorage = {
     throw new Error("denied");
   },
 };
-
-describe("isFocusShortcut", () => {
-  it("toggles on Ctrl+. and Cmd+.", () => {
-    expect(isFocusShortcut(press(".", { ctrlKey: true }))).toBe(true);
-    expect(isFocusShortcut(press(".", { metaKey: true }))).toBe(true);
-  });
-
-  it("ignores the bare dot, other keys and Alt combinations", () => {
-    expect(isFocusShortcut(press("."))).toBe(false);
-    expect(isFocusShortcut(press(",", { ctrlKey: true }))).toBe(false);
-    expect(isFocusShortcut(press("k", { ctrlKey: true }))).toBe(false);
-    expect(isFocusShortcut(press(".", { ctrlKey: true, altKey: true }))).toBe(false);
-  });
-
-  it("ignores the auto-repeat of a held shortcut so it toggles once", () => {
-    expect(isFocusShortcut(press(".", { ctrlKey: true, repeat: true }))).toBe(false);
-    expect(isFocusShortcut(press(".", { metaKey: true, repeat: true }))).toBe(false);
-  });
-
-  it("leaves Escape alone so it keeps interrupting the turn", () => {
-    expect(isFocusShortcut(press("Escape"))).toBe(false);
-    expect(isFocusShortcut(press("Escape", { ctrlKey: true }))).toBe(false);
-  });
-});
 
 describe("shortcutModifier", () => {
   it("uses Cmd on macOS platforms", () => {

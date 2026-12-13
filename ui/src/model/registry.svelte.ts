@@ -1,16 +1,25 @@
 import { type Failure, runCommand } from "../daemon";
 import type { Locale } from "../i18n/context";
 import { parseCatalogs } from "../i18n/plugin";
+import { moveEntry, orderBy, visibleIn } from "./arrangement";
 import { parseContributions, type UIBundle } from "./contributions";
 import { listing, reading } from "./listing";
 import {
+  canSaveLayout,
   defaultProfile,
   readProfile,
+  recallLayout,
+  saveLayout,
   serializeProfile,
   type UIProfile,
   withHidden,
   withIcon,
+  withNoticeMuted,
+  withRailOrder,
+  withShortcut,
   withTheme,
+  withWidgetHidden,
+  withWidgetOrder,
 } from "./profile";
 import {
   buildRail,
@@ -71,8 +80,32 @@ export class Registry {
     return statusItemsOf(this.#bundles, this.#translate);
   }
 
+  get orderedWidgets(): ContributedWidget[] {
+    return orderBy(
+      widgetsOf(this.#bundles, this.#translate),
+      (widget) => widget.key,
+      this.#profile.widgets.order,
+    );
+  }
+
   get widgets(): ContributedWidget[] {
-    return widgetsOf(this.#bundles, this.#translate);
+    return visibleIn(this.orderedWidgets, (widget) => widget.key, this.#profile.widgets.hidden);
+  }
+
+  get shortcuts(): Record<string, string> {
+    return this.#profile.shortcuts;
+  }
+
+  get mutedNotices(): string[] {
+    return this.#profile.mutedNotices;
+  }
+
+  get layouts(): UIProfile["layouts"] {
+    return this.#profile.layouts;
+  }
+
+  canSaveLayout(name: string): boolean {
+    return canSaveLayout(this.#profile, name);
   }
 
   get notices(): ContributedNotice[] {
@@ -146,6 +179,44 @@ export class Registry {
 
   setIcon(id: string, icon: string | null): Promise<void> {
     return this.#update((profile) => withIcon(profile, id, icon));
+  }
+
+  moveRail(id: string, delta: number): Promise<void> {
+    const entry = this.rail.find((item) => item.id === id);
+    if (entry === undefined) {
+      return Promise.resolve();
+    }
+    const group = this.rail.filter((item) => item.footer === entry.footer).map((item) => item.id);
+    const moved = moveEntry(group, id, delta);
+    const order = this.rail.map((item) =>
+      item.footer === entry.footer ? (moved.shift() ?? item.id) : item.id,
+    );
+    return this.#update((profile) => withRailOrder(profile, order));
+  }
+
+  setShortcut(id: string, shortcut: string | null): Promise<void> {
+    return this.#update((profile) => withShortcut(profile, id, shortcut));
+  }
+
+  setNoticeMuted(key: string, muted: boolean): Promise<void> {
+    return this.#update((profile) => withNoticeMuted(profile, key, muted));
+  }
+
+  setWidgetHidden(key: string, hidden: boolean): Promise<void> {
+    return this.#update((profile) => withWidgetHidden(profile, key, hidden));
+  }
+
+  moveWidget(key: string, delta: number): Promise<void> {
+    const keys = this.orderedWidgets.map((widget) => widget.key);
+    return this.#update((profile) => withWidgetOrder(profile, moveEntry(keys, key, delta)));
+  }
+
+  saveLayout(name: string): Promise<void> {
+    return this.#update((profile) => saveLayout(profile, name));
+  }
+
+  recallLayout(name: string): Promise<void> {
+    return this.#update((profile) => recallLayout(profile, name));
   }
 
   async #update(change: (profile: UIProfile) => UIProfile): Promise<void> {
