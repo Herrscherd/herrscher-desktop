@@ -11,10 +11,11 @@ interface Props {
   onclose: () => void;
   hints?: Snippet;
   footer?: Snippet;
+  compact?: boolean;
   children: Snippet;
 }
 
-let { title, closeLabel, onclose, hints, footer, children }: Props = $props();
+let { title, closeLabel, onclose, hints, footer, compact = false, children }: Props = $props();
 
 const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let panel: HTMLDivElement | undefined = $state();
@@ -46,17 +47,17 @@ onDestroy(() => {
 });
 </script>
 
-<div class="scrim" bind:this={scrim}>
-  <div class="panel" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={panel}>
+<div class="scrim" class:compact bind:this={scrim}>
+  <div class="panel" class:compact role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={panel}>
     <div class="head">
-      <Text weight={500} tone="fg">{title}</Text>
+      <Text weight={500} tone="fg" size={compact ? "dialog" : "base"}>{title}</Text>
       <span class="grow"></span>
       {#if hints}
         <span class="hints">{@render hints()}</span>
       {/if}
       <IconButton glyph={X} label={closeLabel} size="sm" onclick={onclose} />
     </div>
-    <div class="body">
+    <div class="body" class:compact>
       {@render children()}
     </div>
     {#if footer}
@@ -88,6 +89,15 @@ onDestroy(() => {
     box-shadow: var(--popover-shadow);
     overflow: hidden;
     animation: enter var(--motion) ease-out;
+  }
+
+  .scrim.compact {
+    padding-top: 56px;
+  }
+
+  .panel.compact {
+    width: 660px;
+    border-radius: 10px;
   }
 
   .panel:focus {
@@ -131,6 +141,11 @@ onDestroy(() => {
     gap: 12px;
     min-height: 0;
     overflow: auto;
+  }
+
+  .body.compact {
+    padding: 8px 18px 4px;
+    gap: 0;
   }
 
   .foot {
