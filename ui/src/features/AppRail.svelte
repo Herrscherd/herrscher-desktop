@@ -74,7 +74,7 @@ function hide(entry: RailEntry) {
         <MenuItem>
           {#snippet leading()}{/snippet}
           {#snippet children()}
-            <Button variant="ghost" size="sm" onclick={() => hide(entry)}>{t("rail.hide")}</Button>
+            <Button variant="ghost" size="sm" disabled={!registry.persistent} onclick={() => hide(entry)}>{t("rail.hide")}</Button>
           {/snippet}
         </MenuItem>
       </MenuList>

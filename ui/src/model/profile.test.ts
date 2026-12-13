@@ -4,6 +4,8 @@ import {
   defaultProfile,
   deleteLayout,
   fitsProfile,
+  isLayoutName,
+  maxLayoutName,
   maxLayouts,
   maxProfileBytes,
   maxProfileEntries,
@@ -370,5 +372,10 @@ describe("rail icons", () => {
       maxProfileEntries,
     );
     expect(readProfile(textOf(maxProfileEntries + 1))).toEqual(readOnly("corrupt"));
+  });
+
+  it("accepts a layout name up to the length bound and refuses one character more", () => {
+    expect(isLayoutName("x".repeat(maxLayoutName))).toBe(true);
+    expect(isLayoutName("x".repeat(maxLayoutName + 1))).toBe(false);
   });
 });

@@ -44,12 +44,10 @@ import {
 } from "./registry";
 import {
   type ContributedAction,
-  type ContributedNotice,
   type ContributedObjectPanel,
   type ContributedStatus,
   type ContributedWidget,
   menuNodesOf,
-  noticeCategoriesOf,
   paletteNavigationsOf,
   panelsOf,
   statusItemsOf,
@@ -127,10 +125,6 @@ export class Registry {
 
   menusFor(object: UIObject): BlockNode[] {
     return menuNodesOf(this.#bundles, object);
-  }
-
-  get notices(): ContributedNotice[] {
-    return noticeCategoriesOf(this.#bundles, this.#translate);
   }
 
   get theme(): ThemeChoice {

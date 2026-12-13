@@ -348,7 +348,7 @@ onMount(() => {
       sessions={workspace.sessions.map((session) => session.name)}
       {platform}
       contributed={registry.contributedActions}
-      layouts={registry.layouts.map((layout) => layout.name)}
+      layouts={registry.persistent ? registry.layouts.map((layout) => layout.name) : []}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;
