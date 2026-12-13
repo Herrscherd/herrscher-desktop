@@ -4,57 +4,73 @@ import { foldUnchanged, type PatchLine, splitLines } from "../../model/review";
 
 interface Props {
   lines: PatchLine[];
-  folded: boolean;
-  split: boolean;
+  variant?: "plain" | "review";
+  folded?: boolean;
+  split?: boolean;
   afterLine?: Snippet<[PatchLine]>;
 }
 
-let { lines, folded, split, afterLine }: Props = $props();
+let { lines, variant = "plain", folded = false, split = false, afterLine }: Props = $props();
 
 const unified = $derived(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line" as const, line })));
 const pairs = $derived(splitLines(lines));
 </script>
 
-<div class="diff" class:split>
-  {#if split}
-    {#each pairs as item, index (index)}
-      {#if item.kind === "full"}
-        <div class="row full">
-          <span class="line {item.line.kind}"><span class="text">{item.line.text}</span></span>
-        </div>
-      {:else}
-        <div class="row pair">
-          <span class="cell {item.left?.kind ?? 'empty'}"><span class="gutter">{item.left?.oldLine ?? ""}</span><span class="text">{item.left?.text ?? ""}</span></span>
-          <span class="cell {item.right?.kind ?? 'empty'}"><span class="gutter">{item.right?.newLine ?? ""}</span><span class="text">{item.right?.text ?? ""}</span></span>
-        </div>
-        {#if afterLine !== undefined && item.right !== null}
-          <div class="after">
-            {@render afterLine(item.right)}
+{#if variant === "review"}
+  <div class="diff review" class:split>
+    {#if split}
+      {#each pairs as item, index (index)}
+        {#if item.kind === "full"}
+          <div class="row full">
+            <span class="line {item.line.kind}"><span class="text">{item.line.text}</span></span>
           </div>
-        {/if}
-      {/if}
-    {/each}
-  {:else}
-    {#each unified as item, index (index)}
-      {#if item.kind === "fold"}
-        <div class="row"><span class="line fold"><span class="text">{item.count}</span></span></div>
-      {:else}
-        <div class="row">
-          <span class="line {item.line.kind}">
-            <span class="gutter">{item.line.oldLine ?? ""}</span>
-            <span class="gutter">{item.line.newLine ?? ""}</span>
-            <span class="text">{item.line.text}</span>
-          </span>
-        </div>
-        {#if afterLine !== undefined}
-          <div class="after">
-            {@render afterLine(item.line)}
+        {:else}
+          <div class="row pair">
+            <span class="cell {item.left?.kind ?? 'empty'}"><span class="gutter">{item.left?.oldLine ?? ""}</span><span class="text">{item.left?.text ?? ""}</span></span>
+            <span class="cell {item.right?.kind ?? 'empty'}"><span class="gutter">{item.right?.newLine ?? ""}</span><span class="text">{item.right?.text ?? ""}</span></span>
           </div>
+          {#if afterLine !== undefined && item.right !== null}
+            <div class="after">
+              {@render afterLine(item.right)}
+            </div>
+          {/if}
         {/if}
-      {/if}
+      {/each}
+    {:else}
+      {#each unified as item, index (index)}
+        {#if item.kind === "fold"}
+          <div class="row"><span class="line fold"><span class="text">{item.count}</span></span></div>
+        {:else}
+          <div class="row">
+            <span class="line {item.line.kind}">
+              <span class="gutter">{item.line.oldLine ?? ""}</span>
+              <span class="gutter">{item.line.newLine ?? ""}</span>
+              <span class="text">{item.line.text}</span>
+            </span>
+          </div>
+          {#if afterLine !== undefined}
+            <div class="after">
+              {@render afterLine(item.line)}
+            </div>
+          {/if}
+        {/if}
+      {/each}
+    {/if}
+  </div>
+{:else}
+  <div class="diff">
+    {#each lines as line, index (index)}
+      <span
+        class="line"
+        class:added={line.kind === "added"}
+        class:removed={line.kind === "removed"}
+        class:hunk={line.kind === "hunk"}
+        class:meta={line.kind === "meta"}
+        class:context={line.kind === "context"}
+      >{line.text}</span>
     {/each}
-  {/if}
-</div>
+  </div>
+{/if}
 
 <style>
   .diff {
@@ -62,46 +78,15 @@ const pairs = $derived(splitLines(lines));
     min-height: 0;
     overflow: auto;
     font-family: var(--mono);
-    font-size: 12px;
-    line-height: 20px;
-    color: var(--diff-tx);
-  }
-
-  .after {
-    font-family: var(--font);
-    font-size: 12.5px;
+    font-size: 11.5px;
+    line-height: 1.5;
     color: var(--tx);
-    white-space: normal;
   }
 
-  .line,
-  .cell {
-    display: flex;
+  .line {
+    display: block;
     white-space: pre;
-  }
-
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .cell {
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .gutter {
-    flex: 0 0 44px;
-    padding-right: 10px;
-    text-align: right;
-    color: var(--diff-gutter);
-    user-select: none;
-  }
-
-  .text {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding-right: 8px;
+    padding: 0 8px;
   }
 
   .added {
@@ -110,19 +95,11 @@ const pairs = $derived(splitLines(lines));
   }
 
   .removed {
-    background: var(--removed-tint);
+    color: var(--err);
+    background: var(--err-tint);
   }
 
-  .removed .gutter {
-    background: var(--removed-gutter-tint);
-  }
-
-  .empty {
-    background: var(--hover);
-  }
-
-  .hunk,
-  .fold {
+  .hunk {
     color: var(--mu);
   }
 
@@ -131,6 +108,81 @@ const pairs = $derived(splitLines(lines));
   }
 
   .context {
+    color: var(--tx);
+  }
+
+  .diff.review {
+    font-size: 12px;
+    line-height: 20px;
     color: var(--diff-tx);
+  }
+
+  .review .line,
+  .review .cell {
+    display: flex;
+    padding: 0;
+    white-space: pre;
+  }
+
+  .review .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .review .cell {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .review .gutter {
+    flex: 0 0 44px;
+    padding-right: 10px;
+    text-align: right;
+    color: var(--diff-gutter);
+    user-select: none;
+  }
+
+  .review .text {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 8px;
+  }
+
+  .review .added {
+    color: var(--ok);
+    background: var(--ok-tint);
+  }
+
+  .review .removed {
+    color: var(--diff-tx);
+    background: var(--removed-tint);
+  }
+
+  .review .removed .gutter {
+    background: var(--removed-gutter-tint);
+  }
+
+  .review .empty {
+    background: var(--hover);
+  }
+
+  .review .hunk,
+  .review .fold {
+    color: var(--mu);
+  }
+
+  .review .meta {
+    color: var(--di);
+  }
+
+  .review .context {
+    color: var(--diff-tx);
+  }
+
+  .review .after {
+    font-family: var(--font);
+    font-size: 12.5px;
+    color: var(--tx);
+    white-space: normal;
   }
 </style>

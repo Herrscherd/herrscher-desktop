@@ -16,6 +16,9 @@ interface Props {
   height?: number | undefined;
   sunk?: boolean;
   relative?: boolean;
+  id?: string | undefined;
+  role?: "tabpanel" | undefined;
+  labelledBy?: string | undefined;
   children: Snippet;
 }
 
@@ -33,11 +36,19 @@ let {
   height = undefined,
   sunk = false,
   relative = false,
+  id = undefined,
+  role = undefined,
+  labelledBy = undefined,
   children,
 }: Props = $props();
+
+  const labelAttributes = $derived(role === undefined ? {} : { "aria-labelledby": labelledBy });
 </script>
 
 <div
+  {id}
+  {role}
+  {...labelAttributes}
   class="stack"
   class:grow
   class:wrap

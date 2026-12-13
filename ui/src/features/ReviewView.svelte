@@ -48,6 +48,7 @@ import {
   loadChanges,
   patchLines,
   type ReviewChanges,
+  renderedNewLines,
   selectedFile,
   shortHead,
 } from "../model/review";
@@ -364,28 +365,26 @@ function onkeydown(event: KeyboardEvent) {
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
                 {/if}
-              </Stack>
-              <Text size="md" tone="tx" wrap="pre">{comment.body}</Text>
-            {/each}
-            {#if name !== null && !thread.resolved}
-              {#if replying === thread.id}
-                <Stack direction="row" gap={2} align="end">
-                  <TextField bind:value={replyBody} label={t("review.reply.label")} placeholder={t("review.reply.placeholder")} />
-                  <Button variant="primary" size="sm" disabled={actionBusy || replyBody.trim() === ""} onclick={() => sendReply(name, thread.id)}>
-                    {t("review.reply.send")}
-                  </Button>
-                  <Button variant="ghost" size="sm" onclick={() => { replying = null; }}>{t("review.reply.cancel")}</Button>
-                </Stack>
-              {:else}
-                <Stack direction="row" gap={2} align="center">
+                {#if index === 0 && name !== null && !thread.resolved}
+                  <Spacer />
                   <Button variant="ghost" size="sm" icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
                   </Button>
                   <Button variant="outline" size="sm" icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
                     {t("review.fix")}
                   </Button>
-                </Stack>
-              {/if}
+                {/if}
+              </Stack>
+              <Text size="md" tone="tx" wrap="pre">{comment.body}</Text>
+            {/each}
+            {#if name !== null && !thread.resolved && replying === thread.id}
+              <Stack direction="row" gap={2} align="end">
+                <TextField bind:value={replyBody} label={t("review.reply.label")} placeholder={t("review.reply.placeholder")} />
+                <Button variant="primary" size="sm" disabled={actionBusy || replyBody.trim() === ""} onclick={() => sendReply(name, thread.id)}>
+                  {t("review.reply.send")}
+                </Button>
+                <Button variant="ghost" size="sm" onclick={() => { replying = null; }}>{t("review.reply.cancel")}</Button>
+              </Stack>
             {/if}
           </Stack>
         </Card>
@@ -396,9 +395,9 @@ function onkeydown(event: KeyboardEvent) {
     {@const visible = filterFiles(changes.files, query)}
     {@const current = selectedFile(visible, picked)}
     {@const currentLines = current === null ? [] : patchLines(current.patch)}
-    {@const diffNewLines = new Set(currentLines.flatMap((line) => (line.newLine === null ? [] : [line.newLine])))}
+    {@const renderedLines = renderedNewLines(currentLines, !expanded, view === "split")}
     {@const currentThreads = current === null ? [] : review.threads.filter((thread) => thread.path === current.path)}
-    {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, diffNewLines)}
+    {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, renderedLines)}
     {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
       {#if review.pullRequest === null}
@@ -412,6 +411,8 @@ function onkeydown(event: KeyboardEvent) {
     {/snippet}
     <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40}>
       <Segmented
+        semantics="tabs"
+        id="review-tabs"
         label={t("review.tabsLabel")}
         options={[
           { value: "files", label: t("review.tab.files", { count: changes.totals.files }) },
@@ -446,6 +447,7 @@ function onkeydown(event: KeyboardEvent) {
       {/if}
     </Stack>
     <Separator />
+    <Stack direction="column" grow id="review-tabs-panel" role="tabpanel" labelledBy="review-tabs-tab-{tab}">
     {#if tab === "conversation"}
       <Stack direction="column" gap={3} padding={3} grow>
         {#if review.threads.length === 0}
@@ -572,7 +574,7 @@ function onkeydown(event: KeyboardEvent) {
               {:else if current.patch === ""}
                 <Text size="md" tone="di">{t("review.noPatch")}</Text>
               {:else}
-                <DiffView lines={currentLines} folded={!expanded} split={view === "split"}>
+                <DiffView lines={currentLines} variant="review" folded={!expanded} split={view === "split"}>
                   {#snippet afterLine(line)}
                     {#each threadsAt(currentThreads, current.path, line.newLine) as thread (thread.id)}
                       {@render threadCard(thread, "6px 16px 8px 104px")}
@@ -604,7 +606,7 @@ function onkeydown(event: KeyboardEvent) {
         </Stack>
         {#if !reviewersOverlay || reviewersShown}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
-          <Stack direction="column" gap={4} padding={3}>
+          <Stack direction="column" gap={4}>
             <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
             {#if reviewers.length === 0}
               <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
@@ -623,6 +625,7 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
       </Stack>
     {/if}
+    </Stack>
   {/if}
 </Pane>
 

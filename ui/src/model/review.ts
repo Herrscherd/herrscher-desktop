@@ -245,3 +245,17 @@ export function foldUnchanged(lines: PatchLine[], keep = foldContextLines): Fold
   }
   return items;
 }
+
+export function renderedNewLines(lines: PatchLine[], folded: boolean, split: boolean): Set<number> {
+  const shown = split
+    ? lines.filter((line) => line.kind === "added" || line.kind === "context")
+    : visibleLines(lines, folded);
+  return new Set(shown.flatMap((line) => (line.newLine === null ? [] : [line.newLine])));
+}
+
+function visibleLines(lines: PatchLine[], folded: boolean): PatchLine[] {
+  if (!folded) {
+    return lines;
+  }
+  return foldUnchanged(lines).flatMap((item) => (item.kind === "line" ? [item.line] : []));
+}

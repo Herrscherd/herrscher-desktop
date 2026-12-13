@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { type PatchLine, renderedNewLines } from "./review";
 import {
   fileLevelThreads,
   fixRequestText,
@@ -86,6 +87,39 @@ describe("fileLevelThreads", () => {
   });
 });
 
+describe("fileLevelThreads on a folded diff", () => {
+  const unchanged: PatchLine[] = Array.from({ length: 12 }, (_, index) => ({
+    kind: "context",
+    text: "x",
+    oldLine: index + 1,
+    newLine: index + 1,
+  }));
+  const lines: PatchLine[] = [
+    { kind: "hunk", text: "@@", oldLine: null, newLine: null },
+    ...unchanged,
+    { kind: "added", text: "y", oldLine: null, newLine: 13 },
+  ];
+  const threadAt = (line: number): ReviewThread => ({
+    id: `t${line}`,
+    path: "a.go",
+    line,
+    resolved: false,
+    comments: [{ author: "ana", body: "b", createdAt: "" }],
+  });
+
+  it("keeps a thread on a folded context line at file level", () => {
+    const threads = [threadAt(4), threadAt(11)];
+    const visible = renderedNewLines(lines, true, false);
+    expect(fileLevelThreads(threads, "a.go", visible).map((thread) => thread.id)).toEqual(["t4"]);
+  });
+
+  it("keeps every thread out of the file level when the diff is not folded", () => {
+    const threads = [threadAt(4), threadAt(11)];
+    const visible = renderedNewLines(lines, false, false);
+    expect(fileLevelThreads(threads, "a.go", visible)).toEqual([]);
+  });
+});
+
 describe("threadPlace", () => {
   it("names the line of a thread, or only its file when it has none", () => {
     const base = { id: "a", resolved: false, comments: [] };
@@ -104,5 +138,19 @@ describe("fixRequestText", () => {
       comments: [{ author: "Grok", body: "bug", createdAt: "" }],
     };
     expect(fixRequestText("Corrige :", thread)).toBe("Corrige :\n- x.go:3 : bug");
+  });
+
+  it("quotes the first comment when the thread has several", () => {
+    const thread = {
+      id: "a",
+      path: "x.go",
+      line: 3,
+      resolved: false,
+      comments: [
+        { author: "Grok", body: "premier constat", createdAt: "" },
+        { author: "ana", body: "réponse", createdAt: "" },
+      ],
+    };
+    expect(fixRequestText("Corrige :", thread)).toBe("Corrige :\n- x.go:3 : premier constat");
   });
 });
