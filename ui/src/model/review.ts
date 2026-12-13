@@ -34,6 +34,8 @@ export type PatchLineKind = "added" | "removed" | "hunk" | "meta" | "context";
 export interface PatchLine {
   kind: PatchLineKind;
   text: string;
+  oldLine: number | null;
+  newLine: number | null;
 }
 
 const fileStatuses: readonly FileStatus[] = ["added", "modified", "deleted", "renamed"];
@@ -102,28 +104,62 @@ export function loadChanges(name: string, language: Language): Promise<Reading<R
   );
 }
 
+const hunkHeader = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
+
+interface HunkCursor {
+  old: number;
+  new: number;
+}
+
 export function patchLines(patch: string): PatchLine[] {
   if (patch === "") {
     return [];
   }
-  let inHunk = false;
+  let cursor: HunkCursor | null = null;
   return patch.split("\n").map((line) => {
-    if (line.startsWith("@@")) {
-      inHunk = true;
-      return { kind: "hunk", text: line };
+    const header = hunkHeader.exec(line);
+    if (header !== null) {
+      cursor = { old: Number(header[1]), new: Number(header[2]) };
+      return { kind: "hunk", text: line, oldLine: null, newLine: null };
     }
-    return { kind: inHunk ? contentKind(line) : "meta", text: line };
+    if (cursor === null) {
+      return { kind: "meta", text: line, oldLine: null, newLine: null };
+    }
+    return numberedLine(line, cursor);
   });
 }
 
-function contentKind(line: string): PatchLineKind {
+function numberedLine(line: string, cursor: HunkCursor): PatchLine {
   if (line.startsWith("+")) {
-    return "added";
+    return { kind: "added", text: line, oldLine: null, newLine: cursor.new++ };
   }
   if (line.startsWith("-")) {
-    return "removed";
+    return { kind: "removed", text: line, oldLine: cursor.old++, newLine: null };
   }
-  return "context";
+  if (line.startsWith("\\")) {
+    return { kind: "meta", text: line, oldLine: null, newLine: null };
+  }
+  const context: PatchLine = {
+    kind: "context",
+    text: line,
+    oldLine: cursor.old,
+    newLine: cursor.new,
+  };
+  cursor.old++;
+  cursor.new++;
+  return context;
+}
+
+export function filterFiles(files: ChangedFile[], query: string): ChangedFile[] {
+  const needle = query.trim().toLowerCase();
+  if (needle === "") {
+    return files;
+  }
+  return files.filter(
+    (file) =>
+      file.path.toLowerCase().includes(needle) ||
+      (file.oldPath ?? "").toLowerCase().includes(needle),
+  );
 }
 
 export function selectedFile(files: ChangedFile[], path: string | null): ChangedFile | null {
@@ -136,4 +172,76 @@ export function shortHead(head: string): string {
 
 export function fileCountKey(files: number): "review.fileOne" | "review.fileCount" {
   return files === 1 ? "review.fileOne" : "review.fileCount";
+}
+
+export interface SplitRow {
+  left: PatchLine | null;
+  right: PatchLine | null;
+}
+
+export type SplitItem = { kind: "full"; line: PatchLine } | ({ kind: "pair" } & SplitRow);
+
+export function splitLines(lines: PatchLine[]): SplitItem[] {
+  const items: SplitItem[] = [];
+  let removed: PatchLine[] = [];
+  let added: PatchLine[] = [];
+  const flush = () => {
+    const height = Math.max(removed.length, added.length);
+    for (let index = 0; index < height; index++) {
+      items.push({ kind: "pair", left: removed[index] ?? null, right: added[index] ?? null });
+    }
+    removed = [];
+    added = [];
+  };
+  for (const line of lines) {
+    if (line.kind === "removed") {
+      removed.push(line);
+    } else if (line.kind === "added") {
+      added.push(line);
+    } else {
+      flush();
+      if (line.kind === "context") {
+        items.push({ kind: "pair", left: line, right: line });
+      } else {
+        items.push({ kind: "full", line });
+      }
+    }
+  }
+  flush();
+  return items;
+}
+
+export type FoldItem = { kind: "line"; line: PatchLine } | { kind: "fold"; count: number };
+
+const foldContextLines = 3;
+
+export function foldUnchanged(lines: PatchLine[], keep = foldContextLines): FoldItem[] {
+  const changed = lines.map(
+    (line) => line.kind === "added" || line.kind === "removed" || line.kind === "hunk",
+  );
+  const near = lines.map((_, index) => {
+    for (let offset = -keep; offset <= keep; offset++) {
+      if (changed[index + offset] === true) {
+        return true;
+      }
+    }
+    return false;
+  });
+  const items: FoldItem[] = [];
+  let hidden = 0;
+  lines.forEach((line, index) => {
+    if (near[index] || line.kind !== "context") {
+      if (hidden > 0) {
+        items.push({ kind: "fold", count: hidden });
+        hidden = 0;
+      }
+      items.push({ kind: "line", line });
+    } else {
+      hidden++;
+    }
+  });
+  if (hidden > 0) {
+    items.push({ kind: "fold", count: hidden });
+  }
+  return items;
 }

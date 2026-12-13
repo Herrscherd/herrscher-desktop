@@ -1,3 +1,5 @@
+import type { Language } from "../i18n";
+import { type Reading, reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
 export type PullRequestState = "open" | "closed" | "merged" | "unknown";
@@ -101,6 +103,18 @@ export const checkConclusions = [
 
 export function knownValue<T extends string>(known: readonly T[], value: string): T | null {
   return known.find((candidate) => candidate === value) ?? null;
+}
+
+export function loadPullRequestShow(
+  name: string,
+  language: Language,
+): Promise<Reading<PullRequestShow>> {
+  return reading(
+    ["session", "pr", "show", `--name=${name}`, "--json"],
+    language,
+    parsePullRequestShow,
+    "session pr show",
+  );
 }
 
 export function parsePullRequestDetails(json: string): PullRequestDetails | null {

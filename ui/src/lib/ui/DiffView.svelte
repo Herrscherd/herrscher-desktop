@@ -1,22 +1,55 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
+import { foldUnchanged, type PatchLine, splitLines } from "../../model/review";
+
 interface Props {
-  lines: { kind: "added" | "removed" | "hunk" | "meta" | "context"; text: string }[];
+  lines: PatchLine[];
+  folded: boolean;
+  split: boolean;
+  afterLine?: Snippet<[PatchLine]>;
 }
 
-let { lines }: Props = $props();
+let { lines, folded, split, afterLine }: Props = $props();
+
+const unified = $derived(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line" as const, line })));
+const pairs = $derived(splitLines(lines));
 </script>
 
-<div class="diff">
-  {#each lines as line, index (index)}
-    <span
-      class="line"
-      class:added={line.kind === "added"}
-      class:removed={line.kind === "removed"}
-      class:hunk={line.kind === "hunk"}
-      class:meta={line.kind === "meta"}
-      class:context={line.kind === "context"}
-    >{line.text}</span>
-  {/each}
+<div class="diff" class:split>
+  {#if split}
+    {#each pairs as item, index (index)}
+      {#if item.kind === "full"}
+        <div class="row full">
+          <span class="line {item.line.kind}"><span class="text">{item.line.text}</span></span>
+        </div>
+      {:else}
+        <div class="row pair">
+          <span class="cell {item.left?.kind ?? 'empty'}"><span class="gutter">{item.left?.oldLine ?? ""}</span><span class="text">{item.left?.text ?? ""}</span></span>
+          <span class="cell {item.right?.kind ?? 'empty'}"><span class="gutter">{item.right?.newLine ?? ""}</span><span class="text">{item.right?.text ?? ""}</span></span>
+        </div>
+        {#if afterLine !== undefined && item.right !== null}
+          {@render afterLine(item.right)}
+        {/if}
+      {/if}
+    {/each}
+  {:else}
+    {#each unified as item, index (index)}
+      {#if item.kind === "fold"}
+        <div class="row"><span class="line fold"><span class="text">{item.count}</span></span></div>
+      {:else}
+        <div class="row">
+          <span class="line {item.line.kind}">
+            <span class="gutter">{item.line.oldLine ?? ""}</span>
+            <span class="gutter">{item.line.newLine ?? ""}</span>
+            <span class="text">{item.line.text}</span>
+          </span>
+        </div>
+        {#if afterLine !== undefined}
+          {@render afterLine(item.line)}
+        {/if}
+      {/if}
+    {/each}
+  {/if}
 </div>
 
 <style>
@@ -26,14 +59,38 @@ let { lines }: Props = $props();
     overflow: auto;
     font-family: var(--mono);
     font-size: 11.5px;
-    line-height: 1.5;
+    line-height: 20px;
     color: var(--tx);
   }
 
-  .line {
-    display: block;
+  .line,
+  .cell {
+    display: flex;
     white-space: pre;
-    padding: 0 8px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cell {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .gutter {
+    flex: 0 0 44px;
+    padding-right: 10px;
+    text-align: right;
+    color: var(--di);
+    user-select: none;
+  }
+
+  .text {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 8px;
   }
 
   .added {
@@ -46,7 +103,12 @@ let { lines }: Props = $props();
     background: var(--err-tint);
   }
 
-  .hunk {
+  .empty {
+    background: var(--hover);
+  }
+
+  .hunk,
+  .fold {
     color: var(--mu);
   }
 
