@@ -13,8 +13,10 @@ interface Props {
   truncate?: boolean;
   dense?: boolean;
   width?: string | undefined;
+  minWidth?: string | undefined;
   title?: string | undefined;
-  wrap?: "normal" | "pre";
+  wrap?: "normal" | "pre" | "nowrap";
+  loose?: boolean;
   children: Snippet;
 }
 
@@ -29,8 +31,10 @@ let {
   truncate = false,
   dense = false,
   width,
+  minWidth,
   title,
   wrap = "normal",
+  loose = false,
   children,
 }: Props = $props();
 </script>
@@ -40,11 +44,13 @@ let {
   {id}
   {title}
   style:width={width}
+  style:min-width={minWidth}
   class="text"
   class:mono
   class:numeric
   class:truncate
   class:dense
+  class:loose
   data-size={size}
   data-tone={tone}
   data-weight={weight}
@@ -63,6 +69,10 @@ let {
 
   .text[data-size="xs"] {
     font-size: 11px;
+  }
+
+  .text.loose {
+    line-height: 1.55;
   }
 
   .text[data-size="caption"] {
@@ -125,6 +135,11 @@ let {
   .text[data-wrap="pre"] {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .text[data-wrap="nowrap"] {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .mono {

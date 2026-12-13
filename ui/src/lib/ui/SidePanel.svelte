@@ -3,7 +3,7 @@ import type { Snippet } from "svelte";
 
 interface Props {
   label: string;
-  header: Snippet;
+  header?: Snippet;
   footer?: Snippet;
   children: Snippet;
   overlay?: boolean;
@@ -13,7 +13,9 @@ let { label, header, footer, children, overlay = false }: Props = $props();
 </script>
 
 <aside class="side" class:overlay aria-label={label}>
-  <div class="head">{@render header()}</div>
+  {#if header}
+    <div class="head">{@render header()}</div>
+  {/if}
   <div class="body">{@render children()}</div>
   {#if footer}
     <div class="foot">{@render footer()}</div>

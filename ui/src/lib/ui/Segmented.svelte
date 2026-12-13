@@ -12,9 +12,10 @@ interface Props {
   value: Value | undefined;
   onselect: (value: Value) => void;
   selectOnEnter?: boolean;
+  loose?: boolean;
 }
 
-let { label, options, value, onselect, selectOnEnter }: Props = $props();
+let { label, options, value, onselect, selectOnEnter, loose = false }: Props = $props();
 
 let inputs: (HTMLInputElement | undefined)[] = $state([]);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
@@ -47,7 +48,7 @@ function handleKey(event: KeyboardEvent, index: number) {
 }
 </script>
 
-<fieldset class="seg" aria-label={label}>
+<fieldset class="seg" class:loose aria-label={label}>
   {#each options as option, index (option.value)}
     <label class="option" class:on={index === selectedIndex}>
       <input
@@ -116,5 +117,9 @@ function handleKey(event: KeyboardEvent, index: number) {
   .option:has(.native:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  .seg.loose .option {
+    line-height: 17.4px;
   }
 </style>
