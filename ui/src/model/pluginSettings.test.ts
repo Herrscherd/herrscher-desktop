@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import {
   type FormDrafts,
   failedSaves,
   forgetSecretDrafts,
-  formAccessOf,
   groupsOf,
+  loadPluginSettings,
   multiValues,
   needsRestart,
   pageSettings,
@@ -13,6 +13,7 @@ import {
   parseSettingsCurrent,
   parseSettingsSpec,
   pendingChanges,
+  readonlyCauseOf,
   type SettingCurrent,
   type SettingSpec,
   type SettingsSpec,
@@ -22,6 +23,10 @@ import {
   shownValueOf,
   toggleChoice,
 } from "./pluginSettings";
+
+const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
+
+vi.mock("../daemon", () => daemon);
 
 function spec(overrides: Partial<SettingSpec>): SettingSpec {
   return {
@@ -360,6 +365,13 @@ describe("pageSettings", () => {
     expect(pageSettings(page, []).settings.map((item) => item.key)).toEqual(["a", "b", "c"]);
   });
 
+  it("keeps the first of a key listed twice", () => {
+    expect(pageSettings(page, ["b", "a", "b"]).settings.map((item) => item.key)).toEqual([
+      "b",
+      "a",
+    ]);
+  });
+
   it("keeps only the listed keys, in the order the page gives", () => {
     expect(pageSettings(page, ["c", "a"]).settings.map((item) => item.key)).toEqual(["c", "a"]);
   });
@@ -376,18 +388,19 @@ describe("read only access", () => {
     expect(parseRole("not json")).toBeNull();
   });
 
-  it("edits only as owner with values in hand", () => {
-    expect(formAccessOf("owner", [])).toBe("edit");
+  it("has no cause to be read only for an owner with values in hand", () => {
+    expect(readonlyCauseOf("owner", [])).toBeNull();
   });
 
-  it("is read only for a member, a viewer or an unknown role", () => {
-    expect(formAccessOf("member", [])).toBe("readonly");
-    expect(formAccessOf("viewer", [])).toBe("readonly");
-    expect(formAccessOf(null, [])).toBe("readonly");
+  it("names a role that could not be read apart from another role", () => {
+    expect(readonlyCauseOf(null, [])).toBe("role_unknown");
+    expect(readonlyCauseOf(null, null)).toBe("role_unknown");
+    expect(readonlyCauseOf("member", [])).toBe("role");
+    expect(readonlyCauseOf("viewer", [])).toBe("role");
   });
 
-  it("is read only when the values cannot be read", () => {
-    expect(formAccessOf("owner", null)).toBe("readonly");
+  it("is read only for an owner whose values cannot be read", () => {
+    expect(readonlyCauseOf("owner", null)).toBe("values");
   });
 
   it("shows unknown rather than the default when the values are refused", () => {
@@ -440,5 +453,89 @@ describe("saved state", () => {
       values: { s: "", a: "x" },
       cleared: { a: false },
     });
+  });
+});
+
+describe("loadPluginSettings", () => {
+  const describeReply = JSON.stringify({
+    plugin: "p",
+    settings: [
+      { key: "a", kind: "text", label: "a" },
+      { key: "b", kind: "text", label: "b" },
+    ],
+  });
+  const getReply = JSON.stringify({
+    plugin: "p",
+    settings: [{ key: "a", secret: false, set: true, value: "x" }],
+  });
+  const done = (text: string): CommandOutcome => ({
+    ok: true,
+    reply: { kind: "done", text, notice: null, output: null },
+  });
+  const refused = (reason: string): CommandOutcome => ({
+    ok: true,
+    reply: { kind: "refused", reason, notice: null },
+  });
+  const failed: CommandOutcome = { ok: false, failure: { code: "pipe_broken", detail: "down" } };
+
+  function answers(replies: Record<string, CommandOutcome>) {
+    daemon.runCommand.mockReset();
+    daemon.runCommand.mockImplementation(async (argv: string[]) => {
+      const verb = argv.slice(0, 2).join(" ");
+      return replies[verb];
+    });
+  }
+
+  it("reads the declarations, the values and the role of the plugin", async () => {
+    answers({
+      "settings describe": done(describeReply),
+      "settings get": done(getReply),
+      "whoami --json": done(JSON.stringify({ role: "owner" })),
+    });
+    const page = await loadPluginSettings("en", "p", []);
+    expect(page).toEqual({
+      ok: true,
+      value: {
+        spec: { plugin: "p", settings: expect.any(Array) },
+        current: [{ key: "a", secret: false, set: true, value: "x" }],
+        role: "owner",
+      },
+    });
+  });
+
+  it("keeps the declarations with no values and no role when get is refused and whoami fails", async () => {
+    answers({
+      "settings describe": done(describeReply),
+      "settings get": refused("viewer cannot read values"),
+      "whoami --json": failed,
+    });
+    const page = await loadPluginSettings("en", "p", []);
+    expect(page).toEqual({
+      ok: true,
+      value: { spec: expect.objectContaining({ plugin: "p" }), current: null, role: null },
+    });
+  });
+
+  it("keeps the role with no values when only get is refused", async () => {
+    answers({
+      "settings describe": done(describeReply),
+      "settings get": refused("viewer cannot read values"),
+      "whoami --json": done(JSON.stringify({ role: "viewer" })),
+    });
+    const page = await loadPluginSettings("en", "p", []);
+    expect(page).toEqual({
+      ok: true,
+      value: { spec: expect.objectContaining({ plugin: "p" }), current: null, role: "viewer" },
+    });
+  });
+
+  it("gives only the settings the page lists", async () => {
+    answers({
+      "settings describe": done(describeReply),
+      "settings get": done(getReply),
+      "whoami --json": done(JSON.stringify({ role: "owner" })),
+    });
+    const page = await loadPluginSettings("en", "p", ["b"]);
+    expect(page.ok && page.value.spec.settings.map((item) => item.key)).toEqual(["b"]);
   });
 });

@@ -9,12 +9,12 @@ import {
   type FormDrafts,
   failedSaves,
   forgetSecretDrafts,
-  formAccessOf,
   groupsOf,
   loadPluginSettings,
   needsRestart,
   type PluginSettingsPage,
   pendingChanges,
+  readonlyCauseOf,
   type SaveResult,
   type SettingSpec,
   type SettingsSpec,
@@ -44,10 +44,8 @@ const changes = $derived(
   loaded === null ? [] : pendingChanges(loaded.spec, loaded.current, drafts),
 );
 const blocked = $derived(changes.some((change) => change.error !== null));
-const access = $derived(
-  loaded === null ? "readonly" : formAccessOf(loaded.role, loaded.current),
-);
-const readonly = $derived(access === "readonly");
+const cause = $derived(loaded === null ? null : readonlyCauseOf(loaded.role, loaded.current));
+const readonly = $derived(loaded === null || cause !== null);
 const failures = $derived(failedSaves(lastSave));
 
 $effect(() => {
@@ -139,9 +137,11 @@ function settingsOf(spec: SettingsSpec, group: string, advanced: boolean): Setti
   {:else if loaded !== null && loaded.spec.settings.length === 0}
     <Text tone="di">{t("pluginSettings.empty")}</Text>
   {:else if loaded !== null}
-    {#if readonly && loaded.role !== "owner"}
+    {#if cause === "role_unknown"}
+      <Banner tone="info" lead={t("pluginSettings.readonly.unknownRole.lead")} detail={t("pluginSettings.readonly.unknownRole.detail")} />
+    {:else if cause === "role"}
       <Banner tone="info" lead={t("pluginSettings.readonly.role.lead")} detail={t("pluginSettings.readonly.role.detail")} />
-    {:else if readonly}
+    {:else if cause === "values"}
       <Banner tone="info" lead={t("pluginSettings.readonly.values.lead")} detail={t("pluginSettings.readonly.values.detail")} />
     {/if}
     {#each groups as group (group)}

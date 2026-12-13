@@ -691,5 +691,7 @@
   "pluginSettings.readonly.role.detail": "Vous les voyez en lecture seule.",
   "pluginSettings.readonly.values.lead": "Les valeurs ne peuvent pas être lues",
   "pluginSettings.readonly.values.detail": "Le démon ne les montre pas à votre rôle. Vous voyez seulement les déclarations.",
-  "pluginSettings.unknown": "Inconnu"
+  "pluginSettings.unknown": "Inconnu",
+  "pluginSettings.readonly.unknownRole.lead": "Votre rôle n'a pas pu être lu",
+  "pluginSettings.readonly.unknownRole.detail": "Les réglages s'affichent en lecture seule."
 }

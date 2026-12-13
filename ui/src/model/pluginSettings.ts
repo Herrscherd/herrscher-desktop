@@ -55,7 +55,7 @@ export interface PluginSettingsPage {
   role: string | null;
 }
 
-export type FormAccess = "edit" | "readonly";
+export type ReadonlyCause = "role_unknown" | "role" | "values";
 
 export type ShownValue =
   | { state: "unknown" }
@@ -173,12 +173,22 @@ export function pageSettings(spec: SettingsSpec, keys: readonly string[]): Setti
   if (keys.length === 0) {
     return spec;
   }
-  const settings = keys.flatMap((key) => spec.settings.filter((setting) => setting.key === key));
+  const listed = [...new Set(keys)];
+  const settings = listed.flatMap((key) => spec.settings.filter((setting) => setting.key === key));
   return { ...spec, settings };
 }
 
-export function formAccessOf(role: string | null, current: SettingCurrent[] | null): FormAccess {
-  return role === "owner" && current !== null ? "edit" : "readonly";
+export function readonlyCauseOf(
+  role: string | null,
+  current: SettingCurrent[] | null,
+): ReadonlyCause | null {
+  if (role === null) {
+    return "role_unknown";
+  }
+  if (role !== "owner") {
+    return "role";
+  }
+  return current === null ? "values" : null;
 }
 
 export function shownValueOf(spec: SettingSpec, current: SettingCurrent[] | null): ShownValue {
