@@ -13,6 +13,7 @@ interface Props {
   truncate?: boolean;
   dense?: boolean;
   width?: string | undefined;
+  minWidth?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap";
   loose?: boolean;
@@ -30,6 +31,7 @@ let {
   truncate = false,
   dense = false,
   width,
+  minWidth,
   title,
   wrap = "normal",
   loose = false,
@@ -42,6 +44,7 @@ let {
   {id}
   {title}
   style:width={width}
+  style:min-width={minWidth}
   class="text"
   class:mono
   class:numeric

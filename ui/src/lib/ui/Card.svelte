@@ -15,7 +15,7 @@ let { tone = "neutral", grow = false, dense = false, surface = "card", label, he
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:dense data-variant={tone} data-surface={surface} {...group}>
+<div class="card" class:grow class:dense data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}

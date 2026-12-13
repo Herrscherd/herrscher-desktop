@@ -443,9 +443,9 @@ function onkeydown(event: KeyboardEvent) {
       {/if}
       <Spacer />
       <Icon glyph={GitBranch} size={12} tone="mu" />
-      <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
+      <Text size="xs" tone="mu" mono truncate minWidth="24px">{shortHead(changes.head)}</Text>
       <Text size="xs" tone="di">→</Text>
-      <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
+      <Text size="xs" tone="di" mono truncate minWidth="24px">{changes.base}</Text>
       {#if tab === "files"}
         <Stack direction="row" gap={1} align="center">
           <Kbd>J</Kbd><Kbd>K</Kbd>
