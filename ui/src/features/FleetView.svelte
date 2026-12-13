@@ -336,7 +336,7 @@ function gatewaysOf(session: string): readonly string[] {
           <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.quota")}</Text>
           <Stack direction="row" gap={2} align="center">
             <BrandMark mark="claude" size={12} />
-            <Text size="kpi" weight={600} tone="fg" numeric>{quota.usedPercent} %</Text>
+            <Text size="kpi" weight={600} tone="fg" numeric>{quota.usedPercent}&nbsp;%</Text>
             <Text size="sm" tone="di" truncate>{quota.account}, {t(`fleet.window.${quota.window}`)}</Text>
           </Stack>
         </Card>
