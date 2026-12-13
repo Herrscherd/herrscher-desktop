@@ -13,7 +13,7 @@ let { children, aside, inset = false }: Props = $props();
 <h3 class="label" data-inset={inset}>
   <span class="title">{@render children()}</span>
   {#if aside !== undefined}
-    {@render aside()}
+    <span class="aside">{@render aside()}</span>
   {/if}
 </h3>
 
@@ -35,6 +35,10 @@ let { children, aside, inset = false }: Props = $props();
 
   .title {
     min-width: 0;
+  }
+
+  .aside {
+    font-weight: 400;
   }
 
   .label[data-inset="true"] .title {

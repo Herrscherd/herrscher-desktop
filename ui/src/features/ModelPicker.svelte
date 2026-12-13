@@ -226,8 +226,8 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
       {#if efforts.length > 0 || vendorAccounts.length > 0}
         <Stack direction="column" gap={1}>
           {#if efforts.length > 0}
-            <Stack direction="row" gap={2} align="center">
-              <Text size="sm" tone="di">{t("newSession.effort")}</Text>
+            <Stack direction="row" gap={2} align="center" inset="8px 8px 6px">
+              <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
               {#each efforts as level (level)}
                 <Button
                   variant="ghost"

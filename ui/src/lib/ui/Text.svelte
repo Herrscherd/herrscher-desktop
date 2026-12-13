@@ -12,6 +12,7 @@ interface Props {
   numeric?: boolean;
   truncate?: boolean;
   dense?: boolean;
+  width?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre";
   children: Snippet;
@@ -27,6 +28,7 @@ let {
   numeric = false,
   truncate = false,
   dense = false,
+  width,
   title,
   wrap = "normal",
   children,
@@ -37,6 +39,7 @@ let {
   this={as}
   {id}
   {title}
+  style:width={width}
   class="text"
   class:mono
   class:numeric
