@@ -14,7 +14,7 @@ interface Props {
   dense?: boolean;
   width?: string | undefined;
   title?: string | undefined;
-  wrap?: "normal" | "pre";
+  wrap?: "normal" | "pre" | "nowrap";
   children: Snippet;
 }
 
@@ -125,6 +125,11 @@ let {
   .text[data-wrap="pre"] {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .text[data-wrap="nowrap"] {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .mono {

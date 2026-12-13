@@ -19,6 +19,7 @@ import {
   Text,
   TextField,
 } from "../lib/ui";
+import { conclusionKey } from "../model/checkConclusion";
 import { formatDateTime } from "../model/format";
 import { type ChecksState, loadPullRequestShow, type PullRequest, type PullRequestCheck } from "../model/pr";
 import {
@@ -379,7 +380,7 @@ function onkeydown(event: KeyboardEvent) {
           {#each review.checks as check (check.name)}
             <Stack direction="row" gap={3} align="center">
               <Text size="sm" tone={checkTone(check.conclusion, check.status)} weight={600}>
-                {check.conclusion === "" ? checkStatusLabel(check.status) : check.conclusion}
+                {check.conclusion === "" ? checkStatusLabel(check.status) : t(conclusionKey(check.conclusion))}
               </Text>
               <Text size="sm" tone="tx" mono truncate>{check.name}</Text>
             </Stack>
@@ -392,7 +393,7 @@ function onkeydown(event: KeyboardEvent) {
           {#snippet header()}
             <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
             <Stack direction="row" gap={2} align="center">
-              <Text size="sm" tone="tx" numeric width="max-content">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+              <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
               <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
               <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
             </Stack>
