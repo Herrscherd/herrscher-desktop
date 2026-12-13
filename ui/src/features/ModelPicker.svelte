@@ -36,7 +36,7 @@ import {
   vendorsOf,
 } from "../model/models";
 import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
-import type { AccountLimits } from "../model/providers";
+import { type AccountLimits, maxUsedPercent } from "../model/providers";
 
 interface Props {
   value?: string;
@@ -121,10 +121,8 @@ function toggleAccount(name: string) {
 }
 
 function usedPercentOf(entry: AccountLimits): string {
-  if (entry.limits.length === 0) {
-    return "";
-  }
-  return `${Math.round(Math.max(...entry.limits.map((limit) => limit.usedPercent)))} %`;
+  const percent = maxUsedPercent(entry);
+  return percent === null ? "" : `${percent} %`;
 }
 
 function initialOf(name: string): string {

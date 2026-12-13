@@ -8,12 +8,22 @@ interface Props {
   selected: boolean;
   active: boolean;
   roomy?: boolean;
+  compact?: boolean;
   onchoose: () => void;
   onhover?: () => void;
   children: Snippet;
 }
 
-let { id, selected, active, roomy = false, onchoose, onhover, children }: Props = $props();
+let {
+  id,
+  selected,
+  active,
+  roomy = false,
+  compact = false,
+  onchoose,
+  onhover,
+  children,
+}: Props = $props();
 
 let element: HTMLButtonElement | undefined = $state();
 
@@ -31,6 +41,7 @@ $effect(() => {
   class="option"
   class:active
   class:roomy
+  class:compact
   role="option"
   tabindex="-1"
   aria-selected={selected}
@@ -64,6 +75,12 @@ $effect(() => {
     min-height: 44px;
     padding: 6px 10px;
     gap: 10px;
+  }
+
+  .option.compact {
+    height: 34px;
+    padding: 0 8px;
+    gap: 8px;
   }
 
   .option.active {

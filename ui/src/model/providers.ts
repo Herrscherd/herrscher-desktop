@@ -221,6 +221,13 @@ function limitLine(row: LimitRow, language: Language): LimitLine {
   };
 }
 
+export function maxUsedPercent(entry: AccountLimits): number | null {
+  if (entry.limits.length === 0) {
+    return null;
+  }
+  return Math.round(Math.max(...entry.limits.map((limit) => limit.usedPercent)));
+}
+
 export function percentText(value: number, language: Language): string {
   return new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(
     value / 100,

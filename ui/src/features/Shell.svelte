@@ -21,6 +21,7 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
+import { defaultSettingsSection, type SettingsSection } from "../model/settings";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
@@ -55,6 +56,7 @@ let fleetOpen = $state(false);
 let agentsOpen = $state(false);
 let reviewOpen = $state(false);
 let settingsOpen = $state(false);
+let settingsSection = $state<SettingsSection>(defaultSettingsSection);
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let viewportWidth = $state(window.innerWidth);
@@ -158,6 +160,15 @@ function choosePaletteCommand(choice: PaletteChoice) {
     workspace.select(choice.name);
     return;
   }
+  if (choice.kind === "account") {
+    void workspace.setAccount(choice.session, choice.profile);
+    return;
+  }
+  if (choice.kind === "settings") {
+    settingsSection = choice.section;
+    settingsOpen = true;
+    return;
+  }
   switch (choice.action) {
     case "newSession":
       newSessionOpen = true;
@@ -252,6 +263,7 @@ onMount(() => {
       fleetOpen = false;
       agentsOpen = false;
       reviewOpen = false;
+      settingsSection = defaultSettingsSection;
       settingsOpen = true;
     }}
   />
@@ -298,6 +310,7 @@ onMount(() => {
     <SettingsView
       version={workspace.version}
       daemonOnline={workspace.online}
+      initialSection={settingsSection}
       onclose={() => {
         settingsOpen = false;
       }}
@@ -353,8 +366,9 @@ onMount(() => {
   <ToastStack {workspace} />
   {#if paletteOpen}
     <CommandPalette
-      sessions={workspace.sessions.map((session) => session.name)}
-      {platform}
+      sessions={workspace.sessions}
+      current={workspace.selected}
+      accounts={workspace.usageLimits}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;

@@ -460,6 +460,25 @@ export class Workspace {
     }
   }
 
+  async setAccount(name: string, profile: string) {
+    if (!this.online) {
+      return;
+    }
+    const outcome = await runCommand(
+      ["session", "set-account", `--name=${name}`, `--profile=${profile}`],
+      this.#language,
+    );
+    if (!outcome.ok) {
+      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
+      return;
+    }
+    if (outcome.reply.kind === "refused") {
+      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
+      return;
+    }
+    await this.refresh();
+  }
+
   async raiseCostCap() {
     const session = this.selected;
     if (
