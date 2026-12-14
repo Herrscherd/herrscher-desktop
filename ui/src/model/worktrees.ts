@@ -98,6 +98,31 @@ export function branchOptions(list: BranchList): BranchOption[] {
   }));
 }
 
+export type WorktreeFilter = "all" | "used" | "merged";
+
+export interface WorktreeRepo {
+  repo: string;
+  rows: WorktreeRow[];
+}
+
+export function worktreeMatches(row: WorktreeRow, filter: WorktreeFilter): boolean {
+  if (filter === "used") {
+    return row.session !== null;
+  }
+  if (filter === "merged") {
+    return row.merged === true;
+  }
+  return true;
+}
+
+export function groupByRepo(rows: readonly WorktreeRow[]): WorktreeRepo[] {
+  const groups = new Map<string, WorktreeRow[]>();
+  for (const row of rows) {
+    groups.set(row.repo, [...(groups.get(row.repo) ?? []), row]);
+  }
+  return [...groups].map(([repo, repoRows]) => ({ repo, rows: repoRows }));
+}
+
 function nullableText(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }

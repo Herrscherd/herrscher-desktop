@@ -1,12 +1,19 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Card, Chip, Notice, Spacer, Stack, Text } from "../lib/ui";
+import { Card, Chip, type DataColumn, DataTable, Notice, Segmented, Spacer, Stack, Text } from "../lib/ui";
 import { loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { clockOfDay } from "../model/time";
-import { type WorktreeRow, type WorktreeState, worktreeState } from "../model/worktrees";
+import {
+  groupByRepo,
+  type WorktreeFilter,
+  type WorktreeRow,
+  type WorktreeState,
+  worktreeMatches,
+  worktreeState,
+} from "../model/worktrees";
 
 interface Props {
   daemonOnline: boolean;
@@ -17,6 +24,7 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 let worktrees = $state<Listing<WorktreeRow> | null>(null);
 let lastRead = $state<number | null>(null);
+let filters = $state<Record<string, WorktreeFilter>>({});
 const startRead = latestRequests();
 
 const stateTone: Record<WorktreeState, "neutral" | "warn" | "err" | "info"> = {
@@ -26,6 +34,19 @@ const stateTone: Record<WorktreeState, "neutral" | "warn" | "err" | "info"> = {
   missing: "err",
   broken: "err",
 };
+
+const repos = $derived(worktrees?.ok ? groupByRepo(worktrees.items) : []);
+const usedCount = $derived(worktrees?.ok ? worktrees.items.filter((worktree) => worktree.session !== null).length : 0);
+const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
+  { value: "all", label: t("worktrees.filter.all") },
+  { value: "used", label: t("worktrees.filter.used") },
+  { value: "merged", label: t("worktrees.filter.merged") },
+]);
+const columns = $derived<DataColumn[]>([
+  { key: "branch", label: t("worktrees.col.branch") },
+  { key: "session", label: t("worktrees.col.session"), width: "25%" },
+  { key: "state", label: t("worktrees.col.state"), width: "180px" },
+]);
 
 $effect(() => {
   if (daemonOnline) {
@@ -49,25 +70,24 @@ async function loadList() {
 }
 </script>
 
-{#snippet worktreeRow(worktree: WorktreeRow)}
-  {@const state = worktreeState(worktree)}
-  <Card>
-    <Stack direction="column" gap={2}>
-      <Stack direction="row" gap={2} align="center">
-        <Text weight={500} mono>{worktree.branch === "" ? worktree.path : worktree.branch}</Text>
-        <Chip tone={stateTone[state]}>{t(`worktrees.state.${state}`)}</Chip>
-        <Spacer />
-        <Text size="sm" tone="mu">
-          {worktree.session === null ? t("worktrees.noSession") : t("worktrees.session", { session: worktree.session })}
-        </Text>
-      </Stack>
-      <Text size="sm" tone="mu">{t("worktrees.repo", { repo: worktree.repo })}</Text>
+{#snippet cell(worktree: WorktreeRow, key: string)}
+  {#if key === "branch"}
+    <Stack direction="column" gap={1}>
+      <Text size="sm" tone="fg" mono truncate>{worktree.branch === "" ? worktree.path : worktree.branch}</Text>
+      {#if worktree.branch !== ""}
+        <Text size="xs" tone="di" mono truncate>{worktree.path}</Text>
+      {/if}
       {#if worktree.base !== ""}
         <Text size="xs" tone="di">{t("worktrees.base", { base: worktree.base })}</Text>
       {/if}
-      <Text size="xs" tone="di" mono>{worktree.path}</Text>
     </Stack>
-  </Card>
+  {:else if key === "session"}
+    <Text size="sm" tone="mu" truncate>
+      {worktree.session === null ? t("worktrees.noSession") : t("worktrees.session", { session: worktree.session })}
+    </Text>
+  {:else}
+    <Chip tone={stateTone[worktreeState(worktree)]}>{t(`worktrees.state.${worktreeState(worktree)}`)}</Chip>
+  {/if}
 {/snippet}
 
 <Stack direction="column" gap={4}>
@@ -92,9 +112,44 @@ async function loadList() {
   {:else if worktrees.items.length === 0}
     <Text tone="di">{t("worktrees.none")}</Text>
   {:else}
+    <Card>
+      <Stack direction="column" gap={1}>
+        <Text size="xs" tone="di">{t("worktrees.stat.count")}</Text>
+        <Text size="md" weight={600} numeric>{worktrees.items.length}</Text>
+        <Text size="xs" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
+      </Stack>
+    </Card>
     <Stack direction="column" gap={3}>
-      {#each worktrees.items as worktree (worktree.path)}
-        {@render worktreeRow(worktree)}
+      {#each repos as repo (repo.repo)}
+        {@const filter = filters[repo.repo] ?? "all"}
+        {@const visible = repo.rows.filter((worktree) => worktreeMatches(worktree, filter))}
+        <Card label={repo.repo}>
+          {#snippet header()}
+            <Stack direction="row" gap={3} align="center">
+              <Text weight={500} tone="fg" mono truncate>{repo.repo}</Text>
+              <Spacer />
+              <Segmented
+                label={t("worktrees.filter.label")}
+                options={filterOptions}
+                value={filter}
+                onselect={(next) => {
+                  filters[repo.repo] = next;
+                }}
+              />
+            </Stack>
+          {/snippet}
+          {#if visible.length === 0}
+            <Text size="sm" tone="di">{t("worktrees.filter.none")}</Text>
+          {:else}
+            <DataTable
+              label={t("worktrees.tableLabel", { repo: repo.repo })}
+              {columns}
+              rows={visible}
+              rowKey={(worktree) => worktree.path}
+              {cell}
+            />
+          {/if}
+        </Card>
       {/each}
     </Stack>
   {/if}

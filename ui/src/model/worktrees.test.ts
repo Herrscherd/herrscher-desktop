@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   branchOptions,
+  groupByRepo,
   parseBranches,
   parseWorktreeList,
   type WorktreeRow,
+  worktreeMatches,
   worktreeState,
 } from "./worktrees";
 
@@ -132,5 +134,33 @@ describe("branchOptions", () => {
   it("drops empty names and never invents branches", () => {
     const options = branchOptions({ project: "p", current: "", default: "main", checkedOut: [] });
     expect(options.map((option) => option.name)).toEqual(["main"]);
+  });
+});
+
+describe("worktreeMatches", () => {
+  it("keeps every row for the all filter", () => {
+    expect(worktreeMatches({ ...row, session: null, merged: false }, "all")).toBe(true);
+  });
+
+  it("keeps the rows that have a session for the used filter", () => {
+    expect(worktreeMatches(row, "used")).toBe(true);
+    expect(worktreeMatches({ ...row, session: null }, "used")).toBe(false);
+  });
+
+  it("keeps the rows merged into their base for the merged filter", () => {
+    expect(worktreeMatches({ ...row, merged: true }, "merged")).toBe(true);
+    expect(worktreeMatches({ ...row, merged: null }, "merged")).toBe(false);
+  });
+});
+
+describe("groupByRepo", () => {
+  it("groups the rows by repository in first-seen order", () => {
+    const groups = groupByRepo([
+      row,
+      { ...row, repo: "vogt", path: "/w/b" },
+      { ...row, path: "/w/c" },
+    ]);
+    expect(groups.map((group) => group.repo)).toEqual(["herrscher", "vogt"]);
+    expect(groups[0]?.rows.map((item) => item.path)).toEqual(["/w/a", "/w/c"]);
   });
 });
