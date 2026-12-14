@@ -93,10 +93,12 @@ onDestroy(() => {
 
   .scrim.compact {
     padding-top: 56px;
+    background: var(--scrim-compact);
   }
 
   .panel.compact {
     width: 660px;
+    max-width: calc(100% - 32px);
     border-radius: 10px;
   }
 

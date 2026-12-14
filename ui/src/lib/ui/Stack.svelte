@@ -20,6 +20,8 @@ interface Props {
   highlight?: boolean;
   relative?: boolean;
   scrollX?: boolean;
+  scrollY?: boolean;
+  marginCss?: string | undefined;
   children: Snippet;
 }
 
@@ -41,6 +43,8 @@ let {
   highlight = false,
   relative = false,
   scrollX = false,
+  scrollY = false,
+  marginCss = undefined,
   children,
 }: Props = $props();
 </script>
@@ -53,7 +57,9 @@ let {
   class:highlight
   class:relative
   class:scrollX
+  class:scrollY
   style:flex-direction={direction}
+  style:margin={marginCss}
   style:height={height === undefined ? undefined : `${height}px`}
   style:gap={gapCss ?? `${gap * 4}px`}
   style:flex-basis={basisCss}
@@ -96,6 +102,11 @@ let {
 
   .scrollX {
     overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .scrollY {
+    overflow-y: auto;
     scrollbar-width: thin;
   }
 

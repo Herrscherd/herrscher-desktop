@@ -5,6 +5,7 @@ import {
   Card,
   type DataColumn,
   DataTable,
+  Dot,
   Field,
   isBrandMarkName,
   Separator,
@@ -26,6 +27,7 @@ let picked = $state<string | null>(null);
 const gateways = $derived(gatewaysOf(profile));
 const current = $derived<Gateway | undefined>(gateways.find((gateway) => gateway.kind === picked) ?? gateways[0]);
 const tabs = $derived(gateways.map((gateway) => ({ id: gateway.kind, label: gatewayLabel(gateway.kind) })));
+const isLinked = (kind: string): boolean => gateways.some((gateway) => gateway.kind === kind && gateway.linked);
 const columns = $derived<DataColumn[]>([
   { key: "channel", label: t("agents.bots.column.channel"), width: "50%" },
   { key: "trigger", label: t("agents.bots.column.trigger") },
@@ -35,6 +37,14 @@ const columns = $derived<DataColumn[]>([
 {#snippet lead(kind: string)}
   {#if isBrandMarkName(kind)}
     <BrandMark mark={kind} size={14} decorative />
+  {/if}
+{/snippet}
+
+{#snippet trail(kind: string)}
+  {#if isLinked(kind)}
+    <Dot tone="ok" />
+  {:else}
+    <Text size="xs" tone="di" wrap="nowrap">{t("agents.bots.unlinked")}</Text>
   {/if}
 {/snippet}
 
@@ -53,11 +63,12 @@ const columns = $derived<DataColumn[]>([
           picked = next;
         }}
         {lead}
+        {trail}
       />
     </Stack>
     <Separator />
-    <Stack direction="row" align="start" gapCss="14px" paddingCss="14px 16px" grow>
-      <Stack direction="column" gapCss="14px" grow basisCss="0">
+    <Stack direction="row" align="start" wrap gapCss="14px" paddingCss="14px 16px" grow>
+      <Stack direction="column" gapCss="14px" grow basisCss="260px">
         <Card flush>
           {#snippet header()}
             {t("agents.bots.connection")}
@@ -72,7 +83,7 @@ const columns = $derived<DataColumn[]>([
           </Field>
         </Card>
       </Stack>
-      <Stack direction="column" gapCss="14px" grow basisCss="0">
+      <Stack direction="column" gapCss="14px" grow basisCss="260px">
         <Card>
           {#snippet header()}
             {t("agents.bots.channels")}
@@ -80,20 +91,22 @@ const columns = $derived<DataColumn[]>([
           {#if current.conversations.length === 0}
             <Text tone="di">{t("agents.bots.noChannel")}</Text>
           {:else}
-            <DataTable
-              label={t("agents.bots.channels")}
-              columns={columns}
-              rows={current.conversations}
-              rowKey={(conversation) => conversation}
-            >
-              {#snippet cell(conversation: string, key: string)}
-                {#if key === "channel"}
-                  <Text tone="fg" size="sm" truncate>{conversation}</Text>
-                {:else}
-                  <Text tone="mu" size="sm" truncate>{trigger}</Text>
-                {/if}
-              {/snippet}
-            </DataTable>
+            <Stack direction="column" marginCss="2px -8px 4px">
+              <DataTable
+                label={t("agents.bots.channels")}
+                columns={columns}
+                rows={current.conversations}
+                rowKey={(conversation) => conversation}
+              >
+                {#snippet cell(conversation: string, key: string)}
+                  {#if key === "channel"}
+                    <Text tone="fg" size="sm" truncate>{conversation}</Text>
+                  {:else}
+                    <Text tone="mu" size="sm" truncate>{trigger}</Text>
+                  {/if}
+                {/snippet}
+              </DataTable>
+            </Stack>
           {/if}
         </Card>
       </Stack>

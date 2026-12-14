@@ -18,10 +18,11 @@ interface Props {
   onselect: (id: Id) => void;
   variant?: "stacked" | "bar" | "underline" | "pill";
   lead?: Snippet<[Id]>;
+  trail?: Snippet<[Id]>;
   children?: Snippet;
 }
 
-let { id, label, tabs, active, onselect, variant = "stacked", lead, children }: Props = $props();
+let { id, label, tabs, active, onselect, variant = "stacked", lead, trail, children }: Props = $props();
 
 let buttons: (HTMLButtonElement | undefined)[] = [];
 
@@ -54,6 +55,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
       >
         {#if lead !== undefined}{@render lead(tab.id)}{/if}
         {tab.label}
+        {#if trail !== undefined}{@render trail(tab.id)}{/if}
         {#if tab.count !== undefined}
           <span class="count">{tab.count}</span>
         {/if}

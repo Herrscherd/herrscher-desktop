@@ -10,6 +10,7 @@ interface Props {
   focusOnMount?: boolean;
   describedby?: string | undefined;
   width?: string | undefined;
+  inset?: string | undefined;
 }
 
 let {
@@ -21,6 +22,7 @@ let {
   focusOnMount = false,
   describedby,
   width,
+  inset,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -38,6 +40,7 @@ onMount(() => {
   class:compact
   class:fixed={width !== undefined}
   style:width
+  style:--field-inset={inset}
   type="text"
   autocomplete="off"
   spellcheck="false"

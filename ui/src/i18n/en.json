@@ -468,6 +468,7 @@
   "agents.bots.column.trigger": "Trigger",
   "agents.bots.noChannel": "No channel on this gateway.",
   "agents.bots.none": "No gateway for this agent.",
+  "agents.bots.unlinked": "not linked",
   "agents.section.identity": "Identity",
   "agents.section.behavior": "Behavior",
   "agents.field.name": "Name",

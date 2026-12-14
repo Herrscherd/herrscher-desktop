@@ -80,7 +80,7 @@ $effect(() => {
 
 const engineMark = $derived(load.state === "ready" ? brandOf(load.profile.backend) : null);
 let viewportWidth = $state(window.innerWidth);
-const panelOverlay = $derived(overlaysPanel(viewportWidth));
+const panelBelow = $derived(overlaysPanel(viewportWidth));
 const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile) : []);
 const linkedGateways = $derived(gateways.filter((gateway) => gateway.linked).length);
 
@@ -100,7 +100,7 @@ function reload() {
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<Stack direction="row" align="stretch" grow>
+<Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow}>
   <Stack direction="column" grow>
     <Stack direction="row" align="center" gap={2} height={44} paddingCss="0 8px 0 16px">
       <Monogram letter={agentInitial(name)} />
@@ -191,7 +191,7 @@ function reload() {
     </Tabs>
   </Stack>
   {#if load.state === "ready"}
-    <SidePanel label={t("agents.side.title")} flush overlay={panelOverlay}>
+    <SidePanel label={t("agents.side.title")} flush stacked={panelBelow}>
       {#snippet header()}
         <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
       {/snippet}
@@ -244,3 +244,4 @@ function reload() {
     </SidePanel>
   {/if}
 </Stack>
+

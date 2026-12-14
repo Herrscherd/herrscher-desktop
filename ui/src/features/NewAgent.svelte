@@ -128,6 +128,7 @@ async function create() {
     <TextField
       bind:value={name}
       width="200px"
+      inset="9px"
       label={t("agents.create.name")}
       placeholder={t("agents.create.namePlaceholder")}
       describedby={nameNote === null ? undefined : nameNoteId}

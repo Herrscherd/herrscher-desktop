@@ -468,6 +468,7 @@
   "agents.bots.column.trigger": "Déclencheur",
   "agents.bots.noChannel": "Aucun salon pour cette passerelle.",
   "agents.bots.none": "Aucune passerelle pour cet agent.",
+  "agents.bots.unlinked": "non lié",
   "agents.section.identity": "Identité",
   "agents.section.behavior": "Comportement",
   "agents.field.name": "Nom",

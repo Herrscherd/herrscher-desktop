@@ -40,7 +40,7 @@ let { term, variant = "default", termWidth = undefined, children }: Props = $pro
   .field.row {
     grid-template-columns: 120px minmax(0, 1fr);
     gap: 12px;
-    min-height: 40px;
+    min-height: 36px;
   }
 
   .field.row:not(:first-child) {
