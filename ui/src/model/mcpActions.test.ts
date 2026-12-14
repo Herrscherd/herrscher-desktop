@@ -1,13 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CommandOutcome } from "../daemon";
 import { fallbackReadArgv, fallbackWriteArgv } from "./accountFallback";
 import {
   addRemoteArgv,
   addStdioArgv,
   connectArgv,
   importArgv,
+  importServers,
   ruleArgv,
   toggleArgv,
 } from "./mcpActions";
+
+const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
+const registry = vi.hoisted(() => ({ loadMCPRegistry: vi.fn() }));
+
+vi.mock("../daemon", () => daemon);
+vi.mock("./mcp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./mcp")>()),
+  ...registry,
+}));
+
+const imported: CommandOutcome = {
+  ok: true,
+  reply: { kind: "done", text: "2 serveurs MCP importés", notice: null, output: null },
+};
+
+beforeEach(() => {
+  daemon.runCommand.mockReset();
+  registry.loadMCPRegistry.mockReset();
+});
 
 const everywhere = { agent: "", session: "", defaults: false };
 
@@ -103,5 +124,45 @@ describe("MCP action argv", () => {
       "--session=s1",
       "--default",
     ]);
+  });
+});
+
+describe("importServers", () => {
+  it("returns how many servers the registry gained", async () => {
+    registry.loadMCPRegistry
+      .mockResolvedValueOnce({ ok: true, items: ["filesystem"] })
+      .mockResolvedValueOnce({ ok: true, items: ["filesystem", "linear", "sentry"] });
+    daemon.runCommand.mockResolvedValue(imported);
+    await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
+      failure: null,
+      count: 2,
+    });
+    expect(daemon.runCommand).toHaveBeenCalledWith(
+      ["mcp", "import", "--from=/home/shan/.mcp.json"],
+      "fr",
+    );
+  });
+
+  it("gives the failure and no count when the import is refused", async () => {
+    registry.loadMCPRegistry.mockResolvedValue({ ok: true, items: [] });
+    daemon.runCommand.mockResolvedValue({
+      ok: true,
+      reply: { kind: "refused", reason: "fichier suivi", notice: null },
+    });
+    await expect(importServers("/repo/.mcp.json", false, "fr")).resolves.toEqual({
+      failure: { code: "command_refused", detail: "fichier suivi" },
+      count: null,
+    });
+  });
+
+  it("gives no count when the registry cannot be read after the import", async () => {
+    registry.loadMCPRegistry
+      .mockResolvedValueOnce({ ok: true, items: [] })
+      .mockResolvedValueOnce({ ok: false, failure: { code: "daemon_unreachable", detail: "" } });
+    daemon.runCommand.mockResolvedValue(imported);
+    await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
+      failure: null,
+      count: null,
+    });
   });
 });

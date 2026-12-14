@@ -90,6 +90,17 @@ const navGroups = $derived<NavGroup[]>([
   },
 ]);
 
+const sectionPadding: Record<SettingsSection, string> = {
+  providers: "28px 40px 0",
+  skills: "28px 32px 0",
+  mcp: "28px 32px 0",
+  memory: "28px 40px 0",
+  approvals: "28px 40px 0",
+  hosts: "28px 40px 0",
+  worktrees: "28px 40px 0",
+  privacy: "28px 40px 0",
+};
+
 const needle = $derived(query.trim().toLocaleLowerCase(language));
 const visibleGroups = $derived<NavGroup[]>(
   navGroups
@@ -102,7 +113,7 @@ const visibleGroups = $derived<NavGroup[]>(
 </script>
 
 <Stack direction="row" align="stretch" grow>
-    <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px">
+    <Sidebar label={t("settings.navLabel")} width={236} footPadding="0 14px">
       {#snippet header()}
         <Stack direction="row" gap={2} align="center" justify="between" grow>
           <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
@@ -140,7 +151,7 @@ const visibleGroups = $derived<NavGroup[]>(
       {/snippet}
     </Sidebar>
     <ScrollArea label={t("settings.label")}>
-      <Column width={section === "mcp" ? "full" : 840} paddingCss={section === "mcp" ? "28px 32px" : "28px 40px 0"}>
+      <Column width={section === "mcp" ? "full" : 840} paddingCss={sectionPadding[section]}>
         {#if section === "providers"}
           <ProvidersSettings {daemonOnline} />
         {:else if section === "skills"}
