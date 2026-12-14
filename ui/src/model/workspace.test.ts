@@ -1122,6 +1122,7 @@ describe("Workspace notifications", () => {
       await workspace.refresh();
       workspace.select(sessionName);
       follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(0);
       expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
       await vi.advanceTimersByTimeAsync(30_000);
       expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
