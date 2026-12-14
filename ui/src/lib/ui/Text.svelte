@@ -5,7 +5,7 @@ import type { Tone } from "./tone";
 interface Props {
   id?: string | undefined;
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
-  size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "display" | "reply" | "heading" | "title";
+  size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
   weight?: 400 | 500 | 600;
   mono?: boolean;
@@ -112,6 +112,10 @@ let {
   .text[data-size="heading"] {
     font-size: 19px;
     letter-spacing: -0.015em;
+  }
+
+  .text[data-size="dialog"] {
+    font-size: 14px;
   }
 
   .text[data-size="title"] {
