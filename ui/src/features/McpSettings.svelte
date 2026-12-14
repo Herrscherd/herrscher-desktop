@@ -10,6 +10,7 @@ import {
   Coins,
   Dialog,
   Download,
+  Icon,
   Kpi,
   ListItem,
   Monogram,
@@ -23,6 +24,7 @@ import {
   Server,
   Stack,
   Switch,
+  Terminal,
   Text,
   TextField,
   TriangleAlert,
@@ -63,7 +65,6 @@ import {
   setServerDisabled,
   setToolRule,
 } from "../model/mcpActions";
-import { clockOfDay } from "../model/time";
 
 interface Props {
   daemonOnline: boolean;
@@ -95,6 +96,7 @@ let draftUrl = $state("");
 let importFrom = $state("");
 let importTrust = $state(false);
 let importFailure = $state<Failure | null>(null);
+let importedBanner = $state<{ count: number; from: string } | null>(null);
 let busy = $state(false);
 let writeFailure = $state<Failure | null>(null);
 const startSelfTools = latestRequests();
@@ -110,6 +112,7 @@ const agentGroups = $derived<SelectGroup[]>([
 ]);
 
 const agentNames = $derived(agents?.ok ? agents.items.map((agent) => agent.name) : []);
+const agentColors = $derived(new Map((agents?.ok ? agents.items : []).map((agent) => [agent.name, agent.color])));
 const registryRows = $derived(registry?.ok ? registry.items : []);
 const weightRows = $derived(weightRowsOf(picked));
 const pickedRead = $derived(weightsByAgent.get(picked));
@@ -242,9 +245,17 @@ async function addServer() {
 }
 
 async function importFile(trustTracked: boolean) {
-  importFailure = await write(() => importServers(importFrom.trim(), trustTracked, language));
-  if (importFailure === null) {
+  const from = importFrom.trim();
+  importedBanner = null;
+  busy = true;
+  const outcome = await importServers(from, trustTracked, language);
+  busy = false;
+  importFailure = outcome.failure;
+  writeFailure = outcome.failure;
+  if (outcome.failure === null) {
     dialog = null;
+    importedBanner = outcome.count === null ? null : { count: outcome.count, from };
+    await refresh();
   }
 }
 
@@ -279,6 +290,10 @@ function originText(server: MCPRegistryRow): string {
 function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
   return tone === "ok" || tone === "warn" || tone === "err" ? tone : "neutral";
 }
+
+function chipIcon(tone: string): typeof CircleCheck | undefined {
+  return chipTone(tone) === "ok" ? CircleCheck : undefined;
+}
 </script>
 
 {#snippet selfRow()}
@@ -292,7 +307,10 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
             <Text size="base" weight={500} tone="fg" truncate leading="tight">herrscher</Text>
             <Chip tone={facts.enabled ? "ok" : "neutral"} size="xs" leading="tight" icon={facts.enabled ? CircleCheck : undefined} iconSize={10}>{t("mcp.self.tools", { count: formatCount(language, facts.tools) })}</Chip>
           </Stack>
-          <Text size="caption" tone="di" truncate leading="tight">{t("mcp.self.builtin")}</Text>
+          <Stack direction="row" gap={2} align="center">
+            <Icon glyph={Terminal} size={11} tone="di" />
+            <Text size="caption" tone="di" truncate leading="tight">{t("mcp.self.builtin")}</Text>
+          </Stack>
         </Stack>
       </Stack>
     </ListItem>
@@ -308,14 +326,14 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
       <Stack direction="column" gap={0} grow>
         <Stack direction="row" gap={2} align="center">
           <Text size="base" weight={500} tone="fg" truncate>{server.name}</Text>
-          <Chip tone={chipTone(state.tone)} size="xs">{t(state.label, state.params)}</Chip>
+          <Chip tone={chipTone(state.tone)} size="xs" icon={chipIcon(state.tone)} iconSize={10}>{t(state.label, state.params)}</Chip>
         </Stack>
         <Text size="xs" tone="di" mono truncate>{serverHost(server)}</Text>
       </Stack>
       <Stack direction="column" gap={0} align="end">
         <Stack direction="row" gap={0} gapCss="3px">
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
-            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" />
+            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" fill={agentColors.get(agent)} />
           {/each}
         </Stack>
         {#if weight?.measured}
@@ -371,7 +389,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
       <Stack direction="column" gap={0} grow>
         <Stack direction="row" gap={2} align="center">
           <Text size="base" weight={600} tone="fg">{server.name}</Text>
-          <Chip tone={chipTone(state.tone)} size="xs">{t(state.label, state.params)}</Chip>
+          <Chip tone={chipTone(state.tone)} size="xs" icon={chipIcon(state.tone)} iconSize={10}>{t(state.label, state.params)}</Chip>
         </Stack>
         <Text size="xs" tone="di" mono>{serverHost(server)}</Text>
         <Text size="xs" tone="di">{originText(server)}</Text>
@@ -400,7 +418,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
       <Stack direction="column" gap={0} divided>
         {#each agentNames as agent (agent)}
           <Stack direction="row" gap={3} align="center" paddingCss="8px 14px">
-            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" />
+            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" fill={agentColors.get(agent)} />
             <Text size="sm" tone="tx">{agent}</Text>
             <Switch
               checked={isAvailable(server, agent)}
@@ -451,9 +469,6 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("mcp.stale")} />
   {/if}
-  {#if lastRead !== null}
-    <Text size="xs" tone="di" numeric>{t("mcp.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
-  {/if}
   {#if writeFailure !== null}
     <Notice lead={t(`failure.${writeFailure.code}`)} detail={failureText(writeFailure)} />
   {/if}
@@ -487,6 +502,15 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         grow
       />
     </Stack>
+  {/if}
+
+  {#if importedBanner !== null}
+    <Card>
+      <Stack direction="row" gap={3} align="center" paddingCss="10px 14px">
+        <Icon glyph={Download} size={15} tone="tx" />
+        <Text size="md" tone="tx">{t(importedBanner.count === 1 ? "mcp.imported.one" : "mcp.imported.many", { count: formatCount(language, importedBanner.count), from: importedBanner.from })}</Text>
+      </Stack>
+    </Card>
   {/if}
 
   <Stack direction="row" gap={5} wrap align="start">

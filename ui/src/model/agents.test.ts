@@ -13,6 +13,17 @@ describe("parseAgentList", () => {
     ]);
   });
 
+  it("keeps the color the daemon gives each agent", () => {
+    const json = JSON.stringify([
+      { name: "reviewer", tags: [], backend: "claude", color: "#7c3aed" },
+      { name: "builder", tags: [], backend: "codex", color: "" },
+    ]);
+    expect(parseAgentList(json)).toEqual([
+      { name: "reviewer", tags: [], backend: "claude", color: "#7c3aed" },
+      { name: "builder", tags: [], backend: "codex", color: "" },
+    ]);
+  });
+
   it("accepts an empty list", () => {
     expect(parseAgentList("[]")).toEqual([]);
   });

@@ -1,6 +1,6 @@
 import { type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
-import type { MCPRuleWord } from "./mcp";
+import { loadMCPRegistry, type MCPRuleWord } from "./mcp";
 import { failureOf } from "./reviewActions";
 
 export interface MCPScope {
@@ -68,12 +68,28 @@ export function addRemoteServer(
   return perform(addRemoteArgv(draft), language);
 }
 
-export function importServers(
+export interface ImportOutcome {
+  failure: Failure | null;
+  count: number | null;
+}
+
+async function registrySize(language: Language): Promise<number | null> {
+  const registry = await loadMCPRegistry(language);
+  return registry.ok ? registry.items.length : null;
+}
+
+export async function importServers(
   from: string,
   trustTracked: boolean,
   language: Language,
-): Promise<Failure | null> {
-  return perform(importArgv(from, trustTracked), language);
+): Promise<ImportOutcome> {
+  const before = await registrySize(language);
+  const failure = await perform(importArgv(from, trustTracked), language);
+  if (failure !== null) {
+    return { failure, count: null };
+  }
+  const after = await registrySize(language);
+  return { failure: null, count: before === null || after === null ? null : after - before };
 }
 
 export function connectServer(name: string, language: Language): Promise<Failure | null> {
