@@ -5,7 +5,7 @@ import Text from "./Text.svelte";
 interface Props {
   title: string;
   description?: string;
-  control: Snippet;
+  control?: Snippet;
   divided?: boolean;
   titleCode?: boolean;
 }
@@ -24,7 +24,9 @@ let { title, description, control, divided = false, titleCode = false }: Props =
       <span class="description">{description}</span>
     {/if}
   </div>
-  <div class="control">{@render control()}</div>
+  {#if control}
+    <div class="control">{@render control()}</div>
+  {/if}
 </div>
 
 <style>

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Card, SettingRow, Stack } from "../lib/ui";
+import { Card, SettingRow, Stack, Text } from "../lib/ui";
 import SettingsPageHead from "./SettingsPageHead.svelte";
 
 const { t } = useLocale();
@@ -8,10 +8,9 @@ const { t } = useLocale();
 
 <SettingsPageHead title={t("settings.nav.surfaces")} description={t("surfaces.description")} />
 
-<Stack marginCss="16px 0 0">
+<Stack gap={2} marginCss="16px 0 0">
+  <Text as="h2" size="md" weight={500} tone="mu" leading="body">{t("surfaces.terminal.title")}</Text>
   <Card bare>
-    <SettingRow title={t("surfaces.terminal.title")} description={t("surfaces.terminal.description")}>
-      {#snippet control()}{/snippet}
-    </SettingRow>
+    <SettingRow title={t("surfaces.shell.title")} description={t("surfaces.terminal.description")} />
   </Card>
 </Stack>

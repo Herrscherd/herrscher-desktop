@@ -11,5 +11,5 @@ let { title, description }: Props = $props();
 
 <Stack gap={1}>
   <Text as="h1" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{title}</Text>
-  <Text size="md" tone="mu">{description}</Text>
+  <Text size="md" tone="mu" maxWidthCss="560px">{description}</Text>
 </Stack>
