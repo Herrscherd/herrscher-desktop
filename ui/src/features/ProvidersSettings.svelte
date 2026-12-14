@@ -271,7 +271,7 @@ function isImplicit(card: ProviderCard): boolean {
   <Stack direction="row" gap={4} align="start">
     <Stack direction="column" gap={1} grow>
       <Text as="h2" size="lg" weight={600} tone="fg">{t("providers.title")}</Text>
-      <Text size="sm" tone="di">{t("providers.intro")}</Text>
+      <Text size="md" tone="mu">{t("providers.intro")}</Text>
     </Stack>
     <Button size="sm" variant="outline" icon={RotateCw} disabled={!daemonOnline} onclick={() => void load()}>
       {t("providers.detect")}
