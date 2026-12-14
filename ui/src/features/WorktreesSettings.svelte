@@ -111,8 +111,8 @@ async function loadList() {
 
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("worktrees.title")}</Text>
-    <Text size="sm" tone="di">{t("worktrees.intro")}</Text>
+    <Text as="h2" size="lg" weight={600}>{t("worktrees.title")}</Text>
+    <Text size="md" tone="mu">{t("worktrees.intro")}</Text>
   </Stack>
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("worktrees.stale")} />
@@ -147,7 +147,7 @@ async function loadList() {
         <Card label={repo.repo}>
           {#snippet header()}
             <Stack direction="row" gap={3} align="center">
-              <Text weight={500} tone="fg" mono truncate>{repo.repo}</Text>
+              <Text size="md" weight={500} tone="fg" truncate>{repo.repo}</Text>
               <Spacer />
               <Segmented
                 label={t("worktrees.filter.label")}

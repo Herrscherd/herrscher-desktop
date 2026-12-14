@@ -21,9 +21,20 @@ interface Props {
   onsort?: (key: string) => void;
   wrap?: boolean;
   compactMaxWidth?: number;
+  head?: "default" | "label";
 }
 
-let { label, columns, rows, rowKey, cell, onsort, wrap = false, compactMaxWidth = 1100 }: Props = $props();
+let {
+  label,
+  columns,
+  rows,
+  rowKey,
+  cell,
+  onsort,
+  wrap = false,
+  compactMaxWidth = 1100,
+  head = "default",
+}: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
 let scrollerWidth: number | undefined = $state();
@@ -49,7 +60,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap>
+  <table aria-label={label} class:wrap class:label-head={head === "label"}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -100,6 +111,13 @@ $effect(() => {
     font-weight: 400;
     text-align: left;
     white-space: nowrap;
+  }
+
+  table.label-head th {
+    height: 32px;
+    background: rgba(255, 255, 255, 0.015);
+    font-size: 11px;
+    font-weight: 500;
   }
 
   td {

@@ -272,8 +272,8 @@ async function settleAction(argv: string[]) {
 <Stack direction="column" gap={4}>
   <Stack direction="row" gap={4} align="start">
     <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="md" weight={600}>{t("hosts.title")}</Text>
-      <Text size="sm" tone="di">{t("hosts.intro")}</Text>
+      <Text as="h2" size="lg" weight={600}>{t("hosts.title")}</Text>
+      <Text size="md" tone="mu">{t("hosts.intro")}</Text>
     </Stack>
     <Button variant="outline" size="sm" pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
     <Button variant="primary" size="sm" icon={Plus} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
@@ -349,6 +349,7 @@ async function settleAction(argv: string[]) {
       {columns}
       rows={hosts}
       rowKey={(host) => host.name}
+      head="label"
       {cell}
     />
     <Text as="h2" size="md" weight={500} tone="mu">{t("hosts.policy.heading")}</Text>
