@@ -141,7 +141,7 @@ const visibleGroups = $derived<NavGroup[]>(
       {/snippet}
     </Sidebar>
     <ScrollArea label={t("settings.label")}>
-      <Column width={840} paddingCss="28px 40px">
+      <Column width={section === "mcp" ? "full" : 840} paddingCss="28px 40px">
         {#if section === "providers"}
           <ProvidersSettings {daemonOnline} />
         {:else if section === "skills"}

@@ -9,11 +9,16 @@ import {
   isTrackedImportRefusal,
   type MCPRegistryRow,
   type MCPServerRow,
+  needsConnection,
+  originOf,
   parseMCPRegistry,
   parseMCPServers,
   parseSelfToolsCheck,
+  resolveSelection,
+  serverHost,
   serverNote,
   serverRowOf,
+  serverTools,
 } from "./mcp";
 
 const selfToolsCheck =
@@ -460,5 +465,92 @@ describe("isTrackedImportRefusal", () => {
 
   it("does not offer the trust prompt when nothing failed", () => {
     expect(isTrackedImportRefusal(null)).toBe(false);
+  });
+});
+
+describe("resolveSelection", () => {
+  const rows = [registered({ name: "fs" }), registered({ name: "github" })];
+
+  it("selects the built-in server first when the daemon reports it", () => {
+    expect(resolveSelection("", rows, true)).toBe("");
+  });
+
+  it("selects the first registered server when the built-in one is absent", () => {
+    expect(resolveSelection("", rows, false)).toBe("fs");
+  });
+
+  it("keeps the chosen server while it is still registered", () => {
+    expect(resolveSelection("github", rows, true)).toBe("github");
+  });
+
+  it("falls back when the chosen server has been removed", () => {
+    expect(resolveSelection("gone", rows, true)).toBe("");
+    expect(resolveSelection("gone", rows, false)).toBe("fs");
+  });
+
+  it("selects nothing when there is no server at all", () => {
+    expect(resolveSelection("", [], false)).toBe("");
+    expect(resolveSelection("gone", [], false)).toBe("");
+  });
+
+  it("does not keep the built-in choice when the daemon no longer reports it", () => {
+    expect(resolveSelection("", rows, false)).toBe("fs");
+  });
+});
+
+describe("serverHost", () => {
+  it("shows the host of a remote server", () => {
+    expect(
+      serverHost(registered({ transport: "http", url: "https://calendarmcp.googleapis.com/mcp" })),
+    ).toBe("calendarmcp.googleapis.com");
+  });
+
+  it("shows the command of a local server", () => {
+    expect(serverHost(registered({ command: "npx" }))).toBe("npx");
+  });
+
+  it("keeps an address that is not a URL as it is", () => {
+    expect(serverHost(registered({ transport: "http", url: "not a url" }))).toBe("not a url");
+  });
+});
+
+describe("originOf", () => {
+  it("reads a server added by hand", () => {
+    expect(originOf(registered({ origin: "" }))).toEqual({ kind: "added" });
+  });
+
+  it("reads a server imported from a file", () => {
+    expect(originOf(registered({ origin: "/work/.mcp.json" }))).toEqual({
+      kind: "imported",
+      from: "/work/.mcp.json",
+    });
+  });
+});
+
+describe("serverTools", () => {
+  it("lists the tools of the weight and the rules, once each, in order", () => {
+    const server = registered({
+      weight: { tools: 2, tokens: 10, toolNames: ["write", "read"] },
+      toolRules: { read: "auto", delete: "never" },
+    });
+    expect(serverTools(server)).toEqual(["delete", "read", "write"]);
+  });
+
+  it("lists nothing for a server with no known tool", () => {
+    expect(serverTools(registered({}))).toEqual([]);
+  });
+});
+
+describe("needsConnection", () => {
+  it("asks for a sign-in while a remote server is not connected", () => {
+    expect(needsConnection(registered({ url: "https://x.test", status: "pending" }))).toBe(true);
+  });
+
+  it("does not ask for a sign-in once the server is connected", () => {
+    expect(needsConnection(registered({ url: "https://x.test", status: "connected" }))).toBe(false);
+  });
+
+  it("does not ask for a sign-in for a local server", () => {
+    expect(needsConnection(registered({ url: "", status: "pending" }))).toBe(false);
   });
 });

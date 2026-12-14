@@ -353,6 +353,49 @@ export function isTrackedImportRefusal(failure: Failure | null): boolean {
   );
 }
 
+export const selfKey = "";
+const addedOrigin = "";
+
+export function resolveSelection(
+  current: string,
+  rows: readonly MCPRegistryRow[],
+  selfPresent: boolean,
+): string {
+  const kept = current === selfKey ? selfPresent : rows.some((row) => row.name === current);
+  if (kept) {
+    return current;
+  }
+  return selfPresent ? selfKey : (rows[0]?.name ?? selfKey);
+}
+
+export function serverTools(server: MCPRegistryRow): string[] {
+  const names = server.weight?.toolNames ?? [];
+  return [...new Set([...names, ...Object.keys(server.toolRules)])].sort();
+}
+
+export function serverHost(server: MCPRegistryRow): string {
+  if (server.url === "") {
+    return server.command;
+  }
+  try {
+    return new URL(server.url).host;
+  } catch {
+    return server.url;
+  }
+}
+
+export type MCPOrigin = { kind: "added" } | { kind: "imported"; from: string };
+
+export function originOf(server: MCPRegistryRow): MCPOrigin {
+  return server.origin === addedOrigin
+    ? { kind: "added" }
+    : { kind: "imported", from: server.origin };
+}
+
+export function needsConnection(server: MCPRegistryRow): boolean {
+  return server.url !== "" && server.status !== "connected";
+}
+
 export function formatCount(language: Language, value: number): string {
   return new Intl.NumberFormat(language).format(value);
 }
