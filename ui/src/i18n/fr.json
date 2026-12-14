@@ -887,7 +887,7 @@
   "pluginSettings.unknown": "Inconnu",
   "pluginSettings.readonly.unknownRole.lead": "Votre rôle n'a pas pu être lu",
   "pluginSettings.readonly.unknownRole.detail": "Les réglages s'affichent en lecture seule.",
-  "palette.group.plugins": "Extensions",
+  "palette.group.plugins": "Plugins",
   "palette.detail.plugin": "Vue du plugin",
   "status.label": "État des plugins",
   "status.open": "Ouvrir",
