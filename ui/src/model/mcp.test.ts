@@ -60,13 +60,37 @@ describe("parseSelfToolsCheck", () => {
 });
 
 describe("parseMCPServers", () => {
+  it("keeps the measured weight of each server", () => {
+    expect(
+      parseMCPServers(
+        '[{"name":"github","transport":"stdio","measured":true,"tools":41,"bytes":9000,"tokens":9800,"cause":""}]',
+      ),
+    ).toEqual([
+      { name: "github", transport: "stdio", measured: true, tools: 41, tokens: 9800, cause: "" },
+    ]);
+  });
+
   it("keeps the name and transport of each server in the order the daemon sends them", () => {
     const servers = parseMCPServers(
       '[{"name":"github","transport":"stdio","measured":false,"tools":0,"bytes":0,"tokens":0,"cause":"not_started"},{"name":"linear","transport":"http","measured":false,"tools":0,"bytes":0,"tokens":0,"cause":"not_stdio"}]',
     );
     expect(servers).toEqual([
-      { name: "github", transport: "stdio", cause: "not_started" },
-      { name: "linear", transport: "http", cause: "not_stdio" },
+      {
+        name: "github",
+        transport: "stdio",
+        measured: false,
+        tools: 0,
+        tokens: 0,
+        cause: "not_started",
+      },
+      {
+        name: "linear",
+        transport: "http",
+        measured: false,
+        tools: 0,
+        tokens: 0,
+        cause: "not_stdio",
+      },
     ]);
   });
 
@@ -86,19 +110,42 @@ describe("parseMCPServers", () => {
 
 describe("serverNote", () => {
   it("says a stdio server is not started, so not measured", () => {
-    expect(serverNote({ name: "github", transport: "stdio", cause: "not_started" })).toBe(
-      "mcp.server.notStarted",
-    );
+    expect(
+      serverNote({
+        name: "github",
+        transport: "stdio",
+        measured: false,
+        tools: 0,
+        tokens: 0,
+        cause: "not_started",
+      }),
+    ).toBe("mcp.server.notStarted");
   });
 
   it("says a remote server is not read here", () => {
-    expect(serverNote({ name: "linear", transport: "http", cause: "not_stdio" })).toBe(
-      "mcp.server.notStdio",
-    );
+    expect(
+      serverNote({
+        name: "linear",
+        transport: "http",
+        measured: false,
+        tools: 0,
+        tokens: 0,
+        cause: "not_stdio",
+      }),
+    ).toBe("mcp.server.notStdio");
   });
 
   it("never claims a weight for a server without a known cause", () => {
-    expect(serverNote({ name: "x", transport: "stdio", cause: "" })).toBe("mcp.server.unmeasured");
+    expect(
+      serverNote({
+        name: "x",
+        transport: "stdio",
+        measured: false,
+        tools: 0,
+        tokens: 0,
+        cause: "",
+      }),
+    ).toBe("mcp.server.unmeasured");
   });
 });
 

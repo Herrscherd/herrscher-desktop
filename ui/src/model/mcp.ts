@@ -1,4 +1,5 @@
 import type { Language, MessageKey } from "../i18n";
+import type { StateTone } from "./health";
 import { decodeJson, isRow, text } from "./wire";
 
 const coreGroup = "core";
@@ -16,6 +17,9 @@ export type SelfToolsCheck = { kind: "absent" } | { kind: "present"; facts: Self
 export interface MCPServerRow {
   name: string;
   transport: string;
+  measured: boolean;
+  tools: number;
+  tokens: number;
   cause: string;
 }
 
@@ -62,10 +66,22 @@ export function parseMCPServers(json: string): MCPServerRow[] | null {
       return null;
     }
     const name = text(row, "name");
-    if (name === "") {
+    if (
+      name === "" ||
+      typeof row.measured !== "boolean" ||
+      typeof row.tools !== "number" ||
+      typeof row.tokens !== "number"
+    ) {
       return null;
     }
-    servers.push({ name, transport: text(row, "transport"), cause: text(row, "cause") });
+    servers.push({
+      name,
+      transport: text(row, "transport"),
+      measured: row.measured,
+      tools: row.tools,
+      tokens: row.tokens,
+      cause: text(row, "cause"),
+    });
   }
   return servers;
 }
@@ -79,6 +95,32 @@ export function serverNote(server: MCPServerRow): MessageKey {
     default:
       return "mcp.server.unmeasured";
   }
+}
+
+export interface ServerState {
+  tone: StateTone;
+  label: MessageKey;
+  params: Record<string, string>;
+}
+
+export function serverState(server: MCPServerRow, language: Language): ServerState {
+  if (server.cause === "start") {
+    return { tone: "err", label: "mcp.state.failed", params: {} };
+  }
+  if (server.cause === "not_stdio") {
+    return { tone: "idle", label: "mcp.state.remote", params: {} };
+  }
+  if (server.cause === "not_started") {
+    return { tone: "idle", label: "mcp.state.notStarted", params: {} };
+  }
+  if (server.measured) {
+    return {
+      tone: "ok",
+      label: "mcp.state.measured",
+      params: { count: formatCount(language, server.tools) },
+    };
+  }
+  return { tone: "warn", label: "mcp.state.unmeasured", params: {} };
 }
 
 export function formatCount(language: Language, value: number): string {
