@@ -603,7 +603,7 @@
   "privacy.shares.col.target": "Avec",
   "privacy.shares.col.since": "Depuis",
   "privacy.shares.none": "Aucune connexion n’est partagée avec une autre personne.",
-  "privacy.shares.unshare.hint": "Pour retirer un partage, lance cette commande dans un terminal sur ce poste, avec la connexion et la personne.",
+  "privacy.shares.remove": "Retirer",
   "privacy.footer": "Ces réglages ne touchent ni les approbations des commandes ni les connexions.",
   "privacy.requests.title": "Demandes d’approbation en attente",
   "privacy.requests.intro": "Commandes que tes agents attendent de lancer sur ce poste. Les règles qui évitent cette attente sont dans Approbations et budgets.",

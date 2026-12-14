@@ -77,6 +77,13 @@ function originLabel(skill: SkillOption): string {
   return skill.origin;
 }
 
+function stateLabel(skill: SkillOption): string {
+  if (skill.state === "" || skill.state === "active") {
+    return t("skills.state.active");
+  }
+  return skill.state;
+}
+
 function lastUsed(skill: SkillOption): string {
   if (skill.lastSeen === "") {
     return t("skills.neverSeen");
@@ -150,7 +157,10 @@ function lastUsed(skill: SkillOption): string {
                   <Text size="sm" tone="fg" weight={500} mono truncate>{skill.name}</Text>
                   <Text size="xs" tone="di" truncate>{skill.description}</Text>
                 </Stack>
-                <Chip>{originLabel(skill)}</Chip>
+                <Stack direction="column" gap={1} align="end">
+                  <Chip>{originLabel(skill)}</Chip>
+                  <Text size="xs" tone="di">{stateLabel(skill)}</Text>
+                </Stack>
               </Stack>
             </ListItem>
           {/each}

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import { type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { loadApprovalRequests, loadConnectionShares, loadDeviceListing } from "../model/creation";
@@ -21,7 +22,7 @@ import {
   type PendingPairing,
   pageRead,
   requestAge,
-  shareRemoveCommand,
+  shareRemoveArgs,
   staleKey,
 } from "../model/privacy";
 import { clockOfDay, elapsedText } from "../model/time";
@@ -38,6 +39,8 @@ let requests = $state<Listing<ApprovalRequest> | null>(null);
 let shares = $state<Listing<ConnectionShare> | null>(null);
 let lastRead = $state<number | null>(null);
 let pairing = $state(false);
+let removing = $state<string | null>(null);
+let removeFailure = $state<Failure | null>(null);
 const startLoad = latestRequests();
 
 const deviceRows = $derived(access?.ok ? access.value.devices : []);
@@ -54,7 +57,8 @@ const deviceColumns = $derived<DataColumn[]>([
 const shareColumns = $derived<DataColumn[]>([
   { key: "shared", label: t("privacy.shares.col.shared"), width: "44%" },
   { key: "target", label: t("privacy.shares.col.target"), width: "32%" },
-  { key: "since", label: t("privacy.shares.col.since"), width: "24%" },
+  { key: "since", label: t("privacy.shares.col.since"), width: "16%" },
+  { key: "action", label: "", width: "14%" },
 ]);
 const requestColumns = $derived<DataColumn[]>([
   { key: "id", label: t("privacy.col.identifier"), width: "14%" },
@@ -99,6 +103,18 @@ function deviceLabel(device: DeviceRow): string {
 function pendingLabel(pending: PendingPairing): string {
   return pending.name === "" ? t("privacy.device.unnamed") : pending.name;
 }
+
+async function removeShare(share: ConnectionShare) {
+  removing = share.id;
+  const outcome = await runCommand(shareRemoveArgs(share), language);
+  removing = null;
+  if (outcome.ok) {
+    removeFailure = null;
+    await load();
+  } else {
+    removeFailure = outcome.failure;
+  }
+}
 </script>
 
 {#snippet deviceCell(device: DeviceRow, key: string)}
@@ -140,8 +156,10 @@ function pendingLabel(pending: PendingPairing): string {
     </Stack>
   {:else if key === "target"}
     <Text size="sm" tone="mu" truncate>{share.target}</Text>
-  {:else}
+  {:else if key === "since"}
     <Text size="xs" tone="di" numeric>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
+  {:else}
+    <Button variant="ghost" size="sm" disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
   {/if}
 {/snippet}
 
@@ -205,11 +223,11 @@ function pendingLabel(pending: PendingPairing): string {
         rowKey={(share) => share.id}
         cell={shareCell}
       />
+      {#if removeFailure !== null}
+        <Notice lead={t(`failure.${removeFailure.code}`)} detail={removeFailure.detail === "" ? t("daemon.noDetail") : removeFailure.detail} />
+      {/if}
       {#if shareRows.length === 0}
         <Text size="xs" tone="di">{t("privacy.shares.none")}</Text>
-      {:else}
-        <Text size="xs" tone="di">{t("privacy.shares.unshare.hint")}</Text>
-        <Preformatted text={shareRemoveCommand} />
       {/if}
     {/if}
   </Stack>

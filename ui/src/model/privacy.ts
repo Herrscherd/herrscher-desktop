@@ -256,4 +256,6 @@ export function distinctRecipients(shares: ConnectionShare[]): number {
   return new Set(shares.map((share) => share.target)).size;
 }
 
-export const shareRemoveCommand = "herrscher connection unshare <connexion> <personne>";
+export function shareRemoveArgs(share: ConnectionShare): string[] {
+  return ["connection", "unshare", share.connection, share.target];
+}

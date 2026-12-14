@@ -603,7 +603,7 @@
   "privacy.shares.col.target": "With",
   "privacy.shares.col.since": "Since",
   "privacy.shares.none": "No connection is shared with another person.",
-  "privacy.shares.unshare.hint": "To remove a share, run this command in a terminal on this machine, with the connection and the person.",
+  "privacy.shares.remove": "Remove",
   "privacy.footer": "These settings do not change command approvals or connections.",
   "privacy.requests.title": "Approval requests waiting",
   "privacy.requests.intro": "Commands your agents are waiting to run on this machine. The rules that skip this wait are in Approvals and budgets.",

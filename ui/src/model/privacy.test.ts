@@ -12,6 +12,7 @@ import {
   parseDeviceListing,
   parseShares,
   requestAge,
+  shareRemoveArgs,
   staleKey,
 } from "./privacy";
 
@@ -232,5 +233,19 @@ describe("parseShares", () => {
     });
     expect(distinctRecipients([share("alex"), share("alex"), share("equipe")])).toBe(2);
     expect(distinctRecipients([])).toBe(0);
+  });
+});
+
+describe("shareRemoveArgs", () => {
+  it("names the connection and the person the daemon unshares", () => {
+    const share: ConnectionShare = {
+      id: "c1/person:alex",
+      connection: "c1",
+      kind: "person",
+      target: "alex",
+      level: "lire",
+      createdAt: null,
+    };
+    expect(shareRemoveArgs(share)).toEqual(["connection", "unshare", "c1", "alex"]);
   });
 });
