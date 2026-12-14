@@ -1,4 +1,5 @@
 import type { AgentProfile } from "./agentProfile";
+import { setReplyArgv } from "./agentReply";
 import { decodeJson, isRow, text } from "./wire";
 
 export const agentBackends = ["claude", "codex", "cursor", "grok", "antigravity"] as const;
@@ -76,7 +77,7 @@ export function duplicateAgentPlan(source: AgentProfile, name: string): Duplicat
   }
   const followUps: string[][] = [];
   if (source.reply !== "") {
-    followUps.push(["agent", "set-reply", `--name=${slug}`, `--rule=${source.reply}`]);
+    followUps.push(setReplyArgv(slug, source.reply));
   }
   return { create, followUps };
 }

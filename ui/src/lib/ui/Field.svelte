@@ -5,16 +5,18 @@ interface Props {
   term: string;
   variant?: "default" | "form" | "row";
   termWidth?: string | undefined;
+  tall?: boolean;
   children: Snippet;
 }
 
-let { term, variant = "default", termWidth = undefined, children }: Props = $props();
+let { term, variant = "default", termWidth = undefined, tall = false, children }: Props = $props();
 </script>
 
 <div
   class="field"
   class:form={variant === "form"}
   class:row={variant === "row"}
+  class:tall
   style:grid-template-columns={termWidth === undefined ? undefined : `${termWidth} minmax(0, 1fr)`}
 >
   <dt class="term">{term}</dt>
@@ -41,6 +43,10 @@ let { term, variant = "default", termWidth = undefined, children }: Props = $pro
     grid-template-columns: 120px minmax(0, 1fr);
     gap: 12px;
     min-height: 36px;
+  }
+
+  .field.row.tall {
+    min-height: 40px;
   }
 
   .field.row:not(:first-child) {

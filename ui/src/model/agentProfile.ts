@@ -34,6 +34,8 @@ const replyKeys: ReadonlyMap<string, MessageKey> = new Map([
   ["never", "agents.reply.never"],
 ]);
 
+export const replyRules: readonly string[] = [...replyKeys.keys()];
+
 export const switchKeys: Record<SwitchState, MessageKey> = {
   inherit: "agents.switch.inherit",
   on: "agents.switch.on",

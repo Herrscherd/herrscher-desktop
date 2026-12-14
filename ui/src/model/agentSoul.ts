@@ -1,23 +1,10 @@
-import { type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
+import { type AgentWrite, writeAgent } from "./agentWrite";
 
-export type SoulSave =
-  | { ok: true }
-  | { ok: false; failure: Failure }
-  | { ok: false; refused: string };
+export type SoulSave = AgentWrite;
 
-export async function saveSoul(name: string, soul: string, language: Language): Promise<SoulSave> {
-  const outcome = await runCommand(
-    ["agent", "set-soul", `--name=${name}`, `--soul=${soul}`],
-    language,
-  );
-  if (!outcome.ok) {
-    return { ok: false, failure: outcome.failure };
-  }
-  if (outcome.reply.kind === "refused") {
-    return { ok: false, refused: outcome.reply.reason };
-  }
-  return { ok: true };
+export function saveSoul(name: string, soul: string, language: Language): Promise<SoulSave> {
+  return writeAgent(["agent", "set-soul", `--name=${name}`, `--soul=${soul}`], language);
 }
 
 export function changedLines(saved: string, draft: string): number[] {

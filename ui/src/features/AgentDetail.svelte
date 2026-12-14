@@ -5,10 +5,8 @@ import { useLocale } from "../i18n/context";
 import {
   BrandMark,
   Button,
-  Card,
   Chip,
   Copy,
-  Field,
   Icon,
   isBrandMarkName,
   ListItem,
@@ -20,7 +18,6 @@ import {
   Stack,
   Tabs,
   Text,
-  User,
 } from "../lib/ui";
 import { brandOf } from "../model/agentPresentation";
 import {
@@ -29,8 +26,6 @@ import {
   gatewaysOf,
   loadAgentProfile,
   replyKey,
-  type SwitchState,
-  switchKeys,
 } from "../model/agentProfile";
 import { agentInitial } from "../model/agents";
 import { loadGatewayKinds, loadSkills } from "../model/creation";
@@ -41,6 +36,7 @@ import type { Session } from "../model/sessions";
 import type { SkillOption } from "../model/skills";
 import AgentBots from "./AgentBots.svelte";
 import AgentMemory from "./AgentMemory.svelte";
+import AgentProfileTab from "./AgentProfileTab.svelte";
 import AgentSkills from "./AgentSkills.svelte";
 import AgentTools from "./AgentTools.svelte";
 import DuplicateAgent from "./DuplicateAgent.svelte";
@@ -127,10 +123,6 @@ function replyLabel(rule: string): string {
   return key === null ? rule : t(key);
 }
 
-function switchLabel(state: SwitchState): string {
-  return t(switchKeys[state]);
-}
-
 function reload() {
   revision += 1;
 }
@@ -206,39 +198,7 @@ function closeDuplicate(created: string | null) {
           detail={load.failure.detail === "" ? t("daemon.noDetail") : load.failure.detail}
         />
       {:else if tab === "profile"}
-        <Stack direction="column" gap={4} paddingCss="16px 20px 0" grow>
-          <Card flush>
-            {#snippet header()}
-              <Stack direction="row" align="center" gap={2}>
-                <Text tone="mu"><Icon glyph={User} size={14} /></Text>
-                {t("agents.section.identity")}
-              </Stack>
-            {/snippet}
-            <Field variant="row" term={t("agents.field.name")}>
-              <Text tone="tx">{load.profile.name}</Text>
-            </Field>
-            <Field variant="row" term={t("agents.field.tags")}>
-              <Text tone="tx">{load.profile.tags.length === 0 ? t("agents.notSet") : load.profile.tags.join(", ")}</Text>
-            </Field>
-            <Field variant="row" term={t("agents.field.backend")}>
-              <Text tone="tx">{load.profile.backend === "" ? t("agents.notSet") : load.profile.backend}</Text>
-            </Field>
-          </Card>
-          <Card flush>
-            {#snippet header()}
-              {t("agents.section.behavior")}
-            {/snippet}
-            <Field variant="row" term={t("agents.field.reply")}>
-              <Text tone="tx">{replyLabel(load.profile.reply)}</Text>
-            </Field>
-            <Field variant="row" term={t("agents.field.contextDelta")}>
-              <Text tone="tx">{switchLabel(load.profile.contextDelta)}</Text>
-            </Field>
-            <Field variant="row" term={t("agents.field.stablePrefix")}>
-              <Text tone="tx">{switchLabel(load.profile.stablePrefix)}</Text>
-            </Field>
-          </Card>
-        </Stack>
+        <AgentProfileTab profile={load.profile} onsaved={reload} />
       {:else if tab === "bots"}
         <AgentBots profile={load.profile} trigger={replyLabel(load.profile.reply)} {gateways} />
       {:else}
