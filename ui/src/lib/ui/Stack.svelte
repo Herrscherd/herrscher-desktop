@@ -17,6 +17,7 @@ interface Props {
   sunk?: boolean;
   relative?: boolean;
   scrollX?: boolean;
+  basis?: number | undefined;
   children: Snippet;
 }
 
@@ -35,6 +36,7 @@ let {
   sunk = false,
   relative = false,
   scrollX = false,
+  basis = undefined,
   children,
 }: Props = $props();
 </script>
@@ -48,6 +50,8 @@ let {
   class:scrollX
   style:flex-direction={direction}
   style:height={height === undefined ? undefined : `${height}px`}
+  style:flex={basis === undefined ? undefined : `0 1 ${basis}px`}
+  style:max-width={basis === undefined ? undefined : "100%"}
   style:gap="{gap * 4}px"
   style:padding={paddingCss ?? `${padding * 4}px`}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}

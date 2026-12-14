@@ -173,6 +173,25 @@ const certificateLooks: Record<CertificateState, Look> = {
   unknown: { key: "privacy.certificate.unknown", tone: "di" },
 };
 
+const shareKindKeys: Partial<Record<string, MessageKey>> = {
+  person: "privacy.shares.kind.person",
+};
+
+const shareLevelKeys: Partial<Record<string, MessageKey>> = {
+  lire: "privacy.shares.level.read",
+  écrire: "privacy.shares.level.write",
+  envoyer: "privacy.shares.level.send",
+  administrer: "privacy.shares.level.admin",
+};
+
+export function shareKindKey(kind: string): MessageKey {
+  return shareKindKeys[kind] ?? "privacy.shares.kind.unknown";
+}
+
+export function shareLevelKey(level: string): MessageKey {
+  return shareLevelKeys[level] ?? "privacy.shares.level.unknown";
+}
+
 export function deviceStatusLook(status: DeviceStatus): Look {
   return statusLooks[status];
 }

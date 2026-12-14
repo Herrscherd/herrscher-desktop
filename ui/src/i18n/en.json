@@ -604,7 +604,14 @@
   "privacy.shares.col.since": "Since",
   "privacy.shares.none": "No connection is shared with another person.",
   "privacy.shares.remove": "Remove",
-  "privacy.footer": "These settings do not change command approvals or connections.",
+  "privacy.shares.kind.person": "person",
+  "privacy.shares.kind.unknown": "unknown type",
+  "privacy.shares.level.read": "read",
+  "privacy.shares.level.write": "write",
+  "privacy.shares.level.send": "send",
+  "privacy.shares.level.admin": "admin",
+  "privacy.shares.level.unknown": "unknown level",
+  "privacy.footer": "Removing a share cuts that person's access to the connection. Approval rules are set in Approvals and budgets.",
   "privacy.requests.title": "Approval requests waiting",
   "privacy.requests.intro": "Commands your agents are waiting to run on this machine. The rules that skip this wait are in Approvals and budgets.",
   "privacy.requests.tableLabel": "Pending approval requests table",
@@ -794,7 +801,6 @@
   "skills.origin.installed": "installed",
   "skills.sharing.approved": "Approved for sharing",
   "skills.sharing.private": "Private",
-  "skills.detail.title": "Details",
   "skills.detail.origin": "Origin",
   "skills.detail.state": "State",
   "skills.detail.sharing": "Sharing",
@@ -809,5 +815,8 @@
   "skills.stale": "The daemon is offline. The list below dates from the last read.",
   "skills.lastRead": "Last read at {time}",
   "skills.reload": "Reload",
-  "skills.state.active": "Active"
+  "skills.state.active": "Active",
+  "skills.state.stale": "Stale",
+  "skills.state.archived": "Archived",
+  "skills.state.unknown": "Unknown state"
 }

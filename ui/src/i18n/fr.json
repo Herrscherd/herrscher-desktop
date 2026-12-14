@@ -604,7 +604,14 @@
   "privacy.shares.col.since": "Depuis",
   "privacy.shares.none": "Aucune connexion n’est partagée avec une autre personne.",
   "privacy.shares.remove": "Retirer",
-  "privacy.footer": "Ces réglages ne touchent ni les approbations des commandes ni les connexions.",
+  "privacy.shares.kind.person": "personne",
+  "privacy.shares.kind.unknown": "type inconnu",
+  "privacy.shares.level.read": "lecture",
+  "privacy.shares.level.write": "écriture",
+  "privacy.shares.level.send": "envoi",
+  "privacy.shares.level.admin": "administration",
+  "privacy.shares.level.unknown": "niveau inconnu",
+  "privacy.footer": "Retirer un partage coupe l’accès de cette personne à la connexion. Les règles d’approbation se règlent dans Approbations et budgets.",
   "privacy.requests.title": "Demandes d’approbation en attente",
   "privacy.requests.intro": "Commandes que tes agents attendent de lancer sur ce poste. Les règles qui évitent cette attente sont dans Approbations et budgets.",
   "privacy.requests.tableLabel": "Tableau des demandes d’approbation en attente",
@@ -794,7 +801,6 @@
   "skills.origin.installed": "installée",
   "skills.sharing.approved": "Approuvée pour le partage",
   "skills.sharing.private": "Privée",
-  "skills.detail.title": "Détail",
   "skills.detail.origin": "Origine",
   "skills.detail.state": "État",
   "skills.detail.sharing": "Partage",
@@ -809,5 +815,8 @@
   "skills.stale": "Le daemon est hors ligne. La liste ci-dessous date de la dernière lecture.",
   "skills.lastRead": "Dernière lecture le {time}",
   "skills.reload": "Relire",
-  "skills.state.active": "Active"
+  "skills.state.active": "En service",
+  "skills.state.stale": "Périmée",
+  "skills.state.archived": "Archivée",
+  "skills.state.unknown": "État inconnu"
 }

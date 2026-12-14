@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { filterSkills, parseSkillList, type SkillOption } from "./skills";
+import {
+  filterSkills,
+  parseSkillList,
+  type SkillOption,
+  skillInitials,
+  skillStateKey,
+} from "./skills";
 
 const library: SkillOption[] = [
   {
@@ -64,6 +70,36 @@ describe("parseSkillList", () => {
     ]);
     expect(parseSkillList('[{"origin":"learned"}]')).toBeNull();
     expect(parseSkillList("{}")).toBeNull();
+  });
+
+  it("rejects the whole list when one row is malformed", () => {
+    expect(parseSkillList('[{"name":"a","origin":"learned"},{"origin":"learned"}]')).toBeNull();
+    expect(parseSkillList('[{"name":"a"},1]')).toBeNull();
+  });
+});
+
+describe("skillStateKey", () => {
+  it("labels each daemon state and treats an empty state as active", () => {
+    expect(skillStateKey("")).toBe("skills.state.active");
+    expect(skillStateKey("active")).toBe("skills.state.active");
+    expect(skillStateKey("stale")).toBe("skills.state.stale");
+    expect(skillStateKey("archived")).toBe("skills.state.archived");
+  });
+
+  it("falls back to an unknown label outside the daemon vocabulary", () => {
+    expect(skillStateKey("paused")).toBe("skills.state.unknown");
+  });
+});
+
+describe("skillInitials", () => {
+  it("takes the first letters of the first two words", () => {
+    expect(skillInitials("rust-book")).toBe("RB");
+    expect(skillInitials("ui_polish.v2")).toBe("UP");
+  });
+
+  it("takes the first two letters of a single word", () => {
+    expect(skillInitials("ui")).toBe("UI");
+    expect(skillInitials("a")).toBe("A");
   });
 });
 

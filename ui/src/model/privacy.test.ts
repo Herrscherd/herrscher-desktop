@@ -12,6 +12,8 @@ import {
   parseDeviceListing,
   parseShares,
   requestAge,
+  shareKindKey,
+  shareLevelKey,
   shareRemoveArgs,
   staleKey,
 } from "./privacy";
@@ -247,5 +249,20 @@ describe("shareRemoveArgs", () => {
       createdAt: null,
     };
     expect(shareRemoveArgs(share)).toEqual(["connection", "unshare", "c1", "alex"]);
+  });
+});
+
+describe("shareKindKey and shareLevelKey", () => {
+  it("labels each daemon share level and kind", () => {
+    expect(shareKindKey("person")).toBe("privacy.shares.kind.person");
+    expect(shareLevelKey("lire")).toBe("privacy.shares.level.read");
+    expect(shareLevelKey("écrire")).toBe("privacy.shares.level.write");
+    expect(shareLevelKey("envoyer")).toBe("privacy.shares.level.send");
+    expect(shareLevelKey("administrer")).toBe("privacy.shares.level.admin");
+  });
+
+  it("falls back to an unknown label outside the daemon vocabulary", () => {
+    expect(shareKindKey("team")).toBe("privacy.shares.kind.unknown");
+    expect(shareLevelKey("ecrire")).toBe("privacy.shares.level.unknown");
   });
 });

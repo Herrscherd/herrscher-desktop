@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import { decodeJson, isRow, text } from "./wire";
 
 export const skillOrigins = ["learned", "installed"] as const;
@@ -40,6 +41,29 @@ export function parseSkillList(json: string): SkillOption[] | null {
     });
   }
   return skills;
+}
+
+const skillStateKeys: Partial<Record<string, MessageKey>> = {
+  "": "skills.state.active",
+  active: "skills.state.active",
+  stale: "skills.state.stale",
+  archived: "skills.state.archived",
+};
+
+export function skillStateKey(state: string): MessageKey {
+  return skillStateKeys[state] ?? "skills.state.unknown";
+}
+
+export function skillInitials(name: string): string {
+  const words = name.split(/[-_\s.]+/).filter((word) => word !== "");
+  const initials =
+    words.length >= 2
+      ? words
+          .slice(0, 2)
+          .map((word) => word.charAt(0))
+          .join("")
+      : words.join("").slice(0, 2);
+  return initials.toLocaleUpperCase();
 }
 
 export function filterSkills(

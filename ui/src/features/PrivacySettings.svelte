@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import { type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
+import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { loadApprovalRequests, loadConnectionShares, loadDeviceListing } from "../model/creation";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -22,6 +22,8 @@ import {
   type PendingPairing,
   pageRead,
   requestAge,
+  shareKindKey,
+  shareLevelKey,
   shareRemoveArgs,
   staleKey,
 } from "../model/privacy";
@@ -55,8 +57,8 @@ const deviceColumns = $derived<DataColumn[]>([
   { key: "connection", label: t("privacy.col.connection"), width: "28%" },
 ]);
 const shareColumns = $derived<DataColumn[]>([
-  { key: "shared", label: t("privacy.shares.col.shared"), width: "44%" },
-  { key: "target", label: t("privacy.shares.col.target"), width: "32%" },
+  { key: "shared", label: t("privacy.shares.col.shared"), width: "40%" },
+  { key: "target", label: t("privacy.shares.col.target"), width: "30%" },
   { key: "since", label: t("privacy.shares.col.since"), width: "16%" },
   { key: "action", label: "", width: "14%" },
 ]);
@@ -152,10 +154,13 @@ async function removeShare(share: ConnectionShare) {
   {#if key === "shared"}
     <Stack direction="column" gap={1}>
       <Text size="sm" tone="fg" mono truncate>{share.connection}</Text>
-      <Text size="xs" tone="di">{share.kind}, {share.level}</Text>
+      <Text size="xs" tone="di">{t(shareKindKey(share.kind))}, {t(shareLevelKey(share.level))}</Text>
     </Stack>
   {:else if key === "target"}
-    <Text size="sm" tone="mu" truncate>{share.target}</Text>
+    <Stack direction="row" gap={2} align="center">
+      <Monogram letter={share.target.slice(0, 1).toLocaleUpperCase()} size="xs" tone="avatar" />
+      <Text size="sm" tone="mu" truncate>{share.target}</Text>
+    </Stack>
   {:else if key === "since"}
     <Text size="xs" tone="di" numeric>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
   {:else}
@@ -222,6 +227,7 @@ async function removeShare(share: ConnectionShare) {
         rows={shareRows}
         rowKey={(share) => share.id}
         cell={shareCell}
+        wrap
       />
       {#if removeFailure !== null}
         <Notice lead={t(`failure.${removeFailure.code}`)} detail={removeFailure.detail === "" ? t("daemon.noDetail") : removeFailure.detail} />

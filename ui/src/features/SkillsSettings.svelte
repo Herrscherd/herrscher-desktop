@@ -6,6 +6,7 @@ import {
   Card,
   Chip,
   ListItem,
+  Monogram,
   Notice,
   SearchField,
   Segmented,
@@ -16,7 +17,13 @@ import { loadSkills } from "../model/creation";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
-import { filterSkills, type SkillFilter, type SkillOption } from "../model/skills";
+import {
+  filterSkills,
+  type SkillFilter,
+  type SkillOption,
+  skillInitials,
+  skillStateKey,
+} from "../model/skills";
 import { clockOfDay } from "../model/time";
 
 interface Props {
@@ -78,10 +85,7 @@ function originLabel(skill: SkillOption): string {
 }
 
 function stateLabel(skill: SkillOption): string {
-  if (skill.state === "" || skill.state === "active") {
-    return t("skills.state.active");
-  }
-  return skill.state;
+  return t(skillStateKey(skill.state));
 }
 
 function lastUsed(skill: SkillOption): string {
@@ -148,46 +152,54 @@ function lastUsed(skill: SkillOption): string {
     {#if visible.length === 0}
       <Text size="xs" tone="di">{items.length === 0 ? t("skills.none") : t("skills.noMatch")}</Text>
     {:else}
-      <Card>
-        <Stack direction="column" gap={1}>
-          {#each visible as skill (skill.name)}
-            <ListItem active={selected?.name === skill.name} onclick={() => { picked = skill.name; }}>
-              <Stack direction="row" gap={2} align="center">
-                <Stack direction="column" grow>
-                  <Text size="sm" tone="fg" weight={500} mono truncate>{skill.name}</Text>
-                  <Text size="xs" tone="di" truncate>{skill.description}</Text>
-                </Stack>
-                <Stack direction="column" gap={1} align="end">
-                  <Chip>{originLabel(skill)}</Chip>
-                  <Text size="xs" tone="di">{stateLabel(skill)}</Text>
+      <Stack direction="row" gap={5} align="start" wrap>
+        <Stack direction="column" basis={380}>
+          <Card>
+            <Stack direction="column" gap={1}>
+              {#each visible as skill (skill.name)}
+                <ListItem active={selected?.name === skill.name} onclick={() => { picked = skill.name; }}>
+                  <Stack direction="row" gap={3} align="center">
+                    <Monogram letter={skillInitials(skill.name)} size="sm" tone="tile" />
+                    <Stack direction="column" grow>
+                      <Text size="sm" tone="fg" weight={500} mono truncate>{skill.name}</Text>
+                      <Text size="xs" tone="di" truncate>{skill.description}</Text>
+                    </Stack>
+                    <Stack direction="column" gap={1} align="end">
+                      <Chip>{originLabel(skill)}</Chip>
+                      <Text size="xs" tone="di">{stateLabel(skill)}</Text>
+                    </Stack>
+                  </Stack>
+                </ListItem>
+              {/each}
+            </Stack>
+          </Card>
+        </Stack>
+
+        {#if selected !== null}
+          <Stack direction="column" grow>
+            <Card>
+              <Stack direction="column" gap={3}>
+                <Text as="h3" weight={600} mono>{selected.name}</Text>
+                {#if selected.description !== ""}
+                  <Text size="sm" tone="mu">{selected.description}</Text>
+                {/if}
+                <Stack direction="column" gap={2}>
+                  <Text size="xs" tone="di">{t("skills.detail.origin")}: {originLabel(selected)}</Text>
+                  <Text size="xs" tone="di">{t("skills.detail.state")}: {stateLabel(selected)}</Text>
+                  <Text size="xs" tone="di">
+                    {t("skills.detail.sharing")}: {selected.approved ? t("skills.sharing.approved") : t("skills.sharing.private")}
+                  </Text>
+                  <Text size="xs" tone="di">{t("skills.detail.seen")}: {lastUsed(selected)}</Text>
+                  {#if selected.path !== ""}
+                    <Text size="xs" tone="di" mono truncate>{t("skills.detail.path")}: {selected.path}</Text>
+                  {/if}
                 </Stack>
               </Stack>
-            </ListItem>
-          {/each}
-        </Stack>
-      </Card>
-
-      {#if selected !== null}
-        <Card>
-          <Stack direction="column" gap={3}>
-            <Text as="h3" weight={600} mono>{selected.name}</Text>
-            {#if selected.description !== ""}
-              <Text size="sm" tone="mu">{selected.description}</Text>
-            {/if}
-            <Stack direction="column" gap={2}>
-              <Text size="xs" tone="di">{t("skills.detail.origin")}: {originLabel(selected)}</Text>
-              <Text size="xs" tone="di">{t("skills.detail.state")}: {stateLabel(selected)}</Text>
-              <Text size="xs" tone="di">
-                {t("skills.detail.sharing")}: {selected.approved ? t("skills.sharing.approved") : t("skills.sharing.private")}
-              </Text>
-              <Text size="xs" tone="di">{t("skills.detail.seen")}: {lastUsed(selected)}</Text>
-              {#if selected.path !== ""}
-                <Text size="xs" tone="di" mono truncate>{t("skills.detail.path")}: {selected.path}</Text>
-              {/if}
-            </Stack>
+            </Card>
           </Stack>
-        </Card>
-      {/if}
+        {/if}
+      </Stack>
     {/if}
   {/if}
 </Stack>
+
