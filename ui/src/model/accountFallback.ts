@@ -24,8 +24,14 @@ export function parseAccountFallback(text: string): boolean | null {
   return null;
 }
 
+export const noSuchKeyReason = "config: no such key";
+
 function unsetReadsAsOff(outcome: CommandOutcome): CommandOutcome {
-  if (outcome.ok && outcome.reply.kind === "refused") {
+  if (
+    outcome.ok &&
+    outcome.reply.kind === "refused" &&
+    outcome.reply.reason.startsWith(noSuchKeyReason)
+  ) {
     return { ok: true, reply: { kind: "done", text: "false", notice: null, output: null } };
   }
   return outcome;
