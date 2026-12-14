@@ -7,6 +7,7 @@ interface Props {
   placeholder: string;
   focusOnMount?: boolean;
   variant?: "default" | "composer";
+  framed?: boolean;
   onkeydown?: (event: KeyboardEvent) => void;
 }
 
@@ -16,6 +17,7 @@ let {
   placeholder,
   focusOnMount = false,
   variant = "default",
+  framed = false,
   onkeydown,
 }: Props = $props();
 
@@ -31,6 +33,7 @@ onMount(() => {
 <textarea
   bind:this={field}
   class="field"
+  class:framed
   data-variant={variant}
   rows={variant === "composer" ? 2 : 3}
   aria-label={label}
@@ -52,6 +55,13 @@ onMount(() => {
     background: none;
     color: var(--fg);
     font: 13.5px / 1.55 var(--font);
+  }
+
+  .field.framed {
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: var(--field-fill);
+    box-shadow: inset 0 0 0 1px var(--input);
   }
 
   .field[data-variant="composer"] {
