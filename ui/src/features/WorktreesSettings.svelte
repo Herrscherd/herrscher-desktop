@@ -77,10 +77,10 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "merged", label: t("worktrees.filter.merged") },
 ]);
 const columns = $derived<DataColumn[]>([
-  { key: "branch", label: t("worktrees.col.branch") },
-  { key: "session", label: t("worktrees.col.session"), width: "140px", hideWhenCompact: true },
-  { key: "state", label: t("worktrees.col.state"), width: "190px", hideWhenCompact: true },
-  { key: "actions", label: "", width: "196px", align: "end", hideWhenCompact: true },
+  { key: "branch", label: t("worktrees.col.branch"), width: "265px" },
+  { key: "session", label: t("worktrees.col.session"), width: "190px", hideWhenCompact: true },
+  { key: "state", label: t("worktrees.col.state"), width: "114px", hideWhenCompact: true },
+  { key: "actions", label: "", width: "190px", align: "end", hideWhenCompact: true },
 ]);
 
 $effect(() => {
@@ -174,7 +174,7 @@ async function loadList() {
 {#snippet actionCell(worktree: WorktreeRow)}
   <Stack direction="row" gap={1} align="center" justify="end">
     {#if worktree.session !== null}
-      <Button variant="ghost" size="sm" width={90} disabled={working} onclick={() => resumeOne(worktree)}>{t("worktrees.resume")}</Button>
+      <Button variant="ghost" size="sm" disabled={working} onclick={() => resumeOne(worktree)}>{t("worktrees.resume")}</Button>
     {/if}
     {#if confirmRemove === worktreeKey(worktree)}
       <Button variant="danger" size="sm" width={90} disabled={working} onclick={() => removeOne(worktree)}>{t("worktrees.removeConfirm")}</Button>
@@ -213,7 +213,7 @@ async function loadList() {
 <Stack direction="column" gap={4} paddingCss="0 clamp(16px, 4vw, 40px)">
   <Stack direction="row" gap={3} align="start">
     <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg">{t("worktrees.title")}</Text>
+      <Text as="h2" size="lg" weight={600} tone="fg" leading="body">{t("worktrees.title")}</Text>
       <Text size="md" tone="mu" width="min(560px, 100%)">{t("worktrees.intro")}</Text>
     </Stack>
     {#if merged.length > 0}
@@ -245,21 +245,25 @@ async function loadList() {
     <Text tone="di">{t("worktrees.none")}</Text>
   {:else}
     <Stack direction="row" gap={3}>
-      <Card>
-        <Stack direction="column" gap={1}>
-          <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
-          <Text size="kpi" weight={600} numeric>{worktrees.items.length}</Text>
-          <Text size="xs" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
-        </Stack>
-      </Card>
+      <Stack basisCss="calc((100% - 24px) / 3)">
+        <Card bare>
+          <Stack direction="column" gap={1} paddingCss="10px 14px">
+            <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
+            <Stack direction="row" gap={2} align="center">
+              <Text size="kpi" tone="fg" weight={600} numeric>{worktrees.items.length}</Text>
+              <Text size="sm" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
+            </Stack>
+          </Stack>
+        </Card>
+      </Stack>
     </Stack>
     <Stack direction="column" gap={3}>
       {#each repos as repo (repo.repo)}
         {@const filter = filters[repo.repo] ?? "all"}
         {@const visible = repo.rows.filter((worktree) => worktreeMatches(worktree, filter))}
-        <Card label={repo.repo}>
+        <Card label={repo.repo} bare>
           {#snippet header()}
-            <Stack direction="row" gap={3} align="center">
+            <Stack direction="row" gap={3} align="center" grow>
               <Text size="md" weight={500} tone="fg" truncate>{repo.repo}</Text>
               <Spacer />
               <Segmented

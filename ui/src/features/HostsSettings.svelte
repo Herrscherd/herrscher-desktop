@@ -377,7 +377,7 @@ async function settleAction(argv: string[]) {
   <Stack direction="row" gap={4} align="start" wrap>
     <Stack grow basisCss="320px">
       <Stack direction="column" gap={1}>
-        <Text as="h2" size="lg" weight={600} tone="fg">{t("hosts.title")}</Text>
+        <Text as="h2" size="lg" weight={600} tone="fg" leading="body">{t("hosts.title")}</Text>
         <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
       </Stack>
     </Stack>

@@ -17,6 +17,7 @@ interface Props {
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap";
   loose?: boolean;
+  leading?: "default" | "body";
   children: Snippet;
 }
 
@@ -35,6 +36,7 @@ let {
   title,
   wrap = "normal",
   loose = false,
+  leading = "default",
   children,
 }: Props = $props();
 </script>
@@ -55,6 +57,7 @@ let {
   data-tone={tone}
   data-weight={weight}
   data-wrap={wrap}
+  data-leading={leading === "body" ? leading : undefined}
 >
   {@render children()}
 </svelte:element>
@@ -90,6 +93,10 @@ let {
   .text[data-size="lg"] {
     font-size: 16px;
     line-height: 1.6;
+  }
+
+  .text[data-leading="body"] {
+    line-height: 1.45;
   }
 
   .text[data-size="xl"] {
