@@ -16,11 +16,12 @@ interface Props {
   tabs: Tab[];
   active: Id;
   onselect: (id: Id) => void;
-  variant?: "stacked" | "bar" | "underline";
+  variant?: "stacked" | "bar" | "underline" | "pill";
+  lead?: Snippet<[Id]>;
   children?: Snippet;
 }
 
-let { id, label, tabs, active, onselect, variant = "stacked", children }: Props = $props();
+let { id, label, tabs, active, onselect, variant = "stacked", lead, children }: Props = $props();
 
 let buttons: (HTMLButtonElement | undefined)[] = [];
 
@@ -37,7 +38,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
 </script>
 
 {#snippet tablist()}
-  <div class="list" class:bar={variant === "bar"} class:underline={variant === "underline"} role="tablist" aria-label={label}>
+  <div class="list" class:bar={variant === "bar"} class:underline={variant === "underline"} class:pill={variant === "pill"} role="tablist" aria-label={label}>
     {#each tabs as tab, index (tab.id)}
       <button
         bind:this={buttons[index]}
@@ -51,6 +52,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
         onclick={() => onselect(tab.id)}
         onkeydown={(event) => moveFocus(event, index)}
       >
+        {#if lead !== undefined}{@render lead(tab.id)}{/if}
         {tab.label}
         {#if tab.count !== undefined}
           <span class="count">{tab.count}</span>
@@ -60,7 +62,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
   </div>
 {/snippet}
 
-{#if variant === "bar"}
+{#if variant === "bar" || variant === "pill"}
   {@render tablist()}
 {:else}
   <Stack direction="column" gap={variant === "underline" ? 0 : 3} grow>
@@ -137,6 +139,24 @@ function moveFocus(event: KeyboardEvent, index: number) {
     border-bottom: 1px solid var(--line);
   }
 
+  .list.pill {
+    flex-wrap: nowrap;
+    gap: 4px;
+    flex: none;
+    align-items: center;
+  }
+
+  .list.pill .tab {
+    height: 30px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 7px;
+    font: 400 12.5px / 1 var(--font);
+    color: var(--mu);
+  }
+
   .list.bar .tab {
     height: 22px;
     padding: 0 8px;
@@ -181,5 +201,14 @@ function moveFocus(event: KeyboardEvent, index: number) {
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--di);
+  }
+
+  .list.pill .tab:hover {
+    color: var(--tx);
+  }
+
+  .list.pill .tab[aria-selected="true"] {
+    color: var(--fg);
+    background: var(--active);
   }
 </style>

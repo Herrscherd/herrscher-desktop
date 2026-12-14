@@ -4,13 +4,19 @@ import type { Snippet } from "svelte";
 interface Props {
   term: string;
   variant?: "default" | "form" | "row";
+  termWidth?: string | undefined;
   children: Snippet;
 }
 
-let { term, variant = "default", children }: Props = $props();
+let { term, variant = "default", termWidth = undefined, children }: Props = $props();
 </script>
 
-<div class="field" class:form={variant === "form"} class:row={variant === "row"}>
+<div
+  class="field"
+  class:form={variant === "form"}
+  class:row={variant === "row"}
+  style:grid-template-columns={termWidth === undefined ? undefined : `${termWidth} minmax(0, 1fr)`}
+>
   <dt class="term">{term}</dt>
   <dd class="value">{@render children()}</dd>
 </div>

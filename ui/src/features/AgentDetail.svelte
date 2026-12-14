@@ -22,6 +22,7 @@ import {
 import { brandOf } from "../model/agentPresentation";
 import {
   type AgentProfile,
+  gatewayLabel,
   gatewaysOf,
   loadAgentProfile,
   replyKey,
@@ -31,6 +32,7 @@ import {
 import { agentInitial } from "../model/agents";
 import { overlaysPanel } from "../model/layout";
 import type { Session } from "../model/sessions";
+import AgentBots from "./AgentBots.svelte";
 import SoulEditor from "./SoulEditor.svelte";
 
 interface Props {
@@ -39,7 +41,7 @@ interface Props {
   onopen: (name: string) => void;
 }
 
-type Tab = "profile" | "soul" | "sessions";
+type Tab = "profile" | "soul" | "bots" | "sessions";
 type Load =
   | { state: "loading" }
   | { state: "ready"; profile: AgentProfile }
@@ -55,6 +57,7 @@ let revision = $state(0);
 const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
   { id: "profile", label: t("agents.tab.profile") },
   { id: "soul", label: t("agents.tab.soul") },
+  { id: "bots", label: t("agents.tab.bots"), count: linkedGateways },
   { id: "sessions", label: t("agents.tab.sessions"), count: sessions.length },
 ]);
 
@@ -79,10 +82,7 @@ const engineMark = $derived(load.state === "ready" ? brandOf(load.profile.backen
 let viewportWidth = $state(window.innerWidth);
 const panelOverlay = $derived(overlaysPanel(viewportWidth));
 const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile) : []);
-
-function gatewayLabel(kind: string): string {
-  return kind.charAt(0).toUpperCase() + kind.slice(1);
-}
+const linkedGateways = $derived(gateways.filter((gateway) => gateway.linked).length);
 
 function replyLabel(rule: string): string {
   const key = replyKey(rule);
@@ -183,6 +183,8 @@ function reload() {
             </Field>
           </Card>
         </Stack>
+      {:else if tab === "bots"}
+        <AgentBots profile={load.profile} trigger={replyLabel(load.profile.reply)} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}

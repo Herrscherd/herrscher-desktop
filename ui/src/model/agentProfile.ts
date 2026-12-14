@@ -90,6 +90,10 @@ export function gatewaysOf(profile: AgentProfile): Gateway[] {
     }));
 }
 
+export function gatewayLabel(kind: string): string {
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
+
 function conversationOf(channel: string, kind: string): string[] {
   const separator = channel.indexOf(":");
   if (separator < 0 || channel.slice(0, separator) !== kind) {
