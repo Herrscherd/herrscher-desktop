@@ -48,13 +48,11 @@ describe("parseAgentProfile", () => {
     expect(
       parseAgentProfile(
         JSON.stringify({ ...JSON.parse(profileJson), tokens: { discord: "yes", telegram: true } }),
-      ),
-    ).toMatchObject({ tokens: { telegram: true } });
+      )?.tokens,
+    ).toEqual({ telegram: true });
     expect(
-      parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), tokens: null })),
-    ).toMatchObject({
-      tokens: {},
-    });
+      parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), tokens: null }))?.tokens,
+    ).toEqual({});
   });
 
   it("accepts an agent with no soul and no tags", () => {
