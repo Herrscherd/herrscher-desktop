@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { learnReadArgv, learnWriteArgv, parseLearnSetting } from "./learn";
+import type { CommandOutcome } from "../daemon";
+import { learnReadArgv, learnReadingOutcome, learnWriteArgv, parseLearnSetting } from "./learn";
+
+const refused = (reason: string): CommandOutcome => ({
+  ok: true,
+  reply: { kind: "refused", reason, notice: null },
+});
+
+const done = (text: string): CommandOutcome => ({
+  ok: true,
+  reply: { kind: "done", text, notice: null, output: null },
+});
 
 describe("parseLearnSetting", () => {
   it("learns when the variable is not set in the environment file", () => {
@@ -20,6 +31,40 @@ describe("parseLearnSetting", () => {
 
   it("ignores other variables in the reply", () => {
     expect(parseLearnSetting("TERMINAL_EXTRACTOR=default\nTERMINAL_LEARN=0")).toBe(false);
+  });
+});
+
+describe("learnReadingOutcome", () => {
+  it("reads a variable the file does not set as on, in French", () => {
+    expect(
+      learnReadingOutcome(refused("le fichier de réglages ne règle pas cette variable")),
+    ).toEqual({
+      ok: true,
+      value: true,
+    });
+  });
+
+  it("reads a variable the file does not set as on, in English", () => {
+    expect(learnReadingOutcome(refused("the settings file does not set this variable"))).toEqual({
+      ok: true,
+      value: true,
+    });
+  });
+
+  it("keeps any other refusal as an error", () => {
+    expect(learnReadingOutcome(refused("the daemon has no settings file"))).toEqual({
+      ok: false,
+      failure: { code: "command_refused", detail: "the daemon has no settings file" },
+    });
+  });
+
+  it("reads the value of a variable the file sets", () => {
+    expect(learnReadingOutcome(done("TERMINAL_LEARN=false"))).toEqual({ ok: true, value: false });
+  });
+
+  it("passes a transport failure through", () => {
+    const failure = { code: "daemon_unreachable", detail: "" } as const;
+    expect(learnReadingOutcome({ ok: false, failure })).toEqual({ ok: false, failure });
   });
 });
 

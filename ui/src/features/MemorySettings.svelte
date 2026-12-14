@@ -3,13 +3,19 @@ import { untrack } from "svelte";
 import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, Dot, Notice, Spacer, Stack, Switch, Text } from "../lib/ui";
+import { type DaemonVerb, loadDaemonVerbs } from "../model/commands";
 import { loadHealthSnapshot, loadLearnSetting, loadSkills } from "../model/creation";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import { learnWriteArgv } from "../model/learn";
 import type { Listing, Reading } from "../model/listing";
 import { memoryBackends, staleMemoryKey } from "../model/memory";
-import { learnedSkillsAwaitingApproval, type SkillOption, skillApproveArgv } from "../model/skills";
+import {
+  learnedSkillsAwaitingApproval,
+  type SkillOption,
+  skillApprovalAvailable,
+  skillApproveArgv,
+} from "../model/skills";
 import { clockOfDay } from "../model/time";
 
 interface Props {
@@ -25,13 +31,16 @@ let skills = $state<Listing<SkillOption> | null>(null);
 let learn = $state<Reading<boolean> | null>(null);
 let learnFailure = $state<Failure | null>(null);
 let skillFailure = $state<Failure | null>(null);
+let verbs = $state<Listing<DaemonVerb> | null>(null);
 const startLoad = latestRequests();
 const startSkillsLoad = latestRequests();
 const startLearnLoad = latestRequests();
+const startVerbsLoad = latestRequests();
 
 const backends = $derived(reading?.ok ? memoryBackends(reading.value) : []);
 const staleKey = $derived(staleMemoryKey(daemonOnline, reading));
 const awaiting = $derived(skills?.ok ? learnedSkillsAwaitingApproval(skills.items) : []);
+const canApprove = $derived(verbs?.ok === true && skillApprovalAvailable(verbs.items));
 
 $effect(() => {
   if (daemonOnline) {
@@ -39,9 +48,20 @@ $effect(() => {
       void load();
       void loadLearnedSkills();
       void loadLearn();
+      void loadVerbs();
     });
   }
 });
+
+async function loadVerbs() {
+  await applyLatest(
+    startVerbsLoad,
+    () => loadDaemonVerbs(language),
+    (next) => {
+      verbs = next;
+    },
+  );
+}
 
 async function load() {
   await applyLatest(
@@ -139,7 +159,7 @@ async function loadLearnedSkills() {
   {/if}
   {#if learn !== null}
     <Stack direction="column" gap={2}>
-      <Text size="sm" weight={500} tone="mu">{t("memory.recall.title")}</Text>
+      <Text size="md" weight={500} tone="mu">{t("memory.recall.title")}</Text>
       <Card flush>
         {#if learnFailure !== null}
           <Stack paddingCss="12px 14px">
@@ -174,13 +194,16 @@ async function loadLearnedSkills() {
     {:else}
       <Card flush>
         {#snippet header()}
-          <Stack grow><Text weight={500} tone="fg">{t("memory.skills.title")}</Text></Stack>
+          <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.skills.title")}</Text></Stack>
           <Chip tone="warn">{t("memory.skills.pending", { count: awaiting.length })}</Chip>
         {/snippet}
         {#if skillFailure !== null}
           <Stack paddingCss="12px 14px">
             <Notice lead={t(`failure.${skillFailure.code}`)} detail={skillFailure.detail === "" ? t("daemon.noDetail") : skillFailure.detail} />
           </Stack>
+        {/if}
+        {#if verbs !== null && !canApprove}
+          <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.skills.approveUnavailable")}</Text></Stack>
         {/if}
         {#if awaiting.length === 0}
           <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.skills.none")}</Text></Stack>
@@ -197,7 +220,7 @@ async function loadLearnedSkills() {
               {#if skill.lastSeen !== ""}
                 <Text size="xs" tone="mu" numeric truncate>{t("memory.skills.lastSeen", { when: skill.lastSeen })}</Text>
               {/if}
-              <Button variant="strong" size="sm" onclick={() => approveSkill(skill.name)}>{t("memory.skills.approve")}</Button>
+              <Button variant="strong" size="sm" disabled={!canApprove} onclick={() => approveSkill(skill.name)}>{t("memory.skills.approve")}</Button>
             </Stack>
           {/each}
         {/if}

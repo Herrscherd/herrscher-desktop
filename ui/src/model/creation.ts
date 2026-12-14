@@ -1,3 +1,4 @@
+import { type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
 import { parseHostNames } from "./agentCreation";
 import { type AgentOption, parseAgentList } from "./agents";
@@ -12,7 +13,7 @@ import {
 } from "./approvals";
 import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
-import { learnReadArgv, parseLearnSetting } from "./learn";
+import { learnReadArgv, learnReadingOutcome } from "./learn";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import {
   type MCPServerRow,
@@ -114,7 +115,19 @@ export function loadSessionRules(
   );
 }
 
-export async function loadScopedApprovalRules(language: Language): Promise<Listing<ScopedRule>> {
+export interface UnreadableSession {
+  session: string;
+  failure: Failure;
+}
+
+export interface ScopedApprovalRules {
+  rules: ScopedRule[];
+  unreadable: UnreadableSession[];
+}
+
+export async function loadScopedApprovalRules(
+  language: Language,
+): Promise<Reading<ScopedApprovalRules>> {
   const [global, sessions] = await Promise.all([
     loadApprovalRules(language),
     listing(["session", "list", "--json"], language, parseSessionList, "session list"),
@@ -125,19 +138,30 @@ export async function loadScopedApprovalRules(language: Language): Promise<Listi
   if (!sessions.ok) {
     return sessions;
   }
-  const scoped: ScopedRule[] = scopeGlobalRules(global.items);
-  for (const session of sessions.items.filter(isOpen)) {
-    const rules = await loadSessionRules(language, session.name);
-    if (!rules.ok) {
-      return rules;
+  const open = sessions.items.filter(isOpen);
+  const settled = await Promise.allSettled(
+    open.map((session) => loadSessionRules(language, session.name)),
+  );
+  const rules: ScopedRule[] = scopeGlobalRules(global.items);
+  const unreadable: UnreadableSession[] = [];
+  settled.forEach((outcome, index) => {
+    const session = open[index]?.name ?? "";
+    if (outcome.status === "rejected") {
+      unreadable.push({
+        session,
+        failure: { code: "pipe_broken", detail: String(outcome.reason) },
+      });
+    } else if (!outcome.value.ok) {
+      unreadable.push({ session, failure: outcome.value.failure });
+    } else {
+      rules.push(...scopeSessionRules(session, outcome.value.items));
     }
-    scoped.push(...scopeSessionRules(session.name, rules.items));
-  }
-  return { ok: true, items: scoped };
+  });
+  return { ok: true, value: { rules, unreadable } };
 }
 
-export function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
-  return reading(learnReadArgv(), language, parseLearnSetting, "env get");
+export async function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
+  return learnReadingOutcome(await runCommand(learnReadArgv(), language));
 }
 
 export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {

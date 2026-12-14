@@ -12,25 +12,36 @@ import {
   type SpendReport,
   spendGaps,
 } from "../model/approvals";
-import { loadScopedApprovalRules, loadSpendLastDay } from "../model/creation";
+import { loadScopedApprovalRules, loadSpendLastDay, type ScopedApprovalRules, type UnreadableSession } from "../model/creation";
 import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing, Reading } from "../model/listing";
+import type { Reading } from "../model/listing";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
 
-interface RuleRow extends ScopedRule {
-  id: number;
-}
+type ApprovalRow =
+  | { id: string; kind: "rule"; scoped: ScopedRule }
+  | { id: string; kind: "unreadable"; unreadable: UnreadableSession };
 
 const { language, t } = useLocale();
-let rules = $state<Listing<ScopedRule> | null>(null);
+let rules = $state<Reading<ScopedApprovalRules> | null>(null);
 let spend = $state<Reading<SpendReport> | null>(null);
 let removal = $state<Failure | null>(null);
 let adding = $state(false);
 const startRulesLoad = latestRequests();
 const startSpendLoad = latestRequests();
 
-const ruleRows = $derived<RuleRow[]>(rules?.ok ? rules.items.map((row, id) => ({ id, ...row })) : []);
+const rows = $derived<ApprovalRow[]>(
+  rules?.ok
+    ? [
+        ...rules.value.rules.map((scoped, index) => ({ id: `rule-${index}`, kind: "rule" as const, scoped })),
+        ...rules.value.unreadable.map((unreadable, index) => ({
+          id: `unreadable-${index}`,
+          kind: "unreadable" as const,
+          unreadable,
+        })),
+      ]
+    : [],
+);
 const columns = $derived<DataColumn[]>([
   { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "112px" },
   { key: "motif", label: t("approvals.col.motif"), width: "59%", compactWidth: "auto" },
@@ -55,35 +66,48 @@ async function loadSpend() {
   });
 }
 
-async function removeRule(row: RuleRow) {
-  removal = await runCommandFailure(ruleRemovalArgv(row), language);
+async function removeRule(scoped: ScopedRule) {
+  removal = await runCommandFailure(ruleRemovalArgv(scoped), language);
   await loadRules();
 }
 </script>
 
-{#snippet cell(row: RuleRow, key: string)}
+{#snippet cell(row: ApprovalRow, key: string)}
   {#if key === "action"}
-    {@const look = ruleDecisionLook(row.rule)}
-    <Chip tone={look.tone}>{t(look.key)}</Chip>
+    {#if row.kind === "rule"}
+      {@const look = ruleDecisionLook(row.scoped.rule)}
+      <Chip tone={look.tone}>{t(look.key)}</Chip>
+    {:else}
+      <Chip tone="err">{t("approvals.unreadable.chip")}</Chip>
+    {/if}
   {:else if key === "motif"}
-    <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.rule)}</Text>
+    {#if row.kind === "rule"}
+      <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.scoped.rule)}</Text>
+    {:else}
+      <Text size="sm" tone="di">{t(`failure.${row.unreadable.failure.code}`)}</Text>
+    {/if}
   {:else if key === "scope"}
-    <Text size="xs" tone="di">{row.scope.kind === "all" ? t("approvals.scope.all") : row.scope.name}</Text>
-  {:else}
-    <RuleRemoveMenu label={t("approvals.rules.remove")} onremove={() => removeRule(row)} />
+    {#if row.kind === "rule"}
+      <Text size="xs" tone="di">{row.scoped.scope.kind === "all" ? t("approvals.scope.all") : row.scoped.scope.name}</Text>
+    {:else}
+      <Text size="xs" tone="di">{row.unreadable.session}</Text>
+    {/if}
+  {:else if row.kind === "rule"}
+    <RuleRemoveMenu label={t("approvals.rules.remove")} onremove={() => removeRule(row.scoped)} />
   {/if}
 {/snippet}
 
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("approvals.title")}</Text>
+    <Text as="h2" size="lg" weight={600}>{t("approvals.title")}</Text>
     <Text size="sm" tone="di">{t("approvals.intro")}</Text>
   </Stack>
 
   <Stack direction="column" gap={2}>
+    <Text size="md" weight={500} tone="mu">{t("approvals.section.approvals")}</Text>
     <Card flush>
       {#snippet header()}
-        <Stack grow><Text weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
+        <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
         <Button variant="ghost" size="sm" pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
       {/snippet}
       {#if adding}
@@ -111,12 +135,12 @@ async function removeRule(row: RuleRow) {
         <DataTable
           label={t("approvals.rules.tableLabel")}
           {columns}
-          rows={ruleRows}
-          rowKey={(row) => String(row.id)}
+          {rows}
+          rowKey={(row) => row.id}
           compactMaxWidth={640}
           {cell}
         />
-        {#if rules.items.length === 0}
+        {#if rows.length === 0}
           <Stack paddingCss="12px 14px"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
         {/if}
       {/if}
@@ -124,26 +148,29 @@ async function removeRule(row: RuleRow) {
     <Text size="xs" tone="di">{t("approvals.rules.intro")}</Text>
   </Stack>
 
-  <Card flush>
-    {#snippet header()}
-      <Stack grow><Text weight={500} tone="fg">{t("approvals.spend.title")}</Text></Stack>
-    {/snippet}
-    <Stack paddingCss="12px 14px">
-      {#if spend === null}
-        <Text tone="di">{t("approvals.loading")}</Text>
-      {:else if !spend.ok}
-        <Notice
-          lead={t(`failure.${spend.failure.code}`)}
-          detail={spend.failure.detail === "" ? t("daemon.noDetail") : spend.failure.detail}
-        />
-      {:else}
-        <Stack direction="column" gap={1}>
-          <Text size="sm" tone="tx" numeric>{t("approvals.spend.lastDay", { amount: formatDollars(language, spend.value.cost) })}</Text>
-          {#each spendGaps(spend.value) as gap (gap.key)}
-            <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
-          {/each}
-        </Stack>
-      {/if}
-    </Stack>
-  </Card>
+  <Stack direction="column" gap={2}>
+    <Text size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text>
+    <Card flush>
+      {#snippet header()}
+        <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.spend.title")}</Text></Stack>
+      {/snippet}
+      <Stack paddingCss="12px 14px">
+        {#if spend === null}
+          <Text tone="di">{t("approvals.loading")}</Text>
+        {:else if !spend.ok}
+          <Notice
+            lead={t(`failure.${spend.failure.code}`)}
+            detail={spend.failure.detail === "" ? t("daemon.noDetail") : spend.failure.detail}
+          />
+        {:else}
+          <Stack direction="column" gap={1}>
+            <Text size="sm" tone="tx" numeric>{t("approvals.spend.lastDay", { amount: formatDollars(language, spend.value.cost) })}</Text>
+            {#each spendGaps(spend.value) as gap (gap.key)}
+              <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
+            {/each}
+          </Stack>
+        {/if}
+      </Stack>
+    </Card>
+  </Stack>
 </Stack>
