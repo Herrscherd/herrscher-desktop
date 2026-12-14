@@ -74,7 +74,7 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   }
 
   .card.flush .body {
-    padding: 0;
+    padding: 4px 14px;
     gap: 0;
   }
 </style>

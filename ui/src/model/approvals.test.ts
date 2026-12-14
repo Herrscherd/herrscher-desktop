@@ -5,9 +5,11 @@ import {
   parseApprovalRules,
   parseSpendReport,
   ruleDecisionLook,
-  ruleScopeKey,
+  ruleRemovalArgv,
   ruleTarget,
+  type ScopedRule,
   scopeGlobalRules,
+  scopeSessionRules,
   spendGaps,
 } from "./approvals";
 
@@ -224,11 +226,39 @@ describe("scopeGlobalRules", () => {
         '["allow Bash(go test ./...)","deny Bash(git push --force origin master)"]',
       ) ?? [];
     const rows = scopeGlobalRules(rules);
-    expect(rows.map((row) => row.scope)).toEqual(["all", "all"]);
+    expect(rows.map((row) => row.scope)).toEqual([{ kind: "all" }, { kind: "all" }]);
     expect(rows.map((row) => row.rule)).toEqual(rules);
   });
+});
 
-  it("names the scope with the all-sessions message key", () => {
-    expect(ruleScopeKey.all).toBe("approvals.scope.all");
+describe("scopeSessionRules", () => {
+  it("gives every rule of a session the scope of that session", () => {
+    const rules = parseApprovalRules('["ask go test ./..."]') ?? [];
+    expect(scopeSessionRules("neublox-refacto", rules)).toEqual([
+      { rule: rules[0], scope: { kind: "session", name: "neublox-refacto" } },
+    ]);
+  });
+});
+
+describe("ruleRemovalArgv", () => {
+  it("removes a global rule by its rendered text", () => {
+    const scoped: ScopedRule = {
+      rule: { decision: "allow", tool: "Bash", pattern: "go test ./..." },
+      scope: { kind: "all" },
+    };
+    expect(ruleRemovalArgv(scoped)).toEqual(["approve", "rule", "--rm=allow Bash(go test ./...)"]);
+  });
+
+  it("removes a session rule inside the session that holds it", () => {
+    const scoped: ScopedRule = {
+      rule: { decision: "ask", tool: "go test ./...", pattern: "" },
+      scope: { kind: "session", name: "neublox-refacto" },
+    };
+    expect(ruleRemovalArgv(scoped)).toEqual([
+      "approve",
+      "rule",
+      "--rm=ask go test ./...",
+      "--session=neublox-refacto",
+    ]);
   });
 });

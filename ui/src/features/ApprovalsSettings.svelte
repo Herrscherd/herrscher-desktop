@@ -1,39 +1,41 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import {
-  type ApprovalRule,
   approvalRuleCommand,
   ruleDecisionLook,
-  ruleScopeKey,
+  ruleRemovalArgv,
   ruleTarget,
   type ScopedRule,
   type SpendReport,
-  scopeGlobalRules,
   spendGaps,
 } from "../model/approvals";
-import { loadApprovalRules, loadSpendLastDay } from "../model/creation";
+import { loadScopedApprovalRules, loadSpendLastDay } from "../model/creation";
 import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
+import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
 
 interface RuleRow extends ScopedRule {
   id: number;
 }
 
 const { language, t } = useLocale();
-let rules = $state<Listing<ApprovalRule> | null>(null);
+let rules = $state<Listing<ScopedRule> | null>(null);
 let spend = $state<Reading<SpendReport> | null>(null);
+let removal = $state<Failure | null>(null);
 let adding = $state(false);
 const startRulesLoad = latestRequests();
 const startSpendLoad = latestRequests();
 
-const ruleRows = $derived<RuleRow[]>(rules?.ok ? scopeGlobalRules(rules.items).map((row, id) => ({ id, ...row })) : []);
+const ruleRows = $derived<RuleRow[]>(rules?.ok ? rules.items.map((row, id) => ({ id, ...row })) : []);
 const columns = $derived<DataColumn[]>([
-  { key: "action", label: t("approvals.col.action"), width: "96px" },
-  { key: "motif", label: t("approvals.col.motif"), width: "45%" },
-  { key: "scope", label: t("approvals.col.scope") },
+  { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "112px" },
+  { key: "motif", label: t("approvals.col.motif"), width: "59%", compactWidth: "auto" },
+  { key: "scope", label: t("approvals.col.scope"), width: "20%", compactWidth: "auto" },
+  { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "64px" },
 ]);
 
 onMount(() => {
@@ -42,7 +44,7 @@ onMount(() => {
 });
 
 async function loadRules() {
-  await applyLatest(startRulesLoad, () => loadApprovalRules(language), (next) => {
+  await applyLatest(startRulesLoad, () => loadScopedApprovalRules(language), (next) => {
     rules = next;
   });
 }
@@ -52,6 +54,11 @@ async function loadSpend() {
     spend = next;
   });
 }
+
+async function removeRule(row: RuleRow) {
+  removal = await runCommandFailure(ruleRemovalArgv(row), language);
+  await loadRules();
+}
 </script>
 
 {#snippet cell(row: RuleRow, key: string)}
@@ -60,8 +67,10 @@ async function loadSpend() {
     <Chip tone={look.tone}>{t(look.key)}</Chip>
   {:else if key === "motif"}
     <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.rule)}</Text>
+  {:else if key === "scope"}
+    <Text size="xs" tone="di">{row.scope.kind === "all" ? t("approvals.scope.all") : row.scope.name}</Text>
   {:else}
-    <Text size="xs" tone="di">{t(ruleScopeKey[row.scope])}</Text>
+    <RuleRemoveMenu label={t("approvals.rules.remove")} onremove={() => removeRule(row)} />
   {/if}
 {/snippet}
 
@@ -84,6 +93,11 @@ async function loadSpend() {
           <Preformatted text={approvalRuleCommand} />
         </Stack>
       {/if}
+      {#if removal !== null}
+        <Stack paddingCss="12px 14px">
+          <Notice lead={t(`failure.${removal.code}`)} detail={removal.detail === "" ? t("daemon.noDetail") : removal.detail} />
+        </Stack>
+      {/if}
       {#if rules === null}
         <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
       {:else if !rules.ok}
@@ -99,6 +113,7 @@ async function loadSpend() {
           {columns}
           rows={ruleRows}
           rowKey={(row) => String(row.id)}
+          compactMaxWidth={640}
           {cell}
         />
         {#if rules.items.length === 0}
@@ -132,4 +147,3 @@ async function loadSpend() {
     </Stack>
   </Card>
 </Stack>
-

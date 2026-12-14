@@ -5,10 +5,14 @@ import {
   type ApprovalRule,
   parseApprovalRules,
   parseSpendReport,
+  type ScopedRule,
   type SpendReport,
+  scopeGlobalRules,
+  scopeSessionRules,
 } from "./approvals";
 import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
+import { learnReadArgv, parseLearnSetting } from "./learn";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import {
   type MCPServerRow,
@@ -25,6 +29,7 @@ import {
 } from "./privacy";
 import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
+import { isOpen, parseSessionList } from "./sessions";
 import { parseSkillList, type SkillOption } from "./skills";
 import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
 
@@ -95,6 +100,44 @@ export function loadUsageLimits(language: Language): Promise<Reading<AccountLimi
 
 export function loadApprovalRules(language: Language): Promise<Listing<ApprovalRule>> {
   return listing(["approve", "rules", "--json"], language, parseApprovalRules, "approve rules");
+}
+
+export function loadSessionRules(
+  language: Language,
+  session: string,
+): Promise<Listing<ApprovalRule>> {
+  return listing(
+    ["approve", "rules", `--session=${session}`, "--json"],
+    language,
+    parseApprovalRules,
+    "approve rules",
+  );
+}
+
+export async function loadScopedApprovalRules(language: Language): Promise<Listing<ScopedRule>> {
+  const [global, sessions] = await Promise.all([
+    loadApprovalRules(language),
+    listing(["session", "list", "--json"], language, parseSessionList, "session list"),
+  ]);
+  if (!global.ok) {
+    return global;
+  }
+  if (!sessions.ok) {
+    return sessions;
+  }
+  const scoped: ScopedRule[] = scopeGlobalRules(global.items);
+  for (const session of sessions.items.filter(isOpen)) {
+    const rules = await loadSessionRules(language, session.name);
+    if (!rules.ok) {
+      return rules;
+    }
+    scoped.push(...scopeSessionRules(session.name, rules.items));
+  }
+  return { ok: true, items: scoped };
+}
+
+export function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
+  return reading(learnReadArgv(), language, parseLearnSetting, "env get");
 }
 
 export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {
