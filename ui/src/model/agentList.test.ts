@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { applyAgentListing, emptyAgentList } from "./agentList";
 import type { AgentOption } from "./agents";
 
-const reviewer: AgentOption = { name: "reviewer", tags: ["review"], backend: "claude" };
-const builder: AgentOption = { name: "builder", tags: [], backend: "codex" };
+const reviewer: AgentOption = { name: "reviewer", tags: ["review"], backend: "claude", color: "" };
+const builder: AgentOption = { name: "builder", tags: [], backend: "codex", color: "" };
 const unreachable = { code: "daemon_unreachable", detail: "socket" } as const;
 
 describe("applyAgentListing", () => {

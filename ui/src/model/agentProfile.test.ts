@@ -1,11 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { agentSessions, gatewaysOf, parseAgentProfile, replyKey } from "./agentProfile";
+import {
+  type AgentProfile,
+  agentSessions,
+  gatewaysOf,
+  parseAgentProfile,
+  replyKey,
+} from "./agentProfile";
 import type { Session } from "./sessions";
 
 const profileJson = JSON.stringify({
   name: "reviewer",
+  description: "Relit les PR",
+  color: "#5eead4",
+  avatar: "🔍",
+  language: "fr",
   tags: ["review"],
   backend: "claude",
+  model: "sonnet-5-5",
+  host: "build1",
+  account: "pro",
+  accountFallback: "on",
+  fallbackModel: "grok-4",
+  sessionCostBudget: 3,
+  default: true,
   soul: "# Reviewer\n\nTu relis.",
   reply: "mention",
   channels: [],
@@ -14,19 +31,66 @@ const profileJson = JSON.stringify({
   stablePrefix: "inherit",
 });
 
+const profileFields: AgentProfile = {
+  name: "reviewer",
+  description: "Relit les PR",
+  color: "#5eead4",
+  avatar: "🔍",
+  language: "fr",
+  tags: ["review"],
+  backend: "claude",
+  model: "sonnet-5-5",
+  host: "build1",
+  account: "pro",
+  accountFallback: "on",
+  fallbackModel: "grok-4",
+  sessionCostBudget: 3,
+  isDefault: true,
+  soul: "# Reviewer\n\nTu relis.",
+  reply: "mention",
+  channels: [],
+  tokens: {},
+  contextDelta: "on",
+  stablePrefix: "inherit",
+};
+
 describe("parseAgentProfile", () => {
   it("reads the identity, soul, reply rule and switches of an agent", () => {
-    expect(parseAgentProfile(profileJson)).toEqual({
-      name: "reviewer",
-      tags: ["review"],
-      backend: "claude",
-      soul: "# Reviewer\n\nTu relis.",
-      reply: "mention",
-      channels: [],
-      tokens: {},
-      contextDelta: "on",
-      stablePrefix: "inherit",
+    expect(parseAgentProfile(profileJson)).toEqual(profileFields);
+  });
+
+  it("reads an unset description, color, model and budget as empty and zero, and a missing default as false", () => {
+    expect(
+      parseAgentProfile(
+        JSON.stringify({
+          ...JSON.parse(profileJson),
+          description: undefined,
+          color: undefined,
+          model: undefined,
+          sessionCostBudget: undefined,
+          default: undefined,
+        }),
+      ),
+    ).toMatchObject({
+      description: "",
+      color: "",
+      model: "",
+      sessionCostBudget: 0,
+      isDefault: false,
     });
+  });
+
+  it("reads a session budget of zero or less as no budget", () => {
+    expect(
+      parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), sessionCostBudget: -2 }))
+        ?.sessionCostBudget,
+    ).toBe(0);
+  });
+
+  it("rejects an account fallback switch it does not know", () => {
+    expect(
+      parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), accountFallback: "maybe" })),
+    ).toBeNull();
   });
 
   it("reads the bot tokens and the channels the agent speaks in", () => {
@@ -65,6 +129,7 @@ describe("parseAgentProfile", () => {
         reply: "never",
         contextDelta: "off",
         stablePrefix: "invalid",
+        accountFallback: "inherit",
       }),
     );
     expect(profile).toMatchObject({ name: "builder", tags: [], soul: "", stablePrefix: "invalid" });
@@ -95,15 +160,9 @@ describe("parseAgentProfile", () => {
 
 describe("gatewaysOf", () => {
   const profile = (channels: string[], tokens: Record<string, boolean>) => ({
-    name: "reviewer",
-    tags: [],
-    backend: "claude",
-    soul: "",
-    reply: "mention",
+    ...profileFields,
     channels,
     tokens,
-    contextDelta: "inherit" as const,
-    stablePrefix: "inherit" as const,
   });
 
   it("lists each gateway with its link state and the conversations of that gateway", () => {
@@ -152,15 +211,9 @@ describe("agentSessions", () => {
 
 describe("gatewaysOf with the daemon's gateway kinds", () => {
   const profile = (channels: string[], tokens: Record<string, boolean>) => ({
-    name: "reviewer",
-    tags: [],
-    backend: "claude",
-    soul: "",
-    reply: "mention",
+    ...profileFields,
     channels,
     tokens,
-    contextDelta: "inherit" as const,
-    stablePrefix: "inherit" as const,
   });
 
   it("lists every gateway the daemon runs, linked or not, once", () => {

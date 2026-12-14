@@ -14,7 +14,8 @@ import {
   Text,
   TextField,
 } from "../lib/ui";
-import { agentNameProblem, duplicateAgentPlan, slugAgentName } from "../model/agentCreation";
+import { duplicateAgentPlan } from "../model/agentCreation";
+import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentProfile } from "../model/agentProfile";
 import { shellQuote } from "../model/shellQuote";
 

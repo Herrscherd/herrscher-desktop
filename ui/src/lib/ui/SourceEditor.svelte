@@ -4,18 +4,19 @@ interface Props {
   value: string;
   changed: readonly number[];
   onchange: (value: string) => void;
+  mockupGutter?: boolean;
 }
 
-let { label, value, changed, onchange }: Props = $props();
+let { label, value, changed, onchange, mockupGutter = false }: Props = $props();
 
 const lines = $derived(value.split("\n"));
 const changedSet = $derived(new Set(changed));
 </script>
 
 <div class="source">
-  <div class="gutter" aria-hidden="true">
+  <div class="gutter" class:mockup={mockupGutter} aria-hidden="true">
     {#each lines as _, index (index)}
-      <span class="num" class:changed={changedSet.has(index + 1)}>{index + 1}</span>
+      <span class="num" class:changed={changedSet.has(index + 1)} class:mockup={mockupGutter}>{index + 1}</span>
     {/each}
   </div>
   <textarea
@@ -51,9 +52,21 @@ const changedSet = $derived(new Set(changed));
     color: var(--diff-gutter);
   }
 
+  .gutter.mockup {
+    width: auto;
+    padding-right: 0;
+  }
+
   .num {
     height: 21px;
     line-height: 21px;
+  }
+
+  .num.mockup {
+    box-sizing: border-box;
+    width: 40px;
+    padding: 0 14px 0 0;
+    line-height: 18.125px;
   }
 
   .num.changed {

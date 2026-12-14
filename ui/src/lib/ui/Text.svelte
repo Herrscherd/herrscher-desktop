@@ -7,7 +7,7 @@ interface Props {
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
-  weight?: 400 | 500 | 600;
+  weight?: 400 | 500 | 600 | undefined;
   mono?: boolean;
   italic?: boolean;
   numeric?: boolean;
@@ -18,6 +18,8 @@ interface Props {
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words";
   loose?: boolean;
+  fontSize?: string | undefined;
+  lineHeight?: string | undefined;
   leading?: "default" | "body" | "tight";
   tracking?: "default" | "tight";
   paddingCss?: string | undefined;
@@ -30,7 +32,7 @@ let {
   as = "span",
   size = "base",
   tone = "tx",
-  weight = 400,
+  weight = undefined,
   mono = false,
   italic = false,
   numeric = false,
@@ -41,6 +43,8 @@ let {
   title,
   wrap = "normal",
   loose = false,
+  fontSize = undefined,
+  lineHeight = undefined,
   leading = "default",
   tracking = "default",
   paddingCss = undefined,
@@ -55,6 +59,8 @@ let {
   {title}
   style:width={width}
   style:min-width={minWidth}
+  style:font-size={fontSize}
+  style:line-height={lineHeight}
   style:padding={paddingCss}
   style:display={gapCss === undefined ? (paddingCss === undefined ? undefined : "block") : "flex"}
   style:flex-direction={gapCss === undefined ? undefined : "column"}
@@ -164,6 +170,10 @@ let {
   .text[data-size="reply"] {
     font-size: 13.5px;
     line-height: 1.6;
+  }
+
+  .text[data-weight="400"] {
+    font-weight: 400;
   }
 
   .text[data-weight="500"] {

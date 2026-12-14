@@ -58,14 +58,14 @@ async function save() {
 <Stack direction="column" grow>
   <Stack direction="row" gap={2} align="center" paddingX={3}>
     <Stack direction="row" gap={2} align="center" grow>
-      <Text mono size="xs" tone="fg">{t("agents.soul.file")}</Text>
+      <Text mono size="sm" lineHeight="17.4px" tone="fg">{t("agents.soul.file")}</Text>
       {#if changed.length > 0}
         <Chip tone="ok" size="xs">{changedLabel(changed.length)}</Chip>
       {/if}
     </Stack>
-    <Segmented label={t("agents.soul.modeLabel")} options={modes} value={mode} onselect={(next) => { mode = next; }} />
-    <Button variant="ghost" size="sm" disabled={!dirty || saving} onclick={cancel}>{t("agents.soul.cancel")}</Button>
-    <Button variant="primary" size="sm" disabled={!dirty || saving} onclick={save}>
+    <Segmented label={t("agents.soul.modeLabel")} options={modes} value={mode} boxedLabels onselect={(next) => { mode = next; }} />
+    <Button variant="ghost" size="sm" loose disabled={!dirty || saving} onclick={cancel}>{t("agents.soul.cancel")}</Button>
+    <Button variant="primary" size="sm" loose disabled={!dirty || saving} onclick={save}>
       {saving ? t("agents.soul.saving") : t("agents.soul.save")}
     </Button>
   </Stack>
@@ -77,6 +77,7 @@ async function save() {
       label={t("agents.soul.editorLabel", { name })}
       value={draft}
       changed={changed}
+      mockupGutter
       onchange={(next) => {
         draft = next;
       }}

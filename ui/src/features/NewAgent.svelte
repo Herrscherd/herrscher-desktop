@@ -13,6 +13,7 @@ import {
   type SelectGroup,
   Separator,
   SquareTerminal,
+  Stack,
   Text,
   TextArea,
   TextField,
@@ -21,13 +22,22 @@ import {
   type AgentDraft,
   agentBackends,
   agentCreateArgv,
-  agentNameProblem,
   canCreateAgent,
-  slugAgentName,
 } from "../model/agentCreation";
+import {
+  type AgentEdit,
+  colorChoices,
+  colorEdits,
+  editArgv,
+  modelEdits,
+  saveAgentEdits,
+  takenColors,
+} from "../model/agentFields";
+import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
 import { loadHosts } from "../model/creation";
 import { shellQuote } from "../model/shellQuote";
+import ColorSwatches from "./ColorSwatches.svelte";
 
 interface Props {
   agents: AgentOption[];
@@ -45,13 +55,23 @@ let hosts = $state<string[]>([]);
 let listingFailure = $state<Failure | null>(null);
 let creating = $state(false);
 let createFailure = $state<Failure | null>(null);
+let color = $state("");
+let model = $state("");
 let refusal = $state<string | null>(null);
+let createdName = $state<string | null>(null);
 
 const taken = $derived(agents.map((agent) => agent.name));
+const swatchesTaken = $derived(takenColors(agents, ""));
+const swatchChoices = $derived(colorChoices(swatchesTaken));
 const draft = $derived<AgentDraft>({ name, soul, backend, host });
 const slug = $derived(slugAgentName(name));
-const ready = $derived(canCreateAgent(draft, taken) && !creating);
-const command = $derived(`herrscher ${agentCreateArgv(draft).map(shellQuote).join(" ")}`);
+const ready = $derived(canCreateAgent(draft, taken) && !creating && createdName === null);
+const followUps = $derived<AgentEdit[]>([...colorEdits(color), ...modelEdits(model)]);
+const command = $derived(
+  [agentCreateArgv(draft), ...followUps.map((edit) => editArgv(slug, edit))]
+    .map((argv) => `herrscher ${argv.map(shellQuote).join(" ")}`)
+    .join(" && "),
+);
 const problem = $derived(agentNameProblem(name, taken));
 const problemText = $derived(
   problem === "invalid"
@@ -110,31 +130,44 @@ async function create() {
   createFailure = null;
   refusal = null;
   const outcome = await runCommand(agentCreateArgv(draft), language);
-  creating = false;
   if (!outcome.ok) {
+    creating = false;
     createFailure = outcome.failure;
-  } else if (outcome.reply.kind === "refused") {
+    return;
+  }
+  if (outcome.reply.kind === "refused") {
+    creating = false;
     refusal = outcome.reply.reason;
-  } else {
+    return;
+  }
+  createdName = created;
+  const configured = await saveAgentEdits(created, followUps, language);
+  creating = false;
+  if (configured.ok) {
     onclose(created);
+  } else {
+    refusal = "refused" in configured ? configured.refused : t(`failure.${configured.failure.code}`);
   }
 }
 </script>
 
-<Dialog compact title={t("agents.create.title")} closeLabel={t("agents.create.close")} onclose={() => onclose(null)}>
+<Dialog compact title={t("agents.create.title")} closeLabel={t("agents.create.close")} onclose={() => onclose(createdName)}>
   {#snippet hints()}
     <Kbd>{t("keys.escape")}</Kbd>
   {/snippet}
   <Field variant="form" term={t("agents.create.name")}>
-    <TextField
-      bind:value={name}
-      width="200px"
-      inset="9px"
-      label={t("agents.create.name")}
-      placeholder={t("agents.create.namePlaceholder")}
-      describedby={nameNote === null ? undefined : nameNoteId}
-      focusOnMount
-    />
+    <Stack direction="row" align="center" gapCss="16px">
+      <TextField
+        bind:value={name}
+        width="200px"
+        inset="9px"
+        label={t("agents.create.name")}
+        placeholder={t("agents.create.namePlaceholder")}
+        describedby={nameNote === null ? undefined : nameNoteId}
+        focusOnMount
+      />
+      <ColorSwatches taken={swatchesTaken} choices={swatchChoices} value={color} disabled={creating} onpick={(next) => (color = next)} />
+    </Stack>
     {#if nameNote !== null}
       <Text id={nameNoteId} size="xs" tone={nameNote.tone}>{nameNote.text}</Text>
     {/if}
@@ -149,7 +182,10 @@ async function create() {
   </Field>
   <Separator />
   <Field variant="form" term={t("agents.create.backend")}>
-    <Select bind:value={backend} framed width="230px" label={t("agents.create.backend")} groups={backendGroups} />
+    <Stack direction="row" align="center" gapCss="8px">
+      <Select bind:value={backend} framed width="230px" label={t("agents.create.backend")} groups={backendGroups} />
+      <TextField bind:value={model} width="160px" label={t("agents.field.model")} placeholder={t("agents.notSet")} />
+    </Stack>
   </Field>
   <Field variant="form" term={t("agents.create.host")}>
     <Select bind:value={host} framed width="160px" label={t("agents.create.host")} groups={hostGroups} />
@@ -169,8 +205,8 @@ async function create() {
     {#if creating}
       <Text size="xs" tone="di">{t("agents.create.creating")}</Text>
     {/if}
-    <Button variant="ghost" size="sm" onclick={() => onclose(null)}>{t("agents.create.cancel")}</Button>
-    <Button variant="primary" size="sm" disabled={!ready} onclick={() => void create()}>
+    <Button variant="ghost" size="sm" loose onclick={() => onclose(createdName)}>{t("agents.create.cancel")}</Button>
+    <Button variant="primary" size="sm" loose disabled={!ready} onclick={() => void create()}>
       {t("agents.create.submit")}
     </Button>
   {/snippet}

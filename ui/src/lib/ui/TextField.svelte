@@ -12,6 +12,8 @@ interface Props {
   secret?: boolean;
   width?: string | undefined;
   inset?: string | undefined;
+  airy?: boolean;
+  onblur?: () => void;
 }
 
 let {
@@ -25,6 +27,8 @@ let {
   secret = false,
   width,
   inset,
+  airy = false,
+  onblur,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -41,6 +45,7 @@ onMount(() => {
   class="text-field"
   class:compact
   class:fixed={width !== undefined}
+  class:airy
   style:width
   style:--field-inset={inset}
   type={secret ? "password" : "text"}
@@ -51,6 +56,7 @@ onMount(() => {
   {placeholder}
   {inputmode}
   bind:value
+  onblur={() => onblur?.()}
 />
 
 <style>
@@ -64,5 +70,13 @@ onMount(() => {
 
   .text-field.fixed {
     flex: 0 0 auto;
+  }
+
+  .text-field.airy {
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 12.5px;
+    line-height: 18.125px;
   }
 </style>

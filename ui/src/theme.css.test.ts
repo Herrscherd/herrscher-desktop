@@ -12,6 +12,14 @@ const layoutTokens = [
   "r-md",
   "r-lg",
   "field-inset",
+  "swatch-font",
+  "swatch-size",
+  "swatch-taken-opacity",
+  "engine-label-size",
+  "avatar-render-size",
+  "avatar-tile-size",
+  "avatar-glyph-size",
+  "agent-side-height",
 ];
 
 function declarationsOf(selector: string): Record<string, string> {

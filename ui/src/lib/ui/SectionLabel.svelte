@@ -5,12 +5,13 @@ interface Props {
   children: Snippet;
   aside?: Snippet | undefined;
   inset?: boolean;
+  full?: boolean;
 }
 
-let { children, aside, inset = false }: Props = $props();
+let { children, aside, inset = false, full = false }: Props = $props();
 </script>
 
-<h3 class="label" data-inset={inset}>
+<h3 class="label" class:full data-inset={inset}>
   <span class="title">{@render children()}</span>
   {#if aside !== undefined}
     <span class="aside">{@render aside()}</span>
@@ -43,5 +44,15 @@ let { children, aside, inset = false }: Props = $props();
 
   .label[data-inset="true"] .title {
     flex: 1 1 auto;
+  }
+
+  .label.full {
+    display: block;
+    width: 100%;
+    line-height: 15.95px;
+  }
+
+  .label.full .title {
+    display: block;
   }
 </style>

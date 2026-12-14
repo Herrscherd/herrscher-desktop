@@ -6,10 +6,20 @@ interface Props {
   variant?: "default" | "form" | "row";
   termWidth?: string | undefined;
   tall?: boolean;
+  termTone?: "mu" | "di" | undefined;
+  termSize?: string | undefined;
   children: Snippet;
 }
 
-let { term, variant = "default", termWidth = undefined, tall = false, children }: Props = $props();
+let {
+  term,
+  variant = "default",
+  termWidth = undefined,
+  tall = false,
+  termTone = undefined,
+  termSize = undefined,
+  children,
+}: Props = $props();
 </script>
 
 <div
@@ -19,7 +29,7 @@ let { term, variant = "default", termWidth = undefined, tall = false, children }
   class:tall
   style:grid-template-columns={termWidth === undefined ? undefined : `${termWidth} minmax(0, 1fr)`}
 >
-  <dt class="term">{term}</dt>
+  <dt class="term" style:color={termTone === undefined ? undefined : `var(--${termTone})`} style:font-size={termSize}>{term}</dt>
   <dd class="value">{@render children()}</dd>
 </div>
 
