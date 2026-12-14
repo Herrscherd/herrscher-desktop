@@ -51,6 +51,7 @@ let layout = $state<FocusState>({
   panelOpen: true,
 });
 let newSessionOpen = $state(false);
+let newSessionAgent = $state("");
 let firstRunOpen = $state(false);
 let fleetOpen = $state(false);
 let agentsOpen = $state(false);
@@ -305,6 +306,11 @@ onMount(() => {
         workspace.select(name);
         agentsOpen = false;
       }}
+      onnewsession={(name) => {
+        newSessionAgent = name;
+        agentsOpen = false;
+        newSessionOpen = true;
+      }}
     />
   {:else if settingsOpen}
     <SettingsView
@@ -338,8 +344,10 @@ onMount(() => {
     {#if newSessionOpen}
       <NewSession
         {workspace}
+        presetAgent={newSessionAgent}
         onclose={() => {
           newSessionOpen = false;
+          newSessionAgent = "";
         }}
       />
     {:else}

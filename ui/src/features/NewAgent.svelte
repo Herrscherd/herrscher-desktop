@@ -6,10 +6,13 @@ import {
   Button,
   Dialog,
   Field,
+  Icon,
+  Kbd,
   Notice,
   Select,
   type SelectGroup,
-  Stack,
+  Separator,
+  SquareTerminal,
   Text,
   TextArea,
   TextField,
@@ -24,6 +27,7 @@ import {
 } from "../model/agentCreation";
 import type { AgentOption } from "../model/agents";
 import { loadHosts } from "../model/creation";
+import { shellQuote } from "../model/shellQuote";
 
 interface Props {
   agents: AgentOption[];
@@ -47,6 +51,7 @@ const taken = $derived(agents.map((agent) => agent.name));
 const draft = $derived<AgentDraft>({ name, soul, backend, host });
 const slug = $derived(slugAgentName(name));
 const ready = $derived(canCreateAgent(draft, taken) && !creating);
+const command = $derived(`herrscher ${agentCreateArgv(draft).map(shellQuote).join(" ")}`);
 const problem = $derived(agentNameProblem(name, taken));
 const problemText = $derived(
   problem === "invalid"
@@ -116,41 +121,39 @@ async function create() {
 }
 </script>
 
-<Dialog title={t("agents.create.title")} closeLabel={t("agents.create.close")} onclose={() => onclose(null)}>
-  <Field term={t("agents.create.name")}>
+<Dialog compact title={t("agents.create.title")} closeLabel={t("agents.create.close")} onclose={() => onclose(null)}>
+  {#snippet hints()}
+    <Kbd>{t("keys.escape")}</Kbd>
+  {/snippet}
+  <Field variant="form" term={t("agents.create.name")}>
     <TextField
       bind:value={name}
+      width="200px"
+      inset="9px"
       label={t("agents.create.name")}
       placeholder={t("agents.create.namePlaceholder")}
       describedby={nameNote === null ? undefined : nameNoteId}
       focusOnMount
     />
+    {#if nameNote !== null}
+      <Text id={nameNoteId} size="xs" tone={nameNote.tone}>{nameNote.text}</Text>
+    {/if}
   </Field>
-  {#if nameNote !== null}
-    <Text id={nameNoteId} size="xs" tone={nameNote.tone}>{nameNote.text}</Text>
-  {/if}
-  <Field term={t("agents.create.soul")}>
+  <Field variant="form" term={t("agents.create.soul")}>
     <TextArea
       bind:value={soul}
+      framed
       label={t("agents.create.soul")}
       placeholder={t("agents.create.soulPlaceholder")}
     />
   </Field>
-  <Field term={t("agents.create.backend")}>
-    <Select bind:value={backend} label={t("agents.create.backend")} groups={backendGroups} />
+  <Separator />
+  <Field variant="form" term={t("agents.create.backend")}>
+    <Select bind:value={backend} framed width="230px" label={t("agents.create.backend")} groups={backendGroups} />
   </Field>
-  <Field term={t("agents.create.host")}>
-    <Select bind:value={host} label={t("agents.create.host")} groups={hostGroups} />
+  <Field variant="form" term={t("agents.create.host")}>
+    <Select bind:value={host} framed width="160px" label={t("agents.create.host")} groups={hostGroups} />
   </Field>
-  <Stack direction="row" gap={2} align="center" justify="end">
-    {#if creating}
-      <Text size="xs" tone="di">{t("agents.create.creating")}</Text>
-    {/if}
-    <Button variant="ghost" onclick={() => onclose(null)}>{t("agents.create.cancel")}</Button>
-    <Button variant="primary" disabled={!ready} onclick={() => void create()}>
-      {t("agents.create.submit")}
-    </Button>
-  </Stack>
   {#if refusal !== null}
     <Notice lead={t("agents.create.notCreated")} detail={refusal} />
   {/if}
@@ -160,4 +163,15 @@ async function create() {
       detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
     />
   {/if}
+  {#snippet footer()}
+    <Icon glyph={SquareTerminal} size={13} tone="di" />
+    <Text size="xs" tone="di" mono truncate width="100%" minWidth="0">{command}</Text>
+    {#if creating}
+      <Text size="xs" tone="di">{t("agents.create.creating")}</Text>
+    {/if}
+    <Button variant="ghost" size="sm" onclick={() => onclose(null)}>{t("agents.create.cancel")}</Button>
+    <Button variant="primary" size="sm" disabled={!ready} onclick={() => void create()}>
+      {t("agents.create.submit")}
+    </Button>
+  {/snippet}
 </Dialog>

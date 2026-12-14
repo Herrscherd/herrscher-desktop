@@ -202,7 +202,7 @@ describe("parseMCPServers rows", () => {
 });
 
 const registryRow =
-  '{"name":"fs","transport":"stdio","command":"npx","status":"connected","journal":"","owner":"core","tool_rules":{"read":"auto","write":"ask"},"weight":{"tools":3,"bytes":900,"tokens":420,"tool_names":["read","write","list"]}}';
+  '{"name":"fs","transport":"stdio","command":"npx","status":"connected","journal":"","owner":"core","origin":"config","tool_rules":{"read":"auto","write":"ask"},"weight":{"tools":3,"bytes":900,"tokens":420,"tool_names":["read","write","list"]}}';
 
 describe("parseMCPRegistry", () => {
   it("reads the registry rows of mcp list --json", () => {
@@ -216,11 +216,22 @@ describe("parseMCPRegistry", () => {
         cause: "",
         journal: "",
         owner: "core",
+        origin: "config",
         oauth: false,
         toolRules: { read: "auto", write: "ask" },
         weight: { tools: 3, tokens: 420, toolNames: ["read", "write", "list"] },
       },
     ]);
+  });
+
+  it("reads the null reply of an empty registry as an empty list", () => {
+    expect(parseMCPRegistry("null\n")).toEqual([]);
+  });
+
+  it("reads an omitted origin as empty", () => {
+    expect(
+      parseMCPRegistry(`[${registryRow.replace(',"origin":"config"', "")}]`)?.[0]?.origin,
+    ).toBe("");
   });
 
   it("reads a server without weight as unmeasured", () => {
@@ -265,6 +276,7 @@ function registered(overrides: Partial<MCPRegistryRow>): MCPRegistryRow {
     cause: "",
     journal: "",
     owner: "core",
+    origin: "",
     oauth: false,
     toolRules: {},
     weight: null,

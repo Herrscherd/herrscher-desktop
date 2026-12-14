@@ -1,8 +1,10 @@
 import type { Language, MessageKey } from "../i18n";
 import type { StateTone } from "./health";
+import { type Listing, listing } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
 const coreGroup = "core";
+const noServersReply = "null";
 const selfToolsName = "self-tools";
 
 export interface SelfTools {
@@ -45,6 +47,7 @@ export interface MCPRegistryRow {
   cause: string;
   journal: string;
   owner: string;
+  origin: string;
   oauth: boolean;
   toolRules: Record<string, MCPRuleWord>;
   weight: MCPWeight | null;
@@ -170,6 +173,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
   const cause = optionalText(row, "cause");
   const journal = optionalText(row, "journal");
   const owner = optionalText(row, "owner");
+  const origin = optionalText(row, "origin");
   const weight = parseWeight(row.weight);
   const toolRules = parseToolRules(row.tool_rules);
   if (
@@ -181,6 +185,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
     cause === null ||
     journal === null ||
     owner === null ||
+    origin === null ||
     weight === undefined ||
     toolRules === undefined ||
     (row.oauth !== undefined && row.oauth !== null && !isRow(row.oauth))
@@ -196,6 +201,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
     cause,
     journal,
     owner,
+    origin,
     oauth: isRow(row.oauth),
     toolRules,
     weight,
@@ -203,6 +209,9 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
 }
 
 export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
+  if (json.trim() === noServersReply) {
+    return [];
+  }
   const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
     return null;
@@ -219,6 +228,10 @@ export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
     servers.push(server);
   }
   return servers;
+}
+
+export function loadMCPRegistry(language: Language): Promise<Listing<MCPRegistryRow>> {
+  return listing(["mcp", "list", "--json"], language, parseMCPRegistry, "mcp list");
 }
 
 export function isAttention(server: MCPRegistryRow): boolean {

@@ -22,12 +22,7 @@ import {
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
 import { agentInitial, currentAgent } from "../model/agents";
-import {
-  loadAgents,
-  loadMCPRegistry,
-  loadMCPServers,
-  loadSelfToolsCheck,
-} from "../model/creation";
+import { loadAgents, loadMCPServers, loadSelfToolsCheck } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 import {
@@ -35,6 +30,7 @@ import {
   filterMCPRows,
   formatCount,
   isAttention,
+  loadMCPRegistry,
   type MCPFilterMode,
   type MCPRegistryRow,
   type MCPRuleWord,
@@ -69,7 +65,7 @@ const { language, t } = useLocale();
 let selfTools = $state<Reading<SelfToolsCheck> | null>(null);
 let agents = $state<Listing<AgentOption> | null>(null);
 let picked = $state("");
-let registry = $state<Reading<MCPRegistryRow[]> | null>(null);
+let registry = $state<Listing<MCPRegistryRow> | null>(null);
 let weightsByAgent = $state<Map<string, Reading<MCPServerRow[]>>>(new Map());
 let selectedKey = $state(SELF_KEY);
 let lastRead = $state<number | null>(null);
@@ -98,7 +94,7 @@ const agentGroups = $derived<SelectGroup[]>([
 ]);
 
 const agentNames = $derived(agents?.ok ? agents.items.map((agent) => agent.name) : []);
-const registryRows = $derived(registry?.ok ? registry.value : []);
+const registryRows = $derived(registry?.ok ? registry.items : []);
 const weightRows = $derived(weightRowsOf(picked));
 const pickedRead = $derived(weightsByAgent.get(picked));
 const weightByName = $derived(new Map(weightRows.map((server) => [server.name, server])));
