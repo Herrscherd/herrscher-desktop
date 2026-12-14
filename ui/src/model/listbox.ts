@@ -15,7 +15,9 @@ export function stepActive(count: number, active: number, step: 1 | -1): number 
   return (active + step + count) % count;
 }
 
-export type ListboxKeyAction = 1 | -1 | "choose";
+export type ListboxMoveAction = 1 | -1 | "first" | "last";
+
+export type ListboxKeyAction = ListboxMoveAction | "choose";
 
 export function listboxKeyAction(key: string): ListboxKeyAction | null {
   if (key === "ArrowDown") {
@@ -24,8 +26,35 @@ export function listboxKeyAction(key: string): ListboxKeyAction | null {
   if (key === "ArrowUp") {
     return -1;
   }
+  if (key === "Home") {
+    return "first";
+  }
+  if (key === "End") {
+    return "last";
+  }
   if (key === "Enter") {
     return "choose";
   }
   return null;
+}
+
+export interface KeyTarget {
+  tagName: string;
+  inputType: string;
+}
+
+export function isNativeChoice(target: KeyTarget): boolean {
+  return (
+    target.tagName === "BUTTON" || (target.tagName === "INPUT" && target.inputType === "radio")
+  );
+}
+
+export function moveActive(count: number, active: number, action: ListboxMoveAction): number {
+  if (action === "first") {
+    return initialActive(count, 0);
+  }
+  if (action === "last") {
+    return initialActive(count, count - 1);
+  }
+  return stepActive(count, active, action);
 }

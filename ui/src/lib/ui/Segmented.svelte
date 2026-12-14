@@ -1,5 +1,5 @@
 <script lang="ts" generics="Value extends string">
-import { nextTabIndex } from "./tabsKeys";
+import { keyedSelection, nextTabIndex, selectsOnKey, tabStopIndex } from "./tabsKeys";
 
 interface Option {
   value: Value;
@@ -9,30 +9,48 @@ interface Option {
 interface Props {
   label: string;
   options: readonly Option[];
-  value: Value;
+  value: Value | undefined;
   onselect: (value: Value) => void;
+  selectOnEnter?: boolean;
+  loose?: boolean;
 }
 
-let { label, options, value, onselect }: Props = $props();
+let { label, options, value, onselect, selectOnEnter, loose = false }: Props = $props();
 
-let inputs: (HTMLInputElement | undefined)[] = [];
+let inputs: (HTMLInputElement | undefined)[] = $state([]);
+const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 const groupName = `seg-${Math.random().toString(36).slice(2)}`;
 
-function moveSelection(event: KeyboardEvent, index: number) {
+function selectByKey(option: Option | undefined) {
+  if (option === undefined) {
+    return;
+  }
+  const chosen = keyedSelection(value, option.value);
+  if (chosen !== undefined) {
+    onselect(chosen);
+  }
+}
+
+function handleKey(event: KeyboardEvent, index: number) {
+  if (selectsOnKey(event.key, selectOnEnter)) {
+    event.preventDefault();
+    selectByKey(options[index]);
+    return;
+  }
   const next = nextTabIndex(index, options.length, event.key);
   const target = next === null ? undefined : options[next];
   if (next === null || target === undefined) {
     return;
   }
   event.preventDefault();
-  onselect(target.value);
+  selectByKey(target);
   inputs[next]?.focus();
 }
 </script>
 
-<fieldset class="seg" aria-label={label}>
+<fieldset class="seg" class:loose aria-label={label}>
   {#each options as option, index (option.value)}
-    <label class="option" class:on={value === option.value}>
+    <label class="option" class:on={index === selectedIndex}>
       <input
         bind:this={inputs[index]}
         class="native"
@@ -40,9 +58,9 @@ function moveSelection(event: KeyboardEvent, index: number) {
         name={groupName}
         value={option.value}
         checked={value === option.value}
-        tabindex={value === option.value ? 0 : -1}
+        tabindex={index === tabStopIndex(options.length, selectedIndex) ? 0 : -1}
         onclick={() => onselect(option.value)}
-        onkeydown={(event) => moveSelection(event, index)}
+        onkeydown={(event) => handleKey(event, index)}
       />
       <span>{option.label}</span>
     </label>
@@ -99,5 +117,9 @@ function moveSelection(event: KeyboardEvent, index: number) {
   .option:has(.native:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  .seg.loose .option {
+    line-height: 17.4px;
   }
 </style>

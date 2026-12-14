@@ -4,10 +4,16 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
-  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger";
-  size?: "sm" | "md";
+  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger" | "plain";
+  size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph;
-  iconEnd?: IconGlyph;
+  iconSize?: 12 | 13 | 14 | 16;
+  tight?: boolean;
+  loose?: boolean;
+  iconBleed?: boolean;
+  gap?: 5 | 6 | undefined;
+  iconEnd?: IconGlyph | undefined;
+  width?: number | undefined;
   disabled?: boolean;
   type?: "button" | "submit";
   onclick?: () => void;
@@ -24,7 +30,13 @@ let {
   variant = "outline",
   size = "md",
   icon,
+  iconSize,
+  tight = false,
+  loose = false,
+  iconBleed = false,
+  gap = undefined,
   iconEnd,
+  width,
   disabled = false,
   type = "button",
   onclick,
@@ -36,6 +48,8 @@ let {
   element = $bindable(),
   children,
 }: Props = $props();
+
+const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
 </script>
 
 <button
@@ -43,6 +57,11 @@ let {
   class="button"
   data-variant={variant}
   data-size={size}
+  class:tight
+  class:loose
+  class:iconBleed
+  style:width={width === undefined ? undefined : `${width}px`}
+  style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
   {disabled}
   {onclick}
@@ -53,11 +72,11 @@ let {
   aria-pressed={pressed}
 >
   {#if icon}
-    <Icon glyph={icon} size={size === "sm" ? 14 : 16} />
+    <Icon glyph={icon} size={glyphSize} />
   {/if}
   {@render children()}
   {#if iconEnd}
-    <Icon glyph={iconEnd} size={size === "sm" ? 14 : 16} />
+    <Icon glyph={iconEnd} size={glyphSize} />
   {/if}
 </button>
 
@@ -87,6 +106,42 @@ let {
     padding: 0 8px;
     border-radius: 6px;
     font-size: 12px;
+  }
+
+  .button[data-size="row"] {
+    width: 100%;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 6px;
+    justify-content: flex-start;
+    font-size: 12.5px;
+  }
+
+  .button[data-size="account"] {
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 6px;
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 400;
+  }
+
+  .button.loose {
+    line-height: 17.4px;
+  }
+
+  .button.tight > :global(.icon:first-child) {
+    margin-left: -2px;
+  }
+
+  .button.tight > :global(.icon:last-child) {
+    margin-right: -2px;
+  }
+
+  .button.iconBleed > :global(.icon) {
+    margin: 0 -2px;
   }
 
   .button:disabled {
@@ -155,5 +210,19 @@ let {
 
   .button[data-variant="danger"]:hover:enabled {
     background: var(--err-wash);
+  }
+
+  .button[data-variant="plain"] {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    font-weight: 400;
+    border-radius: 2px;
+  }
+
+  .button[data-variant="plain"]:hover:enabled {
+    color: var(--fg);
+    text-decoration: underline;
   }
 </style>

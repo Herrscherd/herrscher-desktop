@@ -6,17 +6,18 @@ import {
   ArrowUp,
   Button,
   Card,
-  Dialog,
-  Field,
+  FolderTree,
   Icon,
   IconButton,
   Kbd,
   LoaderCircle,
   Notice,
-  Select,
-  type SelectGroup,
+  Pane,
+  Pencil,
+  PromptFrame,
   Spacer,
   Stack,
+  Stage,
   Text,
   TextArea,
   TextField,
@@ -27,24 +28,31 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
-import { loadAgents, loadBranches, loadModels } from "../model/creation";
+import { loadAgents, loadBranches, loadGatewayKinds, loadModels, loadSkills } from "../model/creation";
+import { isHostMissing } from "../model/hosts";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
   approvalModeOf,
   approvalModes,
   canLaunch,
+  chosenAccountOf,
   isCostCap,
   isLaunchKey,
   projectsOf,
   type SessionDraft,
   withProject,
 } from "../model/newSession";
+import type { SkillOption } from "../model/skills";
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
-import BranchField from "./BranchField.svelte";
+import BranchPicker from "./BranchPicker.svelte";
+import ChoicePicker from "./ChoicePicker.svelte";
+import GatewayPicker from "./GatewayPicker.svelte";
+import HostPicker from "./HostPicker.svelte";
 import ModelPicker from "./ModelPicker.svelte";
+import ProjectPicker from "./ProjectPicker.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -59,7 +67,14 @@ let project = $state("");
 let base = $state("");
 let agent = $state("");
 let modelChoice = $state("");
+let effort = $state("");
+let accountChoice = $state("");
 let approvals = $state("ask");
+let isolation = $state("worktree");
+let host = $state("");
+let gateways = $state<string[]>([]);
+let gatewayChoices = $state<string[]>([]);
+let skills = $state<SkillOption[]>([]);
 let costCap = $state("");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
@@ -76,22 +91,47 @@ const draft = $derived<SessionDraft>({
   project,
   base,
   agent,
-  model: chosenModel === null ? null : { id: chosenModel.id, vendor: chosenModel.vendor },
+  model:
+    chosenModel === null
+      ? null
+      : {
+          id: chosenModel.id,
+          vendor: chosenModel.vendor,
+          effort: chosenModel.efforts.includes(effort) ? effort : "",
+        },
+  account: chosenAccountOf(chosenModel?.vendor ?? "", accountChoice, workspace.usageLimits),
   approvals: approvalModeOf(approvals),
   costCap,
+  shared: isolation === "shared",
+  host,
+  gateways,
 });
-const ready = $derived(canLaunch(draft) && !launching);
+const hostMissing = $derived(isHostMissing(host, workspace.hostRows));
+const ready = $derived(canLaunch(draft) && !launching && !hostMissing);
+const projectMissing = $derived(project.trim() === "");
 const projects = $derived(projectsOf(workspace.sessions));
 const branchProject = $derived(branchProjectOf(project));
 const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
-const approvalGroups: SelectGroup[] = [
+const isolationOptions = $derived([
   {
-    label: null,
-    options: approvalModes.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
+    value: "worktree",
+    label: t("newSession.isolation.worktree"),
+    short: t("newSession.isolation.worktree"),
   },
-];
+  { value: "shared", label: t("newSession.isolation.shared"), short: t("newSession.isolation.shared") },
+]);
+const approvalOptions = $derived(
+  approvalModes.map((mode) => {
+    const label = t(`newSession.approval.${mode}`);
+    return {
+      value: mode,
+      label,
+      short: mode === "accept-edits" ? t("newSession.approval.short.accept-edits") : label,
+    };
+  }),
+);
 
 onMount(() => {
   void loadChoices();
@@ -127,10 +167,18 @@ function chooseProject(next: string) {
 }
 
 async function loadChoices() {
-  const [modelListing, agentListing] = await Promise.all([
+  const [modelListing, agentListing, skillListing, gatewayReading] = await Promise.all([
     loadModels(language),
     loadAgents(language),
+    loadSkills(language),
+    loadGatewayKinds(language),
   ]);
+  if (gatewayReading.ok) {
+    gatewayChoices = gatewayReading.value;
+  }
+  if (skillListing.ok) {
+    skills = skillListing.items;
+  }
   if (modelListing.ok) {
     models = modelListing.items;
   } else {
@@ -161,6 +209,12 @@ async function launch() {
   }
 }
 
+function onWindowKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && !event.defaultPrevented) {
+    onclose();
+  }
+}
+
 function onPromptKeydown(event: KeyboardEvent) {
   if (isLaunchKey(event)) {
     event.preventDefault();
@@ -169,82 +223,122 @@ function onPromptKeydown(event: KeyboardEvent) {
 }
 </script>
 
-<Dialog title={t("newSession.title")} closeLabel={t("newSession.close")} {onclose}>
-  {#snippet hints()}
-    <Kbd>{t("search.shortcutModifier")}</Kbd>
-    <Kbd>{t("keys.enter")}</Kbd>
-    <Text size="xs" tone="mu">{t("newSession.launchHint")}</Text>
-    <Kbd>{t("keys.escape")}</Kbd>
-    <Text size="xs" tone="mu">{t("newSession.closeHint")}</Text>
+<svelte:window onkeydown={onWindowKeydown} />
+
+<Pane label={t("newSession.title")}>
+  {#snippet header()}
+    <Text size="base" weight={500} tone="fg">{t("newSession.title")}</Text>
+    <Spacer />
+    <Stack direction="row" gap={1} align="center">
+      <Kbd>{t("search.shortcutModifier")}</Kbd>
+      <Kbd>{t("keys.enter")}</Kbd>
+      <Text size="xs" tone="di">{t("newSession.launchHint")}</Text>
+    </Stack>
+    <Stack direction="row" gap={1} align="center">
+      <Kbd>{t("keys.escape")}</Kbd>
+      <Text size="xs" tone="di">{t("newSession.closeHint")}</Text>
+    </Stack>
   {/snippet}
-  <Text as="p" weight={500} tone="fg">{t("newSession.heading")}</Text>
-  {#if projects.length > 0}
-    <Stack direction="row" gap={2} wrap>
-      {#each projects as known (known)}
-        <Button
-          size="sm"
-          variant={known === project ? "strong" : "outline"}
-          onclick={() => chooseProject(known)}>{known}</Button
-        >
-      {/each}
+  <Stage width={680} top={150} gap={10}>
+    <Stack direction="column" gap={5}>
+      <Text as="p" size="heading" weight={500} tone="fg">{t("newSession.heading")}</Text>
+      <Stack direction="row" gap={2} align="start">
+        <ProjectPicker bind:value={() => project, chooseProject} {projects} />
+        <BranchPicker bind:value={base} branches={branchList} status={branchStatus} />
+      </Stack>
     </Stack>
-  {/if}
-  <Field term={t("newSession.project")}>
-    <TextField
-      bind:value={() => project, chooseProject}
-      label={t("newSession.project")}
-      placeholder={t("newSession.projectPlaceholder")}
-    />
-  </Field>
-  {#if draft.project.trim() === ""}
-    <Text size="xs" tone="mu">{t("newSession.projectRequired")}</Text>
-  {/if}
-  <Field term={t("newSession.base")}>
-    <BranchField bind:value={base} label={t("newSession.base")} branches={branchList} status={branchStatus} />
-  </Field>
-  <Card>
-    <TextArea
-      bind:value={prompt}
-      label={t("newSession.heading")}
-      placeholder={t("newSession.promptPlaceholder")}
-      focusOnMount
-      onkeydown={onPromptKeydown}
-    />
-    <Stack direction="row" gap={2} align="center" wrap padding={2}>
-      <AgentPicker bind:value={agent} {agents} />
-      <ModelPicker bind:value={modelChoice} {models} />
-      <Select bind:value={approvals} label={t("newSession.approvals")} groups={approvalGroups} />
-      <TextField
-        bind:value={costCap}
-        label={t("newSession.costCap")}
-        placeholder={t("newSession.costCapPlaceholder")}
-        inputmode="decimal"
-        compact
-      />
-      <Spacer />
-      {#if launching}
-        <Icon glyph={LoaderCircle} tone="di" spin />
-        <Text size="xs" tone="di">{t("newSession.creating")}</Text>
-      {/if}
-      <IconButton
-        glyph={ArrowUp}
-        label={t("newSession.submit")}
-        variant="send"
-        disabled={!ready}
-        onclick={() => void launch()}
-      />
+    <Stack direction="column" gap={6}>
+      <PromptFrame>
+        {#snippet body()}
+          <TextArea
+            bind:value={prompt}
+            label={t("newSession.heading")}
+            placeholder={t("newSession.promptPlaceholder")}
+            focusOnMount
+            variant="composer"
+            onkeydown={onPromptKeydown}
+          />
+        {/snippet}
+        {#snippet foot()}
+          <Spacer width={28} />
+          <AgentPicker bind:value={agent} {agents} />
+          <ModelPicker
+            bind:value={modelChoice}
+            bind:effort
+            bind:account={accountChoice}
+            accounts={workspace.usageLimits}
+            {models}
+          />
+          <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} icon={Pencil} />
+          <HostPicker bind:value={host} hosts={workspace.hostRows} />
+        {/snippet}
+        {#snippet end()}
+          <TextField
+            bind:value={costCap}
+            label={t("newSession.costCap")}
+            placeholder={t("newSession.costCapPlaceholder")}
+            inputmode="decimal"
+            compact
+          />
+          {#if launching}
+            <Icon glyph={LoaderCircle} tone="di" spin />
+            <Text size="xs" tone="di">{t("newSession.creating")}</Text>
+          {/if}
+          <IconButton
+            glyph={ArrowUp}
+            label={projectMissing ? t("newSession.projectRequired") : t("newSession.submit")}
+            variant="send"
+            disabled={!ready}
+            onclick={() => void launch()}
+          />
+        {/snippet}
+      </PromptFrame>
+      <Stack direction="row" gap={0} align="center">
+        <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
+        <ChoicePicker
+          bind:value={isolation}
+          label={t("newSession.isolation")}
+          options={isolationOptions}
+          icon={FolderTree}
+          showLabel
+        />
+      </Stack>
     </Stack>
-  </Card>
-  {#if !isCostCap(costCap)}
-    <Text size="xs" tone="err">{t("newSession.costCapInvalid")}</Text>
-  {/if}
-  {#if refusal !== null}
-    <Notice lead={t("newSession.notCreated")} detail={refusal} />
-  {/if}
-  {#if notice !== null}
-    <Notice
-      lead={t(`failure.${notice.code}`)}
-      detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
-    />
-  {/if}
-</Dialog>
+    {#if skills.length > 0}
+      <Stack direction="row">
+        <Card label={t("newSession.skillsHeading")} grow>
+          {#snippet header()}
+            <Text size="xs" tone="mu">{t("newSession.skillsHeading")}</Text>
+          {/snippet}
+          <Stack direction="column" gap={1}>
+            {#each skills as skill (skill.name)}
+              <Button
+                variant="plain"
+                size="row"
+                label={skill.name}
+                onclick={() => {
+                  prompt = `/${skill.name} `;
+                }}
+              >
+                <Text tone="fg" size="sm" mono>{skill.name}</Text>
+                <Text tone="di" size="xs" truncate>{skill.description}</Text>
+              </Button>
+            {/each}
+          </Stack>
+        </Card>
+      </Stack>
+    {/if}
+    {#if !isCostCap(costCap)}
+      <Text size="xs" tone="err">{t("newSession.costCapInvalid")}</Text>
+    {/if}
+    {#if refusal !== null}
+      <Notice lead={t("newSession.notCreated")} detail={refusal} />
+    {/if}
+    {#if notice !== null}
+      <Notice
+        lead={t(`failure.${notice.code}`)}
+        detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
+      />
+    {/if}
+  </Stage>
+</Pane>

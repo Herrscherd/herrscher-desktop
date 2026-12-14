@@ -7,8 +7,6 @@ export interface DataColumn {
   compactWidth?: string | undefined;
   hideWhenCompact?: boolean | undefined;
 }
-
-const compactMaxWidth = 1100;
 </script>
 
 <script lang="ts" generics="Row">
@@ -22,9 +20,10 @@ interface Props {
   cell: Snippet<[Row, string, boolean]>;
   onsort?: (key: string) => void;
   wrap?: boolean;
+  compactMaxWidth?: number;
 }
 
-let { label, columns, rows, rowKey, cell, onsort, wrap = false }: Props = $props();
+let { label, columns, rows, rowKey, cell, onsort, wrap = false, compactMaxWidth = 1100 }: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
 let scrollerWidth: number | undefined = $state();

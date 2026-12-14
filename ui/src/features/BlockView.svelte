@@ -22,7 +22,6 @@ import {
 } from "../lib/ui";
 import { confirmationText, mayStartAction, needsConfirmation } from "../model/blockActions";
 import { commandArgv } from "../model/blockArgv";
-import { diffLines } from "../model/blockDiff";
 import { Feed, type FeedState, feedKey } from "../model/blockFeed";
 import { formatValue } from "../model/blockFormat";
 import { linkTarget } from "../model/blockLinks";
@@ -32,6 +31,7 @@ import { pluginText } from "../model/blockText";
 import { actionOutcome, type ToastTone } from "../model/blockToasts";
 import { type ActionNode, type BlockNode, type FieldNode, isKnownBlockType } from "../model/blockTree";
 import type { Registry } from "../model/registry.svelte";
+import { patchLines } from "../model/review";
 import { isRow, type Row } from "../model/wire";
 import BlockView from "./BlockView.svelte";
 
@@ -325,7 +325,7 @@ function headingTag(level: 1 | 2 | 3): "h1" | "h2" | "h3" {
     {@render actionRow()}
   </Stack>
 {:else if node.type === "diff"}
-  <DiffView lines={diffLines(bodyText)} />
+  <DiffView lines={patchLines(bodyText)} />
   {@render actionRow()}
 {:else if node.type === "form"}
   <Stack gap={3}>
