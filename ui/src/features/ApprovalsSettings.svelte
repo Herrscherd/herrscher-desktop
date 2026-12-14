@@ -2,12 +2,12 @@
 import { onMount } from "svelte";
 import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
+import { Break, Button, Card, Chip, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import {
   approvalRuleCommand,
   ruleDecisionLook,
   ruleRemovalArgv,
-  ruleTargetBreakable,
+  ruleTargetSegments,
   type ScopedRule,
   type SpendReport,
   spendGaps,
@@ -90,7 +90,8 @@ function scopeLabel(row: ApprovalRow): string {
   {:else if key === "motif"}
     <Stack direction="column" gap={1} scrollX>
       {#if row.kind === "rule"}
-        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{ruleTargetBreakable(row.scoped.rule)}</Text>
+        {@const segments = ruleTargetSegments(row.scoped.rule)}
+        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{#each segments as segment, index (index)}{#if index > 0}<Break />{/if}{segment}{/each}</Text>
       {:else}
         <Text size="sm" tone="di" wrap={compact ? "words" : "normal"}>{t(`failure.${row.unreadable.failure.code}`)}</Text>
       {/if}

@@ -92,10 +92,8 @@ export function ruleTarget(rule: ApprovalRule): string {
   return rule.pattern === "" ? rule.tool : `${rule.tool}(${rule.pattern})`;
 }
 
-const zeroWidthSpace = "​";
-
-export function ruleTargetBreakable(rule: ApprovalRule): string {
-  return ruleTarget(rule).replace(/[/.]/g, (separator) => `${separator}${zeroWidthSpace}`);
+export function ruleTargetSegments(rule: ApprovalRule): string[] {
+  return ruleTarget(rule).split(/(?<=[/.])/);
 }
 
 export function ruleDecisionLook(rule: ApprovalRule): RuleDecisionLook {

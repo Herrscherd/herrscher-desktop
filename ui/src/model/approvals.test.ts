@@ -7,7 +7,7 @@ import {
   ruleDecisionLook,
   ruleRemovalArgv,
   ruleTarget,
-  ruleTargetBreakable,
+  ruleTargetSegments,
   type ScopedRule,
   scopeGlobalRules,
   scopeSessionRules,
@@ -83,16 +83,28 @@ describe("ruleTarget", () => {
   });
 });
 
-describe("ruleTargetBreakable", () => {
-  it("offers a break after each slash and dot of the pattern", () => {
+describe("ruleTargetSegments", () => {
+  it("cuts the target after each slash and dot of the pattern", () => {
     expect(
-      ruleTargetBreakable({ decision: "allow", tool: "Bash", pattern: "scripts/check.sh" }),
-    ).toBe("Bash(scripts/\u200Bcheck.\u200Bsh)");
+      ruleTargetSegments({ decision: "allow", tool: "Bash", pattern: "scripts/check.sh" }),
+    ).toEqual(["Bash(scripts/", "check.", "sh)"]);
   });
 
-  it("keeps the text of the target otherwise unchanged", () => {
-    const rule: ApprovalRule = { decision: "ask", tool: "Bash", pattern: "git push *" };
-    expect(ruleTargetBreakable(rule).replaceAll("\u200B", "")).toBe(ruleTarget(rule));
+  it("joins back to the exact rule target", () => {
+    const rules: ApprovalRule[] = [
+      { decision: "ask", tool: "Bash", pattern: "git push *" },
+      { decision: "deny", tool: "Bash", pattern: "rm -rf ~ /" },
+      { decision: "allow", tool: "Bash", pattern: "go test ./..." },
+      { decision: "allow", tool: "Bash", pattern: "" },
+    ];
+    for (const rule of rules) {
+      expect(ruleTargetSegments(rule).join("")).toBe(ruleTarget(rule));
+    }
+  });
+
+  it("never puts a zero-width space in a segment", () => {
+    const segments = ruleTargetSegments({ decision: "allow", tool: "Bash", pattern: "a/b.c" });
+    expect(segments.some((segment) => segment.includes("\u200B"))).toBe(false);
   });
 });
 
