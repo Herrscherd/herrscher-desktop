@@ -192,12 +192,13 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
     },
     {
       key: "settings.group.execution",
-      sections: [native("approvals"), native("hosts"), native("worktrees")],
+      sections: [native("approvals"), native("hosts"), native("worktrees"), native("surfaces")],
     },
+    { key: "settings.group.connections", sections: [native("editors")] },
     { key: "settings.group.sharing", sections: [native("privacy")] },
     {
       key: "settings.group.interface",
-      sections: [native("appearance"), native("notifications"), native("apps")],
+      sections: [native("notifications"), native("appearance"), native("apps")],
     },
     { key: "settings.group.system", sections: [native("health")] },
   ];

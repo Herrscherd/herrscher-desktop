@@ -29,6 +29,7 @@ import type { Registry } from "../model/registry.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import BlockScreen from "./BlockScreen.svelte";
+import EditorsSettings from "./EditorsSettings.svelte";
 import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
@@ -38,6 +39,7 @@ import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
+import SurfacesSettings from "./SurfacesSettings.svelte";
 import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
@@ -66,6 +68,8 @@ const sectionIcons: Record<string, IconGlyph> = {
   privacy: Lock,
   appearance: nativeIcons.palette,
   notifications: nativeIcons.bell,
+  editors: nativeIcons["file-pen"],
+  surfaces: nativeIcons.terminal,
   apps: LayoutGrid,
   health: nativeIcons.shield,
 };
@@ -85,6 +89,8 @@ const sectionLayout: Record<string, SectionLayout> = {
   worktrees: { padding: "28px 40px 0", width: 840 },
   privacy: { padding: "28px 40px 0", width: 840 },
   notifications: { padding: "28px 40px 0", width: 840 },
+  editors: { padding: "28px 40px 0", width: 840 },
+  surfaces: { padding: "28px 40px 0", width: 840 },
 };
 
 const defaultLayout: SectionLayout = { padding: "16px", width: 840 };
@@ -166,6 +172,10 @@ const visibleGroups = $derived(
         <AppearanceSettings {registry} />
       {:else if section === "notifications"}
         <NotificationsSettings {registry} />
+      {:else if section === "editors"}
+        <EditorsSettings />
+      {:else if section === "surfaces"}
+        <SurfacesSettings />
       {:else if section === "apps"}
         <UserAppsSettings {registry} {daemonOnline} />
       {:else}
