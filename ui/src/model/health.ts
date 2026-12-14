@@ -213,6 +213,7 @@ export const healthGroupLooks = {
   compaction: "health.group.compaction",
   memory: "health.group.memory",
   keys: "health.group.keys",
+  plugins: "health.group.plugins",
   interfaces: "health.group.interfaces",
 } as const satisfies Record<HealthGroup, MessageKey>;
 

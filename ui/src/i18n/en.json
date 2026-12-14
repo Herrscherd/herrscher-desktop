@@ -933,6 +933,7 @@
   "health.group.compaction": "Compaction",
   "health.group.memory": "Memory",
   "health.group.keys": "Keys",
+  "health.group.plugins": "Plugins",
   "health.group.interfaces": "Plugin interfaces left out",
   "settings.nav.skills": "Skills",
   "skills.title": "Skill library",
