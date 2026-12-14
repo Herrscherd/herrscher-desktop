@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   capKey,
+  type HostDraft,
   type HostRow,
+  hostAddArgv,
+  hostDraftReady,
+  hostProvisionArgv,
+  hostRemoveArgv,
   hostState,
   hostStateLook,
   hostTable,
@@ -287,5 +292,57 @@ describe("when_full", () => {
       "--name=build1",
       "--when-full=wait",
     ]);
+  });
+});
+
+const draft: HostDraft = {
+  name: " build1 ",
+  ssh: "deploy@build1",
+  workspace: "/srv/herrscher",
+  projects: "api, web",
+};
+
+describe("hostDraftReady", () => {
+  it("needs every field filled once trimmed", () => {
+    expect(hostDraftReady(draft)).toBe(true);
+    expect(hostDraftReady({ ...draft, ssh: "   " })).toBe(false);
+    expect(hostDraftReady({ ...draft, projects: "" })).toBe(false);
+  });
+});
+
+describe("hostAddArgv", () => {
+  it("builds the first step, which presents the host key for checking", () => {
+    expect(hostAddArgv(draft, null)).toEqual([
+      "host",
+      "add",
+      "--name=build1",
+      "--ssh=deploy@build1",
+      "--workspace=/srv/herrscher",
+      "--allow-project=api, web",
+    ]);
+  });
+
+  it("builds the second step, which registers the host with the checked key", () => {
+    expect(hostAddArgv(draft, " SHA256:abc ")).toEqual([
+      "host",
+      "add",
+      "--name=build1",
+      "--ssh=deploy@build1",
+      "--workspace=/srv/herrscher",
+      "--allow-project=api, web",
+      "--host-key=SHA256:abc",
+    ]);
+  });
+});
+
+describe("hostProvisionArgv", () => {
+  it("names the host to provision", () => {
+    expect(hostProvisionArgv("build1")).toEqual(["host", "provision", "--name=build1"]);
+  });
+});
+
+describe("hostRemoveArgv", () => {
+  it("names the host to forget", () => {
+    expect(hostRemoveArgv("build1")).toEqual(["host", "rm", "--name=build1"]);
   });
 });

@@ -1,16 +1,21 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Icon, Laptop, Notice, Preformatted, Progress, Select, type SelectGroup, Server, Stack, Terminal, Text } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, Stack, Terminal, Text, TextField, Wrench } from "../lib/ui";
 import { loadHostRows, loadSessionHosts } from "../model/creation";
 import {
   capKey,
   checkHostArgv,
   type FullPolicy,
+  type HostDraft,
   type HostRow,
   type HostTone,
+  hostAddArgv,
   hostAddCommand,
+  hostDraftReady,
+  hostProvisionArgv,
+  hostRemoveArgv,
   hostStateLook,
   hostTable,
   hostTrustCommands,
@@ -30,14 +35,25 @@ interface Props {
 
 let { daemonOnline }: Props = $props();
 
+const emptyDraft: HostDraft = { name: "", ssh: "", workspace: "", projects: "" };
+
 const { language, t } = useLocale();
 let listing = $state<Listing<HostRow> | null>(null);
 let sessionHosts = $state<Listing<string> | null>(null);
+let showTerminal = $state(false);
 let adding = $state(false);
+let draft = $state<HostDraft>({ ...emptyDraft });
+let presented = $state<string | null>(null);
+let hostKey = $state("");
+let addFailure = $state<Failure | null>(null);
+let menuHost = $state<string | null>(null);
+let confirmRemove = $state<string | null>(null);
 let policyHost = $state("");
 let policyValue = $state<FullPolicy>("refuse");
 let policyFailure = $state<Failure | null>(null);
 let hostFailure = $state<Failure | null>(null);
+let actionFailure = $state<Failure | null>(null);
+let actionDone = $state<string | null>(null);
 let busy = $state(false);
 const startLoad = latestRequests();
 const startSessions = latestRequests();
@@ -50,6 +66,7 @@ const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "sessions", label: t("hosts.col.sessions"), width: "110px" },
   { key: "load", label: t("hosts.col.load"), width: "150px" },
+  { key: "actions", label: "", width: "56px" },
 ]);
 const policyGroups = $derived<SelectGroup[]>([
   { label: null, options: remoteHosts.map((host) => ({ value: host.name, label: host.name })) },
@@ -109,29 +126,70 @@ async function load() {
   ]);
 }
 
-async function run(argv: string[], onFailure: (failure: Failure | null) => void) {
+async function run(argv: string[]): Promise<CommandOutcome> {
   busy = true;
-  onFailure(failureOf(await runCommand(argv, language)));
+  const outcome = await runCommand(argv, language);
   await load();
   busy = false;
+  return outcome;
 }
 
-function savePolicy() {
+function replyText(outcome: CommandOutcome): string | null {
+  return outcome.ok && outcome.reply.kind === "done" ? outcome.reply.text : null;
+}
+
+async function savePolicy() {
   if (selectedRemote === null) {
     return;
   }
-  void run(setWhenFullArgv(selectedRemote.name, policyValue), (failure) => {
-    policyFailure = failure;
-  });
+  policyFailure = failureOf(await run(setWhenFullArgv(selectedRemote.name, policyValue)));
 }
 
-function checkSelected() {
+async function checkSelected() {
   if (selectedRemote === null) {
     return;
   }
-  void run(checkHostArgv(selectedRemote.name), (failure) => {
-    hostFailure = failure;
-  });
+  hostFailure = failureOf(await run(checkHostArgv(selectedRemote.name)));
+}
+
+async function presentKey() {
+  const outcome = await run(hostAddArgv(draft, null));
+  addFailure = failureOf(outcome);
+  presented = addFailure === null ? replyText(outcome) : null;
+}
+
+async function registerHost() {
+  const outcome = await run(hostAddArgv(draft, hostKey));
+  addFailure = failureOf(outcome);
+  if (addFailure === null) {
+    actionDone = replyText(outcome);
+    closeAdd();
+  }
+}
+
+function closeAdd() {
+  adding = false;
+  draft = { ...emptyDraft };
+  presented = null;
+  hostKey = "";
+  addFailure = null;
+}
+
+function toggleMenu(name: string) {
+  confirmRemove = null;
+  menuHost = menuHost === name ? null : name;
+}
+
+function closeMenu() {
+  menuHost = null;
+  confirmRemove = null;
+}
+
+async function settleAction(argv: string[]) {
+  closeMenu();
+  const outcome = await run(argv);
+  actionFailure = failureOf(outcome);
+  actionDone = actionFailure === null ? replyText(outcome) : null;
 }
 </script>
 
@@ -168,6 +226,24 @@ function checkSelected() {
     {:else}
       <Text size="sm" tone="fg" numeric>{sessionCount(host)}</Text>
     {/if}
+  {:else if key === "actions"}
+    {#if !host.local}
+      <Popover open={menuHost === host.name} label={t("hosts.actions.label", { name: host.name })} width={260} onclose={closeMenu}>
+        {#snippet trigger()}
+          <IconButton glyph={Wrench} label={t("hosts.actions.label", { name: host.name })} size="sm" expanded={menuHost === host.name} onclick={() => toggleMenu(host.name)} />
+        {/snippet}
+        <Stack direction="column" gap={2}>
+          <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(checkHostArgv(host.name))}>{t("hosts.action.check")}</Button>
+          <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(hostProvisionArgv(host.name))}>{t("hosts.action.provision")}</Button>
+          {#if confirmRemove === host.name}
+            <Text size="xs" tone="di">{t("hosts.action.removeHint")}</Text>
+            <Button variant="danger" size="sm" disabled={busy} onclick={() => settleAction(hostRemoveArgv(host.name))}>{t("hosts.action.removeConfirm")}</Button>
+          {:else}
+            <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmRemove = host.name; }}>{t("hosts.action.remove")}</Button>
+          {/if}
+        </Stack>
+      </Popover>
+    {/if}
   {:else if cpuPercent(host) === null}
     <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
   {:else}
@@ -184,14 +260,61 @@ function checkSelected() {
       <Text as="h2" size="md" weight={600}>{t("hosts.title")}</Text>
       <Text size="sm" tone="di">{t("hosts.intro")}</Text>
     </Stack>
-    <Button variant="outline" size="sm" icon={Terminal} pressed={adding} onclick={() => { adding = !adding; }}>{t("hosts.terminal.title")}</Button>
+    <Button variant="outline" size="sm" icon={Terminal} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
+    <Button variant="primary" size="sm" icon={Plus} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
   </Stack>
-  {#if adding}
+  {#if showTerminal}
     <Card>
       <Stack direction="column" gap={2}>
         <Text weight={600}>{t("hosts.terminal.title")}</Text>
         <Text size="xs" tone="di">{t("hosts.terminal.hint")}</Text>
         <Preformatted text={hostAddCommand} />
+      </Stack>
+    </Card>
+  {/if}
+  {#if adding}
+    <Card>
+      <Stack direction="column" gap={3}>
+        <Stack direction="column" gap={1}>
+          <Text weight={600}>{t("hosts.add.title")}</Text>
+          <Text size="xs" tone="di">{t("hosts.add.intro")}</Text>
+        </Stack>
+        <Stack direction="row" gap={3} align="end" wrap>
+          <Stack direction="column" gap={1}>
+            <Text size="xs" tone="di">{t("hosts.add.name")}</Text>
+            <TextField bind:value={draft.name} label={t("hosts.add.name")} placeholder={t("hosts.add.namePlaceholder")} />
+          </Stack>
+          <Stack direction="column" gap={1}>
+            <Text size="xs" tone="di">{t("hosts.add.ssh")}</Text>
+            <TextField bind:value={draft.ssh} label={t("hosts.add.ssh")} placeholder={t("hosts.add.sshPlaceholder")} />
+          </Stack>
+          <Stack direction="column" gap={1}>
+            <Text size="xs" tone="di">{t("hosts.add.workspace")}</Text>
+            <TextField bind:value={draft.workspace} label={t("hosts.add.workspace")} placeholder={t("hosts.add.workspacePlaceholder")} />
+          </Stack>
+          <Stack direction="column" gap={1}>
+            <Text size="xs" tone="di">{t("hosts.add.projects")}</Text>
+            <TextField bind:value={draft.projects} label={t("hosts.add.projects")} placeholder={t("hosts.add.projectsPlaceholder")} />
+          </Stack>
+        </Stack>
+        {#if presented !== null}
+          <Preformatted text={presented} />
+          <Stack direction="column" gap={1}>
+            <Text size="xs" tone="di">{t("hosts.add.key")}</Text>
+            <TextField bind:value={hostKey} label={t("hosts.add.key")} placeholder={t("hosts.add.keyPlaceholder")} />
+          </Stack>
+        {/if}
+        {#if addFailure !== null}
+          <Notice lead={t(`failure.${addFailure.code}`)} detail={addFailure.detail === "" ? t("daemon.noDetail") : addFailure.detail} />
+        {/if}
+        <Stack direction="row" gap={2} align="center">
+          {#if presented === null}
+            <Button variant="outline" size="sm" disabled={busy || !hostDraftReady(draft)} onclick={presentKey}>{t("hosts.add.check")}</Button>
+          {:else}
+            <Button variant="primary" size="sm" disabled={busy || hostKey.trim() === ""} onclick={registerHost}>{t("hosts.add.register")}</Button>
+          {/if}
+          <Button variant="ghost" size="sm" onclick={closeAdd}>{t("hosts.add.cancel")}</Button>
+        </Stack>
       </Stack>
     </Card>
   {/if}
@@ -237,6 +360,12 @@ function checkSelected() {
       rowKey={(host) => host.name}
       {cell}
     />
+    {#if actionFailure !== null}
+      <Notice lead={t(`failure.${actionFailure.code}`)} detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail} />
+    {/if}
+    {#if actionDone !== null}
+      <Preformatted text={actionDone} />
+    {/if}
     {#if listing.items.length === 0}
       <Text size="xs" tone="di">{t("hosts.none")}</Text>
     {/if}

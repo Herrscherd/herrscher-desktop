@@ -191,3 +191,36 @@ export function setWhenFullArgv(name: string, policy: FullPolicy): string[] {
 export function checkHostArgv(name: string): string[] {
   return ["host", "check", `--name=${name}`];
 }
+
+export interface HostDraft {
+  name: string;
+  ssh: string;
+  workspace: string;
+  projects: string;
+}
+
+export function hostDraftReady(draft: HostDraft): boolean {
+  return [draft.name, draft.ssh, draft.workspace, draft.projects].every(
+    (value) => value.trim() !== "",
+  );
+}
+
+export function hostAddArgv(draft: HostDraft, hostKey: string | null): string[] {
+  const argv = [
+    "host",
+    "add",
+    `--name=${draft.name.trim()}`,
+    `--ssh=${draft.ssh.trim()}`,
+    `--workspace=${draft.workspace.trim()}`,
+    `--allow-project=${draft.projects.trim()}`,
+  ];
+  return hostKey === null ? argv : [...argv, `--host-key=${hostKey.trim()}`];
+}
+
+export function hostProvisionArgv(name: string): string[] {
+  return ["host", "provision", `--name=${name}`];
+}
+
+export function hostRemoveArgv(name: string): string[] {
+  return ["host", "rm", `--name=${name}`];
+}
