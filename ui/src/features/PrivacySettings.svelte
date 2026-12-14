@@ -179,8 +179,8 @@ async function removeShare(share: ConnectionShare) {
 
 <Stack direction="column" gap={6}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("privacy.title")}</Text>
-    <Text size="sm" tone="di">{t("privacy.intro")}</Text>
+    <Text as="h2" size="lg" weight={600} tone="fg">{t("privacy.title")}</Text>
+    <Text size="md" tone="mu">{t("privacy.intro")}</Text>
   </Stack>
 
   {#if stale !== null}
@@ -197,7 +197,7 @@ async function removeShare(share: ConnectionShare) {
     <Card>
       <Stack direction="column" gap={1}>
         <Text size="xs" tone="di">{t("privacy.shares.stat")}</Text>
-        <Text size="md" weight={600} tone="fg" numeric>{shareRows.length}</Text>
+        <Text size="kpi" weight={600} tone="fg" numeric>{shareRows.length}</Text>
         <Text size="sm" tone="di">{t("privacy.shares.statRecipients", { count: recipientCount })}</Text>
       </Stack>
     </Card>
@@ -205,7 +205,7 @@ async function removeShare(share: ConnectionShare) {
 
   <Stack direction="column" gap={3}>
     <Stack direction="column" gap={1}>
-      <Text as="h3" weight={600}>{t("privacy.shares.title")}</Text>
+      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.shares.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.shares.intro")}</Text>
     </Stack>
     {#if shares === null}
@@ -235,7 +235,7 @@ async function removeShare(share: ConnectionShare) {
   <Stack direction="column" gap={3}>
     <Stack direction="row" gap={3} align="start">
       <Stack direction="column" gap={1} grow>
-        <Text as="h3" weight={600}>{t("privacy.devices.title")}</Text>
+        <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.devices.title")}</Text>
         <Text size="sm" tone="di">{t("privacy.devices.intro")}</Text>
       </Stack>
       <Button variant="primary" size="sm" pressed={pairing} onclick={() => { pairing = !pairing; }}>{t("privacy.pair.open")}</Button>
@@ -286,7 +286,7 @@ async function removeShare(share: ConnectionShare) {
 
   <Stack direction="column" gap={3}>
     <Stack direction="column" gap={1}>
-      <Text as="h3" weight={600}>{t("privacy.requests.title")}</Text>
+      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.requests.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.requests.intro")}</Text>
     </Stack>
     {#if requests === null}
@@ -313,5 +313,5 @@ async function removeShare(share: ConnectionShare) {
     {/if}
   </Stack>
 
-  <Text size="xs" tone="mu">{t("privacy.footer")}</Text>
+  <Text size="sm" tone="di">{t("privacy.footer")}</Text>
 </Stack>

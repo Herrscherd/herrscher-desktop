@@ -94,8 +94,8 @@ function lastUsed(skill: SkillOption): string {
 
 <Stack direction="column" gap={6}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("skills.title")}</Text>
-    <Text size="sm" tone="di">{t("skills.intro")}</Text>
+    <Text as="h2" size="lg" weight={600} tone="fg">{t("skills.title")}</Text>
+    <Text size="md" tone="mu">{t("skills.intro")}</Text>
   </Stack>
 
   {#if stale}
@@ -120,14 +120,14 @@ function lastUsed(skill: SkillOption): string {
       <Card>
         <Stack direction="column" gap={1}>
           <Text size="xs" tone="di">{t("skills.stat.total")}</Text>
-          <Text size="md" weight={600} tone="fg" numeric>{items.length}</Text>
+          <Text size="kpi" weight={600} tone="fg" numeric>{items.length}</Text>
           <Text size="sm" tone="di">{t("skills.stat.totalDetail", { learned: learnedCount, installed: installedCount })}</Text>
         </Stack>
       </Card>
       <Card>
         <Stack direction="column" gap={1}>
           <Text size="xs" tone="di">{t("skills.stat.approved")}</Text>
-          <Text size="md" weight={600} tone="fg" numeric>{approvedCount}</Text>
+          <Text size="kpi" weight={600} tone="fg" numeric>{approvedCount}</Text>
           <Text size="sm" tone="di">{t("skills.stat.approvedDetail")}</Text>
         </Stack>
       </Card>
@@ -176,7 +176,7 @@ function lastUsed(skill: SkillOption): string {
             {/if}
             <Stack direction="column" gap={2}>
               <Text size="xs" tone="di">{t("skills.detail.origin")}: {originLabel(selected)}</Text>
-              <Text size="xs" tone="di">{t("skills.detail.state")}: {selected.state === "" ? t("skills.state.active") : selected.state}</Text>
+              <Text size="xs" tone="di">{t("skills.detail.state")}: {stateLabel(selected)}</Text>
               <Text size="xs" tone="di">
                 {t("skills.detail.sharing")}: {selected.approved ? t("skills.sharing.approved") : t("skills.sharing.private")}
               </Text>
