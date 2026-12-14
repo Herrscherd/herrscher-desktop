@@ -2,14 +2,13 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, Notice, Segmented, Spacer, Stack, Stage, Text } from "../lib/ui";
+import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Spacer, Stack, Stage, Text, X } from "../lib/ui";
 import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { failureOf } from "../model/reviewActions";
-import type { Session } from "../model/sessions";
-import { clockOfDay } from "../model/time";
+import { initials, type Session } from "../model/sessions";
 import {
   cleanupKey,
   groupByRepo,
@@ -77,10 +76,10 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "merged", label: t("worktrees.filter.merged") },
 ]);
 const columns = $derived<DataColumn[]>([
-  { key: "branch", label: t("worktrees.col.branch"), width: "265px" },
-  { key: "session", label: t("worktrees.col.session"), width: "190px", hideWhenCompact: true },
-  { key: "state", label: t("worktrees.col.state"), width: "114px", hideWhenCompact: true },
-  { key: "actions", label: "", width: "190px", align: "end", hideWhenCompact: true },
+  { key: "branch", label: t("worktrees.col.branch"), width: "35%" },
+  { key: "session", label: t("worktrees.col.session"), width: "25%", hideWhenCompact: true },
+  { key: "state", label: t("worktrees.col.state"), width: "25%", hideWhenCompact: true },
+  { key: "actions", label: "", width: "15%", align: "end", hideWhenCompact: true },
 ]);
 
 $effect(() => {
@@ -163,7 +162,9 @@ async function loadList() {
 
 {#snippet branchName(worktree: WorktreeRow)}
   <Stack direction="row" gap={2} align="center">
-    <Dot tone={dotTone[worktreeState(worktree)]} />
+    <Stack basisCss="14px" align="center">
+      <Dot tone={dotTone[worktreeState(worktree)]} />
+    </Stack>
     {#if worktree.merged === true}
       <Icon glyph={GitBranch} size={13} tone="mu" />
     {/if}
@@ -173,26 +174,25 @@ async function loadList() {
 
 {#snippet actionCell(worktree: WorktreeRow)}
   <Stack direction="row" gap={1} align="center" justify="end">
-    {#if worktree.session !== null}
-      <Button variant="ghost" size="sm" disabled={working} onclick={() => resumeOne(worktree)}>{t("worktrees.resume")}</Button>
-    {/if}
     {#if confirmRemove === worktreeKey(worktree)}
       <Button variant="danger" size="sm" width={90} disabled={working} onclick={() => removeOne(worktree)}>{t("worktrees.removeConfirm")}</Button>
     {:else}
-      <Button variant="ghost" size="sm" width={90} disabled={working || worktreeRemoveArgv(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }}>{t("worktrees.remove")}</Button>
+      {#if worktree.session !== null}
+        <IconButton glyph={Play} label={t("worktrees.resume")} size="sm" disabled={working} onclick={() => resumeOne(worktree)} />
+      {/if}
+      <IconButton glyph={X} label={t("worktrees.remove")} size="sm" disabled={working || worktreeRemoveArgv(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }} />
     {/if}
   </Stack>
 {/snippet}
 
 {#snippet cell(worktree: WorktreeRow, key: string, compact: boolean)}
   {#if key === "branch"}
-    <Stack direction="column" gap={1}>
+    <Stack direction="column" gap={compact ? 1 : 0}>
       {@render branchName(worktree)}
       {#if worktree.branch !== ""}
-        <Text size="xs" tone="di" mono truncate>{worktree.path}</Text>
-      {/if}
-      {#if worktree.base !== ""}
-        <Text size="xs" tone="di">{t("worktrees.base", { base: worktree.base })}</Text>
+        <Stack paddingCss="0 0 0 22px">
+          <Text size="xs" tone="di" mono truncate>{worktree.path}</Text>
+        </Stack>
       {/if}
       {#if compact}
         {@render sessionCell(worktree)}
@@ -227,9 +227,6 @@ async function loadList() {
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("worktrees.stale")} />
   {/if}
-  {#if lastRead !== null}
-    <Text size="xs" tone="di" numeric>{t("worktrees.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
-  {/if}
   {#each actionFailures as entry (entry.key)}
     <Notice lead={t(`failure.${entry.failure.code}`)} detail={entry.failure.detail === "" ? t("daemon.noDetail") : entry.failure.detail} />
   {/each}
@@ -244,52 +241,56 @@ async function loadList() {
   {:else if worktrees.items.length === 0}
     <Text tone="di">{t("worktrees.none")}</Text>
   {:else}
-    <Stack direction="row" gap={3}>
-      <Stack basisCss="calc((100% - 24px) / 3)">
-        <Card bare>
-          <Stack direction="column" gap={1} paddingCss="10px 14px">
-            <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
-            <Stack direction="row" gap={2} align="center">
-              <Text size="kpi" tone="fg" weight={600} numeric>{worktrees.items.length}</Text>
-              <Text size="sm" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
-            </Stack>
-          </Stack>
-        </Card>
-      </Stack>
-    </Stack>
     <Stack direction="column" gap={3}>
-      {#each repos as repo (repo.repo)}
-        {@const filter = filters[repo.repo] ?? "all"}
-        {@const visible = repo.rows.filter((worktree) => worktreeMatches(worktree, filter))}
-        <Card label={repo.repo} bare>
-          {#snippet header()}
-            <Stack direction="row" gap={3} align="center" grow>
-              <Text size="md" weight={500} tone="fg" truncate>{repo.repo}</Text>
-              <Spacer />
-              <Segmented
-                label={t("worktrees.filter.label")}
-                options={filterOptions}
-                value={filter}
-                onselect={(next) => {
-                  filters[repo.repo] = next;
-                }}
-              />
+      <Stack direction="row" gap={3}>
+        <Stack basisCss="calc((100% - 24px) / 3)">
+          <Card bare>
+            <Stack direction="column" gap={1} paddingCss="10px 14px">
+              <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
+              <Stack direction="row" gap={2} align="center">
+                <Text size="kpi" tone="fg" weight={600} numeric>{worktrees.items.length}</Text>
+                <Text size="sm" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
+              </Stack>
             </Stack>
-          {/snippet}
-          {#if visible.length === 0}
-            <Text size="sm" tone="di">{t("worktrees.filter.none")}</Text>
-          {:else}
-            <DataTable
-              label={t("worktrees.tableLabel", { repo: repo.repo })}
-              {columns}
-              rows={visible}
-              rowKey={worktreeKey}
-              compactMaxWidth={640}
-              {cell}
-            />
-          {/if}
-        </Card>
-      {/each}
+          </Card>
+        </Stack>
+      </Stack>
+      <Stack direction="column" gap={3}>
+        {#each repos as repo (repo.repo)}
+          {@const filter = filters[repo.repo] ?? "all"}
+          {@const visible = repo.rows.filter((worktree) => worktreeMatches(worktree, filter))}
+          <Card label={repo.repo} bare>
+            {#snippet header()}
+              <Stack direction="row" gap={2} align="center" grow>
+                <Badge text={initials(repo.repo)} size={14} fontSize={8} />
+                <Text size="md" weight={500} tone="fg" truncate>{repo.repo}</Text>
+                <Spacer />
+                <Segmented
+                  label={t("worktrees.filter.label")}
+                  options={filterOptions}
+                  value={filter}
+                  onselect={(next) => {
+                    filters[repo.repo] = next;
+                  }}
+                />
+              </Stack>
+            {/snippet}
+            {#if visible.length === 0}
+              <Text size="sm" tone="di">{t("worktrees.filter.none")}</Text>
+            {:else}
+              <DataTable
+                label={t("worktrees.tableLabel", { repo: repo.repo })}
+                {columns}
+                rows={visible}
+                rowKey={worktreeKey}
+                compactMaxWidth={640}
+                rowHeight={38}
+                {cell}
+              />
+            {/if}
+          </Card>
+        {/each}
+      </Stack>
     </Stack>
   {/if}
 </Stack>

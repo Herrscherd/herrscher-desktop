@@ -24,6 +24,7 @@ interface Props {
   compactMaxWidth?: number;
   compactWrap?: boolean;
   head?: "default" | "label";
+  rowHeight?: number | undefined;
 }
 
 let {
@@ -37,6 +38,7 @@ let {
   compactMaxWidth = 1100,
   compactWrap = false,
   head = "default",
+  rowHeight = undefined,
 }: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
@@ -64,7 +66,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:label-head={head === "label"}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:label-head={head === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -118,7 +120,7 @@ $effect(() => {
   }
 
   td {
-    height: 38px;
+    height: var(--row-height, 38px);
     padding: 0 10px;
     border-top: 1px solid var(--line);
     vertical-align: middle;

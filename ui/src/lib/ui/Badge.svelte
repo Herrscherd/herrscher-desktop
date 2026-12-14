@@ -3,12 +3,13 @@ interface Props {
   text: string;
   size?: 14 | 16 | 20 | 28;
   shape?: "square" | "round";
+  fontSize?: number | undefined;
 }
 
-let { text, size = 16, shape = "square" }: Props = $props();
+let { text, size = 16, shape = "square", fontSize = undefined }: Props = $props();
 </script>
 
-<span class="badge" data-shape={shape} style:width="{size}px" style:height="{size}px" style:font-size="{Math.round(size * 0.5)}px" aria-hidden="true">{text}</span>
+<span class="badge" data-shape={shape} style:width="{size}px" style:height="{size}px" style:font-size="{fontSize ?? Math.round(size * 0.5)}px" aria-hidden="true">{text}</span>
 
 <style>
   .badge {
