@@ -1,14 +1,41 @@
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 use crate::error::LinkError;
 use crate::language::Language;
 use crate::proxy::{Channel, ProxyProgram};
 
+const VERB_WORDS: usize = 2;
+
+const REDACTED: &str = "<redacted>";
+
 /// One operator command for the daemon: its arguments and the language of the answer.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct CommandRequest {
     argv: Vec<String>,
     lang: Language,
+}
+
+impl fmt::Debug for CommandRequest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let shown: Vec<&str> = self
+            .argv
+            .iter()
+            .enumerate()
+            .map(|(index, arg)| {
+                if index < VERB_WORDS {
+                    arg.as_str()
+                } else {
+                    REDACTED
+                }
+            })
+            .collect();
+        f.debug_struct("CommandRequest")
+            .field("argv", &shown)
+            .field("lang", &self.lang)
+            .finish()
+    }
 }
 
 impl CommandRequest {
@@ -115,6 +142,26 @@ mod tests {
                 notice: None,
                 output: Some("a\nb".to_owned()),
             }
+        );
+    }
+
+    #[test]
+    fn debug_hides_the_arguments_after_the_verb() {
+        let request = CommandRequest::new(
+            vec![
+                "settings".to_owned(),
+                "set".to_owned(),
+                "plugin".to_owned(),
+                "KEY".to_owned(),
+                "hunter2".to_owned(),
+            ],
+            Language::Fr,
+        );
+        let shown = format!("{request:?}");
+        assert!(!shown.contains("hunter2"), "{shown}");
+        assert!(
+            shown.contains(r#"["settings", "set", "<redacted>", "<redacted>", "<redacted>"]"#),
+            "{shown}"
         );
     }
 

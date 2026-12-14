@@ -1,0 +1,91 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import Card from "./Card.svelte";
+import Icon from "./Icon.svelte";
+import type { IconGlyph } from "./icons";
+import Stack from "./Stack.svelte";
+import Text from "./Text.svelte";
+
+interface Props {
+  label: string;
+  value: number | string;
+  hint?: string | undefined;
+  hintNumeric?: boolean;
+  wrapHint?: boolean;
+  tone?: "neutral" | "warn";
+  dense?: boolean;
+  grow?: boolean;
+  glyph?: IconGlyph | undefined;
+  glyphTone?: "ok" | "info" | "warn";
+  valueSize?: "kpi" | "figure";
+  lead?: Snippet;
+}
+
+let {
+  label,
+  value,
+  hint = undefined,
+  hintNumeric = false,
+  wrapHint = false,
+  tone = "neutral",
+  dense = false,
+  grow = true,
+  glyph = undefined,
+  glyphTone = "ok",
+  valueSize = "kpi",
+  lead,
+}: Props = $props();
+</script>
+
+{#snippet content()}
+  <Text size="xs" tone="di" weight={500}>{label}</Text>
+  <Stack direction="row" gap={2} align="center">
+    {#if lead}
+      {@render lead()}
+    {/if}
+    <Text size={valueSize} weight={600} tone="fg" numeric>{value}</Text>
+    {#if hint !== undefined}
+      <Text size="sm" tone="di" numeric={hintNumeric} truncate={!wrapHint}>{hint}</Text>
+    {/if}
+  </Stack>
+{/snippet}
+
+<Card {grow} {dense} {tone}>
+  {#if glyph === undefined}
+    {@render content()}
+  {:else}
+    <Stack direction="row" gap={3} align="center">
+      <span class="tile" data-tone={glyphTone}><Icon {glyph} size={16} /></span>
+      <Stack direction="column" gap={0}>
+        {@render content()}
+      </Stack>
+    </Stack>
+  {/if}
+</Card>
+
+<style>
+  .tile {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .tile[data-tone="ok"] {
+    background: var(--ok-tint);
+    color: var(--ok-soft);
+  }
+
+  .tile[data-tone="info"] {
+    background: var(--info-tint);
+    color: var(--info-soft);
+  }
+
+  .tile[data-tone="warn"] {
+    background: var(--warn-tint);
+    color: var(--warn-soft);
+  }
+</style>

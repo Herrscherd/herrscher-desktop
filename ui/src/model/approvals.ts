@@ -68,8 +68,32 @@ export function parseApprovalRules(json: string): ApprovalRule[] | null {
   return rules;
 }
 
+export type RuleScope = { kind: "all" } | { kind: "session"; name: string };
+
+export interface ScopedRule {
+  rule: ApprovalRule;
+  scope: RuleScope;
+}
+
+export function scopeGlobalRules(rules: readonly ApprovalRule[]): ScopedRule[] {
+  return rules.map((rule) => ({ rule, scope: { kind: "all" } }));
+}
+
+export function scopeSessionRules(name: string, rules: readonly ApprovalRule[]): ScopedRule[] {
+  return rules.map((rule) => ({ rule, scope: { kind: "session", name } }));
+}
+
+export function ruleRemovalArgv({ rule, scope }: ScopedRule): string[] {
+  const argv = ["approve", "rule", `--rm=${rule.decision} ${ruleTarget(rule)}`];
+  return scope.kind === "all" ? argv : [...argv, `--session=${scope.name}`];
+}
+
 export function ruleTarget(rule: ApprovalRule): string {
   return rule.pattern === "" ? rule.tool : `${rule.tool}(${rule.pattern})`;
+}
+
+export function ruleTargetSegments(rule: ApprovalRule): string[] {
+  return ruleTarget(rule).split(/(?<=[/.])/);
 }
 
 export function ruleDecisionLook(rule: ApprovalRule): RuleDecisionLook {

@@ -7,9 +7,10 @@ interface Props {
   label: string;
   placeholder: string;
   width?: number;
+  height?: number;
 }
 
-let { value = $bindable(""), label, placeholder, width }: Props = $props();
+let { value = $bindable(""), label, placeholder, width, height = undefined }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -19,7 +20,13 @@ function clearOnEscape(event: KeyboardEvent) {
 }
 </script>
 
-<div class="search" style:width={width === undefined ? undefined : `${width}px`} style:flex={width === undefined ? undefined : "none"}>
+<div
+  class="search"
+  class:sized={height !== undefined}
+  style:width={width === undefined ? undefined : `${width}px`}
+  style:flex={width === undefined ? undefined : "none"}
+  style:height={height === undefined ? undefined : `${height}px`}
+>
   <Icon glyph={Search} size={14} tone="di" />
   <input
     class="field"
@@ -30,6 +37,7 @@ function clearOnEscape(event: KeyboardEvent) {
     spellcheck="false"
     bind:value
     onkeydown={clearOnEscape}
+    style:height={height === undefined ? undefined : "100%"}
   />
 </div>
 
@@ -50,8 +58,17 @@ function clearOnEscape(event: KeyboardEvent) {
     transition: box-shadow var(--motion) ease-out;
   }
 
+  .search.sized {
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--search-line);
+  }
+
   .search:focus-within {
     box-shadow: 0 0 0 2px var(--focus);
+  }
+
+  .search.sized:focus-within {
+    box-shadow: inset 0 0 0 1px var(--search-line), 0 0 0 2px var(--focus);
   }
 
   .field {

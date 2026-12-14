@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -22,7 +22,7 @@ import {
   StepMark,
   Text,
 } from "../lib/ui";
-import { loadProjects } from "../model/creation";
+import { loadHealthSnapshot, loadProjects } from "../model/creation";
 import {
   checksForStep,
   daemonCheck,
@@ -33,10 +33,10 @@ import {
   searchChecks,
   stateCounts,
 } from "../model/firstRun";
-import { type HealthSnapshot, parseHealth } from "../model/health";
-import { type Listing, readingOutcome } from "../model/listing";
+import type { HealthSnapshot } from "../model/health";
+import type { Listing } from "../model/listing";
 import type { ProjectRow } from "../model/projects";
-import FirstRunCheck from "./FirstRunCheck.svelte";
+import HealthCheckRow from "./HealthCheckRow.svelte";
 
 interface Props {
   onclose: () => void;
@@ -66,8 +66,7 @@ const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
 const counts = $derived(stateCounts(stepChecks));
 
 async function refresh() {
-  const [health, projectList] = await Promise.all([runCommand(["health", "--json"], language), loadProjects(language)]);
-  const read = readingOutcome(health, parseHealth, "health");
+  const [read, projectList] = await Promise.all([loadHealthSnapshot(language), loadProjects(language)]);
   load = read.ok ? { kind: "ready", snapshot: read.value } : { kind: "failed", failure: read.failure };
   projects = projectList;
 }
@@ -158,7 +157,7 @@ onMount(() => {
         <Text tone="mu">{t("firstRun.daemon.missing")}</Text>
       {:else}
         <Card>
-          <FirstRunCheck check={daemon} />
+          <HealthCheckRow check={daemon} />
         </Card>
       {/if}
       {#if leftOutInterfaces.length > 0}
@@ -166,14 +165,14 @@ onMount(() => {
           <Text size="sm" tone="di">{t("firstRun.interfaces.title")}</Text>
           <Card>
             {#each leftOutInterfaces as check (check.name)}
-              <FirstRunCheck {check} />
+              <HealthCheckRow {check} />
             {/each}
           </Card>
         </Stack>
       {/if}
       <Stack gap={1}>
-        <Text size="sm" tone="di">{t("firstRun.daemon.version")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
-        <Text size="sm" tone="di">{t("firstRun.daemon.local")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.socket}</Text></Text>
+        <Text size="sm" tone="di">{t("health.field", { label: t("firstRun.daemon.version") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
+        <Text size="sm" tone="di">{t("health.field", { label: t("firstRun.daemon.local") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.socket}</Text></Text>
       </Stack>
     {:else if step === "providers"}
       <Stack direction="row" align="center">
@@ -205,7 +204,7 @@ onMount(() => {
             </Stack>
           {/if}
           {#each shownChecks as check (`${check.name}:${check.account}`)}
-            <FirstRunCheck {check} />
+            <HealthCheckRow {check} />
           {/each}
         </Card>
       {/if}
