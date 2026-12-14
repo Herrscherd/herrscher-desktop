@@ -1,14 +1,18 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import { type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
-import { loadApprovalRequests, loadDeviceListing } from "../model/creation";
+import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
+import { loadApprovalRequests, loadConnectionJournal, loadConnectionShares, loadDeviceListing } from "../model/creation";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 import {
   type ApprovalRequest,
   approvalAnswerCommands,
+  type ConnectionCall,
+  type ConnectionJournal,
+  type ConnectionShare,
   certificateLook,
   type DeviceListing,
   type DeviceRow,
@@ -16,9 +20,13 @@ import {
   devicePairingAnswerCommands,
   deviceRevokeCommand,
   deviceStatusLook,
+  distinctRecipients,
   type PendingPairing,
   pageRead,
   requestAge,
+  shareKindKey,
+  shareLevelKey,
+  shareRemoveArgs,
   staleKey,
 } from "../model/privacy";
 import { clockOfDay, elapsedText } from "../model/time";
@@ -32,18 +40,38 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 let access = $state<Reading<DeviceListing> | null>(null);
 let requests = $state<Listing<ApprovalRequest> | null>(null);
+let shares = $state<Listing<ConnectionShare> | null>(null);
+let journal = $state<Reading<ConnectionJournal> | null>(null);
 let lastRead = $state<number | null>(null);
 let pairing = $state(false);
+let removing = $state<string | null>(null);
+let removeFailure = $state<Failure | null>(null);
 const startLoad = latestRequests();
 
 const deviceRows = $derived(access?.ok ? access.value.devices : []);
 const requestRows = $derived(requests?.ok ? requests.items : []);
+const shareRows = $derived(shares?.ok ? shares.items : []);
+const journalRows = $derived(journal?.ok ? journal.value.calls : []);
+const journalDenied = $derived(journal?.ok ? journal.value.denied : 0);
+const journalUnreadable = $derived(journal?.ok ? journal.value.unreadable : 0);
+const journalColumns = $derived<DataColumn[]>([
+  { key: "when", label: t("privacy.journal.col.when"), width: "16%" },
+  { key: "event", label: t("privacy.journal.col.event"), width: "84%" },
+]);
+const recipientCount = $derived(distinctRecipients(shareRows));
+const sharesCompactMaxWidth = 700;
 const stale = $derived(staleKey(daemonOnline, lastRead !== null));
 const deviceColumns = $derived<DataColumn[]>([
   { key: "device", label: t("privacy.col.device"), width: "34%" },
   { key: "role", label: t("privacy.col.role"), width: "16%" },
   { key: "state", label: t("privacy.col.state"), width: "22%" },
   { key: "connection", label: t("privacy.col.connection"), width: "28%" },
+]);
+const shareColumns = $derived<DataColumn[]>([
+  { key: "shared", label: t("privacy.shares.col.shared"), width: "44%", compactWidth: "60%" },
+  { key: "target", label: t("privacy.shares.col.target"), width: "26%", compactWidth: "40%" },
+  { key: "since", label: t("privacy.shares.col.since"), width: "16%", hideWhenCompact: true },
+  { key: "action", label: "", width: "14%", hideWhenCompact: true },
 ]);
 const requestColumns = $derived<DataColumn[]>([
   { key: "id", label: t("privacy.col.identifier"), width: "14%" },
@@ -65,17 +93,29 @@ async function load() {
   await applyLatest(
     startLoad,
     () =>
-      Promise.all([loadDeviceListing(language), loadApprovalRequests(language)]).then(
-        ([devices, approvals]) => ({ devices, approvals }),
-      ),
-    ({ devices, approvals }) => {
+      Promise.all([
+        loadDeviceListing(language),
+        loadApprovalRequests(language),
+        loadConnectionShares(language),
+        loadConnectionJournal(language),
+      ]).then(([devices, approvals, sharing, calls]) => ({ devices, approvals, sharing, calls })),
+    ({ devices, approvals, sharing, calls }) => {
       access = devices;
       requests = approvals;
-      if (pageRead(devices, approvals)) {
+      shares = sharing;
+      journal = calls;
+      if (pageRead(devices, approvals, sharing)) {
         lastRead = Date.now();
       }
     },
   );
+}
+
+function journalEvent(call: ConnectionCall): string {
+  const person = call.person === "" ? t("privacy.journal.someone") : call.person;
+  return call.session === ""
+    ? t("privacy.journal.eventNoSession", { person, connection: call.connection })
+    : t("privacy.journal.event", { person, connection: call.connection, session: call.session });
 }
 
 function deviceLabel(device: DeviceRow): string {
@@ -84,6 +124,18 @@ function deviceLabel(device: DeviceRow): string {
 
 function pendingLabel(pending: PendingPairing): string {
   return pending.name === "" ? t("privacy.device.unnamed") : pending.name;
+}
+
+async function removeShare(share: ConnectionShare) {
+  removing = share.id;
+  const outcome = await runCommand(shareRemoveArgs(share), language);
+  removing = null;
+  if (outcome.ok) {
+    removeFailure = null;
+    await load();
+  } else {
+    removeFailure = outcome.failure;
+  }
 }
 </script>
 
@@ -118,6 +170,42 @@ function pendingLabel(pending: PendingPairing): string {
   {/if}
 {/snippet}
 
+{#snippet shareCell(share: ConnectionShare, key: string, compact: boolean)}
+  {#if key === "shared"}
+    <Stack direction="column" gap={1}>
+      <Text size="md" tone="fg">{share.connection}</Text>
+      <Text size="caption" tone="di">{t(shareKindKey(share.kind))}, {t(shareLevelKey(share.level))}</Text>
+      {#if compact}
+        <Text size="caption" tone="di" numeric>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
+        <Stack direction="row">
+          {@render removeButton(share)}
+        </Stack>
+      {/if}
+    </Stack>
+  {:else if key === "target"}
+    <Stack direction="row" gap={2} align="center">
+      <Monogram letter={share.target.slice(0, 1).toLocaleUpperCase()} size="xxs" tone="avatar" tint="var(--title)" ring={false} />
+      <Text size="md" tone="fg">{share.target}</Text>
+    </Stack>
+  {:else if key === "since"}
+    <Text size="md" tone="di" numeric truncate>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
+  {:else}
+    {@render removeButton(share)}
+  {/if}
+{/snippet}
+
+{#snippet removeButton(share: ConnectionShare)}
+  <Button variant="ghost" size="sm" disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
+{/snippet}
+
+{#snippet journalCell(call: ConnectionCall, key: string)}
+  {#if key === "when"}
+    <Text size="xs" tone="di" numeric>{formatDateTime(language, call.time)}</Text>
+  {:else}
+    <Text size="md" tone="fg">{journalEvent(call)}</Text>
+  {/if}
+{/snippet}
+
 {#snippet requestCell(request: ApprovalRequest, key: string)}
   {#if key === "id"}
     <Text size="xs" tone="fg" mono truncate>{request.id}</Text>
@@ -132,10 +220,10 @@ function pendingLabel(pending: PendingPairing): string {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={6}>
+<Stack direction="column" gap={6} paddingCss="28px clamp(16px, 4vw, 40px) 0" maxWidthCss="840px">
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("privacy.title")}</Text>
-    <Text size="sm" tone="di">{t("privacy.intro")}</Text>
+    <Text as="h2" size="lg" weight={600} tone="fg">{t("privacy.title")}</Text>
+    <Text size="md" tone="mu">{t("privacy.intro")}</Text>
   </Stack>
 
   {#if stale !== null}
@@ -148,10 +236,54 @@ function pendingLabel(pending: PendingPairing): string {
     <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={load}>{t("privacy.reload")}</Button>
   </Stack>
 
+  <Stack direction="row" gap={3}>
+    <Card>
+      <Stack direction="column" gap={1}>
+        <Text size="xs" tone="di" weight={500}>{t("privacy.shares.stat")}</Text>
+        <Stack direction="row" gap={2} align="center">
+          <Text size="kpi" weight={600} tone="fg" numeric>{shareRows.length}</Text>
+          <Text size="sm" tone="di">{t("privacy.shares.statRecipients", { count: recipientCount })}</Text>
+        </Stack>
+      </Stack>
+    </Card>
+  </Stack>
+
+  <Stack direction="column" gap={3}>
+    <Stack direction="column" gap={1}>
+      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.shares.title")}</Text>
+      <Text size="sm" tone="di">{t("privacy.shares.intro")}</Text>
+    </Stack>
+    {#if shares === null}
+      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
+    {:else if !shares.ok}
+      <Notice
+        lead={t(`failure.${shares.failure.code}`)}
+        detail={shares.failure.detail === "" ? t("daemon.noDetail") : shares.failure.detail}
+      />
+    {:else}
+      <DataTable
+        label={t("privacy.shares.tableLabel")}
+        wrap
+        compactWrap
+        compactMaxWidth={sharesCompactMaxWidth}
+        columns={shareColumns}
+        rows={shareRows}
+        rowKey={(share) => share.id}
+        cell={shareCell}
+      />
+      {#if removeFailure !== null}
+        <Notice lead={t(`failure.${removeFailure.code}`)} detail={removeFailure.detail === "" ? t("daemon.noDetail") : removeFailure.detail} />
+      {/if}
+      {#if shareRows.length === 0}
+        <Text size="xs" tone="di">{t("privacy.shares.none")}</Text>
+      {/if}
+    {/if}
+  </Stack>
+
   <Stack direction="column" gap={3}>
     <Stack direction="row" gap={3} align="start">
       <Stack direction="column" gap={1} grow>
-        <Text as="h3" weight={600}>{t("privacy.devices.title")}</Text>
+        <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.devices.title")}</Text>
         <Text size="sm" tone="di">{t("privacy.devices.intro")}</Text>
       </Stack>
       <Button variant="primary" size="sm" pressed={pairing} onclick={() => { pairing = !pairing; }}>{t("privacy.pair.open")}</Button>
@@ -190,6 +322,8 @@ function pendingLabel(pending: PendingPairing): string {
         rows={deviceRows}
         rowKey={(device) => device.id}
         cell={deviceCell}
+        wrap
+        compactWrap
       />
       {#if access.value.devices.length === 0}
         <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
@@ -202,7 +336,49 @@ function pendingLabel(pending: PendingPairing): string {
 
   <Stack direction="column" gap={3}>
     <Stack direction="column" gap={1}>
-      <Text as="h3" weight={600}>{t("privacy.requests.title")}</Text>
+      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.journal.title")}</Text>
+      <Text size="sm" tone="di">{t("privacy.journal.intro")}</Text>
+    </Stack>
+    {#if journal === null}
+      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
+    {:else if !journal.ok}
+      <Notice
+        lead={t(`failure.${journal.failure.code}`)}
+        detail={journal.failure.detail === "" ? t("daemon.noDetail") : journal.failure.detail}
+      />
+    {:else}
+      {#if journalDenied > 0}
+        <Text size="sm" tone="mu">
+          {journalDenied === 1
+            ? t("privacy.journal.denied.one", { count: journalDenied })
+            : t("privacy.journal.denied.many", { count: journalDenied })}
+        </Text>
+      {/if}
+      {#if journalUnreadable > 0}
+        <Text size="sm" tone="mu">
+          {journalUnreadable === 1
+            ? t("privacy.journal.unreadable.one", { count: journalUnreadable })
+            : t("privacy.journal.unreadable.many", { count: journalUnreadable })}
+        </Text>
+      {/if}
+      <DataTable
+        label={t("privacy.journal.tableLabel")}
+        wrap
+        compactWrap
+        columns={journalColumns}
+        rows={journalRows}
+        rowKey={(call) => `${call.time}|${call.connection}|${call.person}|${call.session}`}
+        cell={journalCell}
+      />
+      {#if journalRows.length === 0}
+        <Text size="xs" tone="di">{t("privacy.journal.none")}</Text>
+      {/if}
+    {/if}
+  </Stack>
+
+  <Stack direction="column" gap={3}>
+    <Stack direction="column" gap={1}>
+      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.requests.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.requests.intro")}</Text>
     </Stack>
     {#if requests === null}
@@ -215,6 +391,8 @@ function pendingLabel(pending: PendingPairing): string {
     {:else}
       <DataTable
         label={t("privacy.requests.tableLabel")}
+        wrap
+        compactWrap
         columns={requestColumns}
         rows={requestRows}
         rowKey={(request) => request.id}
@@ -228,4 +406,6 @@ function pendingLabel(pending: PendingPairing): string {
       {/if}
     {/if}
   </Stack>
+
+  <Text size="sm" tone="di">{t("privacy.footer")}</Text>
 </Stack>

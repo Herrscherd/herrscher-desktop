@@ -130,6 +130,7 @@ describe("buildSettings", () => {
       "settings.group.execution",
       "settings.group.sharing",
       "settings.group.interface",
+      "settings.group.system",
       "settings.group.plugins",
     ]);
     expect(groups.at(-1)?.sections).toEqual([

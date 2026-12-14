@@ -64,12 +64,14 @@ const actionLabels = {
 
 const settingsLabels = {
   providers: "settings.nav.providers",
+  skills: "settings.nav.skills",
   mcp: "settings.nav.mcp",
   memory: "settings.nav.memory",
   approvals: "settings.nav.approvals",
   hosts: "settings.nav.hosts",
   worktrees: "settings.nav.worktrees",
   privacy: "settings.nav.privacy",
+  health: "settings.nav.health",
 } as const satisfies Record<SettingsSection, MessageKey>;
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
