@@ -662,7 +662,7 @@
   "worktrees.col.state": "State",
   "worktrees.tableLabel": "Worktrees of the repository {repo}",
   "worktrees.notExposed": "Not exposed by the daemon",
-  "worktrees.clean": "Clean {count} merged",
+  "worktrees.clean": "Clean merged ({count})",
   "worktrees.stat.disk": "On disk",
   "worktrees.stat.localBranches": "Local branches",
   "worktrees.rules.heading": "Rules",

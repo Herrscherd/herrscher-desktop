@@ -662,7 +662,7 @@
   "worktrees.col.state": "État",
   "worktrees.tableLabel": "Worktrees du dépôt {repo}",
   "worktrees.notExposed": "Non exposé par le daemon",
-  "worktrees.clean": "Nettoyer {count} fusionnés",
+  "worktrees.clean": "Nettoyer les fusionnés ({count})",
   "worktrees.stat.disk": "Sur le disque",
   "worktrees.stat.localBranches": "Branches locales",
   "worktrees.rules.heading": "Règles",
