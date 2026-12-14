@@ -7,6 +7,7 @@ export type ConclusionKey =
   | "review.conclusion.timed_out"
   | "review.conclusion.action_required"
   | "review.conclusion.stale"
+  | "review.conclusion.other"
   | "review.conclusion.unknown";
 
 const conclusionKeys: ReadonlyMap<string, ConclusionKey> = new Map([
@@ -18,6 +19,7 @@ const conclusionKeys: ReadonlyMap<string, ConclusionKey> = new Map([
   ["timed_out", "review.conclusion.timed_out"],
   ["action_required", "review.conclusion.action_required"],
   ["stale", "review.conclusion.stale"],
+  ["other", "review.conclusion.other"],
 ]);
 
 export function conclusionKey(conclusion: string): ConclusionKey {

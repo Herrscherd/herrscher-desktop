@@ -18,8 +18,8 @@ let { children }: Props = $props();
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    background: rgba(167, 139, 250, 0.12);
-    color: #c4b5fd;
+    background: var(--agent-tint);
+    color: var(--agent-soft);
     font: 500 10px / 1 "JetBrains Mono", monospace;
   }
 </style>
