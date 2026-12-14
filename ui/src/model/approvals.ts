@@ -92,6 +92,12 @@ export function ruleTarget(rule: ApprovalRule): string {
   return rule.pattern === "" ? rule.tool : `${rule.tool}(${rule.pattern})`;
 }
 
+const zeroWidthSpace = "​";
+
+export function ruleTargetBreakable(rule: ApprovalRule): string {
+  return ruleTarget(rule).replace(/[/.]/g, (separator) => `${separator}${zeroWidthSpace}`);
+}
+
 export function ruleDecisionLook(rule: ApprovalRule): RuleDecisionLook {
   return decisionLooks[rule.decision];
 }

@@ -7,7 +7,7 @@ import {
   approvalRuleCommand,
   ruleDecisionLook,
   ruleRemovalArgv,
-  ruleTarget,
+  ruleTargetBreakable,
   type ScopedRule,
   type SpendReport,
   spendGaps,
@@ -90,7 +90,7 @@ function scopeLabel(row: ApprovalRow): string {
   {:else if key === "motif"}
     <Stack direction="column" gap={1} scrollX>
       {#if row.kind === "rule"}
-        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{ruleTarget(row.scoped.rule)}</Text>
+        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{ruleTargetBreakable(row.scoped.rule)}</Text>
       {:else}
         <Text size="sm" tone="di" wrap={compact ? "words" : "normal"}>{t(`failure.${row.unreadable.failure.code}`)}</Text>
       {/if}

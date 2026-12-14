@@ -7,6 +7,7 @@ import {
   ruleDecisionLook,
   ruleRemovalArgv,
   ruleTarget,
+  ruleTargetBreakable,
   type ScopedRule,
   scopeGlobalRules,
   scopeSessionRules,
@@ -79,6 +80,19 @@ describe("ruleTarget", () => {
 
   it("shows the bare tool name when there is no pattern", () => {
     expect(ruleTarget({ decision: "ask", tool: "Bash", pattern: "" })).toBe("Bash");
+  });
+});
+
+describe("ruleTargetBreakable", () => {
+  it("offers a break after each slash and dot of the pattern", () => {
+    expect(
+      ruleTargetBreakable({ decision: "allow", tool: "Bash", pattern: "scripts/check.sh" }),
+    ).toBe("Bash(scripts/\u200Bcheck.\u200Bsh)");
+  });
+
+  it("keeps the text of the target otherwise unchanged", () => {
+    const rule: ApprovalRule = { decision: "ask", tool: "Bash", pattern: "git push *" };
+    expect(ruleTargetBreakable(rule).replaceAll("\u200B", "")).toBe(ruleTarget(rule));
   });
 });
 

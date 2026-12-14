@@ -58,6 +58,20 @@ describe("learnReadingOutcome", () => {
     });
   });
 
+  it("keeps a refusal that only starts with an unset reason as an error", () => {
+    expect(
+      learnReadingOutcome(
+        refused("le fichier de réglages ne règle pas cette variable, voir la doc"),
+      ),
+    ).toEqual({
+      ok: false,
+      failure: {
+        code: "command_refused",
+        detail: "le fichier de réglages ne règle pas cette variable, voir la doc",
+      },
+    });
+  });
+
   it("reads the value of a variable the file sets", () => {
     expect(learnReadingOutcome(done("TERMINAL_LEARN=false"))).toEqual({ ok: true, value: false });
   });
