@@ -1,4 +1,5 @@
 export { default as AccountRow } from "./AccountRow.svelte";
+export { default as AvatarGlyph } from "./AvatarGlyph.svelte";
 export { default as Badge } from "./Badge.svelte";
 export { default as Banner } from "./Banner.svelte";
 export { default as Bars } from "./Bars.svelte";

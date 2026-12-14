@@ -1,9 +1,10 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Field, SectionLabel, Stack, Text, TextField } from "../lib/ui";
+import { BrandMark, Field, SectionLabel, Stack, Text, TextField } from "../lib/ui";
 import { type EngineField, engineEdit, saveAgentEdits, sessionCostOf } from "../model/agentFields";
 import type { AgentProfile } from "../model/agentProfile";
+import { engineBrand } from "../model/engineBrand";
 
 interface Props {
   profile: AgentProfile;
@@ -43,6 +44,10 @@ const fallbackHint = $derived(
     : t("agents.engine.fallbackHint", { fallback: values.fallbackModel.trim(), model: values.model.trim() }),
 );
 
+function brandOf(field: EngineField) {
+  return field === "model" || field === "fallbackModel" ? engineBrand(values[field]) : null;
+}
+
 async function commit(field: EngineField) {
   const edit = engineEdit(profile, field, values[field]);
   if (edit === null) {
@@ -58,17 +63,22 @@ async function commit(field: EngineField) {
 }
 </script>
 
-<Stack direction="column" gap={1} paddingCss="12px 14px">
+<Stack direction="column" gap={0} paddingCss="12px 14px">
   <SectionLabel>{t("agents.engine.title")}</SectionLabel>
   {#each rows as row (row.field)}
-    <Field variant="row" tall termWidth="92px" term={t(row.label)}>
-      <TextField
-        bind:value={values[row.field]}
-        label={t(row.label)}
-        placeholder={t("agents.notSet")}
-        inputmode={row.field === "budget" ? "decimal" : "text"}
-        onblur={() => commit(row.field)}
-      />
+    <Field termWidth="92px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
+      <Stack direction="row" align="center" gapCss="8px" grow>
+        {#if brandOf(row.field) !== null}
+          <BrandMark mark={brandOf(row.field) ?? "claude"} size={14} decorative />
+        {/if}
+        <TextField
+          bind:value={values[row.field]}
+          label={t(row.label)}
+          placeholder={t("agents.notSet")}
+          inputmode={row.field === "budget" ? "decimal" : "text"}
+          onblur={() => commit(row.field)}
+        />
+      </Stack>
     </Field>
   {/each}
   {#if budgetHint !== null}

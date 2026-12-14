@@ -20,6 +20,9 @@ import {
   Text,
 } from "../lib/ui";
 import {
+  valuesOf,
+} from "../model/agentFields";
+import {
   type AgentProfile,
   gatewayLabel,
   gatewaysOf,
@@ -121,6 +124,13 @@ let viewportWidth = $state(window.innerWidth);
 const panelBelow = $derived(overlaysPanel(viewportWidth));
 const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile, gatewayKinds) : []);
 const linkedGateways = $derived(gateways.filter((gateway) => gateway.linked).length);
+const preview = $derived(load.state === "ready" ? profileDraft.valuesOr(valuesOf(load.profile)) : null);
+const previewName = $derived(preview?.name ?? "");
+const previewDescription = $derived(preview?.description ?? "");
+const previewGlyph = $derived.by(() => {
+  const avatar = preview?.avatar.trim() ?? "";
+  return avatar === "" ? agentInitial(previewName) : avatar;
+});
 
 function countOf(count: number | undefined): { count?: number } {
   return count === undefined ? {} : { count };
@@ -236,14 +246,15 @@ function closeDuplicate(created: string | null) {
         <Stack direction="column" gap={2} paddingCss="12px 14px">
           <SectionLabel>{t("agents.side.inHerrscher")}</SectionLabel>
           <Stack direction="row" align="center" gap={2} highlight paddingCss="7px 8px">
-            <Monogram letter={agentInitial(load.profile.name)} />
+            <Monogram letter={previewGlyph} />
             <Stack direction="column" grow>
-              <Text tone="fg" size="sm" truncate>{load.profile.name}</Text>
+              <Text tone="fg" size="sm" truncate>{previewName}</Text>
+              <Text size="xs" tone="di" truncate>{previewDescription}</Text>
             </Stack>
           </Stack>
           <Stack direction="row" align="center" gap={2} paddingCss="0 8px">
-            <Monogram letter={agentInitial(load.profile.name)} size="xs" />
-            <Text size="sm" tone="fg">{load.profile.name}</Text>
+            <Monogram letter={previewGlyph} size="xs" />
+            <Text size="sm" tone="fg">{previewName}</Text>
             {#each load.profile.tags as tag (tag)}
               <Chip tone="agent" size="xs">{tag}</Chip>
             {/each}
@@ -261,9 +272,9 @@ function closeDuplicate(created: string | null) {
             </SectionLabel>
             {#if gateway.linked}
               <Stack direction="row" align="center" gap={2} paddingCss="8px 10px">
-                <Monogram letter={agentInitial(load.profile.name)} size="sm" />
+                <Monogram letter={previewGlyph} size="sm" />
                 <Stack direction="column" grow>
-                  <Text tone="fg" size="sm" truncate>{load.profile.name}</Text>
+                  <Text tone="fg" size="sm" truncate>{previewName}</Text>
                   <Text size="xs" tone="di" truncate>{replyLabel(load.profile.reply)}</Text>
                 </Stack>
               </Stack>
@@ -276,7 +287,7 @@ function closeDuplicate(created: string | null) {
               {/if}
             {:else}
               <Stack direction="row" align="center" gap={2}>
-                <Text size="sm" tone="di">{t("agents.side.botNone", { name: load.profile.name })}</Text>
+                <Text size="sm" tone="di">{t("agents.side.botNone", { name: previewName })}</Text>
                 <Button variant="ghost" size="sm" onclick={() => { tab = "bots"; }}>{t("agents.side.link")}</Button>
               </Stack>
             {/if}

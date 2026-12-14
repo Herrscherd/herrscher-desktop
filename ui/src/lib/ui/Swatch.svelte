@@ -27,8 +27,8 @@ let { label, color, initial = "", on = false, taken = false, disabled = false, o
 
 <style>
   .swatch {
-    width: 22px;
-    height: 22px;
+    width: var(--swatch-size);
+    height: var(--swatch-size);
     border: 0;
     border-radius: 50%;
     flex: none;
@@ -46,7 +46,7 @@ let { label, color, initial = "", on = false, taken = false, disabled = false, o
   }
 
   .swatch.taken {
-    opacity: 0.35;
+    opacity: var(--swatch-taken-opacity);
   }
 
   .swatch.on {
