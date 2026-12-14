@@ -1,4 +1,3 @@
-import { type DaemonVerb, verbKey } from "./commands";
 import { decodeJson, isRow, text } from "./wire";
 
 export interface SkillOption {
@@ -42,14 +41,4 @@ export function learnedSkills(skills: readonly SkillOption[]): SkillOption[] {
 
 export function learnedSkillsAwaitingApproval(skills: readonly SkillOption[]): SkillOption[] {
   return learnedSkills(skills).filter((skill) => !skill.approved);
-}
-
-export function skillApproveArgv(name: string): string[] {
-  return ["skill", "approve", `--key=${name}`];
-}
-
-const skillApproveVerb = "skill approve";
-
-export function skillApprovalAvailable(verbs: readonly DaemonVerb[]): boolean {
-  return verbs.some((verb) => verbKey(verb) === skillApproveVerb);
 }

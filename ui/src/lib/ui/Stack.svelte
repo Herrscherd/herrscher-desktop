@@ -12,6 +12,7 @@ interface Props {
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
+  marginCss?: string | undefined;
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
@@ -30,6 +31,7 @@ let {
   padding = 0,
   paddingX,
   paddingCss,
+  marginCss,
   gutter = false,
   height = undefined,
   sunk = false,
@@ -50,6 +52,7 @@ let {
   style:height={height === undefined ? undefined : `${height}px`}
   style:gap="{gap * 4}px"
   style:padding={paddingCss ?? `${padding * 4}px`}
+  style:margin={marginCss}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
   data-align={align}
   data-justify={justify}

@@ -88,14 +88,14 @@ function scopeLabel(row: ApprovalRow): string {
       <Chip tone="err">{t("approvals.unreadable.chip")}</Chip>
     {/if}
   {:else if key === "motif"}
-    <Stack direction="column" gap={1}>
+    <Stack direction="column" gap={1} scrollX>
       {#if row.kind === "rule"}
-        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "pre" : "normal"}>{ruleTarget(row.scoped.rule)}</Text>
+        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{ruleTarget(row.scoped.rule)}</Text>
       {:else}
-        <Text size="sm" tone="di" wrap={compact ? "pre" : "normal"}>{t(`failure.${row.unreadable.failure.code}`)}</Text>
+        <Text size="sm" tone="di" wrap={compact ? "words" : "normal"}>{t(`failure.${row.unreadable.failure.code}`)}</Text>
       {/if}
       {#if compact}
-        <Text size="xs" tone="di" wrap="pre">{scopeLabel(row)}</Text>
+        <Text size="xs" tone="di" wrap="words">{scopeLabel(row)}</Text>
       {/if}
     </Stack>
   {:else if key === "scope"}
@@ -140,14 +140,16 @@ function scopeLabel(row: ApprovalRow): string {
           />
         </Stack>
       {:else}
-        <DataTable
-          label={t("approvals.rules.tableLabel")}
-          {columns}
-          {rows}
-          rowKey={(row) => row.id}
-          compactMaxWidth={640}
-          {cell}
-        />
+        <Stack marginCss="-4px 0">
+          <DataTable
+            label={t("approvals.rules.tableLabel")}
+            {columns}
+            {rows}
+            rowKey={(row) => row.id}
+            compactMaxWidth={640}
+            {cell}
+          />
+        </Stack>
         {#if rows.length === 0}
           <Stack paddingCss="12px 14px"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
         {/if}
@@ -181,3 +183,4 @@ function scopeLabel(row: ApprovalRow): string {
     </Card>
   </Stack>
 </Stack>
+

@@ -69,6 +69,14 @@ describe("learnReadingOutcome", () => {
     });
   });
 
+  it("reads the variable line of a done reply that repeats an unset reason", () => {
+    expect(
+      learnReadingOutcome(
+        done("the settings file does not set this variable\nTERMINAL_LEARN=false"),
+      ),
+    ).toEqual({ ok: true, value: false });
+  });
+
   it("passes a transport failure through", () => {
     const failure = { code: "daemon_unreachable", detail: "" } as const;
     expect(learnReadingOutcome({ ok: false, failure })).toEqual({ ok: false, failure });
