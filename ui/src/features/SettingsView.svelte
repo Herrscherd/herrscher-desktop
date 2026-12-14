@@ -68,16 +68,25 @@ const sectionIcons: Record<string, IconGlyph> = {
   health: nativeIcons.shield,
 };
 
-const sectionPadding: Record<string, string> = {
-  providers: "28px 40px 0",
-  skills: "28px 32px 0",
-  mcp: "28px 32px 0",
-  memory: "28px 40px 0",
-  approvals: "28px 40px 0",
-  hosts: "28px 40px 0",
-  worktrees: "28px 40px 0",
-  privacy: "28px 40px 0",
+interface SectionLayout {
+  padding: string;
+  width: 840 | "full";
+}
+
+const sectionLayout: Record<string, SectionLayout> = {
+  providers: { padding: "28px 40px 0", width: 840 },
+  skills: { padding: "28px 32px 0", width: "full" },
+  mcp: { padding: "28px 32px 0", width: "full" },
+  memory: { padding: "28px 40px 0", width: 840 },
+  approvals: { padding: "28px 40px 0", width: 840 },
+  hosts: { padding: "28px 40px 0", width: 840 },
+  worktrees: { padding: "28px 40px 0", width: 840 },
+  privacy: { padding: "28px 40px 0", width: 840 },
 };
+
+const defaultLayout: SectionLayout = { padding: "16px", width: 840 };
+
+const layout = $derived(sectionLayout[section] ?? defaultLayout);
 
 const needle = $derived(query.trim().toLocaleLowerCase(language));
 const visibleGroups = $derived(
@@ -131,7 +140,7 @@ const visibleGroups = $derived(
     {/snippet}
   </Sidebar>
   <ScrollArea label={t("settings.label")}>
-    <Column width={section === "mcp" ? "full" : 840} paddingCss={sectionPadding[section] ?? "16px"}>
+    <Column width={layout.width} paddingCss={layout.padding}>
       {#if section === "providers"}
         <ProvidersSettings {registry} {daemonOnline} />
       {:else if section === "skills"}

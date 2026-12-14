@@ -244,6 +244,13 @@ async function addServer() {
   }
 }
 
+function importedBannerKey(count: number): "mcp.imported.none" | "mcp.imported.one" | "mcp.imported.many" {
+  if (count === 0) {
+    return "mcp.imported.none";
+  }
+  return count === 1 ? "mcp.imported.one" : "mcp.imported.many";
+}
+
 async function importFile(trustTracked: boolean) {
   const from = importFrom.trim();
   importedBanner = null;
@@ -508,7 +515,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     <Card>
       <Stack direction="row" gap={3} align="center" paddingCss="10px 14px">
         <Icon glyph={Download} size={15} tone="tx" />
-        <Text size="md" tone="tx">{t(importedBanner.count === 1 ? "mcp.imported.one" : "mcp.imported.many", { count: formatCount(language, importedBanner.count), from: importedBanner.from })}</Text>
+        <Text size="md" tone="tx">{t(importedBannerKey(importedBanner.count), { count: formatCount(language, importedBanner.count), from: importedBanner.from })}</Text>
       </Stack>
     </Card>
   {/if}
