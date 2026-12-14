@@ -7,14 +7,19 @@ interface Props {
   description?: string;
   control: Snippet;
   divided?: boolean;
+  titleCode?: boolean;
 }
 
-let { title, description, control, divided = false }: Props = $props();
+let { title, description, control, divided = false, titleCode = false }: Props = $props();
 </script>
 
 <div class="row" class:divided>
   <div class="text">
-    <Text weight={500} tone="fg">{title}</Text>
+    {#if titleCode}
+      <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
+    {:else}
+      <Text weight={500} tone="fg">{title}</Text>
+    {/if}
     {#if description}
       <span class="description">{description}</span>
     {/if}
