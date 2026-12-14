@@ -495,7 +495,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         <Stack direction="column" gap={0} grow>
           <SearchField bind:value={query} label={t("mcp.search.label")} placeholder={t("mcp.search.placeholder")} />
         </Stack>
-        <Segmented label={t("mcp.filter.label")} options={filterOptions} value={mode} onselect={(next) => (mode = next as MCPFilterMode)} loose />
+        <Segmented label={t("mcp.filter.label")} options={filterOptions} value={mode} onselect={(next) => (mode = next as MCPFilterMode)} loose boxedLabels />
       </Stack>
       {#if agents === null}
         <Text tone="di">{daemonOnline ? t("mcp.loading") : t("mcp.offline")}</Text>

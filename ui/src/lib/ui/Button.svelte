@@ -4,7 +4,7 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
-  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger" | "plain";
+  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
@@ -192,8 +192,14 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     font-weight: 400;
   }
 
+  .button[data-variant="ghostText"] {
+    color: var(--tx);
+    font-weight: 400;
+  }
+
   .button[data-variant="outline"]:hover:enabled,
-  .button[data-variant="ghost"]:hover:enabled {
+  .button[data-variant="ghost"]:hover:enabled,
+  .button[data-variant="ghostText"]:hover:enabled {
     background: var(--hover);
   }
 

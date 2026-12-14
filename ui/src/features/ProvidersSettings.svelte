@@ -10,6 +10,7 @@ import {
   DataTable,
   Monogram,
   Notice,
+  Plus,
   Preformatted,
   Progress,
   RotateCw,
@@ -37,7 +38,6 @@ import {
   percentText,
   providerPage,
 } from "../model/providers";
-import { clockOfDay } from "../model/time";
 
 interface Props {
   daemonOnline: boolean;
@@ -47,7 +47,6 @@ let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
-let lastRead = $state<number | null>(null);
 let addingTo = $state<string | null>(null);
 let fallback = $state<Reading<boolean> | null>(null);
 let fallbackFailure = $state<Failure | null>(null);
@@ -93,9 +92,6 @@ async function load() {
     (next) => {
       page = next.page;
       fallback = next.fallback;
-      if (next.page.ok) {
-        lastRead = Date.now();
-      }
     },
   );
 }
@@ -180,7 +176,18 @@ function isImplicit(card: ProviderCard): boolean {
   </Stack>
 {/snippet}
 
-{#snippet providerCard(card: ProviderCard)}
+{#snippet fallbackChoice()}
+  <Text size="sm" tone="di">{t("providers.fallback.label")}</Text>
+  <Select
+    label={t("providers.fallback.label")}
+    groups={[{ label: null, options: fallbackOptions }]}
+    framed
+    width="200px"
+    bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
+  />
+{/snippet}
+
+{#snippet providerCard(card: ProviderCard, first: boolean)}
   <Card>
     <Stack direction="column" gap={0}>
       <Stack direction="column" gap={3} paddingCss="12px 14px">
@@ -202,7 +209,7 @@ function isImplicit(card: ProviderCard): boolean {
       </DataTable>
       {#if card.models.length > 0}
         <Stack direction="column" gap={2} paddingCss="12px 14px">
-          <Text size="xs" tone="di">{t("providers.models")}</Text>
+          <Text tone="fg" weight={500}>{t("providers.models")}</Text>
           <Stack direction="row" gap={1} wrap>
             {#each card.models as model (model)}
               <Chip outline>{model}</Chip>
@@ -212,32 +219,40 @@ function isImplicit(card: ProviderCard): boolean {
       {/if}
       {@const addCommand = addAccountCommand(card.name)}
       <Stack direction="column" gap={2} paddingCss="8px 14px">
-        {#if addCommand === null}
-          <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
-        {:else}
-          <Stack direction="row" gap={2} align="center">
+        <Stack direction="row" gap={2} align="center">
+          {#if addCommand === null}
+            <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
+          {:else}
             <Button
               size="sm"
-              variant="ghost"
+              variant="ghostText"
+              icon={Plus}
+              iconSize={13}
+              tight
+              loose
               pressed={addingTo === card.name}
               onclick={() => {
                 toggleAdding(card.name);
               }}>{t("providers.addAccount")}</Button
             >
-          </Stack>
-          {#if addingTo === card.name}
-            <Stack direction="column" gap={2}>
-              <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
-              <Preformatted text={addCommand} />
-            </Stack>
           {/if}
+          {#if first && fallback !== null}
+            <Spacer />
+            {@render fallbackChoice()}
+          {/if}
+        </Stack>
+        {#if addCommand !== null && addingTo === card.name}
+          <Stack direction="column" gap={2}>
+            <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
+            <Preformatted text={addCommand} />
+          </Stack>
         {/if}
       </Stack>
     </Stack>
   </Card>
 {/snippet}
 
-{#snippet implicitCard(card: ProviderCard)}
+{#snippet implicitCard(card: ProviderCard, first: boolean)}
   {@const look = stateLook(card.state)}
   <Card>
     <Stack direction="column" gap={3} paddingCss="10px 14px">
@@ -263,6 +278,12 @@ function isImplicit(card: ProviderCard): boolean {
           {/each}
         </Stack>
       {/if}
+      {#if first && fallback !== null}
+        <Stack direction="row" gap={2} align="center">
+          <Spacer />
+          {@render fallbackChoice()}
+        </Stack>
+      {/if}
     </Stack>
   </Card>
 {/snippet}
@@ -283,9 +304,6 @@ function isImplicit(card: ProviderCard): boolean {
     {#if !daemonOnline}
       <Notice lead={t("providers.stale")} />
     {/if}
-    {#if lastRead !== null}
-      <Text size="xs" tone="di" numeric>{t("providers.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
-    {/if}
     {#if !page.ok}
       <Notice
         lead={t(`failure.${page.failure.code}`)}
@@ -299,11 +317,11 @@ function isImplicit(card: ProviderCard): boolean {
         />
       {/if}
       <Stack direction="column" gap={2}>
-        {#each page.cards as card (card.name)}
+        {#each page.cards as card, index (card.name)}
           {#if isImplicit(card)}
-            {@render implicitCard(card)}
+            {@render implicitCard(card, index === 0)}
           {:else}
-            {@render providerCard(card)}
+            {@render providerCard(card, index === 0)}
           {/if}
         {/each}
       </Stack>
@@ -311,14 +329,6 @@ function isImplicit(card: ProviderCard): boolean {
         <Text tone="di">{t("providers.none")}</Text>
       {/if}
       {#if fallback !== null}
-        <Stack direction="row" gap={2} align="center" wrap>
-          <Text size="sm" tone="di">{t("providers.fallback.label")}</Text>
-          <Select
-            label={t("providers.fallback.label")}
-            groups={[{ label: null, options: fallbackOptions }]}
-            bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
-          />
-        </Stack>
         {#if !fallback.ok}
           <Notice
             lead={t(`failure.${fallback.failure.code}`)}

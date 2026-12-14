@@ -318,7 +318,6 @@
   "providers.window.monthly": "Month",
   "providers.account.unsupported": "This provider has no multiple accounts.",
   "providers.stale": "The daemon is offline. The quotas below are from the last reading.",
-  "providers.lastRead": "Last read at {time}",
   "providers.detect": "Detect again",
   "providers.plan": "Plan",
   "providers.planUnknown": "Not published",

@@ -318,7 +318,6 @@
   "providers.window.monthly": "Mois",
   "providers.account.unsupported": "Ce fournisseur n’a pas de comptes multiples.",
   "providers.stale": "Le daemon est hors ligne. Les quotas ci-dessous datent de la dernière lecture.",
-  "providers.lastRead": "Dernière lecture le {time}",
   "providers.detect": "Redétecter",
   "providers.plan": "Offre",
   "providers.planUnknown": "Non publiée",
