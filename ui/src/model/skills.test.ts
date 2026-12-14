@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  countAwaitingReview,
   filterSkills,
+  learnedSkillsAwaitingApproval,
   parseSkillList,
   type SkillOption,
   skillInitials,
@@ -58,21 +58,46 @@ describe("parseSkillList", () => {
     ]);
   });
 
+  it("reads the last use of each skill, null when the daemon has none", () => {
+    expect(
+      parseSkillList(
+        JSON.stringify([
+          { name: "release-herrscher", origin: "learned", approved: false, lastSeen: "2026-12-01" },
+          { name: "worktree-pr", origin: "learned", approved: true },
+        ]),
+      ),
+    ).toEqual([
+      {
+        name: "release-herrscher",
+        origin: "learned",
+        description: "",
+        state: "",
+        approved: false,
+        lastSeen: "2026-12-01",
+        path: "",
+      },
+      {
+        name: "worktree-pr",
+        origin: "learned",
+        description: "",
+        state: "",
+        approved: true,
+        lastSeen: null,
+        path: "",
+      },
+    ]);
+  });
+
   it("has no sharing for an installed skill, whatever the daemon sends", () => {
     const [skill] =
       parseSkillList('[{"name":"ui-polish","origin":"installed","approved":false}]') ?? [];
     expect(skill?.approved).toBeNull();
   });
 
-  it("keeps an absent last-seen date as null, not as an empty string", () => {
-    const [skill] = parseSkillList('[{"name":"a","origin":"learned","approved":false}]') ?? [];
-    expect(skill?.lastSeen).toBeNull();
-  });
-
-  it("keeps an empty last-seen date as an empty string, which the list shows as no date", () => {
+  it("treats an empty last-seen date as never used, like an absent one", () => {
     const [skill] =
       parseSkillList('[{"name":"a","origin":"learned","approved":false,"lastSeen":""}]') ?? [];
-    expect(skill?.lastSeen).toBe("");
+    expect(skill?.lastSeen).toBeNull();
   });
 
   it("defaults the optional fields and rejects a nameless row", () => {
@@ -82,13 +107,14 @@ describe("parseSkillList", () => {
         origin: "learned",
         description: "",
         state: "",
-        approved: null,
+        approved: false,
         lastSeen: null,
         path: "",
       },
     ]);
     expect(parseSkillList('[{"origin":"learned"}]')).toBeNull();
     expect(parseSkillList("{}")).toBeNull();
+    expect(parseSkillList("pas du json")).toBeNull();
   });
 
   it("rejects the whole list when one row is malformed", () => {
@@ -179,19 +205,19 @@ function learnedSkill(name: string, approved: boolean): SkillOption {
   };
 }
 
-describe("countAwaitingReview", () => {
-  it("counts the learned skills whose sharing is not approved yet", () => {
+describe("learnedSkillsAwaitingApproval", () => {
+  it("lists the learned skills whose sharing is not approved yet", () => {
     const skills: SkillOption[] = [
       learnedSkill("a", false),
       learnedSkill("b", true),
       learnedSkill("c", false),
     ];
-    expect(countAwaitingReview(skills)).toBe(2);
+    expect(learnedSkillsAwaitingApproval(skills).map((skill) => skill.name)).toEqual(["a", "c"]);
   });
 
-  it("never counts an installed skill, even one flagged as not approved", () => {
-    expect(countAwaitingReview(library)).toBe(0);
+  it("never lists an installed skill, even one flagged as not approved", () => {
+    expect(learnedSkillsAwaitingApproval(library)).toEqual([]);
     const installedFlagged: SkillOption = { ...learnedSkill("x", false), origin: "installed" };
-    expect(countAwaitingReview([installedFlagged])).toBe(0);
+    expect(learnedSkillsAwaitingApproval([installedFlagged])).toEqual([]);
   });
 });

@@ -20,8 +20,8 @@ import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import {
-  countAwaitingReview,
   filterSkills,
+  learnedSkillsAwaitingApproval,
   type SkillFilter,
   type SkillOption,
   skillInitials,
@@ -47,7 +47,7 @@ const startLoad = latestRequests();
 const items = $derived(library?.ok ? library.items : []);
 const learnedCount = $derived(items.filter((skill) => skill.origin === "learned").length);
 const installedCount = $derived(items.filter((skill) => skill.origin === "installed").length);
-const awaitingReview = $derived(countAwaitingReview(items));
+const awaitingReview = $derived(learnedSkillsAwaitingApproval(items).length);
 const visible = $derived(filterSkills(items, origin, query));
 const selected = $derived(visible.find((skill) => skill.name === picked) ?? visible[0] ?? null);
 const stale = $derived(!daemonOnline && lastRead !== null);

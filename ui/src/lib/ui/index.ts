@@ -4,6 +4,7 @@ export { default as Banner } from "./Banner.svelte";
 export { default as Bars } from "./Bars.svelte";
 export type { BrandMarkName } from "./BrandMark.svelte";
 export { default as BrandMark, isBrandMarkName } from "./BrandMark.svelte";
+export { default as Break } from "./Break.svelte";
 export { default as Bubble } from "./Bubble.svelte";
 export { default as Button } from "./Button.svelte";
 export { default as Card } from "./Card.svelte";

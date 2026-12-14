@@ -1,7 +1,9 @@
 import type { MessageKey } from "../i18n";
 import { decodeJson, isRow, text } from "./wire";
 
-export const skillOrigins = ["learned", "installed"] as const;
+const learnedOrigin = "learned";
+
+export const skillOrigins = [learnedOrigin, "installed"] as const;
 export type SkillOrigin = (typeof skillOrigins)[number];
 
 export type SkillFilter = "all" | SkillOrigin;
@@ -31,13 +33,14 @@ export function parseSkillList(json: string): SkillOption[] | null {
       return null;
     }
     const origin = text(row, "origin");
+    const lastSeen = text(row, "lastSeen");
     skills.push({
       name,
       origin,
       description: text(row, "description"),
       state: text(row, "state"),
-      approved: origin === "learned" && typeof row.approved === "boolean" ? row.approved : null,
-      lastSeen: typeof row.lastSeen === "string" ? row.lastSeen : null,
+      approved: origin === learnedOrigin ? row.approved === true : null,
+      lastSeen: lastSeen === "" ? null : lastSeen,
       path: text(row, "path"),
     });
   }
@@ -90,6 +93,10 @@ export function filterSkills(
   );
 }
 
-export function countAwaitingReview(skills: SkillOption[]): number {
-  return skills.filter((skill) => skill.origin === "learned" && skill.approved === false).length;
+export function learnedSkills(skills: readonly SkillOption[]): SkillOption[] {
+  return skills.filter((skill) => skill.origin === learnedOrigin);
+}
+
+export function learnedSkillsAwaitingApproval(skills: readonly SkillOption[]): SkillOption[] {
+  return learnedSkills(skills).filter((skill) => !skill.approved);
 }

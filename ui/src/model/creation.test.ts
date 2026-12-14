@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { loadAgents, loadConnectionJournal, loadModels } from "./creation";
+import { loadAgents, loadConnectionJournal, loadModels, loadScopedApprovalRules } from "./creation";
 import { journalReadWidth } from "./privacy";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
@@ -161,5 +161,33 @@ describe("loadConnectionJournal", () => {
     const failure = { code: "daemon_unreachable", detail: "" } as const;
     daemon.runCommand.mockResolvedValue({ ok: false, failure });
     expect(await loadConnectionJournal("en")).toEqual({ ok: false, failure });
+  });
+});
+
+describe("loadScopedApprovalRules", () => {
+  it("reads the rules of open sessions four at a time", async () => {
+    const sessions = Array.from({ length: 9 }, (_, index) => ({
+      name: `s${index}`,
+      status: "running",
+    }));
+    let inFlight = 0;
+    let peak = 0;
+    daemon.runCommand.mockImplementation(async (argv: string[]) => {
+      if (argv[0] === "session") {
+        return done(JSON.stringify(sessions));
+      }
+      if (argv[0] === "approve" && argv[2]?.startsWith("--session=")) {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight -= 1;
+        return done(JSON.stringify([]));
+      }
+      return done(JSON.stringify([]));
+    });
+    const reading = await loadScopedApprovalRules("en");
+    expect(reading.ok).toBe(true);
+    expect(peak).toBe(4);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(2 + sessions.length);
   });
 });
