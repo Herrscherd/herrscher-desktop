@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import type { Listing, Reading } from "./listing";
 import {
   type ApprovalRequest,
+  approvalAnswerCommands,
   certificateLook,
   type DeviceListing,
+  devicePairCommand,
+  devicePairingAnswerCommands,
+  deviceRevokeCommand,
   deviceStatusLook,
   pageRead,
   parseApprovalRequests,
@@ -11,6 +16,27 @@ import {
   requestAge,
   staleKey,
 } from "./privacy";
+
+describe("command templates", () => {
+  it("fill their placeholders in the chosen language", () => {
+    const fr = translator("fr");
+    expect(devicePairCommand(fr)).toBe("herrscher device pair --name=<nom> --role=<rôle>");
+    expect(deviceRevokeCommand(fr)).toBe("herrscher device revoke --id=<id>");
+    expect(approvalAnswerCommands(fr)).toBe(
+      "herrscher approve allow <id>\nherrscher approve deny <id>",
+    );
+  });
+
+  it("lists the pairing answers with the code and the fingerprint placeholders", () => {
+    expect(devicePairingAnswerCommands(translator("en"))).toBe(
+      [
+        "herrscher device approve --code=<code>",
+        "herrscher device approve --code=<code> --fingerprint=<fingerprint>",
+        "herrscher device deny --code=<code>",
+      ].join("\n"),
+    );
+  });
+});
 
 const pairedDevice = {
   id: "dev_01",

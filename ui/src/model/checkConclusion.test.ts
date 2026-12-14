@@ -11,6 +11,7 @@ describe("conclusionKey", () => {
     ["timed_out", "review.conclusion.timed_out"],
     ["action_required", "review.conclusion.action_required"],
     ["stale", "review.conclusion.stale"],
+    ["other", "review.conclusion.other"],
   ])("maps %s to its message key", (conclusion, key) => {
     expect(conclusionKey(conclusion)).toBe(key);
   });
