@@ -4,6 +4,7 @@ import { ArrowLeft, Button, DashedNote, Dot, Kbd, ListItem, Pane, ScrollArea, Si
 import type { Registry } from "../model/registry.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
+import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
@@ -74,6 +75,8 @@ const section = $derived(registry.route.params.section ?? "hosts");
           <WorktreesSettings {daemonOnline} />
         {:else if section === "privacy"}
           <PrivacySettings {daemonOnline} />
+        {:else if section === "health"}
+          <HealthSettings {daemonOnline} />
         {:else if section === "appearance"}
           <AppearanceSettings {registry} />
         {:else}
