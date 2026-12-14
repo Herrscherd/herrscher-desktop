@@ -793,6 +793,7 @@
   "health.refresh": "Rafraîchir",
   "health.offline": "Le daemon est injoignable. Réessayez quand il répond.",
   "health.stale": "Le daemon est injoignable. Les contrôles ci-dessous datent de la dernière lecture.",
+  "health.field": "{label} :",
   "health.lastRead": "Dernière lecture à {time}",
   "health.none": "Le daemon ne signale aucun contrôle.",
   "health.daemon.version": "Version",

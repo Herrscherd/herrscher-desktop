@@ -171,8 +171,8 @@ onMount(() => {
         </Stack>
       {/if}
       <Stack gap={1}>
-        <Text size="sm" tone="di">{t("firstRun.daemon.version")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
-        <Text size="sm" tone="di">{t("firstRun.daemon.local")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.socket}</Text></Text>
+        <Text size="sm" tone="di">{t("health.field", { label: t("firstRun.daemon.version") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
+        <Text size="sm" tone="di">{t("health.field", { label: t("firstRun.daemon.local") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.socket}</Text></Text>
       </Stack>
     {:else if step === "providers"}
       <Stack direction="row" align="center">

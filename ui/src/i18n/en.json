@@ -793,6 +793,7 @@
   "health.refresh": "Refresh",
   "health.offline": "The daemon is unreachable. Retry when it answers.",
   "health.stale": "The daemon is unreachable. The checks below come from the last reading.",
+  "health.field": "{label}:",
   "health.lastRead": "Last read at {time}",
   "health.none": "The daemon reports no check.",
   "health.daemon.version": "Version",

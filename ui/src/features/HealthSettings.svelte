@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, EmptyState, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, Icon, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
 import { loadHealthSnapshot } from "../model/creation";
 import {
   checksByGroup,
@@ -68,34 +68,30 @@ async function load() {
       <Text size="xs" tone="di" numeric>{t("health.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
     {/if}
     <Spacer />
-    <Button variant="ghost" size="sm" icon={RotateCw} disabled={pending} onclick={() => void load()}>
+    <Button variant="ghost" size="sm" icon={RotateCw} disabled={pending || !daemonOnline} onclick={() => void load()}>
       {t("health.refresh")}
     </Button>
   </Stack>
 
   {#if !daemonOnline}
-    <Text size="sm" tone="mu">{reading === null ? t("health.offline") : t("health.stale")}</Text>
+    <Text size="sm" tone="mu">{reading?.ok ? t("health.stale") : t("health.offline")}</Text>
   {/if}
 
   {#if reading === null}
     {#if daemonOnline}
-      <EmptyState glyph={LoaderCircle} spin title={t("daemon.checking")} />
-    {:else}
-      <Button variant="ghost" size="sm" icon={RotateCw} disabled={pending} onclick={() => void load()}>
-        {t("daemon.retry")}
-      </Button>
+      <div role="status">
+        <Stack direction="row" gap={2} align="center">
+          <Icon glyph={LoaderCircle} size={16} spin />
+          <Text size="sm" tone="di">{t("daemon.checking")}</Text>
+        </Stack>
+      </div>
     {/if}
   {:else if !reading.ok}
     <Notice lead={t(`failure.${reading.failure.code}`)} detail={reading.failure.detail === "" ? t("daemon.noDetail") : reading.failure.detail} />
-    <Stack direction="row">
-      <Button variant="ghost" size="sm" icon={RotateCw} disabled={pending} onclick={() => void load()}>
-        {t("daemon.retry")}
-      </Button>
-    </Stack>
   {:else}
     <Stack direction="column" gap={1}>
-      <Text size="sm" tone="di">{t("health.daemon.version")}: <Text size="sm" tone="tx" mono>{reading.value.daemon.version}</Text></Text>
-      <Text size="sm" tone="di">{t("health.daemon.socket")}: <Text size="sm" tone="tx" mono>{reading.value.daemon.socket}</Text></Text>
+      <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.version") })} <Text size="sm" tone="tx" mono>{reading.value.daemon.version}</Text></Text>
+      <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.socket") })} <Text size="sm" tone="tx" mono>{reading.value.daemon.socket}</Text></Text>
     </Stack>
     {#if groups.length === 0}
       <Text tone="di">{t("health.none")}</Text>
