@@ -48,6 +48,7 @@ interface Props {
   taken: string[];
   onopen: (name: string) => void;
   onduplicated: (name: string) => void;
+  onnewsession: (name: string) => void;
 }
 
 type Tab = "profile" | "soul" | "tools" | "skills" | "memory" | "bots" | "sessions";
@@ -56,7 +57,7 @@ type Load =
   | { state: "ready"; profile: AgentProfile }
   | { state: "failed"; failure: Failure };
 
-let { name, sessions, taken, onopen, onduplicated }: Props = $props();
+let { name, sessions, taken, onopen, onduplicated, onnewsession }: Props = $props();
 
 const { language, t } = useLocale();
 let tab = $state<Tab>("profile");
@@ -157,6 +158,9 @@ function closeDuplicate(created: string | null) {
         <Icon glyph={Copy} size={13} />
         {t("agents.duplicate.open")}
       </Button>
+      <Button variant="outline" size="sm" disabled={load.state !== "ready"} onclick={() => onnewsession(name)}>
+        {t("agents.session.with", { name })}
+      </Button>
       <Text size="sm" tone="di" numeric wrap="nowrap">
         {t(sessions.length === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessions.length })}
       </Text>
@@ -203,7 +207,7 @@ function closeDuplicate(created: string | null) {
       {:else if tab === "profile"}
         <AgentProfileTab profile={load.profile} draft={replyDraft} onsaved={reload} />
       {:else if tab === "bots"}
-        <AgentBots trigger={replyLabel(load.profile.reply)} {gateways} />
+        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}

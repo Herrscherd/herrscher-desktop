@@ -27,9 +27,10 @@ import NewAgent from "./NewAgent.svelte";
 interface Props {
   workspace: Workspace;
   onopen: (name: string) => void;
+  onnewsession: (name: string) => void;
 }
 
-let { workspace, onopen }: Props = $props();
+let { workspace, onopen, onnewsession }: Props = $props();
 
 const { language, t } = useLocale();
 let list = $state(emptyAgentList);
@@ -130,6 +131,7 @@ function closeCreation(created: string | null) {
         taken={list.agents.map((agent) => agent.name)}
         {onopen}
         onduplicated={duplicated}
+        {onnewsession}
       />
     {/if}
   </Stack>

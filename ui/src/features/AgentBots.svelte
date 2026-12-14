@@ -15,11 +15,11 @@ import {
 import { type Gateway, gatewayLabel } from "../model/agentProfile";
 
 interface Props {
-  trigger: string;
+  reply: string;
   gateways: Gateway[];
 }
 
-let { trigger, gateways }: Props = $props();
+let { reply, gateways }: Props = $props();
 
 const { t } = useLocale();
 let picked = $state<string | null>(null);
@@ -28,7 +28,7 @@ const tabs = $derived(gateways.map((gateway) => ({ id: gateway.kind, label: gate
 const isLinked = (kind: string): boolean => gateways.some((gateway) => gateway.kind === kind && gateway.linked);
 const columns = $derived<DataColumn[]>([
   { key: "channel", label: t("agents.bots.column.channel"), width: "50%" },
-  { key: "trigger", label: t("agents.bots.column.trigger") },
+  { key: "reply", label: t("agents.bots.column.reply") },
 ]);
 </script>
 
@@ -86,7 +86,7 @@ const columns = $derived<DataColumn[]>([
                 {#if key === "channel"}
                   <Text tone="fg" size="sm" truncate>{conversation}</Text>
                 {:else}
-                  <Text tone="mu" size="sm" truncate>{trigger}</Text>
+                  <Text tone="mu" size="sm" truncate>{reply}</Text>
                 {/if}
               {/snippet}
             </DataTable>
