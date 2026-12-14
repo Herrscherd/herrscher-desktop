@@ -70,7 +70,7 @@ import {
 } from "./pr";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
-import { retryDelay, startPollInterval, startPolls } from "./reconnect";
+import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSchedules, type ScheduleRow } from "./schedules";
 import { parseSessionList, type Session } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
@@ -127,7 +127,8 @@ export type PullRequestView =
 const signalPollMilliseconds = 5000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
-const appFollowRetries = 4;
+const followSteadyMilliseconds = 30000;
+const followFailureThreshold = 3;
 
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -223,13 +224,15 @@ export class Workspace {
   #lifetime = 0;
   #notificationsSeeded = false;
   #announced = new Set<string>();
-  #appFollowAttempt = 0;
+  #appFollowFailures = 0;
   #appFollowRetry: ReturnType<typeof setTimeout> | null = null;
-  #appFollowExhausted = false;
+  #appFollowSteady: ReturnType<typeof setTimeout> | null = null;
   readonly #language: Language;
+  readonly #random: () => number;
 
-  constructor(language: Language) {
+  constructor(language: Language, random: () => number = Math.random) {
     this.#language = language;
+    this.#random = random;
   }
 
   async refresh() {
@@ -397,6 +400,7 @@ export class Workspace {
       this.connection = { state: "checking" };
     }
     await this.refresh();
+    this.resumeAppFollow();
   }
 
   async start() {
@@ -737,54 +741,81 @@ export class Workspace {
   }
 
   #startAppFollow() {
-    if (this.#appFollow !== null || this.#appFollowRetry !== null || this.#appFollowExhausted) {
+    if (this.#appFollow !== null || this.#appFollowRetry !== null) {
       return;
     }
+    const openedAt = Date.now();
     const follow = followEvents(null, (line) => this.#receiveAll(line));
     this.#appFollow = follow;
+    this.#appFollowSteady = setTimeout(() => {
+      this.#appFollowSteady = null;
+      this.#recoverAppFollow();
+    }, followSteadyMilliseconds);
     void follow.ended.then((end) => {
       if (this.#appFollow !== follow) {
         return;
       }
-      this.#appFollow = null;
+      const held = Date.now() - openedAt >= followSteadyMilliseconds;
+      this.#detachAppFollow();
       if (end.kind === "failed") {
-        this.#retryAppFollow({ code: end.code, detail: end.detail });
+        if (held) {
+          this.#recoverAppFollow();
+        }
+        this.#failAppFollow({ code: end.code, detail: end.detail });
       }
     });
   }
 
-  #stopAppFollow() {
+  resumeAppFollow() {
+    if (!this.online) {
+      return;
+    }
     this.#cancelAppFollowRetry();
-    this.#appFollowAttempt = 0;
-    this.#appFollowExhausted = false;
+    this.#startAppFollow();
+  }
+
+  #detachAppFollow(): EventFollow | null {
     const follow = this.#appFollow;
     this.#appFollow = null;
+    if (this.#appFollowSteady !== null) {
+      clearTimeout(this.#appFollowSteady);
+      this.#appFollowSteady = null;
+    }
+    return follow;
+  }
+
+  #stopAppFollow() {
+    this.#cancelAppFollowRetry();
+    const follow = this.#detachAppFollow();
     if (follow) {
       void follow.stop();
     }
   }
 
   #interruptAppFollow(failure: Failure) {
-    const follow = this.#appFollow;
-    this.#appFollow = null;
+    const follow = this.#detachAppFollow();
     if (follow) {
       void follow.stop();
     }
-    this.#retryAppFollow(failure);
+    this.#failAppFollow(failure);
   }
 
-  #retryAppFollow(failure: Failure) {
-    if (this.#appFollowAttempt >= appFollowRetries) {
-      this.#appFollowExhausted = true;
+  #failAppFollow(failure: Failure) {
+    this.#cancelAppFollowRetry();
+    const delay = followRetryDelay(this.#appFollowFailures, this.#random);
+    this.#appFollowFailures += 1;
+    if (this.#appFollowFailures >= followFailureThreshold) {
       this.followFailure = failure;
-      return;
     }
-    const delay = retryDelay(this.#appFollowAttempt);
-    this.#appFollowAttempt += 1;
     this.#appFollowRetry = setTimeout(() => {
       this.#appFollowRetry = null;
       this.#startAppFollow();
     }, delay);
+  }
+
+  #recoverAppFollow() {
+    this.#appFollowFailures = 0;
+    this.followFailure = null;
   }
 
   #cancelAppFollowRetry() {
@@ -800,7 +831,6 @@ export class Workspace {
       this.#interruptAppFollow({ code: "stream_ended", detail: "gap" });
       return;
     }
-    this.#appFollowAttempt = 0;
     if (!isAppFeedLine(line) || decoded.kind !== "frame" || decoded.frame.session === "") {
       return;
     }

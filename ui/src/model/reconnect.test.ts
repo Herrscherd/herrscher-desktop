@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { retryDelay } from "./reconnect";
+import { followRetryDelay, retryDelay } from "./reconnect";
 
 describe("retryDelay", () => {
   it("doubles after each failed attempt", () => {
@@ -13,5 +13,29 @@ describe("retryDelay", () => {
 
   it("treats a nonsense attempt as the first one", () => {
     expect(retryDelay(-3)).toBe(2000);
+  });
+});
+
+describe("followRetryDelay", () => {
+  const withoutJitter = () => 0;
+
+  it("doubles from two seconds up to the sixty-second cap and stays there", () => {
+    const waits = [0, 1, 2, 3, 4, 5, 6, 7].map((failures) =>
+      followRetryDelay(failures, withoutJitter),
+    );
+    expect(waits).toEqual([2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000]);
+  });
+
+  it("never drops back to two seconds however many failures pile up", () => {
+    expect(followRetryDelay(1000, withoutJitter)).toBe(60000);
+  });
+
+  it("shortens each wait by at most a fifth", () => {
+    expect(followRetryDelay(0, () => 0.999)).toBe(1600);
+    expect(followRetryDelay(5, () => 0.5)).toBe(54000);
+  });
+
+  it("treats a nonsense failure count as the first one", () => {
+    expect(followRetryDelay(-3, withoutJitter)).toBe(2000);
   });
 });

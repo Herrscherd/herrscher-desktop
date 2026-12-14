@@ -234,7 +234,7 @@ beforeEach(() => {
         },
       };
     });
-  workspace = new Workspace("fr");
+  workspace = new Workspace("fr", () => 0);
 });
 
 afterEach(() => {
@@ -884,6 +884,18 @@ describe("Workspace notifications", () => {
     expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
   });
 
+  it("toasts an approval during quiet hours", async () => {
+    const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
+    vi.setSystemTime(lateEvening);
+    workspace.now = lateEvening;
+    workspace.quietHours = true;
+    scriptedReplies.approve = replyWith("[]");
+    await workspace.refresh();
+    scriptedReplies.approve = replyWith(approvalJson);
+    await workspace.refresh();
+    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
+  });
+
   it("toasts the end of a turn in the session on screen once, though both feeds carry it", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
@@ -1045,18 +1057,99 @@ describe("Workspace notifications", () => {
       expect(appFollows).toHaveLength(2);
     });
 
-    it("starts the backoff over once the feed delivers lines it filters out", async () => {
+    const failLastFlow = async () => {
+      appFollows[appFollows.length - 1]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(0);
+    };
+
+    it("doubles the wait after each flow that drops after a line, and never falls back to two seconds", async () => {
       await workspace.refresh();
-      appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      const waits = [2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000];
+      for (const wait of waits) {
+        appFollows[appFollows.length - 1]?.emit({
+          t: "chunk",
+          session: "other",
+          seq: 1,
+          text: "Bonjour",
+        });
+        await failLastFlow();
+        const opened = appFollows.length;
+        await vi.advanceTimersByTimeAsync(wait - 1);
+        expect(appFollows).toHaveLength(opened);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(appFollows).toHaveLength(opened + 1);
+      }
+    });
+
+    it("reports the failure after three flows in a row and keeps relaunching at the cap", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(workspace.followFailure).toBeNull();
+      await failLastFlow();
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(appFollows).toHaveLength(4);
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        await failLastFlow();
+        await vi.advanceTimersByTimeAsync(60_000);
+      }
+      expect(appFollows).toHaveLength(16);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+    });
+
+    it("starts the wait over at two seconds once a flow has held thirty seconds", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(workspace.followFailure).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(workspace.followFailure).toBeNull();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(appFollows).toHaveLength(4);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(5);
+    });
+
+    it("shortens each wait by at most a fifth, from the injected random source", async () => {
+      workspace = new Workspace("fr", () => 0.999);
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(1599);
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("relaunches at once on focus or network without opening a second feed, and keeps the wait", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      workspace.resumeAppFollow();
+      expect(appFollows).toHaveLength(2);
+      workspace.resumeAppFollow();
       await vi.advanceTimersByTimeAsync(2000);
       expect(appFollows).toHaveLength(2);
-      appFollows[1]?.emit({ t: "chunk", session: "other", seq: 1, text: "Bonjour" });
-      appFollows[1]?.emit({ t: "chunk", session: "other", seq: 2, text: "encore" });
-      appFollows[1]?.end({ kind: "failed", code: "stream_ended", detail: "" });
-      await vi.advanceTimersByTimeAsync(1999);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(3999);
       expect(appFollows).toHaveLength(2);
       await vi.advanceTimersByTimeAsync(1);
       expect(appFollows).toHaveLength(3);
+    });
+
+    it("opens no feed during a wait when a routine refresh lands", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await workspace.refresh();
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
     });
 
     it("relaunches the app-wide feed after a gap, which the daemon writes without closing the stream", async () => {
@@ -1065,26 +1158,6 @@ describe("Workspace notifications", () => {
       expect(appFollows).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(2000);
       expect(appFollows).toHaveLength(2);
-    });
-
-    it("stops relaunching after four attempts and reports the failure", async () => {
-      await workspace.refresh();
-      for (let attempt = 0; attempt < 4; attempt += 1) {
-        appFollows[appFollows.length - 1]?.end({
-          kind: "failed",
-          code: "stream_ended",
-          detail: "",
-        });
-        await vi.advanceTimersByTimeAsync(30_000);
-      }
-      expect(appFollows).toHaveLength(5);
-      appFollows[appFollows.length - 1]?.end({ kind: "failed", code: "stream_ended", detail: "" });
-      await vi.advanceTimersByTimeAsync(30_000);
-      expect(appFollows).toHaveLength(5);
-      await workspace.refresh();
-      await vi.advanceTimersByTimeAsync(30_000);
-      expect(appFollows).toHaveLength(5);
-      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
     });
 
     it("keeps a turn of the session on screen out of the toasts while the window has focus", async () => {

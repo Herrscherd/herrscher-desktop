@@ -8,6 +8,7 @@ import {
   enqueueToast,
   feedOf,
   isNoticeMuted,
+  isQuietHour,
   markAllRead,
   markRead,
   type NotificationItem,
@@ -211,6 +212,26 @@ function finishedTurn(seq = 7, outcome: ReplyState["outcome"] = null): ToastItem
   }
   return item;
 }
+
+describe("quiet hours", () => {
+  const at = (hour: number, minute: number) => new Date(2026, 11, 7, hour, minute).getTime();
+
+  it("shows a notice at 21:59", () => {
+    expect(isQuietHour(at(21, 59))).toBe(false);
+  });
+
+  it("hides a notice from 22:00", () => {
+    expect(isQuietHour(at(22, 0))).toBe(true);
+  });
+
+  it("hides a notice up to 07:59", () => {
+    expect(isQuietHour(at(7, 59))).toBe(true);
+  });
+
+  it("shows a notice from 08:00", () => {
+    expect(isQuietHour(at(8, 0))).toBe(false);
+  });
+});
 
 describe("turn finished notices", () => {
   it("announces a completed turn under the key of its sequence", () => {

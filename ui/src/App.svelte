@@ -20,15 +20,21 @@ $effect(() => {
   workspace.windowFocused = document.hasFocus();
   const focused = () => {
     workspace.windowFocused = true;
+    workspace.resumeAppFollow();
   };
   const blurred = () => {
     workspace.windowFocused = false;
   };
+  const networkBack = () => {
+    workspace.resumeAppFollow();
+  };
   window.addEventListener("focus", focused);
   window.addEventListener("blur", blurred);
+  window.addEventListener("online", networkBack);
   return () => {
     window.removeEventListener("focus", focused);
     window.removeEventListener("blur", blurred);
+    window.removeEventListener("online", networkBack);
   };
 });
 
