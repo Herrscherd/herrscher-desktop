@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import {
   type ApprovalRule,
   approvalRuleCommand,
@@ -29,9 +29,9 @@ const startSpendLoad = latestRequests();
 
 const ruleRows = $derived<RuleRow[]>(rules?.ok ? rules.items.map((rule, id) => ({ id, rule })) : []);
 const columns = $derived<DataColumn[]>([
-  { key: "action", label: t("approvals.col.action"), width: "30%" },
-  { key: "motif", label: t("approvals.col.motif"), width: "25%" },
-  { key: "scope", label: t("approvals.col.scope"), width: "45%" },
+  { key: "action", label: t("approvals.col.action"), width: "15%" },
+  { key: "motif", label: t("approvals.col.motif"), width: "60%" },
+  { key: "scope", label: t("approvals.col.scope"), width: "25%" },
 ]);
 
 onMount(() => {
@@ -55,7 +55,7 @@ async function loadSpend() {
 {#snippet cell(row: RuleRow, key: string)}
   {#if key === "action"}
     {@const look = ruleDecisionLook(row.rule)}
-    <Text size="sm" tone={look.tone} weight={500}>{t(look.key)}</Text>
+    <Chip tone={look.tone}>{t(look.key)}</Chip>
   {:else if key === "motif"}
     <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.rule)}</Text>
   {:else}
@@ -63,64 +63,71 @@ async function loadSpend() {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={6}>
+<Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
     <Text as="h2" size="md" weight={600}>{t("approvals.title")}</Text>
     <Text size="sm" tone="di">{t("approvals.intro")}</Text>
   </Stack>
 
-  <Stack direction="column" gap={3}>
-    <Stack direction="row" gap={3} align="start">
-      <Stack direction="column" gap={1} grow>
-        <Text as="h3" weight={600}>{t("approvals.rules.title")}</Text>
-        <Text size="sm" tone="di">{t("approvals.rules.intro")}</Text>
-      </Stack>
-      <Button variant="primary" size="sm" pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
-    </Stack>
-    {#if adding}
-      <Card>
-        <Stack direction="column" gap={2}>
+  <Stack direction="column" gap={2}>
+    <Card flush>
+      {#snippet header()}
+        <Stack grow><Text weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
+        <Button variant="ghost" size="sm" pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
+      {/snippet}
+      {#if adding}
+        <Stack direction="column" gap={2} paddingCss="12px 14px">
           <Text weight={600}>{t("approvals.rules.terminal.title")}</Text>
           <Text size="xs" tone="di">{t("approvals.rules.terminal.hint")}</Text>
           <Preformatted text={approvalRuleCommand} />
         </Stack>
-      </Card>
-    {/if}
-    {#if rules === null}
-      <Text tone="di">{t("approvals.loading")}</Text>
-    {:else if !rules.ok}
-      <Notice
-        lead={t(`failure.${rules.failure.code}`)}
-        detail={rules.failure.detail === "" ? t("daemon.noDetail") : rules.failure.detail}
-      />
-    {:else}
-      <DataTable
-        label={t("approvals.rules.tableLabel")}
-        {columns}
-        rows={ruleRows}
-        rowKey={(row) => String(row.id)}
-        {cell}
-      />
-      {#if rules.items.length === 0}
-        <Text size="xs" tone="di">{t("approvals.rules.none")}</Text>
       {/if}
-    {/if}
+      {#if rules === null}
+        <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+      {:else if !rules.ok}
+        <Stack paddingCss="12px 14px">
+          <Notice
+            lead={t(`failure.${rules.failure.code}`)}
+            detail={rules.failure.detail === "" ? t("daemon.noDetail") : rules.failure.detail}
+          />
+        </Stack>
+      {:else}
+        <DataTable
+          label={t("approvals.rules.tableLabel")}
+          {columns}
+          rows={ruleRows}
+          rowKey={(row) => String(row.id)}
+          {cell}
+        />
+        {#if rules.items.length === 0}
+          <Stack paddingCss="12px 14px"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+        {/if}
+      {/if}
+    </Card>
+    <Text size="xs" tone="di">{t("approvals.rules.intro")}</Text>
   </Stack>
 
-  <Stack direction="column" gap={2}>
-    <Text as="h3" weight={600}>{t("approvals.spend.title")}</Text>
-    {#if spend === null}
-      <Text tone="di">{t("approvals.loading")}</Text>
-    {:else if !spend.ok}
-      <Notice
-        lead={t(`failure.${spend.failure.code}`)}
-        detail={spend.failure.detail === "" ? t("daemon.noDetail") : spend.failure.detail}
-      />
-    {:else}
-      <Text size="sm" tone="tx" numeric>{t("approvals.spend.lastDay", { amount: formatDollars(language, spend.value.cost) })}</Text>
-      {#each spendGaps(spend.value) as gap (gap.key)}
-        <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
-      {/each}
-    {/if}
-  </Stack>
+  <Card flush>
+    {#snippet header()}
+      <Stack grow><Text weight={500} tone="fg">{t("approvals.spend.title")}</Text></Stack>
+    {/snippet}
+    <Stack paddingCss="12px 14px">
+      {#if spend === null}
+        <Text tone="di">{t("approvals.loading")}</Text>
+      {:else if !spend.ok}
+        <Notice
+          lead={t(`failure.${spend.failure.code}`)}
+          detail={spend.failure.detail === "" ? t("daemon.noDetail") : spend.failure.detail}
+        />
+      {:else}
+        <Stack direction="column" gap={1}>
+          <Text size="sm" tone="tx" numeric>{t("approvals.spend.lastDay", { amount: formatDollars(language, spend.value.cost) })}</Text>
+          {#each spendGaps(spend.value) as gap (gap.key)}
+            <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
+          {/each}
+        </Stack>
+      {/if}
+    </Stack>
+  </Card>
 </Stack>
+
