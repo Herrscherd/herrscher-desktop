@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Frame, Pane } from "../lib/ui";
+import { Frame, Pane, ShellColumn } from "../lib/ui";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -38,6 +38,7 @@ import ReviewView from "./ReviewView.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
+import StatusItems from "./StatusItems.svelte";
 import ToastStack from "./ToastStack.svelte";
 
 interface Props {
@@ -175,6 +176,10 @@ function choosePaletteCommand(choice: PaletteChoice) {
     workspace.select(choice.name);
     return;
   }
+  if (choice.kind === "open") {
+    registry.open({ source: "plugin", view: choice.view, params: {} });
+    return;
+  }
   if (choice.kind === "account") {
     void workspace.setAccount(choice.session, choice.profile);
     return;
@@ -228,6 +233,8 @@ onMount(() => {
 
 <svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} {onkeydown} />
 
+<ShellColumn>
+{#snippet children()}
 <Frame>
   <AppRail {registry} {running} firstRunEnabled={workspace.online} />
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
@@ -328,10 +335,12 @@ onMount(() => {
         ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
         onshowsidebar={() => apply(afterListRequest(layout))}
         ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
+        {registry}
       />
     {/if}
     {#if panes.panel && workspace.selected}
       <SessionPanel
+        {registry}
         {workspace}
         session={workspace.selected}
         overlay={panelOverlay}
@@ -345,6 +354,7 @@ onMount(() => {
       sessions={workspace.sessions}
       current={workspace.selected}
       accounts={workspace.usageLimits}
+      contributed={registry.contributedActions}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;
@@ -352,3 +362,8 @@ onMount(() => {
     />
   {/if}
 </Frame>
+{/snippet}
+{#snippet footer()}
+  <StatusItems {registry} />
+{/snippet}
+</ShellColumn>

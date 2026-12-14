@@ -1,7 +1,8 @@
 import { type Failure, runCommand } from "../daemon";
 import type { Locale } from "../i18n/context";
 import { parseCatalogs } from "../i18n/plugin";
-import { parseContributions, type UIBundle } from "./contributions";
+import type { BlockNode } from "./blockTree";
+import { parseContributions, type UIBundle, type UIObject } from "./contributions";
 import { listing, reading } from "./listing";
 import {
   defaultProfile,
@@ -25,6 +26,17 @@ import {
   viewScreenOf,
   viewTextOf,
 } from "./registry";
+import {
+  type ContributedAction,
+  type ContributedObjectPanel,
+  type ContributedStatus,
+  type ContributedWidget,
+  menuNodesOf,
+  paletteNavigationsOf,
+  panelsOf,
+  statusItemsOf,
+  widgetsOf,
+} from "./surfaces";
 import type { ThemeChoice } from "./theme";
 
 export class Registry {
@@ -35,6 +47,8 @@ export class Registry {
   #loaded = $state(false);
   #route = $state<Route>(sessionsRoute);
   #saveFailure = $state<Failure | null>(null);
+
+  readonly #translate = (kind: string, key: string): string => this.#locale.tp(kind, key);
 
   readonly rail = $derived(buildRail(this.#bundles, this.#profile));
   readonly settings = $derived(buildSettings(this.#bundles));
@@ -49,6 +63,26 @@ export class Registry {
 
   get profile(): UIProfile {
     return this.#profile;
+  }
+
+  get contributedActions(): ContributedAction[] {
+    return paletteNavigationsOf(this.#bundles, this.#translate);
+  }
+
+  get statusItems(): ContributedStatus[] {
+    return statusItemsOf(this.#bundles, this.#translate);
+  }
+
+  get widgets(): ContributedWidget[] {
+    return widgetsOf(this.#bundles, this.#translate);
+  }
+
+  panelsFor(object: UIObject): ContributedObjectPanel[] {
+    return panelsOf(this.#bundles, object, this.#translate);
+  }
+
+  menusFor(object: UIObject): BlockNode[] {
+    return menuNodesOf(this.#bundles, object);
   }
 
   get theme(): ThemeChoice {

@@ -1,3 +1,5 @@
+import { isPlainSvg } from "./svgPlain";
+
 export const nativeIconNames = [
   "message-square",
   "file-pen",
@@ -39,7 +41,7 @@ export function isNativeIcon(name: string): name is NativeIconName {
 
 export function resolveIcon(name: string, pluginIcons: Record<string, string>): IconRef {
   const svg = pluginIcons[name];
-  if (name.endsWith(".svg") && svg !== undefined) {
+  if (name.endsWith(".svg") && svg !== undefined && isPlainSvg(svg)) {
     return { kind: "svg", svg };
   }
   if (isNativeIcon(name)) {

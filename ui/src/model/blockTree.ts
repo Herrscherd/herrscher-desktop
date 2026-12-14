@@ -64,6 +64,7 @@ export interface FieldNode {
 export interface ActionNode {
   id: string;
   label: string;
+  icon: string;
   run: string[];
   opens: string;
   params: Record<string, string>;
@@ -135,7 +136,7 @@ function parseField(value: unknown): FieldNode | null {
   };
 }
 
-function parseAction(value: unknown): ActionNode | null {
+export function parseAction(value: unknown): ActionNode | null {
   if (!isRow(value)) {
     return null;
   }
@@ -146,6 +147,7 @@ function parseAction(value: unknown): ActionNode | null {
   return {
     id: text(value, "id"),
     label,
+    icon: text(value, "icon"),
     run: stringsOf(value, "run"),
     opens: text(value, "opens"),
     params: stringMapOf(value.params),
@@ -154,7 +156,7 @@ function parseAction(value: unknown): ActionNode | null {
   };
 }
 
-function oneOfTone(value: string): BlockTone {
+export function oneOfTone(value: string): BlockTone {
   return (blockTones as readonly string[]).includes(value) ? (value as BlockTone) : "";
 }
 

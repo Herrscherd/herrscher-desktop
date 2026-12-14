@@ -66,7 +66,7 @@ const pluginPage = $derived(registry.settingsScreen(section));
     <ScrollArea label={t("settings.label")}>
       <Stack direction="column" padding={4}>
         {#if section === "providers"}
-          <ProvidersSettings {daemonOnline} />
+          <ProvidersSettings {registry} {daemonOnline} />
         {:else if section === "skills"}
           <SkillsSettings {daemonOnline} />
         {:else if section === "memory"}

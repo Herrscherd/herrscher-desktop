@@ -8,6 +8,7 @@ import { accountDetailOf } from "./newSession";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import { initials, type Session } from "./sessions";
 import { type SettingsSection, settingsSections } from "./settings";
+import type { ContributedAction } from "./surfaces";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
 
@@ -17,7 +18,8 @@ export type PaletteGroup =
   | "actions"
   | "sessions"
   | "settings"
-  | "commands";
+  | "commands"
+  | "plugins";
 
 export type PaletteCommand =
   | { kind: "action"; action: PaletteActionId }
@@ -26,11 +28,12 @@ export type PaletteCommand =
   | { kind: "settings"; section: SettingsSection }
   | { kind: "copy"; text: string }
   | { kind: "run"; verb: DaemonVerb }
-  | { kind: "usage"; verb: DaemonVerb };
+  | { kind: "usage"; verb: DaemonVerb }
+  | { kind: "open"; view: string };
 
 export type PaletteChoice = Extract<
   PaletteCommand,
-  { kind: "action" | "select" | "account" | "settings" }
+  { kind: "action" | "select" | "account" | "settings" | "open" }
 >;
 
 export type PaletteIcon = "terminal";
@@ -53,6 +56,7 @@ export interface PaletteSource {
   accounts: AccountLimits[];
   verbs: DaemonVerb[];
   translate: Translate;
+  contributed?: ContributedAction[];
 }
 
 const actionLabels = {
@@ -82,7 +86,21 @@ export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
     ...sessionEntries(source),
     ...settingsEntries(source),
     ...verbEntries(source),
+    ...contributedEntries(source),
   ];
+}
+
+function contributedEntries({ contributed = [], translate }: PaletteSource): PaletteEntry[] {
+  return contributed.map(({ key, label, view }) => ({
+    key: `plugin:${key}`,
+    group: "plugins",
+    label,
+    detail: translate("palette.detail.plugin"),
+    badge: null,
+    statusLabel: null,
+    note: null,
+    command: { kind: "open", view },
+  }));
 }
 
 function settingsEntries({ translate }: PaletteSource): PaletteEntry[] {
