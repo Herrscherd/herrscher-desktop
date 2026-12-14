@@ -10,10 +10,12 @@ export const healthGroups = [
   "compaction",
   "memory",
   "keys",
+  "plugins",
   "interfaces",
 ] as const;
 export type HealthGroup = (typeof healthGroups)[number];
 
+const pluginsGroup: HealthGroup = "plugins";
 const textArgKind = 1;
 const remedyRunCode = 43;
 
@@ -77,10 +79,10 @@ function parseCheck(value: unknown): HealthCheck | null {
   if (!isRow(value)) {
     return null;
   }
-  const group = oneOf(text(value, "group"), healthGroups);
+  const group = oneOf(text(value, "group"), healthGroups) ?? pluginsGroup;
   const state = oneOf(text(value, "state"), healthStates);
   const name = text(value, "name");
-  if (group === null || state === null || name === "") {
+  if (state === null || name === "") {
     return null;
   }
   return {
@@ -211,6 +213,7 @@ export const healthGroupLooks = {
   compaction: "health.group.compaction",
   memory: "health.group.memory",
   keys: "health.group.keys",
+  plugins: "health.group.plugins",
   interfaces: "health.group.interfaces",
 } as const satisfies Record<HealthGroup, MessageKey>;
 

@@ -5,8 +5,8 @@ import { normalizeSearch } from "./models";
 export const firstRunSteps = ["daemon", "providers", "project"] as const;
 export type FirstRunStep = (typeof firstRunSteps)[number];
 
-const stepGroups: Partial<Record<FirstRunStep, HealthGroup>> = {
-  providers: "backends",
+const stepGroups: Partial<Record<FirstRunStep, readonly HealthGroup[]>> = {
+  providers: ["backends"],
 };
 
 const daemonGroup: HealthGroup = "core";
@@ -50,11 +50,11 @@ export function neighbourStep(step: FirstRunStep, delta: -1 | 1): FirstRunStep {
 }
 
 export function checksForStep(snapshot: HealthSnapshot, step: FirstRunStep): HealthCheck[] {
-  const group = stepGroups[step];
-  if (group === undefined) {
+  const groups = stepGroups[step];
+  if (groups === undefined) {
     return [];
   }
-  return snapshot.checks.filter((check) => check.group === group);
+  return snapshot.checks.filter((check) => groups.includes(check.group));
 }
 
 export function interfaceChecks(snapshot: HealthSnapshot): HealthCheck[] {
