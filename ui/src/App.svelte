@@ -13,6 +13,7 @@ const registry = new Registry(locale);
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;
   workspace.turnsOnlyWhenAway = registry.turnsOnlyWhenAway;
+  workspace.quietHours = registry.quietHours;
 });
 
 $effect(() => {

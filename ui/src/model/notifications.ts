@@ -212,3 +212,11 @@ export type BuiltinNotice = (typeof builtinNotices)[number];
 export function isNoticeMuted(muted: readonly string[], category: BuiltinNotice): boolean {
   return muted.includes(category);
 }
+
+const quietHoursStart = 22;
+const quietHoursEnd = 8;
+
+export function isQuietHour(at: number): boolean {
+  const hour = new Date(at).getHours();
+  return hour >= quietHoursStart || hour < quietHoursEnd;
+}

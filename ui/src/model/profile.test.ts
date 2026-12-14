@@ -18,6 +18,7 @@ import {
   withHidden,
   withIcon,
   withNoticeMuted,
+  withQuietHours,
   withShortcut,
   withTheme,
   withTurnsOnlyWhenAway,
@@ -51,6 +52,7 @@ describe("readProfile", () => {
         shortcuts: {},
         mutedNotices: [],
         turnsOnlyWhenAway: true,
+        quietHours: false,
         widgets: { order: [], hidden: [] },
         layouts: [],
       },
@@ -187,6 +189,15 @@ describe("turns only when away", () => {
     expect(
       readProfile(serializeProfile(withTurnsOnlyWhenAway(off, true))).profile.turnsOnlyWhenAway,
     ).toBe(true);
+  });
+});
+
+describe("do not disturb", () => {
+  it("is off by default and survives a round trip with the setting on", () => {
+    expect(defaultProfile.quietHours).toBe(false);
+    const on = withQuietHours(defaultProfile, true);
+    expect(readProfile(serializeProfile(on)).profile.quietHours).toBe(true);
+    expect(readProfile(serializeProfile(withQuietHours(on, false))).profile.quietHours).toBe(false);
   });
 });
 

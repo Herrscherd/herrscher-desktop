@@ -166,7 +166,7 @@ describe("announcePending", () => {
     expect(announced.size).toBe(announcedLimit);
     expect(announced.has(first.key)).toBe(false);
     expect(announcePending(announced, [first])).toEqual([first]);
-    expect(announcePending(announced, [rest[rest.length - 1]])).toEqual([]);
+    expect(announcePending(announced, rest.slice(-1))).toEqual([]);
   });
 });
 

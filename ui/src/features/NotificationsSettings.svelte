@@ -99,5 +99,18 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
         />
       </Stack>
     </Stack>
+    <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px" divided>
+      <Stack grow>
+        <Text tone="fg" leading="body">{t("notifications.quiet.title")}</Text>
+        <Text size="xs" tone="di">{t("notifications.quiet.hint")}</Text>
+      </Stack>
+      <Stack basisCss="84px" align="center" justify="center">
+        <Switch
+          checked={registry.quietHours}
+          label={t("notifications.quiet.title")}
+          onchange={(on) => void registry.setQuietHours(on)}
+        />
+      </Stack>
+    </Stack>
   </Card>
 </Stack>

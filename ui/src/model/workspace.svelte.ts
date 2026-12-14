@@ -40,6 +40,7 @@ import {
   enqueueToast,
   feedOf,
   isNoticeMuted,
+  isQuietHour,
   markAllRead,
   markRead,
   pullRequestMergedOf,
@@ -145,6 +146,7 @@ export class Workspace {
   followFailure = $state<Failure | null>(null);
   windowFocused = $state(false);
   turnsOnlyWhenAway = $state(true);
+  quietHours = $state(false);
   draft = $state("");
   queued = $state<QueuedMessage | null>(null);
   pending = $state<QueuedMessage[]>([]);
@@ -793,19 +795,13 @@ export class Workspace {
   }
 
   #receiveAll(line: string) {
-    if (!isAppFeedLine(line)) {
-      return;
-    }
     const decoded = decodeEventLine(line);
-    if (decoded.kind !== "frame") {
-      return;
-    }
-    if (decoded.frame.t === "gap") {
+    if (decoded.kind === "frame" && decoded.frame.t === "gap") {
       this.#interruptAppFollow({ code: "stream_ended", detail: "gap" });
       return;
     }
     this.#appFollowAttempt = 0;
-    if (decoded.frame.session === "") {
+    if (!isAppFeedLine(line) || decoded.kind !== "frame" || decoded.frame.session === "") {
       return;
     }
     this.#announceLive(decoded.frame.session, decoded.frame);
@@ -832,7 +828,14 @@ export class Workspace {
     if (item === null) {
       return;
     }
-    this.#announce([item], toastable && !isNoticeMuted(this.mutedNotices, category));
+    this.#announce(
+      [item],
+      toastable && !isNoticeMuted(this.mutedNotices, category) && !this.#inQuietHours(),
+    );
+  }
+
+  #inQuietHours(): boolean {
+    return this.quietHours && isQuietHour(Date.now());
   }
 
   #announce(items: readonly ToastItem[], toast: boolean) {

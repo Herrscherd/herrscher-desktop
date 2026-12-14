@@ -26,6 +26,7 @@ import {
   withHidden,
   withIcon,
   withNoticeMuted,
+  withQuietHours,
   withRailOrder,
   withShortcut,
   withTheme,
@@ -135,6 +136,10 @@ export class Registry {
 
   get turnsOnlyWhenAway(): boolean {
     return this.#profile.turnsOnlyWhenAway;
+  }
+
+  get quietHours(): boolean {
+    return this.#profile.quietHours;
   }
 
   get layouts(): UIProfile["layouts"] {
@@ -307,6 +312,10 @@ export class Registry {
 
   setTurnsOnlyWhenAway(on: boolean): Promise<void> {
     return this.#update((profile) => withTurnsOnlyWhenAway(profile, on));
+  }
+
+  setQuietHours(on: boolean): Promise<void> {
+    return this.#update((profile) => withQuietHours(profile, on));
   }
 
   setWidgetHidden(key: string, hidden: boolean): Promise<void> {

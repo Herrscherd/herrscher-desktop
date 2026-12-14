@@ -1005,6 +1005,26 @@ describe("Workspace notifications", () => {
       expect(workspace.toastView.shown).toEqual([]);
     });
 
+    it("keeps a finished turn out of the toasts during quiet hours", async () => {
+      const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
+      vi.setSystemTime(lateEvening);
+      workspace.now = lateEvening;
+      workspace.quietHours = true;
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("toasts a finished turn during the day while quiet hours are on", async () => {
+      const midday = new Date(2026, 0, 1, 12, 0).getTime();
+      vi.setSystemTime(midday);
+      workspace.now = midday;
+      workspace.quietHours = true;
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(workspace.toastView.shown).toHaveLength(1);
+    });
+
     it("follows the app-wide feed once, and again after the daemon comes back", async () => {
       await workspace.refresh();
       await workspace.refresh();
@@ -1023,6 +1043,20 @@ describe("Workspace notifications", () => {
       expect(appFollows).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(1);
       expect(appFollows).toHaveLength(2);
+    });
+
+    it("starts the backoff over once the feed delivers lines it filters out", async () => {
+      await workspace.refresh();
+      appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
+      appFollows[1]?.emit({ t: "chunk", session: "other", seq: 1, text: "Bonjour" });
+      appFollows[1]?.emit({ t: "chunk", session: "other", seq: 2, text: "encore" });
+      appFollows[1]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(appFollows).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(3);
     });
 
     it("relaunches the app-wide feed after a gap, which the daemon writes without closing the stream", async () => {
@@ -1045,6 +1079,9 @@ describe("Workspace notifications", () => {
       }
       expect(appFollows).toHaveLength(5);
       appFollows[appFollows.length - 1]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(appFollows).toHaveLength(5);
+      await workspace.refresh();
       await vi.advanceTimersByTimeAsync(30_000);
       expect(appFollows).toHaveLength(5);
       expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
