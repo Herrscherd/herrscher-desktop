@@ -12,7 +12,8 @@ interface Props {
   children: Snippet;
 }
 
-let { tone = "neutral", grow = false, dense = false, flush = false, surface = "card", label, header, children }: Props = $props();
+let { tone = "neutral", grow = false, dense = false, flush = false, surface = "card", label, header, children }: Props =
+  $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 

@@ -125,6 +125,20 @@ export interface ScopedApprovalRules {
   unreadable: UnreadableSession[];
 }
 
+const sessionRulesConcurrency = 4;
+
+async function settleInBatches<T, R>(
+  items: T[],
+  size: number,
+  task: (item: T) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const settled: PromiseSettledResult<R>[] = [];
+  for (let start = 0; start < items.length; start += size) {
+    settled.push(...(await Promise.allSettled(items.slice(start, start + size).map(task))));
+  }
+  return settled;
+}
+
 export async function loadScopedApprovalRules(
   language: Language,
 ): Promise<Reading<ScopedApprovalRules>> {
@@ -139,8 +153,8 @@ export async function loadScopedApprovalRules(
     return sessions;
   }
   const open = sessions.items.filter(isOpen);
-  const settled = await Promise.allSettled(
-    open.map((session) => loadSessionRules(language, session.name)),
+  const settled = await settleInBatches(open, sessionRulesConcurrency, (session) =>
+    loadSessionRules(language, session.name),
   );
   const rules: ScopedRule[] = scopeGlobalRules(global.items);
   const unreadable: UnreadableSession[] = [];

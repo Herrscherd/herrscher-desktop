@@ -90,7 +90,7 @@ function scopeLabel(row: ApprovalRow): string {
   {:else if key === "motif"}
     <Stack direction="column" gap={1}>
       {#if row.kind === "rule"}
-        <Text size="sm" tone="fg" mono truncate={!compact} wrap={compact ? "pre" : "normal"}>{ruleTarget(row.scoped.rule)}</Text>
+        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "pre" : "normal"}>{ruleTarget(row.scoped.rule)}</Text>
       {:else}
         <Text size="sm" tone="di" wrap={compact ? "pre" : "normal"}>{t(`failure.${row.unreadable.failure.code}`)}</Text>
       {/if}
@@ -99,7 +99,7 @@ function scopeLabel(row: ApprovalRow): string {
       {/if}
     </Stack>
   {:else if key === "scope"}
-    <Text size="xs" tone="di">{scopeLabel(row)}</Text>
+    <Text size="md" tone="mu">{scopeLabel(row)}</Text>
   {:else if row.kind === "rule"}
     <RuleRemoveMenu label={t("approvals.rules.remove")} onremove={() => removeRule(row.scoped)} />
   {/if}
@@ -108,7 +108,7 @@ function scopeLabel(row: ApprovalRow): string {
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
     <Text as="h2" size="lg" weight={600}>{t("approvals.title")}</Text>
-    <Text size="sm" tone="di">{t("approvals.intro")}</Text>
+    <Text size="md" tone="mu">{t("approvals.intro")}</Text>
   </Stack>
 
   <Stack direction="column" gap={2}>
@@ -116,7 +116,7 @@ function scopeLabel(row: ApprovalRow): string {
     <Card flush>
       {#snippet header()}
         <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
-        <Button variant="ghost" size="sm" pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
+        <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
       {/snippet}
       {#if adding}
         <Stack direction="column" gap={2} paddingCss="12px 14px">
@@ -153,7 +153,6 @@ function scopeLabel(row: ApprovalRow): string {
         {/if}
       {/if}
     </Card>
-    <Text size="xs" tone="di">{t("approvals.rules.intro")}</Text>
   </Stack>
 
   <Stack direction="column" gap={2}>

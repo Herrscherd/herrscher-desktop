@@ -36,8 +36,12 @@ export function parseSkillList(json: string): SkillOption[] | null {
   return skills;
 }
 
+export function learnedSkills(skills: readonly SkillOption[]): SkillOption[] {
+  return skills.filter((skill) => skill.origin === learnedOrigin);
+}
+
 export function learnedSkillsAwaitingApproval(skills: readonly SkillOption[]): SkillOption[] {
-  return skills.filter((skill) => skill.origin === learnedOrigin && !skill.approved);
+  return learnedSkills(skills).filter((skill) => !skill.approved);
 }
 
 export function skillApproveArgv(name: string): string[] {
