@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, Icon, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, LiveStatus, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
 import { loadHealthSnapshot } from "../model/creation";
 import {
   checksByGroup,
@@ -79,12 +79,7 @@ async function load() {
 
   {#if reading === null}
     {#if daemonOnline}
-      <div role="status">
-        <Stack direction="row" gap={2} align="center">
-          <Icon glyph={LoaderCircle} size={16} spin />
-          <Text size="sm" tone="di">{t("daemon.checking")}</Text>
-        </Stack>
-      </div>
+      <LiveStatus message={t("daemon.checking")} glyph={LoaderCircle} tone="di" spin />
     {/if}
   {:else if !reading.ok}
     <Notice lead={t(`failure.${reading.failure.code}`)} detail={reading.failure.detail === "" ? t("daemon.noDetail") : reading.failure.detail} />
