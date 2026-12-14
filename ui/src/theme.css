@@ -172,6 +172,14 @@
     --info-line: rgba(29, 111, 209, 0.2);
     --info-wash: rgba(29, 111, 209, 0.06);
     --err-line: rgba(194, 54, 43, 0.2);
+    --sunk: #efefec;
+    --diff-tx: #1f1f1f;
+    --diff-gutter: #6b6b6b;
+    --removed-tint: rgba(194, 54, 43, 0.07);
+    --removed-gutter-tint: rgba(194, 54, 43, 0.12);
+    --card-raised: #ffffff;
+    --avatar: #e2e2df;
+    --avatar-edge: #d0d0cc;
   }
 }
 :root[data-theme="light"] {
@@ -252,6 +260,14 @@
   --info-line: rgba(29, 111, 209, 0.2);
   --info-wash: rgba(29, 111, 209, 0.06);
   --err-line: rgba(194, 54, 43, 0.2);
+  --sunk: #efefec;
+  --diff-tx: #1f1f1f;
+  --diff-gutter: #6b6b6b;
+  --removed-tint: rgba(194, 54, 43, 0.07);
+  --removed-gutter-tint: rgba(194, 54, 43, 0.12);
+  --card-raised: #ffffff;
+  --avatar: #e2e2df;
+  --avatar-edge: #d0d0cc;
 }
 
 *,
