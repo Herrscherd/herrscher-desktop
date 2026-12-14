@@ -11,6 +11,7 @@ import {
   scopeGlobalRules,
   scopeSessionRules,
 } from "./approvals";
+import { settleLimited } from "./concurrency";
 import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { learnReadArgv, learnReadingOutcome } from "./learn";
@@ -24,9 +25,18 @@ import {
 import { type ModelOption, parseModelList } from "./models";
 import {
   type ApprovalRequest,
+  type ConnectionCall,
+  type ConnectionJournal,
+  type ConnectionShare,
+  connectionLogArgs,
   type DeviceListing,
+  journalReadWidth,
+  mergeJournal,
   parseApprovalRequests,
+  parseConnectionCalls,
+  parseConnectionIds,
   parseDeviceListing,
+  parseShares,
 } from "./privacy";
 import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
@@ -186,6 +196,51 @@ export function loadDeviceListing(language: Language): Promise<Reading<DeviceLis
   return reading(["device", "list", "--json"], language, parseDeviceListing, "device list");
 }
 
+export function loadConnectionShares(language: Language): Promise<Listing<ConnectionShare>> {
+  return listing(
+    ["connection", "list", "--shared", "--json"],
+    language,
+    parseShares,
+    "connection list --shared",
+  );
+}
+
 export function loadApprovalRequests(language: Language): Promise<Listing<ApprovalRequest>> {
   return listing(["approve", "list", "--json"], language, parseApprovalRequests, "approve list");
+}
+
+export async function loadConnectionJournal(
+  language: Language,
+): Promise<Reading<ConnectionJournal>> {
+  const connections = await listing(
+    ["connection", "list", "--json"],
+    language,
+    parseConnectionIds,
+    "connection list",
+  );
+  if (!connections.ok) {
+    return connections;
+  }
+  const logs = await settleLimited(connections.items, journalReadWidth, (id) =>
+    listing(connectionLogArgs(id), language, parseConnectionCalls, "connection log"),
+  );
+  const readable: ConnectionCall[][] = [];
+  let denied = 0;
+  let unreadable = 0;
+  for (const log of logs) {
+    if (log.status === "fulfilled" && log.value.ok) {
+      readable.push(log.value.items);
+    } else if (isRightsRefusal(log)) {
+      denied += 1;
+    } else {
+      unreadable += 1;
+    }
+  }
+  return { ok: true, value: { calls: mergeJournal(readable), denied, unreadable } };
+}
+
+function isRightsRefusal(log: PromiseSettledResult<Listing<ConnectionCall>>): boolean {
+  return (
+    log.status === "fulfilled" && !log.value.ok && log.value.failure.code === "command_refused"
+  );
 }

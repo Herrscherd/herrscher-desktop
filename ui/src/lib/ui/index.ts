@@ -36,6 +36,7 @@ export { default as IconGroup } from "./IconGroup.svelte";
 export { default as Indent } from "./Indent.svelte";
 export * from "./icons";
 export { default as Kbd } from "./Kbd.svelte";
+export { default as Kpi } from "./Kpi.svelte";
 export { default as Link } from "./Link.svelte";
 export { default as Listbox } from "./Listbox.svelte";
 export { default as ListboxHeading } from "./ListboxHeading.svelte";

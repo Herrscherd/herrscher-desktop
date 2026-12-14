@@ -3,14 +3,24 @@ import type { Snippet } from "svelte";
 
 interface Props {
   active?: boolean;
+  flush?: boolean;
+  height?: number | undefined;
   onclick: () => void;
   children: Snippet;
 }
 
-let { active = false, onclick, children }: Props = $props();
+let { active = false, flush = false, height = undefined, onclick, children }: Props = $props();
 </script>
 
-<button class="item" class:active type="button" aria-current={active ? "true" : undefined} {onclick}>
+<button
+  class="item"
+  class:active
+  class:flush
+  type="button"
+  aria-current={active ? "true" : undefined}
+  style:min-height={height === undefined ? undefined : `${height}px`}
+  {onclick}
+>
   {@render children()}
 </button>
 
@@ -30,6 +40,11 @@ let { active = false, onclick, children }: Props = $props();
     background: none;
     cursor: pointer;
     transition: background-color var(--motion) ease-out;
+  }
+
+  .item.flush {
+    width: 100%;
+    margin: 0;
   }
 
   .item:hover {
