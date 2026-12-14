@@ -143,7 +143,7 @@ function closeDuplicate(created: string | null) {
 
 <Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow}>
   <Stack direction="column" grow>
-    <Stack direction="row" align="center" gap={2} height={44} paddingCss="0 8px 0 16px">
+    <Stack direction="row" align="center" gap={2} height={43} paddingCss="0 8px 0 16px">
       <Monogram letter={agentInitial(name)} />
       <Text as="h2" size="base" weight={500} tone="fg" wrap="nowrap">{name}</Text>
       <Stack direction="row" align="center" gap={2} grow scrollX>
@@ -227,7 +227,6 @@ function closeDuplicate(created: string | null) {
             <Monogram letter={agentInitial(load.profile.name)} />
             <Stack direction="column" grow>
               <Text tone="fg" size="sm" truncate>{load.profile.name}</Text>
-              <Text size="xs" tone="di" truncate>{t("agents.profile.pending")}</Text>
             </Stack>
           </Stack>
           <Stack direction="row" align="center" gap={2} paddingCss="0 8px">

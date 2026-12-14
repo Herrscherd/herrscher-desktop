@@ -511,7 +511,7 @@
   "agents.side.botNone": "Aucun bot lié pour {name}",
   "agents.sessionsEmpty": "Aucune session n’utilise cet agent.",
   "agents.tab.tools": "Outils",
-  "agents.tab.skills": "Compétences",
+  "agents.tab.skills": "Skills",
   "agents.tab.memory": "Mémoire",
   "agents.scope.registry": "Registre du daemon, commun à tous les agents.",
   "agents.scope.memory": "Mémoire du daemon, commune à tous les agents.",
