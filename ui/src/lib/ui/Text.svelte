@@ -15,7 +15,7 @@ interface Props {
   width?: string | undefined;
   minWidth?: string | undefined;
   title?: string | undefined;
-  wrap?: "normal" | "pre" | "nowrap";
+  wrap?: "normal" | "pre" | "nowrap" | "words";
   loose?: boolean;
   leading?: "default" | "body";
   children: Snippet;
@@ -146,6 +146,10 @@ let {
   .text[data-wrap="pre"] {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .text[data-wrap="words"] {
+    white-space: normal;
   }
 
   .text[data-wrap="nowrap"] {

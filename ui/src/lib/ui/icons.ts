@@ -18,6 +18,7 @@ export {
   Compass,
   Copy,
   Dot as ActiveDot,
+  Ellipsis,
   FileCode,
   FilePen,
   FileText,
