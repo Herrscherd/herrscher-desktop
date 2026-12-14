@@ -26,19 +26,19 @@ import { loadAgents, loadMCPServers, loadSelfToolsCheck } from "../model/creatio
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 import {
+  agentServerState,
   exposureKey,
   filterMCPRows,
   formatCount,
   isAttention,
+  isKnownReading,
+  isTrackedImportRefusal,
   loadMCPRegistry,
   type MCPFilterMode,
   type MCPRegistryRow,
   type MCPRuleWord,
   type MCPServerRow,
   type SelfToolsCheck,
-  agentServerState,
-  isKnownReading,
-  isTrackedImportRefusal,
   serverNote,
   serverRowOf,
 } from "../model/mcp";

@@ -304,7 +304,10 @@ export function serverState(server: MCPServerRow, language: Language): ServerSta
   return { tone: "warn", label: "mcp.state.unmeasured", params: {} };
 }
 
-export function serverRowOf(server: MCPRegistryRow, weight: MCPServerRow | undefined): MCPServerRow {
+export function serverRowOf(
+  server: MCPRegistryRow,
+  weight: MCPServerRow | undefined,
+): MCPServerRow {
   return {
     name: server.name,
     transport: server.transport,

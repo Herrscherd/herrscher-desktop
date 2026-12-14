@@ -360,7 +360,10 @@ describe("agentServerState", () => {
   });
 
   it("says the state is unreadable when the agent weights cannot be read", () => {
-    const read = { ok: false as const, failure: { code: "reply_unreadable" as const, detail: "mcp" } };
+    const read = {
+      ok: false as const,
+      failure: { code: "reply_unreadable" as const, detail: "mcp" },
+    };
     expect(agentServerState(registryServer, "claude", read, "en")).toEqual({
       tone: "idle",
       label: "mcp.state.unreadable",
@@ -377,7 +380,9 @@ describe("agentServerState", () => {
   });
 
   it("reads the state of a server the agent uses from its measured weight", () => {
-    expect(agentServerState(registryServer, "claude", { ok: true, value: [measuredOnClaude] }, "en")).toEqual({
+    expect(
+      agentServerState(registryServer, "claude", { ok: true, value: [measuredOnClaude] }, "en"),
+    ).toEqual({
       tone: "ok",
       label: "mcp.state.measured",
       params: { count: "4" },
@@ -410,7 +415,9 @@ describe("serverRowOf", () => {
 describe("isKnownReading", () => {
   it("knows an agent only once its weights were read", () => {
     expect(isKnownReading({ ok: true, value: [] })).toBe(true);
-    expect(isKnownReading({ ok: false, failure: { code: "command_refused", detail: "no" } })).toBe(false);
+    expect(isKnownReading({ ok: false, failure: { code: "command_refused", detail: "no" } })).toBe(
+      false,
+    );
     expect(isKnownReading(undefined)).toBe(false);
   });
 });
@@ -420,7 +427,8 @@ describe("isTrackedImportRefusal", () => {
     expect(
       isTrackedImportRefusal({
         code: "command_refused",
-        detail: "/srv/mcp.json est suivi par git : il peut porter une commande lancée au prochain démarrage.",
+        detail:
+          "/srv/mcp.json est suivi par git : il peut porter une commande lancée au prochain démarrage.",
       }),
     ).toBe(true);
   });
@@ -429,17 +437,25 @@ describe("isTrackedImportRefusal", () => {
     expect(
       isTrackedImportRefusal({
         code: "command_refused",
-        detail: "/srv/mcp.json is tracked by git: it may carry a command that runs at the next start.",
+        detail:
+          "/srv/mcp.json is tracked by git: it may carry a command that runs at the next start.",
       }),
     ).toBe(true);
   });
 
   it("does not offer the trust prompt for another refusal of the import", () => {
-    expect(isTrackedImportRefusal({ code: "command_refused", detail: "le fichier n'est pas un JSON valide" })).toBe(false);
+    expect(
+      isTrackedImportRefusal({
+        code: "command_refused",
+        detail: "le fichier n'est pas un JSON valide",
+      }),
+    ).toBe(false);
   });
 
   it("does not offer the trust prompt for a transport failure that repeats the wording", () => {
-    expect(isTrackedImportRefusal({ code: "daemon_unreachable", detail: "est suivi par git" })).toBe(false);
+    expect(
+      isTrackedImportRefusal({ code: "daemon_unreachable", detail: "est suivi par git" }),
+    ).toBe(false);
   });
 
   it("does not offer the trust prompt when nothing failed", () => {
