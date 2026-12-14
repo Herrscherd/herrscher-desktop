@@ -56,6 +56,12 @@ describe("parseSelfToolsCheck", () => {
     expect(parseSelfToolsCheck(health(broken))).toBeNull();
   });
 
+  it("refuses facts whose schema size is not a number", () => {
+    const broken =
+      '{"group":"core","name":"self-tools","self_tools":{"enabled":true,"exposure":"core","tools":12,"schema_bytes":"14200"}}';
+    expect(parseSelfToolsCheck(health(broken))).toBeNull();
+  });
+
   it("refuses facts whose enabled flag is not a boolean", () => {
     const broken =
       '{"group":"core","name":"self-tools","self_tools":{"enabled":"yes","exposure":"core","tools":12,"schema_bytes":14200}}';
@@ -228,6 +234,10 @@ describe("parseMCPRegistry", () => {
 
   it("refuses an unknown tool rule word", () => {
     expect(parseMCPRegistry(`[${registryRow.replace('"ask"', '"maybe"')}]`)).toBeNull();
+  });
+
+  it("refuses a row without transport", () => {
+    expect(parseMCPRegistry(`[${registryRow.replace('"transport":"stdio",', "")}]`)).toBeNull();
   });
 
   it("refuses a row without name", () => {

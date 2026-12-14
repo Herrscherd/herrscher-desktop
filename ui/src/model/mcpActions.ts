@@ -29,8 +29,9 @@ export function addRemoteArgv(draft: MCPRemoteDraft): string[] {
   return ["mcp", "add", `--name=${draft.name}`, `--url=${draft.url}`];
 }
 
-export function importArgv(from: string): string[] {
-  return ["mcp", "import", `--from=${from}`];
+export function importArgv(from: string, trustTracked: boolean): string[] {
+  const argv = ["mcp", "import", `--from=${from}`];
+  return trustTracked ? [...argv, "--trust-tracked"] : argv;
 }
 
 export function connectArgv(name: string): string[] {
@@ -67,8 +68,12 @@ export function addRemoteServer(
   return perform(addRemoteArgv(draft), language);
 }
 
-export function importServers(from: string, language: Language): Promise<Failure | null> {
-  return perform(importArgv(from), language);
+export function importServers(
+  from: string,
+  trustTracked: boolean,
+  language: Language,
+): Promise<Failure | null> {
+  return perform(importArgv(from, trustTracked), language);
 }
 
 export function connectServer(name: string, language: Language): Promise<Failure | null> {

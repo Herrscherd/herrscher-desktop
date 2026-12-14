@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fallbackReadArgv, fallbackWriteArgv } from "./accountFallback";
 import {
   addRemoteArgv,
   addStdioArgv,
@@ -39,11 +40,39 @@ describe("MCP action argv", () => {
     ]);
   });
 
-  it("builds the import from the chosen file", () => {
-    expect(importArgv("/home/shan/.mcp.json")).toEqual([
+  it("builds the import from the chosen file without trusting a tracked file", () => {
+    expect(importArgv("/home/shan/.mcp.json", false)).toEqual([
       "mcp",
       "import",
       "--from=/home/shan/.mcp.json",
+    ]);
+  });
+
+  it("adds the trust flag when the user confirms a tracked file", () => {
+    expect(importArgv("/home/shan/.mcp.json", true)).toEqual([
+      "mcp",
+      "import",
+      "--from=/home/shan/.mcp.json",
+      "--trust-tracked",
+    ]);
+  });
+
+  it("reads the account fallback key", () => {
+    expect(fallbackReadArgv()).toEqual(["config", "get", "--key=accounts.fallback"]);
+  });
+
+  it("turns the account fallback on or off with config set", () => {
+    expect(fallbackWriteArgv(true)).toEqual([
+      "config",
+      "set",
+      "--key=accounts.fallback",
+      "--value=true",
+    ]);
+    expect(fallbackWriteArgv(false)).toEqual([
+      "config",
+      "set",
+      "--key=accounts.fallback",
+      "--value=false",
     ]);
   });
 
