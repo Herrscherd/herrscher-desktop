@@ -4,6 +4,7 @@ import {
   agentCreateArgv,
   agentNameProblem,
   canCreateAgent,
+  duplicateAgentPlan,
   parseHostNames,
   slugAgentName,
 } from "./agentCreation";
@@ -121,5 +122,44 @@ describe("parseHostNames", () => {
     expect(parseHostNames("{}")).toBeNull();
     expect(parseHostNames("garbage")).toBeNull();
     expect(parseHostNames(JSON.stringify([{ ssh: "b1" }]))).toBeNull();
+  });
+});
+
+describe("duplicateAgentPlan", () => {
+  const source = {
+    name: "reviewer",
+    tags: ["review", "pr"],
+    backend: "codex",
+    soul: "# Reviewer\n\nTu relis.\n",
+    reply: "mention",
+    channels: [],
+    tokens: {},
+    contextDelta: "inherit" as const,
+    stablePrefix: "inherit" as const,
+  };
+
+  it("creates the copy with the typed name, the soul, the backend and the tags, then copies the reply", () => {
+    expect(duplicateAgentPlan(source, "Reviewer Two")).toEqual({
+      create: [
+        "agent",
+        "create",
+        "--name=reviewer-two",
+        "--soul=# Reviewer\n\nTu relis.\n",
+        "--backend=codex",
+        "--tags=review,pr",
+      ],
+      followUps: [["agent", "set-reply", "--name=reviewer-two", "--rule=mention"]],
+    });
+  });
+
+  it("leaves out the soul, backend and tags the source does not set", () => {
+    expect(duplicateAgentPlan({ ...source, soul: "", backend: "", tags: [] }, "copie")).toEqual({
+      create: ["agent", "create", "--name=copie"],
+      followUps: [["agent", "set-reply", "--name=copie", "--rule=mention"]],
+    });
+  });
+
+  it("sets no reply when the source has none", () => {
+    expect(duplicateAgentPlan({ ...source, reply: "" }, "copie").followUps).toEqual([]);
   });
 });
