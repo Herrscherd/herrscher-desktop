@@ -29,8 +29,8 @@ import {
   branchProjectOf,
 } from "../model/branchChoices";
 import { loadAgents, loadBranches, loadGatewayKinds, loadModels, loadSkills } from "../model/creation";
-import { isHostMissing } from "../model/hosts";
 import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
+import { isHostMissing } from "../model/hosts";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
