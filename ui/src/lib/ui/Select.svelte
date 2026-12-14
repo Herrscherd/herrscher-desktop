@@ -16,12 +16,13 @@ interface Props {
   disabled?: boolean;
   framed?: boolean;
   width?: string | undefined;
+  leading?: "default" | "body";
 }
 
-let { value = $bindable(""), label, groups, disabled = false, framed = false, width }: Props = $props();
+let { value = $bindable(""), label, groups, disabled = false, framed = false, width, leading = "default" }: Props = $props();
 </script>
 
-<select class="select" class:framed style:width {disabled} aria-label={label} bind:value>
+<select class="select" class:framed style:width {disabled} aria-label={label} data-leading={leading === "body" ? leading : undefined} bind:value>
   {#each groups as group, index (index)}
     {#if group.label === null}
       {#each group.options as option (option.value)}
@@ -73,5 +74,9 @@ let { value = $bindable(""), label, groups, disabled = false, framed = false, wi
 
   .select.framed:hover:enabled {
     background: var(--field-fill);
+  }
+
+  .select.framed[data-leading="body"] {
+    line-height: 1.45;
   }
 </style>

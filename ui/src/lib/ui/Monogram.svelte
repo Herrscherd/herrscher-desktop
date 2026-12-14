@@ -10,9 +10,19 @@ interface Props {
   fill?: string | undefined;
   tint?: string | undefined;
   ring?: boolean;
+  leading?: string | undefined;
 }
 
-let { letter = "", glyph, size = "md", tone = "tile", fill = undefined, tint = undefined, ring = true }: Props = $props();
+let {
+  letter = "",
+  glyph,
+  size = "md",
+  tone = "tile",
+  fill = undefined,
+  tint = undefined,
+  ring = true,
+  leading = undefined,
+}: Props = $props();
 </script>
 
 <span
@@ -21,6 +31,7 @@ let { letter = "", glyph, size = "md", tone = "tile", fill = undefined, tint = u
   data-tone={tone}
   style:background={fill}
   style:color={tint}
+  style:line-height={leading}
   style:box-shadow={ring ? undefined : "none"}
   aria-hidden="true"
 >

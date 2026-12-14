@@ -288,10 +288,10 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         <Monogram glyph={Plug} size="md" tone="tile" />
         <Stack direction="column" gap={0} grow>
           <Stack direction="row" gap={2} align="center">
-            <Text size="base" weight={500} tone="fg" truncate>herrscher</Text>
-            <Chip tone={facts.enabled ? "ok" : "neutral"} size="xs">{t("mcp.self.tools", { count: formatCount(language, facts.tools) })}</Chip>
+            <Text size="base" weight={500} tone="fg" truncate leading="tight">herrscher</Text>
+            <Chip tone={facts.enabled ? "ok" : "neutral"} size="xs" leading="tight">{t("mcp.self.tools", { count: formatCount(language, facts.tools) })}</Chip>
           </Stack>
-          <Text size="xs" tone="di" truncate>{t("mcp.self.builtin")}</Text>
+          <Text size="caption" tone="di" truncate leading="tight">{t("mcp.self.builtin")}</Text>
         </Stack>
       </Stack>
     </ListItem>

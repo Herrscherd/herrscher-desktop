@@ -176,12 +176,17 @@ function isImplicit(card: ProviderCard): boolean {
   </Stack>
 {/snippet}
 
+{#snippet modelChip(model: string)}
+  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5">{model}</Chip>
+{/snippet}
+
 {#snippet fallbackChoice()}
-  <Text size="sm" tone="di">{t("providers.fallback.label")}</Text>
+  <Text size="sm" tone="di" width="114px">{t("providers.fallback.label")}</Text>
   <Select
     label={t("providers.fallback.label")}
     groups={[{ label: null, options: fallbackOptions }]}
     framed
+    leading="body"
     width="200px"
     bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
   />
@@ -202,6 +207,7 @@ function isImplicit(card: ProviderCard): boolean {
         rows={card.accounts}
         rowKey={(account) => account.name}
         rowHeight={36}
+        headerVariant="label"
       >
         {#snippet cell(account, key)}
           {@render accountCell(account, key)}
@@ -212,7 +218,7 @@ function isImplicit(card: ProviderCard): boolean {
           <Text tone="fg" weight={500}>{t("providers.models")}</Text>
           <Stack direction="row" gap={1} wrap>
             {#each card.models as model (model)}
-              <Chip outline>{model}</Chip>
+              {@render modelChip(model)}
             {/each}
           </Stack>
         </Stack>
@@ -274,7 +280,7 @@ function isImplicit(card: ProviderCard): boolean {
       {#if card.models.length > 0}
         <Stack direction="row" gap={1} wrap>
           {#each card.models as model (model)}
-            <Chip outline>{model}</Chip>
+            {@render modelChip(model)}
           {/each}
         </Stack>
       {/if}

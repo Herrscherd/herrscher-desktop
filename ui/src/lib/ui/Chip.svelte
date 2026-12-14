@@ -10,6 +10,11 @@ interface Props {
   icon?: IconGlyph;
   spin?: boolean;
   title?: string | undefined;
+  height?: string | undefined;
+  padding?: string | undefined;
+  fill?: string | undefined;
+  ink?: string | undefined;
+  leading?: "default" | "tight";
   children: Snippet;
 }
 
@@ -20,11 +25,27 @@ let {
   icon,
   spin = false,
   title,
+  height = undefined,
+  padding = undefined,
+  fill = undefined,
+  ink = undefined,
+  leading = "default",
   children,
 }: Props = $props();
 </script>
 
-<span class="chip" data-variant={tone} data-size={size} data-outline={outline || undefined} {title}>
+<span
+  class="chip"
+  data-variant={tone}
+  data-size={size}
+  data-outline={outline || undefined}
+  data-leading={leading === "tight" ? leading : undefined}
+  style:height={height}
+  style:padding={padding}
+  style:background={fill}
+  style:color={ink}
+  {title}
+>
   {#if icon}
     <Icon glyph={icon} size={12} {spin} />
   {/if}
@@ -45,6 +66,10 @@ let {
     white-space: nowrap;
     background: var(--chip);
     color: var(--mu);
+  }
+
+  .chip[data-leading="tight"] {
+    line-height: 1.3;
   }
 
   .chip[data-outline] {

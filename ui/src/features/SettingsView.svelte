@@ -102,7 +102,7 @@ const visibleGroups = $derived<NavGroup[]>(
 </script>
 
 <Stack direction="row" align="stretch" grow>
-    <Sidebar label={t("settings.navLabel")} width={248}>
+    <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px">
       {#snippet header()}
         <Stack direction="row" gap={2} align="center" justify="between" grow>
           <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
@@ -114,9 +114,7 @@ const visibleGroups = $derived<NavGroup[]>(
       </Stack>
       <Stack paddingCss="0 8px">
         {#each visibleGroups as group (group.label)}
-          <Stack paddingCss="8px 14px 3px 8px">
-            <Text size="xs" tone="di" weight={500}>{group.label}</Text>
-          </Stack>
+          <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{group.label}</Text>
           {#each group.entries as entry (entry.section)}
             <ListItem
               dense
@@ -134,7 +132,7 @@ const visibleGroups = $derived<NavGroup[]>(
       </Stack>
       {#snippet footer()}
         {#if version !== ""}
-          <Stack paddingCss="0 14px" direction="row" gap={2} align="center">
+          <Stack direction="row" gap={2} align="center">
             <Dot tone="ok" />
             <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
           </Stack>
