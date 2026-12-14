@@ -7,16 +7,18 @@ interface Props {
   footer?: Snippet;
   children: Snippet;
   overlay?: boolean;
+  stacked?: boolean;
+  flush?: boolean;
 }
 
-let { label, header, footer, children, overlay = false }: Props = $props();
+let { label, header, footer, children, overlay = false, stacked = false, flush = false }: Props = $props();
 </script>
 
-<aside class="side" class:overlay aria-label={label}>
+<aside class="side" class:overlay class:stacked aria-label={label}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}
-  <div class="body">{@render children()}</div>
+  <div class="body" class:flush>{@render children()}</div>
   {#if footer}
     <div class="foot">{@render footer()}</div>
   {/if}
@@ -31,6 +33,13 @@ let { label, header, footer, children, overlay = false }: Props = $props();
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .side.stacked {
+    flex: none;
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 
   .side.overlay {
@@ -56,6 +65,10 @@ let { label, header, footer, children, overlay = false }: Props = $props();
     flex: 1 1 auto;
     overflow-y: auto;
     padding: 12px 14px;
+  }
+
+  .body.flush {
+    padding: 0;
   }
 
   .foot {

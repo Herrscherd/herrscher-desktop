@@ -79,6 +79,7 @@ export { default as SettingRow } from "./SettingRow.svelte";
 export { default as ShellColumn } from "./ShellColumn.svelte";
 export { default as Sidebar } from "./Sidebar.svelte";
 export { default as SidePanel } from "./SidePanel.svelte";
+export { default as SourceEditor } from "./SourceEditor.svelte";
 export { default as Spacer } from "./Spacer.svelte";
 export { default as Stack } from "./Stack.svelte";
 export { default as Stage } from "./Stage.svelte";

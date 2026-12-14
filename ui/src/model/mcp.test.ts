@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, parseMCPServers, parseSelfToolsCheck, serverNote } from "./mcp";
+import {
+  formatCount,
+  parseMCPRegistry,
+  parseMCPServers,
+  parseSelfToolsCheck,
+  serverNote,
+} from "./mcp";
 
 const selfToolsCheck =
   '{"group":"core","name":"self-tools","state":"ok","self_tools":{"enabled":true,"exposure":"core","tools":12,"schema_bytes":14200}}';
@@ -106,5 +112,27 @@ describe("formatCount", () => {
   it("groups the digits of a count in the chosen language", () => {
     expect(formatCount("en", 14200)).toBe("14,200");
     expect(formatCount("fr", 14200)).toBe("14 200");
+  });
+});
+
+describe("parseMCPRegistry", () => {
+  it("reads the name, transport, status and origin of each registered server", () => {
+    const json = JSON.stringify([
+      { name: "neublox", transport: "stdio", status: "connected", origin: "config", command: "x" },
+      { name: "remote", transport: "http", status: "failed", cause: "not_started" },
+    ]);
+    expect(parseMCPRegistry(json)).toEqual([
+      { name: "neublox", transport: "stdio", status: "connected", origin: "config" },
+      { name: "remote", transport: "http", status: "failed", origin: "" },
+    ]);
+  });
+
+  it("reads the null reply of an empty registry as an empty list", () => {
+    expect(parseMCPRegistry("null\n")).toEqual([]);
+  });
+
+  it("rejects a server without a name", () => {
+    expect(parseMCPRegistry(JSON.stringify([{ transport: "stdio" }]))).toBeNull();
+    expect(parseMCPRegistry("{}")).toBeNull();
   });
 });
