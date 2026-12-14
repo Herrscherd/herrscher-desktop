@@ -17,8 +17,10 @@ interface Props {
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words";
   loose?: boolean;
-  leading?: "default" | "body";
+  leading?: "default" | "body" | "tight";
   tracking?: "default" | "tight";
+  paddingCss?: string | undefined;
+  gapCss?: string | undefined;
   children: Snippet;
 }
 
@@ -39,6 +41,8 @@ let {
   loose = false,
   leading = "default",
   tracking = "default",
+  paddingCss = undefined,
+  gapCss = undefined,
   children,
 }: Props = $props();
 </script>
@@ -49,6 +53,10 @@ let {
   {title}
   style:width={width}
   style:min-width={minWidth}
+  style:padding={paddingCss}
+  style:display={gapCss === undefined ? (paddingCss === undefined ? undefined : "block") : "flex"}
+  style:flex-direction={gapCss === undefined ? undefined : "column"}
+  style:gap={gapCss}
   class="text"
   class:mono
   class:numeric
@@ -59,7 +67,7 @@ let {
   data-tone={tone}
   data-weight={weight}
   data-wrap={wrap}
-  data-leading={leading === "body" ? leading : undefined}
+  data-leading={leading === "default" ? undefined : leading}
   data-tracking={tracking === "tight" ? tracking : undefined}
 >
   {@render children()}
@@ -100,6 +108,10 @@ let {
 
   .text[data-leading="body"] {
     line-height: 1.45;
+  }
+
+  .text[data-leading="tight"] {
+    line-height: 1.3;
   }
 
   .text[data-tracking="tight"] {

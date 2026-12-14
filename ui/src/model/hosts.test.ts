@@ -480,3 +480,15 @@ describe("sessionMoveArgv", () => {
     ]);
   });
 });
+
+describe("hostAddArgv without projects", () => {
+  it("omits the allow-project flag when no project is typed", () => {
+    expect(hostAddArgv({ ...draft, projects: "  " }, null)).toEqual([
+      "host",
+      "add",
+      "--name=build1",
+      "--ssh=deploy@build1",
+      "--workspace=/srv/herrscher",
+    ]);
+  });
+});

@@ -6,6 +6,7 @@ import {
   mergedWorktrees,
   parseBranches,
   parseWorktreeList,
+  repoShortName,
   type WorktreeRow,
   worktreeKey,
   worktreeMatches,
@@ -256,5 +257,12 @@ describe("mergedWorktrees", () => {
       merged: false,
     };
     expect(mergedWorktrees([merged, kept, notMerged])).toEqual([merged]);
+  });
+});
+
+describe("repoShortName", () => {
+  it("keeps the last segment of a repo path", () => {
+    expect(repoShortName("/home/dev/projects/herrscher-desktop/")).toBe("herrscher-desktop");
+    expect(repoShortName("herrscher")).toBe("herrscher");
   });
 });

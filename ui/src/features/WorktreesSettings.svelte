@@ -2,7 +2,8 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Stage, Text, X } from "../lib/ui";
+import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
+import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -13,6 +14,7 @@ import {
   cleanupKey,
   groupByRepo,
   mergedWorktrees,
+  repoShortName,
   type WorktreeFilter,
   type WorktreeRow,
   type WorktreeState,
@@ -90,11 +92,13 @@ $effect(() => {
   }
 });
 
-async function run(argv: string[]): Promise<CommandOutcome> {
-  busy = true;
-  const outcome = await runCommand(argv, language);
-  busy = false;
-  return outcome;
+function run(argv: string[]): Promise<CommandOutcome> {
+  return whileBusy(
+    (value) => {
+      busy = value;
+    },
+    () => runCommand(argv, language),
+  );
 }
 
 async function removeOne(worktree: WorktreeRow) {
@@ -210,8 +214,7 @@ async function loadList() {
   {/if}
 {/snippet}
 
-<Stage width={840} gap={16}>
-<Stack direction="column" gap={4} paddingCss="0 clamp(16px, 4vw, 40px)">
+<Stack direction="column" gap={4}>
   <Stack direction="row" gap={3} align="start">
     <Stack direction="column" gap={1} grow>
       <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("worktrees.title")}</Text>
@@ -249,7 +252,7 @@ async function loadList() {
             <Stack direction="column" gap={1} paddingCss="10px 14px">
               <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
               <Stack direction="row" gap={2} align="center">
-                <Text size="kpi" tone="fg" weight={600} numeric>{worktrees.items.length}</Text>
+                <Text size="sm" tone="di" numeric>{worktrees.items.length}</Text>
                 <Text size="sm" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
               </Stack>
             </Stack>
@@ -263,12 +266,12 @@ async function loadList() {
           <Card label={repo.repo} bare>
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
-                <Badge text={initials(repo.repo)} size={14} fontSize={8} />
+                <Badge text={initials(repoShortName(repo.repo))} size={14} fontSize={8} />
                 <Stack grow>
-                  <Text size="md" weight={500} tone="fg" truncate>{repo.repo}</Text>
+                  <Text size="md" weight={500} tone="fg" truncate>{repoShortName(repo.repo)}</Text>
                 </Stack>
                 <Segmented
-                  compact
+                  boxedLabels
                   label={t("worktrees.filter.label")}
                   options={filterOptions}
                   value={filter}
@@ -297,4 +300,3 @@ async function loadList() {
     </Stack>
   {/if}
 </Stack>
-</Stage>

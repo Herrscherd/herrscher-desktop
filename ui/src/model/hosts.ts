@@ -242,13 +242,14 @@ export function draftFingerprint(draft: HostDraft): string {
 }
 
 export function hostAddArgv(draft: HostDraft, hostKey: string | null): string[] {
+  const projects = draft.projects.trim();
   const argv = [
     "host",
     "add",
     `--name=${draft.name.trim()}`,
     `--ssh=${draft.ssh.trim()}`,
     `--workspace=${draft.workspace.trim()}`,
-    `--allow-project=${draft.projects.trim()}`,
+    ...(projects === "" ? [] : [`--allow-project=${projects}`]),
   ];
   return hostKey === null ? argv : [...argv, `--host-key=${hostKey.trim()}`];
 }

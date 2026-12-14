@@ -81,16 +81,16 @@ export function loadSessionRows(language: Language): Promise<Listing<Session>> {
   return listing(["session", "list", "--json"], language, parseSessionList, "session list");
 }
 
-export function loadSessionHosts(language: Language): Promise<Listing<string>> {
-  return listing(
-    ["session", "list", "--json"],
-    language,
-    (json) =>
-      parseSessionList(json)
-        ?.filter((session) => session.status !== "archived")
-        .map((session) => session.host) ?? null,
-    "session list",
-  );
+export function sessionHostsOf(sessions: Listing<Session>): Listing<string> {
+  if (!sessions.ok) {
+    return sessions;
+  }
+  return {
+    ok: true,
+    items: sessions.items
+      .filter((session) => session.status !== "archived")
+      .map((session) => session.host),
+  };
 }
 
 export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {

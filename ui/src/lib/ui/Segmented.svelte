@@ -13,10 +13,10 @@ interface Props {
   onselect: (value: Value) => void;
   selectOnEnter?: boolean;
   loose?: boolean;
-  compact?: boolean;
+  boxedLabels?: boolean;
 }
 
-let { label, options, value, onselect, selectOnEnter, loose = false, compact = false }: Props = $props();
+let { label, options, value, onselect, selectOnEnter, loose = false, boxedLabels = false }: Props = $props();
 
 let inputs: (HTMLInputElement | undefined)[] = $state([]);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
@@ -49,7 +49,7 @@ function handleKey(event: KeyboardEvent, index: number) {
 }
 </script>
 
-<fieldset class="seg" class:loose class:compact aria-label={label}>
+<fieldset class="seg" class:loose class:boxed={boxedLabels} aria-label={label}>
   {#each options as option, index (option.value)}
     <label class="option" class:on={index === selectedIndex}>
       <input
@@ -104,6 +104,26 @@ function handleKey(event: KeyboardEvent, index: number) {
 
   .option.on {
     color: var(--fg);
+  }
+
+  .seg:not(.boxed) .option.on {
+    background: var(--seg-on);
+  }
+
+  .seg.boxed .option {
+    padding: 0;
+  }
+
+  .seg.boxed .option > span {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--r-xs);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .seg.boxed .option.on > span {
     background: var(--seg-on);
   }
 
@@ -122,40 +142,5 @@ function handleKey(event: KeyboardEvent, index: number) {
 
   .seg.loose .option {
     line-height: 17.4px;
-  }
-
-  .seg.compact {
-    height: 26px;
-    padding: 2px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  .seg.compact .option {
-    height: 22px;
-    padding: 0;
-    border-radius: 5px;
-    background: transparent;
-  }
-
-  .seg.compact .option > span {
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 5px;
-    display: inline-flex;
-    align-items: center;
-    font-size: 12px;
-    gap: 5px;
-    line-height: 17.4px;
-    box-sizing: border-box;
-  }
-
-  .seg.compact .option.on {
-    background: transparent;
-    color: var(--fg);
-  }
-
-  .seg.compact .option.on > span {
-    background: rgba(255, 255, 255, 0.11);
   }
 </style>

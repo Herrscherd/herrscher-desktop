@@ -120,6 +120,11 @@ export function worktreeKey(row: WorktreeRow): string {
   return JSON.stringify([row.path, row.session]);
 }
 
+export function repoShortName(repo: string): string {
+  const segments = repo.split("/").filter((segment) => segment !== "");
+  return segments.at(-1) ?? repo;
+}
+
 export function groupByRepo(rows: readonly WorktreeRow[]): WorktreeRepo[] {
   const groups = new Map<string, WorktreeRow[]>();
   for (const row of rows) {

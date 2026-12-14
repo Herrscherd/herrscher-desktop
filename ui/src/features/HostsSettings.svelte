@@ -2,8 +2,9 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Stage, Text, TextField, Wrench } from "../lib/ui";
-import { loadHostRows, loadSessionHosts, loadSessionRows } from "../model/creation";
+import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
+import { whileBusy } from "../model/busy";
+import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
 import {
   allowAllProjectsArgv,
   allowProjectsArgv,
@@ -37,7 +38,6 @@ import type { Listing } from "../model/listing";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
 import { failureOf } from "../model/reviewActions";
 import type { Session } from "../model/sessions";
-import { clockOfDay } from "../model/time";
 
 interface Props {
   daemonOnline: boolean;
@@ -49,7 +49,6 @@ const emptyDraft: HostDraft = { name: "", ssh: "", workspace: "", projects: "" }
 
 const { language, t } = useLocale();
 let listing = $state<Listing<HostRow> | null>(null);
-let sessionHosts = $state<Listing<string> | null>(null);
 let showTerminal = $state(false);
 let adding = $state(false);
 let draft = $state<HostDraft>({ ...emptyDraft });
@@ -77,10 +76,10 @@ let actionFailure = $state<Failure | null>(null);
 let actionDone = $state<string | null>(null);
 let busy = $state(false);
 const startLoad = latestRequests();
-const startSessions = latestRequests();
 const startSessionRows = latestRequests();
 
 const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
+const sessionHosts = $derived(sessionRows === null ? null : sessionHostsOf(sessionRows));
 const remoteHosts = $derived(remoteHostsOf(hosts));
 const selectedRemote = $derived(remoteHosts.find((host) => host.name === policyHost) ?? remoteHosts[0] ?? null);
 const staleKey = $derived(staleHostsKey(daemonOnline, listing));
@@ -88,15 +87,12 @@ const shownKey = $derived(presented !== null && presentedFor === draftFingerprin
 const moveSessions = $derived(sessionRows?.ok ? sessionRows.items.filter((session) => session.status !== "archived") : []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
-  { key: "load", label: t("hosts.col.load"), width: "150px", hideWhenCompact: true },
-  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", align: "end", hideWhenCompact: true },
+  { key: "load", label: t("hosts.col.load"), width: "162px", hideWhenCompact: true },
+  { key: "sessions", label: t("hosts.col.sessions"), width: "118px", hideWhenCompact: true },
   { key: "actions", label: "", width: "56px", hideWhenCompact: true },
 ]);
 const moveSessionGroups = $derived<SelectGroup[]>([
   { label: null, options: moveSessions.map((session) => ({ value: session.name, label: session.name })) },
-]);
-const policyGroups = $derived<SelectGroup[]>([
-  { label: null, options: remoteHosts.map((host) => ({ value: host.name, label: host.name })) },
 ]);
 const moveHostGroups = $derived<SelectGroup[]>([
   {
@@ -171,21 +167,23 @@ async function load() {
     applyLatest(startLoad, () => loadHostRows(language), (next) => {
       listing = next;
     }),
-    applyLatest(startSessions, () => loadSessionHosts(language), (next) => {
-      sessionHosts = next;
-    }),
     applyLatest(startSessionRows, () => loadSessionRows(language), (next) => {
       sessionRows = next;
     }),
   ]);
 }
 
-async function run(argv: string[]): Promise<CommandOutcome> {
-  busy = true;
-  const outcome = await runCommand(argv, language);
-  await load();
-  busy = false;
-  return outcome;
+function run(argv: string[]): Promise<CommandOutcome> {
+  return whileBusy(
+    (value) => {
+      busy = value;
+    },
+    async () => {
+      const outcome = await runCommand(argv, language);
+      await load();
+      return outcome;
+    },
+  );
 }
 
 function replyText(outcome: CommandOutcome): string | null {
@@ -335,9 +333,6 @@ async function settleAction(argv: string[]) {
           <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
           <Preformatted text={hostTrustCommands(host.name)} />
         {/if}
-        {#if host.loadAt !== null}
-          <Text size="xs" tone="di" numeric>{t("hosts.lastRead", { time: clockOfDay(host.loadAt, language) })}</Text>
-        {/if}
         {#if compact}
           <Stack direction="row" gap={2} align="center">
             {@render sessionsCell(host)}
@@ -368,8 +363,7 @@ async function settleAction(argv: string[]) {
   {/if}
 {/snippet}
 
-<Stage width={840} gap={16}>
-<Stack direction="column" gap={4} paddingCss="0 clamp(16px, 4vw, 40px)">
+<Stack direction="column" gap={4}>
   <Stack direction="row" gap={4} align="start" wrap>
     <Stack grow basisCss="320px">
       <Stack direction="column" gap={1}>
@@ -451,7 +445,8 @@ async function settleAction(argv: string[]) {
       {columns}
       rows={hosts}
       rowKey={(host) => host.name}
-      head="plain"
+      headerVariant="label"
+      firstPadLeft="40px"
       compactMaxWidth={640}
       rowHeight={56}
       {cell}
@@ -468,7 +463,6 @@ async function settleAction(argv: string[]) {
             <Text size="xs" tone="di">{t("hosts.policy.none")}</Text>
           {:else}
             <Stack direction="row" gap={3} align="end" wrap>
-              <Select bind:value={policyHost} label={t("hosts.policy.host")} groups={policyGroups} disabled={busy} />
               <Select bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
               <Button variant="outline" size="sm" disabled={busy} onclick={savePolicy}>{t("hosts.policy.save")}</Button>
               <Button variant="outline" size="sm" disabled={busy} onclick={checkSelected}>{t("hosts.policy.check")}</Button>
@@ -479,16 +473,18 @@ async function settleAction(argv: string[]) {
           <Stack direction="column" gap={2}>
             <Text size="sm" tone="mu">{t("hosts.cap.heading")}</Text>
             <Segmented label={t("hosts.cap.heading")} options={capOptions} value={policyHost} onselect={(name) => { policyHost = name; }} />
-            {#if sessionCount(selectedRemote) !== null}
-              <Text size="xs" tone="di" numeric>{t("hosts.cap.running", { count: sessionCount(selectedRemote) ?? 0, name: selectedRemote.name })}</Text>
-            {/if}
           </Stack>
-          <Stack direction="row" gap={3} align="end" wrap>
-            <Stack direction="column" gap={1}>
+          <Stack direction="row" gap={6} align="center" wrap>
+            <Stack direction="column" gap={1} grow>
               <Text weight={500} tone="fg">{t("hosts.cap.label")}</Text>
-              <TextField bind:value={capDraft} label={t("hosts.cap.label")} placeholder="0" />
+              {#if sessionCount(selectedRemote) !== null}
+                <Text size="sm" tone="di" numeric>{t("hosts.cap.running", { count: sessionCount(selectedRemote) ?? 0, name: selectedRemote.name })}</Text>
+              {/if}
             </Stack>
-            <Button variant="outline" size="sm" disabled={busy} onclick={saveCap}>{t("hosts.cap.save")}</Button>
+            <Stack direction="row" gap={3} align="center">
+              <TextField bind:value={capDraft} label={t("hosts.cap.label")} placeholder="0" />
+              <Button variant="outline" size="sm" disabled={busy} onclick={saveCap}>{t("hosts.cap.save")}</Button>
+            </Stack>
           </Stack>
           {#if capFailure !== null}
             <Notice lead={t(`failure.${capFailure.code}`)} detail={capFailure.detail === "" ? t("daemon.noDetail") : capFailure.detail} />
@@ -557,4 +553,3 @@ async function settleAction(argv: string[]) {
     {/if}
   {/if}
 </Stack>
-</Stage>

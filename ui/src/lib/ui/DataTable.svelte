@@ -4,9 +4,9 @@ export interface DataColumn {
   label: string;
   sort?: "ascending" | "descending" | "none";
   width?: string | undefined;
+  align?: "start" | "end" | undefined;
   compactWidth?: string | undefined;
   hideWhenCompact?: boolean | undefined;
-  align?: "start" | "end" | undefined;
 }
 </script>
 
@@ -22,9 +22,10 @@ interface Props {
   onsort?: (key: string) => void;
   wrap?: boolean;
   compactMaxWidth?: number;
-  compactWrap?: boolean;
-  head?: "default" | "label" | "plain";
   rowHeight?: number | undefined;
+  compactWrap?: boolean;
+  headerVariant?: "default" | "label";
+  firstPadLeft?: string | undefined;
 }
 
 let {
@@ -36,9 +37,10 @@ let {
   onsort,
   wrap = false,
   compactMaxWidth = 1100,
-  compactWrap = false,
-  head = "default",
   rowHeight = undefined,
+  compactWrap = false,
+  headerVariant = "default",
+  firstPadLeft = undefined,
 }: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
@@ -66,7 +68,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:label-head={head === "label"} class:plain-head={head === "plain"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:labelHeader={headerVariant === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`} style:--first-pad-left={firstPadLeft}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -75,7 +77,7 @@ $effect(() => {
     <thead>
       <tr>
         {#each shownColumns as column (column.key)}
-          <th scope="col" aria-sort={column.sort} style:text-align={column.align === "end" ? "right" : undefined}>
+          <th scope="col" aria-sort={column.sort} class:end={column.align === "end"}>
             {#if column.sort !== undefined && onsort !== undefined}
               <button type="button" class="sort" onclick={() => onsort(column.key)}>{column.label}</button>
             {:else}
@@ -89,7 +91,7 @@ $effect(() => {
       {#each rows as row (rowKey(row))}
         <tr>
           {#each shownColumns as column (column.key)}
-            <td style:text-align={column.align === "end" ? "right" : undefined}>{@render cell(row, column.key, compact)}</td>
+            <td class:end={column.align === "end"}>{@render cell(row, column.key, compact)}</td>
           {/each}
         </tr>
       {/each}
@@ -129,21 +131,19 @@ $effect(() => {
     text-overflow: ellipsis;
   }
 
+  th.end,
+  td.end {
+    text-align: right;
+  }
+
   th:first-child,
   td:first-child {
-    padding-left: 14px;
+    padding-left: var(--first-pad-left, 14px);
   }
 
   th:last-child,
   td:last-child {
     padding-right: 10px;
-  }
-
-  table.label-head th {
-    height: 32px;
-    background: rgba(255, 255, 255, 0.015);
-    font-size: 11px;
-    font-weight: 500;
   }
 
   table.wrap {
@@ -167,25 +167,25 @@ $effect(() => {
     text-overflow: clip;
   }
 
-  tbody tr:hover {
-    background: var(--hover);
-  }
-
-  table.plain-head thead tr {
-    height: 34px;
-  }
-
-  table.plain-head th {
-    height: 15.9px;
-    line-height: 15.9px;
+  table.labelHeader th {
+    height: auto;
     padding: 0;
-    background: transparent;
+    color: var(--di);
     font-size: 11px;
     font-weight: 500;
+    line-height: 1.45;
   }
 
-  table.plain-head th:first-child {
-    padding-left: 40px;
+  table.labelHeader th:first-child {
+    padding-left: var(--first-pad-left, 14px);
+  }
+
+  table.labelHeader th:last-child {
+    padding-right: 0;
+  }
+
+  tbody tr:hover {
+    background: var(--hover);
   }
 
   .sort {

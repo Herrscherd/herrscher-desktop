@@ -1,6 +1,8 @@
+import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
-import { type Listing, listing } from "./listing";
-import { decodeJson, isRow, text } from "./wire";
+import type { StateTone } from "./health";
+import { type Listing, listing, type Reading } from "./listing";
+import { decodeJson, isRow, type Row, text } from "./wire";
 
 const coreGroup = "core";
 const noServersReply = "null";
@@ -18,7 +20,38 @@ export type SelfToolsCheck = { kind: "absent" } | { kind: "present"; facts: Self
 export interface MCPServerRow {
   name: string;
   transport: string;
+  measured: boolean;
+  tools: number;
+  tokens: number;
   cause: string;
+}
+
+export type MCPStatus = "pending" | "connected" | "failed" | "disabled";
+
+export type MCPRuleWord = "auto" | "ask" | "never";
+
+const statuses: readonly MCPStatus[] = ["pending", "connected", "failed", "disabled"];
+const ruleWords: readonly MCPRuleWord[] = ["auto", "ask", "never"];
+
+export interface MCPWeight {
+  tools: number;
+  tokens: number;
+  toolNames: string[];
+}
+
+export interface MCPRegistryRow {
+  name: string;
+  transport: string;
+  command: string;
+  url: string;
+  status: MCPStatus;
+  cause: string;
+  journal: string;
+  owner: string;
+  origin: string;
+  oauth: boolean;
+  toolRules: Record<string, MCPRuleWord>;
+  weight: MCPWeight | null;
 }
 
 export function parseSelfToolsCheck(json: string): SelfToolsCheck | null {
@@ -64,19 +97,116 @@ export function parseMCPServers(json: string): MCPServerRow[] | null {
       return null;
     }
     const name = text(row, "name");
-    if (name === "") {
+    if (
+      name === "" ||
+      typeof row.measured !== "boolean" ||
+      typeof row.tools !== "number" ||
+      typeof row.tokens !== "number"
+    ) {
       return null;
     }
-    servers.push({ name, transport: text(row, "transport"), cause: text(row, "cause") });
+    servers.push({
+      name,
+      transport: text(row, "transport"),
+      measured: row.measured,
+      tools: row.tools,
+      tokens: row.tokens,
+      cause: text(row, "cause"),
+    });
   }
   return servers;
 }
 
-export interface MCPRegistryRow {
-  name: string;
-  transport: string;
-  status: string;
-  origin: string;
+function optionalText(row: Row, key: string): string | null {
+  const value = row[key];
+  if (value === undefined) {
+    return "";
+  }
+  return typeof value === "string" ? value : null;
+}
+
+function parseWeight(value: unknown): MCPWeight | null | undefined {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!isRow(value) || typeof value.tools !== "number" || typeof value.tokens !== "number") {
+    return undefined;
+  }
+  const names = value.tool_names;
+  if (
+    names !== undefined &&
+    (!Array.isArray(names) || names.some((name) => typeof name !== "string"))
+  ) {
+    return undefined;
+  }
+  return {
+    tools: value.tools,
+    tokens: value.tokens,
+    toolNames: Array.isArray(names)
+      ? names.filter((name): name is string => typeof name === "string")
+      : [],
+  };
+}
+
+function parseToolRules(value: unknown): Record<string, MCPRuleWord> | undefined {
+  if (value === undefined) {
+    return {};
+  }
+  if (!isRow(value)) {
+    return undefined;
+  }
+  const rules: Record<string, MCPRuleWord> = {};
+  for (const [tool, word] of Object.entries(value)) {
+    const rule = ruleWords.find((candidate) => candidate === word);
+    if (rule === undefined) {
+      return undefined;
+    }
+    rules[tool] = rule;
+  }
+  return rules;
+}
+
+function parseRegistryRow(row: Row): MCPRegistryRow | null {
+  const name = text(row, "name");
+  const status = statuses.find((candidate) => candidate === row.status);
+  const command = optionalText(row, "command");
+  const url = optionalText(row, "url");
+  const cause = optionalText(row, "cause");
+  const journal = optionalText(row, "journal");
+  const owner = optionalText(row, "owner");
+  const origin = optionalText(row, "origin");
+  const weight = parseWeight(row.weight);
+  const toolRules = parseToolRules(row.tool_rules);
+  if (
+    name === "" ||
+    typeof row.transport !== "string" ||
+    status === undefined ||
+    command === null ||
+    url === null ||
+    cause === null ||
+    journal === null ||
+    owner === null ||
+    origin === null ||
+    weight === undefined ||
+    toolRules === undefined ||
+    (row.oauth !== undefined && row.oauth !== null && !isRow(row.oauth))
+  ) {
+    return null;
+  }
+  return {
+    name,
+    transport: row.transport,
+    command,
+    url,
+    status,
+    cause,
+    journal,
+    owner,
+    origin,
+    oauth: isRow(row.oauth),
+    toolRules,
+    weight,
+  };
 }
 
 export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
@@ -92,22 +222,49 @@ export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
     if (!isRow(row)) {
       return null;
     }
-    const name = text(row, "name");
-    if (name === "") {
+    const server = parseRegistryRow(row);
+    if (server === null) {
       return null;
     }
-    servers.push({
-      name,
-      transport: text(row, "transport"),
-      status: text(row, "status"),
-      origin: text(row, "origin"),
-    });
+    servers.push(server);
   }
   return servers;
 }
 
 export function loadMCPRegistry(language: Language): Promise<Listing<MCPRegistryRow>> {
   return listing(["mcp", "list", "--json"], language, parseMCPRegistry, "mcp list");
+}
+
+export function isAttention(server: MCPRegistryRow): boolean {
+  return server.status === "failed";
+}
+
+export type MCPFilterMode = "all" | "attention";
+
+export function filterMCPRows(
+  rows: readonly MCPRegistryRow[],
+  query: string,
+  mode: MCPFilterMode,
+): MCPRegistryRow[] {
+  const needle = query.trim().toLocaleLowerCase();
+  return rows.filter(
+    (server) =>
+      (mode === "all" || isAttention(server)) &&
+      (needle === "" ||
+        server.name.toLocaleLowerCase().includes(needle) ||
+        server.transport.toLocaleLowerCase().includes(needle)),
+  );
+}
+
+export function exposureKey(exposure: string): MessageKey | null {
+  switch (exposure) {
+    case "core":
+      return "mcp.self.exposure.core";
+    case "all":
+      return "mcp.self.exposure.all";
+    default:
+      return null;
+  }
 }
 
 export function serverNote(server: MCPServerRow): MessageKey {
@@ -119,6 +276,124 @@ export function serverNote(server: MCPServerRow): MessageKey {
     default:
       return "mcp.server.unmeasured";
   }
+}
+
+export interface ServerState {
+  tone: StateTone;
+  label: MessageKey;
+  params: Record<string, string>;
+}
+
+export function serverState(server: MCPServerRow, language: Language): ServerState {
+  if (server.cause === "start") {
+    return { tone: "err", label: "mcp.state.failed", params: {} };
+  }
+  if (server.cause === "not_stdio") {
+    return { tone: "idle", label: "mcp.state.remote", params: {} };
+  }
+  if (server.cause === "not_started") {
+    return { tone: "idle", label: "mcp.state.notStarted", params: {} };
+  }
+  if (server.measured) {
+    return {
+      tone: "ok",
+      label: "mcp.state.measured",
+      params: { count: formatCount(language, server.tools) },
+    };
+  }
+  return { tone: "warn", label: "mcp.state.unmeasured", params: {} };
+}
+
+export function serverRowOf(
+  server: MCPRegistryRow,
+  weight: MCPServerRow | undefined,
+): MCPServerRow {
+  return {
+    name: server.name,
+    transport: server.transport,
+    measured: weight?.measured ?? false,
+    tools: weight?.tools ?? 0,
+    tokens: weight?.tokens ?? 0,
+    cause: server.cause,
+  };
+}
+
+export function agentServerState(
+  server: MCPRegistryRow,
+  agent: string,
+  read: Reading<MCPServerRow[]> | undefined,
+  language: Language,
+): ServerState {
+  if (agent === "") {
+    return serverState(serverRowOf(server, undefined), language);
+  }
+  if (read === undefined) {
+    return { tone: "idle", label: "mcp.state.loading", params: {} };
+  }
+  if (!read.ok) {
+    return { tone: "idle", label: "mcp.state.unreadable", params: {} };
+  }
+  const weight = read.value.find((row) => row.name === server.name);
+  if (weight === undefined) {
+    return { tone: "idle", label: "mcp.state.unused", params: { agent } };
+  }
+  return serverState(serverRowOf(server, weight), language);
+}
+
+export function isKnownReading<T>(read: Reading<T> | undefined): boolean {
+  return read?.ok === true;
+}
+
+const trackedImportMarkers: readonly string[] = ["suivi par git", "tracked by git"];
+
+export function isTrackedImportRefusal(failure: Failure | null): boolean {
+  return (
+    failure?.code === "command_refused" &&
+    trackedImportMarkers.some((marker) => failure.detail.includes(marker))
+  );
+}
+
+export const selfKey = "";
+const addedOrigin = "";
+
+export function resolveSelection(
+  current: string,
+  rows: readonly MCPRegistryRow[],
+  selfPresent: boolean,
+): string {
+  const kept = current === selfKey ? selfPresent : rows.some((row) => row.name === current);
+  if (kept) {
+    return current;
+  }
+  return selfPresent ? selfKey : (rows[0]?.name ?? selfKey);
+}
+
+export function serverTools(server: MCPRegistryRow): string[] {
+  const names = server.weight?.toolNames ?? [];
+  return [...new Set([...names, ...Object.keys(server.toolRules)])].sort();
+}
+
+export function serverHost(server: MCPRegistryRow): string {
+  if (server.url === "") {
+    return server.command;
+  }
+  try {
+    return new URL(server.url).host;
+  } catch {
+    return server.url;
+  }
+}
+
+export type MCPOrigin = { kind: "added" } | { kind: "imported"; from: string };
+
+export function originOf(server: MCPRegistryRow): MCPOrigin {
+  return server.origin === addedOrigin
+    ? { kind: "added" }
+    : { kind: "imported", from: server.origin };
+}
+
+export function needsConnection(server: MCPRegistryRow): boolean {
+  return server.url !== "" && server.status !== "connected";
 }
 
 export function formatCount(language: Language, value: number): string {

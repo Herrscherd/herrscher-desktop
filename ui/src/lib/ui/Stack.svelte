@@ -23,6 +23,8 @@ interface Props {
   scrollX?: boolean;
   scrollY?: boolean;
   marginCss?: string | undefined;
+  divided?: boolean;
+  minHeight?: number | undefined;
   children: Snippet;
 }
 
@@ -47,6 +49,8 @@ let {
   scrollX = false,
   scrollY = false,
   marginCss = undefined,
+  divided = false,
+  minHeight = undefined,
   children,
 }: Props = $props();
 </script>
@@ -60,9 +64,11 @@ let {
   class:relative
   class:scrollX
   class:scrollY
+  class:divided
   style:flex-direction={direction}
   style:margin={marginCss}
   style:height={height === undefined ? undefined : `${height}px`}
+  style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
   style:gap={gapCss ?? `${gap * 4}px`}
   style:flex-basis={basisCss}
   style:padding={paddingCss ?? `${padding * 4}px`}
@@ -91,6 +97,10 @@ let {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .divided {
+    border-top: 1px solid var(--line);
   }
 
   .sunk {

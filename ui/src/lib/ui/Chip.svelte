@@ -7,9 +7,15 @@ interface Props {
   tone?: "neutral" | "ok" | "warn" | "err" | "info" | "agent";
   size?: "md" | "xs";
   outline?: boolean;
-  icon?: IconGlyph;
+  icon?: IconGlyph | undefined;
+  iconSize?: 10 | 11 | 12;
   spin?: boolean;
   title?: string | undefined;
+  height?: string | undefined;
+  padding?: string | undefined;
+  fill?: string | undefined;
+  ink?: string | undefined;
+  leading?: "default" | "tight";
   children: Snippet;
 }
 
@@ -18,15 +24,32 @@ let {
   size = "md",
   outline = false,
   icon,
+  iconSize = 12,
   spin = false,
   title,
+  height = undefined,
+  padding = undefined,
+  fill = undefined,
+  ink = undefined,
+  leading = "default",
   children,
 }: Props = $props();
 </script>
 
-<span class="chip" data-variant={tone} data-size={size} data-outline={outline || undefined} {title}>
+<span
+  class="chip"
+  data-variant={tone}
+  data-size={size}
+  data-outline={outline || undefined}
+  data-leading={leading === "tight" ? leading : undefined}
+  style:height={height}
+  style:padding={padding}
+  style:background={fill}
+  style:color={ink}
+  {title}
+>
   {#if icon}
-    <Icon glyph={icon} size={12} {spin} />
+    <Icon glyph={icon} size={iconSize} {spin} />
   {/if}
   {@render children()}
 </span>
@@ -45,6 +68,10 @@ let {
     white-space: nowrap;
     background: var(--chip);
     color: var(--mu);
+  }
+
+  .chip[data-leading="tight"] {
+    line-height: 1.3;
   }
 
   .chip[data-outline] {
