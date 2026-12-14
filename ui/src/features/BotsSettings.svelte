@@ -1,11 +1,17 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Card, Chip, type DataColumn, DataTable, Monogram, Notice, SettingRow, Stack, Text } from "../lib/ui";
-import { type AgentProfile, replyKey } from "../model/agentProfile";
+import { Button, Card, Chip, type DataColumn, DataTable, Monogram, Notice, Stack, Text } from "../lib/ui";
+import { type AgentProfile, replyLabel } from "../model/agentProfile";
+import type { AgentOption } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
+import { loadAgents, loadModels } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
+import type { ModelOption } from "../model/models";
+import BotSettingsCard from "./BotSettingsCard.svelte";
+import NewAgent from "./NewAgent.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -15,19 +21,23 @@ let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let bots = $state<Listing<AgentProfile> | null>(null);
+let models = $state<ModelOption[]>([]);
 let lastRead = $state<number | null>(null);
+let creation = $state<AgentOption[] | null>(null);
+let creationFailure = $state<Failure | null>(null);
 const startRead = latestRequests();
 
 const columns = $derived<DataColumn[]>([
-  { key: "bot", label: t("bots.col.bot"), width: "40%" },
-  { key: "model", label: t("bots.col.model"), width: "30%" },
-  { key: "reply", label: t("bots.col.reply"), width: "30%" },
+  { key: "bot", label: t("bots.col.bot") },
+  { key: "model", label: t("bots.col.model"), width: "150px" },
+  { key: "reply", label: t("bots.col.reply"), width: "92px" },
 ]);
 
 $effect(() => {
   if (daemonOnline) {
     untrack(() => {
       void load();
+      void loadModelOptions();
     });
   }
 });
@@ -45,9 +55,32 @@ async function load() {
   );
 }
 
+async function loadModelOptions() {
+  const listed = await loadModels(language);
+  if (listed.ok) {
+    models = listed.items;
+  }
+}
+
+async function openCreation() {
+  const listed = await loadAgents(language);
+  if (listed.ok) {
+    creationFailure = null;
+    creation = listed.items;
+    return;
+  }
+  creationFailure = listed.failure;
+}
+
+function closeCreation(created: string | null) {
+  creation = null;
+  if (created !== null) {
+    void load();
+  }
+}
+
 function replyText(profile: AgentProfile): string {
-  const key = replyKey(profile.reply);
-  return key === null ? profile.reply : t(key);
+  return replyLabel(profile.reply, t);
 }
 
 function modelText(profile: AgentProfile): string {
@@ -80,10 +113,19 @@ function modelText(profile: AgentProfile): string {
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("bots.title")}</Text>
-    <Text size="md" tone="mu" width="min(560px, 100%)">{t("bots.intro")}</Text>
+  <Stack direction="row" align="start" gap={4}>
+    <Stack direction="column" gap={1} grow>
+      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("bots.title")}</Text>
+      <Text size="md" tone="mu" width="min(560px, 100%)">{t("bots.intro")}</Text>
+    </Stack>
+    <Button variant="primary" size="sm" disabled={!daemonOnline} onclick={openCreation}>{t("bots.create")}</Button>
   </Stack>
+  {#if creationFailure !== null}
+    <Notice
+      lead={t(`failure.${creationFailure.code}`)}
+      detail={creationFailure.detail === "" ? t("daemon.noDetail") : creationFailure.detail}
+    />
+  {/if}
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("bots.stale")} />
   {/if}
@@ -105,37 +147,16 @@ function modelText(profile: AgentProfile): string {
         rows={bots.items}
         rowKey={(profile) => profile.name}
         compactMaxWidth={640}
-        rowHeight={44}
+        rowHeight={52}
         {cell}
       />
     </Card>
     {#each bots.items as profile (profile.name)}
-      {#snippet personaControl()}
-        <Text size="sm" tone="mu" truncate>{profile.soul === "" ? t("bots.detail.empty") : profile.soul}</Text>
-      {/snippet}
-      {#snippet modelControl()}
-        <Text size="sm" tone="mu" truncate>{modelText(profile)}</Text>
-      {/snippet}
-      {#snippet replyControl()}
-        <Text size="sm" tone="mu">{replyText(profile)}</Text>
-      {/snippet}
-      {#snippet gatewaysControl()}
-        <Stack direction="row" gap={1} wrap>
-          {#each linkedGateways(profile) as gateway (gateway)}
-            <Chip>{gateway}</Chip>
-          {/each}
-        </Stack>
-      {/snippet}
-      {#snippet budgetControl()}
-        <Text size="sm" tone="mu" numeric>{profile.sessionCostBudget > 0 ? `${profile.sessionCostBudget} $` : t("bots.detail.budgetNone")}</Text>
-      {/snippet}
-      <Card label={t("bots.detail.label", { name: profile.name })}>
-        <SettingRow title={t("bots.detail.persona")} description={t("bots.detail.personaHint")} control={personaControl} />
-        <SettingRow title={t("bots.detail.model")} description={t("bots.detail.modelHint")} control={modelControl} divided />
-        <SettingRow title={t("bots.detail.reply")} description={t("bots.detail.replyHint")} control={replyControl} divided />
-        <SettingRow title={t("bots.detail.gateways")} description={t("bots.detail.gatewaysHint")} control={gatewaysControl} divided />
-        <SettingRow title={t("bots.detail.budget")} description={t("bots.detail.budgetHint")} control={budgetControl} divided />
-      </Card>
+      <BotSettingsCard {profile} {models} onsaved={load} />
     {/each}
   {/if}
 </Stack>
+
+{#if creation !== null}
+  <NewAgent agents={creation} onclose={closeCreation} />
+{/if}

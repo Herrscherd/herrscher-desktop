@@ -122,6 +122,11 @@ export function replyKey(rule: string): MessageKey | null {
   return replyKeys.get(rule) ?? null;
 }
 
+export function replyLabel(rule: string, translate: (key: MessageKey) => string): string {
+  const key = replyKey(rule);
+  return key === null ? rule : translate(key);
+}
+
 export function agentSessions(sessions: readonly Session[], name: string): Session[] {
   return sessions.filter((session) => session.agent === name);
 }

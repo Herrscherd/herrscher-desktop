@@ -151,6 +151,19 @@ export function settingsScreenOf(
   return null;
 }
 
+export interface GatewaySettings extends ContributedSettingsScreen {
+  route: Route;
+}
+
+export function gatewaySettingsOf(bundles: UIBundle[], kind: string): GatewaySettings | null {
+  const bundle = bundles.find((item) => item.kind === kind);
+  const page = bundle?.declaration.settings[0];
+  if (bundle === undefined || page === undefined) {
+    return null;
+  }
+  return { kind, root: page.root, settings: page.settings, route: settingsRoute(page.id) };
+}
+
 function pluginRail(bundles: UIBundle[]): RailDraft[] {
   return bundles
     .flatMap((bundle) =>

@@ -1221,6 +1221,7 @@
   "settings.nav.bots": "Bots",
   "settings.nav.passerelles": "Gateways",
   "bots.title": "Bots",
+  "bots.create": "New bot",
   "bots.intro": "Agents anyone can mention in a channel, like @grok on X. Each bot has its model, its rights and its limits, and replies in public.",
   "bots.loading": "Loading bots…",
   "bots.offline": "The daemon is offline. Bots load when it comes back.",
@@ -1250,10 +1251,6 @@
   "gateways.offline": "The daemon is offline. Gateways load when it comes back.",
   "gateways.stale": "The daemon is offline. What follows comes from the last reading.",
   "gateways.none": "No gateway declared. A gateway appears when a plugin provides it.",
-  "gateways.default.label": "Default surfaces of a new session",
-  "gateways.default.hint": "A session started from a gateway stays followed there too.",
-  "gateways.default.none": "No default surface",
-  "gateways.account": "Account",
   "gateways.settings": "Settings",
   "gateways.settingsOf": "Settings of {name}"
 }

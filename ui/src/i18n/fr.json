@@ -1221,6 +1221,7 @@
   "settings.nav.bots": "Bots",
   "settings.nav.passerelles": "Passerelles",
   "bots.title": "Bots",
+  "bots.create": "Nouveau bot",
   "bots.intro": "Des agents que n’importe qui mentionne dans un salon, comme @grok sur X. Chaque bot a son modèle, ses droits et ses limites, et répond en public.",
   "bots.loading": "Chargement des bots…",
   "bots.offline": "Le daemon est hors ligne. Les bots se chargent quand il revient.",
@@ -1250,10 +1251,6 @@
   "gateways.offline": "Le daemon est hors ligne. Les passerelles se chargent quand il revient.",
   "gateways.stale": "Le daemon est hors ligne. Ce qui suit vient de la dernière lecture.",
   "gateways.none": "Aucune passerelle déclarée. Une passerelle apparaît quand un plugin la fournit.",
-  "gateways.default.label": "Surfaces par défaut d’une nouvelle session",
-  "gateways.default.hint": "Une session lancée depuis une passerelle y reste suivie en plus.",
-  "gateways.default.none": "Aucune surface par défaut",
-  "gateways.account": "Compte",
   "gateways.settings": "Réglages",
   "gateways.settingsOf": "Réglages de {name}"
 }

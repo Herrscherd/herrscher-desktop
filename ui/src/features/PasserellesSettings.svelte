@@ -1,13 +1,12 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, Monogram, Notice, SettingRow, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, Monogram, Notice, Stack, Text } from "../lib/ui";
 import { loadGatewayChecks } from "../model/creation";
-import { defaultGateways, type GatewayCheck } from "../model/gateways";
+import type { GatewayCheck } from "../model/gateways";
 import { noticeLook, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
-import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import BlockScreen from "./BlockScreen.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
@@ -25,7 +24,6 @@ let lastRead = $state<number | null>(null);
 const startRead = latestRequests();
 
 const loaded = $derived(gateways?.ok ? gateways.value : []);
-const defaults = $derived(defaultGateways(loaded));
 
 $effect(() => {
   if (daemonOnline) {
@@ -53,18 +51,6 @@ function chipTone(tone: "ok" | "warn" | "err" | "idle"): "ok" | "warn" | "err" |
 }
 </script>
 
-{#snippet defaultControl()}
-  {#if defaults.length === 0}
-    <Text size="sm" tone="di">{t("gateways.default.none")}</Text>
-  {:else}
-    <Stack direction="row" gap={1} wrap>
-      {#each defaults as gateway (gateway.name)}
-        <Chip>{gateway.name}</Chip>
-      {/each}
-    </Stack>
-  {/if}
-{/snippet}
-
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
     <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("gateways.title")}</Text>
@@ -82,16 +68,13 @@ function chipTone(tone: "ok" | "warn" | "err" | "idle"): "ok" | "warn" | "err" |
       detail={gateways.failure.detail === "" ? t("daemon.noDetail") : gateways.failure.detail}
     />
   {:else}
-    <Card bare>
-      <SettingRow title={t("gateways.default.label")} description={t("gateways.default.hint")} control={defaultControl} />
-    </Card>
     {#if loaded.length === 0}
       <Text tone="di">{t("gateways.none")}</Text>
     {:else}
       <Card bare>
         {#each loaded as gateway (gateway.name)}
           {@const look = stateLook(gateway.state)}
-          {@const screen = registry.settingsScreen(gateway.name)}
+          {@const screen = registry.gatewaySettings(gateway.name)}
           <Stack direction="column" gap={0}>
             <Stack direction="row" gap={3} align="center" paddingCss="12px 14px">
               <Monogram letter={gateway.name.slice(0, 2).toLocaleUpperCase(language)} size="md" tone="tile" />
@@ -99,9 +82,6 @@ function chipTone(tone: "ok" | "warn" | "err" | "idle"): "ok" | "warn" | "err" |
                 <Stack direction="row" gap={2} align="center">
                   <Text weight={500} tone="fg">{gateway.name}</Text>
                   <Chip tone={chipTone(look.tone)}>{t(look.key)}</Chip>
-                  {#if gateway.isDefault}
-                    <Text size="xs" tone="di">{t("health.default")}</Text>
-                  {/if}
                 </Stack>
                 {#if gateway.detail !== null}
                   {@const detail = noticeLook(gateway.detail)}
@@ -112,7 +92,7 @@ function chipTone(tone: "ok" | "warn" | "err" | "idle"): "ok" | "warn" | "err" |
                 {/if}
               </Stack>
               {#if screen !== null}
-                <Button variant="outline" size="sm" onclick={() => registry.open(settingsRoute(gateway.name))}>{t("gateways.settings")}</Button>
+                <Button variant="outline" size="sm" onclick={() => registry.open(screen.route)}>{t("gateways.settings")}</Button>
               {/if}
             </Stack>
             {#if screen !== null}

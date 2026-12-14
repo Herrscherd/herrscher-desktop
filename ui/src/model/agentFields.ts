@@ -186,9 +186,11 @@ export function colorChoices(taken: readonly TakenColor[]): string[] {
 
 export type EngineField = "model" | "fallbackModel" | "host" | "budget";
 
+export type EditableField = EngineField | "account";
+
 export function engineEdit(
   profile: AgentProfile,
-  field: EngineField,
+  field: EditableField,
   raw: string,
 ): AgentEdit | null {
   if (field === "budget") {

@@ -29,7 +29,7 @@ import {
 } from "../model/agentFields";
 import {
   type AgentProfile,
-  replyKey,
+  replyLabel,
   replyRules,
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
@@ -82,7 +82,7 @@ const renderSizes = $derived([
 const replyGroups = $derived<SelectGroup[]>([
   {
     label: null,
-    options: replyRules.map((rule): SelectOption => ({ value: rule, label: ruleLabel(rule) })),
+    options: replyRules.map((rule): SelectOption => ({ value: rule, label: replyLabel(rule, t) })),
   },
 ]);
 const languageGroups = $derived<SelectGroup[]>([
@@ -111,11 +111,6 @@ function editLabel(edit: AgentEdit): string {
     return t("agents.field.name");
   }
   return t("agents.field.reply");
-}
-
-function ruleLabel(rule: string): string {
-  const key = replyKey(rule);
-  return key === null ? rule : t(key);
 }
 
 function update<Key extends keyof AgentValues>(key: Key, value: AgentValues[Key]) {

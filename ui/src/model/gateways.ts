@@ -4,7 +4,6 @@ import { decodeJson, isRow, text } from "./wire";
 export interface GatewayCheck {
   name: string;
   state: HealthState;
-  isDefault: boolean;
   account: string;
   detail: Notice | null;
 }
@@ -27,15 +26,10 @@ export function parseGatewayChecks(json: string): GatewayCheck[] | null {
       gateways.push({
         name,
         state,
-        isDefault: row.default === true,
         account: text(row, "account"),
         detail: parseNotice(text(row, "detail")),
       });
     }
   }
   return gateways;
-}
-
-export function defaultGateways(gateways: readonly GatewayCheck[]): GatewayCheck[] {
-  return gateways.filter((gateway) => gateway.isDefault);
 }

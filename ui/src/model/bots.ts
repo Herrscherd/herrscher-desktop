@@ -1,7 +1,10 @@
 import type { Language } from "../i18n";
 import { type AgentProfile, gatewaysOf, loadAgentProfile } from "./agentProfile";
+import { settleLimited } from "./concurrency";
 import { loadAgents } from "./creation";
 import type { Listing } from "./listing";
+
+const profileReadWidth = 4;
 
 export function botsOf(profiles: readonly AgentProfile[]): AgentProfile[] {
   return profiles.filter((profile) => linkedGateways(profile).length > 0);
@@ -18,13 +21,18 @@ export async function loadBots(language: Language): Promise<Listing<AgentProfile
   if (!agents.ok) {
     return agents;
   }
-  const profiles = await Promise.all(
-    agents.items.map((agent) => loadAgentProfile(agent.name, language)),
+  const profiles = await settleLimited(agents.items, profileReadWidth, (agent) =>
+    loadAgentProfile(agent.name, language),
   );
-  const failed = profiles.find((load) => !load.ok);
-  if (failed !== undefined && !failed.ok) {
-    return { ok: false, failure: failed.failure };
+  const readable: AgentProfile[] = [];
+  for (const outcome of profiles) {
+    if (outcome.status === "rejected") {
+      return { ok: false, failure: { code: "pipe_broken", detail: String(outcome.reason) } };
+    }
+    if (!outcome.value.ok) {
+      return { ok: false, failure: outcome.value.failure };
+    }
+    readable.push(outcome.value.profile);
   }
-  const readable = profiles.flatMap((load) => (load.ok ? [load.profile] : []));
   return { ok: true, items: botsOf(readable) };
 }
