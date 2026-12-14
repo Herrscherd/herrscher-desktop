@@ -10,6 +10,8 @@ interface Props {
   focusOnMount?: boolean;
   describedby?: string | undefined;
   secret?: boolean;
+  width?: string | undefined;
+  inset?: string | undefined;
 }
 
 let {
@@ -21,6 +23,8 @@ let {
   focusOnMount = false,
   describedby,
   secret = false,
+  width,
+  inset,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -36,6 +40,9 @@ onMount(() => {
   bind:this={input}
   class="text-field"
   class:compact
+  class:fixed={width !== undefined}
+  style:width
+  style:--field-inset={inset}
   type={secret ? "password" : "text"}
   autocomplete={secret ? "new-password" : "off"}
   spellcheck="false"
@@ -53,5 +60,9 @@ onMount(() => {
 
   .text-field.compact {
     flex: 0 0 96px;
+  }
+
+  .text-field.fixed {
+    flex: 0 0 auto;
   }
 </style>

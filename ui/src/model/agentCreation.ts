@@ -1,3 +1,5 @@
+import type { AgentProfile } from "./agentProfile";
+import { setReplyArgv } from "./agentReply";
 import { decodeJson, isRow, text } from "./wire";
 
 export const agentBackends = ["claude", "codex", "cursor", "grok", "antigravity"] as const;
@@ -54,6 +56,30 @@ export function agentCreateArgv(draft: AgentDraft): string[] {
     argv.push(`--host=${draft.host}`);
   }
   return argv;
+}
+
+export interface DuplicatePlan {
+  create: string[];
+  followUps: string[][];
+}
+
+export function duplicateAgentPlan(source: AgentProfile, name: string): DuplicatePlan {
+  const slug = slugAgentName(name);
+  const create = ["agent", "create", `--name=${slug}`];
+  if (source.soul !== "") {
+    create.push(`--soul=${source.soul}`);
+  }
+  if (source.backend !== "") {
+    create.push(`--backend=${source.backend}`);
+  }
+  if (source.tags.length > 0) {
+    create.push(`--tags=${source.tags.join(",")}`);
+  }
+  const followUps: string[][] = [];
+  if (source.reply !== "") {
+    followUps.push(setReplyArgv(slug, source.reply));
+  }
+  return { create, followUps };
 }
 
 export function parseHostNames(json: string): string[] | null {
