@@ -12,11 +12,16 @@ interface Props {
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
+  gapCss?: string | undefined;
+  basisCss?: string | undefined;
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
+  highlight?: boolean;
   relative?: boolean;
   scrollX?: boolean;
+  scrollY?: boolean;
+  marginCss?: string | undefined;
   children: Snippet;
 }
 
@@ -30,11 +35,16 @@ let {
   padding = 0,
   paddingX,
   paddingCss,
+  gapCss = undefined,
+  basisCss = undefined,
   gutter = false,
   height = undefined,
   sunk = false,
+  highlight = false,
   relative = false,
   scrollX = false,
+  scrollY = false,
+  marginCss = undefined,
   children,
 }: Props = $props();
 </script>
@@ -44,11 +54,15 @@ let {
   class:grow
   class:wrap
   class:sunk
+  class:highlight
   class:relative
   class:scrollX
+  class:scrollY
   style:flex-direction={direction}
+  style:margin={marginCss}
   style:height={height === undefined ? undefined : `${height}px`}
-  style:gap="{gap * 4}px"
+  style:gap={gapCss ?? `${gap * 4}px`}
+  style:flex-basis={basisCss}
   style:padding={paddingCss ?? `${padding * 4}px`}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
   data-align={align}
@@ -77,12 +91,22 @@ let {
     background: var(--sunk);
   }
 
+  .highlight {
+    background: var(--active);
+    border-radius: 8px;
+  }
+
   .relative {
     position: relative;
   }
 
   .scrollX {
     overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .scrollY {
+    overflow-y: auto;
     scrollbar-width: thin;
   }
 
