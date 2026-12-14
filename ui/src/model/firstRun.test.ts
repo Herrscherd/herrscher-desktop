@@ -117,6 +117,7 @@ describe("steps", () => {
       "claude",
       "codex",
       "grok",
+      "gemini",
     ]);
   });
 
