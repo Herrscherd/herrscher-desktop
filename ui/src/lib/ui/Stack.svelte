@@ -8,6 +8,9 @@ interface Props {
   align?: "start" | "center" | "end" | "stretch" | "baseline";
   justify?: "start" | "center" | "end" | "between";
   grow?: boolean;
+  basis?: number | undefined;
+  maxWidth?: number | undefined;
+  center?: boolean;
   wrap?: boolean;
   padding?: Gap;
   paddingX?: Gap;
@@ -26,6 +29,9 @@ let {
   align = "stretch",
   justify = "start",
   grow = false,
+  basis = undefined,
+  maxWidth = undefined,
+  center = false,
   wrap = false,
   padding = 0,
   paddingX,
@@ -42,12 +48,15 @@ let {
 <div
   class="stack"
   class:grow
+  class:center
   class:wrap
   class:sunk
   class:relative
   class:scrollX
   style:flex-direction={direction}
   style:height={height === undefined ? undefined : `${height}px`}
+  style:flex-basis={basis === undefined ? undefined : `${basis}px`}
+  style:max-width={maxWidth === undefined ? undefined : `${maxWidth}px`}
   style:gap="{gap * 4}px"
   style:padding={paddingCss ?? `${padding * 4}px`}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
@@ -67,6 +76,10 @@ let {
   .grow {
     flex: 1 1 auto;
     min-height: 0;
+  }
+
+  .center {
+    margin-inline: auto;
   }
 
   .wrap {

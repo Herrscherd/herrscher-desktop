@@ -68,9 +68,9 @@ const staleKey = $derived(staleHostsKey(daemonOnline, listing));
 const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
-  { key: "load", label: t("hosts.col.load"), width: "150px" },
-  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", align: "end" },
-  { key: "actions", label: "", width: "56px" },
+  { key: "load", label: t("hosts.col.load"), width: "150px", hideWhenCompact: true },
+  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", compactWidth: "56px", align: "end" },
+  { key: "actions", label: "", width: "56px", compactWidth: "40px" },
 ]);
 const policyGroups = $derived<SelectGroup[]>([
   { label: null, options: remoteHosts.map((host) => ({ value: host.name, label: host.name })) },
@@ -212,7 +212,7 @@ async function settleAction(argv: string[]) {
     <Stack direction="row" gap={3} align="center">
       <Icon glyph={host.local ? Laptop : Server} size={15} tone="mu" />
       <Stack direction="column" gap={1} grow>
-        <Stack direction="row" gap={2} align="center">
+        <Stack direction="row" gap={2} align="center" wrap>
           <Text tone="fg" weight={500}>{host.name}</Text>
           <Chip tone={chipTones[hostStateLook(host, daemonOnline).tone]}>{t(hostStateLook(host, daemonOnline).key)}</Chip>
           {#if host.local}
@@ -267,20 +267,22 @@ async function settleAction(argv: string[]) {
     <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
   {:else}
     <Stack direction="row" gap={2} align="center">
-      <Progress value={(cpuPercent(host) ?? 0) / 100} label={t("hosts.col.load")} width={80} fill="mu" decorative />
-      <Text size="xs" tone="mu" numeric width="62px">{t("hosts.cpu", { percent: cpuPercent(host) ?? 0 })}</Text>
+      <Progress value={(cpuPercent(host) ?? 0) / 100} label={t("hosts.col.load")} width={32} fill="mu" decorative />
+      <Text size="xs" tone="mu" numeric wrap="nowrap">{t("hosts.load1", { percent: cpuPercent(host) ?? 0 })}</Text>
     </Stack>
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4}>
+<Stack direction="column" gap={4} maxWidth={840} center paddingCss="0 min(40px, 5vw)">
   <Stack direction="row" gap={4} align="start" wrap>
-    <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg">{t("hosts.title")}</Text>
-      <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
+    <Stack grow basis={320}>
+      <Stack direction="column" gap={1}>
+        <Text as="h2" size="lg" weight={600} tone="fg">{t("hosts.title")}</Text>
+        <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
+      </Stack>
     </Stack>
-    <Button variant="outline" size="sm" icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
-    <Button variant="primary" size="sm" icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
+    <Button variant="outline" size="sm" tight icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
+    <Button variant="primary" size="sm" tight icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
   </Stack>
   {#if showTerminal}
     <Card>
@@ -354,6 +356,7 @@ async function settleAction(argv: string[]) {
       rows={hosts}
       rowKey={(host) => host.name}
       head="label"
+      compactMaxWidth={320}
       {cell}
     />
     <Text as="h2" size="md" weight={500} tone="mu">{t("hosts.policy.heading")}</Text>
@@ -392,3 +395,4 @@ async function settleAction(argv: string[]) {
     {/if}
   {/if}
 </Stack>
+

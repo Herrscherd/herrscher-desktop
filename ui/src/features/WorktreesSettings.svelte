@@ -55,9 +55,9 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "merged", label: t("worktrees.filter.merged") },
 ]);
 const columns = $derived<DataColumn[]>([
-  { key: "branch", label: t("worktrees.col.branch") },
-  { key: "session", label: t("worktrees.col.session"), width: "25%" },
-  { key: "state", label: t("worktrees.col.state"), width: "180px" },
+  { key: "branch", label: t("worktrees.col.branch"), width: "38%", compactWidth: "100%" },
+  { key: "session", label: t("worktrees.col.session"), width: "30%", hideWhenCompact: true },
+  { key: "state", label: t("worktrees.col.state"), width: "180px", hideWhenCompact: true },
 ]);
 
 $effect(() => {
@@ -83,7 +83,11 @@ async function loadList() {
 }
 </script>
 
-{#snippet cell(worktree: WorktreeRow, key: string)}
+{#snippet stateChip(worktree: WorktreeRow)}
+  <Chip tone={stateTone[worktreeState(worktree)]}>{t(`worktrees.state.${worktreeState(worktree)}`)}</Chip>
+{/snippet}
+
+{#snippet cell(worktree: WorktreeRow, key: string, compact: boolean)}
   {#if key === "branch"}
     <Stack direction="column" gap={1}>
       <Text size="sm" tone="fg" mono truncate>{worktree.branch === "" ? worktree.path : worktree.branch}</Text>
@@ -92,6 +96,9 @@ async function loadList() {
       {/if}
       {#if worktree.base !== ""}
         <Text size="xs" tone="di">{t("worktrees.base", { base: worktree.base })}</Text>
+      {/if}
+      {#if compact}
+        {@render stateChip(worktree)}
       {/if}
     </Stack>
   {:else if key === "session"}
@@ -105,11 +112,11 @@ async function loadList() {
       </Stack>
     {/if}
   {:else}
-    <Chip tone={stateTone[worktreeState(worktree)]}>{t(`worktrees.state.${worktreeState(worktree)}`)}</Chip>
+    {@render stateChip(worktree)}
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4}>
+<Stack direction="column" gap={4} maxWidth={840} center paddingCss="0 min(40px, 5vw)">
   <Stack direction="column" gap={1}>
     <Text as="h2" size="lg" weight={600} tone="fg">{t("worktrees.title")}</Text>
     <Text size="md" tone="mu" width="min(560px, 100%)">{t("worktrees.intro")}</Text>
@@ -167,6 +174,7 @@ async function loadList() {
               {columns}
               rows={visible}
               rowKey={worktreeKey}
+              compactMaxWidth={640}
               {cell}
             />
           {/if}
@@ -175,3 +183,4 @@ async function loadList() {
     </Stack>
   {/if}
 </Stack>
+
