@@ -278,6 +278,7 @@ export function shareRemoveArgs(share: ConnectionShare): string[] {
 }
 
 export const journalRowLimit = 50;
+export const journalReadWidth = 4;
 
 export interface ConnectionCall {
   time: number;
@@ -327,6 +328,11 @@ export function parseConnectionCalls(json: string): ConnectionCall[] | null {
     calls.push(call);
   }
   return calls;
+}
+
+export interface ConnectionJournal {
+  calls: ConnectionCall[];
+  unreadable: number;
 }
 
 export function connectionLogArgs(connection: string): string[] {

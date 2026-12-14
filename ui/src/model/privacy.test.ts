@@ -298,6 +298,25 @@ describe("journal des accès", () => {
     expect(parseConnectionCalls("[]")).toEqual([]);
   });
 
+  it("refuse un journal qui n'est pas une liste", () => {
+    expect(parseConnectionCalls('{"calls":[]}')).toBeNull();
+    expect(parseConnectionCalls("null")).toBeNull();
+    expect(parseConnectionCalls("7")).toBeNull();
+  });
+
+  it("refuse une ligne qui n'est pas un objet", () => {
+    expect(parseConnectionCalls("[null]")).toBeNull();
+    expect(parseConnectionCalls("[7]")).toBeNull();
+  });
+
+  it("refuse un appel sans connexion", () => {
+    expect(
+      parseConnectionCalls(
+        '[{"time":"2026-12-13T14:02:00Z","connection":"","person":"alex","session":""}]',
+      ),
+    ).toBeNull();
+  });
+
   it("trie les appels du plus récent au plus ancien et borne la liste", () => {
     const older = { time: 1000, connection: "a", person: "", session: "" };
     const newer = { time: 3000, connection: "b", person: "", session: "" };

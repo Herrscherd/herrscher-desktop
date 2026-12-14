@@ -11,6 +11,7 @@ import {
   type ApprovalRequest,
   approvalAnswerCommands,
   type ConnectionCall,
+  type ConnectionJournal,
   type ConnectionShare,
   certificateLook,
   type DeviceListing,
@@ -40,7 +41,7 @@ const { language, t } = useLocale();
 let access = $state<Reading<DeviceListing> | null>(null);
 let requests = $state<Listing<ApprovalRequest> | null>(null);
 let shares = $state<Listing<ConnectionShare> | null>(null);
-let journal = $state<Listing<ConnectionCall> | null>(null);
+let journal = $state<Reading<ConnectionJournal> | null>(null);
 let lastRead = $state<number | null>(null);
 let pairing = $state(false);
 let removing = $state<string | null>(null);
@@ -50,12 +51,14 @@ const startLoad = latestRequests();
 const deviceRows = $derived(access?.ok ? access.value.devices : []);
 const requestRows = $derived(requests?.ok ? requests.items : []);
 const shareRows = $derived(shares?.ok ? shares.items : []);
-const journalRows = $derived(journal?.ok ? journal.items : []);
+const journalRows = $derived(journal?.ok ? journal.value.calls : []);
+const journalUnreadable = $derived(journal?.ok ? journal.value.unreadable : 0);
 const journalColumns = $derived<DataColumn[]>([
   { key: "when", label: t("privacy.journal.col.when"), width: "16%" },
   { key: "event", label: t("privacy.journal.col.event"), width: "84%" },
 ]);
 const recipientCount = $derived(distinctRecipients(shareRows));
+const sharesCompactMaxWidth = 700;
 const stale = $derived(staleKey(daemonOnline, lastRead !== null));
 const deviceColumns = $derived<DataColumn[]>([
   { key: "device", label: t("privacy.col.device"), width: "34%" },
@@ -64,10 +67,10 @@ const deviceColumns = $derived<DataColumn[]>([
   { key: "connection", label: t("privacy.col.connection"), width: "28%" },
 ]);
 const shareColumns = $derived<DataColumn[]>([
-  { key: "shared", label: t("privacy.shares.col.shared"), width: "44%" },
-  { key: "target", label: t("privacy.shares.col.target"), width: "26%" },
-  { key: "since", label: t("privacy.shares.col.since"), width: "16%" },
-  { key: "action", label: "", width: "14%" },
+  { key: "shared", label: t("privacy.shares.col.shared"), width: "44%", compactWidth: "60%" },
+  { key: "target", label: t("privacy.shares.col.target"), width: "26%", compactWidth: "40%" },
+  { key: "since", label: t("privacy.shares.col.since"), width: "16%", hideWhenCompact: true },
+  { key: "action", label: "", width: "14%", hideWhenCompact: true },
 ]);
 const requestColumns = $derived<DataColumn[]>([
   { key: "id", label: t("privacy.col.identifier"), width: "14%" },
@@ -166,11 +169,17 @@ async function removeShare(share: ConnectionShare) {
   {/if}
 {/snippet}
 
-{#snippet shareCell(share: ConnectionShare, key: string)}
+{#snippet shareCell(share: ConnectionShare, key: string, compact: boolean)}
   {#if key === "shared"}
     <Stack direction="column" gap={1}>
       <Text size="md" tone="fg">{share.connection}</Text>
       <Text size="caption" tone="di">{t(shareKindKey(share.kind))}, {t(shareLevelKey(share.level))}</Text>
+      {#if compact}
+        <Text size="caption" tone="di" numeric>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
+        <Stack direction="row">
+          {@render removeButton(share)}
+        </Stack>
+      {/if}
     </Stack>
   {:else if key === "target"}
     <Stack direction="row" gap={2} align="center">
@@ -180,8 +189,12 @@ async function removeShare(share: ConnectionShare) {
   {:else if key === "since"}
     <Text size="md" tone="di" numeric truncate>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
   {:else}
-    <Button variant="ghost" size="sm" disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
+    {@render removeButton(share)}
   {/if}
+{/snippet}
+
+{#snippet removeButton(share: ConnectionShare)}
+  <Button variant="ghost" size="sm" disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
 {/snippet}
 
 {#snippet journalCell(call: ConnectionCall, key: string)}
@@ -250,6 +263,8 @@ async function removeShare(share: ConnectionShare) {
       <DataTable
         label={t("privacy.shares.tableLabel")}
         wrap
+        compactWrap
+        compactMaxWidth={sharesCompactMaxWidth}
         columns={shareColumns}
         rows={shareRows}
         rowKey={(share) => share.id}
@@ -330,6 +345,13 @@ async function removeShare(share: ConnectionShare) {
         detail={journal.failure.detail === "" ? t("daemon.noDetail") : journal.failure.detail}
       />
     {:else}
+      {#if journalUnreadable > 0}
+        <Text size="sm" tone="mu">
+          {journalUnreadable === 1
+            ? t("privacy.journal.unreadable.one", { count: journalUnreadable })
+            : t("privacy.journal.unreadable.many", { count: journalUnreadable })}
+        </Text>
+      {/if}
       <DataTable
         label={t("privacy.journal.tableLabel")}
         wrap

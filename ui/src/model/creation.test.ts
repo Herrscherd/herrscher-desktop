@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { loadAgents, loadModels } from "./creation";
+import { loadAgents, loadConnectionJournal, loadModels } from "./creation";
+import { journalReadWidth } from "./privacy";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
@@ -71,5 +72,75 @@ describe("loadAgents", () => {
       ok: false,
       failure: { code: "reply_unreadable", detail: "agent list" },
     });
+  });
+});
+
+describe("loadConnectionJournal", () => {
+  const refused = {
+    ok: true,
+    reply: { kind: "refused", reason: "le droit de gérer manque", notice: null },
+  } as const;
+  const connections = done(JSON.stringify([{ id: "claude-perso" }, { id: "codex-travail" }]));
+
+  it("keeps the calls of the connections the operator can read and counts the others", async () => {
+    daemon.runCommand.mockImplementation(async (argv: string[]) => {
+      if (argv[0] === "connection" && argv[1] === "list") {
+        return connections;
+      }
+      if (argv[2] === "claude-perso") {
+        return done(
+          JSON.stringify([
+            {
+              time: "2026-12-13T14:02:00Z",
+              connection: "claude-perso",
+              person: "alex",
+              session: "protocol-schema",
+            },
+          ]),
+        );
+      }
+      return refused;
+    });
+    expect(await loadConnectionJournal("fr")).toEqual({
+      ok: true,
+      value: {
+        calls: [
+          {
+            time: Date.parse("2026-12-13T14:02:00Z"),
+            connection: "claude-perso",
+            person: "alex",
+            session: "protocol-schema",
+          },
+        ],
+        unreadable: 1,
+      },
+    });
+  });
+
+  it("reads the connections with a bounded number of calls in flight", async () => {
+    const ids = Array.from({ length: 10 }, (_, index) => ({ id: `connection-${index}` }));
+    let inFlight = 0;
+    let peak = 0;
+    daemon.runCommand.mockImplementation(async (argv: string[]) => {
+      if (argv[1] === "list") {
+        return done(JSON.stringify(ids));
+      }
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      inFlight -= 1;
+      return done("[]");
+    });
+    expect(await loadConnectionJournal("en")).toEqual({
+      ok: true,
+      value: { calls: [], unreadable: 0 },
+    });
+    expect(peak).toBe(journalReadWidth);
+  });
+
+  it("reports the connection list failure as the whole journal failure", async () => {
+    const failure = { code: "daemon_unreachable", detail: "" } as const;
+    daemon.runCommand.mockResolvedValue({ ok: false, failure });
+    expect(await loadConnectionJournal("en")).toEqual({ ok: false, failure });
   });
 });

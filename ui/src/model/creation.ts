@@ -7,6 +7,7 @@ import {
   parseSpendReport,
   type SpendReport,
 } from "./approvals";
+import { settleLimited } from "./concurrency";
 import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing, type Reading, reading } from "./listing";
@@ -20,9 +21,11 @@ import { type ModelOption, parseModelList } from "./models";
 import {
   type ApprovalRequest,
   type ConnectionCall,
+  type ConnectionJournal,
   type ConnectionShare,
   connectionLogArgs,
   type DeviceListing,
+  journalReadWidth,
   mergeJournal,
   parseApprovalRequests,
   parseConnectionCalls,
@@ -125,7 +128,9 @@ export function loadApprovalRequests(language: Language): Promise<Listing<Approv
   return listing(["approve", "list", "--json"], language, parseApprovalRequests, "approve list");
 }
 
-export async function loadConnectionJournal(language: Language): Promise<Listing<ConnectionCall>> {
+export async function loadConnectionJournal(
+  language: Language,
+): Promise<Reading<ConnectionJournal>> {
   const connections = await listing(
     ["connection", "list", "--json"],
     language,
@@ -135,15 +140,17 @@ export async function loadConnectionJournal(language: Language): Promise<Listing
   if (!connections.ok) {
     return connections;
   }
-  const logs = await Promise.all(
-    connections.items.map((id) =>
-      listing(connectionLogArgs(id), language, parseConnectionCalls, "connection log"),
-    ),
+  const logs = await settleLimited(connections.items, journalReadWidth, (id) =>
+    listing(connectionLogArgs(id), language, parseConnectionCalls, "connection log"),
   );
+  const readable: ConnectionCall[][] = [];
+  let unreadable = 0;
   for (const log of logs) {
-    if (!log.ok) {
-      return log;
+    if (log.status === "fulfilled" && log.value.ok) {
+      readable.push(log.value.items);
+    } else {
+      unreadable += 1;
     }
   }
-  return { ok: true, items: mergeJournal(logs.map((log) => (log.ok ? log.items : []))) };
+  return { ok: true, value: { calls: mergeJournal(readable), unreadable } };
 }

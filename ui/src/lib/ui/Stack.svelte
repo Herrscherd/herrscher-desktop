@@ -59,6 +59,7 @@ let {
   style:padding={paddingCss ?? `${padding * 4}px`}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
   style:max-width={maxWidthCss}
+  style:width={maxWidthCss === undefined ? undefined : "100%"}
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
   style:box-sizing={maxWidthCss === undefined ? undefined : "border-box"}
   data-align={align}
