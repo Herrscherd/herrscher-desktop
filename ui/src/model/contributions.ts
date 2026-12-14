@@ -21,6 +21,7 @@ export interface UISettingsPage {
   title: string;
   icon: string;
   order: number;
+  settings: string[];
   root: BlockNode | null;
 }
 
@@ -120,6 +121,7 @@ function parseSettings(declaration: Row): UISettingsPage[] {
         title,
         icon: optionalString(item, "icon"),
         order: optionalNumber(item, "order"),
+        settings: stringsOf(item, "settings"),
         root: parseBlock(item.root),
       },
     ];

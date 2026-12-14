@@ -39,7 +39,14 @@ describe("parseContributions", () => {
       { id: "fixture.board.view", title: "fixture.board.title", params: ["row"], root: null },
     ]);
     expect(parsed?.declaration.settings).toEqual([
-      { id: "fixture.setup", title: "fixture.setup.title", icon: "", order: 1, root: null },
+      {
+        id: "fixture.setup",
+        title: "fixture.setup.title",
+        icon: "",
+        order: 1,
+        settings: [],
+        root: null,
+      },
     ]);
   });
 

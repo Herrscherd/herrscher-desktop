@@ -9,6 +9,7 @@ import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
+import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
@@ -86,6 +87,11 @@ const pluginPage = $derived(registry.settingsScreen(section));
           <AppearanceSettings {registry} />
         {:else}
           <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
+          {#if pluginPage !== null}
+            {#key section}
+              <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} />
+            {/key}
+          {/if}
         {/if}
       </Stack>
     </ScrollArea>

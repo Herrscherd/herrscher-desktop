@@ -132,11 +132,18 @@ export function viewScreenOf(bundles: UIBundle[], view: string): ContributedScre
   return null;
 }
 
-export function settingsScreenOf(bundles: UIBundle[], page: string): ContributedScreen | null {
+export interface ContributedSettingsScreen extends ContributedScreen {
+  settings: string[];
+}
+
+export function settingsScreenOf(
+  bundles: UIBundle[],
+  page: string,
+): ContributedSettingsScreen | null {
   for (const bundle of bundles) {
     const found = bundle.declaration.settings.find((item) => item.id === page);
     if (found !== undefined) {
-      return { kind: bundle.kind, root: found.root };
+      return { kind: bundle.kind, root: found.root, settings: found.settings };
     }
   }
   return null;
