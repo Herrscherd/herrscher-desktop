@@ -23,6 +23,7 @@ import {
   type SkillOption,
   skillInitials,
   skillStateKey,
+  skillTint,
 } from "../model/skills";
 import { clockOfDay } from "../model/time";
 
@@ -153,20 +154,20 @@ function lastUsed(skill: SkillOption): string {
       <Text size="xs" tone="di">{items.length === 0 ? t("skills.none") : t("skills.noMatch")}</Text>
     {:else}
       <Stack direction="row" gap={5} align="start" wrap>
-        <Stack direction="column" basis={380}>
+        <Stack direction="column" basisCss="380px">
           <Card>
             <Stack direction="column" gap={1}>
               {#each visible as skill (skill.name)}
                 <ListItem active={selected?.name === skill.name} onclick={() => { picked = skill.name; }}>
-                  <Stack direction="row" gap={3} align="center">
-                    <Monogram letter={skillInitials(skill.name)} size="sm" tone="tile" />
+                  <Stack direction="row" gap={3} align="center" height={36}>
+                    <Monogram letter={skillInitials(skill.name)} size="lg" tone="skill" tint={skillTint(skill.name)} />
                     <Stack direction="column" grow>
                       <Text size="sm" tone="fg" weight={500} mono truncate>{skill.name}</Text>
                       <Text size="xs" tone="di" truncate>{skill.description}</Text>
                     </Stack>
-                    <Stack direction="column" gap={1} align="end">
-                      <Chip>{originLabel(skill)}</Chip>
-                      <Text size="xs" tone="di">{stateLabel(skill)}</Text>
+                    <Stack direction="column" align="end">
+                      <Chip size="xs">{originLabel(skill)}</Chip>
+                      <Text size="xs" tone="di" wrap="nowrap">{stateLabel(skill)}</Text>
                     </Stack>
                   </Stack>
                 </ListItem>

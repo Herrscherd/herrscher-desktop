@@ -43,15 +43,25 @@ export function parseSkillList(json: string): SkillOption[] | null {
   return skills;
 }
 
-const skillStateKeys: Partial<Record<string, MessageKey>> = {
-  "": "skills.state.active",
-  active: "skills.state.active",
-  stale: "skills.state.stale",
-  archived: "skills.state.archived",
-};
+const skillStateKeys = new Map<string, MessageKey>([
+  ["", "skills.state.active"],
+  ["active", "skills.state.active"],
+  ["stale", "skills.state.stale"],
+  ["archived", "skills.state.archived"],
+]);
 
 export function skillStateKey(state: string): MessageKey {
-  return skillStateKeys[state] ?? "skills.state.unknown";
+  return skillStateKeys.get(state) ?? "skills.state.unknown";
+}
+
+const skillTints = ["#fdba74", "#93c5fd", "#6ee7b7", "#c4b5fd", "#d4d4d4", "#f0abfc"] as const;
+
+export function skillTint(name: string): string {
+  let hash = 0;
+  for (const char of name) {
+    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 2147483647;
+  }
+  return skillTints[hash % skillTints.length] ?? skillTints[0];
 }
 
 export function skillInitials(name: string): string {

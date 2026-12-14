@@ -5,6 +5,7 @@ import {
   type SkillOption,
   skillInitials,
   skillStateKey,
+  skillTint,
 } from "./skills";
 
 const library: SkillOption[] = [
@@ -88,6 +89,35 @@ describe("skillStateKey", () => {
 
   it("falls back to an unknown label outside the daemon vocabulary", () => {
     expect(skillStateKey("paused")).toBe("skills.state.unknown");
+  });
+
+  it("does not read inherited object members as states", () => {
+    expect(skillStateKey("constructor")).toBe("skills.state.unknown");
+    expect(skillStateKey("toString")).toBe("skills.state.unknown");
+    expect(skillStateKey("__proto__")).toBe("skills.state.unknown");
+  });
+});
+
+describe("skillTint", () => {
+  const palette = ["#fdba74", "#93c5fd", "#6ee7b7", "#c4b5fd", "#d4d4d4", "#f0abfc"];
+
+  it("returns the same colour from the palette for the same name", () => {
+    expect(skillTint("rust-book")).toBe(skillTint("rust-book"));
+    expect(palette).toContain(skillTint("rust-book"));
+    expect(palette).toContain(skillTint("8axesreview"));
+  });
+
+  it("spreads names over the palette", () => {
+    const names = [
+      "rust-book",
+      "8axesreview",
+      "herrscher-release",
+      "pixellab-pro",
+      "deploy-ganyu",
+      "backfill-sans-notif",
+      "ui-polish",
+    ];
+    expect(new Set(names.map(skillTint)).size).toBeGreaterThan(1);
   });
 });
 

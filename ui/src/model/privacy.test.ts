@@ -259,6 +259,9 @@ describe("shareKindKey and shareLevelKey", () => {
     expect(shareLevelKey("écrire")).toBe("privacy.shares.level.write");
     expect(shareLevelKey("envoyer")).toBe("privacy.shares.level.send");
     expect(shareLevelKey("administrer")).toBe("privacy.shares.level.admin");
+    expect(shareKindKey("constructor")).toBe("privacy.shares.kind.unknown");
+    expect(shareLevelKey("toString")).toBe("privacy.shares.level.unknown");
+    expect(shareLevelKey("__proto__")).toBe("privacy.shares.level.unknown");
   });
 
   it("falls back to an unknown label outside the daemon vocabulary", () => {

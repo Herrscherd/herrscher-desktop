@@ -5,12 +5,13 @@ import type { IconGlyph } from "./icons";
 interface Props {
   letter?: string;
   glyph?: IconGlyph;
-  size?: "xs" | "sm" | "md";
-  tone?: "tile" | "avatar" | "project" | "account";
+  size?: "xs" | "sm" | "md" | "lg";
+  tone?: "tile" | "avatar" | "project" | "account" | "skill" | "target";
   fill?: string | undefined;
+  tint?: string | undefined;
 }
 
-let { letter = "", glyph, size = "md", tone = "tile", fill = undefined }: Props = $props();
+let { letter = "", glyph, size = "md", tone = "tile", fill = undefined, tint = undefined }: Props = $props();
 </script>
 
 <span
@@ -18,6 +19,7 @@ let { letter = "", glyph, size = "md", tone = "tile", fill = undefined }: Props 
   data-size={size}
   data-tone={tone}
   style:background={fill}
+  style:color={tint}
   aria-hidden="true"
 >
   {#if glyph === undefined}
@@ -52,6 +54,28 @@ let { letter = "", glyph, size = "md", tone = "tile", fill = undefined }: Props 
     width: 16px;
     height: 16px;
     font-size: 10px;
+  }
+
+  .monogram[data-size="lg"] {
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+  }
+
+  .monogram[data-tone="skill"] {
+    border-radius: 8px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    background: var(--strong-fill);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  }
+
+  .monogram[data-tone="target"] {
+    font-size: 8px;
+    font-weight: 600;
+    color: var(--title);
+    background: var(--avatar);
+    box-shadow: inset 0 0 0 1px var(--avatar-edge);
   }
 
   .monogram[data-tone="avatar"] {
