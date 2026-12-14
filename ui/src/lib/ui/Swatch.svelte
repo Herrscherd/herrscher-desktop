@@ -50,6 +50,6 @@ let { label, color, initial = "", on = false, taken = false, disabled = false, o
   }
 
   .swatch.on {
-    box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #f5f5f5;
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--fg);
   }
 </style>

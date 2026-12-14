@@ -150,7 +150,7 @@ async function create() {
     <Kbd>{t("keys.escape")}</Kbd>
   {/snippet}
   <Field variant="form" term={t("agents.create.name")}>
-    <Stack direction="row" align="center" gap={2}>
+    <Stack direction="row" align="center" gapCss="16px">
       <TextField
         bind:value={name}
         width="200px"

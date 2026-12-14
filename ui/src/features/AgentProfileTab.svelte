@@ -108,7 +108,7 @@ async function save() {
 }
 </script>
 
-<Stack direction="column" gap={4} paddingCss="16px 20px 0" grow>
+<Stack direction="column" gapCss="14px" paddingCss="16px 20px 0" grow>
   <Card flush>
     {#snippet header()}
       <Stack direction="row" align="center" gap={2}>
@@ -248,7 +248,7 @@ async function save() {
       <Text tone="tx">{switchLabel(profile.stablePrefix)}</Text>
     </Field>
   </Card>
-  <Stack direction="row" align="center" gap={2} paddingCss="0 14px 0 20px">
+  <Stack direction="row" align="center" gap={2} height={44} paddingCss="0 14px 0 20px">
     <Stack direction="row" grow>
       {#if refusal !== null}
         <Text size="sm" tone="err">{refusal}</Text>

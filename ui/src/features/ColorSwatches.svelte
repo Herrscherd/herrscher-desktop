@@ -17,7 +17,7 @@ let { taken, choices, value, disabled = false, onpick }: Props = $props();
 const { t } = useLocale();
 </script>
 
-<Stack direction="row" gap={2} align="center" wrap>
+<Stack direction="row" gapCss="6px" align="center" wrap>
   {#each taken as swatch (swatch.color)}
     <Swatch
       label={t("agents.color.taken", { name: swatch.owner })}

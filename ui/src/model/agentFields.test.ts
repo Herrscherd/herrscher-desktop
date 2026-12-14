@@ -3,11 +3,14 @@ import {
   type AgentEdit,
   type AgentValues,
   agentEdits,
+  colorChoices,
+  colorEdits,
   copyEdits,
   editArgv,
   saveAgentEdits,
   sessionCostOf,
   tagList,
+  takenColors,
   valueProblems,
   valuesOf,
 } from "./agentFields";
@@ -273,5 +276,45 @@ describe("saveAgentEdits", () => {
     );
     expect(outcome).toEqual({ ok: false, refused: "couleur invalide" });
     expect(write).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("colorEdits", () => {
+  it("sends nothing when no color is picked", () => {
+    expect(colorEdits("")).toEqual([]);
+  });
+
+  it("sends the picked color as the color field, after creation", () => {
+    expect(colorEdits("#5eead4")).toEqual([{ kind: "field", field: "color", value: "#5eead4" }]);
+  });
+});
+
+describe("takenColors", () => {
+  const agents = [
+    { name: "rin", color: "#fca5a5" },
+    { name: "pixel", color: "" },
+    { name: "veille", color: "#5EEAD4" },
+  ];
+
+  it("lists the colors of the other agents that carry one, with their owner", () => {
+    expect(takenColors(agents, "veille")).toEqual([{ color: "#fca5a5", owner: "rin" }]);
+  });
+
+  it("leaves out the agent being edited", () => {
+    expect(takenColors(agents, "rin")).toEqual([{ color: "#5EEAD4", owner: "veille" }]);
+  });
+});
+
+describe("colorChoices", () => {
+  it("offers every preset when no other agent holds one", () => {
+    expect(colorChoices([])).toEqual(["#fca5a5", "#fdba74", "#5eead4", "#f0abfc"]);
+  });
+
+  it("drops a preset held by another agent, whatever its letter case", () => {
+    expect(colorChoices([{ color: "#5EEAD4", owner: "veille" }])).toEqual([
+      "#fca5a5",
+      "#fdba74",
+      "#f0abfc",
+    ]);
   });
 });
