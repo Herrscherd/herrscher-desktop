@@ -5,16 +5,16 @@ import { terminalCommand } from "./follow";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
-  isPaletteShortcut,
   type PaletteEntry,
-  type PalettePress,
   paletteKeyAction,
 } from "./palette";
 import type { AccountLimits } from "./providers";
+import { buildSettings, type SettingsGroup, settingsRoute, type Text } from "./registry";
 import type { Session } from "./sessions";
-import { settingsSections } from "./settings";
 
 const translate = translator("en");
+const label = (text: Text) => (text.kind === null ? translate(text.key) : text.key);
+const nativeSections = buildSettings([]).flatMap((group) => group.sections);
 
 const overview: DaemonVerb = { path: ["session", "overview"], help: "", params: [], tool: false };
 const accounts: DaemonVerb = {
@@ -58,24 +58,13 @@ function entriesFor(
   verbs: DaemonVerb[] = [],
   current: Session | null = null,
   accounts: AccountLimits[] = [],
+  settings: SettingsGroup[] = buildSettings([]),
 ) {
-  return buildPaletteEntries({ sessions, current, accounts, verbs, translate });
+  return buildPaletteEntries({ sessions, current, accounts, verbs, translate, label, settings });
 }
 
 function entryNamed(entries: PaletteEntry[], label: string) {
   return entries.find((entry) => entry.label === label);
-}
-
-function press(overrides: Partial<PalettePress> = {}): PalettePress {
-  return {
-    key: "k",
-    ctrlKey: false,
-    metaKey: false,
-    altKey: false,
-    shiftKey: false,
-    repeat: false,
-    ...overrides,
-  };
 }
 
 const claudeCurrent = session({ name: "alpha", agent: "claude", account: "perso" });
@@ -89,7 +78,7 @@ describe("buildPaletteEntries", () => {
       "actions",
       "actions",
       "sessions",
-      ...settingsSections.map(() => "settings"),
+      ...nativeSections.map(() => "settings"),
       "commands",
     ]);
   });
@@ -253,10 +242,36 @@ describe("settings group", () => {
   const settingsEntries = () =>
     entriesFor([session()], [overview]).filter((entry) => entry.group === "settings");
 
-  it("lists one entry per settings section, in the sidebar order", () => {
+  it("lists one entry per section of the settings registry, in the sidebar order", () => {
     expect(settingsEntries().map((entry) => entry.command)).toEqual(
-      settingsSections.map((section) => ({ kind: "settings", section })),
+      nativeSections.map((section) => ({ kind: "settings", section: section.id })),
     );
+  });
+
+  it("offers the appearance and apps sections", () => {
+    expect(settingsEntries().map((entry) => entry.label)).toEqual(
+      expect.arrayContaining(["Appearance", "My apps"]),
+    );
+  });
+
+  it("offers the pages that plugins add to the settings", () => {
+    const plugin: SettingsGroup = {
+      key: "settings.group.plugins",
+      sections: [
+        {
+          id: "fixture.setup",
+          text: { kind: "fixture", key: "setup" },
+          route: settingsRoute("fixture.setup"),
+        },
+      ],
+    };
+    const entries = entriesFor([], [], null, [], [...buildSettings([]), plugin]).filter(
+      (entry) => entry.group === "settings",
+    );
+    expect(entries.at(-1)).toMatchObject({
+      label: "setup",
+      command: { kind: "settings", section: "fixture.setup" },
+    });
   });
 
   it("names each entry with the section label and no invented subtitle", () => {
@@ -297,35 +312,20 @@ describe("paletteKeyAction", () => {
   });
 });
 
-describe("isPaletteShortcut", () => {
-  it("opens on Control+K outside macOS", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true }), "Linux")).toBe(true);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "K" }), "Win32")).toBe(true);
-  });
-
-  it("opens on Command+K on macOS only", () => {
-    expect(isPaletteShortcut(press({ metaKey: true }), "MacIntel")).toBe(true);
-    expect(isPaletteShortcut(press({ ctrlKey: true }), "MacIntel")).toBe(false);
-    expect(isPaletteShortcut(press({ metaKey: true }), "Linux")).toBe(false);
-  });
-
-  it("ignores a repeat, an Alt chord, another key or no modifier", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, repeat: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, altKey: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "j" }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press(), "Linux")).toBe(false);
-  });
-
-  it("refuses Shift, so Ctrl+Shift+K belongs to something else", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, shiftKey: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "K", shiftKey: true }), "Linux")).toBe(
-      false,
-    );
-    expect(isPaletteShortcut(press({ metaKey: true, shiftKey: true }), "MacIntel")).toBe(false);
-  });
-
-  it("refuses both modifiers pressed together", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, metaKey: true }), "Linux")).toBe(false);
+describe("saved layouts in the palette", () => {
+  it("offers one entry per saved layout that recalls it", () => {
+    const entries = buildPaletteEntries({
+      sessions: [],
+      current: null,
+      accounts: [],
+      verbs: [],
+      translate,
+      label,
+      settings: [],
+      layouts: ["Focus", "Review"],
+    }).filter((entry) => entry.command.kind === "layout");
+    expect(entries.map((entry) => entry.label)).toEqual(["Focus", "Review"]);
+    expect(entries[1]?.command).toEqual({ kind: "layout", name: "Review" });
   });
 });
 

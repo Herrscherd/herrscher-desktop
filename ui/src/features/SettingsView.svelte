@@ -12,8 +12,10 @@ import {
   Icon,
   type IconGlyph,
   Kbd,
+  LayoutGrid,
   ListItem,
   Lock,
+  nativeIcons,
   Plug,
   ScrollArea,
   SearchField,
@@ -23,141 +25,143 @@ import {
   Text,
   WandSparkles,
 } from "../lib/ui";
-import { defaultSettingsSection, type SettingsSection } from "../model/settings";
+import type { Registry } from "../model/registry.svelte";
+import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
+import BlockScreen from "./BlockScreen.svelte";
+import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
+import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
+import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
 interface Props {
+  registry: Registry;
   version: string;
   daemonOnline: boolean;
-  initialSection?: SettingsSection;
   onclose: () => void;
 }
 
-let {
-  version,
-  daemonOnline,
-  initialSection = defaultSettingsSection,
-  onclose,
-}: Props = $props();
+let { registry, version, daemonOnline, onclose }: Props = $props();
 
-interface NavEntry {
-  section: SettingsSection;
-  label: string;
-  icon: IconGlyph;
-}
-
-interface NavGroup {
-  label: string;
-  entries: NavEntry[];
-}
-
-const { language, t } = useLocale();
-let section = $state<SettingsSection>(initialSection);
+const { language, label, t } = useLocale();
+const section = $derived(registry.route.params.section ?? "hosts");
+const pluginPage = $derived(registry.settingsScreen(section));
 let query = $state("");
 
-$effect(() => {
-  section = initialSection;
-});
+const sectionIcons: Record<string, IconGlyph> = {
+  providers: Bot,
+  skills: WandSparkles,
+  mcp: Plug,
+  memory: FileText,
+  approvals: CircleCheck,
+  hosts: Server,
+  worktrees: GitBranch,
+  privacy: Lock,
+  appearance: nativeIcons.palette,
+  apps: LayoutGrid,
+  health: nativeIcons.shield,
+};
 
-const navGroups = $derived<NavGroup[]>([
-  {
-    label: t("settings.group.agents"),
-    entries: [
-      { section: "providers", label: t("settings.nav.providers"), icon: Bot },
-      { section: "skills", label: t("settings.nav.skills"), icon: WandSparkles },
-      { section: "mcp", label: t("settings.nav.mcp"), icon: Plug },
-      { section: "memory", label: t("settings.nav.memory"), icon: FileText },
-    ],
-  },
-  {
-    label: t("settings.group.execution"),
-    entries: [
-      { section: "approvals", label: t("settings.nav.approvals"), icon: CircleCheck },
-      { section: "hosts", label: t("settings.nav.hosts"), icon: Server },
-      { section: "worktrees", label: t("settings.nav.worktrees"), icon: GitBranch },
-    ],
-  },
-  {
-    label: t("settings.group.sharing"),
-    entries: [{ section: "privacy", label: t("settings.nav.privacy"), icon: Lock }],
-  },
-]);
+const sectionPadding: Record<string, string> = {
+  providers: "28px 40px 0",
+  skills: "28px 32px 0",
+  mcp: "28px 32px 0",
+  memory: "28px 40px 0",
+  approvals: "28px 40px 0",
+  hosts: "28px 40px 0",
+  worktrees: "28px 40px 0",
+  privacy: "28px 40px 0",
+};
 
 const needle = $derived(query.trim().toLocaleLowerCase(language));
-const visibleGroups = $derived<NavGroup[]>(
-  navGroups
+const visibleGroups = $derived(
+  registry.settings
     .map((group) => ({
-      label: group.label,
-      entries: group.entries.filter((entry) => entry.label.toLocaleLowerCase(language).includes(needle)),
+      key: group.key,
+      sections: group.sections.filter((item) => label(item.text).toLocaleLowerCase(language).includes(needle)),
     }))
-    .filter((group) => group.entries.length > 0),
+    .filter((group) => group.sections.length > 0),
 );
 </script>
 
 <Stack direction="row" align="stretch" grow>
-    <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px">
-      {#snippet header()}
-        <Stack direction="row" gap={2} align="center" justify="between" grow>
-          <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
-          <Kbd>{t("keys.escape")}</Kbd>
-        </Stack>
-      {/snippet}
-      <Stack paddingCss="0 8px 6px">
-        <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
+  <Sidebar label={t("settings.navLabel")} width={236} footPadding="0 14px">
+    {#snippet header()}
+      <Stack direction="row" gap={2} align="center" justify="between" grow>
+        <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
+        <Kbd>{t("keys.escape")}</Kbd>
       </Stack>
-      <Stack paddingCss="0 8px">
-        {#each visibleGroups as group (group.label)}
-          <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{group.label}</Text>
-          {#each group.entries as entry (entry.section)}
-            <ListItem
-              dense
-              size="md"
-              active={section === entry.section}
-              onclick={() => {
-                section = entry.section;
-              }}
-            >
-              <Icon glyph={entry.icon} size={15} tone={section === entry.section ? "fg" : "mu"} />
-              <Text size="md" tone="tx">{entry.label}</Text>
-            </ListItem>
-          {/each}
+    {/snippet}
+    <Stack paddingCss="0 8px 6px">
+      <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
+    </Stack>
+    <Stack paddingCss="0 8px">
+      {#each visibleGroups as group (group.key)}
+        <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
+        {#each group.sections as item (item.id)}
+          <ListItem
+            dense
+            size="md"
+            active={section === item.id}
+            onclick={() => {
+              registry.open(item.route);
+            }}
+          >
+            {#if sectionIcons[item.id] !== undefined}
+              <Icon glyph={sectionIcons[item.id]} size={15} tone={section === item.id ? "fg" : "mu"} />
+            {/if}
+            <Text size="md" tone="tx">{label(item.text)}</Text>
+          </ListItem>
         {/each}
-      </Stack>
-      {#snippet footer()}
-        {#if version !== ""}
-          <Stack direction="row" gap={2} align="center">
-            <Dot tone="ok" />
-            <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
-          </Stack>
+      {/each}
+    </Stack>
+    {#snippet footer()}
+      {#if version !== ""}
+        <Stack direction="row" gap={2} align="center">
+          <Dot tone="ok" />
+          <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
+        </Stack>
+      {/if}
+    {/snippet}
+  </Sidebar>
+  <ScrollArea label={t("settings.label")}>
+    <Column width={section === "mcp" ? "full" : 840} paddingCss={sectionPadding[section] ?? "16px"}>
+      {#if section === "providers"}
+        <ProvidersSettings {registry} {daemonOnline} />
+      {:else if section === "skills"}
+        <SkillsSettings {daemonOnline} />
+      {:else if section === "memory"}
+        <MemorySettings {daemonOnline} />
+      {:else if section === "mcp"}
+        <McpSettings {daemonOnline} />
+      {:else if section === "approvals"}
+        <ApprovalsSettings />
+      {:else if section === "hosts"}
+        <HostsSettings {daemonOnline} />
+      {:else if section === "worktrees"}
+        <WorktreesSettings {daemonOnline} />
+      {:else if section === "privacy"}
+        <PrivacySettings {daemonOnline} />
+      {:else if section === "health"}
+        <HealthSettings {daemonOnline} />
+      {:else if section === "appearance"}
+        <AppearanceSettings {registry} />
+      {:else if section === "apps"}
+        <UserAppsSettings {registry} {daemonOnline} />
+      {:else}
+        <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
+        {#if pluginPage !== null}
+          {#key section}
+            <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} />
+          {/key}
         {/if}
-      {/snippet}
-    </Sidebar>
-    <ScrollArea label={t("settings.label")}>
-      <Column width={section === "mcp" ? "full" : 840} paddingCss={section === "mcp" ? "28px 32px" : "28px 40px 0"}>
-        {#if section === "providers"}
-          <ProvidersSettings {daemonOnline} />
-        {:else if section === "skills"}
-          <SkillsSettings {daemonOnline} />
-        {:else if section === "memory"}
-          <MemorySettings {daemonOnline} />
-        {:else if section === "mcp"}
-          <McpSettings {daemonOnline} />
-        {:else if section === "approvals"}
-          <ApprovalsSettings />
-        {:else if section === "hosts"}
-          <HostsSettings {daemonOnline} />
-        {:else if section === "worktrees"}
-          <WorktreesSettings {daemonOnline} />
-        {:else if section === "privacy"}
-          <PrivacySettings {daemonOnline} />
-        {/if}
-      </Column>
-    </ScrollArea>
-  </Stack>
+      {/if}
+    </Column>
+  </ScrollArea>
+</Stack>

@@ -331,7 +331,7 @@ async function settleAction(argv: string[]) {
         {/if}
         {#if host.keyChanged}
           <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
-          <Preformatted text={hostTrustCommands(host.name)} />
+          <Preformatted text={hostTrustCommands(host.name, t)} />
         {/if}
         {#if compact}
           <Stack direction="row" gap={2} align="center">
@@ -379,7 +379,7 @@ async function settleAction(argv: string[]) {
       <Stack direction="column" gap={2}>
         <Text weight={500}>{t("hosts.terminal.title")}</Text>
         <Text size="xs" tone="di">{t("hosts.terminal.hint")}</Text>
-        <Preformatted text={hostAddCommand} />
+        <Preformatted text={hostAddCommand(t)} />
       </Stack>
     </Card>
   {/if}

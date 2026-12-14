@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import {
   allowAllProjectsArgv,
   allowProjectsArgv,
@@ -8,6 +9,7 @@ import {
   type HostDraft,
   type HostRow,
   hostAddArgv,
+  hostAddCommand,
   hostDraftReady,
   hostProvisionArgv,
   hostRemoveArgv,
@@ -248,8 +250,25 @@ describe("remoteHostsOf", () => {
 
 describe("hostTrustCommands", () => {
   it("lists the fingerprint step first, then the step that pins the compared key", () => {
-    expect(hostTrustCommands("build1")).toBe(
+    expect(hostTrustCommands("build1", translator("fr"))).toBe(
       "herrscher host trust --name=build1\nherrscher host trust --name=build1 --host-key=<empreinte>",
+    );
+  });
+
+  it("fills the placeholder of the pinned key in the chosen language", () => {
+    expect(hostTrustCommands("build1", translator("en"))).toBe(
+      "herrscher host trust --name=build1\nherrscher host trust --name=build1 --host-key=<fingerprint>",
+    );
+  });
+});
+
+describe("hostAddCommand", () => {
+  it("fills every placeholder in the chosen language", () => {
+    expect(hostAddCommand(translator("fr"))).toBe(
+      "herrscher host add --name=<nom> --ssh=<cible> --workspace=<chemin absolu> --allow-project=<projet>",
+    );
+    expect(hostAddCommand(translator("en"))).toBe(
+      "herrscher host add --name=<name> --ssh=<target> --workspace=<absolute path> --allow-project=<project>",
     );
   });
 });

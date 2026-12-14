@@ -33,9 +33,11 @@ import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSessi
 import {
   announcePending,
   approvalNotifications,
+  type BuiltinNotice,
   dismissToast,
   enqueueToast,
   feedOf,
+  isNoticeMuted,
   markAllRead,
   markRead,
   type NotificationItem,
@@ -91,6 +93,11 @@ export type CreateOutcome =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure };
 
+const sendNoticeCategory: Record<SendNotice["kind"], BuiltinNotice> = {
+  refused: "send.refused",
+  failed: "send.failed",
+};
+
 export type SendNotice = { session: string } & (
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure }
@@ -138,6 +145,7 @@ export class Workspace {
   raising = $state(false);
   stopping = $state(false);
   sendNotices = $state<Record<string, SendNotice>>({});
+  mutedNotices = $state<readonly string[]>([]);
   overviews = $state.raw<Map<string, Overview>>(new Map());
   approvals = $state.raw<Approval[]>([]);
   approvalsReadAt = $state(0);
@@ -612,6 +620,9 @@ export class Workspace {
   }
 
   #notify(notice: SendNotice) {
+    if (isNoticeMuted(this.mutedNotices, sendNoticeCategory[notice.kind])) {
+      return;
+    }
     this.sendNotices = { ...this.sendNotices, [notice.session]: notice };
   }
 
@@ -704,7 +715,10 @@ export class Workspace {
 
   #announceApprovals() {
     const items = approvalNotifications(this.approvals, this.approvalsReadAt);
-    this.#announce(items, this.#notificationsSeeded);
+    this.#announce(
+      items,
+      this.#notificationsSeeded && !isNoticeMuted(this.mutedNotices, "approval"),
+    );
     this.#notificationsSeeded = true;
   }
 

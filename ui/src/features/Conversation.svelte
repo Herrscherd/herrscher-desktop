@@ -39,6 +39,7 @@ import {
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
+import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { initials } from "../model/sessions";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
@@ -49,6 +50,7 @@ import ApprovalCard from "./ApprovalCard.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
 import FollowMenu from "./FollowMenu.svelte";
+import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import SalonFeed from "./SalonFeed.svelte";
@@ -58,6 +60,7 @@ import UserTurn from "./UserTurn.svelte";
 
 interface Props {
   workspace: Workspace;
+  registry: Registry;
   sidebarOpen: boolean;
   panelOpen: boolean;
   focused: boolean;
@@ -69,6 +72,7 @@ interface Props {
 
 let {
   workspace,
+  registry,
   sidebarOpen,
   panelOpen,
   focused,
@@ -218,6 +222,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           {#if pendingApproval !== null}
             {#key pendingApproval.id}
               <ApprovalCard
+                {registry}
                 approval={pendingApproval}
                 risk={workspace.approvalRisk(pendingApproval)}
                 remaining={workspace.approvalRemaining(pendingApproval)}
@@ -336,6 +341,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
     {/if}
   {:else}
     <EmptyState glyph={MessageSquare} title={t("conversation.pick")} description={t("conversation.pickHint")} />
+    <HomeWidgets {registry} />
   {/if}
 </Pane>
 

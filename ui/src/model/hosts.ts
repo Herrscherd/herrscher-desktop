@@ -1,4 +1,4 @@
-import type { Language, MessageKey } from "../i18n";
+import type { Language, MessageKey, Translate } from "../i18n";
 import { formatMemory } from "./format";
 import type { Listing } from "./listing";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
@@ -192,12 +192,13 @@ export function memoryText(host: HostRow, language: Language): string | null {
   return host.memoryBytes === null ? null : formatMemory(language, host.memoryBytes);
 }
 
-export const hostAddCommand =
-  "herrscher host add --name=<nom> --ssh=<cible> --workspace=<chemin absolu> --allow-project=<projet>";
+export function hostAddCommand(t: Translate): string {
+  return `herrscher host add --name=${t("command.token.name")} --ssh=${t("command.token.target")} --workspace=${t("command.token.absolutePath")} --allow-project=${t("command.token.project")}`;
+}
 
-export function hostTrustCommands(name: string): string {
+export function hostTrustCommands(name: string, t: Translate): string {
   const fingerprintStep = `herrscher host trust --name=${name}`;
-  return `${fingerprintStep}\n${fingerprintStep} --host-key=<empreinte>`;
+  return `${fingerprintStep}\n${fingerprintStep} --host-key=${t("command.token.fingerprint")}`;
 }
 
 export function isHostMissing(host: string, hosts: readonly HostRow[]): boolean {

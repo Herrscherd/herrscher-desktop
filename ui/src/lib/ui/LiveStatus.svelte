@@ -9,9 +9,10 @@ interface Props {
   tone?: Tone;
   glyph?: IconGlyph;
   fieldInset?: boolean;
+  spin?: boolean;
 }
 
-let { message, tone = "tx", glyph, fieldInset = false }: Props = $props();
+let { message, tone = "tx", glyph, fieldInset = false, spin = false }: Props = $props();
 </script>
 
 <div
@@ -23,7 +24,7 @@ let { message, tone = "tx", glyph, fieldInset = false }: Props = $props();
 >
   {#if message !== ""}
     {#if glyph !== undefined}
-      <Icon {glyph} size={14} {tone} />
+      <Icon {glyph} size={14} {tone} {spin} />
     {/if}
     <Text size="xs" {tone}>{message}</Text>
   {/if}

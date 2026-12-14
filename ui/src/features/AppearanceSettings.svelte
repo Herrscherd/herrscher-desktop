@@ -1,0 +1,130 @@
+<script lang="ts">
+import type { MessageKey } from "../i18n";
+import { useLocale } from "../i18n/context";
+import {
+  ArrowDown,
+  ArrowUp,
+  Button,
+  Frozen,
+  IconButton,
+  Notice,
+  Segmented,
+  SettingRow,
+  Stack,
+  Switch,
+  Text,
+} from "../lib/ui";
+import {
+  type Accent,
+  accents,
+  type Density,
+  densities,
+  isAccent,
+  isDensity,
+} from "../model/profile";
+import type { Registry } from "../model/registry.svelte";
+import { type ThemeChoice, themeChoices } from "../model/theme";
+import ProfileSettings from "./ProfileSettings.svelte";
+import RailIconPicker from "./RailIconPicker.svelte";
+
+interface Props {
+  registry: Registry;
+}
+
+let { registry }: Props = $props();
+
+const { t, label } = useLocale();
+const themeLabels: Record<ThemeChoice, MessageKey> = {
+  system: "theme.system",
+  light: "theme.light",
+  dark: "theme.dark",
+};
+const themeOptions = themeChoices.map((choice) => ({ value: choice, label: t(themeLabels[choice]) }));
+const densityLabels: Record<Density, MessageKey> = {
+  comfortable: "appearance.comfortable",
+  compact: "appearance.compact",
+};
+const accentLabels: Record<Accent, MessageKey> = {
+  indigo: "appearance.accent.indigo",
+  teal: "appearance.accent.teal",
+  amber: "appearance.accent.amber",
+};
+const densityOptions = densities.map((choice) => ({ value: choice, label: t(densityLabels[choice]) }));
+const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentLabels[choice]) }));
+</script>
+
+<Stack direction="column" gap={4}>
+  {#if registry.profileConflict}
+    <Notice lead={t("profile.conflict")} />
+  {/if}
+  {#if registry.profileStatus === "readonly"}
+    <Notice lead={t("appearance.notPersistent")} />
+  {:else if registry.profileStatus === "unreadable"}
+    <Notice lead={t("appearance.unreadable")} />
+    <Button variant="secondary" size="sm" onclick={() => void registry.load()}>{t("appearance.retry")}</Button>
+  {/if}
+  <Frozen frozen={!registry.persistent}>
+  <SettingRow title={t("theme.label")}>
+    {#snippet control()}
+      <Segmented
+        label={t("theme.label")}
+        options={themeOptions}
+        value={registry.theme}
+        onselect={(choice) => void registry.setTheme(choice)}
+      />
+    {/snippet}
+  </SettingRow>
+  <Stack direction="column" gap={2}>
+    <Text as="h3" size="sm" weight={600}>{t("appearance.railTitle")}</Text>
+    <Text size="xs" tone="mu">{t("appearance.railDescription")}</Text>
+  </Stack>
+  {#each registry.rail.filter((entry) => entry.hideable) as entry (entry.id)}
+    <SettingRow title={label(entry.text)}>
+      {#snippet control()}
+        <Stack direction="row" gap={2} align="center">
+          <IconButton glyph={ArrowUp} label={t("arrange.up")} onclick={() => void registry.moveRail(entry.id, -1)} />
+          <IconButton glyph={ArrowDown} label={t("arrange.down")} onclick={() => void registry.moveRail(entry.id, 1)} />
+          <Switch
+            checked={!entry.hidden}
+            label={label(entry.text)}
+            onchange={(shown) => void registry.setHidden(entry.id, !shown)}
+          />
+        </Stack>
+      {/snippet}
+    </SettingRow>
+    <RailIconPicker {registry} id={entry.id} label={label(entry.text)} />
+  {/each}
+  <SettingRow title={t("appearance.density")}>
+    {#snippet control()}
+      <Segmented
+        label={t("appearance.density")}
+        options={densityOptions}
+        value={registry.profile.appearance.density}
+        onselect={(choice) => {
+          if (isDensity(choice)) {
+            void registry.setDensity(choice);
+          }
+        }}
+      />
+    {/snippet}
+  </SettingRow>
+  <SettingRow title={t("appearance.accent")}>
+    {#snippet control()}
+      <Segmented
+        label={t("appearance.accent")}
+        options={accentOptions}
+        value={registry.profile.appearance.accent}
+        onselect={(choice) => {
+          if (isAccent(choice)) {
+            void registry.setAccent(choice);
+          }
+        }}
+      />
+    {/snippet}
+  </SettingRow>
+  </Frozen>
+  <ProfileSettings {registry} />
+  {#if registry.saveFailure !== null}
+    <Notice lead={t("appearance.saveFailed")} detail={registry.saveFailure.detail} />
+  {/if}
+</Stack>

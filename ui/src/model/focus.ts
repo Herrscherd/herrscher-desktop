@@ -1,14 +1,6 @@
 import type { MessageKey } from "../i18n";
 import type { Session } from "./sessions";
 
-export interface ShortcutPress {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  altKey: boolean;
-  repeat: boolean;
-}
-
 export interface FlagStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -43,10 +35,6 @@ export const shortcutModifierKeys = {
 
 const focusStorageKey = "herrscher.focus";
 const focusedValue = "1";
-
-export function isFocusShortcut(press: ShortcutPress): boolean {
-  return !press.repeat && (press.ctrlKey || press.metaKey) && !press.altKey && press.key === ".";
-}
 
 export function shortcutModifier(platform: string): ShortcutModifier {
   return /mac/i.test(platform) ? "meta" : "ctrl";

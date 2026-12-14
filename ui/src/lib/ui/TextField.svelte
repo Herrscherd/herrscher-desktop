@@ -9,6 +9,7 @@ interface Props {
   compact?: boolean;
   focusOnMount?: boolean;
   describedby?: string | undefined;
+  secret?: boolean;
   width?: string | undefined;
   inset?: string | undefined;
 }
@@ -21,6 +22,7 @@ let {
   compact = false,
   focusOnMount = false,
   describedby,
+  secret = false,
   width,
   inset,
 }: Props = $props();
@@ -41,8 +43,8 @@ onMount(() => {
   class:fixed={width !== undefined}
   style:width
   style:--field-inset={inset}
-  type="text"
-  autocomplete="off"
+  type={secret ? "password" : "text"}
+  autocomplete={secret ? "new-password" : "off"}
   spellcheck="false"
   aria-label={label}
   aria-describedby={describedby}

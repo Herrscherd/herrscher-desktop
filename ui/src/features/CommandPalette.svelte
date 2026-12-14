@@ -29,19 +29,25 @@ import {
   paletteKeyAction,
 } from "../model/palette";
 import type { AccountLimits } from "../model/providers";
+import type { SettingsGroup } from "../model/registry";
 import { initials, type Session } from "../model/sessions";
+import type { ContributedAction } from "../model/surfaces";
 
 interface Props {
   sessions: Session[];
   current: Session | null;
   accounts: AccountLimits[];
+  contributed: ContributedAction[];
+  layouts: string[];
+  settings: SettingsGroup[];
   onchoose: (choice: PaletteChoice) => void;
   onclose: () => void;
 }
 
-let { sessions, current, accounts, onchoose, onclose }: Props = $props();
+let { sessions, current, accounts, contributed, layouts, settings, onchoose, onclose }: Props =
+  $props();
 
-const { language, t } = useLocale();
+const { language, t, label } = useLocale();
 const listboxId = "palette-options";
 const groupLabels = {
   current: "palette.group.current",
@@ -50,6 +56,7 @@ const groupLabels = {
   sessions: "palette.group.sessions",
   settings: "palette.group.settings",
   commands: "palette.group.commands",
+  plugins: "palette.group.plugins",
 } as const satisfies Record<PaletteGroup, MessageKey>;
 
 const paletteIcons = {
@@ -68,7 +75,17 @@ let loadFailure = $state<Failure | null>(null);
 let notice = $state<Notice | null>(null);
 
 const entries = $derived(
-  buildPaletteEntries({ sessions, current, accounts, verbs: verbs ?? [], translate: t }),
+  buildPaletteEntries({
+    sessions,
+    current,
+    accounts,
+    verbs: verbs ?? [],
+    contributed,
+    layouts,
+    settings,
+    translate: t,
+    label,
+  }),
 );
 const visible = $derived(filterPaletteEntries(entries, query));
 const activeIndex = $derived(initialActive(visible.length, active));
