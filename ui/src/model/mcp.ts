@@ -1,3 +1,4 @@
+import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
 import type { StateTone } from "./health";
 import { type Listing, listing, type Reading } from "./listing";
@@ -338,6 +339,15 @@ export function agentServerState(
 
 export function isKnownReading<T>(read: Reading<T> | undefined): boolean {
   return read?.ok === true;
+}
+
+const trackedImportMarkers: readonly string[] = ["suivi par git", "tracked by git"];
+
+export function isTrackedImportRefusal(failure: Failure | null): boolean {
+  return (
+    failure?.code === "command_refused" &&
+    trackedImportMarkers.some((marker) => failure.detail.includes(marker))
+  );
 }
 
 export function formatCount(language: Language, value: number): string {

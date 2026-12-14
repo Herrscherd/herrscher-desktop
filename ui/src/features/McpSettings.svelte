@@ -38,6 +38,7 @@ import {
   type SelfToolsCheck,
   agentServerState,
   isKnownReading,
+  isTrackedImportRefusal,
   serverNote,
   serverRowOf,
 } from "../model/mcp";
@@ -79,7 +80,7 @@ let draftArgs = $state("");
 let draftUrl = $state("");
 let importFrom = $state("");
 let importTrust = $state(false);
-let importFailed = $state(false);
+let importFailure = $state<Failure | null>(null);
 let busy = $state(false);
 let writeFailure = $state<Failure | null>(null);
 const startSelfTools = latestRequests();
@@ -223,7 +224,7 @@ function addServer() {
 }
 
 async function importFile(trustTracked: boolean) {
-  importFailed = (await write(() => importServers(importFrom.trim(), trustTracked, language))) !== null;
+  importFailure = await write(() => importServers(importFrom.trim(), trustTracked, language));
 }
 
 function toggleServer(server: MCPRegistryRow, agent: string, available: boolean) {
@@ -492,7 +493,7 @@ function failureText(failure: Failure): string {
           <Text size="sm">{t("mcp.import.trust")}</Text>
         </Stack>
         <Button variant="outline" size="sm" disabled={busy || importFrom.trim() === ""} onclick={() => importFile(importTrust)}>{t("mcp.import.submit")}</Button>
-        {#if importFailed}
+        {#if isTrackedImportRefusal(importFailure)}
           <Notice lead={t("mcp.import.trustHint")} />
           <Button variant="outline" size="sm" disabled={busy} onclick={() => importFile(true)}>{t("mcp.import.trustConfirm")}</Button>
         {/if}

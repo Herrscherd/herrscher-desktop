@@ -6,6 +6,7 @@ import {
   formatCount,
   isAttention,
   isKnownReading,
+  isTrackedImportRefusal,
   type MCPRegistryRow,
   type MCPServerRow,
   parseMCPRegistry,
@@ -411,5 +412,37 @@ describe("isKnownReading", () => {
     expect(isKnownReading({ ok: true, value: [] })).toBe(true);
     expect(isKnownReading({ ok: false, failure: { code: "command_refused", detail: "no" } })).toBe(false);
     expect(isKnownReading(undefined)).toBe(false);
+  });
+});
+
+describe("isTrackedImportRefusal", () => {
+  it("recognises the refusal of a file git tracks, in French", () => {
+    expect(
+      isTrackedImportRefusal({
+        code: "command_refused",
+        detail: "/srv/mcp.json est suivi par git : il peut porter une commande lancée au prochain démarrage.",
+      }),
+    ).toBe(true);
+  });
+
+  it("recognises the refusal of a file git tracks, in English", () => {
+    expect(
+      isTrackedImportRefusal({
+        code: "command_refused",
+        detail: "/srv/mcp.json is tracked by git: it may carry a command that runs at the next start.",
+      }),
+    ).toBe(true);
+  });
+
+  it("does not offer the trust prompt for another refusal of the import", () => {
+    expect(isTrackedImportRefusal({ code: "command_refused", detail: "le fichier n'est pas un JSON valide" })).toBe(false);
+  });
+
+  it("does not offer the trust prompt for a transport failure that repeats the wording", () => {
+    expect(isTrackedImportRefusal({ code: "daemon_unreachable", detail: "est suivi par git" })).toBe(false);
+  });
+
+  it("does not offer the trust prompt when nothing failed", () => {
+    expect(isTrackedImportRefusal(null)).toBe(false);
   });
 });
