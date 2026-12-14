@@ -54,6 +54,7 @@ let layout = $state<FocusState>({
   panelOpen: true,
 });
 let newSessionOpen = $state(false);
+let newSessionAgent = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let viewportWidth = $state(window.innerWidth);
@@ -266,6 +267,11 @@ onMount(() => {
         workspace.select(name);
         registry.open(sessionsRoute);
       }}
+      onnewsession={(name) => {
+        newSessionAgent = name;
+        registry.open(sessionsRoute);
+        newSessionOpen = true;
+      }}
     />
   {:else if settingsOpen}
     <SettingsView
@@ -299,8 +305,10 @@ onMount(() => {
     {#if newSessionOpen}
       <NewSession
         {workspace}
+        presetAgent={newSessionAgent}
         onclose={() => {
           newSessionOpen = false;
+          newSessionAgent = "";
         }}
       />
     {:else}

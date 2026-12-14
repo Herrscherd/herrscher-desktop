@@ -3,13 +3,22 @@ import type { Snippet } from "svelte";
 
 interface Props {
   term: string;
+  variant?: "default" | "form" | "row";
+  termWidth?: string | undefined;
+  tall?: boolean;
   children: Snippet;
 }
 
-let { term, children }: Props = $props();
+let { term, variant = "default", termWidth = undefined, tall = false, children }: Props = $props();
 </script>
 
-<div class="field">
+<div
+  class="field"
+  class:form={variant === "form"}
+  class:row={variant === "row"}
+  class:tall
+  style:grid-template-columns={termWidth === undefined ? undefined : `${termWidth} minmax(0, 1fr)`}
+>
   <dt class="term">{term}</dt>
   <dd class="value">{@render children()}</dd>
 </div>
@@ -23,9 +32,39 @@ let { term, children }: Props = $props();
     min-height: 26px;
   }
 
+  .field.form {
+    grid-template-columns: 120px 1fr;
+    gap: 12px;
+    min-height: 44px;
+    padding: 6px 0;
+  }
+
+  .field.row {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 12px;
+    min-height: 36px;
+  }
+
+  .field.row.tall {
+    min-height: 40px;
+  }
+
+  .field.row:not(:first-child) {
+    border-top: 1px solid var(--line);
+  }
+
   .term {
     font-size: 12.5px;
     color: var(--di);
+  }
+
+  .field.row .term {
+    color: var(--mu);
+  }
+
+  .field.form .term {
+    font-size: 12px;
+    color: var(--mu);
   }
 
   .value {

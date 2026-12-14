@@ -12,8 +12,16 @@ export interface AgentProfile {
   backend: string;
   soul: string;
   reply: string;
+  channels: string[];
+  tokens: Record<string, boolean>;
   contextDelta: SwitchState;
   stablePrefix: SwitchState;
+}
+
+export interface Gateway {
+  kind: string;
+  linked: boolean;
+  conversations: string[];
 }
 
 export type ProfileLoad = { ok: true; profile: AgentProfile } | { ok: false; failure: Failure };
@@ -25,6 +33,8 @@ const replyKeys: ReadonlyMap<string, MessageKey> = new Map([
   ["channels", "agents.reply.channels"],
   ["never", "agents.reply.never"],
 ]);
+
+export const replyRules: readonly string[] = [...replyKeys.keys()];
 
 export const switchKeys: Record<SwitchState, MessageKey> = {
   inherit: "agents.switch.inherit",
@@ -55,9 +65,41 @@ export function parseAgentProfile(json: string): AgentProfile | null {
     backend: text(decoded, "backend"),
     soul: text(decoded, "soul"),
     reply: text(decoded, "reply"),
+    channels: textList(decoded, "channels"),
+    tokens: flagsOf(decoded, "tokens"),
     contextDelta,
     stablePrefix,
   };
+}
+
+function flagsOf(row: Row, key: string): Record<string, boolean> {
+  const value = row[key];
+  if (!isRow(value)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(value).filter(([, flag]) => typeof flag === "boolean"),
+  ) as Record<string, boolean>;
+}
+
+export function gatewaysOf(profile: AgentProfile, kinds: readonly string[] = []): Gateway[] {
+  return [...new Set([...kinds, ...Object.keys(profile.tokens)])].sort().map((kind) => ({
+    kind,
+    linked: profile.tokens[kind] === true,
+    conversations: profile.channels.flatMap((channel) => conversationOf(channel, kind)),
+  }));
+}
+
+export function gatewayLabel(kind: string): string {
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
+
+function conversationOf(channel: string, kind: string): string[] {
+  const separator = channel.indexOf(":");
+  if (separator < 0 || channel.slice(0, separator) !== kind) {
+    return [];
+  }
+  return [channel.slice(separator + 1)];
 }
 
 export function replyKey(rule: string): MessageKey | null {

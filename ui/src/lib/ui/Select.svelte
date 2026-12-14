@@ -14,12 +14,14 @@ interface Props {
   label: string;
   groups: SelectGroup[];
   disabled?: boolean;
+  framed?: boolean;
+  width?: string | undefined;
 }
 
-let { value = $bindable(""), label, groups, disabled = false }: Props = $props();
+let { value = $bindable(""), label, groups, disabled = false, framed = false, width }: Props = $props();
 </script>
 
-<select class="select" aria-label={label} {disabled} bind:value>
+<select class="select" class:framed style:width {disabled} aria-label={label} bind:value>
   {#each groups as group, index (index)}
     {#if group.label === null}
       {#each group.options as option (option.value)}
@@ -56,5 +58,20 @@ let { value = $bindable(""), label, groups, disabled = false }: Props = $props()
 
   .select:hover:enabled {
     background: var(--secondary-hover);
+  }
+
+  .select.framed {
+    height: 28px;
+    max-width: none;
+    flex: none;
+    padding: 0 9px;
+    border-radius: 7px;
+    font: 400 12.5px / 1 var(--font);
+    background: var(--field-fill);
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+
+  .select.framed:hover:enabled {
+    background: var(--field-fill);
   }
 </style>

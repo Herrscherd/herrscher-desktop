@@ -4,7 +4,7 @@ import { fitHeader } from "./headerFit";
 
 interface Props {
   label: string;
-  header: Snippet;
+  header?: Snippet;
   children: Snippet;
   fluidHeader?: boolean;
 }
@@ -13,7 +13,9 @@ let { label, header, children, fluidHeader = false }: Props = $props();
 </script>
 
 <main class="pane" aria-label={label}>
-  <header class="top" class:fluid={fluidHeader} use:fitHeader>{@render header()}</header>
+  {#if header}
+    <header class="top" class:fluid={fluidHeader} use:fitHeader>{@render header()}</header>
+  {/if}
   {@render children()}
 </main>
 
