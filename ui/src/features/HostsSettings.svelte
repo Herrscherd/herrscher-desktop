@@ -5,6 +5,8 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, SquareTerminal, Stack, Stage, Text, TextField, Wrench } from "../lib/ui";
 import { loadHostRows, loadSessionHosts } from "../model/creation";
 import {
+  allowAllProjectsArgv,
+  allowProjectsArgv,
   capKey,
   checkHostArgv,
   draftFingerprint,
@@ -22,6 +24,7 @@ import {
   hostTrustCommands,
   loadRatio,
   sessionsOnHost,
+  setMaxSessionsArgv,
   setWhenFullArgv,
   staleHostsKey,
 } from "../model/hosts";
@@ -54,6 +57,10 @@ let confirmRemove = $state<string | null>(null);
 let policyHost = $state("");
 let policyValue = $state<FullPolicy>("refuse");
 let policyFailure = $state<Failure | null>(null);
+let capDraft = $state("0");
+let capFailure = $state<Failure | null>(null);
+let projectsDraft = $state("");
+let projectsFailure = $state<Failure | null>(null);
 let hostFailure = $state<Failure | null>(null);
 let actionFailure = $state<Failure | null>(null);
 let actionDone = $state<string | null>(null);
@@ -69,7 +76,7 @@ const shownKey = $derived(presented !== null && presentedFor === draftFingerprin
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load"), width: "150px", hideWhenCompact: true },
-  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", compactWidth: "56px", align: "end" },
+  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", compactWidth: "72px", align: "end" },
   { key: "actions", label: "", width: "56px", compactWidth: "40px" },
 ]);
 const policyGroups = $derived<SelectGroup[]>([
@@ -121,6 +128,8 @@ $effect(() => {
 
 $effect(() => {
   policyValue = selectedRemote?.whenFull ?? "refuse";
+  capDraft = String(selectedRemote?.maxSessions ?? 0);
+  projectsDraft = selectedRemote?.projects.join(", ") ?? "";
 });
 
 async function load() {
@@ -151,6 +160,27 @@ async function savePolicy() {
     return;
   }
   policyFailure = failureOf(await run(setWhenFullArgv(selectedRemote.name, policyValue)));
+}
+
+async function saveCap() {
+  if (selectedRemote === null) {
+    return;
+  }
+  capFailure = failureOf(await run(setMaxSessionsArgv(selectedRemote.name, capDraft)));
+}
+
+async function saveProjects() {
+  if (selectedRemote === null) {
+    return;
+  }
+  projectsFailure = failureOf(await run(allowProjectsArgv(selectedRemote.name, projectsDraft)));
+}
+
+async function allowEveryProject() {
+  if (selectedRemote === null) {
+    return;
+  }
+  projectsFailure = failureOf(await run(allowAllProjectsArgv(selectedRemote.name)));
 }
 
 async function checkSelected() {
@@ -357,7 +387,7 @@ async function settleAction(argv: string[]) {
       rows={hosts}
       rowKey={(host) => host.name}
       head="label"
-      compactMaxWidth={320}
+      compactMaxWidth={640}
       {cell}
     />
     <Text as="h2" size="md" weight={500} tone="mu">{t("hosts.policy.heading")}</Text>
@@ -377,6 +407,18 @@ async function settleAction(argv: string[]) {
             <Button variant="outline" size="sm" disabled={busy} onclick={checkSelected}>{t("hosts.policy.check")}</Button>
           </Stack>
         {/if}
+        {#if selectedRemote !== null}
+          <Stack direction="row" gap={3} align="end" wrap>
+            <Stack direction="column" gap={1}>
+              <Text size="xs" tone="di">{t("hosts.cap.label")}</Text>
+              <TextField bind:value={capDraft} label={t("hosts.cap.label")} placeholder="0" />
+            </Stack>
+            <Button variant="outline" size="sm" disabled={busy} onclick={saveCap}>{t("hosts.cap.save")}</Button>
+          </Stack>
+          {#if capFailure !== null}
+            <Notice lead={t(`failure.${capFailure.code}`)} detail={capFailure.detail === "" ? t("daemon.noDetail") : capFailure.detail} />
+          {/if}
+        {/if}
         {#if policyFailure !== null}
           <Notice lead={t(`failure.${policyFailure.code}`)} detail={policyFailure.detail === "" ? t("daemon.noDetail") : policyFailure.detail} />
         {/if}
@@ -385,6 +427,30 @@ async function settleAction(argv: string[]) {
         {/if}
       </Stack>
     </Card>
+    {#if selectedRemote !== null}
+      <Card>
+        <Stack direction="column" gap={3}>
+          <Stack direction="column" gap={1}>
+            <Text weight={500}>{t("hosts.projects.title")}</Text>
+            <Text size="sm" tone="mu">{t("hosts.projects.intro")}</Text>
+          </Stack>
+          {#if selectedRemote.allProjects}
+            <Text size="xs" tone="di">{t("hosts.projects.allowed")}</Text>
+          {/if}
+          <Stack direction="row" gap={3} align="end" wrap>
+            <Stack direction="column" gap={1}>
+              <Text size="xs" tone="di">{t("hosts.add.projects")}</Text>
+              <TextField bind:value={projectsDraft} label={t("hosts.add.projects")} placeholder={t("hosts.add.projectsPlaceholder")} />
+            </Stack>
+            <Button variant="outline" size="sm" disabled={busy} onclick={saveProjects}>{t("hosts.projects.save")}</Button>
+            <Button variant="outline" size="sm" disabled={busy} onclick={allowEveryProject}>{t("hosts.projects.all")}</Button>
+          </Stack>
+          {#if projectsFailure !== null}
+            <Notice lead={t(`failure.${projectsFailure.code}`)} detail={projectsFailure.detail === "" ? t("daemon.noDetail") : projectsFailure.detail} />
+          {/if}
+        </Stack>
+      </Card>
+    {/if}
     {#if actionFailure !== null}
       <Notice lead={t(`failure.${actionFailure.code}`)} detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail} />
     {/if}

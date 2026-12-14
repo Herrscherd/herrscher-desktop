@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  allowAllProjectsArgv,
+  allowProjectsArgv,
   capKey,
   checkHostArgv,
   draftFingerprint,
@@ -19,6 +21,7 @@ import {
   localHost,
   parseHostRows,
   sessionsOnHost,
+  setMaxSessionsArgv,
   setWhenFullArgv,
   staleHostsKey,
 } from "./hosts";
@@ -42,6 +45,8 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
+    projects: [],
+    allProjects: false,
     ...overrides,
   };
 }
@@ -67,6 +72,8 @@ describe("parseHostRows", () => {
         keyChanged: true,
         maxSessions: 4,
         whenFull: "refuse",
+        projects: [],
+        allProjects: false,
       },
     ]);
   });
@@ -107,6 +114,8 @@ describe("parseHostRows", () => {
         keyChanged: false,
         maxSessions: 0,
         whenFull: "refuse",
+        projects: [],
+        allProjects: false,
       },
     ]);
   });
@@ -277,6 +286,50 @@ describe("isHostMissing", () => {
 
   it("flags a chosen host the daemon no longer lists", () => {
     expect(isHostMissing("build1", [])).toBe(true);
+  });
+});
+
+describe("projects and session cap", () => {
+  it("reads the projects the host allows and the all-projects flag", () => {
+    const hosts = parseHostRows(remoteJson({ projects: ["api", "web"], allprojects: false }));
+    expect(hosts?.[0]).toMatchObject({ projects: ["api", "web"], allProjects: false });
+    expect(parseHostRows(remoteJson({ allprojects: true }))?.[0]).toMatchObject({
+      projects: [],
+      allProjects: true,
+    });
+  });
+
+  it("builds the allow-project argv with the list as the daemon reads it", () => {
+    expect(allowProjectsArgv("build1", " api,web ")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--allow-project=api,web",
+    ]);
+  });
+
+  it("builds the allow-all-projects argv as a bare flag", () => {
+    expect(allowAllProjectsArgv("build1")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--allow-all-projects",
+    ]);
+  });
+
+  it("builds the max-sessions argv with the value typed, trimmed and not validated here", () => {
+    expect(setMaxSessionsArgv("build1", " 4 ")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--max-sessions=4",
+    ]);
+    expect(setMaxSessionsArgv("build1", "x")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--max-sessions=x",
+    ]);
   });
 });
 

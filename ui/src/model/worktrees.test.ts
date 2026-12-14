@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   branchOptions,
+  cleanupKey,
   groupByRepo,
   mergedWorktrees,
   parseBranches,
@@ -9,12 +10,13 @@ import {
   worktreeKey,
   worktreeMatches,
   worktreeRemoveArgv,
+  worktreeResumeArgv,
   worktreeState,
 } from "./worktrees";
 
 const row: WorktreeRow = {
   path: "/w/a",
-  repo: "herrscher",
+  repo: "/srv/repos/herrscher",
   session: "s1",
   missing: false,
   broken: false,
@@ -31,7 +33,7 @@ describe("parseWorktreeList", () => {
       worktrees: [
         {
           path: "/w/a",
-          repo: "herrscher",
+          repo: "/srv/repos/herrscher",
           session: "s1",
           missing: false,
           broken: false,
@@ -43,7 +45,7 @@ describe("parseWorktreeList", () => {
         },
         {
           path: "/w/b",
-          repo: "herrscher",
+          repo: "/srv/repos/herrscher",
           session: null,
           missing: true,
           broken: false,
@@ -160,10 +162,10 @@ describe("groupByRepo", () => {
   it("groups the rows by repository in first-seen order", () => {
     const groups = groupByRepo([
       row,
-      { ...row, repo: "vogt", path: "/w/b" },
+      { ...row, repo: "/srv/repos/vogt", path: "/w/b" },
       { ...row, path: "/w/c" },
     ]);
-    expect(groups.map((group) => group.repo)).toEqual(["herrscher", "vogt"]);
+    expect(groups.map((group) => group.repo)).toEqual(["/srv/repos/herrscher", "/srv/repos/vogt"]);
     expect(groups[0]?.rows.map((item) => item.path)).toEqual(["/w/a", "/w/c"]);
   });
 });
@@ -189,7 +191,7 @@ describe("worktreeKey", () => {
 
 const managed: WorktreeRow = {
   ...row,
-  path: "/home/u/herrscher/.herrscher-sessions/inst1/s1",
+  path: "/srv/repos/herrscher/.herrscher-sessions/inst1/s1",
   session: "s1",
 };
 
@@ -198,7 +200,7 @@ describe("worktreeRemoveArgv", () => {
     expect(worktreeRemoveArgv(managed, false)).toEqual([
       "worktree",
       "remove",
-      "--repo=herrscher",
+      "--repo=/srv/repos/herrscher",
       "--name=s1",
       "--instance=inst1",
     ]);
@@ -208,7 +210,7 @@ describe("worktreeRemoveArgv", () => {
     expect(worktreeRemoveArgv(managed, true)).toEqual([
       "worktree",
       "remove",
-      "--repo=herrscher",
+      "--repo=/srv/repos/herrscher",
       "--name=s1",
       "--instance=inst1",
       "--force",
@@ -221,8 +223,26 @@ describe("worktreeRemoveArgv", () => {
 
   it("refuses a layout whose parent folder is not the sessions folder", () => {
     expect(
-      worktreeRemoveArgv({ ...managed, path: "/home/u/herrscher/other/inst1/s1" }, false),
+      worktreeRemoveArgv({ ...managed, path: "/srv/repos/herrscher/other/inst1/s1" }, false),
     ).toBeNull();
+  });
+});
+
+describe("cleanupKey", () => {
+  it("picks the singular for one merged worktree and the plural otherwise", () => {
+    expect(cleanupKey(1)).toBe("worktrees.cleanup.one");
+    expect(cleanupKey(0)).toBe("worktrees.cleanup.many");
+    expect(cleanupKey(3)).toBe("worktrees.cleanup.many");
+  });
+});
+
+describe("worktreeResumeArgv", () => {
+  it("resumes the session that owns the worktree", () => {
+    expect(worktreeResumeArgv(managed)).toEqual(["session", "resume", "--name=s1"]);
+  });
+
+  it("offers no resume for a worktree no session owns", () => {
+    expect(worktreeResumeArgv({ ...managed, session: null })).toBeNull();
   });
 });
 
@@ -232,7 +252,7 @@ describe("mergedWorktrees", () => {
     const kept = { ...managed, path: "/w/x", merged: true };
     const notMerged = {
       ...managed,
-      path: "/home/u/herrscher/.herrscher-sessions/inst1/s2",
+      path: "/srv/repos/herrscher/.herrscher-sessions/inst1/s2",
       merged: false,
     };
     expect(mergedWorktrees([merged, kept, notMerged])).toEqual([merged]);

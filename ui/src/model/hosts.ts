@@ -1,6 +1,6 @@
 import type { Language, MessageKey } from "../i18n";
 import type { Listing } from "./listing";
-import { decodeJson, isRow, type Row, text } from "./wire";
+import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
 export const localHostName = "local";
 
@@ -16,6 +16,8 @@ export interface HostRow {
   keyChanged: boolean;
   maxSessions: number;
   whenFull: FullPolicy;
+  projects: string[];
+  allProjects: boolean;
 }
 
 export type FullPolicy = "refuse" | "wait";
@@ -65,6 +67,8 @@ function parseHost(value: unknown): HostRow | null {
     keyChanged: text(value, "keychanged") !== "",
     maxSessions: sessionCap(value),
     whenFull: fullPolicy(value),
+    projects: textList(value, "projects"),
+    allProjects: value.allprojects === true,
   };
 }
 
@@ -100,6 +104,8 @@ export function localHost(): HostRow {
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
+    projects: [],
+    allProjects: false,
   };
 }
 
@@ -186,6 +192,18 @@ export function isHostMissing(host: string, hosts: readonly HostRow[]): boolean 
 
 export function setWhenFullArgv(name: string, policy: FullPolicy): string[] {
   return ["host", "set", `--name=${name}`, `--when-full=${policy}`];
+}
+
+export function setMaxSessionsArgv(name: string, maxSessions: string): string[] {
+  return ["host", "set", `--name=${name}`, `--max-sessions=${maxSessions.trim()}`];
+}
+
+export function allowProjectsArgv(name: string, projects: string): string[] {
+  return ["host", "set", `--name=${name}`, `--allow-project=${projects.trim()}`];
+}
+
+export function allowAllProjectsArgv(name: string): string[] {
+  return ["host", "set", `--name=${name}`, "--allow-all-projects"];
 }
 
 export function checkHostArgv(name: string): string[] {

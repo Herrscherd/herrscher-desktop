@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
@@ -148,6 +149,14 @@ export function worktreeRemoveArgv(row: WorktreeRow, force: boolean): string[] |
     `--instance=${instance}`,
   ];
   return force ? [...argv, "--force"] : argv;
+}
+
+export function worktreeResumeArgv(row: WorktreeRow): string[] | null {
+  return row.session === null ? null : ["session", "resume", `--name=${row.session}`];
+}
+
+export function cleanupKey(count: number): MessageKey {
+  return count === 1 ? "worktrees.cleanup.one" : "worktrees.cleanup.many";
 }
 
 export function mergedWorktrees(rows: readonly WorktreeRow[]): WorktreeRow[] {
