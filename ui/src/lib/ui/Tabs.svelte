@@ -1,7 +1,8 @@
 <script lang="ts" generics="Id extends string">
 import type { Snippet } from "svelte";
 import Stack from "./Stack.svelte";
-import { nextTabIndex } from "./tabsKeys";
+import TabPanel from "./TabPanel.svelte";
+import { nextTabIndex, panelElementId, tabElementId } from "./tabsKeys";
 
 interface Tab {
   id: Id;
@@ -14,18 +15,13 @@ interface Props {
   tabs: Tab[];
   active: Id;
   onselect: (id: Id) => void;
-  children: Snippet;
+  variant?: "stacked" | "bar";
+  children?: Snippet;
 }
 
-let { id, label, tabs, active, onselect, children }: Props = $props();
+let { id, label, tabs, active, onselect, variant = "stacked", children }: Props = $props();
 
 let buttons: (HTMLButtonElement | undefined)[] = [];
-
-const panelId = $derived(`${id}-panel`);
-
-function tabId(tab: Id): string {
-  return `${id}-tab-${tab}`;
-}
 
 function moveFocus(event: KeyboardEvent, index: number) {
   const next = nextTabIndex(index, tabs.length, event.key);
@@ -39,31 +35,39 @@ function moveFocus(event: KeyboardEvent, index: number) {
 }
 </script>
 
-<Stack direction="column" gap={3} grow>
-  <Stack direction="row" gap={1} align="center" wrap>
-    <div class="list" role="tablist" aria-label={label}>
-      {#each tabs as tab, index (tab.id)}
-        <button
-          bind:this={buttons[index]}
-          id={tabId(tab.id)}
-          class="tab"
-          type="button"
-          role="tab"
-          aria-selected={active === tab.id}
-          aria-controls={panelId}
-          tabindex={active === tab.id ? 0 : -1}
-          onclick={() => onselect(tab.id)}
-          onkeydown={(event) => moveFocus(event, index)}
-        >
-          {tab.label}
-        </button>
-      {/each}
-    </div>
-  </Stack>
-  <div id={panelId} class="panel" role="tabpanel" aria-labelledby={tabId(active)}>
-    {@render children()}
+{#snippet tablist()}
+  <div class="list" class:bar={variant === "bar"} role="tablist" aria-label={label}>
+    {#each tabs as tab, index (tab.id)}
+      <button
+        bind:this={buttons[index]}
+        id={tabElementId(id, tab.id)}
+        class="tab"
+        type="button"
+        role="tab"
+        aria-selected={active === tab.id}
+        aria-controls={panelElementId(id)}
+        tabindex={active === tab.id ? 0 : -1}
+        onclick={() => onselect(tab.id)}
+        onkeydown={(event) => moveFocus(event, index)}
+      >
+        {tab.label}
+      </button>
+    {/each}
   </div>
-</Stack>
+{/snippet}
+
+{#if variant === "bar"}
+  {@render tablist()}
+{:else}
+  <Stack direction="column" gap={3} grow>
+    <Stack direction="row" gap={1} align="center" wrap>
+      {@render tablist()}
+    </Stack>
+    <TabPanel id={panelElementId(id)} labelledBy={tabElementId(id, active)}>
+      {@render children?.()}
+    </TabPanel>
+  </Stack>
+{/if}
 
 <style>
   .list {
@@ -97,12 +101,39 @@ function moveFocus(event: KeyboardEvent, index: number) {
     background: var(--active);
   }
 
-  .panel {
-    min-width: 0;
-  }
-
   .tab:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  .list.bar {
+    height: 26px;
+    padding: 2px;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    gap: 2px;
+    flex: none;
+    align-items: center;
+    border-radius: var(--r-sm);
+    background: var(--seg);
+  }
+
+  .list.bar .tab {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--r-xs);
+    font: 400 12px / 17.4px var(--font);
+    color: var(--mu);
+    background: none;
+  }
+
+  .list.bar .tab:hover {
+    color: var(--tx);
+    background: none;
+  }
+
+  .list.bar .tab[aria-selected="true"] {
+    color: var(--fg);
+    background: var(--seg-on);
   }
 </style>

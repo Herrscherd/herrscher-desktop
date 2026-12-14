@@ -6,9 +6,12 @@ import {
   hostStateLook,
   hostTable,
   hostTrustCommands,
+  isHostMissing,
+  loadRatio,
   loadText,
   localHost,
   parseHostRows,
+  sessionsOnHost,
   staleHostsKey,
 } from "./hosts";
 import type { Listing } from "./listing";
@@ -26,6 +29,8 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     workspace: "/srv/herrscher",
     load: null,
     loadAt: null,
+    cores: null,
+    memoryBytes: null,
     keyChanged: false,
     maxSessions: 0,
     ...overrides,
@@ -48,9 +53,33 @@ describe("parseHostRows", () => {
         workspace: "/srv/herrscher",
         load: 0.5,
         loadAt: Date.parse("2026-12-07T10:00:00Z"),
+        cores: null,
+        memoryBytes: null,
         keyChanged: true,
         maxSessions: 4,
       },
+    ]);
+  });
+
+  it("reads the cores and memory the daemon exposes", () => {
+    expect(parseHostRows(remoteJson({ cores: 8, memorybytes: 68_719_476_736 }))).toEqual([
+      expect.objectContaining({ cores: 8, memoryBytes: 68_719_476_736 }),
+    ]);
+  });
+
+  it("counts the sessions with no host on the local machine", () => {
+    expect(sessionsOnHost(localHost(), ["", "build1", "", ""])).toBe(3);
+  });
+
+  it("counts the sessions named after a remote host", () => {
+    expect(sessionsOnHost({ name: "build1", local: false }, ["", "build1", "build1"])).toBe(2);
+  });
+
+  it("reads the cores and memory keys the daemon sends on the wire", () => {
+    const wire =
+      '[{"name":"build1","local":false,"ssh":"deploy@build1","workspace":"/srv/herrscher","cores":4,"memorybytes":8589934592}]';
+    expect(parseHostRows(wire)).toEqual([
+      expect.objectContaining({ cores: 4, memoryBytes: 8_589_934_592 }),
     ]);
   });
 
@@ -63,6 +92,8 @@ describe("parseHostRows", () => {
         workspace: "/srv/herrscher",
         load: null,
         loadAt: null,
+        cores: null,
+        memoryBytes: null,
         keyChanged: false,
         maxSessions: 0,
       },
@@ -198,5 +229,42 @@ describe("staleHostsKey", () => {
 
   it("says nothing when the last load failed, the failure notice covers that case", () => {
     expect(staleHostsKey(false, failedList)).toBeNull();
+  });
+});
+
+describe("loadRatio", () => {
+  const host = (load: number | null, cores: number | null): HostRow => ({
+    ...localHost(),
+    name: "build1",
+    local: false,
+    load,
+    cores,
+  });
+
+  it("divides the load by the core count", () => {
+    expect(loadRatio(host(2, 8))).toBe(0.25);
+  });
+
+  it("bounds the bar at full capacity when the load exceeds the cores", () => {
+    expect(loadRatio(host(6, 4))).toBe(1);
+  });
+
+  it("draws no bar without both a load and a core count", () => {
+    expect(loadRatio(host(null, 4))).toBeNull();
+    expect(loadRatio(host(2, null))).toBeNull();
+    expect(loadRatio(host(2, 0))).toBeNull();
+  });
+});
+
+describe("isHostMissing", () => {
+  const hosts = [{ ...localHost(), local: false, name: "build1" }];
+
+  it("accepts the local machine and a host still listed", () => {
+    expect(isHostMissing("", hosts)).toBe(false);
+    expect(isHostMissing("build1", hosts)).toBe(false);
+  });
+
+  it("flags a chosen host the daemon no longer lists", () => {
+    expect(isHostMissing("build1", [])).toBe(true);
   });
 });

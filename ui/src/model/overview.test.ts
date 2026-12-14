@@ -4,7 +4,7 @@ import {
   parseApprovals,
   parseOverview,
   parseSessionInfo,
-  parseSpend,
+  parseUsageInstant,
   sessionsAwaitingApproval,
 } from "./overview";
 
@@ -16,6 +16,9 @@ describe("parseOverview", () => {
           name: "fix-auth",
           vendor: "claude",
           gateways: ["terminal"],
+          host: "",
+          branch: "",
+          account: "",
           state: "working",
           cost: 0.42,
           last_ts: "2026-12-06T18:50:23Z",
@@ -29,7 +32,15 @@ describe("parseOverview", () => {
       state: "working",
       cost: 0.42,
       lastTs: Date.parse("2026-12-06T18:50:23Z"),
+      vendor: "claude",
     });
+  });
+
+  it("reads the vendor the daemon gives for a session", () => {
+    const overviews = parseOverview(
+      JSON.stringify([{ name: "fix-auth", state: "working", cost: 0.42, vendor: "claude" }]),
+    );
+    expect(overviews?.get("fix-auth")?.vendor).toBe("claude");
   });
 
   it("skips rows whose state is not a known state instead of inventing one", () => {
@@ -148,29 +159,14 @@ describe("parseSessionInfo", () => {
   });
 });
 
-describe("parseSpend", () => {
-  it("reads the cost of the spend block of a usage reply", () => {
-    expect(
-      parseSpend(
-        JSON.stringify({
-          at: "x",
-          range: "24h",
-          spend: { cost: 4.25, sessions: 2, tokens: 9, buckets: [] },
-          limits: {},
-        }),
-      ),
-    ).toBe(4.25);
+describe("parseUsageInstant", () => {
+  it("reads the instant the usage snapshot was taken", () => {
+    expect(parseUsageInstant('{"at":"2026-12-12T10:00:00Z"}')).toBe(
+      Date.parse("2026-12-12T10:00:00Z"),
+    );
   });
 
-  it("reads a zero spend as zero, not as absent", () => {
-    expect(parseSpend('{"spend":{"cost":0}}')).toBe(0);
-  });
-
-  it("returns null when the spend block or its cost is missing or not a number", () => {
-    expect(parseSpend('{"limits":{}}')).toBeNull();
-    expect(parseSpend('{"spend":{}}')).toBeNull();
-    expect(parseSpend('{"spend":{"cost":"4"}}')).toBeNull();
-    expect(parseSpend("[]")).toBeNull();
-    expect(parseSpend("nope")).toBeNull();
+  it("returns null without a readable instant", () => {
+    expect(parseUsageInstant('{"spend":{"cost":1}}')).toBeNull();
   });
 });

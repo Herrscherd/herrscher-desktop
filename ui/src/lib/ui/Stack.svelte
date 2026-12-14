@@ -10,7 +10,13 @@ interface Props {
   grow?: boolean;
   wrap?: boolean;
   padding?: Gap;
+  paddingX?: Gap;
+  paddingCss?: string | undefined;
   gutter?: boolean;
+  height?: number | undefined;
+  sunk?: boolean;
+  relative?: boolean;
+  scrollX?: boolean;
   children: Snippet;
 }
 
@@ -22,7 +28,13 @@ let {
   grow = false,
   wrap = false,
   padding = 0,
+  paddingX,
+  paddingCss,
   gutter = false,
+  height = undefined,
+  sunk = false,
+  relative = false,
+  scrollX = false,
   children,
 }: Props = $props();
 </script>
@@ -31,10 +43,18 @@ let {
   class="stack"
   class:grow
   class:wrap
+  class:sunk
+  class:relative
+  class:scrollX
   style:flex-direction={direction}
+  style:height={height === undefined ? undefined : `${height}px`}
   style:gap="calc({gap * 4}px * var(--density-scale, 1))"
-  style:padding="calc({padding * 4}px * var(--density-scale, 1))"
-  style:padding-inline={gutter ? "24px" : undefined}
+  style:padding={paddingCss ?? `calc(${padding * 4}px * var(--density-scale, 1))`}
+  style:padding-inline={paddingX === undefined
+    ? gutter
+      ? "24px"
+      : undefined
+    : `calc(${paddingX * 4}px * var(--density-scale, 1))`}
   data-align={align}
   data-justify={justify}
 >
@@ -55,6 +75,23 @@ let {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .sunk {
+    background: var(--sunk);
+  }
+
+  .relative {
+    position: relative;
+  }
+
+  .scrollX {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .scrollX > :global(*) {
+    min-width: auto;
   }
 
   .stack[data-align="start"] {
