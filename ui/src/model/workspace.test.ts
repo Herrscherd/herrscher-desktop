@@ -1087,14 +1087,14 @@ describe("Workspace notifications", () => {
       await vi.advanceTimersByTimeAsync(2000);
       await failLastFlow();
       await vi.advanceTimersByTimeAsync(4000);
-      expect(workspace.followFailure).toBeNull();
+      expect(workspace.appFollowLost).toBe(false);
       await failLastFlow();
-      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      expect(workspace.appFollowLost).toBe(true);
       await vi.advanceTimersByTimeAsync(8000);
       expect(appFollows).toHaveLength(4);
       for (const wait of [16000, 32000, ...Array.from({ length: 10 }, () => 60000)]) {
         await failLastFlow();
-        expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+        expect(workspace.appFollowLost).toBe(true);
         await vi.advanceTimersByTimeAsync(wait);
       }
       expect(appFollows).toHaveLength(16);
@@ -1108,14 +1108,135 @@ describe("Workspace notifications", () => {
       await vi.advanceTimersByTimeAsync(4000);
       await failLastFlow();
       await vi.advanceTimersByTimeAsync(8000);
-      expect(workspace.followFailure).not.toBeNull();
+      expect(workspace.appFollowLost).toBe(true);
       await vi.advanceTimersByTimeAsync(30_000);
-      expect(workspace.followFailure).toBeNull();
+      expect(workspace.appFollowLost).toBe(false);
       await failLastFlow();
       await vi.advanceTimersByTimeAsync(1999);
       expect(appFollows).toHaveLength(4);
       await vi.advanceTimersByTimeAsync(1);
       expect(appFollows).toHaveLength(5);
+    });
+
+    it("keeps a session failure shown when the app-wide feed holds thirty seconds, and a send relaunches the session feed", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      expect(workspace.appFollowLost).toBe(false);
+      await workspace.send("bonjour");
+      expect(follows).toHaveLength(2);
+      expect(workspace.followFailure).toBeNull();
+    });
+
+    it("shows the app-wide loss without touching the session failure", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      await failLastFlow();
+      expect(workspace.appFollowLost).toBe(true);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+    });
+
+    it("leaves the session feed alone while the app-wide feed is lost and recovered", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      await failLastFlow();
+      expect(workspace.appFollowLost).toBe(true);
+      await vi.advanceTimersByTimeAsync(38_000);
+      expect(workspace.appFollowLost).toBe(false);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      expect(follows).toHaveLength(1);
+    });
+
+    it("does not relaunch the app-wide feed when the held flow ends just before its steady timer fires", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
+      vi.setSystemTime(Date.now() + 30_000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(appFollows).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(3);
+    });
+
+    it("ignores a gap from a feed already stopped by dispose, and opens nothing", async () => {
+      await workspace.refresh();
+      workspace.dispose();
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("ignores a gap from a feed stopped by going offline, and opens no feed while offline", async () => {
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("keeps the current feed when a gap arrives from an older feed", async () => {
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      up = true;
+      await workspace.reconnect();
+      expect(appFollows).toHaveLength(2);
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("opens no feed on focus while the daemon is away", async () => {
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      workspace.resumeAppFollow();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("opens no feed on focus after dispose", async () => {
+      await workspace.refresh();
+      workspace.dispose();
+      workspace.resumeAppFollow();
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("reconnects at once when the network comes back while the daemon is away", async () => {
+      up = false;
+      await workspace.refresh();
+      up = true;
+      const before = listCalls();
+      await workspace.networkBack();
+      expect(workspace.connection.state).toBe("online");
+      expect(listCalls()).toBe(before + 1);
+    });
+
+    it("does not double a reconnection already running when the network comes back", async () => {
+      up = false;
+      await workspace.refresh();
+      up = true;
+      const before = listCalls();
+      const first = workspace.networkBack();
+      await workspace.networkBack();
+      await first;
+      expect(listCalls()).toBe(before + 1);
     });
 
     it("shortens each wait by at most a fifth, from the injected random source", async () => {

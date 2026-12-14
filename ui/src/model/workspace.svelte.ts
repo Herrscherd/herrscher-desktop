@@ -145,6 +145,7 @@ export class Workspace {
   selectedName = $state<string | null>(null);
   transcript = $state<Transcript>(emptyTranscript());
   followFailure = $state<Failure | null>(null);
+  appFollowLost = $state(false);
   windowFocused = $state(false);
   turnsOnlyWhenAway = $state(true);
   quietHours = $state(false);
@@ -227,6 +228,7 @@ export class Workspace {
   #appFollowFailures = 0;
   #appFollowRetry: ReturnType<typeof setTimeout> | null = null;
   #appFollowSteady: ReturnType<typeof setTimeout> | null = null;
+  #disposed = false;
   readonly #language: Language;
   readonly #random: () => number;
 
@@ -452,6 +454,7 @@ export class Workspace {
   }
 
   dispose() {
+    this.#disposed = true;
     this.#lifetime += 1;
     this.#sessionGeneration += 1;
     this.#signalGeneration += 1;
@@ -624,6 +627,9 @@ export class Workspace {
       this.draft = "";
       return;
     }
+    if (name === this.selectedName && this.followFailure !== null) {
+      this.#relaunchSessionFollow(name);
+    }
     const waits = isTurnRunning(this.transcript);
     if (waits) {
       this.pending = [...this.pending, { session: name, text }];
@@ -741,11 +747,20 @@ export class Workspace {
   }
 
   #startAppFollow() {
-    if (this.#appFollow !== null || this.#appFollowRetry !== null) {
+    if (
+      !this.online ||
+      this.#disposed ||
+      this.#appFollow !== null ||
+      this.#appFollowRetry !== null
+    ) {
       return;
     }
     const openedAt = Date.now();
-    const follow = followEvents(null, (line) => this.#receiveAll(line));
+    const follow = followEvents(null, (line) => {
+      if (this.#appFollow === follow) {
+        this.#receiveAll(line);
+      }
+    });
     this.#appFollow = follow;
     this.#appFollowSteady = setTimeout(() => {
       this.#appFollowSteady = null;
@@ -761,13 +776,21 @@ export class Workspace {
         if (held) {
           this.#recoverAppFollow();
         }
-        this.#failAppFollow({ code: end.code, detail: end.detail });
+        this.#failAppFollow();
       }
     });
   }
 
+  async networkBack() {
+    if (this.connection.state === "offline") {
+      await this.reconnect();
+      return;
+    }
+    this.resumeAppFollow();
+  }
+
   resumeAppFollow() {
-    if (!this.online) {
+    if (!this.online || this.#disposed) {
       return;
     }
     this.#cancelAppFollowRetry();
@@ -792,20 +815,24 @@ export class Workspace {
     }
   }
 
-  #interruptAppFollow(failure: Failure) {
+  #interruptAppFollow() {
     const follow = this.#detachAppFollow();
-    if (follow) {
-      void follow.stop();
+    if (follow === null) {
+      return;
     }
-    this.#failAppFollow(failure);
+    void follow.stop();
+    this.#failAppFollow();
   }
 
-  #failAppFollow(failure: Failure) {
+  #failAppFollow() {
+    if (!this.online || this.#disposed) {
+      return;
+    }
     this.#cancelAppFollowRetry();
     const delay = followRetryDelay(this.#appFollowFailures, this.#random);
     this.#appFollowFailures += 1;
     if (this.#appFollowFailures >= followFailureThreshold) {
-      this.followFailure = failure;
+      this.appFollowLost = true;
     }
     this.#appFollowRetry = setTimeout(() => {
       this.#appFollowRetry = null;
@@ -815,7 +842,7 @@ export class Workspace {
 
   #recoverAppFollow() {
     this.#appFollowFailures = 0;
-    this.followFailure = null;
+    this.appFollowLost = false;
   }
 
   #cancelAppFollowRetry() {
@@ -828,7 +855,7 @@ export class Workspace {
   #receiveAll(line: string) {
     const decoded = decodeEventLine(line);
     if (decoded.kind === "frame" && decoded.frame.t === "gap") {
-      this.#interruptAppFollow({ code: "stream_ended", detail: "gap" });
+      this.#interruptAppFollow();
       return;
     }
     if (!isAppFeedLine(line) || decoded.kind !== "frame" || decoded.frame.session === "") {
@@ -1051,8 +1078,7 @@ export class Workspace {
     }
     const name = this.selectedName;
     if (name !== null && (this.#follow === null || this.followFailure !== null)) {
-      this.followFailure = null;
-      this.#followFrom(name, this.transcript.lastSeq);
+      this.#relaunchSessionFollow(name);
     }
     const queued = this.queued;
     if (queued !== null) {
@@ -1070,6 +1096,11 @@ export class Workspace {
       return;
     }
     this.draft = this.draft.trim() === "" ? queued.text : `${queued.text}\n${this.draft}`;
+  }
+
+  #relaunchSessionFollow(name: string) {
+    this.followFailure = null;
+    this.#followFrom(name, this.transcript.lastSeq);
   }
 
   #followFrom(name: string, since: number) {

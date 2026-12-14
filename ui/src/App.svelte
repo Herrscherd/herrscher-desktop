@@ -26,7 +26,7 @@ $effect(() => {
     workspace.windowFocused = false;
   };
   const networkBack = () => {
-    workspace.resumeAppFollow();
+    void workspace.networkBack();
   };
   window.addEventListener("focus", focused);
   window.addEventListener("blur", blurred);
