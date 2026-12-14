@@ -155,6 +155,17 @@ describe("importServers", () => {
     });
   });
 
+  it("returns zero when the import adds no server to the registry", async () => {
+    registry.loadMCPRegistry
+      .mockResolvedValueOnce({ ok: true, items: ["filesystem"] })
+      .mockResolvedValueOnce({ ok: true, items: ["filesystem"] });
+    daemon.runCommand.mockResolvedValue(imported);
+    await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
+      failure: null,
+      count: 0,
+    });
+  });
+
   it("gives no count when the registry cannot be read after the import", async () => {
     registry.loadMCPRegistry
       .mockResolvedValueOnce({ ok: true, items: [] })
