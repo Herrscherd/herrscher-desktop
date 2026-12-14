@@ -195,7 +195,7 @@ async function loadLearnedSkills() {
                 {/if}
               </Stack>
               {#if skill.lastSeen !== ""}
-                <Text size="xs" tone="mu" numeric>{t("memory.skills.lastSeen", { when: skill.lastSeen })}</Text>
+                <Text size="xs" tone="mu" numeric truncate>{t("memory.skills.lastSeen", { when: skill.lastSeen })}</Text>
               {/if}
               <Button variant="strong" size="sm" onclick={() => approveSkill(skill.name)}>{t("memory.skills.approve")}</Button>
             </Stack>
