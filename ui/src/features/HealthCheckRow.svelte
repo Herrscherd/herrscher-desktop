@@ -41,7 +41,7 @@ async function copyCommand(value: string) {
       {/if}
     </Stack>
     {#if check.isDefault}
-      <Text size="xs" tone="di">{t("firstRun.default")}</Text>
+      <Text size="xs" tone="di">{t("health.default")}</Text>
     {/if}
     <Spacer />
     <Chip tone={chipTone}>{t(look.key)}</Chip>
@@ -60,7 +60,7 @@ async function copyCommand(value: string) {
           <Button
             size="sm"
             icon={copied ? Check : Copy}
-            onclick={() => copyCommand(command)}>{copied ? t("firstRun.copied") : t("firstRun.copy")}</Button
+            onclick={() => copyCommand(command)}>{copied ? t("health.copied") : t("health.copy")}</Button
           >
         </Stack>
       {/if}

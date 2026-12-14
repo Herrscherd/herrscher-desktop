@@ -160,6 +160,7 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
     },
     { key: "settings.group.sharing", sections: [native("privacy")] },
     { key: "settings.group.interface", sections: [native("appearance")] },
+    { key: "settings.group.system", sections: [native("health")] },
   ];
   const pages = bundles
     .flatMap((bundle) =>
