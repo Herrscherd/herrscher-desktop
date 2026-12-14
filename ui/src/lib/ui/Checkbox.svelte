@@ -56,7 +56,7 @@ function toggle(event: Event) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #fff;
+    color: var(--on-pri);
     box-shadow: inset 0 0 0 1px var(--check-edge);
     transition:
       box-shadow var(--motion) ease-out,

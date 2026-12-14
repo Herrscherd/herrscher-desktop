@@ -9,10 +9,12 @@ import {
   paletteKeyAction,
 } from "./palette";
 import type { AccountLimits } from "./providers";
+import { buildSettings, type SettingsGroup, settingsRoute, type Text } from "./registry";
 import type { Session } from "./sessions";
-import { settingsSections } from "./settings";
 
 const translate = translator("en");
+const label = (text: Text) => (text.kind === null ? translate(text.key) : text.key);
+const nativeSections = buildSettings([]).flatMap((group) => group.sections);
 
 const overview: DaemonVerb = { path: ["session", "overview"], help: "", params: [], tool: false };
 const accounts: DaemonVerb = {
@@ -56,8 +58,9 @@ function entriesFor(
   verbs: DaemonVerb[] = [],
   current: Session | null = null,
   accounts: AccountLimits[] = [],
+  settings: SettingsGroup[] = buildSettings([]),
 ) {
-  return buildPaletteEntries({ sessions, current, accounts, verbs, translate });
+  return buildPaletteEntries({ sessions, current, accounts, verbs, translate, label, settings });
 }
 
 function entryNamed(entries: PaletteEntry[], label: string) {
@@ -75,7 +78,7 @@ describe("buildPaletteEntries", () => {
       "actions",
       "actions",
       "sessions",
-      ...settingsSections.map(() => "settings"),
+      ...nativeSections.map(() => "settings"),
       "commands",
     ]);
   });
@@ -239,10 +242,36 @@ describe("settings group", () => {
   const settingsEntries = () =>
     entriesFor([session()], [overview]).filter((entry) => entry.group === "settings");
 
-  it("lists one entry per settings section, in the sidebar order", () => {
+  it("lists one entry per section of the settings registry, in the sidebar order", () => {
     expect(settingsEntries().map((entry) => entry.command)).toEqual(
-      settingsSections.map((section) => ({ kind: "settings", section })),
+      nativeSections.map((section) => ({ kind: "settings", section: section.id })),
     );
+  });
+
+  it("offers the appearance and apps sections", () => {
+    expect(settingsEntries().map((entry) => entry.label)).toEqual(
+      expect.arrayContaining(["Appearance", "My apps"]),
+    );
+  });
+
+  it("offers the pages that plugins add to the settings", () => {
+    const plugin: SettingsGroup = {
+      key: "settings.group.plugins",
+      sections: [
+        {
+          id: "fixture.setup",
+          text: { kind: "fixture", key: "setup" },
+          route: settingsRoute("fixture.setup"),
+        },
+      ],
+    };
+    const entries = entriesFor([], [], null, [], [...buildSettings([]), plugin]).filter(
+      (entry) => entry.group === "settings",
+    );
+    expect(entries.at(-1)).toMatchObject({
+      label: "setup",
+      command: { kind: "settings", section: "fixture.setup" },
+    });
   });
 
   it("names each entry with the section label and no invented subtitle", () => {
@@ -291,6 +320,8 @@ describe("saved layouts in the palette", () => {
       accounts: [],
       verbs: [],
       translate,
+      label,
+      settings: [],
       layouts: ["Focus", "Review"],
     }).filter((entry) => entry.command.kind === "layout");
     expect(entries.map((entry) => entry.label)).toEqual(["Focus", "Review"]);

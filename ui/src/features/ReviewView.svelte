@@ -337,7 +337,7 @@ function onkeydown(event: KeyboardEvent) {
       {/if}
       <Text size="md" tone="fg" weight={600} mono>#{load.review.pullRequest.number}</Text>
       <Text size="md" tone="fg" weight={500} truncate>{load.review.details?.title ?? ""}</Text>
-      <Chip tone={chipTone(load.review.pullRequest.checks)}>{t(`review.checks.${load.review.pullRequest.checks}`)}</Chip>
+      <Chip tone={chipTone(load.review.pullRequest.checks)}>{t(`git.checksState.${load.review.pullRequest.checks}`)}</Chip>
     {:else}
       <Text as="h2" size="md" weight={600}>{t("review.title")}</Text>
       {#if name !== null}
@@ -524,7 +524,7 @@ function onkeydown(event: KeyboardEvent) {
                 <Text size="sm" tone="di">{t("review.gate.noPr")}</Text>
               {:else}
                 <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
-                  {t("review.gate.checksLabel")}: {t(`review.checks.${review.pullRequest.checks}`)}
+                  {t("review.gate.checksLabel")}: {t(`git.checksState.${review.pullRequest.checks}`)}
                 </Text>
               {/if}
               <Text size="sm" tone="tx">{openThreadsText(review.threads)}</Text>

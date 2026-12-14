@@ -90,6 +90,8 @@
   --seg: rgba(255, 255, 255, 0.05);
   --seg-on: rgba(255, 255, 255, 0.11);
   --ref: rgba(255, 255, 255, 0.07);
+  --frame-edge: rgba(255, 255, 255, 0.16);
+  --frame-ring: rgba(77, 101, 242, 0.12);
   --field-fill: rgba(255, 255, 255, 0.02);
   --warn-line: rgba(251, 191, 36, 0.2);
   --info-line: rgba(96, 165, 250, 0.2);
@@ -172,6 +174,8 @@
     --seg: rgba(0, 0, 0, 0.05);
     --seg-on: #ffffff;
     --ref: rgba(0, 0, 0, 0.06);
+    --frame-edge: rgba(0, 0, 0, 0.08);
+    --frame-ring: rgba(77, 101, 242, 0.12);
     --field-fill: #ffffff;
     --warn-line: rgba(180, 83, 9, 0.22);
     --info-line: rgba(29, 111, 209, 0.2);
@@ -263,6 +267,8 @@
   --seg: rgba(0, 0, 0, 0.05);
   --seg-on: #ffffff;
   --ref: rgba(0, 0, 0, 0.06);
+  --frame-edge: rgba(0, 0, 0, 0.08);
+  --frame-ring: rgba(77, 101, 242, 0.12);
   --field-fill: #ffffff;
   --warn-line: rgba(180, 83, 9, 0.22);
   --info-line: rgba(29, 111, 209, 0.2);

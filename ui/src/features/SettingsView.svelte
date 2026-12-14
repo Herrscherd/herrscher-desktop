@@ -13,6 +13,7 @@ import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
+import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
 interface Props {
@@ -85,6 +86,8 @@ const pluginPage = $derived(registry.settingsScreen(section));
           <HealthSettings {daemonOnline} />
         {:else if section === "appearance"}
           <AppearanceSettings {registry} />
+        {:else if section === "apps"}
+          <UserAppsSettings {registry} {daemonOnline} />
         {:else}
           <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
           {#if pluginPage !== null}

@@ -87,6 +87,7 @@ export interface UIDeclaration {
 
 export interface UIBundle {
   kind: string;
+  origin?: "user";
   declaration: UIDeclaration;
   icons: Record<string, string>;
 }

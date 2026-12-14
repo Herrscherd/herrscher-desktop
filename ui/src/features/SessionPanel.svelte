@@ -17,6 +17,7 @@ import {
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
+import { conclusionKey } from "../model/checkConclusion";
 import { formatDollars } from "../model/format";
 import {
   checkConclusions,
@@ -72,7 +73,7 @@ $effect(() => {
 function checkText(check: PullRequestCheck): string {
   const conclusion = knownValue(checkConclusions, check.conclusion);
   if (conclusion !== null) {
-    return t(`git.conclusion.${conclusion}`);
+    return t(conclusionKey(conclusion));
   }
   const status = knownValue(checkStatuses, check.status);
   if (status !== null) {

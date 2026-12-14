@@ -29,6 +29,7 @@ import {
   branchProjectOf,
 } from "../model/branchChoices";
 import { loadAgents, loadBranches, loadGatewayKinds, loadModels, loadSkills } from "../model/creation";
+import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { isHostMissing } from "../model/hosts";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
@@ -63,6 +64,7 @@ interface Props {
 let { workspace, onclose, presetAgent = "" }: Props = $props();
 
 const { language, t } = useLocale();
+const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 let prompt = $state("");
 let project = $state("");
 let base = $state("");
@@ -231,7 +233,7 @@ function onPromptKeydown(event: KeyboardEvent) {
     <Text size="base" weight={500} tone="fg">{t("newSession.title")}</Text>
     <Spacer />
     <Stack direction="row" gap={1} align="center">
-      <Kbd>{t("search.shortcutModifier")}</Kbd>
+      <Kbd>{t(shortcutModifierKeys[modifier])}</Kbd>
       <Kbd>{t("keys.enter")}</Kbd>
       <Text size="xs" tone="di">{t("newSession.launchHint")}</Text>
     </Stack>

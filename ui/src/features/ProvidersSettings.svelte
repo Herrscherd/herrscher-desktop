@@ -146,7 +146,7 @@ function toggleAdding(name: string) {
           {@render accountRow(account)}
         {/each}
       </Stack>
-      {@const addCommand = addAccountCommand(card.name)}
+      {@const addCommand = addAccountCommand(card.name, t)}
       {#if addCommand === null}
         <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
       {:else}

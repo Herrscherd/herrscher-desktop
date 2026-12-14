@@ -1,12 +1,12 @@
-import type { MessageKey, Translate } from "../i18n";
+import type { Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
 import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
 import { accountDetailOf } from "./newSession";
 import { type AccountLimits, maxUsedPercent } from "./providers";
+import type { SettingsGroup, Text } from "./registry";
 import { initials, type Session } from "./sessions";
-import { type SettingsSection, settingsSections } from "./settings";
 import type { ContributedAction } from "./surfaces";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
@@ -24,7 +24,7 @@ export type PaletteCommand =
   | { kind: "action"; action: PaletteActionId }
   | { kind: "select"; name: string }
   | { kind: "account"; session: string; profile: string }
-  | { kind: "settings"; section: SettingsSection }
+  | { kind: "settings"; section: string }
   | { kind: "copy"; text: string }
   | { kind: "run"; verb: DaemonVerb }
   | { kind: "usage"; verb: DaemonVerb }
@@ -56,6 +56,8 @@ export interface PaletteSource {
   accounts: AccountLimits[];
   verbs: DaemonVerb[];
   translate: Translate;
+  label: (text: Text) => string;
+  settings: SettingsGroup[];
   contributed?: ContributedAction[];
   layouts?: string[];
 }
@@ -66,18 +68,6 @@ const actionLabels = {
   toggleFocus: "palette.action.toggleFocus",
   togglePanel: "palette.action.togglePanel",
 } as const;
-
-const settingsLabels = {
-  providers: "settings.nav.providers",
-  skills: "settings.nav.skills",
-  mcp: "settings.nav.mcp",
-  memory: "settings.nav.memory",
-  approvals: "settings.nav.approvals",
-  hosts: "settings.nav.hosts",
-  worktrees: "settings.nav.worktrees",
-  privacy: "settings.nav.privacy",
-  health: "settings.nav.health",
-} as const satisfies Record<SettingsSection, MessageKey>;
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
   return [
@@ -118,17 +108,19 @@ function contributedEntries({ contributed = [], translate }: PaletteSource): Pal
   }));
 }
 
-function settingsEntries({ translate }: PaletteSource): PaletteEntry[] {
-  return settingsSections.map((section) => ({
-    key: `settings:${section}`,
-    group: "settings",
-    label: translate(settingsLabels[section]),
-    detail: "",
-    badge: null,
-    statusLabel: null,
-    note: null,
-    command: { kind: "settings", section },
-  }));
+function settingsEntries({ settings, label }: PaletteSource): PaletteEntry[] {
+  return settings
+    .flatMap((group) => group.sections)
+    .map((section) => ({
+      key: `settings:${section.id}`,
+      group: "settings",
+      label: label(section.text),
+      detail: "",
+      badge: null,
+      statusLabel: null,
+      note: null,
+      command: { kind: "settings", section: section.id },
+    }));
 }
 
 function currentEntries({ current, translate }: PaletteSource): PaletteEntry[] {

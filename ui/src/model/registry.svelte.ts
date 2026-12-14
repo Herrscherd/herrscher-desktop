@@ -4,7 +4,7 @@ import { parseCatalogs } from "../i18n/plugin";
 import { moveEntry, orderBy, visibleIn } from "./arrangement";
 import type { BlockNode } from "./blockTree";
 import { parseContributions, type UIBundle, type UIObject } from "./contributions";
-import { listing, reading } from "./listing";
+import { type Listing, listing, reading } from "./listing";
 import {
   type Accent,
   canSaveLayout,
@@ -66,6 +66,7 @@ import {
   widgetsOf,
 } from "./surfaces";
 import type { ThemeChoice } from "./theme";
+import { listUserApps, markUserBundles, servedUserKinds } from "./userApps";
 
 function isResettable(snapshot: Snapshot): boolean {
   return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
@@ -183,11 +184,7 @@ export class Registry {
 
   async load(): Promise<void> {
     this.#read = { kind: "pending" };
-    const language = this.#locale.language;
-    const daemonReads = Promise.all([
-      listing(["ui", "contributions", "--json"], language, parseContributions, "ui contributions"),
-      this.#readState(),
-    ]);
+    const daemonReads = Promise.all([this.#readBundles(), this.#readState()]);
     const [[contributions, prefs]] = await Promise.all([daemonReads, this.#loadCatalogs()]);
     if (contributions.ok) {
       this.#bundles = contributions.items;
@@ -199,6 +196,15 @@ export class Registry {
       this.#adopt(prefs);
     }
     this.#loaded = contributions.ok && prefs !== null;
+  }
+
+  refreshApps(): Promise<void> {
+    return this.#enqueue(async () => {
+      const bundles = await this.#readBundles();
+      if (bundles.ok) {
+        this.#bundles = bundles.items;
+      }
+    });
   }
 
   refresh(): Promise<void> {
@@ -343,6 +349,19 @@ export class Registry {
     this.#profile = state.profile;
     this.#issue = state.issue;
     this.#read = { kind: "read", writable: state.writable, revision: state.revision };
+  }
+
+  async #readBundles(): Promise<Listing<UIBundle>> {
+    const language = this.#locale.language;
+    const [contributions, apps] = await Promise.all([
+      listing(["ui", "contributions", "--json"], language, parseContributions, "ui contributions"),
+      listUserApps(language),
+    ]);
+    if (!contributions.ok) {
+      return contributions;
+    }
+    const userKinds = apps.ok ? servedUserKinds(apps.value) : [];
+    return { ok: true, items: markUserBundles(contributions.items, userKinds) };
   }
 
   async #readState(): Promise<Snapshot | null> {
