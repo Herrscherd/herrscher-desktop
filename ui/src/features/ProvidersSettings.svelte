@@ -1,5 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -12,10 +13,12 @@ import {
   Preformatted,
   Progress,
   RotateCw,
+  Select,
   Spacer,
   Stack,
   Text,
 } from "../lib/ui";
+import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
 import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
 import {
   type Notice as HealthNotice,
@@ -25,6 +28,7 @@ import {
   stateLook,
 } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
+import type { Reading } from "../model/listing";
 import {
   type AccountCard,
   addAccountCommand,
@@ -45,7 +49,14 @@ const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
 let lastRead = $state<number | null>(null);
 let addingTo = $state<string | null>(null);
+let fallback = $state<Reading<boolean> | null>(null);
+let fallbackFailure = $state<Failure | null>(null);
 const startLoad = latestRequests();
+const fallbackOptions = $derived([
+  { value: "next", label: t("providers.fallback.next") },
+  { value: "planned", label: t("providers.fallback.planned") },
+]);
+const fallbackValue = $derived(fallback?.ok && fallback.value ? "next" : "planned");
 
 function accountColumns(count: number): DataColumn[] {
   return [
@@ -71,20 +82,29 @@ async function load() {
   await applyLatest(
     startLoad,
     async () => {
-      const [health, usage, models] = await Promise.all([
+      const [health, usage, models, accountFallback] = await Promise.all([
         loadHealthSnapshot(language),
         loadUsageLimits(language),
         loadModels(language),
+        loadAccountFallback(language),
       ]);
-      return providerPage(health, usage, models);
+      return { page: providerPage(health, usage, models), fallback: accountFallback };
     },
     (next) => {
-      page = next;
-      if (next.ok) {
+      page = next.page;
+      fallback = next.fallback;
+      if (next.page.ok) {
         lastRead = Date.now();
       }
     },
   );
+}
+
+async function changeFallback(next: boolean) {
+  fallbackFailure = await setAccountFallback(next, language);
+  if (fallbackFailure === null) {
+    fallback = { ok: true, value: next };
+  }
 }
 
 function toggleAdding(name: string) {
@@ -286,6 +306,28 @@ function isImplicit(card: ProviderCard): boolean {
       {/each}
       {#if page.cards.length === 0}
         <Text tone="di">{t("providers.none")}</Text>
+      {/if}
+      {#if fallback !== null}
+        <Stack direction="row" gap={2} align="center" wrap>
+          <Text size="sm" tone="di">{t("providers.fallback.label")}</Text>
+          <Select
+            label={t("providers.fallback.label")}
+            groups={[{ label: null, options: fallbackOptions }]}
+            bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
+          />
+        </Stack>
+        {#if !fallback.ok}
+          <Notice
+            lead={t(`failure.${fallback.failure.code}`)}
+            detail={fallback.failure.detail === "" ? t("daemon.noDetail") : fallback.failure.detail}
+          />
+        {/if}
+        {#if fallbackFailure !== null}
+          <Notice
+            lead={t(`failure.${fallbackFailure.code}`)}
+            detail={fallbackFailure.detail === "" ? t("daemon.noDetail") : fallbackFailure.detail}
+          />
+        {/if}
       {/if}
     {/if}
   {/if}

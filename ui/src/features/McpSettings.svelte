@@ -39,6 +39,7 @@ import {
   type MCPRuleWord,
   type MCPServerRow,
   type SelfToolsCheck,
+  type ServerState,
   serverNote,
   serverState,
 } from "../model/mcp";
@@ -68,7 +69,7 @@ let selfTools = $state<Reading<SelfToolsCheck> | null>(null);
 let agents = $state<Listing<AgentOption> | null>(null);
 let picked = $state("");
 let registry = $state<Reading<MCPRegistryRow[]> | null>(null);
-let weights = $state<Reading<MCPServerRow[]> | null>(null);
+let weightsByAgent = $state<Map<string, Reading<MCPServerRow[]>>>(new Map());
 let selectedKey = $state(SELF_KEY);
 let lastRead = $state<number | null>(null);
 let query = $state("");
@@ -79,6 +80,8 @@ let draftCommand = $state("");
 let draftArgs = $state("");
 let draftUrl = $state("");
 let importFrom = $state("");
+let importTrust = $state(false);
+let importFailed = $state(false);
 let busy = $state(false);
 let writeFailure = $state<Failure | null>(null);
 const startSelfTools = latestRequests();
@@ -93,8 +96,9 @@ const agentGroups = $derived<SelectGroup[]>([
   },
 ]);
 
+const agentNames = $derived(agents?.ok ? agents.items.map((agent) => agent.name) : []);
 const registryRows = $derived(registry?.ok ? registry.value : []);
-const weightRows = $derived(weights?.ok ? weights.value : []);
+const weightRows = $derived(weightRowsOf(picked));
 const weightByName = $derived(new Map(weightRows.map((server) => [server.name, server])));
 const visibleRows = $derived(filterMCPRows(registryRows, query, mode));
 const selectedServer = $derived(registryRows.find((server) => server.name === selectedKey));
@@ -119,15 +123,6 @@ $effect(() => {
       void loadSelfTools();
       void loadAgentList();
       void loadRegistry();
-    });
-  }
-});
-
-$effect(() => {
-  const agent = picked;
-  if (daemonOnline && agent !== "") {
-    untrack(() => {
-      void loadWeights(agent);
     });
   }
 });
@@ -158,6 +153,7 @@ async function loadAgentList() {
       if (next.ok) {
         picked = currentAgent(next.items, picked)?.name ?? "";
         markRead();
+        void loadWeights();
       }
     },
   );
@@ -176,31 +172,46 @@ async function loadRegistry() {
   );
 }
 
-async function loadWeights(agent: string) {
-  weights = null;
+function weightRowsOf(agent: string): MCPServerRow[] {
+  const read = weightsByAgent.get(agent);
+  return read?.ok ? read.value : [];
+}
+
+function isAvailable(server: MCPRegistryRow, agent: string): boolean {
+  return weightRowsOf(agent).some((row) => row.name === server.name);
+}
+
+async function loadAllWeights(names: string[]): Promise<Map<string, Reading<MCPServerRow[]>>> {
+  const entries = await Promise.all(
+    names.map(async (name) => [name, await loadMCPServers(language, name)] as const),
+  );
+  return new Map(entries);
+}
+
+async function loadWeights() {
+  const names = agentNames;
   await applyLatest(
     startWeights,
-    () => loadMCPServers(language, agent),
+    () => loadAllWeights(names),
     (next) => {
-      weights = next;
+      weightsByAgent = next;
     },
   );
 }
 
 async function refresh() {
   await loadRegistry();
-  if (picked !== "") {
-    await loadWeights(picked);
-  }
+  await loadWeights();
 }
 
-async function write(action: () => Promise<Failure | null>) {
+async function write(action: () => Promise<Failure | null>): Promise<Failure | null> {
   busy = true;
   writeFailure = await action();
   busy = false;
   if (writeFailure === null) {
     await refresh();
   }
+  return writeFailure;
 }
 
 function addServer() {
@@ -212,14 +223,21 @@ function addServer() {
   }
 }
 
-function importFile() {
-  void write(() => importServers(importFrom.trim(), language));
+async function importFile(trustTracked: boolean) {
+  importFailed = (await write(() => importServers(importFrom.trim(), trustTracked, language))) !== null;
 }
 
-function toggleServer(server: MCPRegistryRow, enabled: boolean) {
+function toggleServer(server: MCPRegistryRow, agent: string, available: boolean) {
   void write(() =>
-    setServerDisabled(server.name, !enabled, { agent: picked, session: "", defaults: false }, language),
+    setServerDisabled(server.name, !available, { agent, session: "", defaults: false }, language),
   );
+}
+
+function stateOf(server: MCPRegistryRow): ServerState {
+  if (picked !== "" && !isAvailable(server, picked)) {
+    return { tone: "idle", label: "mcp.state.unused", params: { agent: picked } };
+  }
+  return serverState(rowOf(server), language);
 }
 
 function connect(server: MCPRegistryRow) {
@@ -280,7 +298,7 @@ function failureText(failure: Failure): string {
         <Dot tone={enabled ? "ok" : "idle"} />
         <Stack direction="column" gap={0} grow>
           <Text size="sm" weight={500} mono truncate>herrscher</Text>
-          <Text size="xs" tone="di" truncate>{t("mcp.self.builtin")}</Text>
+          <Text size="xs" tone="di">{t("mcp.self.builtin")}</Text>
         </Stack>
         <Text size="xs" tone="di" numeric>{enabled ? t("mcp.self.on") : t("mcp.self.off")}</Text>
       </Stack>
@@ -289,7 +307,7 @@ function failureText(failure: Failure): string {
 {/snippet}
 
 {#snippet serverRow(server: MCPRegistryRow)}
-  {@const state = serverState(rowOf(server), language)}
+  {@const state = stateOf(server)}
   <ListItem
     active={selectedKey === server.name}
     onclick={() => {
@@ -340,7 +358,7 @@ function failureText(failure: Failure): string {
 
 {#snippet serverDetail(server: MCPRegistryRow)}
   {@const weight = weightByName.get(server.name)}
-  {@const state = serverState(rowOf(server), language)}
+  {@const state = stateOf(server)}
   <Stack direction="column" gap={3}>
     <Stack direction="row" gap={2} align="center" wrap>
       <Text as="h3" weight={600} mono>{server.name}</Text>
@@ -350,10 +368,10 @@ function failureText(failure: Failure): string {
     <Card>
       <Stack direction="column" gap={2}>
         <Switch
-          checked={server.status !== "disabled"}
+          checked={isAvailable(server, picked)}
           label={t("mcp.action.enabledFor", { agent: picked })}
-          disabled={busy}
-          onchange={(checked) => toggleServer(server, checked)}
+          disabled={busy || picked === ""}
+          onchange={(checked) => toggleServer(server, picked, checked)}
         />
         {#if weight?.measured}
           <Text size="sm" tone="mu" numeric>{t("mcp.state.measured", { count: formatCount(language, weight.tools) })}</Text>
@@ -364,6 +382,27 @@ function failureText(failure: Failure): string {
           <Text size="xs" tone="di">{t("mcp.journal.label")}</Text>
           <Text size="xs" tone="mu" mono>{server.journal}</Text>
         {/if}
+      </Stack>
+    </Card>
+    <Card>
+      <Stack direction="column" gap={2}>
+        <Stack direction="row" gap={2} align="center">
+          <Text size="md" weight={500}>{t("mcp.available.title")}</Text>
+          <Spacer />
+          <Text size="xs" tone="di" numeric>{t("mcp.available.count", { count: formatCount(language, agentNames.filter((agent) => isAvailable(server, agent)).length), total: formatCount(language, agentNames.length) })}</Text>
+        </Stack>
+        {#each agentNames as agent (agent)}
+          <Stack direction="row" gap={2} align="center">
+            <Text size="sm" mono truncate>{agent}</Text>
+            <Spacer />
+            <Switch
+              checked={isAvailable(server, agent)}
+              label={t("mcp.available.for", { agent })}
+              disabled={busy}
+              onchange={(checked) => toggleServer(server, agent, checked)}
+            />
+          </Stack>
+        {/each}
       </Stack>
     </Card>
     {#if server.url !== "" && server.status !== "connected"}
@@ -386,7 +425,7 @@ function failureText(failure: Failure): string {
 
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("mcp.title")}</Text>
+    <Text as="h2" size="lg" weight={600}>{t("mcp.title")}</Text>
     <Text size="sm" tone="di">{t("mcp.intro")}</Text>
   </Stack>
   {#if !daemonOnline && lastRead !== null}
@@ -462,7 +501,15 @@ function failureText(failure: Failure): string {
       <Stack direction="column" gap={2}>
         <Text as="h3" size="sm" weight={600}>{t("mcp.import.title")}</Text>
         <TextField label={t("mcp.import.from")} placeholder={t("mcp.import.fromPlaceholder")} bind:value={importFrom} />
-        <Button variant="outline" size="sm" disabled={busy || importFrom.trim() === ""} onclick={importFile}>{t("mcp.import.submit")}</Button>
+        <Stack direction="row" gap={2} align="center">
+          <Switch checked={importTrust} label={t("mcp.import.trust")} disabled={busy} onchange={(checked) => (importTrust = checked)} />
+          <Text size="sm">{t("mcp.import.trust")}</Text>
+        </Stack>
+        <Button variant="outline" size="sm" disabled={busy || importFrom.trim() === ""} onclick={() => importFile(importTrust)}>{t("mcp.import.submit")}</Button>
+        {#if importFailed}
+          <Notice lead={t("mcp.import.trustHint")} />
+          <Button variant="outline" size="sm" disabled={busy} onclick={() => importFile(true)}>{t("mcp.import.trustConfirm")}</Button>
+        {/if}
       </Stack>
     </Stack>
 
