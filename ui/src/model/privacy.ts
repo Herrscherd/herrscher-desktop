@@ -276,3 +276,66 @@ export function distinctRecipients(shares: ConnectionShare[]): number {
 export function shareRemoveArgs(share: ConnectionShare): string[] {
   return ["connection", "unshare", share.connection, share.target];
 }
+
+export const journalRowLimit = 50;
+
+export interface ConnectionCall {
+  time: number;
+  connection: string;
+  person: string;
+  session: string;
+}
+
+function parseCall(value: unknown): ConnectionCall | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const time = instant(value, "time");
+  const connection = text(value, "connection");
+  if (time === null || connection === "") {
+    return null;
+  }
+  return { time, connection, person: text(value, "person"), session: text(value, "session") };
+}
+
+export function parseConnectionIds(json: string): string[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const ids: string[] = [];
+  for (const value of decoded) {
+    if (!isRow(value) || text(value, "id") === "") {
+      return null;
+    }
+    ids.push(text(value, "id"));
+  }
+  return ids;
+}
+
+export function parseConnectionCalls(json: string): ConnectionCall[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const calls: ConnectionCall[] = [];
+  for (const value of decoded) {
+    const call = parseCall(value);
+    if (call === null) {
+      return null;
+    }
+    calls.push(call);
+  }
+  return calls;
+}
+
+export function connectionLogArgs(connection: string): string[] {
+  return ["connection", "log", connection, "--json", `--limit=${journalRowLimit}`];
+}
+
+export function mergeJournal(groups: ConnectionCall[][]): ConnectionCall[] {
+  return groups
+    .flat()
+    .sort((earlier, later) => later.time - earlier.time)
+    .slice(0, journalRowLimit);
+}

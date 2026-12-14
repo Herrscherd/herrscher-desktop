@@ -19,9 +19,14 @@ import {
 import { type ModelOption, parseModelList } from "./models";
 import {
   type ApprovalRequest,
+  type ConnectionCall,
   type ConnectionShare,
+  connectionLogArgs,
   type DeviceListing,
+  mergeJournal,
   parseApprovalRequests,
+  parseConnectionCalls,
+  parseConnectionIds,
   parseDeviceListing,
   parseShares,
 } from "./privacy";
@@ -118,4 +123,27 @@ export function loadConnectionShares(language: Language): Promise<Listing<Connec
 
 export function loadApprovalRequests(language: Language): Promise<Listing<ApprovalRequest>> {
   return listing(["approve", "list", "--json"], language, parseApprovalRequests, "approve list");
+}
+
+export async function loadConnectionJournal(language: Language): Promise<Listing<ConnectionCall>> {
+  const connections = await listing(
+    ["connection", "list", "--json"],
+    language,
+    parseConnectionIds,
+    "connection list",
+  );
+  if (!connections.ok) {
+    return connections;
+  }
+  const logs = await Promise.all(
+    connections.items.map((id) =>
+      listing(connectionLogArgs(id), language, parseConnectionCalls, "connection log"),
+    ),
+  );
+  for (const log of logs) {
+    if (!log.ok) {
+      return log;
+    }
+  }
+  return { ok: true, items: mergeJournal(logs.map((log) => (log.ok ? log.items : []))) };
 }

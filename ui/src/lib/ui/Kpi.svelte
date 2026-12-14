@@ -11,6 +11,7 @@ interface Props {
   value: number | string;
   hint?: string | undefined;
   hintNumeric?: boolean;
+  wrapHint?: boolean;
   tone?: "neutral" | "warn";
   dense?: boolean;
   grow?: boolean;
@@ -25,6 +26,7 @@ let {
   value,
   hint = undefined,
   hintNumeric = false,
+  wrapHint = false,
   tone = "neutral",
   dense = false,
   grow = true,
@@ -43,7 +45,7 @@ let {
     {/if}
     <Text size={valueSize} weight={600} tone="fg" numeric>{value}</Text>
     {#if hint !== undefined}
-      <Text size="sm" tone="di" numeric={hintNumeric} truncate>{hint}</Text>
+      <Text size="sm" tone="di" numeric={hintNumeric} truncate={!wrapHint}>{hint}</Text>
     {/if}
   </Stack>
 {/snippet}

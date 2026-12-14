@@ -4,11 +4,16 @@ import {
   type ApprovalRequest,
   type ConnectionShare,
   certificateLook,
+  connectionLogArgs,
   type DeviceListing,
   deviceStatusLook,
   distinctRecipients,
+  journalRowLimit,
+  mergeJournal,
   pageRead,
   parseApprovalRequests,
+  parseConnectionCalls,
+  parseConnectionIds,
   parseDeviceListing,
   parseShares,
   requestAge,
@@ -267,5 +272,57 @@ describe("shareKindKey and shareLevelKey", () => {
   it("falls back to an unknown label outside the daemon vocabulary", () => {
     expect(shareKindKey("team")).toBe("privacy.shares.kind.unknown");
     expect(shareLevelKey("ecrire")).toBe("privacy.shares.level.unknown");
+  });
+});
+
+describe("journal des accès", () => {
+  it("lit les identifiants des connexions", () => {
+    expect(parseConnectionIds('[{"id":"claude-perso","type":"claude"}]')).toEqual(["claude-perso"]);
+    expect(parseConnectionIds("[]")).toEqual([]);
+    expect(parseConnectionIds('[{"type":"claude"}]')).toBeNull();
+    expect(parseConnectionIds("null")).toBeNull();
+  });
+
+  it("lit les appels et refuse une ligne sans heure", () => {
+    const body =
+      '[{"time":"2026-12-13T14:02:00Z","connection":"claude-perso","person":"alex","session":"protocol-schema","method":"POST","path":"/v1/messages","status":200}]';
+    expect(parseConnectionCalls(body)).toEqual([
+      {
+        time: Date.parse("2026-12-13T14:02:00Z"),
+        connection: "claude-perso",
+        person: "alex",
+        session: "protocol-schema",
+      },
+    ]);
+    expect(parseConnectionCalls('[{"connection":"claude-perso"}]')).toBeNull();
+    expect(parseConnectionCalls("[]")).toEqual([]);
+  });
+
+  it("trie les appels du plus récent au plus ancien et borne la liste", () => {
+    const older = { time: 1000, connection: "a", person: "", session: "" };
+    const newer = { time: 3000, connection: "b", person: "", session: "" };
+    const middle = { time: 2000, connection: "c", person: "", session: "" };
+    expect(mergeJournal([[older], [newer, middle]]).map((call) => call.connection)).toEqual([
+      "b",
+      "c",
+      "a",
+    ]);
+    const many = Array.from({ length: journalRowLimit + 10 }, (_, index) => ({
+      time: index,
+      connection: "x",
+      person: "",
+      session: "",
+    }));
+    expect(mergeJournal([many])).toHaveLength(journalRowLimit);
+  });
+
+  it("demande le journal d'une connexion en JSON et borné", () => {
+    expect(connectionLogArgs("claude-perso")).toEqual([
+      "connection",
+      "log",
+      "claude-perso",
+      "--json",
+      "--limit=50",
+    ]);
   });
 });

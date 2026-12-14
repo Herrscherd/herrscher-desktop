@@ -138,6 +138,7 @@ function sharingLabel(approved: boolean): string {
         value={items.length}
         valueSize="figure"
         hint={t("skills.stat.totalDetail", { learned: learnedCount, installed: installedCount })}
+        wrapHint
       />
       <Kpi
         glyph={TriangleAlert}
@@ -146,6 +147,7 @@ function sharingLabel(approved: boolean): string {
         value={awaitingReview}
         valueSize="figure"
         hint={t("skills.stat.reviewDetail")}
+        wrapHint
       />
     </Stack>
 
