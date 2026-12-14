@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatDollars, formatSeconds } from "./format";
+import { formatDateTime, formatDollars, formatMemory, formatSeconds } from "./format";
+
+describe("formatMemory", () => {
+  it("prints a total in gibibytes without decimals", () => {
+    expect(formatMemory("en", 32 * 1024 ** 3)).toBe("32 GB");
+    expect(formatMemory("en", 15.6 * 1024 ** 3)).toBe("16 GB");
+  });
+
+  it("follows the interface language", () => {
+    expect(formatMemory("fr", 32 * 1024 ** 3)).toBe("32\u202fGo");
+  });
+});
 
 describe("formatDollars", () => {
   it("prints a whole amount without decimals", () => {

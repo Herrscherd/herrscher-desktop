@@ -4,6 +4,7 @@ import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, SquareTerminal, Stack, Stage, Text, TextField, Wrench } from "../lib/ui";
 import { loadHostRows, loadSessionHosts, loadSessionRows } from "../model/creation";
+import { formatMemory } from "../model/format";
 import {
   allowAllProjectsArgv,
   allowProjectsArgv,
@@ -23,6 +24,7 @@ import {
   hostTable,
   hostTrustCommands,
   loadRatio,
+  localHostName,
   sessionMoveArgv,
   sessionsOnHost,
   setMaxSessionsArgv,
@@ -95,6 +97,12 @@ const moveSessionGroups = $derived<SelectGroup[]>([
 const policyGroups = $derived<SelectGroup[]>([
   { label: null, options: remoteHosts.map((host) => ({ value: host.name, label: host.name })) },
 ]);
+const moveHostGroups = $derived<SelectGroup[]>([
+  {
+    label: null,
+    options: hosts.map((host) => ({ value: host.name, label: host.local ? t("hosts.local") : host.name })),
+  },
+]);
 const policyOptions = $derived<SelectGroup[]>([
   {
     label: null,
@@ -146,8 +154,8 @@ $effect(() => {
 });
 
 $effect(() => {
-  if (!remoteHosts.some((host) => host.name === moveHostName)) {
-    moveHostName = remoteHosts[0]?.name ?? "";
+  if (!hosts.some((host) => host.name === moveHostName)) {
+    moveHostName = remoteHosts[0]?.name ?? localHostName;
   }
 });
 
@@ -331,6 +339,9 @@ async function settleAction(argv: string[]) {
         {/if}
         {#if host.maxSessions > 0}
           <Text size="xs" tone="di" numeric>{t(capKey(host.maxSessions), { count: host.maxSessions })}</Text>
+        {/if}
+        {#if host.memoryBytes !== null}
+          <Text size="xs" tone="di" numeric>{t("hosts.memory", { total: formatMemory(language, host.memoryBytes) })}</Text>
         {/if}
         {#if host.keyChanged}
           <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
@@ -518,7 +529,7 @@ async function settleAction(argv: string[]) {
           </Stack>
           <Stack direction="row" gap={3} align="end" wrap>
             <Select bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
-            <Select bind:value={moveHostName} label={t("hosts.move.host")} groups={policyGroups} disabled={busy} />
+            <Select bind:value={moveHostName} label={t("hosts.move.host")} groups={moveHostGroups} disabled={busy} />
             <Button variant="outline" size="sm" disabled={busy || moveHostName === ""} onclick={moveSession}>{t("hosts.move.save")}</Button>
           </Stack>
           {#if moveFailure !== null}
