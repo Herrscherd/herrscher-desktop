@@ -35,6 +35,7 @@ import { ProfileDraft } from "../model/profileDraft.svelte";
 import type { Session } from "../model/sessions";
 import type { SkillOption } from "../model/skills";
 import AgentBots from "./AgentBots.svelte";
+import AgentEngineCard from "./AgentEngineCard.svelte";
 import AgentMemory from "./AgentMemory.svelte";
 import AgentProfileTab from "./AgentProfileTab.svelte";
 import AgentSkills from "./AgentSkills.svelte";
@@ -228,6 +229,10 @@ function closeDuplicate(created: string | null) {
         </Stack>
       {/snippet}
       <Stack direction="column" gap={0}>
+        {#if tab === "soul"}
+          <AgentEngineCard profile={load.profile} onsaved={reload} />
+          <Separator />
+        {/if}
         <Stack direction="column" gap={2} paddingCss="12px 14px">
           <SectionLabel>{t("agents.side.inHerrscher")}</SectionLabel>
           <Stack direction="row" align="center" gap={2} highlight paddingCss="7px 8px">

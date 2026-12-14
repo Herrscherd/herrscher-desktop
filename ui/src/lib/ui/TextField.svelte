@@ -11,6 +11,7 @@ interface Props {
   describedby?: string | undefined;
   width?: string | undefined;
   inset?: string | undefined;
+  onblur?: () => void;
 }
 
 let {
@@ -23,6 +24,7 @@ let {
   describedby,
   width,
   inset,
+  onblur,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -49,6 +51,7 @@ onMount(() => {
   {placeholder}
   {inputmode}
   bind:value
+  onblur={() => onblur?.()}
 />
 
 <style>

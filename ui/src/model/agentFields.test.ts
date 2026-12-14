@@ -7,6 +7,8 @@ import {
   colorEdits,
   copyEdits,
   editArgv,
+  engineEdit,
+  modelEdits,
   saveAgentEdits,
   sessionCostOf,
   tagList,
@@ -217,6 +219,36 @@ describe("tagList", () => {
   });
 });
 
+describe("engineEdit", () => {
+  it("sends a trimmed engine value only when it moved", () => {
+    expect(engineEdit(profile, "model", " grok-4 ")).toEqual({
+      kind: "field",
+      field: "model",
+      value: "grok-4",
+    });
+    expect(engineEdit(profile, "host", profile.host)).toBeNull();
+  });
+
+  it("sends the budget when its amount moved, zero when cleared", () => {
+    expect(engineEdit(profile, "budget", "5")).toEqual({ kind: "budget", sessionCost: 5 });
+    expect(engineEdit(profile, "budget", "")).toEqual({ kind: "budget", sessionCost: 0 });
+  });
+
+  it("sends nothing for an unchanged or unreadable budget", () => {
+    expect(engineEdit({ ...profile, sessionCostBudget: 3 }, "budget", "3")).toBeNull();
+    expect(engineEdit(profile, "budget", "-1")).toBeNull();
+  });
+});
+
+describe("modelEdits", () => {
+  it("sends the model as the model field, and nothing when blank", () => {
+    expect(modelEdits(" sonnet-5-5 ")).toEqual([
+      { kind: "field", field: "model", value: "sonnet-5-5" },
+    ]);
+    expect(modelEdits("  ")).toEqual([]);
+  });
+});
+
 describe("copyEdits", () => {
   it("copies only the fields the source sets", () => {
     const sparse: AgentProfile = {
@@ -302,6 +334,15 @@ describe("takenColors", () => {
 
   it("leaves out the agent being edited", () => {
     expect(takenColors(agents, "rin")).toEqual([{ color: "#5EEAD4", owner: "veille" }]);
+  });
+
+  it("keeps one swatch per color when several agents share it", () => {
+    const shared = [
+      { name: "rin", color: "#fca5a5" },
+      { name: "lune", color: "#FCA5A5" },
+      { name: "veille", color: "#5eead4" },
+    ];
+    expect(takenColors(shared, "veille")).toEqual([{ color: "#fca5a5", owner: "rin" }]);
   });
 });
 

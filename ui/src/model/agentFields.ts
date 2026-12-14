@@ -168,17 +168,46 @@ export function takenColors(
   agents: readonly { name: string; color: string }[],
   self: string,
 ): TakenColor[] {
-  return agents
-    .filter((agent) => agent.name !== self && agent.color !== "")
-    .map((agent) => ({ color: agent.color, owner: agent.name }));
+  const taken: TakenColor[] = [];
+  for (const agent of agents) {
+    if (agent.name === self || agent.color === "") {
+      continue;
+    }
+    if (!taken.some((swatch) => sameColor(swatch.color, agent.color))) {
+      taken.push({ color: agent.color, owner: agent.name });
+    }
+  }
+  return taken;
 }
 
 export function colorChoices(taken: readonly TakenColor[]): string[] {
   return colorPresets.filter((color) => !taken.some((swatch) => sameColor(swatch.color, color)));
 }
 
+export type EngineField = "model" | "fallbackModel" | "host" | "budget";
+
+export function engineEdit(
+  profile: AgentProfile,
+  field: EngineField,
+  raw: string,
+): AgentEdit | null {
+  if (field === "budget") {
+    const sessionCost = sessionCostOf(raw);
+    return sessionCost === null || sessionCost === profile.sessionCostBudget
+      ? null
+      : { kind: "budget", sessionCost };
+  }
+  const value = raw.trim();
+  return value === valuesOf(profile)[field] ? null : { kind: "field", field, value };
+}
+
 export function colorEdits(color: string): AgentEdit[] {
   return color === "" ? [] : [{ kind: "field", field: "color", value: color }];
+}
+
+export function modelEdits(model: string): AgentEdit[] {
+  const value = model.trim();
+  return value === "" ? [] : [{ kind: "field", field: "model", value }];
 }
 
 export function copyEdits(source: AgentProfile): AgentEdit[] {

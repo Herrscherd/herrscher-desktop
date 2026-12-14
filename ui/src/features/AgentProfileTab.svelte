@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -9,12 +10,13 @@ import {
   type SelectGroup,
   type SelectOption,
   Stack,
-  Switch,
   Text,
   TextField,
   User,
 } from "../lib/ui";
 import {
+  type AgentEdit,
+  type AgentField,
   type AgentValues,
   agentEdits,
   colorChoices,
@@ -23,7 +25,13 @@ import {
   valueProblems,
   valuesOf,
 } from "../model/agentFields";
-import { type AgentProfile, replyKey, replyRules, type SwitchState, switchKeys } from "../model/agentProfile";
+import {
+  type AgentProfile,
+  replyKey,
+  replyRules,
+  type SwitchState,
+  switchKeys,
+} from "../model/agentProfile";
 import type { AgentOption } from "../model/agents";
 import type { ProfileDraft } from "../model/profileDraft.svelte";
 import ColorSwatches from "./ColorSwatches.svelte";
@@ -40,6 +48,19 @@ let { profile, others, draft, onsaved }: Props = $props();
 const { language, t } = useLocale();
 let saving = $state(false);
 let refusal = $state<string | null>(null);
+
+const fieldLabel: Record<AgentField, MessageKey> = {
+  avatar: "agents.field.avatar",
+  description: "agents.field.description",
+  color: "agents.field.color",
+  language: "agents.field.language",
+  tags: "agents.field.tags",
+  model: "agents.field.model",
+  host: "agents.field.host",
+  account: "agents.field.account",
+  accountFallback: "agents.field.accountFallback",
+  fallbackModel: "agents.field.fallbackModel",
+};
 
 const saved = $derived(valuesOf(profile));
 const current = $derived(draft.valuesOr(saved));
@@ -67,14 +88,23 @@ const languageGroups = $derived<SelectGroup[]>([
     ],
   },
 ]);
-const accountFallbackGroups = $derived<SelectGroup[]>([
-  {
-    label: null,
-    options: (Object.keys(switchKeys) as SwitchState[]).map(
-      (state): SelectOption => ({ value: state, label: t(switchKeys[state]) }),
-    ),
-  },
-]);
+
+const changeSummary = $derived(
+  t(edits.length === 1 ? "agents.profile.changes.one" : "agents.profile.changes.many", {
+    count: edits.length,
+    fields: edits.map(editLabel).join(", "),
+  }),
+);
+
+function editLabel(edit: AgentEdit): string {
+  if (edit.kind === "field") {
+    return t(fieldLabel[edit.field]);
+  }
+  if (edit.kind === "rename") {
+    return t("agents.field.name");
+  }
+  return t("agents.field.reply");
+}
 
 function ruleLabel(rule: string): string {
   const key = replyKey(rule);
@@ -124,14 +154,6 @@ async function save() {
         placeholder={t("agents.create.namePlaceholder")}
       />
     </Field>
-    <Field variant="row" tall term={t("agents.field.avatar")}>
-      <TextField
-        bind:value={() => current.avatar, (next) => update("avatar", next)}
-        width="92px"
-        label={t("agents.field.avatar")}
-        placeholder={t("agents.notSet")}
-      />
-    </Field>
     <Field variant="row" tall term={t("agents.field.description")}>
       <TextField
         bind:value={() => current.description, (next) => update("description", next)}
@@ -167,11 +189,7 @@ async function save() {
       />
     </Field>
     <Field variant="row" tall term={t("agents.field.tags")}>
-      <TextField
-        bind:value={() => current.tags, (next) => update("tags", next)}
-        label={t("agents.field.tags")}
-        placeholder={t("agents.notSet")}
-      />
+      <Text tone="tx">{profile.tags.length === 0 ? t("agents.notSet") : profile.tags.join(", ")}</Text>
     </Field>
     <Field variant="row" tall term={t("agents.field.backend")}>
       <Text tone="tx">{profile.backend === "" ? t("agents.notSet") : profile.backend}</Text>
@@ -191,61 +209,6 @@ async function save() {
         disabled={saving}
       />
     </Field>
-    <Field variant="row" tall term={t("agents.field.model")}>
-      <TextField
-        bind:value={() => current.model, (next) => update("model", next)}
-        label={t("agents.field.model")}
-        placeholder={t("agents.notSet")}
-      />
-    </Field>
-    <Field variant="row" tall term={t("agents.field.host")}>
-      <TextField
-        bind:value={() => current.host, (next) => update("host", next)}
-        label={t("agents.field.host")}
-        placeholder={t("agents.notSet")}
-      />
-    </Field>
-    <Field variant="row" tall term={t("agents.field.account")}>
-      <TextField
-        bind:value={() => current.account, (next) => update("account", next)}
-        label={t("agents.field.account")}
-        placeholder={t("agents.notSet")}
-      />
-    </Field>
-    <Field variant="row" tall term={t("agents.field.accountFallback")}>
-      <Select
-        framed
-        width="200px"
-        bind:value={() => current.accountFallback, (next) => update("accountFallback", next as SwitchState)}
-        label={t("agents.field.accountFallback")}
-        groups={accountFallbackGroups}
-        disabled={saving}
-      />
-    </Field>
-    <Field variant="row" tall term={t("agents.field.fallbackModel")}>
-      <TextField
-        bind:value={() => current.fallbackModel, (next) => update("fallbackModel", next)}
-        label={t("agents.field.fallbackModel")}
-        placeholder={t("agents.notSet")}
-      />
-    </Field>
-    <Field variant="row" tall term={t("agents.field.budget")}>
-      <TextField
-        bind:value={() => current.sessionCost, (next) => update("sessionCost", next)}
-        width="92px"
-        inputmode="decimal"
-        label={t("agents.field.budget")}
-        placeholder={t("agents.notSet")}
-      />
-    </Field>
-    <Field variant="row" tall term={t("agents.field.default")}>
-      <Switch
-        checked={current.isDefault}
-        label={t("agents.field.default")}
-        disabled={saving}
-        onchange={(next) => update("isDefault", next)}
-      />
-    </Field>
     <Field variant="row" tall term={t("agents.field.contextDelta")}>
       <Text tone="tx">{switchLabel(profile.contextDelta)}</Text>
     </Field>
@@ -260,7 +223,7 @@ async function save() {
       {:else if firstProblem !== null}
         <Text size="sm" tone="err">{t(firstProblem)}</Text>
       {:else if dirty}
-        <Text size="sm" tone="mu">{t("agents.profile.dirty")}</Text>
+        <Text size="sm" tone="mu">{changeSummary}</Text>
       {/if}
     </Stack>
     <Button variant="ghost" size="sm" disabled={!dirty || saving} onclick={cancel}>{t("agents.profile.cancel")}</Button>
@@ -269,4 +232,3 @@ async function save() {
     </Button>
   </Stack>
 </Stack>
-

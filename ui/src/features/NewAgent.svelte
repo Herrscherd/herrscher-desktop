@@ -24,7 +24,15 @@ import {
   agentCreateArgv,
   canCreateAgent,
 } from "../model/agentCreation";
-import { colorChoices, colorEdits, editArgv, saveAgentEdits, takenColors } from "../model/agentFields";
+import {
+  type AgentEdit,
+  colorChoices,
+  colorEdits,
+  editArgv,
+  modelEdits,
+  saveAgentEdits,
+  takenColors,
+} from "../model/agentFields";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
 import { loadHosts } from "../model/creation";
@@ -48,6 +56,7 @@ let listingFailure = $state<Failure | null>(null);
 let creating = $state(false);
 let createFailure = $state<Failure | null>(null);
 let color = $state("");
+let model = $state("");
 let refusal = $state<string | null>(null);
 let createdName = $state<string | null>(null);
 
@@ -57,8 +66,9 @@ const swatchChoices = $derived(colorChoices(swatchesTaken));
 const draft = $derived<AgentDraft>({ name, soul, backend, host });
 const slug = $derived(slugAgentName(name));
 const ready = $derived(canCreateAgent(draft, taken) && !creating && createdName === null);
+const followUps = $derived<AgentEdit[]>([...colorEdits(color), ...modelEdits(model)]);
 const command = $derived(
-  [agentCreateArgv(draft), ...colorFollowUp()]
+  [agentCreateArgv(draft), ...followUps.map((edit) => editArgv(slug, edit))]
     .map((argv) => `herrscher ${argv.map(shellQuote).join(" ")}`)
     .join(" && "),
 );
@@ -111,10 +121,6 @@ async function loadChoices() {
   }
 }
 
-function colorFollowUp(): string[][] {
-  return colorEdits(color).map((edit) => editArgv(slug, edit));
-}
-
 async function create() {
   if (!ready) {
     return;
@@ -135,12 +141,12 @@ async function create() {
     return;
   }
   createdName = created;
-  const colored = await saveAgentEdits(created, colorEdits(color), language);
+  const configured = await saveAgentEdits(created, followUps, language);
   creating = false;
-  if (colored.ok) {
+  if (configured.ok) {
     onclose(created);
   } else {
-    refusal = "refused" in colored ? colored.refused : t(`failure.${colored.failure.code}`);
+    refusal = "refused" in configured ? configured.refused : t(`failure.${configured.failure.code}`);
   }
 }
 </script>
@@ -176,7 +182,10 @@ async function create() {
   </Field>
   <Separator />
   <Field variant="form" term={t("agents.create.backend")}>
-    <Select bind:value={backend} framed width="230px" label={t("agents.create.backend")} groups={backendGroups} />
+    <Stack direction="row" align="center" gapCss="8px">
+      <Select bind:value={backend} framed width="230px" label={t("agents.create.backend")} groups={backendGroups} />
+      <TextField bind:value={model} width="160px" label={t("agents.field.model")} placeholder={t("agents.notSet")} />
+    </Stack>
   </Field>
   <Field variant="form" term={t("agents.create.host")}>
     <Select bind:value={host} framed width="160px" label={t("agents.create.host")} groups={hostGroups} />

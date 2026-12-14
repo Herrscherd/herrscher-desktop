@@ -36,8 +36,8 @@ let { label, color, initial = "", on = false, taken = false, disabled = false, o
     align-items: center;
     justify-content: center;
     padding: 0;
-    color: #0a0a0a;
-    font: 600 9px / 1 var(--font);
+    color: var(--swatch-ink);
+    font: var(--swatch-font);
     cursor: pointer;
   }
 

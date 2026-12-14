@@ -71,6 +71,8 @@
   --scrim: rgba(0, 0, 0, 0.55);
   --scrim-compact: rgba(0, 0, 0, 0.6);
   --font: "Inter Variable", system-ui, sans-serif;
+  --swatch-ink: #0a0a0a;
+  --swatch-font: 600 9px / 1 var(--font);
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --motion: 150ms;
   --r-xs: 5px;
