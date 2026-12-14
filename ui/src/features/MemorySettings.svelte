@@ -1,12 +1,13 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Card, Dot, Notice, Spacer, Stack, Text } from "../lib/ui";
-import { loadHealthSnapshot } from "../model/creation";
+import { Card, Chip, Dot, Notice, SettingRow, Spacer, Stack, Text } from "../lib/ui";
+import { loadHealthSnapshot, loadSkills } from "../model/creation";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Reading } from "../model/listing";
+import type { Listing, Reading } from "../model/listing";
 import { memoryBackends, staleMemoryKey } from "../model/memory";
+import { learnedSkillsAwaitingApproval, type SkillOption } from "../model/skills";
 import { clockOfDay } from "../model/time";
 
 interface Props {
@@ -18,15 +19,19 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 let reading = $state<Reading<HealthSnapshot> | null>(null);
 let lastRead = $state<number | null>(null);
+let skills = $state<Listing<SkillOption> | null>(null);
 const startLoad = latestRequests();
+const startSkillsLoad = latestRequests();
 
 const backends = $derived(reading?.ok ? memoryBackends(reading.value) : []);
 const staleKey = $derived(staleMemoryKey(daemonOnline, reading));
+const awaiting = $derived(skills?.ok ? learnedSkillsAwaitingApproval(skills.items) : []);
 
 $effect(() => {
   if (daemonOnline) {
     untrack(() => {
       void load();
+      void loadLearnedSkills();
     });
   }
 });
@@ -40,6 +45,16 @@ async function load() {
       if (next.ok) {
         lastRead = Date.now();
       }
+    },
+  );
+}
+
+async function loadLearnedSkills() {
+  await applyLatest(
+    startSkillsLoad,
+    () => loadSkills(language),
+    (next) => {
+      skills = next;
     },
   );
 }
@@ -95,4 +110,29 @@ async function load() {
       <Text size="sm" tone="di">{t("memory.unexposed")}</Text>
     {/if}
   {/if}
+  {#if skills !== null}
+    {#if !skills.ok}
+      <Notice
+        lead={t(`failure.${skills.failure.code}`)}
+        detail={skills.failure.detail === "" ? t("daemon.noDetail") : skills.failure.detail}
+      />
+    {:else}
+      <Card flush>
+        {#snippet header()}
+          <Stack grow><Text weight={500} tone="fg">{t("memory.skills.title")}</Text></Stack>
+          <Chip tone="warn">{t("memory.skills.pending", { count: awaiting.length })}</Chip>
+        {/snippet}
+        {#if awaiting.length === 0}
+          <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.skills.none")}</Text></Stack>
+        {:else}
+          {#each awaiting as skill, index (skill.name)}
+            <SettingRow title={skill.name} description={skill.description} divided={index > 0}>
+              {#snippet control()}{/snippet}
+            </SettingRow>
+          {/each}
+        {/if}
+      </Card>
+    {/if}
+  {/if}
 </Stack>
+
