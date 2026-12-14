@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, SquareTerminal, Stack, Stage, Text, TextField, Wrench } from "../lib/ui";
 import { loadHostRows, loadSessionHosts } from "../model/creation";
 import {
   capKey,
@@ -273,9 +273,10 @@ async function settleAction(argv: string[]) {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4} maxWidth={840} center paddingCss="0 min(40px, 5vw)">
+<Stage width={840} gap={16}>
+<Stack direction="column" gap={4} paddingCss="0 40px">
   <Stack direction="row" gap={4} align="start" wrap>
-    <Stack grow basis={320}>
+    <Stack grow basisCss="320px">
       <Stack direction="column" gap={1}>
         <Text as="h2" size="lg" weight={600} tone="fg">{t("hosts.title")}</Text>
         <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
@@ -395,4 +396,4 @@ async function settleAction(argv: string[]) {
     {/if}
   {/if}
 </Stack>
-
+</Stage>

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   branchOptions,
   groupByRepo,
+  mergedWorktrees,
   parseBranches,
   parseWorktreeList,
   type WorktreeRow,
   worktreeKey,
   worktreeMatches,
+  worktreeRemoveArgv,
   worktreeState,
 } from "./worktrees";
 
@@ -182,5 +184,57 @@ describe("worktreeKey", () => {
 
   it("gives the same key to the same row", () => {
     expect(worktreeKey({ ...row })).toBe(worktreeKey(row));
+  });
+});
+
+const managed: WorktreeRow = {
+  ...row,
+  path: "/home/u/herrscher/.herrscher-sessions/inst1/s1",
+  session: "s1",
+};
+
+describe("worktreeRemoveArgv", () => {
+  it("names the repo root, the session and the instance of a managed worktree", () => {
+    expect(worktreeRemoveArgv(managed, false)).toEqual([
+      "worktree",
+      "remove",
+      "--repo=herrscher",
+      "--name=s1",
+      "--instance=inst1",
+    ]);
+  });
+
+  it("adds --force only when forced", () => {
+    expect(worktreeRemoveArgv(managed, true)).toEqual([
+      "worktree",
+      "remove",
+      "--repo=herrscher",
+      "--name=s1",
+      "--instance=inst1",
+      "--force",
+    ]);
+  });
+
+  it("offers no removal for a worktree outside the session layout", () => {
+    expect(worktreeRemoveArgv(row, false)).toBeNull();
+  });
+
+  it("refuses a layout whose parent folder is not the sessions folder", () => {
+    expect(
+      worktreeRemoveArgv({ ...managed, path: "/home/u/herrscher/other/inst1/s1" }, false),
+    ).toBeNull();
+  });
+});
+
+describe("mergedWorktrees", () => {
+  it("keeps the merged worktrees that can be removed", () => {
+    const merged = { ...managed, merged: true };
+    const kept = { ...managed, path: "/w/x", merged: true };
+    const notMerged = {
+      ...managed,
+      path: "/home/u/herrscher/.herrscher-sessions/inst1/s2",
+      merged: false,
+    };
+    expect(mergedWorktrees([merged, kept, notMerged])).toEqual([merged]);
   });
 });

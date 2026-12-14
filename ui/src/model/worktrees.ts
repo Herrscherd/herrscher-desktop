@@ -130,3 +130,26 @@ export function groupByRepo(rows: readonly WorktreeRow[]): WorktreeRepo[] {
 function nullableText(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
+
+const sessionsDirectory = ".herrscher-sessions";
+
+export function worktreeRemoveArgv(row: WorktreeRow, force: boolean): string[] | null {
+  const segments = row.path.split("/");
+  const name = segments.at(-1) ?? "";
+  const instance = segments.at(-2) ?? "";
+  if (name === "" || instance === "" || segments.at(-3) !== sessionsDirectory) {
+    return null;
+  }
+  const argv = [
+    "worktree",
+    "remove",
+    `--repo=${row.repo}`,
+    `--name=${name}`,
+    `--instance=${instance}`,
+  ];
+  return force ? [...argv, "--force"] : argv;
+}
+
+export function mergedWorktrees(rows: readonly WorktreeRow[]): WorktreeRow[] {
+  return rows.filter((row) => row.merged === true && worktreeRemoveArgv(row, false) !== null);
+}

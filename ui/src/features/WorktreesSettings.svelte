@@ -1,19 +1,23 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Card, Chip, type DataColumn, DataTable, Notice, Segmented, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, Notice, Segmented, Spacer, Stack, Stage, Text } from "../lib/ui";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
+import { failureOf } from "../model/reviewActions";
 import type { Session } from "../model/sessions";
 import { clockOfDay } from "../model/time";
 import {
   groupByRepo,
+  mergedWorktrees,
   type WorktreeFilter,
   type WorktreeRow,
   type WorktreeState,
   worktreeKey,
   worktreeMatches,
+  worktreeRemoveArgv,
   worktreeState,
 } from "../model/worktrees";
 
@@ -28,6 +32,10 @@ let worktrees = $state<Listing<WorktreeRow> | null>(null);
 let sessions = $state<Listing<Session> | null>(null);
 let lastRead = $state<number | null>(null);
 let filters = $state<Record<string, WorktreeFilter>>({});
+let confirmRemove = $state<string | null>(null);
+let confirmCleanup = $state(false);
+let actionFailures = $state<{ key: string; failure: Failure }[]>([]);
+let busy = $state(false);
 const startRead = latestRequests();
 
 const stateTone: Record<WorktreeState, "neutral" | "warn" | "err" | "info"> = {
@@ -38,8 +46,17 @@ const stateTone: Record<WorktreeState, "neutral" | "warn" | "err" | "info"> = {
   broken: "err",
 };
 
+const dotTone: Record<WorktreeState, "ok" | "warn" | "err" | "idle"> = {
+  clean: "idle",
+  dirty: "warn",
+  contained: "ok",
+  missing: "err",
+  broken: "err",
+};
+
 const repos = $derived(worktrees?.ok ? groupByRepo(worktrees.items) : []);
 const usedCount = $derived(worktrees?.ok ? worktrees.items.filter((worktree) => worktree.session !== null).length : 0);
+const merged = $derived(worktrees?.ok ? mergedWorktrees(worktrees.items) : []);
 const sessionsByName = $derived.by(() => {
   const byName = new Map<string, Session>();
   if (sessions?.ok) {
@@ -55,9 +72,10 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "merged", label: t("worktrees.filter.merged") },
 ]);
 const columns = $derived<DataColumn[]>([
-  { key: "branch", label: t("worktrees.col.branch"), width: "38%", compactWidth: "100%" },
-  { key: "session", label: t("worktrees.col.session"), width: "30%", hideWhenCompact: true },
-  { key: "state", label: t("worktrees.col.state"), width: "180px", hideWhenCompact: true },
+  { key: "branch", label: t("worktrees.col.branch"), width: "265px", compactWidth: "100%" },
+  { key: "session", label: t("worktrees.col.session"), width: "190px", hideWhenCompact: true },
+  { key: "state", label: t("worktrees.col.state"), width: "114px", hideWhenCompact: true },
+  { key: "actions", label: "", width: "114px", compactWidth: "100%", align: "end" },
 ]);
 
 $effect(() => {
@@ -67,6 +85,41 @@ $effect(() => {
     });
   }
 });
+
+async function run(argv: string[]): Promise<CommandOutcome> {
+  busy = true;
+  const outcome = await runCommand(argv, language);
+  busy = false;
+  return outcome;
+}
+
+async function removeOne(worktree: WorktreeRow) {
+  const argv = worktreeRemoveArgv(worktree, false);
+  if (argv === null) {
+    return;
+  }
+  confirmRemove = null;
+  const failure = failureOf(await run(argv));
+  actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
+  await loadList();
+}
+
+async function cleanMerged() {
+  confirmCleanup = false;
+  const failures: { key: string; failure: Failure }[] = [];
+  for (const worktree of merged) {
+    const argv = worktreeRemoveArgv(worktree, false);
+    if (argv === null) {
+      continue;
+    }
+    const failure = failureOf(await run(argv));
+    if (failure !== null) {
+      failures.push({ key: worktreeKey(worktree), failure });
+    }
+  }
+  actionFailures = failures;
+  await loadList();
+}
 
 async function loadList() {
   await applyLatest(
@@ -87,10 +140,40 @@ async function loadList() {
   <Chip tone={stateTone[worktreeState(worktree)]}>{t(`worktrees.state.${worktreeState(worktree)}`)}</Chip>
 {/snippet}
 
+{#snippet sessionCell(worktree: WorktreeRow)}
+  {#if worktree.session === null}
+    <Text size="sm" tone="mu" truncate>{t("worktrees.noSession")}</Text>
+  {:else}
+    {@const session = sessionsByName.get(worktree.session)}
+    <Stack direction="column" gap={1}>
+      <Text size="sm" tone="mu" truncate>{session?.task || worktree.session}</Text>
+      <Text size="xs" tone="di" truncate>{t("worktrees.session", { session: worktree.session })}</Text>
+    </Stack>
+  {/if}
+{/snippet}
+
+{#snippet branchName(worktree: WorktreeRow)}
+  <Stack direction="row" gap={2} align="center">
+    <Dot tone={dotTone[worktreeState(worktree)]} />
+    {#if worktree.merged === true}
+      <Icon glyph={GitBranch} size={13} tone="mu" />
+    {/if}
+    <Text size="sm" tone="fg" mono truncate>{worktree.branch === "" ? worktree.path : worktree.branch}</Text>
+  </Stack>
+{/snippet}
+
+{#snippet actionCell(worktree: WorktreeRow)}
+  {#if confirmRemove === worktreeKey(worktree)}
+    <Button variant="danger" size="sm" width={90} disabled={busy} onclick={() => removeOne(worktree)}>{t("worktrees.removeConfirm")}</Button>
+  {:else}
+    <Button variant="ghost" size="sm" width={90} disabled={busy || worktreeRemoveArgv(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }}>{t("worktrees.remove")}</Button>
+  {/if}
+{/snippet}
+
 {#snippet cell(worktree: WorktreeRow, key: string, compact: boolean)}
   {#if key === "branch"}
     <Stack direction="column" gap={1}>
-      <Text size="sm" tone="fg" mono truncate>{worktree.branch === "" ? worktree.path : worktree.branch}</Text>
+      {@render branchName(worktree)}
       {#if worktree.branch !== ""}
         <Text size="xs" tone="di" mono truncate>{worktree.path}</Text>
       {/if}
@@ -98,28 +181,33 @@ async function loadList() {
         <Text size="xs" tone="di">{t("worktrees.base", { base: worktree.base })}</Text>
       {/if}
       {#if compact}
+        {@render sessionCell(worktree)}
         {@render stateChip(worktree)}
       {/if}
     </Stack>
   {:else if key === "session"}
-    {#if worktree.session === null}
-      <Text size="sm" tone="mu" truncate>{t("worktrees.noSession")}</Text>
-    {:else}
-      {@const session = sessionsByName.get(worktree.session)}
-      <Stack direction="column" gap={1}>
-        <Text size="sm" tone="mu" truncate>{session?.task || worktree.session}</Text>
-        <Text size="xs" tone="di" truncate>{t("worktrees.session", { session: worktree.session })}</Text>
-      </Stack>
-    {/if}
+    {@render sessionCell(worktree)}
+  {:else if key === "actions"}
+    {@render actionCell(worktree)}
   {:else}
     {@render stateChip(worktree)}
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4} maxWidth={840} center paddingCss="0 min(40px, 5vw)">
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600} tone="fg">{t("worktrees.title")}</Text>
-    <Text size="md" tone="mu" width="min(560px, 100%)">{t("worktrees.intro")}</Text>
+<Stage width={840} gap={16}>
+<Stack direction="column" gap={4} paddingCss="0 40px">
+  <Stack direction="row" gap={3} align="start">
+    <Stack direction="column" gap={1} grow>
+      <Text as="h2" size="lg" weight={600} tone="fg">{t("worktrees.title")}</Text>
+      <Text size="md" tone="mu" width="min(560px, 100%)">{t("worktrees.intro")}</Text>
+    </Stack>
+    {#if merged.length > 0}
+      {#if confirmCleanup}
+        <Button variant="danger" size="sm" disabled={busy} onclick={cleanMerged}>{t("worktrees.cleanupConfirm", { count: merged.length })}</Button>
+      {:else}
+        <Button variant="outline" size="sm" disabled={busy} onclick={() => { confirmCleanup = true; }}>{t("worktrees.cleanup", { count: merged.length })}</Button>
+      {/if}
+    {/if}
   </Stack>
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("worktrees.stale")} />
@@ -127,6 +215,9 @@ async function loadList() {
   {#if lastRead !== null}
     <Text size="xs" tone="di" numeric>{t("worktrees.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
   {/if}
+  {#each actionFailures as entry (entry.key)}
+    <Notice lead={t(`failure.${entry.failure.code}`)} detail={entry.failure.detail === "" ? t("daemon.noDetail") : entry.failure.detail} />
+  {/each}
 
   {#if worktrees === null}
     <Text tone="di">{daemonOnline ? t("worktrees.loading") : t("worktrees.offline")}</Text>
@@ -183,4 +274,4 @@ async function loadList() {
     </Stack>
   {/if}
 </Stack>
-
+</Stage>
