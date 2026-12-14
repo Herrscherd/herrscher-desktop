@@ -7,7 +7,7 @@ import {
   parseSpendReport,
   type SpendReport,
 } from "./approvals";
-import { type HealthSnapshot, parseHealth } from "./health";
+import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import {
@@ -23,7 +23,9 @@ import {
   parseApprovalRequests,
   parseDeviceListing,
 } from "./privacy";
+import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
+import { parseSkillList, type SkillOption } from "./skills";
 import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
 
 export function loadWorktrees(language: Language): Promise<Listing<WorktreeRow>> {
@@ -47,12 +49,24 @@ export function loadAgents(language: Language): Promise<Listing<AgentOption>> {
   return listing(["agent", "list", "--json"], language, parseAgentList, "agent list");
 }
 
+export function loadSkills(language: Language): Promise<Listing<SkillOption>> {
+  return listing(["skill", "list", "--json"], language, parseSkillList, "skill list");
+}
+
 export function loadHosts(language: Language): Promise<Listing<string>> {
   return listing(["host", "list", "--json"], language, parseHostNames, "host list");
 }
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
   return listing(["host", "list", "--json"], language, parseHostRows, "host list");
+}
+
+export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {
+  return listing(["project", "list", "--json"], language, parseProjectList, "project list");
+}
+
+export function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {
+  return reading(["health", "--json"], language, parseGatewayKinds, "health");
 }
 
 export function loadHealthSnapshot(language: Language): Promise<Reading<HealthSnapshot>> {

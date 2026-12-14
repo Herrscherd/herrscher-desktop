@@ -28,6 +28,9 @@ const row = {
   status: "running",
   worktree: "/w/fix-auth",
   gateways: [],
+  host: "",
+  branch: "",
+  account: "",
   resumable: true,
   usage: { cost: 0, tokens_in: 0, tokens_out: 0, turns: 0, cost_cap: 0 },
 };
@@ -745,8 +748,12 @@ describe("Workspace session creation", () => {
     base: "",
     agent: "",
     model: null,
+    account: "",
     approvals: "ask" as const,
     costCap: "",
+    shared: false,
+    host: "",
+    gateways: [],
   };
 
   it("creates the session under a slug of the prompt, selects it and sends the prompt", async () => {
@@ -1408,6 +1415,27 @@ describe("Workspace events from the daemon", () => {
     expect(workspace.approvalFor(sessionName)).not.toBeNull();
   });
 
+  it("shows that an answer was not sent when the daemon is away", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    await selectFollowed();
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    up = false;
+    await workspace.refresh();
+    await workspace.answerApproval(approval, "once");
+    expect(commandCalls("allow")).toHaveLength(0);
+    expect(workspace.approvalNotice).toEqual({
+      id: "a1",
+      notice: {
+        session: sessionName,
+        kind: "failed",
+        failure: { code: "daemon_unreachable", detail: "" },
+      },
+    });
+  });
+
   it("sends one answer while an answer is in flight", async () => {
     scriptedReplies.approve = replyWith(approvalJson);
     await selectFollowed();
@@ -1624,7 +1652,9 @@ describe("Workspace approval details and answers", () => {
     follows[0]?.emit({ t: "approval", value: "a1", text: deadlineText, seq: 1 });
     follows[0]?.emit({ t: "approval_risk", value: "a1", text: "high", seq: 2 });
     await settle();
-    expect(workspace.approvalExpiry(approval)).toBe(Date.parse(deadlineText));
+    workspace.now = 1_000_000;
+    workspace.daemonClock.observe(1_000_000, Date.parse(deadlineText) - 90_000, true);
+    expect(workspace.approvalRemaining(approval)).toBe(90_000);
     expect(workspace.approvalRisk(approval)).toBe("high");
   });
 
@@ -1634,7 +1664,8 @@ describe("Workspace approval details and answers", () => {
       { id: "a1", session: sessionName, tool: "Bash", subject: "rm", age: 60_000_000_000 },
     ]);
     const approval = await listingApproval(aged);
-    expect(workspace.approvalExpiry(approval)).toBe(1_240_000);
+    workspace.now = 1_000_000;
+    expect(workspace.approvalRemaining(approval)).toBe(240_000);
   });
 
   it("reports a failed answer and keeps the approval listed", async () => {
@@ -1809,8 +1840,12 @@ describe("Workspace after dispose", () => {
       base: "",
       agent: "",
       model: null,
+      account: "",
       approvals: "ask",
       costCap: "",
+      shared: false,
+      host: "",
+      gateways: [],
     });
     workspace.dispose();
     const callsBefore = daemon.runCommand.mock.calls.length;

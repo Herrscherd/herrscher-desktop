@@ -21,6 +21,9 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
     status: "running",
     worktree: `/w/${name}`,
     gateways: [],
+    host: "",
+    branch: "",
+    account: "",
     task: `tâche ${name}`,
     parent,
     usage: {

@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   type ChangedFile,
   fileCountKey,
+  filterFiles,
+  foldUnchanged,
   parseChanges,
   patchLines,
   selectedFile,
   shortHead,
+  splitLines,
 } from "./review";
 
 const changes = {
@@ -144,11 +147,57 @@ describe("patchLines", () => {
 
   it("keeps a removed line whose text starts with dashes as a changed line", () => {
     const lines = patchLines("@@ -1 +0,0 @@\n--- a comment");
-    expect(lines[1]).toEqual({ kind: "removed", text: "--- a comment" });
+    expect(lines[1]).toEqual({ kind: "removed", text: "--- a comment", oldLine: 1, newLine: null });
+  });
+
+  it("numbers the old and new side of each context and changed line", () => {
+    const lines = patchLines("@@ -41,3 +41,4 @@\n keep\n-gone\n+new\n+added\n tail");
+    expect(lines.slice(1).map(({ kind, oldLine, newLine }) => [kind, oldLine, newLine])).toEqual([
+      ["context", 41, 41],
+      ["removed", 42, null],
+      ["added", null, 42],
+      ["added", null, 43],
+      ["context", 43, 44],
+    ]);
+  });
+
+  it("restarts the numbering at each hunk header", () => {
+    const lines = patchLines("@@ -1 +1 @@\n-a\n+b\n@@ -88,2 +97,1 @@\n c");
+    expect(lines[4]).toEqual({ kind: "context", text: " c", oldLine: 88, newLine: 97 });
+  });
+
+  it("does not number the no-newline marker", () => {
+    const lines = patchLines("@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+a");
+    expect(lines[2]).toEqual({
+      kind: "meta",
+      text: "\\ No newline at end of file",
+      oldLine: null,
+      newLine: null,
+    });
+    expect(lines[3]).toEqual({ kind: "added", text: "+a", oldLine: null, newLine: 1 });
   });
 
   it("returns no lines for an empty patch", () => {
     expect(patchLines("")).toEqual([]);
+  });
+});
+
+describe("filterFiles", () => {
+  const files = [
+    { path: "core/contracts/schema.go", oldPath: null },
+    { path: "core/new.go", oldPath: "core/old.go" },
+    { path: "docs/inventory.md", oldPath: null },
+  ] as ChangedFile[];
+
+  it("keeps every file for a blank query", () => {
+    expect(filterFiles(files, "  ")).toHaveLength(3);
+  });
+
+  it("matches the path and the former path, ignoring case", () => {
+    expect(filterFiles(files, "SCHEMA").map((file) => file.path)).toEqual([
+      "core/contracts/schema.go",
+    ]);
+    expect(filterFiles(files, "old.go").map((file) => file.path)).toEqual(["core/new.go"]);
   });
 });
 
@@ -182,5 +231,53 @@ describe("fileCountKey", () => {
 
   it.each([0, 2, 12])("picks the plural message for %i files", (files) => {
     expect(fileCountKey(files)).toBe("review.fileCount");
+  });
+});
+
+describe("splitLines", () => {
+  it("pairs removed and added runs side by side and keeps context on both sides", () => {
+    const lines = patchLines("@@ -1,3 +1,3 @@\n a\n-b\n-c\n+B\n d");
+    const items = splitLines(lines);
+    expect(
+      items.map((item) =>
+        item.kind === "full" ? "full" : [item.left?.text ?? "", item.right?.text ?? ""],
+      ),
+    ).toEqual(["full", [" a", " a"], ["-b", "+B"], ["-c", ""], [" d", " d"]]);
+  });
+
+  it("gives unmatched added lines an empty left side", () => {
+    const items = splitLines(patchLines("@@ -1 +1,2 @@\n x\n+y"));
+    expect(items.at(-1)).toEqual({
+      kind: "pair",
+      left: null,
+      right: expect.objectContaining({ text: "+y" }),
+    });
+  });
+});
+
+describe("foldUnchanged", () => {
+  const body = Array.from({ length: 10 }, (_, index) => ` c${index}`).join("\n");
+
+  it("collapses unchanged runs far from any change into a count", () => {
+    const items = foldUnchanged(patchLines(`@@ -1,10 +1,10 @@\n${body}\n-x\n+y`), 2);
+    const kinds = items.map((item) =>
+      item.kind === "fold" ? `fold:${item.count}` : item.line.kind,
+    );
+    expect(kinds).toEqual([
+      "hunk",
+      "context",
+      "context",
+      "fold:6",
+      "context",
+      "context",
+      "removed",
+      "added",
+    ]);
+  });
+
+  it("keeps every line when nothing is far from a change", () => {
+    const items = foldUnchanged(patchLines("@@ -1,2 +1,2 @@\n a\n-b\n+c"));
+    expect(items.every((item) => item.kind === "line")).toBe(true);
+    expect(items).toHaveLength(4);
   });
 });

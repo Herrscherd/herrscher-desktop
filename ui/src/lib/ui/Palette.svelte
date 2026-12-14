@@ -93,7 +93,7 @@ onMount(() => {
     display: flex;
     flex-direction: column;
     border: 1px solid var(--line2);
-    border-radius: 14px;
+    border-radius: var(--r-md);
     background: var(--pop);
     box-shadow: var(--popover-shadow);
     overflow: hidden;
@@ -116,7 +116,7 @@ onMount(() => {
   }
 
   .body {
-    padding: 6px;
+    padding: 4px;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -124,14 +124,15 @@ onMount(() => {
   }
 
   .foot {
-    height: 36px;
-    padding: 0 16px;
+    min-height: 34px;
+    padding: 6px 10px 6px 14px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     border-top: 1px solid var(--line);
+    background: var(--foot);
     color: var(--di);
-    font-size: 11.5px;
+    font-size: 11px;
     flex: none;
   }
 </style>

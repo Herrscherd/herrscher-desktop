@@ -19,19 +19,19 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { activityLabel, activityReading } from "../model/activity";
 import { isCapPause } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { activityInstant, sessionBadge } from "../model/groups";
 import { initials, type Session } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
-import { elapsedSince } from "../model/time";
+import { elapsedText as formatElapsed } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
   workspace: Workspace;
   session: Session;
   sessions: Session[];
-  now: number;
   active: boolean;
   busy: boolean;
   pinned: boolean;
@@ -39,7 +39,7 @@ interface Props {
   ontogglepin: () => void;
 }
 
-let { workspace, session, sessions, now, active, busy, pinned, onselect, ontogglepin }: Props = $props();
+let { workspace, session, sessions, active, busy, pinned, onselect, ontogglepin }: Props = $props();
 
 const { language, t } = useLocale();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
@@ -49,14 +49,14 @@ const badge = $derived(
   sessionBadge(session, { overview: overview?.state ?? null, awaiting: workspace.awaitingApproval(session.name) }),
 );
 const activityAt = $derived(activityInstant(session, overview?.lastTs ?? null));
+const activity = $derived(activityReading(activityAt, workspace.daemonNow));
 const elapsedText = $derived.by(() => {
-  if (activityAt === null) {
-    return "";
+  if (activity.kind !== "elapsed") {
+    return activityLabel(activity, language, t);
   }
-  const elapsed = elapsedSince(activityAt, now);
-  return elapsed.unit === "yesterday"
+  return activity.elapsed.unit === "yesterday"
     ? t("row.lastActivityYesterday")
-    : t("row.lastActivity", { elapsed: t(`time.${elapsed.unit}`, { count: elapsed.count }) });
+    : t("row.lastActivity", { elapsed: formatElapsed(activity.elapsed, t) });
 });
 const subagents = $derived(subagentsOf(sessions, session.name).length);
 </script>
