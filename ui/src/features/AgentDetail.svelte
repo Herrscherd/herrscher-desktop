@@ -26,12 +26,12 @@ import {
   loadAgentProfile,
   replyKey,
 } from "../model/agentProfile";
-import { agentInitial } from "../model/agents";
+import { type AgentOption, agentInitial } from "../model/agents";
 import { loadGatewayKinds, loadSkills } from "../model/creation";
 import { overlaysPanel } from "../model/layout";
 import type { Listing } from "../model/listing";
 import { loadMCPRegistry, type MCPRegistryRow } from "../model/mcp";
-import { ReplyDraft } from "../model/replyDraft.svelte";
+import { ProfileDraft } from "../model/profileDraft.svelte";
 import type { Session } from "../model/sessions";
 import type { SkillOption } from "../model/skills";
 import AgentBots from "./AgentBots.svelte";
@@ -45,7 +45,7 @@ import SoulEditor from "./SoulEditor.svelte";
 interface Props {
   name: string;
   sessions: Session[];
-  taken: string[];
+  agents: AgentOption[];
   onopen: (name: string) => void;
   onduplicated: (name: string) => void;
   onnewsession: (name: string) => void;
@@ -57,7 +57,9 @@ type Load =
   | { state: "ready"; profile: AgentProfile }
   | { state: "failed"; failure: Failure };
 
-let { name, sessions, taken, onopen, onduplicated, onnewsession }: Props = $props();
+let { name, sessions, agents, onopen, onduplicated, onnewsession }: Props = $props();
+
+const taken = $derived(agents.map((agent) => agent.name));
 
 const { language, t } = useLocale();
 let tab = $state<Tab>("profile");
@@ -67,10 +69,10 @@ let gatewayKinds = $state<string[]>([]);
 let registry = $state<Listing<MCPRegistryRow> | null>(null);
 let skills = $state<Listing<SkillOption> | null>(null);
 let duplicating = $state(false);
-const replyDraft = new ReplyDraft();
+const profileDraft = new ProfileDraft();
 
 $effect(() => {
-  replyDraft.follow(name);
+  profileDraft.follow(name);
 });
 
 const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
@@ -206,7 +208,7 @@ function closeDuplicate(created: string | null) {
           detail={load.failure.detail === "" ? t("daemon.noDetail") : load.failure.detail}
         />
       {:else if tab === "profile"}
-        <AgentProfileTab profile={load.profile} draft={replyDraft} onsaved={reload} />
+        <AgentProfileTab profile={load.profile} others={agents} draft={profileDraft} onsaved={reload} />
       {:else if tab === "bots"}
         <AgentBots reply={replyLabel(load.profile.reply)} {gateways} />
       {:else}

@@ -87,6 +87,7 @@ export { default as Step } from "./Step.svelte";
 export { default as StepGroup } from "./StepGroup.svelte";
 export { default as StepMark } from "./StepMark.svelte";
 export { default as StreamCursor } from "./StreamCursor.svelte";
+export { default as Swatch } from "./Swatch.svelte";
 export { default as Switch } from "./Switch.svelte";
 export { default as TabPanel } from "./TabPanel.svelte";
 export { default as Tabs } from "./Tabs.svelte";

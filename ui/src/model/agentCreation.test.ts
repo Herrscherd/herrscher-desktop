@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   type AgentDraft,
   agentCreateArgv,
-  agentNameProblem,
   canCreateAgent,
   duplicateAgentPlan,
   parseHostNames,
-  slugAgentName,
 } from "./agentCreation";
+import { agentNameProblem, slugAgentName } from "./agentName";
 
 const draft: AgentDraft = { name: "Pixel", soul: "", backend: "", host: "" };
 
@@ -136,6 +135,17 @@ describe("duplicateAgentPlan", () => {
     tokens: {},
     contextDelta: "inherit" as const,
     stablePrefix: "inherit" as const,
+    description: "",
+    color: "",
+    avatar: "",
+    language: "",
+    model: "",
+    host: "",
+    account: "",
+    accountFallback: "inherit" as const,
+    fallbackModel: "",
+    sessionCostBudget: 0,
+    isDefault: false,
   };
 
   it("creates the copy with the typed name, the soul, the backend and the tags, then copies the reply", () => {
@@ -152,11 +162,52 @@ describe("duplicateAgentPlan", () => {
     });
   });
 
+  it("copies the host at creation and the description, color, model, fallback and budget afterwards", () => {
+    const plan = duplicateAgentPlan(
+      {
+        ...source,
+        host: "build1",
+        description: "Relit les PR",
+        color: "#5eead4",
+        model: "grok-4",
+        account: "pro",
+        accountFallback: "on",
+        fallbackModel: "sonnet-5-5",
+        sessionCostBudget: 3,
+        isDefault: true,
+      },
+      "copie",
+    );
+    expect(plan.create).toContain("--host=build1");
+    expect(plan.followUps).toEqual([
+      ["agent", "set-description", "--name=copie", "--value=Relit les PR"],
+      ["agent", "set-color", "--name=copie", "--value=#5eead4"],
+      ["agent", "set-model", "--name=copie", "--value=grok-4"],
+      ["agent", "set-account", "--name=copie", "--value=pro"],
+      ["agent", "set-fallback", "--name=copie", "--value=sonnet-5-5"],
+      ["agent", "set-fallback", "--name=copie", "--value=on"],
+      ["agent", "set-budget", "--name=copie", "--session-cost=3"],
+      ["agent", "set-reply", "--name=copie", "--rule=mention"],
+    ]);
+  });
+
+  it("never makes the copy the default agent", () => {
+    expect(
+      duplicateAgentPlan({ ...source, isDefault: true }, "copie").followUps,
+    ).not.toContainEqual(["agent", "set-default", "--name=copie"]);
+  });
+
   it("leaves out the soul, backend and tags the source does not set", () => {
     expect(duplicateAgentPlan({ ...source, soul: "", backend: "", tags: [] }, "copie")).toEqual({
       create: ["agent", "create", "--name=copie"],
       followUps: [["agent", "set-reply", "--name=copie", "--rule=mention"]],
     });
+  });
+
+  it("does not copy a fallback switch left at inherit or invalid", () => {
+    expect(
+      duplicateAgentPlan({ ...source, accountFallback: "invalid" }, "copie").followUps,
+    ).toEqual([["agent", "set-reply", "--name=copie", "--rule=mention"]]);
   });
 
   it("sets no reply when the source has none", () => {

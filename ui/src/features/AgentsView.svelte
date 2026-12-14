@@ -128,7 +128,7 @@ function closeCreation(created: string | null) {
       <AgentDetail
         name={current.name}
         sessions={agentSessions(workspace.sessions, current.name)}
-        taken={list.agents.map((agent) => agent.name)}
+        agents={list.agents}
         {onopen}
         onduplicated={duplicated}
         {onnewsession}

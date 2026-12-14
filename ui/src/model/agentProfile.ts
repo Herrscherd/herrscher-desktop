@@ -2,14 +2,25 @@ import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
 import { reading } from "./listing";
 import type { Session } from "./sessions";
-import { decodeJson, isRow, type Row, text, textList } from "./wire";
+import { decodeJson, isRow, positiveNumber, type Row, text, textList } from "./wire";
 
 export type SwitchState = "inherit" | "on" | "off" | "invalid";
 
 export interface AgentProfile {
   name: string;
+  description: string;
+  color: string;
+  avatar: string;
+  language: string;
   tags: string[];
   backend: string;
+  model: string;
+  host: string;
+  account: string;
+  accountFallback: SwitchState;
+  fallbackModel: string;
+  sessionCostBudget: number;
+  isDefault: boolean;
   soul: string;
   reply: string;
   channels: string[];
@@ -56,13 +67,25 @@ export function parseAgentProfile(json: string): AgentProfile | null {
   const name = text(decoded, "name");
   const contextDelta = switchOf(decoded, "contextDelta");
   const stablePrefix = switchOf(decoded, "stablePrefix");
-  if (name === "" || contextDelta === null || stablePrefix === null) {
+  const accountFallback = switchOf(decoded, "accountFallback");
+  if (name === "" || contextDelta === null || stablePrefix === null || accountFallback === null) {
     return null;
   }
   return {
     name,
+    description: text(decoded, "description"),
+    color: text(decoded, "color"),
+    avatar: text(decoded, "avatar"),
+    language: text(decoded, "language"),
     tags: textList(decoded, "tags"),
     backend: text(decoded, "backend"),
+    model: text(decoded, "model"),
+    host: text(decoded, "host"),
+    account: text(decoded, "account"),
+    accountFallback,
+    fallbackModel: text(decoded, "fallbackModel"),
+    sessionCostBudget: positiveNumber(decoded, "sessionCostBudget"),
+    isDefault: decoded.default === true,
     soul: text(decoded, "soul"),
     reply: text(decoded, "reply"),
     channels: textList(decoded, "channels"),
