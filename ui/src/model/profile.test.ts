@@ -22,6 +22,7 @@ import {
   withTheme,
   withWidgetHidden,
 } from "./profile";
+import { absentRevision } from "./profileSync";
 import { maxPluginSvgLength } from "./svgPlain";
 
 const readOnly = (issue: "corrupt" | "future" | "tooLarge") => ({
@@ -388,7 +389,16 @@ describe("profileStatusOf", () => {
   });
 
   it("reports a read profile writable only when the daemon allows writes", () => {
-    expect(profileStatusOf({ kind: "read", writable: true })).toBe("writable");
-    expect(profileStatusOf({ kind: "read", writable: false })).toBe("readonly");
+    expect(profileStatusOf({ kind: "read", writable: true, revision: absentRevision })).toBe(
+      "writable",
+    );
+    expect(profileStatusOf({ kind: "read", writable: false, revision: null })).toBe("readonly");
+    expect(profileStatusOf({ kind: "read", writable: false, revision: absentRevision })).toBe(
+      "readonly",
+    );
+  });
+
+  it("never reports a writable profile without a known revision, since a write could not be guarded", () => {
+    expect(profileStatusOf({ kind: "read", writable: true, revision: null })).toBe("unreadable");
   });
 });

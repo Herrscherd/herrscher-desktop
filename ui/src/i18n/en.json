@@ -929,6 +929,7 @@
   "profile.issue.future": "The saved interface profile was written by a newer version. It is shown read-only and never rewritten.",
   "profile.reset": "Reset the interface profile",
   "profile.refused": "This change was not saved: the interface profile would exceed the daemon limit of 256 KiB.",
+  "profile.conflict": "Your last change was not saved: the profile changed in another window while it was being saved. The current profile is shown; make the change again.",
   "layouts.delete": "Delete",
   "notices.builtin.approval": "Approval requests",
   "notices.builtin.sendFailed": "Message send failures",

@@ -54,6 +54,9 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
 </script>
 
 <Stack direction="column" gap={4}>
+  {#if registry.profileConflict}
+    <Notice lead={t("profile.conflict")} />
+  {/if}
   {#if registry.profileStatus === "readonly"}
     <Notice lead={t("appearance.notPersistent")} />
   {:else if registry.profileStatus === "unreadable"}

@@ -356,7 +356,7 @@ function isIconMap(value: unknown): value is Record<string, string> {
 export type PrefsRead =
   | { kind: "pending" }
   | { kind: "failed" }
-  | { kind: "read"; writable: boolean };
+  | { kind: "read"; writable: boolean; revision: string | null };
 
 export type ProfileStatus = "loading" | "unreadable" | "readonly" | "writable";
 
@@ -367,5 +367,8 @@ export function profileStatusOf(read: PrefsRead): ProfileStatus {
   if (read.kind === "failed") {
     return "unreadable";
   }
-  return read.writable ? "writable" : "readonly";
+  if (!read.writable) {
+    return "readonly";
+  }
+  return read.revision === null ? "unreadable" : "writable";
 }
