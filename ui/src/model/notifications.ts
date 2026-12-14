@@ -103,3 +103,11 @@ export function visibleToasts(
   const shown = live.slice(-toastLimit).reverse();
   return { shown, hidden: live.length - shown.length };
 }
+
+export const builtinNotices = ["approval", "send.failed", "send.refused"] as const;
+
+export type BuiltinNotice = (typeof builtinNotices)[number];
+
+export function isNoticeMuted(muted: readonly string[], category: BuiltinNotice): boolean {
+  return muted.includes(category);
+}

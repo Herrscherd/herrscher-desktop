@@ -55,7 +55,7 @@ function toggle() {
   }
 
   .switch[aria-checked="true"]::after {
-    background: #fff;
+    background: var(--on-pri);
     transform: translateX(12px);
   }
 

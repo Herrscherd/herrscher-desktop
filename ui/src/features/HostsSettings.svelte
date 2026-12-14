@@ -68,7 +68,7 @@ async function load() {
       <Text size="xs" tone={look.tone}>{t(look.key)}</Text>
       {#if host.keyChanged}
         <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
-        <Preformatted text={hostTrustCommands(host.name)} />
+        <Preformatted text={hostTrustCommands(host.name, t)} />
       {/if}
       {#if host.loadAt !== null}
         <Text size="xs" tone="di" numeric>{t("hosts.lastRead", { time: clockOfDay(host.loadAt, language) })}</Text>
@@ -90,7 +90,7 @@ async function load() {
       <Stack direction="column" gap={2}>
         <Text weight={600}>{t("hosts.terminal.title")}</Text>
         <Text size="xs" tone="di">{t("hosts.terminal.hint")}</Text>
-        <Preformatted text={hostAddCommand} />
+        <Preformatted text={hostAddCommand(t)} />
       </Stack>
     </Card>
   {/if}

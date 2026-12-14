@@ -1,5 +1,5 @@
 import type { Failure } from "../daemon";
-import type { Language, MessageKey } from "../i18n";
+import type { Language, MessageKey, Translate } from "../i18n";
 import { formatDateTime } from "./format";
 import { type HealthSnapshot, type HealthState, type Notice, oneOf } from "./health";
 import type { Listing, Reading } from "./listing";
@@ -246,9 +246,9 @@ export function vendorName(vendor: string): string {
   return vendorNames.get(vendor.toLowerCase()) ?? vendor;
 }
 
-export function addAccountCommand(vendor: string): string | null {
+export function addAccountCommand(vendor: string, t: Translate): string | null {
   if (oneOf(vendor, accountVendors) === null) {
     return null;
   }
-  return `herrscher account add ${vendor} <nom>`;
+  return `herrscher account add ${vendor} ${t("command.token.name")}`;
 }

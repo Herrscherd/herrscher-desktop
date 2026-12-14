@@ -21,7 +21,7 @@ let { children }: Props = $props();
     background: var(--ref);
     font-size: 12.5px;
     font-weight: 500;
-    color: #f5f5f5;
+    color: var(--fg);
     vertical-align: -4px;
     font-variant-numeric: tabular-nums;
   }

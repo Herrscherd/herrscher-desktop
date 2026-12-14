@@ -9,6 +9,7 @@ interface Props {
   tone?: Tone;
   weight?: 400 | 500 | 600;
   mono?: boolean;
+  italic?: boolean;
   numeric?: boolean;
   truncate?: boolean;
   dense?: boolean;
@@ -29,6 +30,7 @@ let {
   tone = "tx",
   weight = 400,
   mono = false,
+  italic = false,
   numeric = false,
   truncate = false,
   dense = false,
@@ -53,6 +55,7 @@ let {
   style:line-height={lineHeight}
   class="text"
   class:mono
+  class:italic
   class:numeric
   class:truncate
   class:dense
@@ -168,6 +171,10 @@ let {
   .mono {
     font-family: var(--mono);
     font-size: 0.92em;
+  }
+
+  .italic {
+    font-style: italic;
   }
 
   .numeric {

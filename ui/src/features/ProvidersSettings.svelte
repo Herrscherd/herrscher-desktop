@@ -13,13 +13,16 @@ import {
   type ProviderPage,
   providerPage,
 } from "../model/providers";
+import type { Registry } from "../model/registry.svelte";
 import { clockOfDay } from "../model/time";
+import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
 interface Props {
+  registry: Registry;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { registry, daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
@@ -78,7 +81,7 @@ function toggleAdding(name: string) {
         {account.name === "" ? t("providers.account.implicit") : account.name}
       </Text>
       {#if account.isDefault}
-        <Text size="xs" tone="di">{t("firstRun.default")}</Text>
+        <Text size="xs" tone="di">{t("health.default")}</Text>
       {/if}
       <Spacer />
       <Text size="sm" tone="mu">{t(look.key)}</Text>
@@ -110,6 +113,7 @@ function toggleAdding(name: string) {
         {/if}
       {/each}
     {/if}
+    <ObjectSurfaces {registry} object="account" row={account} />
   </Stack>
 {/snippet}
 
@@ -142,7 +146,7 @@ function toggleAdding(name: string) {
           {@render accountRow(account)}
         {/each}
       </Stack>
-      {@const addCommand = addAccountCommand(card.name)}
+      {@const addCommand = addAccountCommand(card.name, t)}
       {#if addCommand === null}
         <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
       {:else}
