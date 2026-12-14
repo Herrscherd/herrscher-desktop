@@ -151,6 +151,19 @@ export function settingsScreenOf(
   return null;
 }
 
+export interface GatewaySettings extends ContributedSettingsScreen {
+  route: Route;
+}
+
+export function gatewaySettingsOf(bundles: UIBundle[], kind: string): GatewaySettings | null {
+  const bundle = bundles.find((item) => item.kind === kind);
+  const page = bundle?.declaration.settings[0];
+  if (bundle === undefined || page === undefined) {
+    return null;
+  }
+  return { kind, root: page.root, settings: page.settings, route: settingsRoute(page.id) };
+}
+
 function pluginRail(bundles: UIBundle[]): RailDraft[] {
   return bundles
     .flatMap((bundle) =>
@@ -194,6 +207,7 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
       key: "settings.group.execution",
       sections: [native("approvals"), native("hosts"), native("worktrees")],
     },
+    { key: "settings.group.connections", sections: [native("passerelles"), native("bots")] },
     { key: "settings.group.sharing", sections: [native("privacy")] },
     { key: "settings.group.interface", sections: [native("appearance"), native("apps")] },
     { key: "settings.group.system", sections: [native("health")] },

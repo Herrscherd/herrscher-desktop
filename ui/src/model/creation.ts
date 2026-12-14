@@ -12,6 +12,7 @@ import {
   scopeSessionRules,
 } from "./approvals";
 import { settleLimited } from "./concurrency";
+import { type GatewayCheck, parseGatewayChecks } from "./gateways";
 import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { learnReadArgv, learnReadingOutcome } from "./learn";
@@ -99,6 +100,10 @@ export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {
 
 export function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {
   return reading(["health", "--json"], language, parseGatewayKinds, "health");
+}
+
+export function loadGatewayChecks(language: Language): Promise<Reading<GatewayCheck[]>> {
+  return reading(["health", "--json"], language, parseGatewayChecks, "health");
 }
 
 export function loadHealthSnapshot(language: Language): Promise<Reading<HealthSnapshot>> {

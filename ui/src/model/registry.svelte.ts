@@ -46,6 +46,8 @@ import {
   buildSettings,
   type ContributedScreen,
   type ContributedSettingsScreen,
+  type GatewaySettings,
+  gatewaySettingsOf,
   type Route,
   sameScreen,
   sessionsRoute,
@@ -259,6 +261,10 @@ export class Registry {
 
   settingsScreen(page: string): ContributedSettingsScreen | null {
     return settingsScreenOf(this.#bundles, page);
+  }
+
+  gatewaySettings(kind: string): GatewaySettings | null {
+    return gatewaySettingsOf(this.#bundles, kind);
   }
 
   setHidden(id: string, hidden: boolean): Promise<void> {

@@ -2,7 +2,15 @@
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { BrandMark, Field, SectionLabel, Stack, Text, TextField } from "../lib/ui";
-import { clearsFallbackModel, type EngineField, engineEdit, saveAgentEdits, sessionCostOf } from "../model/agentFields";
+import {
+  clearsFallbackModel,
+  type EngineField,
+  engineEdit,
+  engineValuesOf,
+  refusalMessage,
+  saveAgentEdits,
+  sessionCostOf,
+} from "../model/agentFields";
 import type { AgentProfile } from "../model/agentProfile";
 import { engineBrand } from "../model/engineBrand";
 
@@ -27,12 +35,7 @@ let refusal = $state<string | null>(null);
 let fallbackCleared = $state(false);
 
 $effect(() => {
-  values = {
-    model: profile.model,
-    fallbackModel: profile.fallbackModel,
-    host: profile.host,
-    budget: profile.sessionCostBudget === 0 ? "" : String(profile.sessionCostBudget),
-  };
+  values = engineValuesOf(profile);
 });
 
 const budget = $derived(sessionCostOf(values.budget));
@@ -63,7 +66,7 @@ async function commit(field: EngineField) {
     onsaved();
     return;
   }
-  refusal = "refused" in outcome ? outcome.refused : t(`failure.${outcome.failure.code}`);
+  refusal = refusalMessage(outcome, t);
 }
 </script>
 
