@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   allowAllProjectsArgv,
   allowProjectsArgv,
-  capKey,
   checkHostArgv,
+  cpuPercent,
   draftFingerprint,
   type HostDraft,
   type HostRow,
@@ -19,8 +19,11 @@ import {
   loadRatio,
   loadText,
   localHost,
+  memoryText,
   parseHostRows,
+  remoteHostsOf,
   sessionMoveArgv,
+  sessionsLabel,
   sessionsOnHost,
   setMaxSessionsArgv,
   setWhenFullArgv,
@@ -199,14 +202,47 @@ describe("hostState", () => {
   });
 });
 
-describe("capKey", () => {
-  it("uses the singular for exactly one session", () => {
-    expect(capKey(1)).toBe("hosts.cap.one");
+describe("cpuPercent", () => {
+  it("rounds the load ratio to a whole percent", () => {
+    expect(cpuPercent(remote({ load: 3, cores: 4 }))).toBe(75);
+    expect(cpuPercent(remote({ load: 1, cores: 3 }))).toBe(33);
   });
 
-  it("uses the plural for any other count", () => {
-    expect(capKey(2)).toBe("hosts.cap.many");
-    expect(capKey(0)).toBe("hosts.cap.many");
+  it("caps a load above the core count at one hundred percent", () => {
+    expect(cpuPercent(remote({ load: 9, cores: 4 }))).toBe(100);
+  });
+
+  it("has no percent when the load or the core count is unknown", () => {
+    expect(cpuPercent(remote({ load: 3 }))).toBeNull();
+    expect(cpuPercent(remote({ cores: 4 }))).toBeNull();
+  });
+});
+
+describe("sessionsLabel", () => {
+  it("shows the running count over the cap when the host has one", () => {
+    expect(sessionsLabel(remote({ maxSessions: 6 }), 5)).toBe("5 / 6");
+  });
+
+  it("shows the running count alone when the host has no cap", () => {
+    expect(sessionsLabel(remote({ maxSessions: 0 }), 2)).toBe("2");
+  });
+});
+
+describe("memoryText", () => {
+  it("states the total memory of the host in the chosen language", () => {
+    expect(memoryText(remote({ memoryBytes: 32 * 1024 ** 3 }), "en")).toBe("32 GB");
+    expect(memoryText(remote({ memoryBytes: 32 * 1024 ** 3 }), "fr")).toMatch(/^32\s/);
+  });
+
+  it("has no text when the daemon never read the memory", () => {
+    expect(memoryText(remote(), "en")).toBeNull();
+  });
+});
+
+describe("remoteHostsOf", () => {
+  it("keeps the remote hosts and drops the local machine, which has no cap", () => {
+    const hosts = [localHost(), remote({ name: "build1" })];
+    expect(remoteHostsOf(hosts).map((host) => host.name)).toEqual(["build1"]);
   });
 });
 

@@ -1,4 +1,5 @@
 import type { Language, MessageKey } from "../i18n";
+import { formatMemory } from "./format";
 import type { Listing } from "./listing";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
@@ -174,8 +175,21 @@ export function loadText(host: HostRow, language: Language): string | null {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(host.load);
 }
 
-export function capKey(count: number): MessageKey {
-  return count === 1 ? "hosts.cap.one" : "hosts.cap.many";
+export function remoteHostsOf(hosts: readonly HostRow[]): HostRow[] {
+  return hosts.filter((host) => !host.local);
+}
+
+export function cpuPercent(host: HostRow): number | null {
+  const ratio = loadRatio(host);
+  return ratio === null ? null : Math.round(ratio * 100);
+}
+
+export function sessionsLabel(host: HostRow, count: number): string {
+  return host.maxSessions > 0 ? `${count} / ${host.maxSessions}` : `${count}`;
+}
+
+export function memoryText(host: HostRow, language: Language): string | null {
+  return host.memoryBytes === null ? null : formatMemory(language, host.memoryBytes);
 }
 
 export const hostAddCommand =

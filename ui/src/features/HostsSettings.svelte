@@ -2,14 +2,13 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, SquareTerminal, Stack, Stage, Text, TextField, Wrench } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Stage, Text, TextField, Wrench } from "../lib/ui";
 import { loadHostRows, loadSessionHosts, loadSessionRows } from "../model/creation";
-import { formatMemory } from "../model/format";
 import {
   allowAllProjectsArgv,
   allowProjectsArgv,
-  capKey,
   checkHostArgv,
+  cpuPercent,
   draftFingerprint,
   type FullPolicy,
   type HostDraft,
@@ -23,9 +22,11 @@ import {
   hostStateLook,
   hostTable,
   hostTrustCommands,
-  loadRatio,
   localHostName,
+  memoryText,
+  remoteHostsOf,
   sessionMoveArgv,
+  sessionsLabel,
   sessionsOnHost,
   setMaxSessionsArgv,
   setWhenFullArgv,
@@ -80,7 +81,7 @@ const startSessions = latestRequests();
 const startSessionRows = latestRequests();
 
 const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
-const remoteHosts = $derived(hosts.filter((host) => !host.local));
+const remoteHosts = $derived(remoteHostsOf(hosts));
 const selectedRemote = $derived(remoteHosts.find((host) => host.name === policyHost) ?? remoteHosts[0] ?? null);
 const staleKey = $derived(staleHostsKey(daemonOnline, listing));
 const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
@@ -120,18 +121,11 @@ const chipTones: Record<HostTone, "neutral" | "ok" | "err"> = {
   fg: "neutral",
 };
 
-function cpuPercent(host: HostRow): number | null {
-  const ratio = loadRatio(host);
-  return ratio === null ? null : Math.round(ratio * 100);
-}
-
 function sessionCount(host: HostRow): number | null {
   return sessionHosts?.ok ? sessionsOnHost(host, sessionHosts.items) : null;
 }
 
-function sessionsLabel(host: HostRow, count: number): string {
-  return host.maxSessions > 0 ? `${count} / ${host.maxSessions}` : `${count}`;
-}
+const capOptions = $derived(remoteHosts.map((host) => ({ value: host.name, label: host.name })));
 
 $effect(() => {
   if (daemonOnline) {
@@ -337,12 +331,6 @@ async function settleAction(argv: string[]) {
         {#if !host.local}
           <Text size="xs" tone="di" mono truncate>{host.ssh}</Text>
         {/if}
-        {#if host.maxSessions > 0}
-          <Text size="xs" tone="di" numeric>{t(capKey(host.maxSessions), { count: host.maxSessions })}</Text>
-        {/if}
-        {#if host.memoryBytes !== null}
-          <Text size="xs" tone="di" numeric>{t("hosts.memory", { total: formatMemory(language, host.memoryBytes) })}</Text>
-        {/if}
         {#if host.keyChanged}
           <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
           <Preformatted text={hostTrustCommands(host.name)} />
@@ -367,7 +355,15 @@ async function settleAction(argv: string[]) {
   {:else}
     <Stack direction="row" gap={2} align="center">
       <Progress value={(cpuPercent(host) ?? 0) / 100} label={t("hosts.col.load")} width={32} fill="mu" decorative />
-      <Text size="xs" tone="mu" numeric wrap="nowrap">{t("hosts.load1", { percent: cpuPercent(host) ?? 0 })}</Text>
+      <Stack direction="column" gap={1}>
+        <Text size="xs" tone="mu" numeric wrap="nowrap">{t("hosts.load1", { percent: cpuPercent(host) ?? 0 })}</Text>
+        {#if host.cores !== null}
+          <Text size="xs" tone="di" numeric wrap="nowrap">{t("hosts.cores", { count: host.cores })}</Text>
+        {/if}
+        {#if memoryText(host, language) !== null}
+          <Text size="xs" tone="di" numeric wrap="nowrap">{memoryText(host, language)}</Text>
+        {/if}
+      </Stack>
     </Stack>
   {/if}
 {/snippet}
@@ -471,12 +467,19 @@ async function settleAction(argv: string[]) {
         {:else}
           <Stack direction="row" gap={3} align="end" wrap>
             <Select bind:value={policyHost} label={t("hosts.policy.host")} groups={policyGroups} disabled={busy} />
-            <Select bind:value={policyValue} label={t("hosts.policy.label")} groups={policyOptions} disabled={busy} />
+            <Select bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
             <Button variant="outline" size="sm" disabled={busy} onclick={savePolicy}>{t("hosts.policy.save")}</Button>
             <Button variant="outline" size="sm" disabled={busy} onclick={checkSelected}>{t("hosts.policy.check")}</Button>
           </Stack>
         {/if}
         {#if selectedRemote !== null}
+          <Stack direction="column" gap={2}>
+            <Text size="sm" tone="mu">{t("hosts.cap.heading")}</Text>
+            <Segmented label={t("hosts.cap.heading")} options={capOptions} value={policyHost} onselect={(name) => { policyHost = name; }} />
+            {#if sessionCount(selectedRemote) !== null}
+              <Text size="xs" tone="di" numeric>{t("hosts.cap.running", { count: sessionCount(selectedRemote) ?? 0, name: selectedRemote.name })}</Text>
+            {/if}
+          </Stack>
           <Stack direction="row" gap={3} align="end" wrap>
             <Stack direction="column" gap={1}>
               <Text size="xs" tone="di">{t("hosts.cap.label")}</Text>
