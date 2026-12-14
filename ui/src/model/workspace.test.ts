@@ -1092,12 +1092,12 @@ describe("Workspace notifications", () => {
       expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
       await vi.advanceTimersByTimeAsync(8000);
       expect(appFollows).toHaveLength(4);
-      for (let attempt = 0; attempt < 12; attempt += 1) {
+      for (const wait of [16000, 32000, ...Array.from({ length: 10 }, () => 60000)]) {
         await failLastFlow();
-        await vi.advanceTimersByTimeAsync(60_000);
+        expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+        await vi.advanceTimersByTimeAsync(wait);
       }
       expect(appFollows).toHaveLength(16);
-      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
     });
 
     it("starts the wait over at two seconds once a flow has held thirty seconds", async () => {
