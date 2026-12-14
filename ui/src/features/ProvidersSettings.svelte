@@ -298,13 +298,15 @@ function isImplicit(card: ProviderCard): boolean {
           detail={page.limitsFailure.detail === "" ? t("daemon.noDetail") : page.limitsFailure.detail}
         />
       {/if}
-      {#each page.cards as card (card.name)}
-        {#if isImplicit(card)}
-          {@render implicitCard(card)}
-        {:else}
-          {@render providerCard(card)}
-        {/if}
-      {/each}
+      <Stack direction="column" gap={2}>
+        {#each page.cards as card (card.name)}
+          {#if isImplicit(card)}
+            {@render implicitCard(card)}
+          {:else}
+            {@render providerCard(card)}
+          {/if}
+        {/each}
+      </Stack>
       {#if page.cards.length === 0}
         <Text tone="di">{t("providers.none")}</Text>
       {/if}
