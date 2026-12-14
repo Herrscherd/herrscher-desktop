@@ -11,6 +11,7 @@ const stepGroups: Partial<Record<FirstRunStep, readonly HealthGroup[]>> = {
 
 const daemonGroup: HealthGroup = "core";
 const daemonName = "daemon";
+const interfacesGroup: HealthGroup = "interfaces";
 const seenKey = "herrscher.firstRunSeen";
 const seenValue = "1";
 
@@ -54,6 +55,10 @@ export function checksForStep(snapshot: HealthSnapshot, step: FirstRunStep): Hea
     return [];
   }
   return snapshot.checks.filter((check) => groups.includes(check.group));
+}
+
+export function interfaceChecks(snapshot: HealthSnapshot): HealthCheck[] {
+  return snapshot.checks.filter((check) => check.group === interfacesGroup);
 }
 
 export function daemonCheck(snapshot: HealthSnapshot): HealthCheck | null {

@@ -1,0 +1,87 @@
+<script lang="ts">
+import { useLocale } from "../i18n/context";
+import { Button, Chip, Preformatted, Segmented, SourceEditor, Stack, Text } from "../lib/ui";
+import { changedLines, saveSoul } from "../model/agentSoul";
+
+interface Props {
+  name: string;
+  soul: string;
+  onsaved: () => void;
+}
+
+type Mode = "edit" | "preview";
+
+let { name, soul, onsaved }: Props = $props();
+
+const { language, t } = useLocale();
+let saved = $state("");
+let draft = $state("");
+let mode = $state<Mode>("edit");
+let saving = $state(false);
+let refusal = $state<string | null>(null);
+
+$effect(() => {
+  saved = soul;
+  draft = soul;
+});
+
+const changed = $derived(changedLines(saved, draft));
+const dirty = $derived(draft !== saved);
+const modes = $derived<{ value: Mode; label: string }[]>([
+  { value: "edit", label: t("agents.soul.edit") },
+  { value: "preview", label: t("agents.soul.preview") },
+]);
+
+function changedLabel(count: number): string {
+  return t(count === 1 ? "agents.soul.changed.one" : "agents.soul.changed.many", { count });
+}
+
+function cancel() {
+  draft = saved;
+  refusal = null;
+}
+
+async function save() {
+  saving = true;
+  refusal = null;
+  const outcome = await saveSoul(name, draft, language);
+  saving = false;
+  if (outcome.ok) {
+    saved = draft;
+    onsaved();
+    return;
+  }
+  refusal = "refused" in outcome ? outcome.refused : t(`failure.${outcome.failure.code}`);
+}
+</script>
+
+<Stack direction="column" grow>
+  <Stack direction="row" gap={2} align="center" paddingX={3}>
+    <Stack direction="row" gap={2} align="center" grow>
+      <Text mono size="xs" tone="fg">{t("agents.soul.file")}</Text>
+      {#if changed.length > 0}
+        <Chip tone="ok" size="xs">{changedLabel(changed.length)}</Chip>
+      {/if}
+    </Stack>
+    <Segmented label={t("agents.soul.modeLabel")} options={modes} value={mode} onselect={(next) => { mode = next; }} />
+    <Button variant="ghost" size="sm" disabled={!dirty || saving} onclick={cancel}>{t("agents.soul.cancel")}</Button>
+    <Button variant="primary" size="sm" disabled={!dirty || saving} onclick={save}>
+      {saving ? t("agents.soul.saving") : t("agents.soul.save")}
+    </Button>
+  </Stack>
+  {#if refusal !== null}
+    <Text tone="err" size="xs">{refusal}</Text>
+  {/if}
+  {#if mode === "edit"}
+    <SourceEditor
+      label={t("agents.soul.editorLabel", { name })}
+      value={draft}
+      changed={changed}
+      onchange={(next) => {
+        draft = next;
+      }}
+    />
+  {:else}
+    <Preformatted text={draft} />
+  {/if}
+</Stack>
