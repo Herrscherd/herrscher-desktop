@@ -89,7 +89,6 @@
   "sessions.searchLabel": "Search sessions",
   "sessions.noMatch": "No session matches",
   "sessions.noMatchHint": "Try another project, task, branch or agent name.",
-  "search.shortcutModifier": "Ctrl",
   "turn.steps": "{count} steps",
   "turn.stepOne": "1 step",
   "turn.durationSeconds": "{seconds} s",
