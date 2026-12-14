@@ -7,16 +7,18 @@ interface Props {
   children: Snippet;
   footer?: Snippet;
   overlay?: boolean;
+  width?: number;
+  footPadding?: string | undefined;
 }
 
-let { label, header, children, footer, overlay = false }: Props = $props();
+let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined }: Props = $props();
 </script>
 
-<aside class="sidebar" class:overlay aria-label={label}>
+<aside class="sidebar" class:overlay style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label}>
   <div class="head">{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
-    <div class="foot">{@render footer()}</div>
+    <div class="foot" style:padding={footPadding}>{@render footer()}</div>
   {/if}
 </aside>
 

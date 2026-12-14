@@ -21,10 +21,24 @@ interface Props {
   onsort?: (key: string) => void;
   wrap?: boolean;
   compactMaxWidth?: number;
+  rowHeight?: number | undefined;
   compactWrap?: boolean;
+  headerVariant?: "default" | "label";
 }
 
-let { label, columns, rows, rowKey, cell, onsort, wrap = false, compactMaxWidth = 1100, compactWrap = false }: Props = $props();
+let {
+  label,
+  columns,
+  rows,
+  rowKey,
+  cell,
+  onsort,
+  wrap = false,
+  compactMaxWidth = 1100,
+  rowHeight = undefined,
+  compactWrap = false,
+  headerVariant = "default",
+}: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
 let scrollerWidth: number | undefined = $state();
@@ -51,7 +65,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:labelHeader={headerVariant === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -105,7 +119,7 @@ $effect(() => {
   }
 
   td {
-    height: 38px;
+    height: var(--row-height, 38px);
     padding: 0 10px;
     border-top: 1px solid var(--line);
     vertical-align: middle;
@@ -143,6 +157,23 @@ $effect(() => {
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
+  }
+
+  table.labelHeader th {
+    height: auto;
+    padding: 0;
+    color: var(--di);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  table.labelHeader th:first-child {
+    padding-left: 14px;
+  }
+
+  table.labelHeader th:last-child {
+    padding-right: 0;
   }
 
   tbody tr:hover {

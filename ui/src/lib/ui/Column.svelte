@@ -2,14 +2,18 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  width?: 560 | 680 | 720 | "full";
+  width?: 560 | 680 | 720 | 840 | "full";
+  paddingCss?: string | undefined;
   children: Snippet;
 }
 
-let { width = 720, children }: Props = $props();
+let { width = 720, paddingCss = undefined, children }: Props = $props();
 </script>
 
-<div class="column" style:max-width={width === "full" ? "none" : `${width}px`}>{@render children()}</div>
+<div
+  class="column"
+  style:max-width={width === "full" ? "none" : `${width}px`}
+  style:padding={paddingCss}>{@render children()}</div>
 
 <style>
   .column {
