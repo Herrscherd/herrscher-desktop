@@ -22,6 +22,7 @@ import {
   type IconGlyph,
   IconGroup,
   isBrandMarkName,
+  Kpi,
   Laptop,
   LayoutGrid,
   LiveStatus,
@@ -307,39 +308,32 @@ function gatewaysOf(session: string): readonly string[] {
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
     <Stack direction="row" gap={3} wrap>
-      <Card grow dense>
-        <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.working")}</Text>
-        <Stack direction="row" gap={2} align="center">
-          <Text size="kpi" weight={600} tone="fg" numeric>{totals.byKind.working}</Text>
-          <Text size="sm" tone="di" truncate>
-            {t(totals.sessions === 1 ? "fleet.kpi.workingHint.one" : "fleet.kpi.workingHint.many", { count: totals.sessions })}
-          </Text>
-        </Stack>
-      </Card>
-      <Card grow dense tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}>
-        <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.awaiting")}</Text>
-        <Stack direction="row" gap={2} align="center">
-          <Text size="kpi" weight={600} tone="fg" numeric>{totals.byKind.awaiting}</Text>
-          {#if oldestWait !== null}
-            <Text size="sm" tone="di" numeric truncate>{oldestWait}</Text>
-          {/if}
-        </Stack>
-      </Card>
-      <Card grow dense>
-        <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.spend")}</Text>
-        <Stack direction="row" gap={2} align="center">
-          <Text size="kpi" weight={600} tone="fg" numeric>{spendText(workspace.spend24h, language, t)}</Text>
-        </Stack>
-      </Card>
+      <Kpi
+        dense
+        label={t("fleet.kpi.working")}
+        value={totals.byKind.working}
+        hint={t(totals.sessions === 1 ? "fleet.kpi.workingHint.one" : "fleet.kpi.workingHint.many", { count: totals.sessions })}
+      />
+      <Kpi
+        dense
+        tone={totals.byKind.awaiting > 0 ? "warn" : "neutral"}
+        label={t("fleet.kpi.awaiting")}
+        value={totals.byKind.awaiting}
+        hint={oldestWait ?? undefined}
+        hintNumeric
+      />
+      <Kpi dense label={t("fleet.kpi.spend")} value={spendText(workspace.spend24h, language, t)} />
       {#if quota !== null}
-        <Card grow dense>
-          <Text size="xs" tone="di" weight={500}>{t("fleet.kpi.quota")}</Text>
-          <Stack direction="row" gap={2} align="center">
+        <Kpi
+          dense
+          label={t("fleet.kpi.quota")}
+          value={percentText(quota.usedPercent, language)}
+          hint={`${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
+        >
+          {#snippet lead()}
             <BrandMark mark="claude" size={12} />
-            <Text size="kpi" weight={600} tone="fg" numeric>{percentText(quota.usedPercent, language)}</Text>
-            <Text size="sm" tone="di" truncate>{quota.account}, {t(`fleet.window.${quota.window}`)}</Text>
-          </Stack>
-        </Card>
+          {/snippet}
+        </Kpi>
       {/if}
     </Stack>
     {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null}
