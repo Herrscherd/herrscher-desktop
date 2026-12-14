@@ -1,6 +1,5 @@
 import type { MessageKey, Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
-import { type ShortcutPress, shortcutModifier } from "./focus";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
 import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
@@ -29,11 +28,12 @@ export type PaletteCommand =
   | { kind: "copy"; text: string }
   | { kind: "run"; verb: DaemonVerb }
   | { kind: "usage"; verb: DaemonVerb }
-  | { kind: "open"; view: string };
+  | { kind: "open"; view: string }
+  | { kind: "layout"; name: string };
 
 export type PaletteChoice = Extract<
   PaletteCommand,
-  { kind: "action" | "select" | "account" | "settings" | "open" }
+  { kind: "action" | "select" | "account" | "settings" | "open" | "layout" }
 >;
 
 export type PaletteIcon = "terminal";
@@ -57,6 +57,7 @@ export interface PaletteSource {
   verbs: DaemonVerb[];
   translate: Translate;
   contributed?: ContributedAction[];
+  layouts?: string[];
 }
 
 const actionLabels = {
@@ -87,7 +88,21 @@ export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
     ...settingsEntries(source),
     ...verbEntries(source),
     ...contributedEntries(source),
+    ...layoutEntries(source),
   ];
+}
+
+function layoutEntries({ layouts = [], translate }: PaletteSource): PaletteEntry[] {
+  return layouts.map((name) => ({
+    key: `layout:${name}`,
+    group: "commands",
+    label: name,
+    detail: translate("layouts.recall"),
+    badge: null,
+    statusLabel: null,
+    note: null,
+    command: { kind: "layout", name },
+  }));
 }
 
 function contributedEntries({ contributed = [], translate }: PaletteSource): PaletteEntry[] {
@@ -218,17 +233,4 @@ export function paletteKeyAction(press: PaletteKeyPress): ListboxKeyAction | nul
     return null;
   }
   return listboxKeyAction(press.key);
-}
-
-export interface PalettePress extends ShortcutPress {
-  shiftKey: boolean;
-}
-
-export function isPaletteShortcut(press: PalettePress, platform: string): boolean {
-  if (press.repeat || press.altKey || press.shiftKey || press.key.toLowerCase() !== "k") {
-    return false;
-  }
-  return shortcutModifier(platform) === "meta"
-    ? press.metaKey && !press.ctrlKey
-    : press.ctrlKey && !press.metaKey;
 }

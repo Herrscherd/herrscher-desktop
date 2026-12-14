@@ -5,9 +5,7 @@ import { terminalCommand } from "./follow";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
-  isPaletteShortcut,
   type PaletteEntry,
-  type PalettePress,
   paletteKeyAction,
 } from "./palette";
 import type { AccountLimits } from "./providers";
@@ -64,18 +62,6 @@ function entriesFor(
 
 function entryNamed(entries: PaletteEntry[], label: string) {
   return entries.find((entry) => entry.label === label);
-}
-
-function press(overrides: Partial<PalettePress> = {}): PalettePress {
-  return {
-    key: "k",
-    ctrlKey: false,
-    metaKey: false,
-    altKey: false,
-    shiftKey: false,
-    repeat: false,
-    ...overrides,
-  };
 }
 
 const claudeCurrent = session({ name: "alpha", agent: "claude", account: "perso" });
@@ -297,35 +283,18 @@ describe("paletteKeyAction", () => {
   });
 });
 
-describe("isPaletteShortcut", () => {
-  it("opens on Control+K outside macOS", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true }), "Linux")).toBe(true);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "K" }), "Win32")).toBe(true);
-  });
-
-  it("opens on Command+K on macOS only", () => {
-    expect(isPaletteShortcut(press({ metaKey: true }), "MacIntel")).toBe(true);
-    expect(isPaletteShortcut(press({ ctrlKey: true }), "MacIntel")).toBe(false);
-    expect(isPaletteShortcut(press({ metaKey: true }), "Linux")).toBe(false);
-  });
-
-  it("ignores a repeat, an Alt chord, another key or no modifier", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, repeat: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, altKey: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "j" }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press(), "Linux")).toBe(false);
-  });
-
-  it("refuses Shift, so Ctrl+Shift+K belongs to something else", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, shiftKey: true }), "Linux")).toBe(false);
-    expect(isPaletteShortcut(press({ ctrlKey: true, key: "K", shiftKey: true }), "Linux")).toBe(
-      false,
-    );
-    expect(isPaletteShortcut(press({ metaKey: true, shiftKey: true }), "MacIntel")).toBe(false);
-  });
-
-  it("refuses both modifiers pressed together", () => {
-    expect(isPaletteShortcut(press({ ctrlKey: true, metaKey: true }), "Linux")).toBe(false);
+describe("saved layouts in the palette", () => {
+  it("offers one entry per saved layout that recalls it", () => {
+    const entries = buildPaletteEntries({
+      sessions: [],
+      current: null,
+      accounts: [],
+      verbs: [],
+      translate,
+      layouts: ["Focus", "Review"],
+    }).filter((entry) => entry.command.kind === "layout");
+    expect(entries.map((entry) => entry.label)).toEqual(["Focus", "Review"]);
+    expect(entries[1]?.command).toEqual({ kind: "layout", name: "Review" });
   });
 });
 

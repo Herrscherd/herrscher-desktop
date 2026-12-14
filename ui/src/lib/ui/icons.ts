@@ -32,6 +32,7 @@ import type { NativeIconName } from "../../model/icons";
 export type { LucideIcon as IconGlyph } from "@lucide/svelte";
 export {
   Archive,
+  ArrowDown,
   ArrowLeft,
   ArrowUp,
   Bell,

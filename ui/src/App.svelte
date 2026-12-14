@@ -11,6 +11,16 @@ const workspace = new Workspace(locale.language);
 const registry = new Registry(locale);
 
 $effect(() => {
+  workspace.mutedNotices = registry.mutedNotices;
+});
+
+$effect(() => {
+  const { density, accent } = registry.profile.appearance;
+  document.documentElement.dataset.density = density;
+  document.documentElement.dataset.accent = accent;
+});
+
+$effect(() => {
   const attribute = themeAttribute(registry.theme);
   if (attribute === null) {
     delete document.documentElement.dataset.theme;

@@ -37,11 +37,12 @@ interface Props {
   current: Session | null;
   accounts: AccountLimits[];
   contributed: ContributedAction[];
+  layouts: string[];
   onchoose: (choice: PaletteChoice) => void;
   onclose: () => void;
 }
 
-let { sessions, current, accounts, contributed, onchoose, onclose }: Props = $props();
+let { sessions, current, accounts, contributed, layouts, onchoose, onclose }: Props = $props();
 
 const { language, t } = useLocale();
 const listboxId = "palette-options";
@@ -71,7 +72,7 @@ let loadFailure = $state<Failure | null>(null);
 let notice = $state<Notice | null>(null);
 
 const entries = $derived(
-  buildPaletteEntries({ sessions, current, accounts, verbs: verbs ?? [], contributed, translate: t }),
+  buildPaletteEntries({ sessions, current, accounts, verbs: verbs ?? [], contributed, layouts, translate: t }),
 );
 const visible = $derived(filterPaletteEntries(entries, query));
 const activeIndex = $derived(initialActive(visible.length, active));

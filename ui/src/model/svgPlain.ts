@@ -50,6 +50,10 @@ const attributePattern = /([a-z][a-z0-9:-]*)\s*=\s*("[^"]*"|'[^']*')/gi;
 const forbiddenValuePattern = /url\s*\(|javascript|expression\s*\(/i;
 const prologPattern = /^<\?xml\s[^<>]*\?>\s*/;
 
+export function isIconFileSize(size: number): boolean {
+  return size <= maxPluginSvgLength;
+}
+
 export function isPlainSvg(svg: string): boolean {
   const body = svg.trim().replace(prologPattern, "");
   if (body.length === 0 || body.length > maxPluginSvgLength) {

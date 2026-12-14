@@ -2,6 +2,7 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn } from "../lib/ui";
+import { builtinShortcutTargets, commandForPress } from "../model/commandShortcuts";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -14,13 +15,12 @@ import {
   afterPanelRequest,
   type FocusState,
   focusStorage,
-  isFocusShortcut,
   readFocusFlag,
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
-import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
+import type { PaletteChoice } from "../model/palette";
 import { nativeRoute, sessionsRoute, settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
@@ -72,6 +72,7 @@ const pluginScreen = $derived(pluginRoute === null ? null : registry.viewScreen(
 const pluginTitle = $derived(
   pluginRoute === null ? "" : pluginText === null ? pluginRoute.view : label(pluginText),
 );
+const shortcutTargets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const hasSelection = $derived(workspace.selected !== null);
 const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
@@ -180,6 +181,10 @@ function choosePaletteCommand(choice: PaletteChoice) {
     registry.open({ source: "plugin", view: choice.view, params: {} });
     return;
   }
+  if (choice.kind === "layout") {
+    void registry.recallLayout(choice.name);
+    return;
+  }
   if (choice.kind === "account") {
     void workspace.setAccount(choice.session, choice.profile);
     return;
@@ -204,8 +209,12 @@ function choosePaletteCommand(choice: PaletteChoice) {
   }
 }
 
+function shortcutAction(event: KeyboardEvent): string | undefined {
+  return commandForPress(shortcutTargets, event);
+}
+
 function togglePaletteOnShortcut(event: KeyboardEvent) {
-  if (isPaletteShortcut(event, platform) && !newSessionOpen && !firstRunOpen) {
+  if (shortcutAction(event) === "palette" && !newSessionOpen && !firstRunOpen) {
     event.preventDefault();
     if (!paletteOpen) {
       rememberOpener();
@@ -215,7 +224,7 @@ function togglePaletteOnShortcut(event: KeyboardEvent) {
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (!paletteOpen && isFocusShortcut(event)) {
+  if (!paletteOpen && shortcutAction(event) === "focus") {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
   } else if (settingsOpen && !paletteOpen && event.key === "Escape") {
@@ -355,6 +364,7 @@ onMount(() => {
       current={workspace.selected}
       accounts={workspace.usageLimits}
       contributed={registry.contributedActions}
+      layouts={registry.persistent ? registry.layouts.map((layout) => layout.name) : []}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;
