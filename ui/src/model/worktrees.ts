@@ -99,33 +99,6 @@ export function branchOptions(list: BranchList): BranchOption[] {
   }));
 }
 
-export interface BranchSummary {
-  count: number;
-  inWorktree: number;
-}
-
-export function summarizeBranches(lists: readonly BranchList[]): BranchSummary {
-  return {
-    count: lists.reduce((total, list) => total + branchOptions(list).length, 0),
-    inWorktree: lists.reduce((total, list) => total + list.checkedOut.length, 0),
-  };
-}
-
-export function branchProject(repo: string): string {
-  return (
-    repo
-      .split("/")
-      .filter((segment) => segment !== "")
-      .at(-1) ?? ""
-  );
-}
-
-export function branchProjects(rows: readonly WorktreeRow[]): string[] {
-  return [...new Set(rows.map((row) => branchProject(row.repo)))].filter(
-    (project) => project !== "",
-  );
-}
-
 export type WorktreeFilter = "all" | "used" | "merged";
 
 export interface WorktreeRepo {

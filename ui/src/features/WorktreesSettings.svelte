@@ -4,19 +4,16 @@ import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, Notice, Segmented, Spacer, Stack, Stage, Text } from "../lib/ui";
 import { removeWorktrees } from "../model/cleanup";
-import { loadBranches, loadSessionRows, loadWorktrees } from "../model/creation";
+import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing, Reading } from "../model/listing";
+import type { Listing } from "../model/listing";
 import { failureOf } from "../model/reviewActions";
 import type { Session } from "../model/sessions";
 import { clockOfDay } from "../model/time";
 import {
-  type BranchList,
-  branchProjects,
   cleanupKey,
   groupByRepo,
   mergedWorktrees,
-  summarizeBranches,
   type WorktreeFilter,
   type WorktreeRow,
   type WorktreeState,
@@ -36,7 +33,6 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 let worktrees = $state<Listing<WorktreeRow> | null>(null);
 let sessions = $state<Listing<Session> | null>(null);
-let branches = $state<Reading<BranchList>[] | null>(null);
 let lastRead = $state<number | null>(null);
 let filters = $state<Record<string, WorktreeFilter>>({});
 let confirmRemove = $state<string | null>(null);
@@ -66,8 +62,6 @@ const working = $derived(busy || cleanupLock.held);
 const repos = $derived(worktrees?.ok ? groupByRepo(worktrees.items) : []);
 const usedCount = $derived(worktrees?.ok ? worktrees.items.filter((worktree) => worktree.session !== null).length : 0);
 const merged = $derived(worktrees?.ok ? mergedWorktrees(worktrees.items) : []);
-const branchSummary = $derived(summarizeBranches(branches?.flatMap((reading) => (reading.ok ? [reading.value] : [])) ?? []));
-const branchFailures = $derived(branches?.flatMap((reading) => (reading.ok ? [] : [reading.failure])) ?? []);
 const sessionsByName = $derived.by(() => {
   const byName = new Map<string, Session>();
   if (sessions?.ok) {
@@ -136,20 +130,14 @@ async function cleanMerged() {
 }
 
 async function readAll() {
-  const nextWorktrees = await loadWorktrees(language);
-  const projects = nextWorktrees.ok ? branchProjects(nextWorktrees.items) : [];
-  const [nextSessions, nextBranches] = await Promise.all([
-    loadSessionRows(language),
-    Promise.all(projects.map((project) => loadBranches(language, project))),
-  ]);
-  return { nextWorktrees, nextSessions, nextBranches };
+  const [nextWorktrees, nextSessions] = await Promise.all([loadWorktrees(language), loadSessionRows(language)]);
+  return { nextWorktrees, nextSessions };
 }
 
 async function loadList() {
-  await applyLatest(startRead, readAll, ({ nextWorktrees, nextSessions, nextBranches }) => {
+  await applyLatest(startRead, readAll, ({ nextWorktrees, nextSessions }) => {
     worktrees = nextWorktrees;
     sessions = nextSessions;
-    branches = nextBranches;
     if (nextWorktrees.ok) {
       lastRead = Date.now();
     }
@@ -262,22 +250,6 @@ async function loadList() {
           <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
           <Text size="kpi" weight={600} numeric>{worktrees.items.length}</Text>
           <Text size="xs" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
-        </Stack>
-      </Card>
-      <Card>
-        <Stack direction="column" gap={1}>
-          <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.branches")}</Text>
-          {#if branches === null}
-            <Text size="sm" tone="di">{t("worktrees.branches.loading")}</Text>
-          {:else if branches.length === 0}
-            <Text size="sm" tone="di">{t("worktrees.branches.none")}</Text>
-          {:else}
-            <Text size="kpi" weight={600} numeric>{branchSummary.count}</Text>
-            <Text size="xs" tone="di" numeric>{t("worktrees.branches.inWorktree", { count: branchSummary.inWorktree })}</Text>
-          {/if}
-          {#each branchFailures as failure, index (index)}
-            <Notice lead={t(`failure.${failure.code}`)} detail={failure.detail === "" ? t("daemon.noDetail") : failure.detail} />
-          {/each}
         </Stack>
       </Card>
     </Stack>

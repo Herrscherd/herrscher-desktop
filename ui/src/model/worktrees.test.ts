@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   branchOptions,
-  branchProject,
-  branchProjects,
   cleanupKey,
   groupByRepo,
   mergedWorktrees,
   parseBranches,
   parseWorktreeList,
-  summarizeBranches,
   type WorktreeRow,
   worktreeKey,
   worktreeMatches,
@@ -142,39 +139,6 @@ describe("branchOptions", () => {
   it("drops empty names and never invents branches", () => {
     const options = branchOptions({ project: "p", current: "", default: "main", checkedOut: [] });
     expect(options.map((option) => option.name)).toEqual(["main"]);
-  });
-});
-
-describe("summarizeBranches", () => {
-  it("counts the distinct branches of each list and the ones checked out in a worktree", () => {
-    const summary = summarizeBranches([
-      { project: "a", current: "master", default: "master", checkedOut: ["fix/a"] },
-      { project: "b", current: "dev", default: "master", checkedOut: [] },
-    ]);
-    expect(summary).toEqual({ count: 4, inWorktree: 1 });
-  });
-
-  it("is empty when no branch was read", () => {
-    expect(summarizeBranches([])).toEqual({ count: 0, inWorktree: 0 });
-  });
-});
-
-describe("branchProject", () => {
-  it("takes the repository folder name, the project the daemon knows it by", () => {
-    expect(branchProject("/repos/example")).toBe("example");
-    expect(branchProject("/repos/example/")).toBe("example");
-  });
-
-  it("gives an empty name for an empty path", () => {
-    expect(branchProject("")).toBe("");
-  });
-});
-
-describe("branchProjects", () => {
-  it("lists each repository once, as the project it is read by", () => {
-    expect(
-      branchProjects([row, { ...row, path: "/w/b" }, { ...row, repo: "/repos/other" }]),
-    ).toEqual(["example", "other"]);
   });
 });
 
