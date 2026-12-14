@@ -1,3 +1,5 @@
+import { localHostName } from "./hosts";
+import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
 
 export const approvalModes = ["ask", "accept-edits", "plan", "auto", "bypass"] as const;
@@ -10,6 +12,7 @@ export function approvalModeOf(value: string): ApprovalMode {
 export interface ModelChoice {
   id: string;
   vendor: string;
+  effort: string;
 }
 
 export interface SessionDraft {
@@ -18,8 +21,12 @@ export interface SessionDraft {
   base: string;
   agent: string;
   model: ModelChoice | null;
+  account: string;
   approvals: ApprovalMode;
   costCap: string;
+  shared: boolean;
+  host: string;
+  gateways: string[];
 }
 
 export interface LaunchPress {
@@ -97,6 +104,39 @@ export function isLaunchKey(press: LaunchPress): boolean {
   return press.key === "Enter" && (press.ctrlKey || press.metaKey) && !press.isComposing;
 }
 
+function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {
+  const names = accounts
+    .filter((entry) => entry.vendor === vendor && entry.account !== "")
+    .map((entry) => entry.account);
+  return [...new Set(names)];
+}
+
+export function chosenAccountOf(
+  vendor: string,
+  chosen: string,
+  accounts: readonly AccountLimits[],
+): string {
+  return accountNamesOf(vendor, accounts).includes(chosen) ? chosen : "";
+}
+
+export function accountDetailOf(entry: AccountLimits): string {
+  return entry.plan !== "" ? entry.plan : entry.vendor;
+}
+
+export function shownAccountOf(
+  vendor: string,
+  chosen: string,
+  accounts: readonly AccountLimits[],
+): string {
+  const owned = chosenAccountOf(vendor, chosen, accounts);
+  if (owned !== "") {
+    return owned;
+  }
+  const names = accountNamesOf(vendor, accounts);
+  const [only] = names;
+  return names.length === 1 && only !== undefined ? only : "";
+}
+
 export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
   const argv = ["session", "create", `--name=${name}`];
   argv.push(`--project=${draft.project.trim()}`);
@@ -106,11 +146,27 @@ export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
   }
   if (draft.model !== null) {
     argv.push(`--model=${draft.model.id}`, `--vendor=${draft.model.vendor}`);
+    if (draft.model.effort !== "") {
+      argv.push(`--effort=${draft.model.effort}`);
+    }
+  }
+  if (draft.account !== "") {
+    argv.push(`--account=${draft.account}`);
   }
   if (draft.agent !== "") {
     argv.push(`--agent=${draft.agent}`);
   }
   argv.push(`--approvals=${draft.approvals}`);
+  if (draft.shared) {
+    argv.push("--shared");
+  }
+  const host = draft.host.trim();
+  if (host !== "" && host !== localHostName) {
+    argv.push(`--host=${host}`);
+  }
+  if (draft.gateways.length > 0) {
+    argv.push(`--gateways=${draft.gateways.join(",")}`);
+  }
   const costCap = draft.costCap.trim();
   if (costCap !== "") {
     argv.push(`--cost_cap=${costCap}`);

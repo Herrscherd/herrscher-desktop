@@ -4,15 +4,15 @@ import {
   CircleDashed,
   Icon,
   Listbox,
-  ListboxHeading,
   ListboxOption,
   Monogram,
   Picker,
   Stack,
   Text,
 } from "../lib/ui";
+import { MessageSquare } from "../lib/ui/icons";
 import { type AgentOption, agentDetail, agentInitial } from "../model/agents";
-import { initialActive, listboxKeyAction, stepActive } from "../model/listbox";
+import { initialActive, listboxKeyAction, moveActive } from "../model/listbox";
 
 interface Props {
   value?: string;
@@ -68,11 +68,12 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     }
     return;
   }
-  active = stepActive(rows.length, active, action);
+  active = moveActive(rows.length, active, action);
 }
 </script>
 
 <Picker
+  chevronSize={12}
   label={t("newSession.agent")}
   triggerLabel={triggerLabel}
   bind:open
@@ -85,7 +86,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
 >
   {#snippet content()}
     {#if chosen === null}
-      <Icon glyph={CircleDashed} size={14} tone="mu" />
+      <Monogram glyph={MessageSquare} size="sm" tone="avatar" />
       {t("session.noAgent")}
     {:else}
       <Monogram letter={agentInitial(chosen.name)} size="sm" />
@@ -95,13 +96,11 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   {#snippet panel({ close })}
     <Listbox id={listId} label={t("newSession.agent")} tabbable {activeId}>
       {#each rows as row, index (row.key)}
-        {#if index === 1}
-          <ListboxHeading>{t("newSession.agentsHeading")}</ListboxHeading>
-        {/if}
         <ListboxOption
           id={optionId(index)}
           selected={row.key === value}
           active={index === active}
+          roomy
           onchoose={() => choose(row, close)}
           onhover={() => {
             active = index;
@@ -109,13 +108,16 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
         >
           {#if row.agent === null}
             <Icon glyph={CircleDashed} size={14} tone="mu" />
-            <Text tone="fg" size="md">{t("session.noAgent")}</Text>
+            <Stack direction="column">
+              <Text tone="fg" size="md" truncate dense>{t("session.noAgent")}</Text>
+              <Text size="caption" tone="di" truncate dense>{t("newSession.noAgentDetail")}</Text>
+            </Stack>
           {:else}
             <Monogram letter={agentInitial(row.agent.name)} />
             <Stack direction="column">
-              <Text tone="fg" size="md" truncate>{row.agent.name}</Text>
+              <Text tone="fg" size="md" truncate dense>{row.agent.name}</Text>
               {#if agentDetail(row.agent) !== ""}
-                <Text size="xs" tone="di" truncate>{agentDetail(row.agent)}</Text>
+                <Text size="caption" tone="di" truncate dense>{agentDetail(row.agent)}</Text>
               {/if}
             </Stack>
           {/if}

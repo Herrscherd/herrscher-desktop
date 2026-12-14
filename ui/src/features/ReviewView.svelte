@@ -1,26 +1,93 @@
 <script lang="ts">
+import { SvelteSet } from "svelte/reactivity";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { DiffView, Footer, GitBranch, Icon, ListItem, Notice, Pane, Sidebar, Stack, Text } from "../lib/ui";
+import {
+  Button,
+  Card,
+  Check,
+  Chip,
+  DiffView,
+  FileCode,
+  Footer,
+  GitBranch,
+  Icon,
+  Kbd,
+  ListItem,
+  Monogram,
+  Notice,
+  Pane,
+  panelElementId,
+  Reply,
+  SearchField,
+  Segmented,
+  Separator,
+  Sidebar,
+  SidePanel,
+  Spacer,
+  Stack,
+  TabPanel,
+  Tabs,
+  Text,
+  TextField,
+  tabElementId,
+  WandSparkles,
+} from "../lib/ui";
+import { conclusionKey } from "../model/checkConclusion";
+import { formatDateTime } from "../model/format";
+import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import {
+  type ChecksState,
+  loadPullRequestDetails,
+  loadPullRequestShow,
+  type PullRequest,
+  type PullRequestCheck,
+  type PullRequestDetails,
+} from "../model/pr";
 import {
   type ChangedFile,
+  type FileStatus,
   fileCountKey,
+  filterFiles,
   loadChanges,
   patchLines,
   type ReviewChanges,
+  renderedNewLines,
   selectedFile,
   shortHead,
 } from "../model/review";
+import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../model/reviewActions";
+import { ageOf, reviewersOf } from "../model/reviewers";
+import {
+  fileLevelThreads,
+  fixRequestText,
+  loadThreads,
+  openThreadCount,
+  type ReviewThread,
+  threadPlace,
+  threadsAt,
+} from "../model/reviewThreads";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
   workspace: Workspace;
 }
 
+interface Review {
+  changes: ReviewChanges;
+  threads: ReviewThread[];
+  pullRequest: PullRequest | null;
+  details: PullRequestDetails | null;
+  checks: PullRequestCheck[];
+}
+
 type Load =
   | { state: "loading" }
-  | { state: "ready"; changes: ReviewChanges }
+  | { state: "ready"; review: Review }
   | { state: "failed"; failure: Failure };
+
+type Tab = "files" | "conversation" | "checks";
+type View = "unified" | "split";
 
 const reviewRefreshMilliseconds = 30_000;
 
@@ -30,6 +97,21 @@ const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
 let load = $state<Load>({ state: "loading" });
 let picked = $state<string | null>(null);
+let query = $state("");
+let tab = $state<Tab>("files");
+let view = $state<View>("unified");
+let expanded = $state(false);
+const viewed = new SvelteSet<string>();
+let replying = $state<string | null>(null);
+let replyBody = $state("");
+let actionBusy = $state(false);
+let actionFailure = $state<Failure | null>(null);
+let openTitle = $state("");
+let viewportWidth = $state(window.innerWidth);
+let filesShown = $state(false);
+let reviewersShown = $state(false);
+const filesOverlay = $derived(collapsesSidebar(viewportWidth));
+const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 
 $effect(() => {
   const target = name;
@@ -38,35 +120,229 @@ $effect(() => {
   }
   load = { state: "loading" };
   picked = null;
+  query = "";
+  tab = "files";
+  viewed.clear();
+  replying = null;
+  actionFailure = null;
   let stale = false;
-  const fetchChanges = () => {
-    void loadChanges(target, language).then((outcome) => {
-      if (stale) {
-        return;
+  const fetchReview = () => {
+    void readReview(target).then((outcome) => {
+      if (!stale) {
+        load = outcome;
       }
-      load = outcome.ok
-        ? { state: "ready", changes: outcome.value }
-        : { state: "failed", failure: outcome.failure };
     });
   };
-  fetchChanges();
-  const timer = setInterval(fetchChanges, reviewRefreshMilliseconds);
+  fetchReview();
+  const timer = setInterval(fetchReview, reviewRefreshMilliseconds);
   return () => {
     stale = true;
     clearInterval(timer);
   };
 });
 
+async function readReview(target: string): Promise<Load> {
+  const [changes, threads, show] = await Promise.all([
+    loadChanges(target, language),
+    loadThreads(target, language),
+    loadPullRequestShow(target, language),
+  ]);
+  if (!changes.ok) {
+    return { state: "failed", failure: changes.failure };
+  }
+  if (!threads.ok) {
+    return { state: "failed", failure: threads.failure };
+  }
+  if (!show.ok) {
+    return { state: "failed", failure: show.failure };
+  }
+  const pullRequest = show.value.recorded ? show.value.pullRequest : null;
+  const checks = pullRequest === null ? { ok: true as const, value: [] } : await loadChecks(target, language);
+  if (!checks.ok) {
+    return { state: "failed", failure: checks.failure };
+  }
+  const details = pullRequest === null ? { ok: true as const, value: null } : await loadPullRequestDetails(target, language);
+  if (!details.ok) {
+    return { state: "failed", failure: details.failure };
+  }
+  return {
+    state: "ready",
+    review: {
+      changes: changes.value,
+      threads: threads.value,
+      pullRequest,
+      details: details.value,
+      checks: checks.value,
+    },
+  };
+}
+
+async function refresh(target: string) {
+  load = await readReview(target);
+}
+
+async function runAction(action: () => Promise<Failure | null>, target: string, after: () => void = () => {}) {
+  if (actionBusy) {
+    return;
+  }
+  actionBusy = true;
+  actionFailure = await action();
+  actionBusy = false;
+  if (actionFailure === null) {
+    after();
+    await refresh(target);
+  }
+}
+
+function sendReply(target: string, threadId: string) {
+  const body = replyBody.trim();
+  if (body === "") {
+    return;
+  }
+  void runAction(() => replyToThread(target, threadId, body, language), target, () => {
+    replying = null;
+    replyBody = "";
+  });
+}
+
+function openRequest(target: string) {
+  const title = openTitle.trim();
+  if (title === "") {
+    return;
+  }
+  void runAction(() => openPullRequest(target, title, language), target, () => {
+    openTitle = "";
+  });
+}
+
+function askAgent(target: string, threads: ReviewThread[]) {
+  const open = threads.filter((thread) => !thread.resolved);
+  const lines = open.map((thread) => `- ${threadPlace(thread)} : ${thread.comments[0]?.body ?? ""}`);
+  const text = [t("review.agentRequest"), ...lines].join("\n");
+  void runAction(() => sendToAgent(target, text, language), target);
+}
+
+function fixThread(target: string, thread: ReviewThread) {
+  const text = fixRequestText(t("review.fixRequest"), thread);
+  void runAction(() => sendToAgent(target, text, language), target);
+}
+
 function fileLabel(file: ChangedFile): string {
   return file.oldPath === null ? file.path : t("review.rename", { from: file.oldPath, to: file.path });
 }
+
+function statusLabel(status: FileStatus): string {
+  return t(`review.status.${status}`);
+}
+
+function checksTone(checks: ChecksState): "ok" | "err" | "warn" | "di" {
+  if (checks === "passed") {
+    return "ok";
+  }
+  if (checks === "failed") {
+    return "err";
+  }
+  if (checks === "pending" || checks === "action_required") {
+    return "warn";
+  }
+  return "di";
+}
+
+function chipTone(checks: ChecksState): "ok" | "err" | "warn" | "neutral" {
+  const tone = checksTone(checks);
+  return tone === "di" ? "neutral" : tone;
+}
+
+function checkStatusLabel(status: string): string {
+  if (status === "queued") {
+    return t("review.checkStatus.queued");
+  }
+  if (status === "in_progress") {
+    return t("review.checkStatus.in_progress");
+  }
+  return t("review.checkStatus.completed");
+}
+
+function checkTone(conclusion: string, status: string): "ok" | "err" | "warn" | "di" {
+  if (conclusion === "success") {
+    return "ok";
+  }
+  if (status !== "completed") {
+    return "warn";
+  }
+  return conclusion === "" || conclusion === "neutral" || conclusion === "skipped" ? "di" : "err";
+}
+
+function openThreadsText(threads: ReviewThread[]): string {
+  const open = openThreadCount(threads);
+  if (open === 0) {
+    return t("review.gate.none");
+  }
+  return open === 1 ? t("review.gate.openOne") : t("review.gate.openCount", { count: open });
+}
+
+function ageText(createdAt: string): string {
+  const age = ageOf(Date.now(), createdAt);
+  if (age === null) {
+    return "";
+  }
+  return age.unit === "now" ? t("review.age.now") : t(`review.age.${age.unit}`, { count: age.count });
+}
+
+function remarksText(count: number): string {
+  return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+}
+
+function moveFile(files: ChangedFile[], current: ChangedFile | null, step: number) {
+  if (files.length === 0) {
+    return;
+  }
+  const index = files.findIndex((file) => file.path === current?.path);
+  const next = files[Math.min(files.length - 1, Math.max(0, index < 0 ? 0 : index + step))];
+  if (next !== undefined) {
+    picked = next.path;
+  }
+}
+
+function onkeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) {
+    return;
+  }
+  if (load.state !== "ready" || tab !== "files") {
+    return;
+  }
+  const files = filterFiles(load.review.changes.files, query);
+  const current = selectedFile(files, picked);
+  if (event.key === "j") {
+    event.preventDefault();
+    moveFile(files, current, 1);
+  } else if (event.key === "k") {
+    event.preventDefault();
+    moveFile(files, current, -1);
+  }
+}
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} {onkeydown} />
 
 <Pane label={t("review.label")}>
   {#snippet header()}
-    <Text as="h2" size="md" weight={600}>{t("review.title")}</Text>
-    {#if name !== null}
-      <Text size="xs" tone="di" mono truncate>{name}</Text>
+    {#if load.state === "ready" && load.review.pullRequest !== null}
+      {#if name !== null}
+        <Text size="xs" tone="di" mono truncate>{name}</Text>
+      {/if}
+      <Text size="md" tone="fg" weight={600} mono>#{load.review.pullRequest.number}</Text>
+      <Text size="md" tone="fg" weight={500} truncate>{load.review.details?.title ?? ""}</Text>
+      <Chip tone={chipTone(load.review.pullRequest.checks)}>{t(`review.checks.${load.review.pullRequest.checks}`)}</Chip>
+    {:else}
+      <Text as="h2" size="md" weight={600}>{t("review.title")}</Text>
+      {#if name !== null}
+        <Text size="xs" tone="di" mono truncate>{name}</Text>
+      {/if}
     {/if}
   {/snippet}
   {#if name === null}
@@ -85,64 +361,282 @@ function fileLabel(file: ChangedFile): string {
       />
     </Stack>
   {:else}
-    {@const changes = load.changes}
-    {@const current = selectedFile(changes.files, picked)}
-    <Stack direction="row" align="stretch" grow>
-      <Sidebar label={t("review.filesLabel")}>
-        {#snippet header()}
-          <Stack direction="row" gap={2} align="center">
-            <Text size="sm" tone="tx" numeric>{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
-            <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
-            <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
-          </Stack>
-        {/snippet}
-        {#if changes.truncated}
-          <Text size="xs" tone="warn">{t("review.truncated")}</Text>
-        {/if}
-        {#if changes.files.length === 0}
-          <Text size="xs" tone="di">{t("review.none")}</Text>
-        {/if}
-        {#each changes.files as file (file.path)}
-          <ListItem active={current?.path === file.path} onclick={() => { picked = file.path; }}>
-            <Stack direction="row" gap={2} align="center">
-              <Text size="xs" tone="di">{t(`review.status.${file.status}`)}</Text>
-              <Text size="sm" tone="tx" mono truncate>{fileLabel(file)}</Text>
-              <Text size="xs" tone="ok" numeric>+{file.added}</Text>
-              <Text size="xs" tone="err" numeric>−{file.removed}</Text>
-            </Stack>
-          </ListItem>
-        {/each}
-      </Sidebar>
-      <Stack direction="column" grow>
-        <Stack direction="column" gap={2} padding={3} grow>
-          {#if current === null}
-            <Text size="md" tone="di">{t("review.selectFile")}</Text>
-          {:else}
-            <Stack direction="row" gap={2} align="center">
-              <Text size="md" tone="fg" mono truncate>{fileLabel(current)}</Text>
-              <Text size="xs" tone="di">{t(`review.status.${current.status}`)}</Text>
-            </Stack>
-            {#if current.binary}
-              <Text size="md" tone="di">{t("review.binary")}</Text>
-            {:else if current.patch === ""}
-              <Text size="md" tone="di">{t("review.noPatch")}</Text>
-            {:else}
-              <DiffView lines={patchLines(current.patch)} />
+    {#snippet threadCard(thread: ReviewThread, indent: string)}
+      <Stack paddingCss={indent}>
+        <Card dense surface="raised">
+          <Stack gap={2}>
+            {#each thread.comments as comment, index (index)}
+              <Stack direction="row" gap={2} align="center">
+                <Text size="md" tone="fg" weight={500}>{comment.author}</Text>
+                <Text size="xs" tone="di" numeric title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
+                {#if thread.resolved && index === 0}
+                  <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
+                {/if}
+                {#if index === 0 && name !== null && !thread.resolved}
+                  <Spacer />
+                  <Button variant="ghost" size="sm" loose iconBleed icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
+                    {t("review.reply.open")}
+                  </Button>
+                  <Button variant="outline" size="sm" loose iconBleed icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
+                    {t("review.fix")}
+                  </Button>
+                {/if}
+              </Stack>
+              <Text size="md" tone="tx" wrap="pre" loose>{comment.body}</Text>
+            {/each}
+            {#if name !== null && !thread.resolved && replying === thread.id}
+              <Stack direction="row" gap={2} align="end">
+                <TextField bind:value={replyBody} label={t("review.reply.label")} placeholder={t("review.reply.placeholder")} />
+                <Button variant="primary" size="sm" disabled={actionBusy || replyBody.trim() === ""} onclick={() => sendReply(name, thread.id)}>
+                  {t("review.reply.send")}
+                </Button>
+                <Button variant="ghost" size="sm" onclick={() => { replying = null; }}>{t("review.reply.cancel")}</Button>
+              </Stack>
             {/if}
-            {#if current.truncated}
-              <Text size="xs" tone="warn">{t("review.truncatedFile")}</Text>
-            {/if}
-          {/if}
-        </Stack>
-        <Footer>
-          <Stack direction="row" gap={2} align="center">
-            <Icon glyph={GitBranch} size={12} tone="mu" />
-            <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
-            <Text size="xs" tone="di">→</Text>
-            <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
           </Stack>
-        </Footer>
+        </Card>
       </Stack>
+    {/snippet}
+    {@const review = load.review}
+    {@const changes = review.changes}
+    {@const visible = filterFiles(changes.files, query)}
+    {@const current = selectedFile(visible, picked)}
+    {@const currentLines = current === null ? [] : patchLines(current.patch)}
+    {@const renderedLines = renderedNewLines(currentLines, !expanded, view === "split")}
+    {@const currentThreads = current === null ? [] : review.threads.filter((thread) => thread.path === current.path)}
+    {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, renderedLines)}
+    {@const reviewers = reviewersOf(review.threads)}
+    {#snippet prFooter()}
+      {#if review.pullRequest === null}
+        <Stack direction="row" gap={2} align="end">
+          <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
+          <Button variant="primary" disabled={actionBusy || openTitle.trim() === ""} onclick={() => openRequest(name)}>
+            {t("review.openPr.send")}
+          </Button>
+        </Stack>
+      {/if}
+    {/snippet}
+    <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
+      <Tabs
+        variant="bar"
+        id="review-tabs"
+        label={t("review.tabsLabel")}
+        tabs={[
+          { id: "files", label: t("review.tab.files", { count: changes.totals.files }) },
+          { id: "conversation", label: t("review.tab.conversation", { count: review.threads.length }) },
+          { id: "checks", label: t("review.tab.checks", { count: review.checks.length }) },
+        ]}
+        active={tab}
+        onselect={(value) => {
+          tab = value;
+        }}
+      />
+      {#if tab === "files" && filesOverlay}
+        <Button variant="ghost" size="sm" onclick={() => { filesShown = !filesShown; }}>
+          {filesShown ? t("review.files.hide") : t("review.files.show")}
+        </Button>
+      {/if}
+      {#if tab === "files" && reviewersOverlay}
+        <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
+          {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
+        </Button>
+      {/if}
+      <Spacer />
+      <Icon glyph={GitBranch} size={12} tone="mu" />
+      <Text size="xs" tone="mu" mono truncate minWidth="24px">{shortHead(changes.head)}</Text>
+      <Text size="xs" tone="di">→</Text>
+      <Text size="xs" tone="di" mono truncate minWidth="24px">{changes.base}</Text>
+      {#if tab === "files"}
+        <Stack direction="row" gap={1} align="center">
+          <Kbd>J</Kbd><Kbd>K</Kbd>
+          <Text size="xs" tone="di" wrap="nowrap">{t("review.nextFile")}</Text>
+        </Stack>
+      {/if}
     </Stack>
+    <Separator />
+    <TabPanel id={panelElementId("review-tabs")} labelledBy={tabElementId("review-tabs", tab)} grow>
+    {#if tab === "conversation"}
+      <Stack direction="column" gap={3} padding={3} grow>
+        {#if review.threads.length === 0}
+          <Text size="md" tone="di">{t("review.conversation.empty")}</Text>
+        {/if}
+        {#each review.threads as thread (thread.id)}
+          <Text size="xs" tone="di" mono>{threadPlace(thread)}</Text>
+          {@render threadCard(thread, "0")}
+        {/each}
+      </Stack>
+    {:else if tab === "checks"}
+      <Stack direction="column" gap={2} padding={3} grow>
+        {#if review.pullRequest === null}
+          <Text size="md" tone="di">{t("review.gate.noPr")}</Text>
+        {:else if review.checks.length === 0}
+          <Text size="md" tone="di">{t("review.checks.empty")}</Text>
+        {:else}
+          {#each review.checks as check (check.name)}
+            <Stack direction="row" gap={3} align="center">
+              <Text size="sm" tone={checkTone(check.conclusion, check.status)} weight={600}>
+                {check.conclusion === "" ? checkStatusLabel(check.status) : t(conclusionKey(check.conclusion))}
+              </Text>
+              <Text size="sm" tone="tx" mono truncate>{check.name}</Text>
+            </Stack>
+          {/each}
+        {/if}
+      </Stack>
+    {:else}
+      <Stack direction="row" align="stretch" grow relative>
+        {#if !filesOverlay || filesShown}
+        <Sidebar label={t("review.filesLabel")}>
+          {#snippet header()}
+            <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
+            <Stack direction="row" gap={2} align="center">
+              <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+              <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
+              <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
+            </Stack>
+          {/snippet}
+          {#if changes.truncated}
+            <Text size="xs" tone="warn">{t("review.truncated")}</Text>
+          {/if}
+          {#if changes.files.length === 0}
+            <Text size="xs" tone="di">{t("review.none")}</Text>
+          {:else if visible.length === 0}
+            <Text size="xs" tone="di">{t("review.noMatch")}</Text>
+          {/if}
+          {#each visible as file (file.path)}
+            <ListItem active={current?.path === file.path} onclick={() => {
+              picked = file.path;
+              if (filesOverlay) {
+                filesShown = false;
+              }
+            }}>
+              <Stack direction="row" gap={2} align="center">
+                <Text size="xs" tone="di">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
+                <Text size="sm" tone="tx" mono truncate>{fileLabel(file)}</Text>
+                <Text size="xs" tone="ok" numeric>+{file.added}</Text>
+                <Text size="xs" tone="err" numeric>−{file.removed}</Text>
+              </Stack>
+            </ListItem>
+          {/each}
+          {#snippet footer()}
+            <Stack direction="column" gap={2} padding={3}>
+              <Text size="xs" tone="di">{t("review.gate.label")}</Text>
+              {#if review.pullRequest === null}
+                <Text size="sm" tone="di">{t("review.gate.noPr")}</Text>
+              {:else}
+                <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
+                  {t("review.gate.checksLabel")}: {t(`review.checks.${review.pullRequest.checks}`)}
+                </Text>
+              {/if}
+              <Text size="sm" tone="tx">{openThreadsText(review.threads)}</Text>
+            </Stack>
+          {/snippet}
+        </Sidebar>
+        {/if}
+        <Stack direction="column" grow>
+          {#if current !== null}
+            <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
+              <Icon glyph={FileCode} size={14} tone="warn" />
+              <Text size="sm" tone="fg" mono truncate>{fileLabel(current)}</Text>
+              <Stack direction="row" gap={1} align="center">
+                <Text size="xs" tone="ok" numeric>+{current.added}</Text>
+                <Text size="xs" tone="err" numeric>−{current.removed}</Text>
+              </Stack>
+              <Text size="xs" tone="di" numeric wrap="nowrap">{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
+              <Spacer />
+              <Button variant="outline" size="sm" loose iconBleed icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
+                if (viewed.has(current.path)) {
+                  viewed.delete(current.path);
+                } else {
+                  viewed.add(current.path);
+                }
+              }}>
+                {t("review.viewed")}
+              </Button>
+              <Button variant="ghost" size="sm" onclick={() => { expanded = !expanded; }}>
+                {expanded ? t("review.collapseAll") : t("review.expandAll")}
+              </Button>
+              <Segmented
+                loose
+                label={t("review.view.label")}
+                options={[
+                  { value: "unified", label: t("review.view.unified") },
+                  { value: "split", label: t("review.view.split") },
+                ]}
+                value={view}
+                onselect={(value) => {
+                  view = value;
+                }}
+              />
+            </Stack>
+            <Separator />
+          {/if}
+          <Stack direction="column" gap={2} padding={3} grow>
+            {#if current === null}
+              <Text size="md" tone="di">{t("review.selectFile")}</Text>
+            {:else}
+              {#each fileThreads as thread (thread.id)}
+                {@render threadCard(thread, "6px 0 8px")}
+              {/each}
+              {#if current.binary}
+                <Text size="md" tone="di">{t("review.binary")}</Text>
+              {:else if current.patch === ""}
+                <Text size="md" tone="di">{t("review.noPatch")}</Text>
+              {:else}
+                <DiffView lines={currentLines} variant="review" folded={!expanded} split={view === "split"}>
+                  {#snippet afterLine(line)}
+                    {#each threadsAt(currentThreads, current.path, line.newLine) as thread (thread.id)}
+                      {@render threadCard(thread, "6px 16px 8px 104px")}
+                    {/each}
+                  {/snippet}
+                </DiffView>
+              {/if}
+              {#if current.truncated}
+                <Text size="xs" tone="warn">{t("review.truncatedFile")}</Text>
+              {/if}
+            {/if}
+          </Stack>
+          <Footer>
+            <Stack direction="row" gap={2} align="center">
+              <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
+                {t("review.sendAgent")}
+              </Button>
+            </Stack>
+            {@render prFooter()}
+          </Footer>
+        </Stack>
+        {#if !reviewersOverlay || reviewersShown}
+        <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
+          <Stack direction="column" gap={0}>
+            <Stack paddingCss="0 0 6px">
+              <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
+            </Stack>
+            <Stack direction="column" gap={4}>
+              {#if reviewers.length === 0}
+                <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
+              {/if}
+              {#each reviewers as reviewer (reviewer.author)}
+                <Stack direction="row" gap={2} align="center">
+                  <Monogram letter={reviewer.author.slice(0, 1).toUpperCase()} size="sm" tone="avatar" />
+                  <Stack direction="column">
+                    <Text size="sm" tone="fg" weight={500} truncate>{reviewer.author}</Text>
+                    <Text size="xs" tone="di" truncate>{remarksText(reviewer.remarks)}, {ageText(reviewer.latest)}</Text>
+                  </Stack>
+                </Stack>
+              {/each}
+            </Stack>
+          </Stack>
+        </SidePanel>
+        {/if}
+      </Stack>
+    {/if}
+    </TabPanel>
+    {#if actionFailure !== null}
+      <Stack padding={3}>
+        <Notice
+          lead={t(`failure.${actionFailure.code}`)}
+          detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail}
+        />
+      </Stack>
+    {/if}
   {/if}
 </Pane>

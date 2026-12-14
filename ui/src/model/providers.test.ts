@@ -30,7 +30,7 @@ function snapshot(checks: HealthCheck[]): HealthSnapshot {
 }
 
 function model(vendor: string, label: string): ModelOption {
-  return { id: label.toLowerCase(), label, vendor, contextWindow: 0 };
+  return { id: label.toLowerCase(), label, vendor, efforts: [], contextWindow: 0 };
 }
 
 function usageJson(accounts: unknown[]): string {
@@ -53,6 +53,7 @@ describe("parseUsageLimits", () => {
         default: true,
         status: "ready",
         readAt: "2026-12-07T10:00:00Z",
+        plan: "Claude Max",
         limits: [{ ...weeklyLimit, scope: "opus" }],
       },
     ]);
@@ -60,6 +61,7 @@ describe("parseUsageLimits", () => {
       {
         vendor: "claude",
         account: "personal",
+        plan: "Claude Max",
         status: "ready",
         limits: [
           { window: "weekly", scope: "opus", usedPercent: 62, resetsAt: "2026-12-11T00:00:00Z" },
@@ -72,7 +74,14 @@ describe("parseUsageLimits", () => {
     const parsed = parseUsageLimits(
       usageJson([{ vendor: "codex", status: "failed", readAt: "2026-12-07T10:00:00Z" }]),
     );
-    expect(parsed).toEqual([{ vendor: "codex", account: "", status: "failed", limits: [] }]);
+    expect(parsed).toEqual([
+      { vendor: "codex", account: "", plan: "", status: "failed", limits: [] },
+    ]);
+  });
+
+  it("reads no plan when the account does not report one", () => {
+    const parsed = parseUsageLimits(usageJson([{ vendor: "claude", status: "ready" }]));
+    expect(parsed?.[0]?.plan).toBe("");
   });
 
   it("drops a limit window it does not know", () => {
@@ -186,8 +195,8 @@ describe("buildProviderCards", () => {
 
   it("attaches each account's limits by vendor and account name", () => {
     const limits: AccountLimits[] = [
-      { vendor: "codex", account: "personal", status: "failed", limits: [] },
-      { vendor: "claude", account: "personal", status: "ready", limits: [] },
+      { vendor: "codex", account: "personal", plan: "", status: "failed", limits: [] },
+      { vendor: "claude", account: "personal", plan: "", status: "ready", limits: [] },
     ];
     const [card] = buildProviderCards(
       snapshot([check({ name: "claude" }), check({ name: "claude", account: "personal" })]),
@@ -202,7 +211,7 @@ describe("buildProviderCards", () => {
     const [card] = buildProviderCards(
       snapshot([check({ name: "claude" }), check({ name: "claude", account: "team" })]),
       [],
-      [{ vendor: "claude", account: "personal", status: "ready", limits: [] }],
+      [{ vendor: "claude", account: "personal", plan: "", status: "ready", limits: [] }],
     );
     expect(card?.accounts.map((account) => account.limits)).toEqual([null]);
   });
@@ -255,6 +264,7 @@ describe("limitsView", () => {
   const readyAccount = (limits: AccountLimits["limits"]): AccountLimits => ({
     vendor: "claude",
     account: "",
+    plan: "",
     status: "ready",
     limits,
   });
