@@ -20,6 +20,10 @@ interface Props {
   loose?: boolean;
   fontSize?: string | undefined;
   lineHeight?: string | undefined;
+  leading?: "default" | "body" | "tight";
+  tracking?: "default" | "tight";
+  paddingCss?: string | undefined;
+  gapCss?: string | undefined;
   children: Snippet;
 }
 
@@ -41,6 +45,10 @@ let {
   loose = false,
   fontSize = undefined,
   lineHeight = undefined,
+  leading = "default",
+  tracking = "default",
+  paddingCss = undefined,
+  gapCss = undefined,
   children,
 }: Props = $props();
 </script>
@@ -53,6 +61,10 @@ let {
   style:min-width={minWidth}
   style:font-size={fontSize}
   style:line-height={lineHeight}
+  style:padding={paddingCss}
+  style:display={gapCss === undefined ? (paddingCss === undefined ? undefined : "block") : "flex"}
+  style:flex-direction={gapCss === undefined ? undefined : "column"}
+  style:gap={gapCss}
   class="text"
   class:mono
   class:italic
@@ -64,6 +76,8 @@ let {
   data-tone={tone}
   data-weight={weight}
   data-wrap={wrap}
+  data-leading={leading === "default" ? undefined : leading}
+  data-tracking={tracking === "tight" ? tracking : undefined}
 >
   {@render children()}
 </svelte:element>
@@ -99,6 +113,18 @@ let {
   .text[data-size="lg"] {
     font-size: 16px;
     line-height: 1.6;
+  }
+
+  .text[data-leading="body"] {
+    line-height: 1.45;
+  }
+
+  .text[data-leading="tight"] {
+    line-height: 1.3;
+  }
+
+  .text[data-tracking="tight"] {
+    letter-spacing: -0.01em;
   }
 
   .text[data-size="xl"] {

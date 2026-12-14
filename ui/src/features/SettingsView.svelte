@@ -30,15 +30,11 @@ const section = $derived(registry.route.params.section ?? "hosts");
 const pluginPage = $derived(registry.settingsScreen(section));
 </script>
 
-<Pane label={t("settings.label")}>
-  {#snippet header()}
-    <Text as="h2" size="md" weight={600}>{t("settings.title")}</Text>
-  {/snippet}
-  <Stack direction="row" align="stretch" grow>
-    <Sidebar label={t("settings.navLabel")}>
+<Stack direction="row" align="stretch" grow>
+    <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px">
       {#snippet header()}
-        <Stack direction="row" gap={2} align="center">
-          <Button variant="ghost" size="sm" icon={ArrowLeft} onclick={onclose}>{t("settings.back")}</Button>
+        <Stack direction="row" gap={2} align="center" justify="between" grow>
+          <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
           <Kbd>{t("keys.escape")}</Kbd>
         </Stack>
       {/snippet}
@@ -59,13 +55,13 @@ const pluginPage = $derived(registry.settingsScreen(section));
         {#if version !== ""}
           <Stack direction="row" gap={2} align="center">
             <Dot tone="ok" />
-            <Text size="xs" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
+            <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
           </Stack>
         {/if}
       {/snippet}
     </Sidebar>
     <ScrollArea label={t("settings.label")}>
-      <Stack direction="column" padding={4}>
+      <Column width={section === "mcp" ? "full" : 840} paddingCss={section === "mcp" ? "28px 32px" : "28px 40px 0"}>
         {#if section === "providers"}
           <ProvidersSettings {registry} {daemonOnline} />
         {:else if section === "skills"}
@@ -96,7 +92,6 @@ const pluginPage = $derived(registry.settingsScreen(section));
             {/key}
           {/if}
         {/if}
-      </Stack>
+      </Column>
     </ScrollArea>
   </Stack>
-</Pane>

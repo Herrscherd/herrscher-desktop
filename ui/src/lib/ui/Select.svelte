@@ -1,4 +1,7 @@
 <script lang="ts">
+import Icon from "./Icon.svelte";
+import { ChevronsUpDown } from "./icons";
+
 export interface SelectOption {
   value: string;
   label: string;
@@ -16,26 +19,57 @@ interface Props {
   disabled?: boolean;
   framed?: boolean;
   width?: string | undefined;
+  leading?: "default" | "body";
+  chevron?: boolean;
 }
 
-let { value = $bindable(""), label, groups, disabled = false, framed = false, width }: Props = $props();
+let {
+  value = $bindable(""),
+  label,
+  groups,
+  disabled = false,
+  framed = false,
+  width,
+  leading = "default",
+  chevron = false,
+}: Props = $props();
 </script>
 
-<select class="select" class:framed style:width {disabled} aria-label={label} bind:value>
-  {#each groups as group, index (index)}
-    {#if group.label === null}
-      {#each group.options as option (option.value)}
-        <option value={option.value}>{option.label}</option>
-      {/each}
-    {:else}
-      <optgroup label={group.label}>
+{#snippet control()}
+  <select
+    class="select"
+    class:framed
+    class:chevron
+    style:width={chevron ? undefined : width}
+    {disabled}
+    aria-label={label}
+    data-leading={leading === "body" ? leading : undefined}
+    bind:value
+  >
+    {#each groups as group, index (index)}
+      {#if group.label === null}
         {#each group.options as option (option.value)}
           <option value={option.value}>{option.label}</option>
         {/each}
-      </optgroup>
-    {/if}
-  {/each}
-</select>
+      {:else}
+        <optgroup label={group.label}>
+          {#each group.options as option (option.value)}
+            <option value={option.value}>{option.label}</option>
+          {/each}
+        </optgroup>
+      {/if}
+    {/each}
+  </select>
+{/snippet}
+
+{#if chevron}
+  <span class="shell" style:width>
+    {@render control()}
+    <span class="chevron-icon" aria-hidden="true"><Icon glyph={ChevronsUpDown} size={13} tone="mu" /></span>
+  </span>
+{:else}
+  {@render control()}
+{/if}
 
 <style>
   .select {
@@ -73,5 +107,32 @@ let { value = $bindable(""), label, groups, disabled = false, framed = false, wi
 
   .select.framed:hover:enabled {
     background: var(--field-fill);
+  }
+
+  .select.framed[data-leading="body"] {
+    line-height: 1.45;
+  }
+
+  .shell {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+  }
+
+  .select.chevron {
+    width: 100%;
+    max-width: none;
+    appearance: none;
+    padding-right: 30px;
+    text-overflow: ellipsis;
+  }
+
+  .chevron-icon {
+    position: absolute;
+    top: 50%;
+    right: 9px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    pointer-events: none;
   }
 </style>

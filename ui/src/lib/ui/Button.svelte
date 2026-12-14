@@ -4,13 +4,14 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
-  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "secondary" | "danger" | "plain";
+  variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
   loose?: boolean;
   iconBleed?: boolean;
+  insetStart?: boolean;
   gap?: 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
   width?: number | undefined;
@@ -34,6 +35,7 @@ let {
   tight = false,
   loose = false,
   iconBleed = false,
+  insetStart = false,
   gap = undefined,
   iconEnd,
   width,
@@ -60,6 +62,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   class:tight
   class:loose
   class:iconBleed
+  class:insetStart
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -140,6 +143,10 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     margin-right: -2px;
   }
 
+  .button.insetStart {
+    padding-left: 6px;
+  }
+
   .button.iconBleed > :global(.icon) {
     margin: 0 -2px;
   }
@@ -185,8 +192,14 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     font-weight: 400;
   }
 
+  .button[data-variant="ghostText"] {
+    color: var(--tx);
+    font-weight: 400;
+  }
+
   .button[data-variant="outline"]:hover:enabled,
-  .button[data-variant="ghost"]:hover:enabled {
+  .button[data-variant="ghost"]:hover:enabled,
+  .button[data-variant="ghostText"]:hover:enabled {
     background: var(--hover);
   }
 

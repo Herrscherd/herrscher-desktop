@@ -104,6 +104,26 @@ function handleKey(event: KeyboardEvent, index: number) {
 
   .option.on {
     color: var(--fg);
+  }
+
+  .seg:not(.boxed) .option.on {
+    background: var(--seg-on);
+  }
+
+  .seg.boxed .option {
+    padding: 0;
+  }
+
+  .seg.boxed .option > span {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--r-xs);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .seg.boxed .option.on > span {
     background: var(--seg-on);
   }
 
@@ -122,25 +142,5 @@ function handleKey(event: KeyboardEvent, index: number) {
 
   .seg.loose .option {
     line-height: 17.4px;
-  }
-
-  .seg.boxed .option,
-  .seg.boxed .option.on {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-  }
-
-  .seg.boxed .option > span {
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 5px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .seg.boxed .option.on > span {
-    background: rgba(255, 255, 255, 0.11);
   }
 </style>
