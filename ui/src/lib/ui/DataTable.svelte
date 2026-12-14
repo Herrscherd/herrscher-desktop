@@ -6,6 +6,7 @@ export interface DataColumn {
   width?: string | undefined;
   compactWidth?: string | undefined;
   hideWhenCompact?: boolean | undefined;
+  align?: "start" | "end" | undefined;
 }
 </script>
 
@@ -69,7 +70,7 @@ $effect(() => {
     <thead>
       <tr>
         {#each shownColumns as column (column.key)}
-          <th scope="col" aria-sort={column.sort}>
+          <th scope="col" aria-sort={column.sort} style:text-align={column.align === "end" ? "right" : undefined}>
             {#if column.sort !== undefined && onsort !== undefined}
               <button type="button" class="sort" onclick={() => onsort(column.key)}>{column.label}</button>
             {:else}
@@ -83,7 +84,7 @@ $effect(() => {
       {#each rows as row (rowKey(row))}
         <tr>
           {#each shownColumns as column (column.key)}
-            <td>{@render cell(row, column.key, compact)}</td>
+            <td style:text-align={column.align === "end" ? "right" : undefined}>{@render cell(row, column.key, compact)}</td>
           {/each}
         </tr>
       {/each}
@@ -113,13 +114,6 @@ $effect(() => {
     white-space: nowrap;
   }
 
-  table.label-head th {
-    height: 32px;
-    background: rgba(255, 255, 255, 0.015);
-    font-size: 11px;
-    font-weight: 500;
-  }
-
   td {
     height: 38px;
     padding: 0 10px;
@@ -138,6 +132,13 @@ $effect(() => {
   th:last-child,
   td:last-child {
     padding-right: 10px;
+  }
+
+  table.label-head th {
+    height: 32px;
+    background: rgba(255, 255, 255, 0.015);
+    font-size: 11px;
+    font-weight: 500;
   }
 
   table.wrap {

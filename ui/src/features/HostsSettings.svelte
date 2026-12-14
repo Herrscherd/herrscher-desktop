@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, Stack, Text, TextField, Wrench } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
 import { loadHostRows, loadSessionHosts } from "../model/creation";
 import {
   capKey,
@@ -68,8 +68,8 @@ const staleKey = $derived(staleHostsKey(daemonOnline, listing));
 const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
-  { key: "sessions", label: t("hosts.col.sessions"), width: "110px" },
   { key: "load", label: t("hosts.col.load"), width: "150px" },
+  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", align: "end" },
   { key: "actions", label: "", width: "56px" },
 ]);
 const policyGroups = $derived<SelectGroup[]>([
@@ -99,6 +99,10 @@ function cpuPercent(host: HostRow): number | null {
 
 function sessionCount(host: HostRow): number | null {
   return sessionHosts?.ok ? sessionsOnHost(host, sessionHosts.items) : null;
+}
+
+function sessionsLabel(host: HostRow, count: number): string {
+  return host.maxSessions > 0 ? `${count} / ${host.maxSessions}` : `${count}`;
 }
 
 $effect(() => {
@@ -234,7 +238,7 @@ async function settleAction(argv: string[]) {
     {#if sessionCount(host) === null}
       <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
     {:else}
-      <Text size="sm" tone="fg" numeric>{sessionCount(host)}</Text>
+      <Text size="sm" tone="mu" numeric>{sessionsLabel(host, sessionCount(host) ?? 0)}</Text>
     {/if}
   {:else if key === "actions"}
     {#if !host.local}
@@ -270,13 +274,13 @@ async function settleAction(argv: string[]) {
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  <Stack direction="row" gap={4} align="start">
+  <Stack direction="row" gap={4} align="start" wrap>
     <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600}>{t("hosts.title")}</Text>
-      <Text size="md" tone="mu">{t("hosts.intro")}</Text>
+      <Text as="h2" size="lg" weight={600} tone="fg">{t("hosts.title")}</Text>
+      <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
     </Stack>
-    <Button variant="outline" size="sm" pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
-    <Button variant="primary" size="sm" icon={Plus} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
+    <Button variant="outline" size="sm" icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
+    <Button variant="primary" size="sm" icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
   </Stack>
   {#if showTerminal}
     <Card>

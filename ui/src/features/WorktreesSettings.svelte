@@ -111,8 +111,8 @@ async function loadList() {
 
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600}>{t("worktrees.title")}</Text>
-    <Text size="md" tone="mu">{t("worktrees.intro")}</Text>
+    <Text as="h2" size="lg" weight={600} tone="fg">{t("worktrees.title")}</Text>
+    <Text size="md" tone="mu" width="min(560px, 100%)">{t("worktrees.intro")}</Text>
   </Stack>
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("worktrees.stale")} />
