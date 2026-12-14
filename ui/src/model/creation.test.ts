@@ -62,7 +62,7 @@ describe("loadAgents", () => {
     expect(daemon.runCommand).toHaveBeenCalledWith(["agent", "list", "--json"], "en");
     expect(listing).toEqual({
       ok: true,
-      items: [{ name: "reviewer", tags: [], backend: "" }],
+      items: [{ name: "reviewer", tags: [], backend: "", color: "" }],
     });
   });
 

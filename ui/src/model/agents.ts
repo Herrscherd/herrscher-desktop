@@ -4,7 +4,7 @@ export interface AgentOption {
   name: string;
   tags: string[];
   backend: string;
-  color?: string;
+  color: string;
 }
 
 export function parseAgentList(json: string): AgentOption[] | null {
@@ -21,12 +21,11 @@ export function parseAgentList(json: string): AgentOption[] | null {
     if (name === "") {
       return null;
     }
-    const color = text(row, "color");
     agents.push({
       name,
       tags: textList(row, "tags"),
       backend: text(row, "backend"),
-      ...(color === "" ? {} : { color }),
+      color: text(row, "color"),
     });
   }
   return agents;

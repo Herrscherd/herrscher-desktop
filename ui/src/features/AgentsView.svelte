@@ -75,16 +75,16 @@ function closeCreation(created: string | null) {
         <Stack direction="column" gap={2}>
           <Stack direction="row" gap={1} align="center">
             <Stack grow>
-              <Text as="h2" size="sm" weight={600} tone="fg">{t("agents.title")}</Text>
+              <Text as="h2" fontSize="13.5px" lineHeight="19.575px" weight={600} tone="fg">{t("agents.title")}</Text>
             </Stack>
             <IconButton glyph={UserPlus} label={t("agents.create.open")} onclick={() => { creating = true; }} />
           </Stack>
           <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
         </Stack>
       {/snippet}
-      <Stack direction="row" gap={1} align="center" paddingX={2}>
+      <Stack direction="row" gapCss="5px" align="center" paddingCss="8px 14px 3px" height={26.9}>
         <Stack grow>
-          <Text size="xs" weight={500} tone="mu">{t("agents.listLabel")}</Text>
+          <Text size="xs" weight={500} tone="di" lineHeight="15.95px">{t("agents.listLabel")}</Text>
         </Stack>
         <Text size="xs" tone="di" numeric>{list.agents.length}</Text>
       </Stack>
@@ -108,13 +108,13 @@ function closeCreation(created: string | null) {
             <Monogram letter={agentInitial(agent.name)} />
             <Stack direction="column">
               <Stack direction="row" gap={1} align="center">
-                <Text tone="fg" size="sm" weight={500} truncate>{agent.name}</Text>
+                <Text tone="fg" fontSize="12.5px" lineHeight="16.25px" weight={500} truncate>{agent.name}</Text>
                 {#if brand !== null}
                   <BrandMark mark={brand} size={11} />
                 {/if}
               </Stack>
               {#if agent.tags.length > 0}
-                <Text size="xs" tone="di" truncate>{agent.tags.join(", ")}</Text>
+                <Text size="xs" tone="di" lineHeight="14.3px" truncate>{agent.tags.join(", ")}</Text>
               {/if}
               <Text size="xs" tone="di" numeric>
                 {t(sessionCount === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessionCount })}
@@ -128,7 +128,7 @@ function closeCreation(created: string | null) {
       <AgentDetail
         name={current.name}
         sessions={agentSessions(workspace.sessions, current.name)}
-        taken={list.agents.map((agent) => agent.name)}
+        agents={list.agents}
         {onopen}
         onduplicated={duplicated}
         {onnewsession}

@@ -1,6 +1,9 @@
+import { copyEdits, editArgv } from "./agentFields";
+import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile } from "./agentProfile";
-import { setReplyArgv } from "./agentReply";
 import { decodeJson, isRow, text } from "./wire";
+
+const noHostsReply = "null";
 
 export const agentBackends = ["claude", "codex", "cursor", "grok", "antigravity"] as const;
 
@@ -9,34 +12,6 @@ export interface AgentDraft {
   soul: string;
   backend: string;
   host: string;
-}
-
-export type NameProblem = "empty" | "invalid" | "taken";
-
-const maxNameLength = 64;
-const edgeSeparators = /^[-_]+|[-_]+$/g;
-const noHostsReply = "null";
-
-function lowerCaseLikeDaemon(raw: string): string {
-  return Array.from(raw, (char) => Array.from(char.toLowerCase())[0] ?? "").join("");
-}
-
-export function slugAgentName(raw: string): string {
-  const slug = lowerCaseLikeDaemon(raw.trim())
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(edgeSeparators, "");
-  return slug.slice(0, maxNameLength).replace(edgeSeparators, "");
-}
-
-export function agentNameProblem(raw: string, taken: readonly string[]): NameProblem | null {
-  if (raw.trim() === "") {
-    return "empty";
-  }
-  const slug = slugAgentName(raw);
-  if (slug === "") {
-    return "invalid";
-  }
-  return taken.includes(slug) ? "taken" : null;
 }
 
 export function canCreateAgent(draft: AgentDraft, taken: readonly string[]): boolean {
@@ -72,13 +47,13 @@ export function duplicateAgentPlan(source: AgentProfile, name: string): Duplicat
   if (source.backend !== "") {
     create.push(`--backend=${source.backend}`);
   }
+  if (source.host !== "") {
+    create.push(`--host=${source.host}`);
+  }
   if (source.tags.length > 0) {
     create.push(`--tags=${source.tags.join(",")}`);
   }
-  const followUps: string[][] = [];
-  if (source.reply !== "") {
-    followUps.push(setReplyArgv(slug, source.reply));
-  }
+  const followUps = copyEdits(source).map((edit) => editArgv(slug, edit));
   return { create, followUps };
 }
 

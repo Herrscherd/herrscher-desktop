@@ -72,6 +72,16 @@
   --scrim: rgba(0, 0, 0, 0.55);
   --scrim-compact: rgba(0, 0, 0, 0.6);
   --font: "Inter Variable", system-ui, sans-serif;
+  --swatch-ink: #0a0a0a;
+  --swatch-font: 600 9px / 1 var(--font);
+  --swatch-size: 22px;
+  --swatch-taken-opacity: 0.35;
+  --engine-label-size: 12px;
+  --avatar-render-size: 26px;
+  --avatar-tile: #1a1320;
+  --avatar-tile-size: 176px;
+  --avatar-glyph-size: 88px;
+  --agent-side-height: 818px;
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --motion: 150ms;
   --r-xs: 5px;
@@ -190,6 +200,8 @@
     --card-raised: #ffffff;
     --avatar: #e2e2df;
     --avatar-edge: #d0d0cc;
+    --swatch-ink: #0a0a0a;
+    --avatar-tile: #ece8f3;
   }
 }
 :root[data-theme="light"] {
@@ -283,6 +295,8 @@
   --card-raised: #ffffff;
   --avatar: #e2e2df;
   --avatar-edge: #d0d0cc;
+  --swatch-ink: #0a0a0a;
+  --avatar-tile: #ece8f3;
 }
 
 *,

@@ -1,12 +1,20 @@
 <script lang="ts">
 interface Props {
   orientation?: "horizontal" | "vertical";
+  length?: number;
+  strong?: boolean;
 }
 
-let { orientation = "horizontal" }: Props = $props();
+let { orientation = "horizontal", length = undefined, strong = false }: Props = $props();
 </script>
 
-<hr class="separator" data-orientation={orientation} aria-orientation={orientation} />
+<hr
+  class="separator"
+  class:strong
+  data-orientation={orientation}
+  aria-orientation={orientation}
+  style:height={orientation === "vertical" && length !== undefined ? `${length}px` : undefined}
+/>
 
 <style>
   .separator {
@@ -24,5 +32,9 @@ let { orientation = "horizontal" }: Props = $props();
   .separator[data-orientation="vertical"] {
     width: 1px;
     align-self: stretch;
+  }
+
+  .separator.strong {
+    background: var(--line2);
   }
 </style>
