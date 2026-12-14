@@ -3,13 +3,13 @@ import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
-  CircleCheck,
+  Chip,
+  Kpi,
+  ListItem,
+  Monogram,
   Notice,
   SearchField,
   Segmented,
-  SkillDetail,
-  SkillRow,
-  SkillStat,
   Stack,
   Text,
   WandSparkles,
@@ -45,7 +45,6 @@ const startLoad = latestRequests();
 const items = $derived(library?.ok ? library.items : []);
 const learnedCount = $derived(items.filter((skill) => skill.origin === "learned").length);
 const installedCount = $derived(items.filter((skill) => skill.origin === "installed").length);
-const approvedCount = $derived(items.filter((skill) => skill.approved).length);
 const visible = $derived(filterSkills(items, origin, query));
 const selected = $derived(visible.find((skill) => skill.name === picked) ?? visible[0] ?? null);
 const stale = $derived(!daemonOnline && lastRead !== null);
@@ -104,31 +103,11 @@ function sharingLabel(skill: SkillOption): string {
   return skill.approved ? t("skills.sharing.approved") : t("skills.sharing.private");
 }
 
-function lastUsed(skill: SkillOption): string {
-  if (skill.lastSeen === "") {
-    return t("skills.neverSeen");
-  }
-  return t("skills.seen", { time: formatDateTime(language, skill.lastSeen) });
-}
-
 function lastSeenShort(skill: SkillOption): string {
   if (skill.lastSeen === "") {
     return t("skills.neverSeen");
   }
   return formatDateTime(language, skill.lastSeen);
-}
-
-function factsOf(skill: SkillOption): { label: string; value: string; mono?: boolean }[] {
-  const facts: { label: string; value: string; mono?: boolean }[] = [
-    { label: t("skills.detail.origin"), value: originLabel(skill) },
-    { label: t("skills.detail.state"), value: stateLabel(skill) },
-    { label: t("skills.detail.sharing"), value: sharingLabel(skill) },
-    { label: t("skills.detail.seen"), value: lastUsed(skill) },
-  ];
-  if (skill.path !== "") {
-    facts.push({ label: t("skills.detail.path"), value: skill.path, mono: true });
-  }
-  return facts;
 }
 </script>
 
@@ -157,24 +136,17 @@ function factsOf(skill: SkillOption): { label: string; value: string; mono?: boo
     />
   {:else}
     <Stack direction="row" gap={3}>
-      <SkillStat
+      <Kpi
         glyph={WandSparkles}
-        tone="ok"
+        grow={false}
         label={t("skills.stat.total")}
         value={items.length}
-        detail={t("skills.stat.totalDetail", { learned: learnedCount, installed: installedCount })}
-      />
-      <SkillStat
-        glyph={CircleCheck}
-        tone="info"
-        label={t("skills.stat.approved")}
-        value={approvedCount}
-        detail={t("skills.stat.approvedDetail")}
+        hint={t("skills.stat.totalDetail", { learned: learnedCount, installed: installedCount })}
       />
     </Stack>
 
     <Stack direction="row" gap={5} align="start" wrap>
-      <Stack direction="column" gap={0} basisCss="380px">
+      <Stack direction="column" gapCss="2px" basisCss="380px">
         <Stack direction="row" gap={2} align="center" height={30}>
           <SearchField bind:value={query} label={t("skills.searchLabel")} placeholder={t("skills.search")} />
           <Segmented
@@ -191,36 +163,48 @@ function factsOf(skill: SkillOption): { label: string; value: string; mono?: boo
           <Text size="xs" tone="di">{items.length === 0 ? t("skills.none") : t("skills.noMatch")}</Text>
         {:else}
           {#each visible as skill (skill.name)}
-            <SkillRow
-              name={skill.name}
-              description={skill.description}
-              letter={skillInitials(skill.name)}
-              tint={skillTint(skill.name)}
+            <ListItem
+              flush
+              height={52}
               active={selected?.name === skill.name}
-              stateLabel={stateLabel(skill)}
-              stateTone={stateTone(skill)}
-              originLabel={originLabel(skill)}
-              seen={lastSeenShort(skill)}
-              onpick={() => {
+              onclick={() => {
                 picked = skill.name;
               }}
-            />
+            >
+              <Stack direction="row" gap={3} align="center" paddingX={1}>
+                <Monogram letter={skillInitials(skill.name)} size="lg" tone="skill" tint={skillTint(skill.name)} />
+                <Stack direction="column" gapCss="3px" grow>
+                  <Stack direction="row" gap={2} align="center">
+                    <Text weight={500} tone="fg" truncate minWidth="0">{skill.name}</Text>
+                    <Chip size="xs" tone={stateTone(skill)}>{stateLabel(skill)}</Chip>
+                  </Stack>
+                  <Text size="caption" tone="di" truncate>{skill.description}</Text>
+                </Stack>
+                <Stack direction="column" gap={1} align="end">
+                  <Text size="xs" tone="di">{originLabel(skill)}</Text>
+                  <Text size="xs" tone="mu" numeric>{lastSeenShort(skill)}</Text>
+                </Stack>
+              </Stack>
+            </ListItem>
           {/each}
         {/if}
       </Stack>
 
       {#if selected !== null}
-        <SkillDetail
-          letter={skillInitials(selected.name)}
-          tint={skillTint(selected.name)}
-          name={selected.name}
-          description={selected.description}
-          sharingLabel={sharingLabel(selected)}
-          approved={selected.approved}
-          panelTitle={t("skills.facts.title")}
-          panelSource={t("skills.facts.source")}
-          facts={factsOf(selected)}
-        />
+        <Stack direction="column" gap={3} grow basisCss="320px" paddingCss="0 0 20px">
+          <Stack direction="row" gap={3} align="center">
+            <Monogram letter={skillInitials(selected.name)} size="xl" tone="skill" tint={skillTint(selected.name)} />
+            <Stack direction="column" gap={0} grow>
+              <Text as="h3" size="lg" weight={600} tone="fg" truncate>{selected.name}</Text>
+              {#if selected.description !== ""}
+                <Text size="sm" tone="di" truncate>{selected.description}</Text>
+              {/if}
+            </Stack>
+            <Chip size="xs" tone={selected.approved ? "ok" : "neutral"} outline={!selected.approved}>
+              {sharingLabel(selected)}
+            </Chip>
+          </Stack>
+        </Stack>
       {/if}
     </Stack>
   {/if}
