@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
@@ -98,6 +99,71 @@ export function branchOptions(list: BranchList): BranchOption[] {
   }));
 }
 
+export type WorktreeFilter = "all" | "used" | "merged";
+
+export interface WorktreeRepo {
+  repo: string;
+  rows: WorktreeRow[];
+}
+
+export function worktreeMatches(row: WorktreeRow, filter: WorktreeFilter): boolean {
+  if (filter === "used") {
+    return row.session !== null;
+  }
+  if (filter === "merged") {
+    return row.merged === true;
+  }
+  return true;
+}
+
+export function worktreeKey(row: WorktreeRow): string {
+  return JSON.stringify([row.path, row.session]);
+}
+
+export function repoShortName(repo: string): string {
+  const segments = repo.split("/").filter((segment) => segment !== "");
+  return segments.at(-1) ?? repo;
+}
+
+export function groupByRepo(rows: readonly WorktreeRow[]): WorktreeRepo[] {
+  const groups = new Map<string, WorktreeRow[]>();
+  for (const row of rows) {
+    groups.set(row.repo, [...(groups.get(row.repo) ?? []), row]);
+  }
+  return [...groups].map(([repo, repoRows]) => ({ repo, rows: repoRows }));
+}
+
 function nullableText(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
+}
+
+const sessionsDirectory = ".herrscher-sessions";
+
+export function worktreeRemoveArgv(row: WorktreeRow, force: boolean): string[] | null {
+  const segments = row.path.split("/");
+  const name = segments.at(-1) ?? "";
+  const instance = segments.at(-2) ?? "";
+  if (name === "" || instance === "" || segments.at(-3) !== sessionsDirectory) {
+    return null;
+  }
+  const argv = [
+    "worktree",
+    "remove",
+    `--repo=${row.repo}`,
+    `--name=${name}`,
+    `--instance=${instance}`,
+  ];
+  return force ? [...argv, "--force"] : argv;
+}
+
+export function worktreeResumeArgv(row: WorktreeRow): string[] | null {
+  return row.session === null ? null : ["session", "resume", `--name=${row.session}`];
+}
+
+export function cleanupKey(count: number): MessageKey {
+  return count === 1 ? "worktrees.cleanup.one" : "worktrees.cleanup.many";
+}
+
+export function mergedWorktrees(rows: readonly WorktreeRow[]): WorktreeRow[] {
+  return rows.filter((row) => row.merged === true && worktreeRemoveArgv(row, false) !== null);
 }

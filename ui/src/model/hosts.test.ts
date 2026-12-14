@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import {
-  capKey,
+  allowAllProjectsArgv,
+  allowProjectsArgv,
+  checkHostArgv,
+  cpuPercent,
+  draftFingerprint,
+  type HostDraft,
   type HostRow,
+  hostAddArgv,
   hostAddCommand,
+  hostDraftReady,
+  hostProvisionArgv,
+  hostRemoveArgv,
   hostState,
   hostStateLook,
   hostTable,
@@ -12,8 +21,14 @@ import {
   loadRatio,
   loadText,
   localHost,
+  memoryText,
   parseHostRows,
+  remoteHostsOf,
+  sessionMoveArgv,
+  sessionsLabel,
   sessionsOnHost,
+  setMaxSessionsArgv,
+  setWhenFullArgv,
   staleHostsKey,
 } from "./hosts";
 import type { Listing } from "./listing";
@@ -35,6 +50,9 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     memoryBytes: null,
     keyChanged: false,
     maxSessions: 0,
+    whenFull: "refuse",
+    projects: [],
+    allProjects: false,
     ...overrides,
   };
 }
@@ -59,6 +77,9 @@ describe("parseHostRows", () => {
         memoryBytes: null,
         keyChanged: true,
         maxSessions: 4,
+        whenFull: "refuse",
+        projects: [],
+        allProjects: false,
       },
     ]);
   });
@@ -98,6 +119,9 @@ describe("parseHostRows", () => {
         memoryBytes: null,
         keyChanged: false,
         maxSessions: 0,
+        whenFull: "refuse",
+        projects: [],
+        allProjects: false,
       },
     ]);
   });
@@ -180,14 +204,47 @@ describe("hostState", () => {
   });
 });
 
-describe("capKey", () => {
-  it("uses the singular for exactly one session", () => {
-    expect(capKey(1)).toBe("hosts.cap.one");
+describe("cpuPercent", () => {
+  it("rounds the load ratio to a whole percent", () => {
+    expect(cpuPercent(remote({ load: 3, cores: 4 }))).toBe(75);
+    expect(cpuPercent(remote({ load: 1, cores: 3 }))).toBe(33);
   });
 
-  it("uses the plural for any other count", () => {
-    expect(capKey(2)).toBe("hosts.cap.many");
-    expect(capKey(0)).toBe("hosts.cap.many");
+  it("caps a load above the core count at one hundred percent", () => {
+    expect(cpuPercent(remote({ load: 9, cores: 4 }))).toBe(100);
+  });
+
+  it("has no percent when the load or the core count is unknown", () => {
+    expect(cpuPercent(remote({ load: 3 }))).toBeNull();
+    expect(cpuPercent(remote({ cores: 4 }))).toBeNull();
+  });
+});
+
+describe("sessionsLabel", () => {
+  it("shows the running count over the cap when the host has one", () => {
+    expect(sessionsLabel(remote({ maxSessions: 6 }), 5)).toBe("5 / 6");
+  });
+
+  it("shows the running count alone when the host has no cap", () => {
+    expect(sessionsLabel(remote({ maxSessions: 0 }), 2)).toBe("2");
+  });
+});
+
+describe("memoryText", () => {
+  it("states the total memory of the host in the chosen language", () => {
+    expect(memoryText(remote({ memoryBytes: 32 * 1024 ** 3 }), "en")).toBe("32 GB");
+    expect(memoryText(remote({ memoryBytes: 32 * 1024 ** 3 }), "fr")).toMatch(/^32\s/);
+  });
+
+  it("has no text when the daemon never read the memory", () => {
+    expect(memoryText(remote(), "en")).toBeNull();
+  });
+});
+
+describe("remoteHostsOf", () => {
+  it("keeps the remote hosts and drops the local machine, which has no cap", () => {
+    const hosts = [localHost(), remote({ name: "build1" })];
+    expect(remoteHostsOf(hosts).map((host) => host.name)).toEqual(["build1"]);
   });
 });
 
@@ -285,5 +342,172 @@ describe("isHostMissing", () => {
 
   it("flags a chosen host the daemon no longer lists", () => {
     expect(isHostMissing("build1", [])).toBe(true);
+  });
+});
+
+describe("projects and session cap", () => {
+  it("reads the projects the host allows and the all-projects flag", () => {
+    const hosts = parseHostRows(remoteJson({ projects: ["api", "web"], allprojects: false }));
+    expect(hosts?.[0]).toMatchObject({ projects: ["api", "web"], allProjects: false });
+    expect(parseHostRows(remoteJson({ allprojects: true }))?.[0]).toMatchObject({
+      projects: [],
+      allProjects: true,
+    });
+  });
+
+  it("builds the allow-project argv with the list as the daemon reads it", () => {
+    expect(allowProjectsArgv("build1", " api,web ")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--allow-project=api,web",
+    ]);
+  });
+
+  it("builds the allow-all-projects argv as a bare flag", () => {
+    expect(allowAllProjectsArgv("build1")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--allow-all-projects",
+    ]);
+  });
+
+  it("builds the max-sessions argv with the value typed, trimmed and not validated here", () => {
+    expect(setMaxSessionsArgv("build1", " 4 ")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--max-sessions=4",
+    ]);
+    expect(setMaxSessionsArgv("build1", "x")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--max-sessions=x",
+    ]);
+  });
+});
+
+describe("when_full", () => {
+  it("reads wait and defaults to refuse", () => {
+    expect(parseHostRows(remoteJson({ whenfull: "wait" }))?.[0]?.whenFull).toBe("wait");
+    expect(parseHostRows(remoteJson({ whenfull: "refuse" }))?.[0]?.whenFull).toBe("refuse");
+    expect(parseHostRows(remoteJson({}))?.[0]?.whenFull).toBe("refuse");
+  });
+
+  it("builds the host set argv", () => {
+    expect(setWhenFullArgv("build1", "wait")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--when-full=wait",
+    ]);
+  });
+});
+
+const draft: HostDraft = {
+  name: " build1 ",
+  ssh: "deploy@build1",
+  workspace: "/srv/herrscher",
+  projects: "api, web",
+};
+
+describe("hostDraftReady", () => {
+  it("needs every field filled once trimmed", () => {
+    expect(hostDraftReady(draft)).toBe(true);
+    expect(hostDraftReady({ ...draft, ssh: "   " })).toBe(false);
+    expect(hostDraftReady({ ...draft, projects: "" })).toBe(false);
+  });
+});
+
+describe("hostAddArgv", () => {
+  it("builds the first step, which presents the host key for checking", () => {
+    expect(hostAddArgv(draft, null)).toEqual([
+      "host",
+      "add",
+      "--name=build1",
+      "--ssh=deploy@build1",
+      "--workspace=/srv/herrscher",
+      "--allow-project=api, web",
+    ]);
+  });
+
+  it("builds the second step, which registers the host with the checked key", () => {
+    expect(hostAddArgv(draft, " SHA256:abc ")).toEqual([
+      "host",
+      "add",
+      "--name=build1",
+      "--ssh=deploy@build1",
+      "--workspace=/srv/herrscher",
+      "--allow-project=api, web",
+      "--host-key=SHA256:abc",
+    ]);
+  });
+});
+
+describe("checkHostArgv", () => {
+  it("names the host to check with the --name flag", () => {
+    expect(checkHostArgv("build1")).toEqual(["host", "check", "--name=build1"]);
+  });
+});
+
+describe("draftFingerprint", () => {
+  const draft: HostDraft = {
+    name: "build1",
+    ssh: "deploy@build1",
+    workspace: "/srv/herrscher",
+    projects: "herrscher",
+  };
+
+  it("is the same for the same draft", () => {
+    expect(draftFingerprint({ ...draft })).toBe(draftFingerprint(draft));
+  });
+
+  it("changes when any field of the draft changes after the key was presented", () => {
+    const changes: Partial<HostDraft>[] = [
+      { name: "build2" },
+      { ssh: "deploy@build2" },
+      { workspace: "/srv/other" },
+      { projects: "vogt" },
+    ];
+    for (const change of changes) {
+      expect(draftFingerprint({ ...draft, ...change })).not.toBe(draftFingerprint(draft));
+    }
+  });
+});
+
+describe("hostProvisionArgv", () => {
+  it("names the host to provision", () => {
+    expect(hostProvisionArgv("build1")).toEqual(["host", "provision", "--name=build1"]);
+  });
+});
+
+describe("hostRemoveArgv", () => {
+  it("names the host to forget", () => {
+    expect(hostRemoveArgv("build1")).toEqual(["host", "rm", "--name=build1"]);
+  });
+});
+
+describe("sessionMoveArgv", () => {
+  it("names the session and the host it moves to", () => {
+    expect(sessionMoveArgv("fix-login", "build1")).toEqual([
+      "session",
+      "move",
+      "--name=fix-login",
+      "--host=build1",
+    ]);
+  });
+});
+
+describe("hostAddArgv without projects", () => {
+  it("omits the allow-project flag when no project is typed", () => {
+    expect(hostAddArgv({ ...draft, projects: "  " }, null)).toEqual([
+      "host",
+      "add",
+      "--name=build1",
+      "--ssh=deploy@build1",
+      "--workspace=/srv/herrscher",
+    ]);
   });
 });

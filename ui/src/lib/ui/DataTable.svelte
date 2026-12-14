@@ -4,6 +4,7 @@ export interface DataColumn {
   label: string;
   sort?: "ascending" | "descending" | "none";
   width?: string | undefined;
+  align?: "start" | "end" | undefined;
   compactWidth?: string | undefined;
   hideWhenCompact?: boolean | undefined;
 }
@@ -24,6 +25,7 @@ interface Props {
   rowHeight?: number | undefined;
   compactWrap?: boolean;
   headerVariant?: "default" | "label";
+  firstPadLeft?: string | undefined;
 }
 
 let {
@@ -38,6 +40,7 @@ let {
   rowHeight = undefined,
   compactWrap = false,
   headerVariant = "default",
+  firstPadLeft = undefined,
 }: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
@@ -65,7 +68,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:labelHeader={headerVariant === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:labelHeader={headerVariant === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`} style:--first-pad-left={firstPadLeft}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -74,7 +77,7 @@ $effect(() => {
     <thead>
       <tr>
         {#each shownColumns as column (column.key)}
-          <th scope="col" aria-sort={column.sort}>
+          <th scope="col" aria-sort={column.sort} class:end={column.align === "end"}>
             {#if column.sort !== undefined && onsort !== undefined}
               <button type="button" class="sort" onclick={() => onsort(column.key)}>{column.label}</button>
             {:else}
@@ -88,7 +91,7 @@ $effect(() => {
       {#each rows as row (rowKey(row))}
         <tr>
           {#each shownColumns as column (column.key)}
-            <td>{@render cell(row, column.key, compact)}</td>
+            <td class:end={column.align === "end"}>{@render cell(row, column.key, compact)}</td>
           {/each}
         </tr>
       {/each}
@@ -128,9 +131,14 @@ $effect(() => {
     text-overflow: ellipsis;
   }
 
+  th.end,
+  td.end {
+    text-align: right;
+  }
+
   th:first-child,
   td:first-child {
-    padding-left: 14px;
+    padding-left: var(--first-pad-left, 14px);
   }
 
   th:last-child,
@@ -169,7 +177,7 @@ $effect(() => {
   }
 
   table.labelHeader th:first-child {
-    padding-left: 14px;
+    padding-left: var(--first-pad-left, 14px);
   }
 
   table.labelHeader th:last-child {

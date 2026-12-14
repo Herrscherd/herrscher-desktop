@@ -41,6 +41,17 @@ function dollarFormat(
   });
 }
 
+const bytesPerGibibyte = 1024 ** 3;
+
+export function formatMemory(language: Language, bytes: number): string {
+  return cachedNumberFormat(language, {
+    style: "unit",
+    unit: "gigabyte",
+    unitDisplay: "short",
+    maximumFractionDigits: 0,
+  }).format(bytes / bytesPerGibibyte);
+}
+
 export function formatSeconds(language: Language, milliseconds: number): string {
   const seconds = Math.max(0, Math.round(milliseconds / 1000));
   if (seconds < 60) {

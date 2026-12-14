@@ -40,7 +40,7 @@ import {
 } from "./privacy";
 import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
-import { isOpen, parseSessionList } from "./sessions";
+import { isOpen, parseSessionList, type Session } from "./sessions";
 import { parseSkillList, type SkillOption } from "./skills";
 import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
 
@@ -75,6 +75,22 @@ export function loadHosts(language: Language): Promise<Listing<string>> {
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
   return listing(["host", "list", "--json"], language, parseHostRows, "host list");
+}
+
+export function loadSessionRows(language: Language): Promise<Listing<Session>> {
+  return listing(["session", "list", "--json"], language, parseSessionList, "session list");
+}
+
+export function sessionHostsOf(sessions: Listing<Session>): Listing<string> {
+  if (!sessions.ok) {
+    return sessions;
+  }
+  return {
+    ok: true,
+    items: sessions.items
+      .filter((session) => session.status !== "archived")
+      .map((session) => session.host),
+  };
 }
 
 export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {

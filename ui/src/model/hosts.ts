@@ -1,6 +1,7 @@
 import type { Language, MessageKey, Translate } from "../i18n";
+import { formatMemory } from "./format";
 import type { Listing } from "./listing";
-import { decodeJson, isRow, type Row, text } from "./wire";
+import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
 export const localHostName = "local";
 
@@ -15,7 +16,12 @@ export interface HostRow {
   memoryBytes: number | null;
   keyChanged: boolean;
   maxSessions: number;
+  whenFull: FullPolicy;
+  projects: string[];
+  allProjects: boolean;
 }
+
+export type FullPolicy = "refuse" | "wait";
 
 export type HostState = "online" | "offline" | "keyChanged" | "unchecked" | "checked";
 
@@ -38,6 +44,10 @@ function sessionCap(row: Row): number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
 }
 
+function fullPolicy(row: Row): FullPolicy {
+  return text(row, "whenfull") === "wait" ? "wait" : "refuse";
+}
+
 function parseHost(value: unknown): HostRow | null {
   if (!isRow(value)) {
     return null;
@@ -57,6 +67,9 @@ function parseHost(value: unknown): HostRow | null {
     memoryBytes: finiteNumber(value, "memorybytes"),
     keyChanged: text(value, "keychanged") !== "",
     maxSessions: sessionCap(value),
+    whenFull: fullPolicy(value),
+    projects: textList(value, "projects"),
+    allProjects: value.allprojects === true,
   };
 }
 
@@ -91,6 +104,9 @@ export function localHost(): HostRow {
     memoryBytes: null,
     keyChanged: false,
     maxSessions: 0,
+    whenFull: "refuse",
+    projects: [],
+    allProjects: false,
   };
 }
 
@@ -159,8 +175,21 @@ export function loadText(host: HostRow, language: Language): string | null {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(host.load);
 }
 
-export function capKey(count: number): MessageKey {
-  return count === 1 ? "hosts.cap.one" : "hosts.cap.many";
+export function remoteHostsOf(hosts: readonly HostRow[]): HostRow[] {
+  return hosts.filter((host) => !host.local);
+}
+
+export function cpuPercent(host: HostRow): number | null {
+  const ratio = loadRatio(host);
+  return ratio === null ? null : Math.round(ratio * 100);
+}
+
+export function sessionsLabel(host: HostRow, count: number): string {
+  return host.maxSessions > 0 ? `${count} / ${host.maxSessions}` : `${count}`;
+}
+
+export function memoryText(host: HostRow, language: Language): string | null {
+  return host.memoryBytes === null ? null : formatMemory(language, host.memoryBytes);
 }
 
 export function hostAddCommand(t: Translate): string {
@@ -174,4 +203,66 @@ export function hostTrustCommands(name: string, t: Translate): string {
 
 export function isHostMissing(host: string, hosts: readonly HostRow[]): boolean {
   return host !== "" && !hosts.some((row) => row.name === host);
+}
+
+export function setWhenFullArgv(name: string, policy: FullPolicy): string[] {
+  return ["host", "set", `--name=${name}`, `--when-full=${policy}`];
+}
+
+export function setMaxSessionsArgv(name: string, maxSessions: string): string[] {
+  return ["host", "set", `--name=${name}`, `--max-sessions=${maxSessions.trim()}`];
+}
+
+export function allowProjectsArgv(name: string, projects: string): string[] {
+  return ["host", "set", `--name=${name}`, `--allow-project=${projects.trim()}`];
+}
+
+export function allowAllProjectsArgv(name: string): string[] {
+  return ["host", "set", `--name=${name}`, "--allow-all-projects"];
+}
+
+export function checkHostArgv(name: string): string[] {
+  return ["host", "check", `--name=${name}`];
+}
+
+export interface HostDraft {
+  name: string;
+  ssh: string;
+  workspace: string;
+  projects: string;
+}
+
+export function hostDraftReady(draft: HostDraft): boolean {
+  return [draft.name, draft.ssh, draft.workspace, draft.projects].every(
+    (value) => value.trim() !== "",
+  );
+}
+
+export function draftFingerprint(draft: HostDraft): string {
+  return JSON.stringify(hostAddArgv(draft, null));
+}
+
+export function hostAddArgv(draft: HostDraft, hostKey: string | null): string[] {
+  const projects = draft.projects.trim();
+  const argv = [
+    "host",
+    "add",
+    `--name=${draft.name.trim()}`,
+    `--ssh=${draft.ssh.trim()}`,
+    `--workspace=${draft.workspace.trim()}`,
+    ...(projects === "" ? [] : [`--allow-project=${projects}`]),
+  ];
+  return hostKey === null ? argv : [...argv, `--host-key=${hostKey.trim()}`];
+}
+
+export function hostProvisionArgv(name: string): string[] {
+  return ["host", "provision", `--name=${name}`];
+}
+
+export function hostRemoveArgv(name: string): string[] {
+  return ["host", "rm", `--name=${name}`];
+}
+
+export function sessionMoveArgv(name: string, host: string): string[] {
+  return ["session", "move", `--name=${name}`, `--host=${host}`];
 }
