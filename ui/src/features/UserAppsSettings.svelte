@@ -49,6 +49,7 @@ let revision = $state<string | null>(null);
 let saving = $state(false);
 let outcome = $state<UserAppWrite | null>(null);
 let confirming = $state(false);
+let deleted = $state(false);
 const idValid = $derived(isUserAppId(id));
 const canSave = $derived(daemonOnline && !saving && source.trim() !== "" && (mode.kind === "edit" || idValid));
 
@@ -78,12 +79,14 @@ function startCreate() {
   revision = null;
   outcome = null;
   confirming = false;
+  deleted = false;
 }
 
 async function openApp(appId: string) {
   readFailure = null;
   outcome = null;
   confirming = false;
+  deleted = false;
   const result = await readUserApp(language, appId);
   if (!result.ok) {
     readFailure = result.failure;
@@ -105,11 +108,16 @@ async function save() {
   }
   const editing = mode.kind === "edit";
   const target = mode.kind === "edit" ? mode.id : id;
+  const listedIds = (apps ?? []).map((app) => app.id);
   saving = true;
   outcome = null;
-  const result = await saveUserApp(language, target, source, editing ? revision : null);
+  const result = await saveUserApp(language, target, source, editing ? revision : null, listedIds);
   saving = false;
   outcome = result;
+  if (result.kind === "refused") {
+    await loadList();
+    return;
+  }
   if (result.kind !== "saved") {
     return;
   }
@@ -134,6 +142,7 @@ async function remove() {
   }
   await registry.refreshApps();
   backToList();
+  deleted = true;
 }
 
 void loadList();
@@ -154,6 +163,10 @@ void loadList();
       <Button variant="secondary" size="sm" icon={SquarePen} onclick={startCreate}>{t("userApps.create")}</Button>
     </Stack>
 
+    {#if deleted}
+      <Text size="sm" tone="ok">{t("userApps.deleted")}</Text>
+    {/if}
+
     {#if listFailure !== null}
       <Notice lead={t("userApps.loadFailed")} detail={listFailure.detail} />
       <Button variant="secondary" size="sm" onclick={() => void loadList()}>{t("userApps.retry")}</Button>
@@ -168,7 +181,7 @@ void loadList();
       {#each apps as app (app.id)}
         <ListItem onclick={() => void openApp(app.id)}>
           <Stack direction="row" gap={2} align="center" justify="between">
-            <Text size="sm" tone="fg" mono>{app.id}</Text>
+            <Text size="sm" tone="fg" mono wrap="pre">{app.id}</Text>
             <Text size="xs" tone="mu">{t("userApps.edit")}</Text>
           </Stack>
         </ListItem>
@@ -181,7 +194,7 @@ void loadList();
   {:else}
     <Stack direction="row" gap={2} align="center">
       <Button variant="ghost" size="sm" icon={ArrowLeft} onclick={backToList}>{t("userApps.back")}</Button>
-      <Text as="h3" size="sm" weight={600}>{mode.kind === "edit" ? id : t("userApps.new")}</Text>
+      <Text as="h3" size="sm" weight={600} wrap="pre">{mode.kind === "edit" ? id : t("userApps.new")}</Text>
     </Stack>
 
     {#if mode.kind === "create"}
@@ -199,6 +212,9 @@ void loadList();
     {#if outcome !== null}
       {#if outcome.kind === "saved"}
         <Text size="sm" tone="ok">{t("userApps.saved")}</Text>
+      {:else if outcome.kind === "exists"}
+        <Notice lead={t("userApps.exists")} />
+        <Button variant="secondary" size="sm" onclick={() => void openApp(id)}>{t("userApps.openExisting")}</Button>
       {:else if outcome.kind === "refused"}
         <Notice lead={t("userApps.refused")} detail={outcome.reason} />
       {:else if outcome.kind === "failed"}

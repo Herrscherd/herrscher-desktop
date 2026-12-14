@@ -66,7 +66,7 @@ import {
   widgetsOf,
 } from "./surfaces";
 import type { ThemeChoice } from "./theme";
-import { listUserApps, markUserBundles } from "./userApps";
+import { listUserApps, markUserBundles, servedUserKinds } from "./userApps";
 
 function isResettable(snapshot: Snapshot): boolean {
   return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
@@ -360,7 +360,7 @@ export class Registry {
     if (!contributions.ok) {
       return contributions;
     }
-    const userKinds = apps.ok ? apps.value.map((app) => app.id) : [];
+    const userKinds = apps.ok ? servedUserKinds(apps.value) : [];
     return { ok: true, items: markUserBundles(contributions.items, userKinds) };
   }
 

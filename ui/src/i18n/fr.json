@@ -768,6 +768,8 @@
   "userApps.cancel": "Annuler",
   "userApps.saved": "L'app est enregistrée.",
   "userApps.deleted": "L'app est supprimée.",
+  "userApps.exists": "Une app porte déjà cet identifiant. Ouvrez-la pour la modifier.",
+  "userApps.openExisting": "Ouvrir l'app existante",
   "userApps.notJson": "La déclaration n'est pas un document JSON.",
   "userApps.tooLarge": "La déclaration dépasse 128 Kio. Raccourcissez-la avant d'enregistrer.",
   "userApps.refused": "herrscher a refusé la modification. Le motif est affiché ci-dessous.",

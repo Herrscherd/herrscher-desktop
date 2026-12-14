@@ -768,6 +768,8 @@
   "userApps.cancel": "Cancel",
   "userApps.saved": "The app is saved.",
   "userApps.deleted": "The app is deleted.",
+  "userApps.exists": "An app with this identifier already exists. Open it to edit it.",
+  "userApps.openExisting": "Open the existing app",
   "userApps.notJson": "The declaration is not a JSON document.",
   "userApps.tooLarge": "The declaration is larger than 128 KiB. Shorten it before saving.",
   "userApps.refused": "herrscher refused the change. The reason is shown below.",

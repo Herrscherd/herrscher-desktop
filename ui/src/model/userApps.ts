@@ -16,6 +16,7 @@ export function isUserAppId(value: string): boolean {
 export interface UserAppSummary {
   id: string;
   revision: string;
+  served: boolean;
 }
 
 export function parseUserAppList(json: string): UserAppSummary[] | null {
@@ -31,9 +32,16 @@ export function parseUserAppList(json: string): UserAppSummary[] | null {
     if (typeof item.revision !== "string" || item.revision === "") {
       return null;
     }
-    apps.push({ id: item.id, revision: item.revision });
+    if (typeof item.served !== "boolean") {
+      return null;
+    }
+    apps.push({ id: item.id, revision: item.revision, served: item.served });
   }
   return apps;
+}
+
+export function servedUserKinds(apps: UserAppSummary[]): string[] {
+  return apps.filter((app) => app.served).map((app) => app.id);
 }
 
 export interface UserAppRead {
@@ -113,6 +121,7 @@ export function readUserApp(language: Language, id: string): Promise<Reading<Use
 export type UserAppWrite =
   | { kind: "saved"; revision: string }
   | { kind: "deleted" }
+  | { kind: "exists"; id: string }
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure }
   | { kind: "tooLarge" }
@@ -123,6 +132,7 @@ export async function saveUserApp(
   id: string,
   document: string,
   knownRevision: string | null,
+  listedIds: readonly string[],
 ): Promise<UserAppWrite> {
   const compact = compactUserAppDocument(document);
   if (compact === null) {
@@ -130,6 +140,9 @@ export async function saveUserApp(
   }
   if (!fitsUserAppArgument(compact)) {
     return { kind: "tooLarge" };
+  }
+  if (knownRevision === null && listedIds.includes(id)) {
+    return { kind: "exists", id };
   }
   const argv = ["ui", "apps", "set", "--id", id, "--app", compact];
   if (knownRevision !== null) {

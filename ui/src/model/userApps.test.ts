@@ -4,7 +4,6 @@ import type { UIBundle } from "./contributions";
 import { defaultProfile } from "./profile";
 import { buildRail } from "./registry";
 import {
-  compactUserAppDocument,
   deleteUserApp,
   fitsUserAppArgument,
   isUserAppId,
@@ -13,6 +12,7 @@ import {
   parseUserAppList,
   parseUserAppRead,
   saveUserApp,
+  servedUserKinds,
   starterUserAppDocument,
 } from "./userApps";
 
@@ -51,10 +51,15 @@ describe("isUserAppId", () => {
 });
 
 describe("parseUserAppList", () => {
-  it("reads the identifiers and revisions of the apps", () => {
-    expect(parseUserAppList(JSON.stringify([{ id: "chess", revision }]))).toEqual([
-      { id: "chess", revision },
+  it("reads the identifiers, revisions and served flags of the apps", () => {
+    expect(parseUserAppList(JSON.stringify([{ id: "chess", revision, served: true }]))).toEqual([
+      { id: "chess", revision, served: true },
     ]);
+  });
+
+  it("refuses a row without a boolean served flag", () => {
+    expect(parseUserAppList(JSON.stringify([{ id: "chess", revision }]))).toBeNull();
+    expect(parseUserAppList(JSON.stringify([{ id: "chess", revision, served: "yes" }]))).toBeNull();
   });
 
   it("reads an empty list", () => {
@@ -64,9 +69,21 @@ describe("parseUserAppList", () => {
   it("refuses a reply that is not an array, or holds an invalid row", () => {
     expect(parseUserAppList('{"id":"chess"}')).toBeNull();
     expect(parseUserAppList(JSON.stringify([{ id: "Chess", revision }]))).toBeNull();
-    expect(parseUserAppList(JSON.stringify([{ id: "chess" }]))).toBeNull();
+    expect(parseUserAppList(JSON.stringify([{ id: "chess", served: true }]))).toBeNull();
     expect(parseUserAppList(JSON.stringify([{ id: "chess", revision: "" }]))).toBeNull();
     expect(parseUserAppList("not json")).toBeNull();
+  });
+});
+
+describe("servedUserKinds", () => {
+  it("keeps only the apps the daemon serves", () => {
+    const apps = parseUserAppList(
+      JSON.stringify([
+        { id: "chess", revision, served: true },
+        { id: "stored", revision: otherRevision, served: false },
+      ]),
+    );
+    expect(servedUserKinds(apps ?? [])).toEqual(["chess"]);
   });
 });
 
@@ -118,17 +135,13 @@ describe("starterUserAppDocument", () => {
       expect(keys).toEqual([titleId, textId]);
     }
   });
-
-  it("is a compact-able JSON document", () => {
-    expect(compactUserAppDocument(starterUserAppDocument("chess"))).not.toBeNull();
-  });
 });
 
 describe("markUserBundles and the rail", () => {
   const plugin: UIBundle = {
-    kind: "album",
+    kind: "sample",
     declaration: {
-      rail: [{ id: "album.open", label: "album", icon: "", order: 1, opens: "album.view" }],
+      rail: [{ id: "sample.open", label: "sample", icon: "", order: 1, opens: "sample.view" }],
       views: [],
       settings: [],
       panels: [],
@@ -154,29 +167,44 @@ describe("markUserBundles and the rail", () => {
     expect(marked.map((bundle) => bundle.origin)).toEqual([undefined, "user"]);
   });
 
+  it("does not mark a plugin whose kind matches a stored app the daemon does not serve", () => {
+    const clashing: UIBundle = { ...plugin, kind: "chess" };
+    const apps = parseUserAppList(JSON.stringify([{ id: "chess", revision, served: false }]));
+    const marked = markUserBundles([clashing], servedUserKinds(apps ?? []));
+    expect(marked[0]?.origin).toBeUndefined();
+  });
+
   it("flags the rail entry of a user app as its own", () => {
     const rail = buildRail(markUserBundles([plugin, userApp], ["chess"]), defaultProfile);
     expect(rail.find((entry) => entry.id === "chess.open")?.user).toBe(true);
-    expect(rail.find((entry) => entry.id === "album.open")?.user).toBe(false);
+    expect(rail.find((entry) => entry.id === "sample.open")?.user).toBe(false);
   });
 });
 
 describe("saveUserApp", () => {
   it("refuses an oversized document before calling the daemon", async () => {
     const big = JSON.stringify({ declaration: { note: "x".repeat(maxUserAppArgumentBytes) } });
-    expect(await saveUserApp("fr", "chess", big, null)).toEqual({ kind: "tooLarge" });
+    expect(await saveUserApp("fr", "chess", big, null, [])).toEqual({ kind: "tooLarge" });
     expect(runCommand).not.toHaveBeenCalled();
   });
 
   it("refuses text that is not a JSON object before calling the daemon", async () => {
-    expect(await saveUserApp("fr", "chess", "[1, 2", null)).toEqual({ kind: "notJson" });
-    expect(await saveUserApp("fr", "chess", "[1, 2]", null)).toEqual({ kind: "notJson" });
+    expect(await saveUserApp("fr", "chess", "[1, 2", null, [])).toEqual({ kind: "notJson" });
+    expect(await saveUserApp("fr", "chess", "[1, 2]", null, [])).toEqual({ kind: "notJson" });
     expect(runCommand).not.toHaveBeenCalled();
   });
 
-  it("sends the compact document with no revision when creating", async () => {
+  it("refuses to create over an identifier already listed, without calling the daemon", async () => {
+    expect(await saveUserApp("fr", "chess", "{}", null, ["chess", "go"])).toEqual({
+      kind: "exists",
+      id: "chess",
+    });
+    expect(runCommand).not.toHaveBeenCalled();
+  });
+
+  it("sends the compact document with no revision for an identifier not yet listed", async () => {
     vi.mocked(runCommand).mockResolvedValue(done(`${revision}\n`));
-    const result = await saveUserApp("en", "chess", '{\n  "declaration": {}\n}', null);
+    const result = await saveUserApp("en", "chess", '{\n  "declaration": {}\n}', null, ["go"]);
     expect(result).toEqual({ kind: "saved", revision });
     expect(runCommand).toHaveBeenCalledWith(
       ["ui", "apps", "set", "--id", "chess", "--app", '{"declaration":{}}'],
@@ -184,9 +212,9 @@ describe("saveUserApp", () => {
     );
   });
 
-  it("guards an edit with the revision it read", async () => {
+  it("guards an edit with the revision it read, even for a listed identifier", async () => {
     vi.mocked(runCommand).mockResolvedValue(done(revision));
-    await saveUserApp("fr", "chess", "{}", otherRevision);
+    await saveUserApp("fr", "chess", "{}", otherRevision, ["chess"]);
     expect(runCommand).toHaveBeenCalledWith(
       ["ui", "apps", "set", "--id", "chess", "--app", "{}", "--if-revision", otherRevision],
       "fr",
@@ -195,7 +223,7 @@ describe("saveUserApp", () => {
 
   it("reports a refusal by its type, with the daemon reason as it is", async () => {
     vi.mocked(runCommand).mockResolvedValue(refused("le motif du daemon"));
-    expect(await saveUserApp("fr", "chess", "{}", otherRevision)).toEqual({
+    expect(await saveUserApp("fr", "chess", "{}", otherRevision, [])).toEqual({
       kind: "refused",
       reason: "le motif du daemon",
     });
@@ -203,7 +231,7 @@ describe("saveUserApp", () => {
 
   it("does not report saved when the reply is not a revision", async () => {
     vi.mocked(runCommand).mockResolvedValue(done("ok"));
-    expect(await saveUserApp("fr", "chess", "{}", null)).toEqual({
+    expect(await saveUserApp("fr", "chess", "{}", null, [])).toEqual({
       kind: "failed",
       failure: { code: "reply_unreadable", detail: "ui apps set" },
     });
@@ -212,7 +240,7 @@ describe("saveUserApp", () => {
   it("passes a transport failure through", async () => {
     const failure = { code: "daemon_unreachable" as const, detail: "down" };
     vi.mocked(runCommand).mockResolvedValue({ ok: false, failure });
-    expect(await saveUserApp("fr", "chess", "{}", null)).toEqual({ kind: "failed", failure });
+    expect(await saveUserApp("fr", "chess", "{}", null, [])).toEqual({ kind: "failed", failure });
   });
 });
 
