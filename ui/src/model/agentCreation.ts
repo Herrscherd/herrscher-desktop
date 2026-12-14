@@ -1,3 +1,4 @@
+import type { AgentProfile } from "./agentProfile";
 import { decodeJson, isRow, text } from "./wire";
 
 export const agentBackends = ["claude", "codex", "cursor", "grok", "antigravity"] as const;
@@ -52,6 +53,20 @@ export function agentCreateArgv(draft: AgentDraft): string[] {
   }
   if (draft.host !== "") {
     argv.push(`--host=${draft.host}`);
+  }
+  return argv;
+}
+
+export function duplicateAgentArgv(source: AgentProfile, name: string): string[] {
+  const argv = ["agent", "create", `--name=${slugAgentName(name)}`];
+  if (source.soul !== "") {
+    argv.push(`--soul=${source.soul}`);
+  }
+  if (source.backend !== "") {
+    argv.push(`--backend=${source.backend}`);
+  }
+  if (source.tags.length > 0) {
+    argv.push(`--tags=${source.tags.join(",")}`);
   }
   return argv;
 }

@@ -1,10 +1,13 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   BrandMark,
+  Button,
   Card,
   Chip,
+  Copy,
   Field,
   Icon,
   isBrandMarkName,
@@ -30,36 +33,67 @@ import {
   switchKeys,
 } from "../model/agentProfile";
 import { agentInitial } from "../model/agents";
+import { loadGatewayKinds, loadSkills } from "../model/creation";
 import { overlaysPanel } from "../model/layout";
+import type { Listing } from "../model/listing";
+import { loadMCPRegistry, type MCPRegistryRow } from "../model/mcp";
 import type { Session } from "../model/sessions";
+import type { SkillOption } from "../model/skills";
 import AgentBots from "./AgentBots.svelte";
+import AgentMemory from "./AgentMemory.svelte";
+import AgentSkills from "./AgentSkills.svelte";
+import AgentTools from "./AgentTools.svelte";
+import DuplicateAgent from "./DuplicateAgent.svelte";
 import SoulEditor from "./SoulEditor.svelte";
 
 interface Props {
   name: string;
   sessions: Session[];
+  taken: string[];
   onopen: (name: string) => void;
+  onduplicated: (name: string) => void;
 }
 
-type Tab = "profile" | "soul" | "bots" | "sessions";
+type Tab = "profile" | "soul" | "tools" | "skills" | "memory" | "bots" | "sessions";
 type Load =
   | { state: "loading" }
   | { state: "ready"; profile: AgentProfile }
   | { state: "failed"; failure: Failure };
 
-let { name, sessions, onopen }: Props = $props();
+let { name, sessions, taken, onopen, onduplicated }: Props = $props();
 
 const { language, t } = useLocale();
 let tab = $state<Tab>("profile");
 let load = $state<Load>({ state: "loading" });
 let revision = $state(0);
+let gatewayKinds = $state<string[]>([]);
+let registry = $state<Listing<MCPRegistryRow> | null>(null);
+let skills = $state<Listing<SkillOption> | null>(null);
+let duplicating = $state(false);
 
 const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
   { id: "profile", label: t("agents.tab.profile") },
   { id: "soul", label: t("agents.tab.soul") },
+  { id: "tools", label: t("agents.tab.tools"), ...countOf(registry?.ok ? registry.items.length : undefined) },
+  { id: "skills", label: t("agents.tab.skills"), ...countOf(skills?.ok ? skills.items.length : undefined) },
+  { id: "memory", label: t("agents.tab.memory") },
   { id: "bots", label: t("agents.tab.bots"), count: linkedGateways },
   { id: "sessions", label: t("agents.tab.sessions"), count: sessions.length },
 ]);
+
+onMount(() => {
+  void loadGatewayKinds(language).then((reading) => {
+    if (reading.ok) {
+      gatewayKinds = reading.value;
+    }
+  });
+  void loadMCPRegistry(language).then((listing) => {
+    registry = listing;
+  });
+  void loadSkills(language).then((listing) => {
+    skills = listing;
+  });
+});
 
 $effect(() => {
   const target = name;
@@ -81,8 +115,12 @@ $effect(() => {
 const engineMark = $derived(load.state === "ready" ? brandOf(load.profile.backend) : null);
 let viewportWidth = $state(window.innerWidth);
 const panelBelow = $derived(overlaysPanel(viewportWidth));
-const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile) : []);
+const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile, gatewayKinds) : []);
 const linkedGateways = $derived(gateways.filter((gateway) => gateway.linked).length);
+
+function countOf(count: number | undefined): { count?: number } {
+  return count === undefined ? {} : { count };
+}
 
 function replyLabel(rule: string): string {
   const key = replyKey(rule);
@@ -95,6 +133,13 @@ function switchLabel(state: SwitchState): string {
 
 function reload() {
   revision += 1;
+}
+
+function closeDuplicate(created: string | null) {
+  duplicating = false;
+  if (created !== null) {
+    onduplicated(created);
+  }
 }
 </script>
 
@@ -112,6 +157,10 @@ function reload() {
           {/each}
         {/if}
       </Stack>
+      <Button variant="ghost" size="sm" disabled={load.state !== "ready"} onclick={() => { duplicating = true; }}>
+        <Icon glyph={Copy} size={13} />
+        {t("agents.duplicate.open")}
+      </Button>
       <Text size="sm" tone="di" numeric wrap="nowrap">
         {t(sessions.length === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessions.length })}
       </Text>
@@ -142,6 +191,12 @@ function reload() {
             {/each}
           </Stack>
         {/if}
+      {:else if tab === "tools"}
+        <AgentTools {registry} />
+      {:else if tab === "skills"}
+        <AgentSkills {skills} />
+      {:else if tab === "memory"}
+        <AgentMemory />
       {:else if load.state === "loading"}
         <Text tone="di">{t("agents.loading")}</Text>
       {:else if load.state === "failed"}
@@ -184,12 +239,15 @@ function reload() {
           </Card>
         </Stack>
       {:else if tab === "bots"}
-        <AgentBots profile={load.profile} trigger={replyLabel(load.profile.reply)} />
+        <AgentBots profile={load.profile} trigger={replyLabel(load.profile.reply)} {gateways} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}
     </Tabs>
   </Stack>
+  {#if duplicating && load.state === "ready"}
+    <DuplicateAgent profile={load.profile} {taken} onclose={closeDuplicate} />
+  {/if}
   {#if load.state === "ready"}
     <SidePanel label={t("agents.side.title")} flush stacked={panelBelow}>
       {#snippet header()}

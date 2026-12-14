@@ -132,6 +132,9 @@ function moveFocus(event: KeyboardEvent, index: number) {
     flex: none;
     align-items: center;
     border-bottom: 1px solid var(--line);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .list.pill {

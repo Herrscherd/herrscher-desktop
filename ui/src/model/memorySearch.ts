@@ -1,0 +1,31 @@
+import type { Language } from "../i18n";
+import { type Listing, listing } from "./listing";
+
+export interface MemoryHit {
+  key: string;
+  kind: string;
+  title: string;
+}
+
+const hitLine = /^([^\t]+)\t\[([^\]\t]*)\]\t(.*)$/;
+
+export function parseMemorySearch(output: string): MemoryHit[] {
+  const hits: MemoryHit[] = [];
+  for (const line of output.split("\n")) {
+    const match = hitLine.exec(line);
+    if (match !== null) {
+      const [, key = "", kind = "", title = ""] = match;
+      hits.push({ key, kind, title });
+    }
+  }
+  return hits;
+}
+
+export function loadMemorySearch(language: Language, query: string): Promise<Listing<MemoryHit>> {
+  return listing(
+    ["memory", "search", `--text=${query}`],
+    language,
+    parseMemorySearch,
+    "memory search",
+  );
+}

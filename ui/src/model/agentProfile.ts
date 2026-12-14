@@ -80,14 +80,12 @@ function flagsOf(row: Row, key: string): Record<string, boolean> {
   ) as Record<string, boolean>;
 }
 
-export function gatewaysOf(profile: AgentProfile): Gateway[] {
-  return Object.keys(profile.tokens)
-    .sort()
-    .map((kind) => ({
-      kind,
-      linked: profile.tokens[kind] === true,
-      conversations: profile.channels.flatMap((channel) => conversationOf(channel, kind)),
-    }));
+export function gatewaysOf(profile: AgentProfile, kinds: readonly string[] = []): Gateway[] {
+  return [...new Set([...kinds, ...Object.keys(profile.tokens)])].sort().map((kind) => ({
+    kind,
+    linked: profile.tokens[kind] === true,
+    conversations: profile.channels.flatMap((channel) => conversationOf(channel, kind)),
+  }));
 }
 
 export function gatewayLabel(kind: string): string {

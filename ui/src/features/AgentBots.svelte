@@ -13,18 +13,18 @@ import {
   Tabs,
   Text,
 } from "../lib/ui";
-import { type AgentProfile, type Gateway, gatewayLabel, gatewaysOf } from "../model/agentProfile";
+import { type AgentProfile, type Gateway, gatewayLabel } from "../model/agentProfile";
 
 interface Props {
   profile: AgentProfile;
   trigger: string;
+  gateways: Gateway[];
 }
 
-let { profile, trigger }: Props = $props();
+let { profile, trigger, gateways }: Props = $props();
 
 const { t } = useLocale();
 let picked = $state<string | null>(null);
-const gateways = $derived(gatewaysOf(profile));
 const current = $derived<Gateway | undefined>(gateways.find((gateway) => gateway.kind === picked) ?? gateways[0]);
 const tabs = $derived(gateways.map((gateway) => ({ id: gateway.kind, label: gatewayLabel(gateway.kind) })));
 const isLinked = (kind: string): boolean => gateways.some((gateway) => gateway.kind === kind && gateway.linked);

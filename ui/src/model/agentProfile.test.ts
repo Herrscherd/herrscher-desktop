@@ -149,3 +149,32 @@ describe("agentSessions", () => {
     expect(agentSessions([session("a", "")], "reviewer")).toEqual([]);
   });
 });
+
+describe("gatewaysOf with the daemon's gateway kinds", () => {
+  const profile = (channels: string[], tokens: Record<string, boolean>) => ({
+    name: "reviewer",
+    tags: [],
+    backend: "claude",
+    soul: "",
+    reply: "mention",
+    channels,
+    tokens,
+    contextDelta: "inherit" as const,
+    stablePrefix: "inherit" as const,
+  });
+
+  it("lists every gateway the daemon runs, linked or not, once", () => {
+    expect(
+      gatewaysOf(profile(["slack:C1"], { discord: true }), ["slack", "discord", "discord"]),
+    ).toEqual([
+      { kind: "discord", linked: true, conversations: [] },
+      { kind: "slack", linked: false, conversations: ["C1"] },
+    ]);
+  });
+
+  it("keeps a gateway that only the token map names", () => {
+    expect(gatewaysOf(profile([], { telegram: false }), [])).toEqual([
+      { kind: "telegram", linked: false, conversations: [] },
+    ]);
+  });
+});

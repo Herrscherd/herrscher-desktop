@@ -51,6 +51,12 @@ async function loadList() {
   });
 }
 
+function duplicated(created: string) {
+  query = "";
+  picked = created;
+  void loadList();
+}
+
 function closeCreation(created: string | null) {
   creating = false;
   if (created !== null) {
@@ -121,7 +127,9 @@ function closeCreation(created: string | null) {
       <AgentDetail
         name={current.name}
         sessions={agentSessions(workspace.sessions, current.name)}
+        taken={list.agents.map((agent) => agent.name)}
         {onopen}
+        onduplicated={duplicated}
       />
     {/if}
   </Stack>
