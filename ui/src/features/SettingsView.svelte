@@ -126,7 +126,7 @@ const visibleGroups = $derived<NavGroup[]>(
               }}
             >
               <Icon glyph={entry.icon} size={15} tone={section === entry.section ? "fg" : "mu"} />
-              <Text size="sm" tone="fg">{entry.label}</Text>
+              <Text size="md" tone="tx">{entry.label}</Text>
             </ListItem>
           {/each}
         {/each}
