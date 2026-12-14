@@ -47,13 +47,6 @@ const replyKeys: ReadonlyMap<string, MessageKey> = new Map([
 
 export const replyRules: readonly string[] = [...replyKeys.keys()];
 
-export const switchKeys: Record<SwitchState, MessageKey> = {
-  inherit: "agents.switch.inherit",
-  on: "agents.switch.on",
-  off: "agents.switch.off",
-  invalid: "agents.switch.invalid",
-};
-
 function switchOf(row: Row, key: string): SwitchState | null {
   const value = text(row, key);
   return switchStates.find((state) => state === value) ?? null;

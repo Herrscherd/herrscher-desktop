@@ -175,7 +175,7 @@ async function save() {
             <Text tone="mu"><Icon glyph={User} size={14} /></Text>
             {t("agents.section.identity")}
           </Stack>
-          <Text size="caption" weight={400} fontWeight={400} lineHeight="16.675px" tone="di">{t("agents.section.identityHint")}</Text>
+          <Text size="caption" weight={400} lineHeight="16.675px" tone="di">{t("agents.section.identityHint")}</Text>
         </Stack>
       {/snippet}
       <Stack direction="column" paddingCss="0 14px">

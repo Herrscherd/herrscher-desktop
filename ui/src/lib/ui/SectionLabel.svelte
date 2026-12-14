@@ -34,18 +34,8 @@ let { children, aside, inset = false, full = false }: Props = $props();
     line-height: 1.45;
   }
 
-  .label.full {
-    display: block;
-    width: 100%;
-    line-height: 15.95px;
-  }
-
   .title {
     min-width: 0;
-  }
-
-  .label.full .title {
-    display: block;
   }
 
   .aside {
@@ -54,5 +44,15 @@ let { children, aside, inset = false, full = false }: Props = $props();
 
   .label[data-inset="true"] .title {
     flex: 1 1 auto;
+  }
+
+  .label.full {
+    display: block;
+    width: 100%;
+    line-height: 15.95px;
+  }
+
+  .label.full .title {
+    display: block;
   }
 </style>

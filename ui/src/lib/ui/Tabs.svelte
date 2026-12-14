@@ -222,6 +222,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
     color: var(--fg);
     background: var(--active);
   }
+
   .list.underline.airy .tab {
     line-height: 18.125px;
   }
@@ -229,5 +230,4 @@ function moveFocus(event: KeyboardEvent, index: number) {
   .list.airy .count {
     line-height: 15.95px;
   }
-
 </style>
