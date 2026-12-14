@@ -205,6 +205,10 @@ export function hostDraftReady(draft: HostDraft): boolean {
   );
 }
 
+export function draftFingerprint(draft: HostDraft): string {
+  return JSON.stringify(hostAddArgv(draft, null));
+}
+
 export function hostAddArgv(draft: HostDraft, hostKey: string | null): string[] {
   const argv = [
     "host",

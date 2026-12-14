@@ -5,6 +5,7 @@ import {
   parseBranches,
   parseWorktreeList,
   type WorktreeRow,
+  worktreeKey,
   worktreeMatches,
   worktreeState,
 } from "./worktrees";
@@ -162,5 +163,24 @@ describe("groupByRepo", () => {
     ]);
     expect(groups.map((group) => group.repo)).toEqual(["herrscher", "vogt"]);
     expect(groups[0]?.rows.map((item) => item.path)).toEqual(["/w/a", "/w/c"]);
+  });
+});
+
+describe("worktreeKey", () => {
+  it("tells two sessions on the same path apart, as the daemon lists them", () => {
+    const rows = [
+      { ...row, session: "s1" },
+      { ...row, session: "s2" },
+    ];
+    expect(rows[0]?.path).toBe(rows[1]?.path);
+    expect(new Set(rows.map(worktreeKey)).size).toBe(2);
+  });
+
+  it("keeps an orphan worktree apart from a session on the same path", () => {
+    expect(worktreeKey({ ...row, session: null })).not.toBe(worktreeKey(row));
+  });
+
+  it("gives the same key to the same row", () => {
+    expect(worktreeKey({ ...row })).toBe(worktreeKey(row));
   });
 });

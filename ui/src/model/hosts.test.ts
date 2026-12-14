@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   capKey,
+  checkHostArgv,
+  draftFingerprint,
   type HostDraft,
   type HostRow,
   hostAddArgv,
@@ -332,6 +334,37 @@ describe("hostAddArgv", () => {
       "--allow-project=api, web",
       "--host-key=SHA256:abc",
     ]);
+  });
+});
+
+describe("checkHostArgv", () => {
+  it("names the host to check with the --name flag", () => {
+    expect(checkHostArgv("build1")).toEqual(["host", "check", "--name=build1"]);
+  });
+});
+
+describe("draftFingerprint", () => {
+  const draft: HostDraft = {
+    name: "build1",
+    ssh: "deploy@build1",
+    workspace: "/srv/herrscher",
+    projects: "herrscher",
+  };
+
+  it("is the same for the same draft", () => {
+    expect(draftFingerprint({ ...draft })).toBe(draftFingerprint(draft));
+  });
+
+  it("changes when any field of the draft changes after the key was presented", () => {
+    const changes: Partial<HostDraft>[] = [
+      { name: "build2" },
+      { ssh: "deploy@build2" },
+      { workspace: "/srv/other" },
+      { projects: "vogt" },
+    ];
+    for (const change of changes) {
+      expect(draftFingerprint({ ...draft, ...change })).not.toBe(draftFingerprint(draft));
+    }
   });
 });
 

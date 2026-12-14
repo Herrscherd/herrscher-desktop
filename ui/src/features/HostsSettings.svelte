@@ -2,11 +2,12 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, Stack, Terminal, Text, TextField, Wrench } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, Stack, Text, TextField, Wrench } from "../lib/ui";
 import { loadHostRows, loadSessionHosts } from "../model/creation";
 import {
   capKey,
   checkHostArgv,
+  draftFingerprint,
   type FullPolicy,
   type HostDraft,
   type HostRow,
@@ -44,6 +45,8 @@ let showTerminal = $state(false);
 let adding = $state(false);
 let draft = $state<HostDraft>({ ...emptyDraft });
 let presented = $state<string | null>(null);
+let presentedFor = $state<string | null>(null);
+let confirmProvision = $state<string | null>(null);
 let hostKey = $state("");
 let addFailure = $state<Failure | null>(null);
 let menuHost = $state<string | null>(null);
@@ -62,6 +65,7 @@ const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
 const remoteHosts = $derived(hosts.filter((host) => !host.local));
 const selectedRemote = $derived(remoteHosts.find((host) => host.name === policyHost) ?? remoteHosts[0] ?? null);
 const staleKey = $derived(staleHostsKey(daemonOnline, listing));
+const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "sessions", label: t("hosts.col.sessions"), width: "110px" },
@@ -153,9 +157,12 @@ async function checkSelected() {
 }
 
 async function presentKey() {
+  const fingerprint = draftFingerprint(draft);
+  hostKey = "";
   const outcome = await run(hostAddArgv(draft, null));
   addFailure = failureOf(outcome);
   presented = addFailure === null ? replyText(outcome) : null;
+  presentedFor = fingerprint;
 }
 
 async function registerHost() {
@@ -171,18 +178,21 @@ function closeAdd() {
   adding = false;
   draft = { ...emptyDraft };
   presented = null;
+  presentedFor = null;
   hostKey = "";
   addFailure = null;
 }
 
 function toggleMenu(name: string) {
   confirmRemove = null;
+  confirmProvision = null;
   menuHost = menuHost === name ? null : name;
 }
 
 function closeMenu() {
   menuHost = null;
   confirmRemove = null;
+  confirmProvision = null;
 }
 
 async function settleAction(argv: string[]) {
@@ -199,7 +209,7 @@ async function settleAction(argv: string[]) {
       <Icon glyph={host.local ? Laptop : Server} size={15} tone="mu" />
       <Stack direction="column" gap={1} grow>
         <Stack direction="row" gap={2} align="center">
-          <Text size="sm" tone="fg" weight={500}>{host.name}</Text>
+          <Text tone="fg" weight={500}>{host.name}</Text>
           <Chip tone={chipTones[hostStateLook(host, daemonOnline).tone]}>{t(hostStateLook(host, daemonOnline).key)}</Chip>
           {#if host.local}
             <Chip>{t("hosts.local")}</Chip>
@@ -234,7 +244,12 @@ async function settleAction(argv: string[]) {
         {/snippet}
         <Stack direction="column" gap={2}>
           <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(checkHostArgv(host.name))}>{t("hosts.action.check")}</Button>
-          <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(hostProvisionArgv(host.name))}>{t("hosts.action.provision")}</Button>
+          {#if confirmProvision === host.name}
+            <Text size="xs" tone="di">{t("hosts.action.provisionHint")}</Text>
+            <Button variant="primary" size="sm" disabled={busy} onclick={() => settleAction(hostProvisionArgv(host.name))}>{t("hosts.action.provisionConfirm")}</Button>
+          {:else}
+            <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmProvision = host.name; }}>{t("hosts.action.provision")}</Button>
+          {/if}
           {#if confirmRemove === host.name}
             <Text size="xs" tone="di">{t("hosts.action.removeHint")}</Text>
             <Button variant="danger" size="sm" disabled={busy} onclick={() => settleAction(hostRemoveArgv(host.name))}>{t("hosts.action.removeConfirm")}</Button>
@@ -260,13 +275,13 @@ async function settleAction(argv: string[]) {
       <Text as="h2" size="md" weight={600}>{t("hosts.title")}</Text>
       <Text size="sm" tone="di">{t("hosts.intro")}</Text>
     </Stack>
-    <Button variant="outline" size="sm" icon={Terminal} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
+    <Button variant="outline" size="sm" pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
     <Button variant="primary" size="sm" icon={Plus} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
   </Stack>
   {#if showTerminal}
     <Card>
       <Stack direction="column" gap={2}>
-        <Text weight={600}>{t("hosts.terminal.title")}</Text>
+        <Text weight={500}>{t("hosts.terminal.title")}</Text>
         <Text size="xs" tone="di">{t("hosts.terminal.hint")}</Text>
         <Preformatted text={hostAddCommand} />
       </Stack>
@@ -297,8 +312,8 @@ async function settleAction(argv: string[]) {
             <TextField bind:value={draft.projects} label={t("hosts.add.projects")} placeholder={t("hosts.add.projectsPlaceholder")} />
           </Stack>
         </Stack>
-        {#if presented !== null}
-          <Preformatted text={presented} />
+        {#if shownKey !== null}
+          <Preformatted text={shownKey} />
           <Stack direction="column" gap={1}>
             <Text size="xs" tone="di">{t("hosts.add.key")}</Text>
             <TextField bind:value={hostKey} label={t("hosts.add.key")} placeholder={t("hosts.add.keyPlaceholder")} />
@@ -308,7 +323,7 @@ async function settleAction(argv: string[]) {
           <Notice lead={t(`failure.${addFailure.code}`)} detail={addFailure.detail === "" ? t("daemon.noDetail") : addFailure.detail} />
         {/if}
         <Stack direction="row" gap={2} align="center">
-          {#if presented === null}
+          {#if shownKey === null}
             <Button variant="outline" size="sm" disabled={busy || !hostDraftReady(draft)} onclick={presentKey}>{t("hosts.add.check")}</Button>
           {:else}
             <Button variant="primary" size="sm" disabled={busy || hostKey.trim() === ""} onclick={registerHost}>{t("hosts.add.register")}</Button>
@@ -329,11 +344,19 @@ async function settleAction(argv: string[]) {
       detail={listing.failure.detail === "" ? t("daemon.noDetail") : listing.failure.detail}
     />
   {:else}
+    <DataTable
+      label={t("hosts.tableLabel")}
+      {columns}
+      rows={hosts}
+      rowKey={(host) => host.name}
+      {cell}
+    />
+    <Text as="h2" size="md" weight={500} tone="mu">{t("hosts.policy.heading")}</Text>
     <Card>
       <Stack direction="column" gap={3}>
         <Stack direction="column" gap={1}>
-          <Text weight={600}>{t("hosts.policy.title")}</Text>
-          <Text size="xs" tone="di">{t("hosts.policy.intro")}</Text>
+          <Text weight={500}>{t("hosts.policy.title")}</Text>
+          <Text size="sm" tone="mu">{t("hosts.policy.intro")}</Text>
         </Stack>
         {#if selectedRemote === null}
           <Text size="xs" tone="di">{t("hosts.policy.none")}</Text>
@@ -353,13 +376,6 @@ async function settleAction(argv: string[]) {
         {/if}
       </Stack>
     </Card>
-    <DataTable
-      label={t("hosts.tableLabel")}
-      {columns}
-      rows={hosts}
-      rowKey={(host) => host.name}
-      {cell}
-    />
     {#if actionFailure !== null}
       <Notice lead={t(`failure.${actionFailure.code}`)} detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail} />
     {/if}

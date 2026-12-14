@@ -115,6 +115,10 @@ export function worktreeMatches(row: WorktreeRow, filter: WorktreeFilter): boole
   return true;
 }
 
+export function worktreeKey(row: WorktreeRow): string {
+  return JSON.stringify([row.path, row.session]);
+}
+
 export function groupByRepo(rows: readonly WorktreeRow[]): WorktreeRepo[] {
   const groups = new Map<string, WorktreeRow[]>();
   for (const row of rows) {

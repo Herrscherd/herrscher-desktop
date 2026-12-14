@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Notice, Segmented, Spacer, Stack, Text } from "../lib/ui";
+import { Card, Chip, type DataColumn, DataTable, Notice, Segmented, Spacer, Stack, Text } from "../lib/ui";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
@@ -12,6 +12,7 @@ import {
   type WorktreeFilter,
   type WorktreeRow,
   type WorktreeState,
+  worktreeKey,
   worktreeMatches,
   worktreeState,
 } from "../model/worktrees";
@@ -37,21 +38,16 @@ const stateTone: Record<WorktreeState, "neutral" | "warn" | "err" | "info"> = {
   broken: "err",
 };
 
-const ruleKeys = ["base", "branch", "afterMerge", "push", "forbidden"] as const;
-
 const repos = $derived(worktrees?.ok ? groupByRepo(worktrees.items) : []);
 const usedCount = $derived(worktrees?.ok ? worktrees.items.filter((worktree) => worktree.session !== null).length : 0);
-const mergedCount = $derived(worktrees?.ok ? worktrees.items.filter((worktree) => worktree.merged === true).length : 0);
-const sessionsByPath = $derived.by(() => {
-  const byPath = new Map<string, Session>();
+const sessionsByName = $derived.by(() => {
+  const byName = new Map<string, Session>();
   if (sessions?.ok) {
     for (const session of sessions.items) {
-      if (session.status !== "archived" && session.worktree !== "") {
-        byPath.set(session.worktree, session);
-      }
+      byName.set(session.name, session);
     }
   }
-  return byPath;
+  return byName;
 });
 const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "all", label: t("worktrees.filter.all") },
@@ -102,7 +98,7 @@ async function loadList() {
     {#if worktree.session === null}
       <Text size="sm" tone="mu" truncate>{t("worktrees.noSession")}</Text>
     {:else}
-      {@const session = sessionsByPath.get(worktree.path)}
+      {@const session = sessionsByName.get(worktree.session)}
       <Stack direction="column" gap={1}>
         <Text size="sm" tone="mu" truncate>{session?.task || worktree.session}</Text>
         <Text size="xs" tone="di" truncate>{t("worktrees.session", { session: worktree.session })}</Text>
@@ -114,13 +110,9 @@ async function loadList() {
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  <Stack direction="row" gap={4} align="start">
-    <Stack direction="column" gap={1}>
-      <Text as="h2" size="md" weight={600}>{t("worktrees.title")}</Text>
-      <Text size="sm" tone="di">{t("worktrees.intro")}</Text>
-    </Stack>
-    <Spacer />
-    <Button variant="outline" size="sm" disabled>{t("worktrees.clean", { count: mergedCount })}</Button>
+  <Stack direction="column" gap={1}>
+    <Text as="h2" size="md" weight={600}>{t("worktrees.title")}</Text>
+    <Text size="sm" tone="di">{t("worktrees.intro")}</Text>
   </Stack>
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("worktrees.stale")} />
@@ -142,23 +134,9 @@ async function loadList() {
     <Stack direction="row" gap={3}>
       <Card>
         <Stack direction="column" gap={1}>
-          <Text size="xs" tone="di">{t("worktrees.stat.count")}</Text>
-          <Text size="md" weight={600} numeric>{worktrees.items.length}</Text>
+          <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
+          <Text size="kpi" weight={600} numeric>{worktrees.items.length}</Text>
           <Text size="xs" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
-        </Stack>
-      </Card>
-      <Card>
-        <Stack direction="column" gap={1}>
-          <Text size="xs" tone="di">{t("worktrees.stat.disk")}</Text>
-          <Text size="md" weight={600} numeric>-</Text>
-          <Text size="xs" tone="di">{t("worktrees.notExposed")}</Text>
-        </Stack>
-      </Card>
-      <Card>
-        <Stack direction="column" gap={1}>
-          <Text size="xs" tone="di">{t("worktrees.stat.localBranches")}</Text>
-          <Text size="md" weight={600} numeric>-</Text>
-          <Text size="xs" tone="di">{t("worktrees.notExposed")}</Text>
         </Stack>
       </Card>
     </Stack>
@@ -188,29 +166,12 @@ async function loadList() {
               label={t("worktrees.tableLabel", { repo: repo.repo })}
               {columns}
               rows={visible}
-              rowKey={(worktree) => worktree.path}
+              rowKey={worktreeKey}
               {cell}
             />
           {/if}
         </Card>
       {/each}
-    </Stack>
-    <Stack direction="column" gap={2}>
-      <Text as="h3" size="sm" weight={500} tone="mu">{t("worktrees.rules.heading")}</Text>
-      <Card>
-        <Stack direction="column" gap={3}>
-          {#each ruleKeys as rule (rule)}
-            <Stack direction="row" gap={3} align="center">
-              <Stack direction="column" gap={1}>
-                <Text size="sm" tone="fg" weight={500}>{t(`worktrees.rules.${rule}.title`)}</Text>
-                <Text size="xs" tone="di">{t(`worktrees.rules.${rule}.desc`)}</Text>
-              </Stack>
-              <Spacer />
-              <Text size="xs" tone="di">{t("worktrees.notExposed")}</Text>
-            </Stack>
-          {/each}
-        </Stack>
-      </Card>
     </Stack>
   {/if}
 </Stack>
