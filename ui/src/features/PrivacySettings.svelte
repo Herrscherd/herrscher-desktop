@@ -306,6 +306,7 @@ async function removeShare(share: ConnectionShare) {
         rows={deviceRows}
         rowKey={(device) => device.id}
         cell={deviceCell}
+        wrap
       />
       {#if access.value.devices.length === 0}
         <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
