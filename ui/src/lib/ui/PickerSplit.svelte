@@ -4,12 +4,13 @@ import type { Snippet } from "svelte";
 interface Props {
   side: Snippet;
   children: Snippet;
+  sideWidth?: string;
 }
 
-let { side, children }: Props = $props();
+let { side, children, sideWidth = "132px" }: Props = $props();
 </script>
 
-<div class="split">
+<div class="split" style:grid-template-columns="{sideWidth} minmax(0, 1fr)">
   <div class="side">{@render side()}</div>
   <div class="main">{@render children()}</div>
 </div>
@@ -17,7 +18,6 @@ let { side, children }: Props = $props();
 <style>
   .split {
     display: grid;
-    grid-template-columns: 132px minmax(0, 1fr);
     min-height: 0;
   }
 

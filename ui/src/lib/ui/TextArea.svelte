@@ -6,10 +6,18 @@ interface Props {
   label: string;
   placeholder: string;
   focusOnMount?: boolean;
+  variant?: "default" | "composer";
   onkeydown?: (event: KeyboardEvent) => void;
 }
 
-let { value = $bindable(""), label, placeholder, focusOnMount = false, onkeydown }: Props = $props();
+let {
+  value = $bindable(""),
+  label,
+  placeholder,
+  focusOnMount = false,
+  variant = "default",
+  onkeydown,
+}: Props = $props();
 
 let field: HTMLTextAreaElement | undefined = $state();
 
@@ -23,7 +31,8 @@ onMount(() => {
 <textarea
   bind:this={field}
   class="field"
-  rows="3"
+  data-variant={variant}
+  rows={variant === "composer" ? 2 : 3}
   aria-label={label}
   {placeholder}
   bind:value
@@ -32,6 +41,7 @@ onMount(() => {
 
 <style>
   .field {
+    display: block;
     width: 100%;
     min-height: 72px;
     max-height: 240px;
@@ -42,6 +52,12 @@ onMount(() => {
     background: none;
     color: var(--fg);
     font: 13.5px / 1.55 var(--font);
+  }
+
+  .field[data-variant="composer"] {
+    min-height: 62px;
+    padding: 12px 14px 6px;
+    resize: none;
   }
 
   .field::placeholder {

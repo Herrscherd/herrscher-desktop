@@ -1,10 +1,11 @@
-import { decodeJson, isRow, positiveNumber, text } from "./wire";
+import { decodeJson, isRow, positiveNumber, text, textList } from "./wire";
 
 export interface ModelOption {
   id: string;
   label: string;
   vendor: string;
   contextWindow: number;
+  efforts: string[];
 }
 
 export function parseModelList(json: string): ModelOption[] | null {
@@ -30,6 +31,7 @@ export function parseModelList(json: string): ModelOption[] | null {
       vendor,
       label: text(row, "label") || id,
       contextWindow: positiveNumber(row, "contextWindow"),
+      efforts: textList(row, "efforts"),
     });
   }
   return models;

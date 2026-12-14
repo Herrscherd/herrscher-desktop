@@ -5,15 +5,19 @@ import type { Tone } from "./tone";
 interface Props {
   id?: string | undefined;
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
-  size?: "xs" | "sm" | "md" | "base" | "lg" | "xl" | "display" | "reply";
+  size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "display" | "reply" | "heading" | "title";
   tone?: Tone;
   weight?: 400 | 500 | 600;
   mono?: boolean;
   italic?: boolean;
   numeric?: boolean;
   truncate?: boolean;
+  dense?: boolean;
+  width?: string | undefined;
+  minWidth?: string | undefined;
   title?: string | undefined;
-  wrap?: "normal" | "pre";
+  wrap?: "normal" | "pre" | "nowrap";
+  loose?: boolean;
   children: Snippet;
 }
 
@@ -27,8 +31,12 @@ let {
   italic = false,
   numeric = false,
   truncate = false,
+  dense = false,
+  width,
+  minWidth,
   title,
   wrap = "normal",
+  loose = false,
   children,
 }: Props = $props();
 </script>
@@ -37,11 +45,15 @@ let {
   this={as}
   {id}
   {title}
+  style:width={width}
+  style:min-width={minWidth}
   class="text"
   class:mono
   class:italic
   class:numeric
   class:truncate
+  class:dense
+  class:loose
   data-size={size}
   data-tone={tone}
   data-weight={weight}
@@ -60,6 +72,14 @@ let {
 
   .text[data-size="xs"] {
     font-size: 11px;
+  }
+
+  .text.loose {
+    line-height: 1.55;
+  }
+
+  .text[data-size="caption"] {
+    font-size: 11.5px;
   }
 
   .text[data-size="sm"] {
@@ -81,10 +101,25 @@ let {
     letter-spacing: -0.015em;
   }
 
+  .text[data-size="kpi"] {
+    font-size: 18px;
+    line-height: 1.45;
+  }
+
   .text[data-size="display"] {
     font-size: 24px;
     line-height: 1.25;
     letter-spacing: -0.02em;
+  }
+
+  .text[data-size="heading"] {
+    font-size: 19px;
+    letter-spacing: -0.015em;
+  }
+
+  .text[data-size="title"] {
+    font-size: 18px;
+    letter-spacing: -0.015em;
   }
 
   .text[data-size="reply"] {
@@ -105,6 +140,11 @@ let {
     overflow-wrap: anywhere;
   }
 
+  .text[data-wrap="nowrap"] {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .mono {
     font-family: var(--mono);
     font-size: 0.92em;
@@ -123,5 +163,9 @@ let {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .text.dense {
+    line-height: 1.2;
   }
 </style>

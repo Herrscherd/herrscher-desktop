@@ -11,6 +11,7 @@ interface Props {
   width?: number | undefined;
   align?: "start" | "end" | undefined;
   fixed?: boolean | undefined;
+  flush?: boolean | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
   footer?: Snippet | undefined;
@@ -25,6 +26,7 @@ let {
   width = 352,
   align = "end",
   fixed = false,
+  flush = false,
   onclose,
   trigger,
   footer,
@@ -120,7 +122,7 @@ $effect(() => {
       <div class="head">
         <Text weight={500} tone="fg">{label}</Text>
       </div>
-      <div class="content">
+      <div class="content" class:flush>
         {@render children()}
       </div>
       {#if footer}
@@ -182,6 +184,10 @@ $effect(() => {
 
   .content {
     padding: 4px;
+  }
+
+  .content.flush {
+    padding: 0;
   }
 
   .foot {
