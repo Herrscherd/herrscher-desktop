@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countAwaitingReview,
   filterSkills,
   parseSkillList,
   type SkillOption,
@@ -66,6 +67,12 @@ describe("parseSkillList", () => {
   it("keeps an absent last-seen date as null, not as an empty string", () => {
     const [skill] = parseSkillList('[{"name":"a","origin":"learned","approved":false}]') ?? [];
     expect(skill?.lastSeen).toBeNull();
+  });
+
+  it("keeps an empty last-seen date as an empty string, which the list shows as no date", () => {
+    const [skill] =
+      parseSkillList('[{"name":"a","origin":"learned","approved":false,"lastSeen":""}]') ?? [];
+    expect(skill?.lastSeen).toBe("");
   });
 
   it("defaults the optional fields and rejects a nameless row", () => {
@@ -157,5 +164,34 @@ describe("filterSkills", () => {
       "rust-book",
     ]);
     expect(filterSkills(library, "learned", "polish")).toEqual([]);
+  });
+});
+
+function learnedSkill(name: string, approved: boolean): SkillOption {
+  return {
+    name,
+    origin: "learned",
+    description: "",
+    state: "active",
+    approved,
+    lastSeen: null,
+    path: "",
+  };
+}
+
+describe("countAwaitingReview", () => {
+  it("counts the learned skills whose sharing is not approved yet", () => {
+    const skills: SkillOption[] = [
+      learnedSkill("a", false),
+      learnedSkill("b", true),
+      learnedSkill("c", false),
+    ];
+    expect(countAwaitingReview(skills)).toBe(2);
+  });
+
+  it("never counts an installed skill, even one flagged as not approved", () => {
+    expect(countAwaitingReview(library)).toBe(0);
+    const installedFlagged: SkillOption = { ...learnedSkill("x", false), origin: "installed" };
+    expect(countAwaitingReview([installedFlagged])).toBe(0);
   });
 });

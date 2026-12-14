@@ -789,6 +789,8 @@
   "skills.intro": "Les skills que les agents peuvent charger sur ce poste, apprises par herrscher ou installées depuis ton dossier de skills.",
   "skills.stat.total": "Skills",
   "skills.stat.totalDetail": "{learned} apprises, {installed} installées",
+  "skills.stat.review": "À relire",
+  "skills.stat.reviewDetail": "apprises, pas encore approuvées",
   "skills.searchLabel": "Filtrer les skills",
   "skills.search": "Filtrer les skills",
   "skills.filter.label": "Origine",

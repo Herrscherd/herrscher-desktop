@@ -789,6 +789,8 @@
   "skills.intro": "The skills agents can load on this machine, learned by herrscher or installed from your skills folder.",
   "skills.stat.total": "Skills",
   "skills.stat.totalDetail": "{learned} learned, {installed} installed",
+  "skills.stat.review": "To review",
+  "skills.stat.reviewDetail": "learned, not approved yet",
   "skills.searchLabel": "Filter skills",
   "skills.search": "Filter skills",
   "skills.filter.label": "Origin",

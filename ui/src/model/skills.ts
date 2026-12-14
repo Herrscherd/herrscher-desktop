@@ -89,3 +89,7 @@ export function filterSkills(
       (needle === "" || `${skill.name} ${skill.description}`.toLocaleLowerCase().includes(needle)),
   );
 }
+
+export function countAwaitingReview(skills: SkillOption[]): number {
+  return skills.filter((skill) => skill.origin === "learned" && skill.approved === false).length;
+}

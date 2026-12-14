@@ -52,6 +52,7 @@ export {
   SquarePen,
   SquareTerminal,
   Terminal,
+  TriangleAlert,
   Unplug,
   User,
   UserPlus,

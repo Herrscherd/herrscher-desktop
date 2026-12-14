@@ -225,6 +225,7 @@ async function removeShare(share: ConnectionShare) {
     {:else}
       <DataTable
         label={t("privacy.shares.tableLabel")}
+        wrap
         columns={shareColumns}
         rows={shareRows}
         rowKey={(share) => share.id}
@@ -306,6 +307,7 @@ async function removeShare(share: ConnectionShare) {
     {:else}
       <DataTable
         label={t("privacy.requests.tableLabel")}
+        wrap
         columns={requestColumns}
         rows={requestRows}
         rowKey={(request) => request.id}

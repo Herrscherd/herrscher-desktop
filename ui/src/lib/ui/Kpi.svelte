@@ -15,7 +15,7 @@ interface Props {
   dense?: boolean;
   grow?: boolean;
   glyph?: IconGlyph | undefined;
-  glyphTone?: "ok" | "info";
+  glyphTone?: "ok" | "info" | "warn";
   valueSize?: "kpi" | "figure";
   lead?: Snippet;
 }
@@ -80,5 +80,10 @@ let {
   .tile[data-tone="info"] {
     background: var(--info-tint);
     color: var(--info-soft);
+  }
+
+  .tile[data-tone="warn"] {
+    background: var(--warn-tint);
+    color: var(--warn-soft);
   }
 </style>

@@ -12,6 +12,7 @@ import {
   Segmented,
   Stack,
   Text,
+  TriangleAlert,
   WandSparkles,
 } from "../lib/ui";
 import { loadSkills } from "../model/creation";
@@ -19,6 +20,7 @@ import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import {
+  countAwaitingReview,
   filterSkills,
   type SkillFilter,
   type SkillOption,
@@ -45,6 +47,7 @@ const startLoad = latestRequests();
 const items = $derived(library?.ok ? library.items : []);
 const learnedCount = $derived(items.filter((skill) => skill.origin === "learned").length);
 const installedCount = $derived(items.filter((skill) => skill.origin === "installed").length);
+const awaitingReview = $derived(countAwaitingReview(items));
 const visible = $derived(filterSkills(items, origin, query));
 const selected = $derived(visible.find((skill) => skill.name === picked) ?? visible[0] ?? null);
 const stale = $derived(!daemonOnline && lastRead !== null);
@@ -131,11 +134,18 @@ function sharingLabel(approved: boolean): string {
     <Stack direction="row" gap={3}>
       <Kpi
         glyph={WandSparkles}
-        grow={false}
         label={t("skills.stat.total")}
         value={items.length}
         valueSize="figure"
         hint={t("skills.stat.totalDetail", { learned: learnedCount, installed: installedCount })}
+      />
+      <Kpi
+        glyph={TriangleAlert}
+        glyphTone="warn"
+        label={t("skills.stat.review")}
+        value={awaitingReview}
+        valueSize="figure"
+        hint={t("skills.stat.reviewDetail")}
       />
     </Stack>
 
