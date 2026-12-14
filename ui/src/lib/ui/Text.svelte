@@ -15,6 +15,7 @@ interface Props {
   dense?: boolean;
   width?: string | undefined;
   minWidth?: string | undefined;
+  maxWidthCss?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words";
   loose?: boolean;
@@ -40,6 +41,7 @@ let {
   dense = false,
   width,
   minWidth,
+  maxWidthCss,
   title,
   wrap = "normal",
   loose = false,
@@ -59,6 +61,7 @@ let {
   {title}
   style:width={width}
   style:min-width={minWidth}
+  style:max-width={maxWidthCss}
   style:font-size={fontSize}
   style:line-height={lineHeight}
   style:padding={paddingCss}

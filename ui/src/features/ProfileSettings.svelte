@@ -19,7 +19,6 @@ import {
   builtinShortcutIds,
   builtinShortcutTargets,
 } from "../model/commandShortcuts";
-import { type BuiltinNotice, builtinNotices } from "../model/notifications";
 import { maxLayouts, type ProfileIssue } from "../model/profile";
 import type { Registry } from "../model/registry.svelte";
 import { canonicalShortcut, shortcutConflicts } from "../model/shortcuts";
@@ -44,11 +43,6 @@ const issueLabels: Record<ProfileIssue, MessageKey> = {
   corrupt: "profile.issue.corrupt",
   tooLarge: "profile.issue.tooLarge",
   future: "profile.issue.future",
-};
-const builtinNoticeLabels: Record<BuiltinNotice, MessageKey> = {
-  approval: "notices.builtin.approval",
-  "send.failed": "notices.builtin.sendFailed",
-  "send.refused": "notices.builtin.sendRefused",
 };
 let layoutName = $state("");
 const layoutFull = $derived(registry.layouts.length >= maxLayouts);
@@ -145,22 +139,6 @@ function saveLayout() {
     </SettingRow>
   {:else}
     <Text size="xs" tone="di">{t("widgets.empty")}</Text>
-  {/each}
-
-  <Stack direction="column" gap={2}>
-    <Text as="h3" size="sm" weight={600}>{t("notices.title")}</Text>
-    <Text size="xs" tone="mu">{t("notices.description")}</Text>
-  </Stack>
-  {#each builtinNotices as category (category)}
-    <SettingRow title={t(builtinNoticeLabels[category])}>
-      {#snippet control()}
-        <Switch
-          checked={!registry.mutedNotices.includes(category)}
-          label={t(builtinNoticeLabels[category])}
-          onchange={(on) => void registry.setNoticeMuted(category, !on)}
-        />
-      {/snippet}
-    </SettingRow>
   {/each}
 
   <Stack direction="column" gap={2}>

@@ -1,0 +1,60 @@
+<script lang="ts">
+import type { MessageKey } from "../i18n";
+import { useLocale } from "../i18n/context";
+import { Card, Stack, Switch, Text } from "../lib/ui";
+import { type BuiltinNotice, builtinNotices } from "../model/notifications";
+import type { Registry } from "../model/registry.svelte";
+import SettingsPageHead from "./SettingsPageHead.svelte";
+
+interface Props {
+  registry: Registry;
+}
+
+let { registry }: Props = $props();
+
+const { t } = useLocale();
+const noticeLabels: Record<BuiltinNotice, MessageKey> = {
+  approval: "notices.builtin.approval",
+  "send.failed": "notices.builtin.sendFailed",
+  "send.refused": "notices.builtin.sendRefused",
+};
+const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
+  approval: "notices.builtin.approvalHint",
+};
+</script>
+
+<SettingsPageHead title={t("settings.nav.notifications")} description={t("notices.description")} />
+
+<Stack direction="row" align="center" gap={2} marginCss="22px 0 8px">
+  <Text as="h2" size="md" weight={500} tone="mu" leading="body">{t("notifications.byEvent")}</Text>
+  <Text size="xs" tone="di">{t("notifications.byEventHint")}</Text>
+</Stack>
+
+<Card flush>
+  <Stack direction="row" align="center" height={36} paddingCss="0 14px" sunk>
+    <Stack grow>
+      <Text size="xs" tone="mu">{t("notifications.column.event")}</Text>
+    </Stack>
+    <Stack basisCss="84px" align="center" justify="center">
+      <Text size="xs" tone="mu">{t("notifications.column.desktop")}</Text>
+    </Stack>
+  </Stack>
+  {#each builtinNotices as category (category)}
+    {@const hint = noticeHints[category]}
+    <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px" divided>
+      <Stack grow>
+        <Text tone="fg" leading="body">{t(noticeLabels[category])}</Text>
+        {#if hint !== undefined}
+          <Text size="xs" tone="di">{t(hint)}</Text>
+        {/if}
+      </Stack>
+      <Stack basisCss="84px" align="center" justify="center">
+        <Switch
+          checked={!registry.mutedNotices.includes(category)}
+          label={t(noticeLabels[category])}
+          onchange={(on) => void registry.setNoticeMuted(category, !on)}
+        />
+      </Stack>
+    </Stack>
+  {/each}
+</Card>

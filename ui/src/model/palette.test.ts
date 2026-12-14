@@ -210,7 +210,7 @@ describe("filterPaletteEntries", () => {
   });
 
   it("narrows the palette to the entries that match", () => {
-    expect(filterPaletteEntries(entries, "beta").map((entry) => entry.label)).toEqual(["beta"]);
+    expect(filterPaletteEntries(entries, "alpha").map((entry) => entry.label)).toEqual(["alpha"]);
   });
 
   it("keeps the palette order between equally good matches", () => {
