@@ -267,7 +267,7 @@ async function loadLearnedSkills() {
                 <Text size="sm" tone="di">{skill.description}</Text>
               {/if}
               <Text size="xs" tone="di" numeric>
-                {skill.lastSeen === "" ? t("memory.skills.neverUsed") : t("memory.skills.lastUsed", { when: formatDateTime(language, skill.lastSeen) })}
+                {skill.lastSeen === null ? t("memory.skills.neverUsed") : t("memory.skills.lastUsed", { when: formatDateTime(language, skill.lastSeen) })}
               </Text>
             </Stack>
           </Stack>

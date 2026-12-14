@@ -22,6 +22,7 @@ interface Props {
   onsort?: (key: string) => void;
   wrap?: boolean;
   compactMaxWidth?: number;
+  compactWrap?: boolean;
   head?: "default" | "label";
 }
 
@@ -34,6 +35,7 @@ let {
   onsort,
   wrap = false,
   compactMaxWidth = 1100,
+  compactWrap = false,
   head = "default",
 }: Props = $props();
 
@@ -42,6 +44,7 @@ let scrollerWidth: number | undefined = $state();
 
 const compact = $derived(scrollerWidth !== undefined && scrollerWidth <= compactMaxWidth);
 const shownColumns = $derived(compact ? columns.filter((column) => column.hideWhenCompact !== true) : columns);
+const flowing = $derived(compactWrap && compact);
 
 function widthOf(column: DataColumn): string | undefined {
   return compact ? (column.compactWidth ?? column.width) : column.width;
@@ -61,7 +64,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap class:label-head={head === "label"}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:label-head={head === "label"}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -145,6 +148,14 @@ $effect(() => {
     table-layout: auto;
     width: max-content;
     min-width: 100%;
+  }
+
+  table.flowing th,
+  table.flowing td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   table.wrap th,
