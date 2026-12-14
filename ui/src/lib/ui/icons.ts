@@ -37,6 +37,7 @@ export {
   ArrowUp,
   Bell,
   Bot,
+  BotMessageSquare,
   Check,
   ChevronDown,
   ChevronRight,

@@ -1232,7 +1232,6 @@
   "mcp.origin.added": "ajouté à la main",
   "mcp.origin.imported": "importé depuis {from}",
   "mcp.tools.title": "Outils, {count}",
-  "settings.group.connections": "Connexions",
   "settings.nav.bots": "Bots",
   "settings.nav.passerelles": "Passerelles",
   "bots.title": "Bots",

@@ -3,6 +3,7 @@ import { useLocale } from "../i18n/context";
 import {
   ArrowLeft,
   Bot,
+  BotMessageSquare,
   Button,
   CircleCheck,
   Column,
@@ -68,7 +69,7 @@ const sectionIcons: Record<string, IconGlyph> = {
   approvals: CircleCheck,
   hosts: Server,
   passerelles: Radio,
-  bots: Bot,
+  bots: BotMessageSquare,
   worktrees: GitBranch,
   privacy: Lock,
   appearance: nativeIcons.palette,
