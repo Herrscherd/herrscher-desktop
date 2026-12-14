@@ -12,7 +12,7 @@ const daemon = vi.hoisted(() => ({
 vi.mock("../daemon", () => daemon);
 
 interface FakeFollow {
-  cursor: EventCursor;
+  cursor: EventCursor | null;
   emit: (event: object) => void;
   end: (end: FollowEnd) => void;
 }
@@ -51,6 +51,7 @@ let outcomes: Record<string, CommandOutcome> = {};
 let onCommand: (argv: string[]) => void = () => {};
 let listed: object[] = [row];
 let follows: FakeFollow[] = [];
+let appFollows: FakeFollow[] = [];
 let scriptedReplies: Record<string, CommandOutcome | Promise<CommandOutcome>> = {};
 let workspace: Workspace;
 
@@ -185,6 +186,7 @@ beforeEach(() => {
   onCommand = () => {};
   listed = [row];
   follows = [];
+  appFollows = [];
   daemon.runCommand.mockReset().mockImplementation(async (argv: string[]) => {
     if (!up) {
       return unreachable;
@@ -214,7 +216,16 @@ beforeEach(() => {
       const ended = new Promise<FollowEnd>((resolve) => {
         end = resolve;
       });
-      follows.push({ cursor, emit: (event) => onEvent(JSON.stringify(event)), end: (e) => end(e) });
+      const fake: FakeFollow = {
+        cursor,
+        emit: (event) => onEvent(JSON.stringify(event)),
+        end: (e) => end(e),
+      };
+      if (cursor === null) {
+        appFollows.push(fake);
+      } else {
+        follows.push(fake);
+      }
       return {
         ended,
         stop: async () => {
@@ -873,16 +884,127 @@ describe("Workspace notifications", () => {
     expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
   });
 
-  it("does not notify the end of a turn in the session on screen, even after it has caught up", async () => {
+  it("toasts the end of a turn in the session on screen once, though both feeds carry it", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
     follows[0]?.emit({ t: "caught_up", value: "idle", seq: 1 });
     follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 2 });
     expect(workspace.turnRunning).toBe(true);
-    follows[0]?.emit({ t: "reply", text: "boom", done: true, outcome: "failed", cost: 0, seq: 3 });
+    const reply = {
+      t: "reply",
+      text: "boom",
+      done: true,
+      outcome: "failed",
+      cost: 0,
+      seq: 3,
+      session: sessionName,
+    };
+    follows[0]?.emit(reply);
+    appFollows[0]?.emit(reply);
     expect(workspace.turnRunning).toBe(false);
     expect(workspace.notifications).toEqual([]);
-    expect(workspace.toastView.shown).toEqual([]);
+    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual([
+      `turnFinished:${sessionName}:3`,
+    ]);
+  });
+
+  describe("app-wide feed", () => {
+    const prMerged = (number: string, session: string, seq: number) => ({
+      t: "notice",
+      notice: {
+        code: 62,
+        args: [
+          { name: "Name", kind: 1, value: session },
+          { name: "Number", kind: 1, value: number },
+        ],
+      },
+      seq,
+      session,
+    });
+
+    const turnDone = (session: string, seq: number, outcome = "") => ({
+      t: "reply",
+      text: "fini",
+      done: true,
+      outcome,
+      cost: 0,
+      seq,
+      session,
+    });
+
+    const toastKeys = () => workspace.toastView.shown.map((toast) => toast.item.key);
+
+    it("toasts a merged pull request of a session that is not on screen", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(prMerged("9", "other", 1));
+      expect(toastKeys()).toEqual(["pullRequestMerged:other:9"]);
+    });
+
+    it("does not toast a merged pull request replayed before the session feed caught up", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.emit(prMerged("9", sessionName, 1));
+      expect(workspace.toastView.shown).toEqual([]);
+      follows[0]?.emit({ t: "caught_up", value: "idle", seq: 2 });
+      follows[0]?.emit(prMerged("10", sessionName, 3));
+      expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:10`]);
+    });
+
+    it("toasts a merged pull request of the session on screen once, though both feeds carry it", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.emit({ t: "caught_up", value: "idle", seq: 1 });
+      const merged = prMerged("9", sessionName, 2);
+      follows[0]?.emit(merged);
+      appFollows[0]?.emit(merged);
+      expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:9`]);
+    });
+
+    it("keeps a merged pull request out of the toasts when its category is muted", async () => {
+      workspace.mutedNotices = ["pr.merged"];
+      await workspace.refresh();
+      appFollows[0]?.emit(prMerged("9", "other", 1));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("toasts a finished turn of a session that is not on screen", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+    });
+
+    it("does not toast a turn replayed before the session feed caught up", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.emit(turnDone(sessionName, 1));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("does not toast a turn the user interrupted", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4, "interrupted"));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("keeps a finished turn out of the toasts when its category is muted", async () => {
+      workspace.mutedNotices = ["turn.finished"];
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("follows the app-wide feed once, and again after the daemon comes back", async () => {
+      await workspace.refresh();
+      await workspace.refresh();
+      expect(appFollows).toHaveLength(1);
+      up = false;
+      await workspace.refresh();
+      up = true;
+      await workspace.reconnect();
+      expect(appFollows).toHaveLength(2);
+    });
   });
 });
 

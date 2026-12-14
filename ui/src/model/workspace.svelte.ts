@@ -17,6 +17,7 @@ import {
   type ApprovalRisk,
   type DecodedEvent,
   decodeEventLine,
+  type EventFrame,
   newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
@@ -27,7 +28,6 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
-import type { Notice } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
@@ -44,6 +44,7 @@ import {
   pullRequestMergedOf,
   type ToastEntry,
   type ToastItem,
+  turnFinishedOf,
   unreadCount,
   visibleToasts,
 } from "./notifications";
@@ -198,6 +199,7 @@ export class Workspace {
   }
 
   #follow: EventFollow | null = null;
+  #appFollow: EventFollow | null = null;
   #flow: { live: boolean } | null = null;
   readonly daemonClock = new DaemonClock();
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -447,6 +449,7 @@ export class Workspace {
     this.#watchedPullRequest = null;
     this.#pullRequestDetails.clear();
     this.#stopSignalPolls();
+    this.#stopAppFollow();
   }
 
   async send(text: string) {
@@ -724,12 +727,49 @@ export class Workspace {
     this.#notificationsSeeded = true;
   }
 
-  #announcePullRequestMerged(session: string, notice: Notice | null) {
-    const item = pullRequestMergedOf(session, notice, Date.now());
+  #startAppFollow() {
+    if (this.#appFollow !== null) {
+      return;
+    }
+    const follow = followEvents(null, (line) => this.#receiveAll(line));
+    this.#appFollow = follow;
+    void follow.ended.then(() => {
+      if (this.#appFollow === follow) {
+        this.#appFollow = null;
+      }
+    });
+  }
+
+  #stopAppFollow() {
+    const follow = this.#appFollow;
+    this.#appFollow = null;
+    if (follow) {
+      void follow.stop();
+    }
+  }
+
+  #receiveAll(line: string) {
+    const decoded = decodeEventLine(line);
+    if (decoded.kind !== "frame" || decoded.frame.session === "") {
+      return;
+    }
+    this.#announceLive(decoded.frame.session, decoded.frame);
+  }
+
+  #announceLive(session: string, frame: EventFrame) {
+    if (frame.t === "notice") {
+      this.#announceOne(pullRequestMergedOf(session, frame.notice, Date.now()), "pr.merged");
+    }
+    if (frame.t === "reply") {
+      this.#announceOne(turnFinishedOf(session, frame, Date.now()), "turn.finished");
+    }
+  }
+
+  #announceOne(item: ToastItem | null, category: BuiltinNotice) {
     if (item === null) {
       return;
     }
-    this.#announce([item], !isNoticeMuted(this.mutedNotices, "pr.merged"));
+    this.#announce([item], !isNoticeMuted(this.mutedNotices, category));
   }
 
   #announce(items: readonly ToastItem[], toast: boolean) {
@@ -875,6 +915,7 @@ export class Workspace {
     this.#startSignalPolls();
     this.connection = { state: "online" };
     this.everOnline = true;
+    this.#startAppFollow();
   }
 
   #outage(): Outage | null {
@@ -905,6 +946,7 @@ export class Workspace {
     this.#stopSignalPolls();
     this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
     this.#startClock();
+    this.#stopAppFollow();
   }
 
   #resume() {
@@ -1057,8 +1099,8 @@ export class Workspace {
     if (answered) {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
     }
-    if (frame.t === "notice" && flow.live) {
-      this.#announcePullRequestMerged(name, frame.notice);
+    if (flow.live) {
+      this.#announceLive(name, frame);
     }
     if (frame.t === "caught_up") {
       flow.live = true;

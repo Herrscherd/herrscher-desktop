@@ -1,3 +1,4 @@
+import type { TurnOutcome } from "./eventFrame";
 import type { Notice } from "./health";
 import type { Approval } from "./overview";
 
@@ -19,7 +20,14 @@ export interface PullRequestMerged {
   number: string;
 }
 
-export type ToastItem = NotificationItem | PullRequestMerged;
+export interface TurnFinished {
+  kind: "turnFinished";
+  key: string;
+  session: string;
+  at: number;
+}
+
+export type ToastItem = NotificationItem | PullRequestMerged | TurnFinished;
 
 export interface ToastEntry {
   item: ToastItem;
@@ -53,6 +61,28 @@ export function pullRequestMergedOf(
   };
 }
 
+export interface ReplyState {
+  done: boolean;
+  outcome: TurnOutcome | null;
+  seq: number;
+}
+
+export function turnFinishedOf(
+  session: string,
+  reply: ReplyState,
+  at: number,
+): TurnFinished | null {
+  if (!reply.done || reply.outcome === "interrupted") {
+    return null;
+  }
+  return {
+    kind: "turnFinished",
+    key: `turnFinished:${session}:${reply.seq}`,
+    session,
+    at,
+  };
+}
+
 export function approvalNotifications(
   approvals: readonly Approval[],
   readAt: number,
@@ -79,13 +109,24 @@ export function feedOf(approvals: readonly NotificationItem[]): NotificationItem
 }
 
 export function bodyOfNotification(item: ToastItem): string {
-  return item.kind === "approval" ? item.subject : `#${item.number}`;
+  switch (item.kind) {
+    case "approval":
+      return item.subject;
+    case "pullRequestMerged":
+      return `#${item.number}`;
+    case "turnFinished":
+      return "";
+  }
 }
 
-export function toastTitleKey(
-  item: ToastItem,
-): "notifications.kind.approval" | "notifications.kind.pullRequestMerged" {
-  return item.kind === "approval" ? "notifications.kind.approval" : "notifications.kind.pullRequestMerged";
+const toastTitleKeys = {
+  approval: "notifications.kind.approval",
+  pullRequestMerged: "notifications.kind.pullRequestMerged",
+  turnFinished: "notifications.kind.turnFinished",
+} as const;
+
+export function toastTitleKey(item: ToastItem): (typeof toastTitleKeys)[ToastItem["kind"]] {
+  return toastTitleKeys[item.kind];
 }
 
 export function unreadCount(items: readonly NotificationItem[], read: ReadonlySet<string>): number {
@@ -147,7 +188,13 @@ export function visibleToasts(
   return { shown, hidden: live.length - shown.length };
 }
 
-export const builtinNotices = ["approval", "send.failed", "send.refused", "pr.merged"] as const;
+export const builtinNotices = [
+  "approval",
+  "turn.finished",
+  "send.failed",
+  "send.refused",
+  "pr.merged",
+] as const;
 
 export type BuiltinNotice = (typeof builtinNotices)[number];
 

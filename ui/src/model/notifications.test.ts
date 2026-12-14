@@ -3,7 +3,6 @@ import {
   announcePending,
   approvalNotifications,
   bodyOfNotification,
-  builtinNotices,
   dismissToast,
   enqueueToast,
   feedOf,
@@ -12,11 +11,13 @@ import {
   markRead,
   type NotificationItem,
   pullRequestMergedOf,
+  type ReplyState,
   sessionPullRequestMergedCode,
   type ToastEntry,
   type ToastItem,
   toastLifetimeMilliseconds,
   toastTitleKey,
+  turnFinishedOf,
   unreadCount,
   visibleToasts,
 } from "./notifications";
@@ -191,6 +192,52 @@ describe("pull request merged notices", () => {
   });
 });
 
+function finishedTurn(seq = 7, outcome: ReplyState["outcome"] = null): ToastItem {
+  const item = turnFinishedOf("fix-auth", { done: true, outcome, seq }, now);
+  if (item === null) {
+    throw new Error("no turn item");
+  }
+  return item;
+}
+
+describe("turn finished notices", () => {
+  it("announces a completed turn under the key of its sequence", () => {
+    expect(turnFinishedOf("fix-auth", { done: true, outcome: null, seq: 7 }, now)).toEqual({
+      kind: "turnFinished",
+      key: "turnFinished:fix-auth:7",
+      session: "fix-auth",
+      at: now,
+    });
+  });
+
+  it("announces a failed turn, which still ends", () => {
+    expect(finishedTurn(7, "failed").key).toBe("turnFinished:fix-auth:7");
+  });
+
+  it("ignores a reply still streaming and a turn the user interrupted", () => {
+    expect(turnFinishedOf("fix-auth", { done: false, outcome: null, seq: 7 }, now)).toBeNull();
+    expect(
+      turnFinishedOf("fix-auth", { done: true, outcome: "interrupted", seq: 7 }, now),
+    ).toBeNull();
+  });
+
+  it("keeps one toast per finished turn", () => {
+    const queued = enqueueToast([], finishedTurn(7), now);
+    expect(enqueueToast(queued, finishedTurn(7), now + 1000)).toHaveLength(1);
+    expect(enqueueToast(queued, finishedTurn(8), now + 1000)).toHaveLength(2);
+  });
+
+  it("titles its toast by kind and has no body", () => {
+    expect(toastTitleKey(finishedTurn())).toBe("notifications.kind.turnFinished");
+    expect(bodyOfNotification(finishedTurn())).toBe("");
+  });
+
+  it("silences only the finished-turn category when it is muted", () => {
+    expect(isNoticeMuted(["turn.finished"], "turn.finished")).toBe(true);
+    expect(isNoticeMuted(["turn.finished"], "pr.merged")).toBe(false);
+  });
+});
+
 describe("notification presentation", () => {
   it("shows the subject of an approval", () => {
     expect(bodyOfNotification(pending("a1"))).toBe("cmd a1");
@@ -202,14 +249,5 @@ describe("muted built-in notices", () => {
     expect(isNoticeMuted(["send.failed"], "send.failed")).toBe(true);
     expect(isNoticeMuted(["send.failed"], "send.refused")).toBe(false);
     expect(isNoticeMuted([], "approval")).toBe(false);
-  });
-
-  it("knows the approval, both send and the pull request merged categories", () => {
-    expect([...builtinNotices]).toEqual([
-      "approval",
-      "send.failed",
-      "send.refused",
-      "pr.merged",
-    ]);
   });
 });

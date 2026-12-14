@@ -15,12 +15,14 @@ let { registry }: Props = $props();
 const { t } = useLocale();
 const noticeLabels: Record<BuiltinNotice, MessageKey> = {
   approval: "notices.builtin.approval",
+  "turn.finished": "notices.builtin.turnFinished",
   "send.failed": "notices.builtin.sendFailed",
   "send.refused": "notices.builtin.sendRefused",
   "pr.merged": "notices.builtin.prMerged",
 };
 const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
   approval: "notices.builtin.approvalHint",
+  "turn.finished": "notices.builtin.turnFinishedHint",
   "pr.merged": "notices.builtin.prMergedHint",
 };
 </script>
