@@ -724,7 +724,7 @@
   "review.conclusion.other": "Other",
   "review.conclusion.unknown": "Unknown",
   "review.checkStatus.queued": "Queued",
-  "review.checkStatus.in_progress": "Running",
+  "review.checkStatus.in_progress": "In progress",
   "review.checkStatus.completed": "Completed",
   "review.reply.open": "Reply",
   "review.reply.label": "Reply",
