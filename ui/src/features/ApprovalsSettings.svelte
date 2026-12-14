@@ -29,9 +29,8 @@ const startSpendLoad = latestRequests();
 
 const ruleRows = $derived<RuleRow[]>(rules?.ok ? rules.items.map((rule, id) => ({ id, rule })) : []);
 const columns = $derived<DataColumn[]>([
-  { key: "action", label: t("approvals.col.action"), width: "15%" },
-  { key: "motif", label: t("approvals.col.motif"), width: "60%" },
-  { key: "scope", label: t("approvals.col.scope"), width: "25%" },
+  { key: "action", label: t("approvals.col.action"), width: "34%" },
+  { key: "motif", label: t("approvals.col.motif"), width: "66%" },
 ]);
 
 onMount(() => {
@@ -56,10 +55,8 @@ async function loadSpend() {
   {#if key === "action"}
     {@const look = ruleDecisionLook(row.rule)}
     <Chip tone={look.tone}>{t(look.key)}</Chip>
-  {:else if key === "motif"}
-    <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.rule)}</Text>
   {:else}
-    <Text size="xs" tone="di">{t("approvals.scope.all")}</Text>
+    <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.rule)}</Text>
   {/if}
 {/snippet}
 
