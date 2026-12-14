@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  agentServerState,
   exposureKey,
   filterMCPRows,
   formatCount,
   isAttention,
+  isKnownReading,
   type MCPRegistryRow,
+  type MCPServerRow,
   parseMCPRegistry,
   parseMCPServers,
   parseSelfToolsCheck,
   serverNote,
+  serverRowOf,
 } from "./mcp";
 
 const selfToolsCheck =
@@ -318,5 +322,94 @@ describe("exposureKey", () => {
 
   it("maps an unknown exposure to no key instead of its raw value", () => {
     expect(exposureKey("sesame")).toBeNull();
+  });
+});
+
+const registryServer: MCPRegistryRow = {
+  name: "filesystem",
+  transport: "stdio",
+  command: "npx",
+  url: "",
+  status: "connected",
+  cause: "",
+  journal: "",
+  owner: "",
+  origin: "",
+  oauth: false,
+  toolRules: {},
+  weight: null,
+};
+
+const measuredOnClaude: MCPServerRow = {
+  name: "filesystem",
+  transport: "stdio",
+  measured: true,
+  tools: 4,
+  tokens: 900,
+  cause: "",
+};
+
+describe("agentServerState", () => {
+  it("says the state is loading while the agent weights are not read yet", () => {
+    expect(agentServerState(registryServer, "claude", undefined, "en")).toEqual({
+      tone: "idle",
+      label: "mcp.state.loading",
+      params: {},
+    });
+  });
+
+  it("says the state is unreadable when the agent weights cannot be read", () => {
+    const read = { ok: false as const, failure: { code: "reply_unreadable" as const, detail: "mcp" } };
+    expect(agentServerState(registryServer, "claude", read, "en")).toEqual({
+      tone: "idle",
+      label: "mcp.state.unreadable",
+      params: {},
+    });
+  });
+
+  it("says the server is unused by the agent when the agent weights do not list it", () => {
+    expect(agentServerState(registryServer, "claude", { ok: true, value: [] }, "en")).toEqual({
+      tone: "idle",
+      label: "mcp.state.unused",
+      params: { agent: "claude" },
+    });
+  });
+
+  it("reads the state of a server the agent uses from its measured weight", () => {
+    expect(agentServerState(registryServer, "claude", { ok: true, value: [measuredOnClaude] }, "en")).toEqual({
+      tone: "ok",
+      label: "mcp.state.measured",
+      params: { count: "4" },
+    });
+  });
+
+  it("reads the state from the registry alone when no agent is picked", () => {
+    expect(agentServerState(registryServer, "", undefined, "en")).toEqual({
+      tone: "warn",
+      label: "mcp.state.unmeasured",
+      params: {},
+    });
+  });
+});
+
+describe("serverRowOf", () => {
+  it("keeps the measured figures of the weight, or zero when no weight is known", () => {
+    expect(serverRowOf(registryServer, measuredOnClaude)).toEqual(measuredOnClaude);
+    expect(serverRowOf(registryServer, undefined)).toEqual({
+      name: "filesystem",
+      transport: "stdio",
+      measured: false,
+      tools: 0,
+      tokens: 0,
+      cause: "",
+    });
+  });
+});
+
+describe("isKnownReading", () => {
+  it("knows an agent only once its weights were read", () => {
+    expect(isKnownReading({ ok: true, value: [] })).toBe(true);
+    expect(isKnownReading({ ok: false, failure: { code: "command_refused", detail: "no" } })).toBe(false);
+    expect(isKnownReading(undefined)).toBe(false);
   });
 });

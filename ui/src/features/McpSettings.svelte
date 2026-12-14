@@ -36,9 +36,10 @@ import {
   type MCPRuleWord,
   type MCPServerRow,
   type SelfToolsCheck,
-  type ServerState,
+  agentServerState,
+  isKnownReading,
   serverNote,
-  serverState,
+  serverRowOf,
 } from "../model/mcp";
 import {
   addRemoteServer,
@@ -179,10 +180,6 @@ function isAvailable(server: MCPRegistryRow, agent: string): boolean {
   return weightRowsOf(agent).some((row) => row.name === server.name);
 }
 
-function isKnown(agent: string): boolean {
-  return weightsByAgent.get(agent)?.ok === true;
-}
-
 async function loadAllWeights(names: string[]): Promise<Map<string, Reading<MCPServerRow[]>>> {
   const entries = await Promise.all(
     names.map(async (name) => [name, await loadMCPServers(language, name)] as const),
@@ -235,40 +232,12 @@ function toggleServer(server: MCPRegistryRow, agent: string, available: boolean)
   );
 }
 
-function stateOf(server: MCPRegistryRow): ServerState {
-  if (picked === "") {
-    return serverState(rowOf(server), language);
-  }
-  if (pickedRead === undefined) {
-    return { tone: "idle", label: "mcp.state.loading", params: {} };
-  }
-  if (!pickedRead.ok) {
-    return { tone: "idle", label: "mcp.state.unreadable", params: {} };
-  }
-  if (!isAvailable(server, picked)) {
-    return { tone: "idle", label: "mcp.state.unused", params: { agent: picked } };
-  }
-  return serverState(rowOf(server), language);
-}
-
 function connect(server: MCPRegistryRow) {
   void write(() => connectServer(server.name, language));
 }
 
 function setRule(server: MCPRegistryRow, tool: string, rule: MCPRuleWord) {
   void write(() => setToolRule(server.name, tool, rule, language));
-}
-
-function rowOf(server: MCPRegistryRow): MCPServerRow {
-  const weight = weightByName.get(server.name);
-  return {
-    name: server.name,
-    transport: server.transport,
-    measured: weight?.measured ?? false,
-    tools: weight?.tools ?? 0,
-    tokens: weight?.tokens ?? 0,
-    cause: server.cause,
-  };
 }
 
 function toolsOf(server: MCPRegistryRow): string[] {
@@ -318,7 +287,7 @@ function failureText(failure: Failure): string {
 {/snippet}
 
 {#snippet serverRow(server: MCPRegistryRow)}
-  {@const state = stateOf(server)}
+  {@const state = agentServerState(server, picked, pickedRead, language)}
   <ListItem
     active={selectedKey === server.name}
     onclick={() => {
@@ -369,7 +338,7 @@ function failureText(failure: Failure): string {
 
 {#snippet serverDetail(server: MCPRegistryRow)}
   {@const weight = weightByName.get(server.name)}
-  {@const state = stateOf(server)}
+  {@const state = agentServerState(server, picked, pickedRead, language)}
   <Stack direction="column" gap={3}>
     <Stack direction="row" gap={2} align="center" wrap>
       <Text as="h3" weight={600} mono>{server.name}</Text>
@@ -381,14 +350,14 @@ function failureText(failure: Failure): string {
         <Switch
           checked={isAvailable(server, picked)}
           label={t("mcp.action.enabledFor", { agent: picked })}
-          disabled={busy || picked === "" || !isKnown(picked)}
+          disabled={busy || picked === "" || !isKnownReading(pickedRead)}
           onchange={(checked) => toggleServer(server, picked, checked)}
         />
         {#if weight?.measured}
           <Text size="sm" tone="mu" numeric>{t("mcp.state.measured", { count: formatCount(language, weight.tools) })}</Text>
           <Text size="sm" tone="mu" numeric>{t("mcp.tokens", { tokens: formatCount(language, weight.tokens) })}</Text>
         {/if}
-        <Text size="xs" tone="di">{t(serverNote(rowOf(server)))}</Text>
+        <Text size="xs" tone="di">{t(serverNote(serverRowOf(server, weight)))}</Text>
         {#if server.journal !== ""}
           <Text size="xs" tone="di">{t("mcp.journal.label")}</Text>
           <Text size="xs" tone="mu" mono>{server.journal}</Text>
@@ -411,7 +380,7 @@ function failureText(failure: Failure): string {
               <Switch
                 checked={isAvailable(server, agent)}
                 label={t("mcp.available.for", { agent })}
-                disabled={busy || !isKnown(agent)}
+                disabled={busy || !isKnownReading(weightsByAgent.get(agent))}
                 onchange={(checked) => toggleServer(server, agent, checked)}
               />
             </Stack>

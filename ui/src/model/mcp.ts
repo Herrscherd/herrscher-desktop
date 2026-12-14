@@ -1,6 +1,6 @@
 import type { Language, MessageKey } from "../i18n";
 import type { StateTone } from "./health";
-import { type Listing, listing } from "./listing";
+import { type Listing, listing, type Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
 const coreGroup = "core";
@@ -301,6 +301,43 @@ export function serverState(server: MCPServerRow, language: Language): ServerSta
     };
   }
   return { tone: "warn", label: "mcp.state.unmeasured", params: {} };
+}
+
+export function serverRowOf(server: MCPRegistryRow, weight: MCPServerRow | undefined): MCPServerRow {
+  return {
+    name: server.name,
+    transport: server.transport,
+    measured: weight?.measured ?? false,
+    tools: weight?.tools ?? 0,
+    tokens: weight?.tokens ?? 0,
+    cause: server.cause,
+  };
+}
+
+export function agentServerState(
+  server: MCPRegistryRow,
+  agent: string,
+  read: Reading<MCPServerRow[]> | undefined,
+  language: Language,
+): ServerState {
+  if (agent === "") {
+    return serverState(serverRowOf(server, undefined), language);
+  }
+  if (read === undefined) {
+    return { tone: "idle", label: "mcp.state.loading", params: {} };
+  }
+  if (!read.ok) {
+    return { tone: "idle", label: "mcp.state.unreadable", params: {} };
+  }
+  const weight = read.value.find((row) => row.name === server.name);
+  if (weight === undefined) {
+    return { tone: "idle", label: "mcp.state.unused", params: { agent } };
+  }
+  return serverState(serverRowOf(server, weight), language);
+}
+
+export function isKnownReading<T>(read: Reading<T> | undefined): boolean {
+  return read?.ok === true;
 }
 
 export function formatCount(language: Language, value: number): string {
