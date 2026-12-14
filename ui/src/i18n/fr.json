@@ -889,7 +889,7 @@
   "review.age.days": "il y a {count} j",
   "settings.nav.appearance": "Apparence",
   "settings.group.interface": "Interface",
-  "settings.group.plugins": "Extensions",
+  "settings.group.plugins": "Plugins",
   "settings.plugin.pending": "Cette page s'affichera avec le moteur de blocs, à venir.",
   "theme.label": "Thème",
   "theme.system": "Système",
