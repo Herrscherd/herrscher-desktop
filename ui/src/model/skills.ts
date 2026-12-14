@@ -4,6 +4,7 @@ export interface SkillOption {
   name: string;
   origin: string;
   description: string;
+  lastSeen: string;
   approved: boolean;
 }
 
@@ -27,6 +28,7 @@ export function parseSkillList(json: string): SkillOption[] | null {
       name,
       origin: text(row, "origin"),
       description: text(row, "description"),
+      lastSeen: text(row, "lastSeen"),
       approved: row.approved === true,
     });
   }

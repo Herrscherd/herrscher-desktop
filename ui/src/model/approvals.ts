@@ -68,6 +68,21 @@ export function parseApprovalRules(json: string): ApprovalRule[] | null {
   return rules;
 }
 
+export type RuleScope = "all";
+
+export interface ScopedRule {
+  rule: ApprovalRule;
+  scope: RuleScope;
+}
+
+export const ruleScopeKey: Record<RuleScope, MessageKey> = {
+  all: "approvals.scope.all",
+};
+
+export function scopeGlobalRules(rules: readonly ApprovalRule[]): ScopedRule[] {
+  return rules.map((rule) => ({ rule, scope: "all" }));
+}
+
 export function ruleTarget(rule: ApprovalRule): string {
   return rule.pattern === "" ? rule.tool : `${rule.tool}(${rule.pattern})`;
 }

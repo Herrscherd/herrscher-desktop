@@ -125,10 +125,13 @@ async function loadLearnedSkills() {
         {#if awaiting.length === 0}
           <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.skills.none")}</Text></Stack>
         {:else}
-          {#each awaiting as skill, index (skill.name)}
-            <SettingRow title={skill.name} description={skill.description} divided={index > 0}>
-              {#snippet control()}{/snippet}
-            </SettingRow>
+          {#each awaiting as skill (skill.name)}
+            <SettingRow
+              title={skill.name}
+              titleCode
+              description={skill.lastSeen === "" ? "" : t("memory.skills.lastSeen", { when: skill.lastSeen })}
+              divided
+            />
           {/each}
         {/if}
       </Card>

@@ -6,8 +6,11 @@ import {
   type ApprovalRule,
   approvalRuleCommand,
   ruleDecisionLook,
+  ruleScopeKey,
   ruleTarget,
+  type ScopedRule,
   type SpendReport,
+  scopeGlobalRules,
   spendGaps,
 } from "../model/approvals";
 import { loadApprovalRules, loadSpendLastDay } from "../model/creation";
@@ -15,9 +18,8 @@ import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 
-interface RuleRow {
+interface RuleRow extends ScopedRule {
   id: number;
-  rule: ApprovalRule;
 }
 
 const { language, t } = useLocale();
@@ -27,10 +29,11 @@ let adding = $state(false);
 const startRulesLoad = latestRequests();
 const startSpendLoad = latestRequests();
 
-const ruleRows = $derived<RuleRow[]>(rules?.ok ? rules.items.map((rule, id) => ({ id, rule })) : []);
+const ruleRows = $derived<RuleRow[]>(rules?.ok ? scopeGlobalRules(rules.items).map((row, id) => ({ id, ...row })) : []);
 const columns = $derived<DataColumn[]>([
-  { key: "action", label: t("approvals.col.action"), width: "34%" },
-  { key: "motif", label: t("approvals.col.motif"), width: "66%" },
+  { key: "action", label: t("approvals.col.action"), width: "96px" },
+  { key: "motif", label: t("approvals.col.motif"), width: "45%" },
+  { key: "scope", label: t("approvals.col.scope") },
 ]);
 
 onMount(() => {
@@ -55,8 +58,10 @@ async function loadSpend() {
   {#if key === "action"}
     {@const look = ruleDecisionLook(row.rule)}
     <Chip tone={look.tone}>{t(look.key)}</Chip>
-  {:else}
+  {:else if key === "motif"}
     <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.rule)}</Text>
+  {:else}
+    <Text size="xs" tone="di">{t(ruleScopeKey[row.scope])}</Text>
   {/if}
 {/snippet}
 

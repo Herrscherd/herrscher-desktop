@@ -5,7 +5,9 @@ import {
   parseApprovalRules,
   parseSpendReport,
   ruleDecisionLook,
+  ruleScopeKey,
   ruleTarget,
+  scopeGlobalRules,
   spendGaps,
 } from "./approvals";
 
@@ -212,5 +214,21 @@ describe("spendGaps", () => {
       "approvals.spend.gap.unreadable",
       "approvals.spend.gap.unpriced",
     ]);
+  });
+});
+
+describe("scopeGlobalRules", () => {
+  it("gives every rule read from the global list the scope of all sessions", () => {
+    const rules =
+      parseApprovalRules(
+        '["allow Bash(go test ./...)","deny Bash(git push --force origin master)"]',
+      ) ?? [];
+    const rows = scopeGlobalRules(rules);
+    expect(rows.map((row) => row.scope)).toEqual(["all", "all"]);
+    expect(rows.map((row) => row.rule)).toEqual(rules);
+  });
+
+  it("names the scope with the all-sessions message key", () => {
+    expect(ruleScopeKey.all).toBe("approvals.scope.all");
   });
 });
