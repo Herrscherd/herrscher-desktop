@@ -257,6 +257,7 @@
   "settings.label": "Settings",
   "settings.title": "Settings",
   "settings.navLabel": "Settings sections",
+  "settings.search": "Search settings",
   "settings.back": "Back to sessions",
   "settings.group.agents": "Agents",
   "settings.nav.providers": "Providers and accounts",

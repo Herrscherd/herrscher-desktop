@@ -257,6 +257,7 @@
   "settings.label": "Réglages",
   "settings.title": "Réglages",
   "settings.navLabel": "Sections des réglages",
+  "settings.search": "Chercher un réglage",
   "settings.back": "Retour aux sessions",
   "settings.group.agents": "Agents",
   "settings.nav.providers": "Fournisseurs et comptes",

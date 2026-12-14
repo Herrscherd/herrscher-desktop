@@ -3,14 +3,15 @@ import type { Snippet } from "svelte";
 
 interface Props {
   active?: boolean;
+  dense?: boolean;
   onclick: () => void;
   children: Snippet;
 }
 
-let { active = false, onclick, children }: Props = $props();
+let { active = false, dense = false, onclick, children }: Props = $props();
 </script>
 
-<button class="item" class:active type="button" aria-current={active ? "true" : undefined} {onclick}>
+<button class="item" class:active class:dense type="button" aria-current={active ? "true" : undefined} {onclick}>
   {@render children()}
 </button>
 
@@ -38,6 +39,17 @@ let { active = false, onclick, children }: Props = $props();
 
   .active {
     background: var(--active);
+  }
+
+  .item.dense {
+    width: 100%;
+    height: 26px;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: 6px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
   }
 
   .active:hover {

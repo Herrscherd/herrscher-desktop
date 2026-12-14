@@ -1,6 +1,27 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { ArrowLeft, Button, Dot, Kbd, ListItem, Pane, ScrollArea, Sidebar, Stack, Text } from "../lib/ui";
+import {
+  ArrowLeft,
+  Bot,
+  Button,
+  CircleCheck,
+  Column,
+  Dot,
+  FileText,
+  GitBranch,
+  Icon,
+  type IconGlyph,
+  Kbd,
+  ListItem,
+  Lock,
+  Plug,
+  ScrollArea,
+  SearchField,
+  Server,
+  Sidebar,
+  Stack,
+  Text,
+} from "../lib/ui";
 import { defaultSettingsSection, type SettingsSection } from "../model/settings";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
@@ -24,96 +45,100 @@ let {
   onclose,
 }: Props = $props();
 
-const { t } = useLocale();
+interface NavEntry {
+  section: SettingsSection;
+  label: string;
+  icon: IconGlyph;
+}
+
+interface NavGroup {
+  label: string;
+  entries: NavEntry[];
+}
+
+const { language, t } = useLocale();
 let section = $state<SettingsSection>(initialSection);
+let query = $state("");
 
 $effect(() => {
   section = initialSection;
 });
+
+const navGroups = $derived<NavGroup[]>([
+  {
+    label: t("settings.group.agents"),
+    entries: [
+      { section: "providers", label: t("settings.nav.providers"), icon: Bot },
+      { section: "mcp", label: t("settings.nav.mcp"), icon: Plug },
+      { section: "memory", label: t("settings.nav.memory"), icon: FileText },
+    ],
+  },
+  {
+    label: t("settings.group.execution"),
+    entries: [
+      { section: "approvals", label: t("settings.nav.approvals"), icon: CircleCheck },
+      { section: "hosts", label: t("settings.nav.hosts"), icon: Server },
+      { section: "worktrees", label: t("settings.nav.worktrees"), icon: GitBranch },
+    ],
+  },
+  {
+    label: t("settings.group.sharing"),
+    entries: [{ section: "privacy", label: t("settings.nav.privacy"), icon: Lock }],
+  },
+]);
+
+const needle = $derived(query.trim().toLocaleLowerCase(language));
+const visibleGroups = $derived<NavGroup[]>(
+  navGroups
+    .map((group) => ({
+      label: group.label,
+      entries: group.entries.filter((entry) => entry.label.toLocaleLowerCase(language).includes(needle)),
+    }))
+    .filter((group) => group.entries.length > 0),
+);
 </script>
 
-<Pane label={t("settings.label")}>
-  {#snippet header()}
-    <Text as="h2" size="md" weight={600}>{t("settings.title")}</Text>
-  {/snippet}
-  <Stack direction="row" align="stretch" grow>
-    <Sidebar label={t("settings.navLabel")}>
+<Stack direction="row" align="stretch" grow>
+    <Sidebar label={t("settings.navLabel")} width={248}>
       {#snippet header()}
         <Stack direction="row" gap={2} align="center">
           <Button variant="ghost" size="sm" icon={ArrowLeft} onclick={onclose}>{t("settings.back")}</Button>
           <Kbd>{t("keys.escape")}</Kbd>
         </Stack>
       {/snippet}
-      <Text size="xs" tone="di">{t("settings.group.agents")}</Text>
-      <ListItem
-        active={section === "providers"}
-        onclick={() => {
-          section = "providers";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.providers")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "mcp"}
-        onclick={() => {
-          section = "mcp";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.mcp")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "memory"}
-        onclick={() => {
-          section = "memory";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.memory")}</Text>
-      </ListItem>
-      <Text size="xs" tone="di">{t("settings.group.execution")}</Text>
-      <ListItem
-        active={section === "approvals"}
-        onclick={() => {
-          section = "approvals";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.approvals")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "hosts"}
-        onclick={() => {
-          section = "hosts";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.hosts")}</Text>
-      </ListItem>
-      <ListItem
-        active={section === "worktrees"}
-        onclick={() => {
-          section = "worktrees";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.worktrees")}</Text>
-      </ListItem>
-      <Text size="xs" tone="di">{t("settings.group.sharing")}</Text>
-      <ListItem
-        active={section === "privacy"}
-        onclick={() => {
-          section = "privacy";
-        }}
-      >
-        <Text size="sm" tone="fg">{t("settings.nav.privacy")}</Text>
-      </ListItem>
+      <Stack padding={2}>
+        <Stack paddingCss="0 0 6px">
+          <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
+        </Stack>
+        {#each visibleGroups as group (group.label)}
+          <Stack paddingCss="8px 8px 3px">
+            <Text size="xs" tone="di" weight={500}>{group.label}</Text>
+          </Stack>
+          {#each group.entries as entry (entry.section)}
+            <ListItem
+              dense
+              active={section === entry.section}
+              onclick={() => {
+                section = entry.section;
+              }}
+            >
+              <Icon glyph={entry.icon} size={15} tone={section === entry.section ? "fg" : "mu"} />
+              <Text size="sm" tone="fg">{entry.label}</Text>
+            </ListItem>
+          {/each}
+        {/each}
+      </Stack>
       {#snippet footer()}
         {#if version !== ""}
-          <Stack direction="row" gap={2} align="center">
+          <Stack paddingCss="0 6px" direction="row" gap={2} align="center">
             <Dot tone="ok" />
-            <Text size="xs" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
+            <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
           </Stack>
         {/if}
       {/snippet}
     </Sidebar>
     <ScrollArea label={t("settings.label")}>
-      <Stack direction="column" padding={4}>
+      <Column width={840} paddingCss="28px 40px">
         {#if section === "providers"}
           <ProvidersSettings {daemonOnline} />
         {:else if section === "memory"}
@@ -129,7 +154,6 @@ $effect(() => {
         {:else if section === "privacy"}
           <PrivacySettings {daemonOnline} />
         {/if}
-      </Stack>
+      </Column>
     </ScrollArea>
   </Stack>
-</Pane>
