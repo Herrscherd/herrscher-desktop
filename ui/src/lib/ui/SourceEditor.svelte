@@ -34,7 +34,7 @@ const changedSet = $derived(new Set(changed));
     flex: 1;
     min-height: 0;
     padding: 10px 0;
-    background: #080808;
+    background: var(--source-bg);
     overflow: hidden;
   }
 
@@ -48,7 +48,7 @@ const changedSet = $derived(new Set(changed));
     font-family: var(--mono, ui-monospace, monospace);
     font-size: 12.5px;
     font-variant-numeric: tabular-nums;
-    color: #6e6e6e;
+    color: var(--diff-gutter);
   }
 
   .num {
@@ -69,7 +69,7 @@ const changedSet = $derived(new Set(changed));
     outline: none;
     resize: none;
     background: transparent;
-    color: #d4d4d4;
+    color: var(--diff-tx);
     font-family: var(--mono, ui-monospace, monospace);
     font-size: 12.5px;
     line-height: 21px;
