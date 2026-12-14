@@ -57,15 +57,16 @@ import ProjectPicker from "./ProjectPicker.svelte";
 interface Props {
   workspace: Workspace;
   onclose: () => void;
+  presetAgent?: string;
 }
 
-let { workspace, onclose }: Props = $props();
+let { workspace, onclose, presetAgent = "" }: Props = $props();
 
 const { language, t } = useLocale();
 let prompt = $state("");
 let project = $state("");
 let base = $state("");
-let agent = $state("");
+let agent = $derived(presetAgent);
 let modelChoice = $state("");
 let effort = $state("");
 let accountChoice = $state("");
