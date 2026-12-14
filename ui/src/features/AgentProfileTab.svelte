@@ -9,26 +9,22 @@ import {
   switchKeys,
 } from "../model/agentProfile";
 import { saveReply } from "../model/agentReply";
+import type { ReplyDraft } from "../model/replyDraft.svelte";
 
 interface Props {
   profile: AgentProfile;
+  draft: ReplyDraft;
   onsaved: () => void;
 }
 
-let { profile, onsaved }: Props = $props();
+let { profile, draft, onsaved }: Props = $props();
 
 const { language, t } = useLocale();
-let saved = $state("");
-let draft = $state("");
 let saving = $state(false);
 let refusal = $state<string | null>(null);
 
-$effect(() => {
-  saved = profile.reply;
-  draft = profile.reply;
-});
-
-const dirty = $derived(draft !== saved);
+const current = $derived(draft.valueOr(profile.reply));
+const dirty = $derived(current !== profile.reply);
 const replyGroups = $derived<SelectGroup[]>([
   {
     label: null,
@@ -46,17 +42,17 @@ function switchLabel(state: SwitchState): string {
 }
 
 function cancel() {
-  draft = saved;
+  draft.set(null);
   refusal = null;
 }
 
 async function save() {
   saving = true;
   refusal = null;
-  const outcome = await saveReply(profile.name, draft, language);
+  const outcome = await saveReply(profile.name, current, language);
   saving = false;
   if (outcome.ok) {
-    saved = draft;
+    draft.set(null);
     onsaved();
     return;
   }
@@ -98,7 +94,12 @@ async function save() {
       {t("agents.section.behavior")}
     {/snippet}
     <Field variant="row" tall term={t("agents.field.reply")}>
-      <Select bind:value={draft} label={t("agents.field.reply")} groups={replyGroups} disabled={saving} />
+      <Select
+        bind:value={() => current, (next) => draft.set(next)}
+        label={t("agents.field.reply")}
+        groups={replyGroups}
+        disabled={saving}
+      />
     </Field>
     <Field variant="row" tall term={t("agents.field.contextDelta")}>
       <Text tone="tx">{switchLabel(profile.contextDelta)}</Text>

@@ -6,22 +6,20 @@ import {
   type DataColumn,
   DataTable,
   Dot,
-  Field,
   isBrandMarkName,
   Separator,
   Stack,
   Tabs,
   Text,
 } from "../lib/ui";
-import { type AgentProfile, type Gateway, gatewayLabel } from "../model/agentProfile";
+import { type Gateway, gatewayLabel } from "../model/agentProfile";
 
 interface Props {
-  profile: AgentProfile;
   trigger: string;
   gateways: Gateway[];
 }
 
-let { profile, trigger, gateways }: Props = $props();
+let { trigger, gateways }: Props = $props();
 
 const { t } = useLocale();
 let picked = $state<string | null>(null);
@@ -49,7 +47,9 @@ const columns = $derived<DataColumn[]>([
 {/snippet}
 
 {#if current === undefined}
-  <Text tone="di">{t("agents.bots.none")}</Text>
+  <Stack direction="column" paddingCss="14px 16px">
+    <Text tone="di">{t("agents.bots.none")}</Text>
+  </Stack>
 {:else}
   <Stack direction="column" grow>
     <Stack direction="row" align="center" height={46} paddingCss="0 14px">
@@ -67,49 +67,32 @@ const columns = $derived<DataColumn[]>([
       />
     </Stack>
     <Separator />
-    <Stack direction="row" align="start" wrap gapCss="14px" paddingCss="14px 16px" grow>
-      <Stack direction="column" gapCss="14px" grow basisCss="260px">
-        <Card flush>
-          {#snippet header()}
-            {t("agents.bots.connection")}
-          {/snippet}
-          <Field variant="row" termWidth="72px" term={t("agents.bots.field.bot")}>
-            <Text tone="tx">
-              {current.linked ? t("agents.side.botLinked") : t("agents.side.botNone", { name: profile.name })}
-            </Text>
-          </Field>
-          <Field variant="row" termWidth="72px" term={t("agents.field.reply")}>
-            <Text tone="tx">{trigger}</Text>
-          </Field>
-        </Card>
-      </Stack>
-      <Stack direction="column" gapCss="14px" grow basisCss="260px">
-        <Card>
-          {#snippet header()}
-            {t("agents.bots.channels")}
-          {/snippet}
-          {#if current.conversations.length === 0}
-            <Text tone="di">{t("agents.bots.noChannel")}</Text>
-          {:else}
-            <Stack direction="column" marginCss="2px -8px 4px">
-              <DataTable
-                label={t("agents.bots.channels")}
-                columns={columns}
-                rows={current.conversations}
-                rowKey={(conversation) => conversation}
-              >
-                {#snippet cell(conversation: string, key: string)}
-                  {#if key === "channel"}
-                    <Text tone="fg" size="sm" truncate>{conversation}</Text>
-                  {:else}
-                    <Text tone="mu" size="sm" truncate>{trigger}</Text>
-                  {/if}
-                {/snippet}
-              </DataTable>
-            </Stack>
-          {/if}
-        </Card>
-      </Stack>
+    <Stack direction="column" paddingCss="14px 16px" grow>
+      <Card>
+        {#snippet header()}
+          {t("agents.bots.channels")}
+        {/snippet}
+        {#if current.conversations.length === 0}
+          <Text tone="di">{t("agents.bots.noChannel")}</Text>
+        {:else}
+          <Stack direction="column" marginCss="2px -8px 4px">
+            <DataTable
+              label={t("agents.bots.channels")}
+              columns={columns}
+              rows={current.conversations}
+              rowKey={(conversation) => conversation}
+            >
+              {#snippet cell(conversation: string, key: string)}
+                {#if key === "channel"}
+                  <Text tone="fg" size="sm" truncate>{conversation}</Text>
+                {:else}
+                  <Text tone="mu" size="sm" truncate>{trigger}</Text>
+                {/if}
+              {/snippet}
+            </DataTable>
+          </Stack>
+        {/if}
+      </Card>
     </Stack>
   </Stack>
 {/if}

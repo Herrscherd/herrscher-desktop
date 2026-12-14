@@ -21,6 +21,13 @@ export function parseMemorySearch(output: string): MemoryHit[] {
   return hits;
 }
 
+export const memorySearchDelayMs = 250;
+
+export function scheduleMemorySearch(run: () => void, delayMs = memorySearchDelayMs): () => void {
+  const timer = setTimeout(run, delayMs);
+  return () => clearTimeout(timer);
+}
+
 export function loadMemorySearch(language: Language, query: string): Promise<Listing<MemoryHit>> {
   return listing(
     ["memory", "search", `--text=${query}`],

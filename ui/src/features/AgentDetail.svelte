@@ -19,7 +19,6 @@ import {
   Tabs,
   Text,
 } from "../lib/ui";
-import { brandOf } from "../model/agentPresentation";
 import {
   type AgentProfile,
   gatewayLabel,
@@ -32,6 +31,7 @@ import { loadGatewayKinds, loadSkills } from "../model/creation";
 import { overlaysPanel } from "../model/layout";
 import type { Listing } from "../model/listing";
 import { loadMCPRegistry, type MCPRegistryRow } from "../model/mcp";
+import { ReplyDraft } from "../model/replyDraft.svelte";
 import type { Session } from "../model/sessions";
 import type { SkillOption } from "../model/skills";
 import AgentBots from "./AgentBots.svelte";
@@ -66,6 +66,11 @@ let gatewayKinds = $state<string[]>([]);
 let registry = $state<Listing<MCPRegistryRow> | null>(null);
 let skills = $state<Listing<SkillOption> | null>(null);
 let duplicating = $state(false);
+const replyDraft = new ReplyDraft();
+
+$effect(() => {
+  replyDraft.follow(name);
+});
 
 const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
   { id: "profile", label: t("agents.tab.profile") },
@@ -108,7 +113,6 @@ $effect(() => {
   };
 });
 
-const engineMark = $derived(load.state === "ready" ? brandOf(load.profile.backend) : null);
 let viewportWidth = $state(window.innerWidth);
 const panelBelow = $derived(overlaysPanel(viewportWidth));
 const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile, gatewayKinds) : []);
@@ -162,7 +166,6 @@ function closeDuplicate(created: string | null) {
       id="agent-detail"
       label={t("agents.tabsLabel")}
       variant="underline"
-      scrollable
       {tabs}
       active={tab}
       onselect={(next) => {
@@ -198,9 +201,9 @@ function closeDuplicate(created: string | null) {
           detail={load.failure.detail === "" ? t("daemon.noDetail") : load.failure.detail}
         />
       {:else if tab === "profile"}
-        <AgentProfileTab profile={load.profile} onsaved={reload} />
+        <AgentProfileTab profile={load.profile} draft={replyDraft} onsaved={reload} />
       {:else if tab === "bots"}
-        <AgentBots profile={load.profile} trigger={replyLabel(load.profile.reply)} {gateways} />
+        <AgentBots trigger={replyLabel(load.profile.reply)} {gateways} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}
@@ -212,7 +215,10 @@ function closeDuplicate(created: string | null) {
   {#if load.state === "ready"}
     <SidePanel label={t("agents.side.title")} flush stacked={panelBelow}>
       {#snippet header()}
-        <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
+        <Stack direction="row" align="center" gap={2}>
+          <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
+          <Text size="xs" tone="di">{t("agents.side.hint")}</Text>
+        </Stack>
       {/snippet}
       <Stack direction="column" gap={0}>
         <Stack direction="column" gap={2} paddingCss="12px 14px">
@@ -221,21 +227,16 @@ function closeDuplicate(created: string | null) {
             <Monogram letter={agentInitial(load.profile.name)} />
             <Stack direction="column" grow>
               <Text tone="fg" size="sm" truncate>{load.profile.name}</Text>
-              {#if load.profile.tags.length > 0}
-                <Text size="xs" tone="di" truncate>{load.profile.tags.join(", ")}</Text>
-              {/if}
+              <Text size="xs" tone="di" truncate>{t("agents.profile.pending")}</Text>
             </Stack>
           </Stack>
-        </Stack>
-        <Separator />
-        <Stack direction="column" gap={2} paddingCss="12px 14px">
-          <SectionLabel>{t("agents.side.engine")}</SectionLabel>
-          <Stack direction="row" gap={2} align="center">
-            <Text size="sm" tone="di" width="92px">{t("agents.side.provider")}</Text>
-            {#if engineMark !== null}
-              <BrandMark mark={engineMark} size={12} decorative />
-            {/if}
-            <Text size="sm" tone="mu">{load.profile.backend === "" ? t("agents.notSet") : load.profile.backend}</Text>
+          <Stack direction="row" align="center" gap={2} paddingCss="0 8px">
+            <Monogram letter={agentInitial(load.profile.name)} size="xs" />
+            <Text size="sm" tone="fg">{load.profile.name}</Text>
+            {#each load.profile.tags as tag (tag)}
+              <Chip tone="agent" size="xs">{tag}</Chip>
+            {/each}
+            <Text size="xs" tone="di">{t("agents.side.sessionHeader")}</Text>
           </Stack>
         </Stack>
         {#each gateways as gateway (gateway.kind)}
@@ -247,14 +248,25 @@ function closeDuplicate(created: string | null) {
               {/if}
               {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
             </SectionLabel>
-            <Text size="sm" tone="mu">
-              {gateway.linked ? t("agents.side.botLinked") : t("agents.side.botNone", { name: load.profile.name })}
-            </Text>
-            {#if gateway.conversations.length > 0}
-              <Stack direction="row" gap={1} wrap>
-                {#each gateway.conversations as conversation (conversation)}
-                  <Chip size="xs">{conversation}</Chip>
-                {/each}
+            {#if gateway.linked}
+              <Stack direction="row" align="center" gap={2} paddingCss="8px 10px">
+                <Monogram letter={agentInitial(load.profile.name)} size="sm" />
+                <Stack direction="column" grow>
+                  <Text tone="fg" size="sm" truncate>{load.profile.name}</Text>
+                  <Text size="xs" tone="di" truncate>{replyLabel(load.profile.reply)}</Text>
+                </Stack>
+              </Stack>
+              {#if gateway.conversations.length > 0}
+                <Stack direction="row" gap={1} wrap>
+                  {#each gateway.conversations as conversation (conversation)}
+                    <Chip size="xs">{conversation}</Chip>
+                  {/each}
+                </Stack>
+              {/if}
+            {:else}
+              <Stack direction="row" align="center" gap={2}>
+                <Text size="sm" tone="di">{t("agents.side.botNone", { name: load.profile.name })}</Text>
+                <Button variant="ghost" size="sm" onclick={() => { tab = "bots"; }}>{t("agents.side.link")}</Button>
               </Stack>
             {/if}
           </Stack>

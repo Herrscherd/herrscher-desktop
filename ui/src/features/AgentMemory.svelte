@@ -2,10 +2,9 @@
 import { useLocale } from "../i18n/context";
 import { type DataColumn, DataTable, Notice, SearchField, Stack, Text } from "../lib/ui";
 import type { Listing } from "../model/listing";
-import { loadMemorySearch, type MemoryHit } from "../model/memorySearch";
+import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
 
 const { language, t } = useLocale();
-const searchDelayMs = 250;
 let query = $state("");
 let found = $state<Listing<MemoryHit> | null>(null);
 const searched = $derived(query.trim());
@@ -22,16 +21,16 @@ $effect(() => {
     return;
   }
   let stale = false;
-  const timer = setTimeout(() => {
+  const cancel = scheduleMemorySearch(() => {
     void loadMemorySearch(language, text).then((listing) => {
       if (!stale) {
         found = listing;
       }
     });
-  }, searchDelayMs);
+  });
   return () => {
     stale = true;
-    clearTimeout(timer);
+    cancel();
   };
 });
 </script>
