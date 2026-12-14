@@ -806,6 +806,8 @@
   "skills.detail.sharing": "Sharing",
   "skills.detail.seen": "Last used",
   "skills.detail.path": "Folder",
+  "skills.facts.title": "Details",
+  "skills.facts.source": "read from the daemon",
   "skills.seen": "Seen {time}",
   "skills.neverSeen": "Never used",
   "skills.none": "No skill in the library.",

@@ -158,7 +158,7 @@ async function removeShare(share: ConnectionShare) {
     </Stack>
   {:else if key === "target"}
     <Stack direction="row" gap={2} align="center">
-      <Monogram letter={share.target.slice(0, 1).toLocaleUpperCase()} size="xs" tone="target" />
+      <Monogram letter={share.target.slice(0, 1).toLocaleUpperCase()} size="xxs" tone="avatar" tint="var(--title)" ring={false} />
       <Text size="sm" tone="mu" truncate>{share.target}</Text>
     </Stack>
   {:else if key === "since"}

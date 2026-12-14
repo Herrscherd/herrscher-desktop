@@ -806,6 +806,8 @@
   "skills.detail.sharing": "Partage",
   "skills.detail.seen": "Dernière utilisation",
   "skills.detail.path": "Dossier",
+  "skills.facts.title": "Fiche",
+  "skills.facts.source": "lue dans le daemon",
   "skills.seen": "Vue le {time}",
   "skills.neverSeen": "Jamais utilisée",
   "skills.none": "Aucune skill dans la bibliothèque.",
