@@ -535,6 +535,12 @@ export function sessionOf(decoded: DecodedEvent): string | null {
   }
 }
 
+const appFeedTypes = ["notice", "reply", "gap"] as const;
+
+export function isAppFeedLine(line: string): boolean {
+  return appFeedTypes.some((type) => line.includes(`"t":"${type}"`));
+}
+
 export function decodeEventLine(line: string): DecodedEvent {
   let parsed: unknown;
   try {

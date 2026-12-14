@@ -18,6 +18,7 @@ import {
   type DecodedEvent,
   decodeEventLine,
   type EventFrame,
+  isAppFeedLine,
   newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
@@ -125,6 +126,7 @@ export type PullRequestView =
 const signalPollMilliseconds = 5000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
+const appFollowRetries = 4;
 
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -141,6 +143,8 @@ export class Workspace {
   selectedName = $state<string | null>(null);
   transcript = $state<Transcript>(emptyTranscript());
   followFailure = $state<Failure | null>(null);
+  windowFocused = $state(false);
+  turnsOnlyWhenAway = $state(true);
   draft = $state("");
   queued = $state<QueuedMessage | null>(null);
   pending = $state<QueuedMessage[]>([]);
@@ -216,7 +220,10 @@ export class Workspace {
   #eventRefreshPending = false;
   #lifetime = 0;
   #notificationsSeeded = false;
-  #announced: ReadonlySet<string> = new Set<string>();
+  #announced = new Set<string>();
+  #appFollowAttempt = 0;
+  #appFollowRetry: ReturnType<typeof setTimeout> | null = null;
+  #appFollowExhausted = false;
   readonly #language: Language;
 
   constructor(language: Language) {
@@ -728,19 +735,26 @@ export class Workspace {
   }
 
   #startAppFollow() {
-    if (this.#appFollow !== null) {
+    if (this.#appFollow !== null || this.#appFollowRetry !== null || this.#appFollowExhausted) {
       return;
     }
     const follow = followEvents(null, (line) => this.#receiveAll(line));
     this.#appFollow = follow;
-    void follow.ended.then(() => {
-      if (this.#appFollow === follow) {
-        this.#appFollow = null;
+    void follow.ended.then((end) => {
+      if (this.#appFollow !== follow) {
+        return;
+      }
+      this.#appFollow = null;
+      if (end.kind === "failed") {
+        this.#retryAppFollow({ code: end.code, detail: end.detail });
       }
     });
   }
 
   #stopAppFollow() {
+    this.#cancelAppFollowRetry();
+    this.#appFollowAttempt = 0;
+    this.#appFollowExhausted = false;
     const follow = this.#appFollow;
     this.#appFollow = null;
     if (follow) {
@@ -748,9 +762,50 @@ export class Workspace {
     }
   }
 
+  #interruptAppFollow(failure: Failure) {
+    const follow = this.#appFollow;
+    this.#appFollow = null;
+    if (follow) {
+      void follow.stop();
+    }
+    this.#retryAppFollow(failure);
+  }
+
+  #retryAppFollow(failure: Failure) {
+    if (this.#appFollowAttempt >= appFollowRetries) {
+      this.#appFollowExhausted = true;
+      this.followFailure = failure;
+      return;
+    }
+    const delay = retryDelay(this.#appFollowAttempt);
+    this.#appFollowAttempt += 1;
+    this.#appFollowRetry = setTimeout(() => {
+      this.#appFollowRetry = null;
+      this.#startAppFollow();
+    }, delay);
+  }
+
+  #cancelAppFollowRetry() {
+    if (this.#appFollowRetry !== null) {
+      clearTimeout(this.#appFollowRetry);
+      this.#appFollowRetry = null;
+    }
+  }
+
   #receiveAll(line: string) {
+    if (!isAppFeedLine(line)) {
+      return;
+    }
     const decoded = decodeEventLine(line);
-    if (decoded.kind !== "frame" || decoded.frame.session === "") {
+    if (decoded.kind !== "frame") {
+      return;
+    }
+    if (decoded.frame.t === "gap") {
+      this.#interruptAppFollow({ code: "stream_ended", detail: "gap" });
+      return;
+    }
+    this.#appFollowAttempt = 0;
+    if (decoded.frame.session === "") {
       return;
     }
     this.#announceLive(decoded.frame.session, decoded.frame);
@@ -758,25 +813,32 @@ export class Workspace {
 
   #announceLive(session: string, frame: EventFrame) {
     if (frame.t === "notice") {
-      this.#announceOne(pullRequestMergedOf(session, frame.notice, Date.now()), "pr.merged");
+      this.#announceOne(pullRequestMergedOf(session, frame.notice, Date.now()), "pr.merged", true);
     }
     if (frame.t === "reply") {
-      this.#announceOne(turnFinishedOf(session, frame, Date.now()), "turn.finished");
+      this.#announceOne(
+        turnFinishedOf(session, frame, Date.now()),
+        "turn.finished",
+        !this.#watched(session),
+      );
     }
   }
 
-  #announceOne(item: ToastItem | null, category: BuiltinNotice) {
+  #watched(session: string): boolean {
+    return this.turnsOnlyWhenAway && this.windowFocused && session === this.selectedName;
+  }
+
+  #announceOne(item: ToastItem | null, category: BuiltinNotice, toastable: boolean) {
     if (item === null) {
       return;
     }
-    this.#announce([item], !isNoticeMuted(this.mutedNotices, category));
+    this.#announce([item], toastable && !isNoticeMuted(this.mutedNotices, category));
   }
 
   #announce(items: readonly ToastItem[], toast: boolean) {
-    const step = announcePending(this.#announced, items);
-    this.#announced = step.announced;
+    const fresh = announcePending(this.#announced, items);
     if (toast) {
-      for (const item of step.fresh) {
+      for (const item of fresh) {
         this.toasts = enqueueToast(this.toasts, item, Date.now());
       }
     }
@@ -1098,9 +1160,6 @@ export class Workspace {
     const answered = frame.t === "approval_answered" || frame.t === "approval_answer";
     if (answered) {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
-    }
-    if (flow.live) {
-      this.#announceLive(name, frame);
     }
     if (frame.t === "caught_up") {
       flow.live = true;

@@ -5,6 +5,7 @@ import {
   decodeEventLine,
   EVENT_TYPES,
   type EventType,
+  isAppFeedLine,
   newerProtocolOf,
   PROTOCOL_VERSION,
   SCHEMA_EVENT_TYPES,
@@ -480,5 +481,18 @@ describe("tool call instants", () => {
       tool_call: { id: "c1", tool: "Read", state: "started", at: "bientôt" },
     });
     expect(frame).toMatchObject({ toolCall: { at: null } });
+  });
+});
+
+describe("app feed prefilter", () => {
+  it.each([
+    ['{"t":"notice","session":"a"}', true],
+    ['{"t":"reply","session":"a"}', true],
+    ['{"t":"gap","value":"dropped"}', true],
+    ['{"t":"human","session":"a"}', false],
+    ['{"t":"tool","session":"a"}', false],
+    ['{"t":"approval","session":"a"}', false],
+  ])("keeps %s only when its type reaches the app feed: %s", (line, keep) => {
+    expect(isAppFeedLine(line)).toBe(keep);
   });
 });

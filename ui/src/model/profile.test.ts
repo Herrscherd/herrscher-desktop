@@ -20,6 +20,7 @@ import {
   withNoticeMuted,
   withShortcut,
   withTheme,
+  withTurnsOnlyWhenAway,
   withWidgetHidden,
 } from "./profile";
 import { absentRevision } from "./profileSync";
@@ -49,6 +50,7 @@ describe("readProfile", () => {
         rail: { order: ["a"], hidden: ["b"], icons: { a: "bot" } },
         shortcuts: {},
         mutedNotices: [],
+        turnsOnlyWhenAway: true,
         widgets: { order: [], hidden: [] },
         layouts: [],
       },
@@ -174,6 +176,17 @@ describe("serializeProfile", () => {
       writable: true,
       issue: null,
     });
+  });
+});
+
+describe("turns only when away", () => {
+  it("is on by default and survives a round trip with the setting off", () => {
+    expect(defaultProfile.turnsOnlyWhenAway).toBe(true);
+    const off = withTurnsOnlyWhenAway(defaultProfile, false);
+    expect(readProfile(serializeProfile(off)).profile.turnsOnlyWhenAway).toBe(false);
+    expect(
+      readProfile(serializeProfile(withTurnsOnlyWhenAway(off, true))).profile.turnsOnlyWhenAway,
+    ).toBe(true);
   });
 });
 

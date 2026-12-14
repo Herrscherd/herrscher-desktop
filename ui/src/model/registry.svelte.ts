@@ -29,6 +29,7 @@ import {
   withRailOrder,
   withShortcut,
   withTheme,
+  withTurnsOnlyWhenAway,
   withWidgetHidden,
   withWidgetOrder,
 } from "./profile";
@@ -130,6 +131,10 @@ export class Registry {
 
   get mutedNotices(): string[] {
     return this.#profile.mutedNotices;
+  }
+
+  get turnsOnlyWhenAway(): boolean {
+    return this.#profile.turnsOnlyWhenAway;
   }
 
   get layouts(): UIProfile["layouts"] {
@@ -298,6 +303,10 @@ export class Registry {
 
   setNoticeMuted(key: string, muted: boolean): Promise<void> {
     return this.#update((profile) => withNoticeMuted(profile, key, muted));
+  }
+
+  setTurnsOnlyWhenAway(on: boolean): Promise<void> {
+    return this.#update((profile) => withTurnsOnlyWhenAway(profile, on));
   }
 
   setWidgetHidden(key: string, hidden: boolean): Promise<void> {

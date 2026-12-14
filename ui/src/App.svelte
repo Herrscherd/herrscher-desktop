@@ -12,6 +12,23 @@ const registry = new Registry(locale);
 
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;
+  workspace.turnsOnlyWhenAway = registry.turnsOnlyWhenAway;
+});
+
+$effect(() => {
+  workspace.windowFocused = document.hasFocus();
+  const focused = () => {
+    workspace.windowFocused = true;
+  };
+  const blurred = () => {
+    workspace.windowFocused = false;
+  };
+  window.addEventListener("focus", focused);
+  window.addEventListener("blur", blurred);
+  return () => {
+    window.removeEventListener("focus", focused);
+    window.removeEventListener("blur", blurred);
+  };
 });
 
 $effect(() => {

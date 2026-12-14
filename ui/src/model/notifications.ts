@@ -147,16 +147,27 @@ export function markAllRead(
   );
 }
 
+export const announcedLimit = 500;
+
 export function announcePending<T extends { key: string }>(
-  announced: ReadonlySet<string>,
+  announced: Set<string>,
   items: readonly T[],
-): { fresh: T[]; announced: Set<string> } {
+): T[] {
   const fresh = items.filter((item) => !announced.has(item.key));
-  const next = new Set(announced);
   for (const item of fresh) {
-    next.add(item.key);
+    announced.add(item.key);
   }
-  return { fresh, announced: next };
+  forgetOldest(announced, announcedLimit);
+  return fresh;
+}
+
+function forgetOldest(keys: Set<string>, limit: number) {
+  for (const key of keys) {
+    if (keys.size <= limit) {
+      return;
+    }
+    keys.delete(key);
+  }
 }
 
 export function liveToasts(toasts: readonly ToastEntry[], now: number): ToastEntry[] {

@@ -941,14 +941,24 @@ describe("Workspace notifications", () => {
       expect(toastKeys()).toEqual(["pullRequestMerged:other:9"]);
     });
 
-    it("does not toast a merged pull request replayed before the session feed caught up", async () => {
+    it("leaves the toast to the app-wide feed, whatever the session feed replays", async () => {
       await workspace.refresh();
       workspace.select(sessionName);
       follows[0]?.emit(prMerged("9", sessionName, 1));
-      expect(workspace.toastView.shown).toEqual([]);
       follows[0]?.emit({ t: "caught_up", value: "idle", seq: 2 });
       follows[0]?.emit(prMerged("10", sessionName, 3));
+      expect(workspace.toastView.shown).toEqual([]);
+      appFollows[0]?.emit(prMerged("10", sessionName, 3));
       expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:10`]);
+    });
+
+    it("does not toast a dismissed notice again when the app-wide feed replays it", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+      workspace.dismissToast("turnFinished:other:4");
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual([]);
     });
 
     it("toasts a merged pull request of the session on screen once, though both feeds carry it", async () => {
@@ -1004,6 +1014,72 @@ describe("Workspace notifications", () => {
       up = true;
       await workspace.reconnect();
       expect(appFollows).toHaveLength(2);
+    });
+
+    it("relaunches the app-wide feed after a failure, once the first backoff has passed", async () => {
+      await workspace.refresh();
+      appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("relaunches the app-wide feed after a gap, which the daemon writes without closing the stream", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("stops relaunching after four attempts and reports the failure", async () => {
+      await workspace.refresh();
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        appFollows[appFollows.length - 1]?.end({
+          kind: "failed",
+          code: "stream_ended",
+          detail: "",
+        });
+        await vi.advanceTimersByTimeAsync(30_000);
+      }
+      expect(appFollows).toHaveLength(5);
+      appFollows[appFollows.length - 1]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(appFollows).toHaveLength(5);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+    });
+
+    it("keeps a turn of the session on screen out of the toasts while the window has focus", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      workspace.windowFocused = true;
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("still toasts a turn of another session while the window has focus", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      workspace.windowFocused = true;
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+    });
+
+    it("toasts a turn of the session on screen when the window has no focus", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
+    });
+
+    it("toasts a turn of the session on screen when the setting is off", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      workspace.windowFocused = true;
+      workspace.turnsOnlyWhenAway = false;
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
     });
   });
 });

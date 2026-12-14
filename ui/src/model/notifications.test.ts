@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  announcedLimit,
   announcePending,
   approvalNotifications,
   bodyOfNotification,
@@ -141,20 +142,31 @@ describe("announcePending", () => {
   it("announces a request still waiting on each read only once, after its toast expires", () => {
     const item = pending("a1");
     const reads = [0, 5_000, 10_000, 15_000].map((offset) => now + offset);
-    let announced: ReadonlySet<string> = new Set();
+    const announced = new Set<string>();
     let toasts: ToastEntry[] = [];
     const announcements: NotificationItem[] = [];
     for (const readAt of reads) {
-      const step = announcePending(announced, [item]);
-      announced = step.announced;
-      announcements.push(...step.fresh);
-      toasts = step.fresh.reduce((queue, fresh) => enqueueToast(queue, fresh, readAt), toasts);
+      const fresh = announcePending(announced, [item]);
+      announcements.push(...fresh);
+      toasts = fresh.reduce((queue, next) => enqueueToast(queue, next, readAt), toasts);
     }
     expect(announcements).toEqual([item]);
     expect(visibleToasts(toasts, now).shown.map((toast) => toast.item.key)).toEqual([
       "approval:a1",
     ]);
     expect(visibleToasts(toasts, now + 15_000).shown).toEqual([]);
+  });
+
+  it("keeps only the most recent announced keys, so a forgotten one is announced again", () => {
+    const announced = new Set<string>();
+    const first = pending("0");
+    announcePending(announced, [first]);
+    const rest = Array.from({ length: announcedLimit }, (_, index) => pending(String(index + 1)));
+    announcePending(announced, rest);
+    expect(announced.size).toBe(announcedLimit);
+    expect(announced.has(first.key)).toBe(false);
+    expect(announcePending(announced, [first])).toEqual([first]);
+    expect(announcePending(announced, [rest[rest.length - 1]])).toEqual([]);
   });
 });
 
