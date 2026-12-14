@@ -1161,7 +1161,7 @@ describe("Workspace notifications", () => {
       expect(follows).toHaveLength(1);
     });
 
-    it("does not relaunch the app-wide feed when the held flow ends just before its steady timer fires", async () => {
+    it("relaunches after two seconds when the held flow ends just before its steady timer fires", async () => {
       await workspace.refresh();
       await failLastFlow();
       await vi.advanceTimersByTimeAsync(2000);
@@ -1201,6 +1201,34 @@ describe("Workspace notifications", () => {
       appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
       await vi.advanceTimersByTimeAsync(60_000);
       expect(appFollows).toHaveLength(2);
+    });
+
+    it("ignores the end of a replaced app-wide feed and keeps the new feed running", async () => {
+      let endFirst: (end: FollowEnd) => void = () => {};
+      const firstEnded = new Promise<FollowEnd>((resolve) => {
+        endFirst = resolve;
+      });
+      daemon.followEvents.mockImplementationOnce(
+        (cursor: EventCursor, onEvent: (line: string) => void) => {
+          appFollows.push({
+            cursor,
+            emit: (event) => onEvent(JSON.stringify(event)),
+            end: endFirst,
+          });
+          return { ended: firstEnded, stop: async () => true };
+        },
+      );
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      up = true;
+      await workspace.reconnect();
+      expect(appFollows).toHaveLength(2);
+      appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(2);
+      appFollows[1]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
     });
 
     it("opens no feed on focus while the daemon is away", async () => {
