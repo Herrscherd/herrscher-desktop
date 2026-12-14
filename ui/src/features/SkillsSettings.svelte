@@ -99,15 +99,8 @@ function stateTone(skill: SkillOption): "ok" | "warn" | "neutral" {
   return "neutral";
 }
 
-function sharingLabel(skill: SkillOption): string {
-  return skill.approved ? t("skills.sharing.approved") : t("skills.sharing.private");
-}
-
-function lastSeenShort(skill: SkillOption): string {
-  if (skill.lastSeen === "") {
-    return t("skills.neverSeen");
-  }
-  return formatDateTime(language, skill.lastSeen);
+function sharingLabel(approved: boolean): string {
+  return approved ? t("skills.sharing.approved") : t("skills.sharing.private");
 }
 </script>
 
@@ -141,6 +134,7 @@ function lastSeenShort(skill: SkillOption): string {
         grow={false}
         label={t("skills.stat.total")}
         value={items.length}
+        valueSize="figure"
         hint={t("skills.stat.totalDetail", { learned: learnedCount, installed: installedCount })}
       />
     </Stack>
@@ -148,7 +142,12 @@ function lastSeenShort(skill: SkillOption): string {
     <Stack direction="row" gap={5} align="start" wrap>
       <Stack direction="column" gapCss="2px" basisCss="380px">
         <Stack direction="row" gap={2} align="center" height={30}>
-          <SearchField bind:value={query} label={t("skills.searchLabel")} placeholder={t("skills.search")} />
+          <SearchField
+            bind:value={query}
+            label={t("skills.searchLabel")}
+            placeholder={t("skills.search")}
+            height={28}
+          />
           <Segmented
             label={t("skills.filter.label")}
             options={filterOptions}
@@ -175,14 +174,16 @@ function lastSeenShort(skill: SkillOption): string {
                 <Monogram letter={skillInitials(skill.name)} size="lg" tone="skill" tint={skillTint(skill.name)} />
                 <Stack direction="column" gapCss="3px" grow>
                   <Stack direction="row" gap={2} align="center">
-                    <Text weight={500} tone="fg" truncate minWidth="0">{skill.name}</Text>
+                    <Text weight={500} tone="fg" truncate minWidth="0" dense>{skill.name}</Text>
                     <Chip size="xs" tone={stateTone(skill)}>{stateLabel(skill)}</Chip>
                   </Stack>
-                  <Text size="caption" tone="di" truncate>{skill.description}</Text>
+                  <Text size="caption" tone="di" truncate dense>{skill.description}</Text>
                 </Stack>
                 <Stack direction="column" gap={1} align="end">
-                  <Text size="xs" tone="di">{originLabel(skill)}</Text>
-                  <Text size="xs" tone="mu" numeric>{lastSeenShort(skill)}</Text>
+                  <Text size="xs" tone="di" dense>{originLabel(skill)}</Text>
+                  {#if skill.lastSeen}
+                    <Text size="xs" tone="mu" numeric dense wrap="nowrap">{formatDateTime(language, skill.lastSeen)}</Text>
+                  {/if}
                 </Stack>
               </Stack>
             </ListItem>
@@ -195,14 +196,16 @@ function lastSeenShort(skill: SkillOption): string {
           <Stack direction="row" gap={3} align="center">
             <Monogram letter={skillInitials(selected.name)} size="xl" tone="skill" tint={skillTint(selected.name)} />
             <Stack direction="column" gap={0} grow>
-              <Text as="h3" size="lg" weight={600} tone="fg" truncate>{selected.name}</Text>
+              <Text as="h3" size="subhead" weight={600} tone="fg" truncate>{selected.name}</Text>
               {#if selected.description !== ""}
                 <Text size="sm" tone="di" truncate>{selected.description}</Text>
               {/if}
             </Stack>
-            <Chip size="xs" tone={selected.approved ? "ok" : "neutral"} outline={!selected.approved}>
-              {sharingLabel(selected)}
-            </Chip>
+            {#if selected.approved !== null}
+              <Chip size="xs" tone={selected.approved ? "ok" : "neutral"} outline={!selected.approved}>
+                {sharingLabel(selected.approved)}
+              </Chip>
+            {/if}
           </Stack>
         </Stack>
       {/if}

@@ -15,7 +15,7 @@ const library: SkillOption[] = [
     description: "Livre maison pour le Rust",
     state: "active",
     approved: true,
-    lastSeen: "",
+    lastSeen: null,
     path: "",
   },
   {
@@ -23,19 +23,19 @@ const library: SkillOption[] = [
     origin: "installed",
     description: "Finir une interface",
     state: "",
-    approved: false,
-    lastSeen: "",
+    approved: null,
+    lastSeen: null,
     path: "/skills/ui-polish",
   },
 ];
 
 describe("parseSkillList", () => {
-  it("reads the state, sharing and path fields", () => {
+  it("reads the state, sharing and path fields of a learned skill", () => {
     const skills = parseSkillList(
       JSON.stringify([
         {
-          name: "ui-polish",
-          origin: "installed",
+          name: "rust-book",
+          origin: "learned",
           description: "d",
           state: "active",
           approved: true,
@@ -46,8 +46,8 @@ describe("parseSkillList", () => {
     );
     expect(skills).toEqual([
       {
-        name: "ui-polish",
-        origin: "installed",
+        name: "rust-book",
+        origin: "learned",
         description: "d",
         state: "active",
         approved: true,
@@ -57,6 +57,17 @@ describe("parseSkillList", () => {
     ]);
   });
 
+  it("has no sharing for an installed skill, whatever the daemon sends", () => {
+    const [skill] =
+      parseSkillList('[{"name":"ui-polish","origin":"installed","approved":false}]') ?? [];
+    expect(skill?.approved).toBeNull();
+  });
+
+  it("keeps an absent last-seen date as null, not as an empty string", () => {
+    const [skill] = parseSkillList('[{"name":"a","origin":"learned","approved":false}]') ?? [];
+    expect(skill?.lastSeen).toBeNull();
+  });
+
   it("defaults the optional fields and rejects a nameless row", () => {
     expect(parseSkillList('[{"name":"a","origin":"learned"}]')).toEqual([
       {
@@ -64,8 +75,8 @@ describe("parseSkillList", () => {
         origin: "learned",
         description: "",
         state: "",
-        approved: false,
-        lastSeen: "",
+        approved: null,
+        lastSeen: null,
         path: "",
       },
     ]);

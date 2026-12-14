@@ -16,6 +16,7 @@ interface Props {
   grow?: boolean;
   glyph?: IconGlyph | undefined;
   glyphTone?: "ok" | "info";
+  valueSize?: "kpi" | "figure";
   lead?: Snippet;
 }
 
@@ -29,6 +30,7 @@ let {
   grow = true,
   glyph = undefined,
   glyphTone = "ok",
+  valueSize = "kpi",
   lead,
 }: Props = $props();
 </script>
@@ -39,7 +41,7 @@ let {
     {#if lead}
       {@render lead()}
     {/if}
-    <Text size="kpi" weight={600} tone="fg" numeric>{value}</Text>
+    <Text size={valueSize} weight={600} tone="fg" numeric>{value}</Text>
     {#if hint !== undefined}
       <Text size="sm" tone="di" numeric={hintNumeric} truncate>{hint}</Text>
     {/if}

@@ -14,6 +14,7 @@ interface Props {
   paddingCss?: string | undefined;
   basisCss?: string | undefined;
   gapCss?: string | undefined;
+  maxWidthCss?: string | undefined;
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
@@ -34,6 +35,7 @@ let {
   paddingCss,
   basisCss = undefined,
   gapCss = undefined,
+  maxWidthCss = undefined,
   gutter = false,
   height = undefined,
   sunk = false,
@@ -56,6 +58,9 @@ let {
   style:flex-basis={basisCss}
   style:padding={paddingCss ?? `${padding * 4}px`}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
+  style:max-width={maxWidthCss}
+  style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
+  style:box-sizing={maxWidthCss === undefined ? undefined : "border-box"}
   data-align={align}
   data-justify={justify}
 >

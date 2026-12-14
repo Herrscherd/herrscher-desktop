@@ -57,8 +57,8 @@ const deviceColumns = $derived<DataColumn[]>([
   { key: "connection", label: t("privacy.col.connection"), width: "28%" },
 ]);
 const shareColumns = $derived<DataColumn[]>([
-  { key: "shared", label: t("privacy.shares.col.shared"), width: "40%" },
-  { key: "target", label: t("privacy.shares.col.target"), width: "30%" },
+  { key: "shared", label: t("privacy.shares.col.shared"), width: "44%" },
+  { key: "target", label: t("privacy.shares.col.target"), width: "26%" },
   { key: "since", label: t("privacy.shares.col.since"), width: "16%" },
   { key: "action", label: "", width: "14%" },
 ]);
@@ -153,16 +153,16 @@ async function removeShare(share: ConnectionShare) {
 {#snippet shareCell(share: ConnectionShare, key: string)}
   {#if key === "shared"}
     <Stack direction="column" gap={1}>
-      <Text size="sm" tone="fg" mono truncate>{share.connection}</Text>
-      <Text size="xs" tone="di">{t(shareKindKey(share.kind))}, {t(shareLevelKey(share.level))}</Text>
+      <Text size="md" tone="fg">{share.connection}</Text>
+      <Text size="caption" tone="di">{t(shareKindKey(share.kind))}, {t(shareLevelKey(share.level))}</Text>
     </Stack>
   {:else if key === "target"}
     <Stack direction="row" gap={2} align="center">
       <Monogram letter={share.target.slice(0, 1).toLocaleUpperCase()} size="xxs" tone="avatar" tint="var(--title)" ring={false} />
-      <Text size="sm" tone="mu" truncate>{share.target}</Text>
+      <Text size="md" tone="fg">{share.target}</Text>
     </Stack>
   {:else if key === "since"}
-    <Text size="xs" tone="di" numeric>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
+    <Text size="md" tone="di" numeric truncate>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
   {:else}
     <Button variant="ghost" size="sm" disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
   {/if}
@@ -182,7 +182,7 @@ async function removeShare(share: ConnectionShare) {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={6}>
+<Stack direction="column" gap={6} paddingCss="28px clamp(16px, 4vw, 40px) 0" maxWidthCss="840px">
   <Stack direction="column" gap={1}>
     <Text as="h2" size="lg" weight={600} tone="fg">{t("privacy.title")}</Text>
     <Text size="md" tone="mu">{t("privacy.intro")}</Text>
@@ -201,9 +201,11 @@ async function removeShare(share: ConnectionShare) {
   <Stack direction="row" gap={3}>
     <Card>
       <Stack direction="column" gap={1}>
-        <Text size="xs" tone="di">{t("privacy.shares.stat")}</Text>
-        <Text size="kpi" weight={600} tone="fg" numeric>{shareRows.length}</Text>
-        <Text size="sm" tone="di">{t("privacy.shares.statRecipients", { count: recipientCount })}</Text>
+        <Text size="xs" tone="di" weight={500}>{t("privacy.shares.stat")}</Text>
+        <Stack direction="row" gap={2} align="center">
+          <Text size="kpi" weight={600} tone="fg" numeric>{shareRows.length}</Text>
+          <Text size="sm" tone="di">{t("privacy.shares.statRecipients", { count: recipientCount })}</Text>
+        </Stack>
       </Stack>
     </Card>
   </Stack>
@@ -227,7 +229,6 @@ async function removeShare(share: ConnectionShare) {
         rows={shareRows}
         rowKey={(share) => share.id}
         cell={shareCell}
-        wrap
       />
       {#if removeFailure !== null}
         <Notice lead={t(`failure.${removeFailure.code}`)} detail={removeFailure.detail === "" ? t("daemon.noDetail") : removeFailure.detail} />

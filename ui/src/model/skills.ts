@@ -11,8 +11,8 @@ export interface SkillOption {
   origin: string;
   description: string;
   state: string;
-  approved: boolean;
-  lastSeen: string;
+  approved: boolean | null;
+  lastSeen: string | null;
   path: string;
 }
 
@@ -30,13 +30,14 @@ export function parseSkillList(json: string): SkillOption[] | null {
     if (name === "") {
       return null;
     }
+    const origin = text(row, "origin");
     skills.push({
       name,
-      origin: text(row, "origin"),
+      origin,
       description: text(row, "description"),
       state: text(row, "state"),
-      approved: row.approved === true,
-      lastSeen: text(row, "lastSeen"),
+      approved: origin === "learned" && typeof row.approved === "boolean" ? row.approved : null,
+      lastSeen: typeof row.lastSeen === "string" ? row.lastSeen : null,
       path: text(row, "path"),
     });
   }
