@@ -2,27 +2,32 @@
 import { useLocale } from "../i18n/context";
 import {
   BrandMark,
+  Button,
   Card,
   type DataColumn,
   DataTable,
   Dot,
   isBrandMarkName,
+  Plus,
   Separator,
   Stack,
   Tabs,
   Text,
 } from "../lib/ui";
 import { type Gateway, gatewayLabel } from "../model/agentProfile";
+import GatewayAdd from "./GatewayAdd.svelte";
 
 interface Props {
   reply: string;
   gateways: Gateway[];
+  onadded: (name: string) => void;
 }
 
-let { reply, gateways }: Props = $props();
+let { reply, gateways, onadded }: Props = $props();
 
 const { t } = useLocale();
 let picked = $state<string | null>(null);
+let adding = $state(false);
 const current = $derived<Gateway | undefined>(gateways.find((gateway) => gateway.kind === picked) ?? gateways[0]);
 const tabs = $derived(gateways.map((gateway) => ({ id: gateway.kind, label: gatewayLabel(gateway.kind) })));
 const isLinked = (kind: string): boolean => gateways.some((gateway) => gateway.kind === kind && gateway.linked);
@@ -46,13 +51,20 @@ const columns = $derived<DataColumn[]>([
   {/if}
 {/snippet}
 
-{#if current === undefined}
-  <Stack direction="column" paddingCss="14px 16px">
-    <Text tone="di">{t("agents.bots.none")}</Text>
-  </Stack>
-{:else}
-  <Stack direction="column" grow>
-    <Stack direction="row" align="center" height={46} paddingCss="0 14px">
+{#if adding}
+  <GatewayAdd
+    onclose={(added) => {
+      adding = false;
+      if (added !== null) {
+        onadded(added);
+      }
+    }}
+  />
+{/if}
+
+<Stack direction="column" grow>
+  <Stack direction="row" align="center" justify={current === undefined ? "end" : "between"} height={46} paddingCss="0 14px">
+    {#if current !== undefined}
       <Tabs
         id="agent-bots"
         label={t("agents.bots.tabsLabel")}
@@ -65,8 +77,15 @@ const columns = $derived<DataColumn[]>([
         {lead}
         {trail}
       />
+    {/if}
+    <Button variant="ghost" size="sm" icon={Plus} onclick={() => { adding = true; }}>{t("agents.bots.add")}</Button>
+  </Stack>
+  <Separator />
+  {#if current === undefined}
+    <Stack direction="column" paddingCss="14px 16px">
+      <Text tone="di">{t("agents.bots.none")}</Text>
     </Stack>
-    <Separator />
+  {:else}
     <Stack direction="column" paddingCss="14px 16px" grow>
       <Card>
         {#snippet header()}
@@ -94,5 +113,5 @@ const columns = $derived<DataColumn[]>([
         {/if}
       </Card>
     </Stack>
-  </Stack>
-{/if}
+  {/if}
+</Stack>

@@ -144,10 +144,10 @@ function closeDuplicate(created: string | null) {
 
 <Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow}>
   <Stack direction="column" grow>
-    <Stack direction="row" align="center" gap={2} height={43} paddingCss="0 8px 0 16px">
+    <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : 43} paddingCss={panelBelow ? "8px 8px 8px 16px" : "0 8px 0 16px"}>
       <Monogram letter={agentInitial(name)} />
       <Text as="h2" size="base" weight={500} tone="fg" wrap="nowrap">{name}</Text>
-      <Stack direction="row" align="center" gap={2} grow scrollX>
+      <Stack direction="row" align="center" gap={2} grow scrollX basisCss={panelBelow ? "100%" : undefined}>
         {#if load.state === "ready"}
           {#each load.profile.tags as tag (tag)}
             <Chip tone="agent">{tag}</Chip>
@@ -207,7 +207,7 @@ function closeDuplicate(created: string | null) {
       {:else if tab === "profile"}
         <AgentProfileTab profile={load.profile} draft={replyDraft} onsaved={reload} />
       {:else if tab === "bots"}
-        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} />
+        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} onadded={reload} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}
