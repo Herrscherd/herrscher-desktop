@@ -398,7 +398,7 @@
   "mcp.available.count": "{count} of {total}",
   "mcp.available.for": "Available for {agent}",
   "mcp.import.trust": "Trust the file even if git tracks it",
-  "mcp.import.trustHint": "Git tracks this file. The trust option accepts this tracked file and runs the import for you.",
+  "mcp.import.trustHint": "Git tracks this file. When checked, this option allows the import: each server described in the file is saved to the MCP registry, even though git tracks it.",
   "mcp.import.trustConfirm": "Confirm the import of a tracked file",
   "mcp.rule.label": "Rule for {tool}",
   "mcp.rule.auto": "Auto",

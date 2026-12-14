@@ -398,7 +398,7 @@
   "mcp.available.count": "{count} sur {total}",
   "mcp.available.for": "Disponible pour {agent}",
   "mcp.import.trust": "Faire confiance au fichier même si git le suit",
-  "mcp.import.trustHint": "Git suit ce fichier. L’option de confiance accepte ce fichier suivi et lance l’import à ta place.",
+  "mcp.import.trustHint": "Git suit ce fichier. Cochée, cette option autorise l’import : chaque serveur décrit dans le fichier est enregistré dans le registre MCP, même si git le suit.",
   "mcp.import.trustConfirm": "Confirmer l’import d’un fichier suivi",
   "mcp.rule.label": "Règle pour {tool}",
   "mcp.rule.auto": "Auto",
