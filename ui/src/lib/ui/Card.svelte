@@ -6,16 +6,17 @@ interface Props {
   grow?: boolean;
   dense?: boolean;
   surface?: "card" | "raised";
+  flush?: boolean;
   label?: string;
   header?: Snippet;
   children: Snippet;
 }
 
-let { tone = "neutral", grow = false, dense = false, surface = "card", label, header, children }: Props = $props();
+let { tone = "neutral", grow = false, dense = false, surface = "card", flush = false, label, header, children }: Props = $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:dense data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
+<div class="card" class:grow class:dense class:flush data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}
@@ -70,5 +71,10 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   .card.dense .body {
     padding: 10px 12px;
     gap: 4px;
+  }
+
+  .card.flush .body {
+    padding: 0;
+    gap: 0;
   }
 </style>

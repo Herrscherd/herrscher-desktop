@@ -17,6 +17,8 @@ interface Props {
   sunk?: boolean;
   relative?: boolean;
   scrollX?: boolean;
+  divided?: boolean;
+  minHeight?: number | undefined;
   children: Snippet;
 }
 
@@ -35,6 +37,8 @@ let {
   sunk = false,
   relative = false,
   scrollX = false,
+  divided = false,
+  minHeight = undefined,
   children,
 }: Props = $props();
 </script>
@@ -46,8 +50,10 @@ let {
   class:sunk
   class:relative
   class:scrollX
+  class:divided
   style:flex-direction={direction}
   style:height={height === undefined ? undefined : `${height}px`}
+  style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
   style:gap="{gap * 4}px"
   style:padding={paddingCss ?? `${padding * 4}px`}
   style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
@@ -71,6 +77,10 @@ let {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .divided {
+    border-top: 1px solid var(--line);
   }
 
   .sunk {
