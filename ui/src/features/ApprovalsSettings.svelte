@@ -88,16 +88,16 @@ function scopeLabel(row: ApprovalRow): string {
       <Chip tone="err">{t("approvals.unreadable.chip")}</Chip>
     {/if}
   {:else if key === "motif"}
-    <div class="motif">
+    <Stack direction="column" gap={1}>
       {#if row.kind === "rule"}
-        <Text size="sm" tone="fg" mono truncate={!compact}>{ruleTarget(row.scoped.rule)}</Text>
+        <Text size="sm" tone="fg" mono truncate={!compact} wrap={compact ? "pre" : "normal"}>{ruleTarget(row.scoped.rule)}</Text>
       {:else}
-        <Text size="sm" tone="di">{t(`failure.${row.unreadable.failure.code}`)}</Text>
+        <Text size="sm" tone="di" wrap={compact ? "pre" : "normal"}>{t(`failure.${row.unreadable.failure.code}`)}</Text>
       {/if}
       {#if compact}
-        <Text size="xs" tone="di">{scopeLabel(row)}</Text>
+        <Text size="xs" tone="di" wrap="pre">{scopeLabel(row)}</Text>
       {/if}
-    </div>
+    </Stack>
   {:else if key === "scope"}
     <Text size="xs" tone="di">{scopeLabel(row)}</Text>
   {:else if row.kind === "rule"}
@@ -182,13 +182,3 @@ function scopeLabel(row: ApprovalRow): string {
     </Card>
   </Stack>
 </Stack>
-
-<style>
-  .motif {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-</style>
