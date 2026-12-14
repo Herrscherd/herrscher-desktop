@@ -5,12 +5,14 @@ import type { Registry } from "../model/registry.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import BlockScreen from "./BlockScreen.svelte";
+import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
+import SkillsSettings from "./SkillsSettings.svelte";
 import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
@@ -66,6 +68,8 @@ const pluginPage = $derived(registry.settingsScreen(section));
       <Stack direction="column" padding={4}>
         {#if section === "providers"}
           <ProvidersSettings {registry} {daemonOnline} />
+        {:else if section === "skills"}
+          <SkillsSettings {daemonOnline} />
         {:else if section === "memory"}
           <MemorySettings {daemonOnline} />
         {:else if section === "mcp"}
@@ -78,6 +82,8 @@ const pluginPage = $derived(registry.settingsScreen(section));
           <WorktreesSettings {daemonOnline} />
         {:else if section === "privacy"}
           <PrivacySettings {daemonOnline} />
+        {:else if section === "health"}
+          <HealthSettings {daemonOnline} />
         {:else if section === "appearance"}
           <AppearanceSettings {registry} />
         {:else if section === "apps"}

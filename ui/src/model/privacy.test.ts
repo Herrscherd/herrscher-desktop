@@ -4,16 +4,27 @@ import type { Listing, Reading } from "./listing";
 import {
   type ApprovalRequest,
   approvalAnswerCommands,
+  type ConnectionShare,
   certificateLook,
+  connectionLogArgs,
   type DeviceListing,
   devicePairCommand,
   devicePairingAnswerCommands,
   deviceRevokeCommand,
   deviceStatusLook,
+  distinctRecipients,
+  journalRowLimit,
+  mergeJournal,
   pageRead,
   parseApprovalRequests,
+  parseConnectionCalls,
+  parseConnectionIds,
   parseDeviceListing,
+  parseShares,
   requestAge,
+  shareKindKey,
+  shareLevelKey,
+  shareRemoveArgs,
   staleKey,
 } from "./privacy";
 
@@ -203,15 +214,160 @@ describe("staleKey", () => {
 describe("pageRead", () => {
   const devices: Reading<DeviceListing> = { ok: true, value: { devices: [], pending: null } };
   const requests: Listing<ApprovalRequest> = { ok: true, items: [] };
+  const shares: Listing<ConnectionShare> = { ok: true, items: [] };
   const failed = {
     ok: false as const,
     failure: { code: "daemon_unreachable" as const, detail: "" },
   };
 
-  it("counts a read only when both listings loaded", () => {
-    expect(pageRead(devices, requests)).toBe(true);
-    expect(pageRead(devices, failed)).toBe(false);
-    expect(pageRead(failed, requests)).toBe(false);
-    expect(pageRead(null, requests)).toBe(false);
+  it("counts a read only when every listing loaded", () => {
+    expect(pageRead(devices, requests, shares)).toBe(true);
+    expect(pageRead(devices, failed, shares)).toBe(false);
+    expect(pageRead(failed, requests, shares)).toBe(false);
+    expect(pageRead(devices, requests, failed)).toBe(false);
+    expect(pageRead(null, requests, shares)).toBe(false);
+  });
+});
+
+describe("parseShares", () => {
+  it("reads the shares of connections", () => {
+    const json = JSON.stringify([
+      {
+        id: "c1/person:alex",
+        connection: "c1",
+        kind: "person",
+        target: "alex",
+        level: "lire",
+        origin: "local",
+        grantedBy: "me",
+        createdAt: "2026-12-10T09:00:00Z",
+      },
+    ]);
+    const shares = parseShares(json);
+    expect(shares).toHaveLength(1);
+    expect(shares?.[0]).toMatchObject({ connection: "c1", target: "alex", level: "lire" });
+    expect(shares?.[0]?.createdAt).not.toBeNull();
+  });
+
+  it("reads an empty list and rejects malformed input", () => {
+    expect(parseShares("[]")).toEqual([]);
+    expect(parseShares("{}")).toBeNull();
+    expect(parseShares('[{"id":"","connection":"c1"}]')).toBeNull();
+  });
+
+  it("counts distinct recipients", () => {
+    const share = (target: string): ConnectionShare => ({
+      id: target,
+      connection: "c1",
+      kind: "person",
+      target,
+      level: "lire",
+      createdAt: null,
+    });
+    expect(distinctRecipients([share("alex"), share("alex"), share("equipe")])).toBe(2);
+    expect(distinctRecipients([])).toBe(0);
+  });
+});
+
+describe("shareRemoveArgs", () => {
+  it("names the connection and the person the daemon unshares", () => {
+    const share: ConnectionShare = {
+      id: "c1/person:alex",
+      connection: "c1",
+      kind: "person",
+      target: "alex",
+      level: "lire",
+      createdAt: null,
+    };
+    expect(shareRemoveArgs(share)).toEqual(["connection", "unshare", "c1", "alex"]);
+  });
+});
+
+describe("shareKindKey and shareLevelKey", () => {
+  it("labels each daemon share level and kind", () => {
+    expect(shareKindKey("person")).toBe("privacy.shares.kind.person");
+    expect(shareLevelKey("lire")).toBe("privacy.shares.level.read");
+    expect(shareLevelKey("écrire")).toBe("privacy.shares.level.write");
+    expect(shareLevelKey("envoyer")).toBe("privacy.shares.level.send");
+    expect(shareLevelKey("administrer")).toBe("privacy.shares.level.admin");
+    expect(shareKindKey("constructor")).toBe("privacy.shares.kind.unknown");
+    expect(shareLevelKey("toString")).toBe("privacy.shares.level.unknown");
+    expect(shareLevelKey("__proto__")).toBe("privacy.shares.level.unknown");
+  });
+
+  it("falls back to an unknown label outside the daemon vocabulary", () => {
+    expect(shareKindKey("team")).toBe("privacy.shares.kind.unknown");
+    expect(shareLevelKey("ecrire")).toBe("privacy.shares.level.unknown");
+  });
+});
+
+describe("journal des accès", () => {
+  it("lit les identifiants des connexions", () => {
+    expect(parseConnectionIds('[{"id":"claude-perso","type":"claude"}]')).toEqual(["claude-perso"]);
+    expect(parseConnectionIds("[]")).toEqual([]);
+    expect(parseConnectionIds('[{"type":"claude"}]')).toBeNull();
+    expect(parseConnectionIds("null")).toBeNull();
+  });
+
+  it("lit les appels et refuse une ligne sans heure", () => {
+    const body =
+      '[{"time":"2026-12-13T14:02:00Z","connection":"claude-perso","person":"alex","session":"protocol-schema","method":"POST","path":"/v1/messages","status":200}]';
+    expect(parseConnectionCalls(body)).toEqual([
+      {
+        time: Date.parse("2026-12-13T14:02:00Z"),
+        connection: "claude-perso",
+        person: "alex",
+        session: "protocol-schema",
+      },
+    ]);
+    expect(parseConnectionCalls('[{"connection":"claude-perso"}]')).toBeNull();
+    expect(parseConnectionCalls("[]")).toEqual([]);
+  });
+
+  it("refuse un journal qui n'est pas une liste", () => {
+    expect(parseConnectionCalls('{"calls":[]}')).toBeNull();
+    expect(parseConnectionCalls("null")).toBeNull();
+    expect(parseConnectionCalls("7")).toBeNull();
+  });
+
+  it("refuse une ligne qui n'est pas un objet", () => {
+    expect(parseConnectionCalls("[null]")).toBeNull();
+    expect(parseConnectionCalls("[7]")).toBeNull();
+  });
+
+  it("refuse un appel sans connexion", () => {
+    expect(
+      parseConnectionCalls(
+        '[{"time":"2026-12-13T14:02:00Z","connection":"","person":"alex","session":""}]',
+      ),
+    ).toBeNull();
+  });
+
+  it("trie les appels du plus récent au plus ancien et borne la liste", () => {
+    const older = { time: 1000, connection: "a", person: "", session: "" };
+    const newer = { time: 3000, connection: "b", person: "", session: "" };
+    const middle = { time: 2000, connection: "c", person: "", session: "" };
+    expect(mergeJournal([[older], [newer, middle]]).map((call) => call.connection)).toEqual([
+      "b",
+      "c",
+      "a",
+    ]);
+    const many = Array.from({ length: journalRowLimit + 10 }, (_, index) => ({
+      time: index,
+      connection: "x",
+      person: "",
+      session: "",
+    }));
+    expect(mergeJournal([many])).toHaveLength(journalRowLimit);
+  });
+
+  it("demande le journal d'une connexion en JSON et borné", () => {
+    expect(connectionLogArgs("claude-perso")).toEqual([
+      "connection",
+      "log",
+      "claude-perso",
+      "--json",
+      "--limit=50",
+    ]);
   });
 });

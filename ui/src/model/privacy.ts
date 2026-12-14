@@ -173,6 +173,23 @@ const certificateLooks: Record<CertificateState, Look> = {
   unknown: { key: "privacy.certificate.unknown", tone: "di" },
 };
 
+const shareKindKeys = new Map<string, MessageKey>([["person", "privacy.shares.kind.person"]]);
+
+const shareLevelKeys = new Map<string, MessageKey>([
+  ["lire", "privacy.shares.level.read"],
+  ["écrire", "privacy.shares.level.write"],
+  ["envoyer", "privacy.shares.level.send"],
+  ["administrer", "privacy.shares.level.admin"],
+]);
+
+export function shareKindKey(kind: string): MessageKey {
+  return shareKindKeys.get(kind) ?? "privacy.shares.kind.unknown";
+}
+
+export function shareLevelKey(level: string): MessageKey {
+  return shareLevelKeys.get(level) ?? "privacy.shares.level.unknown";
+}
+
 export function deviceStatusLook(status: DeviceStatus): Look {
   return statusLooks[status];
 }
@@ -188,8 +205,9 @@ export function staleKey(daemonOnline: boolean, read: boolean): MessageKey | nul
 export function pageRead(
   access: Reading<DeviceListing> | null,
   requests: Listing<ApprovalRequest> | null,
+  shares: Listing<ConnectionShare> | null,
 ): boolean {
-  return access?.ok === true && requests?.ok === true;
+  return access?.ok === true && requests?.ok === true && shares?.ok === true;
 }
 
 export function devicePairCommand(t: Translate): string {
@@ -212,4 +230,126 @@ export function deviceRevokeCommand(t: Translate): string {
 export function approvalAnswerCommands(t: Translate): string {
   const id = t("command.token.id");
   return [`herrscher approve allow ${id}`, `herrscher approve deny ${id}`].join("\n");
+}
+
+export interface ConnectionShare {
+  id: string;
+  connection: string;
+  kind: string;
+  target: string;
+  level: string;
+  createdAt: number | null;
+}
+
+function parseShare(value: unknown): ConnectionShare | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const id = text(value, "id");
+  const connection = text(value, "connection");
+  if (id === "" || connection === "") {
+    return null;
+  }
+  return {
+    id,
+    connection,
+    kind: text(value, "kind"),
+    target: text(value, "target"),
+    level: text(value, "level"),
+    createdAt: instant(value, "createdAt"),
+  };
+}
+
+export function parseShares(json: string): ConnectionShare[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const shares: ConnectionShare[] = [];
+  for (const value of decoded) {
+    const share = parseShare(value);
+    if (share === null) {
+      return null;
+    }
+    shares.push(share);
+  }
+  return shares;
+}
+
+export function distinctRecipients(shares: ConnectionShare[]): number {
+  return new Set(shares.map((share) => share.target)).size;
+}
+
+export function shareRemoveArgs(share: ConnectionShare): string[] {
+  return ["connection", "unshare", share.connection, share.target];
+}
+
+export const journalRowLimit = 50;
+export const journalReadWidth = 4;
+
+export interface ConnectionCall {
+  time: number;
+  connection: string;
+  person: string;
+  session: string;
+}
+
+function parseCall(value: unknown): ConnectionCall | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const time = instant(value, "time");
+  const connection = text(value, "connection");
+  if (time === null || connection === "") {
+    return null;
+  }
+  return { time, connection, person: text(value, "person"), session: text(value, "session") };
+}
+
+export function parseConnectionIds(json: string): string[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const ids: string[] = [];
+  for (const value of decoded) {
+    if (!isRow(value) || text(value, "id") === "") {
+      return null;
+    }
+    ids.push(text(value, "id"));
+  }
+  return ids;
+}
+
+export function parseConnectionCalls(json: string): ConnectionCall[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const calls: ConnectionCall[] = [];
+  for (const value of decoded) {
+    const call = parseCall(value);
+    if (call === null) {
+      return null;
+    }
+    calls.push(call);
+  }
+  return calls;
+}
+
+export interface ConnectionJournal {
+  calls: ConnectionCall[];
+  denied: number;
+  unreadable: number;
+}
+
+export function connectionLogArgs(connection: string): string[] {
+  return ["connection", "log", connection, "--json", `--limit=${journalRowLimit}`];
+}
+
+export function mergeJournal(groups: ConnectionCall[][]): ConnectionCall[] {
+  return groups
+    .flat()
+    .sort((earlier, later) => later.time - earlier.time)
+    .slice(0, journalRowLimit);
 }

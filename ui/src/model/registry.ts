@@ -188,7 +188,7 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
   const groups: SettingsGroup[] = [
     {
       key: "settings.group.agents",
-      sections: [native("providers"), native("mcp"), native("memory")],
+      sections: [native("providers"), native("skills"), native("mcp"), native("memory")],
     },
     {
       key: "settings.group.execution",
@@ -196,6 +196,7 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
     },
     { key: "settings.group.sharing", sections: [native("privacy")] },
     { key: "settings.group.interface", sections: [native("appearance"), native("apps")] },
+    { key: "settings.group.system", sections: [native("health")] },
   ];
   const pages = bundles
     .flatMap((bundle) =>
