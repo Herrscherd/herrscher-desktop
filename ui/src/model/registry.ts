@@ -195,7 +195,10 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
       sections: [native("approvals"), native("hosts"), native("worktrees")],
     },
     { key: "settings.group.sharing", sections: [native("privacy")] },
-    { key: "settings.group.interface", sections: [native("appearance"), native("apps")] },
+    {
+      key: "settings.group.interface",
+      sections: [native("appearance"), native("notifications"), native("apps")],
+    },
     { key: "settings.group.system", sections: [native("health")] },
   ];
   const pages = bundles

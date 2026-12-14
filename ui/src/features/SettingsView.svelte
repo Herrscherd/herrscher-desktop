@@ -33,6 +33,7 @@ import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
+import NotificationsSettings from "./NotificationsSettings.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
@@ -64,6 +65,7 @@ const sectionIcons: Record<string, IconGlyph> = {
   worktrees: GitBranch,
   privacy: Lock,
   appearance: nativeIcons.palette,
+  notifications: nativeIcons.bell,
   apps: LayoutGrid,
   health: nativeIcons.shield,
 };
@@ -82,6 +84,7 @@ const sectionLayout: Record<string, SectionLayout> = {
   hosts: { padding: "28px 40px 0", width: 840 },
   worktrees: { padding: "28px 40px 0", width: 840 },
   privacy: { padding: "28px 40px 0", width: 840 },
+  notifications: { padding: "28px 40px 0", width: 840 },
 };
 
 const defaultLayout: SectionLayout = { padding: "16px", width: 840 };
@@ -161,6 +164,8 @@ const visibleGroups = $derived(
         <HealthSettings {daemonOnline} />
       {:else if section === "appearance"}
         <AppearanceSettings {registry} />
+      {:else if section === "notifications"}
+        <NotificationsSettings {registry} />
       {:else if section === "apps"}
         <UserAppsSettings {registry} {daemonOnline} />
       {:else}
