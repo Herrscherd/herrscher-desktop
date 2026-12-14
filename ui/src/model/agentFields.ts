@@ -1,4 +1,4 @@
-import type { Language, MessageKey } from "../i18n";
+import type { Language, MessageKey, Translate } from "../i18n";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
 import { setReplyArgv } from "./agentReply";
@@ -87,10 +87,29 @@ export function valuesOf(profile: AgentProfile): AgentValues {
     account: profile.account,
     accountFallback: profile.accountFallback,
     fallbackModel: profile.fallbackModel,
-    sessionCost: profile.sessionCostBudget === 0 ? "" : String(profile.sessionCostBudget),
+    sessionCost: budgetInput(profile),
     isDefault: profile.isDefault,
     reply: profile.reply,
   };
+}
+
+export function budgetInput(profile: AgentProfile): string {
+  return profile.sessionCostBudget === 0 ? "" : String(profile.sessionCostBudget);
+}
+
+export function engineValuesOf(profile: AgentProfile): Record<EngineField, string> {
+  return {
+    model: profile.model,
+    fallbackModel: profile.fallbackModel,
+    host: profile.host,
+    budget: budgetInput(profile),
+  };
+}
+
+export type AgentWriteFailure = Exclude<AgentWrite, { ok: true }>;
+
+export function refusalMessage(failure: AgentWriteFailure, translate: Translate): string {
+  return "refused" in failure ? failure.refused : translate(`failure.${failure.failure.code}`);
 }
 
 export function sessionCostOf(raw: string): number | null {

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Card, Chip, Select, type SelectOption, SettingRow, Stack, Text, TextField } from "../lib/ui";
-import { type AgentEdit, engineEdit, saveAgentEdits } from "../model/agentFields";
+import { type AgentEdit, budgetInput, engineEdit, refusalMessage, saveAgentEdits } from "../model/agentFields";
 import { type AgentProfile, replyLabel, replyRules } from "../model/agentProfile";
 import { saveSoul } from "../model/agentSoul";
 import type { AgentWrite } from "../model/agentWrite";
@@ -25,7 +25,7 @@ let refusal = $state<string | null>(null);
 $effect(() => {
   persona = profile.soul;
   account = profile.account;
-  budget = profile.sessionCostBudget === 0 ? "" : String(profile.sessionCostBudget);
+  budget = budgetInput(profile);
 });
 
 const knownModels = $derived<SelectOption[]>(models.map((model) => ({ value: model.id, label: model.label })));
@@ -43,7 +43,7 @@ function settle(outcome: AgentWrite) {
     onsaved();
     return;
   }
-  refusal = "refused" in outcome ? outcome.refused : t(`failure.${outcome.failure.code}`);
+  refusal = refusalMessage(outcome, t);
 }
 
 async function commit(edit: AgentEdit | null) {

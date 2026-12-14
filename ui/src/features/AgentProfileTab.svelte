@@ -22,6 +22,7 @@ import {
   type AgentValues,
   agentEdits,
   colorChoices,
+  refusalMessage,
   saveAgentEdits,
   takenColors as takenColorsOf,
   valueProblems,
@@ -132,7 +133,7 @@ async function save() {
     onsaved();
     return;
   }
-  refusal = "refused" in outcome ? outcome.refused : t(`failure.${outcome.failure.code}`);
+  refusal = refusalMessage(outcome, t);
 }
 </script>
 
