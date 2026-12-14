@@ -41,7 +41,7 @@ let {
   dense = false,
   width,
   minWidth,
-  maxWidthCss = undefined,
+  maxWidthCss,
   title,
   wrap = "normal",
   loose = false,

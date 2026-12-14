@@ -11,6 +11,6 @@ const { t } = useLocale();
 <Stack gap={2} marginCss="16px 0 0">
   <Text as="h2" size="md" weight={500} tone="mu" leading="body">{t("surfaces.terminal.title")}</Text>
   <Card bare>
-    <SettingRow title={t("surfaces.shell.title")} description={t("surfaces.terminal.description")} />
+    <SettingRow title={t("surfaces.shell.title")} description={t("surfaces.shell.description")} />
   </Card>
 </Stack>

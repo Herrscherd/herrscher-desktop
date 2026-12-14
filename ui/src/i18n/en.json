@@ -1028,7 +1028,7 @@
   "surfaces.description": "Surfaces opened beside a session.",
   "surfaces.terminal.title": "Terminal",
   "surfaces.shell.title": "Shell",
-  "surfaces.terminal.description": "Opened in the session's worktree, on its host.",
+  "surfaces.shell.description": "Opened in the session's worktree, on its host.",
   "layouts.title": "Layouts",
   "layouts.description": "Save the bar and widget arrangement, then recall it in one step.",
   "layouts.name": "Layout name",
