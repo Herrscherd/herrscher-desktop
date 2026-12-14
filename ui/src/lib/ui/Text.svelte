@@ -7,7 +7,7 @@ interface Props {
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
-  weight?: 400 | 500 | 600;
+  weight?: 400 | 500 | 600 | undefined;
   mono?: boolean;
   italic?: boolean;
   numeric?: boolean;
@@ -32,7 +32,7 @@ let {
   as = "span",
   size = "base",
   tone = "tx",
-  weight = 400,
+  weight = undefined,
   mono = false,
   italic = false,
   numeric = false,
