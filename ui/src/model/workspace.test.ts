@@ -12,7 +12,7 @@ const daemon = vi.hoisted(() => ({
 vi.mock("../daemon", () => daemon);
 
 interface FakeFollow {
-  cursor: EventCursor;
+  cursor: EventCursor | null;
   emit: (event: object) => void;
   end: (end: FollowEnd) => void;
 }
@@ -51,6 +51,7 @@ let outcomes: Record<string, CommandOutcome> = {};
 let onCommand: (argv: string[]) => void = () => {};
 let listed: object[] = [row];
 let follows: FakeFollow[] = [];
+let appFollows: FakeFollow[] = [];
 let scriptedReplies: Record<string, CommandOutcome | Promise<CommandOutcome>> = {};
 let workspace: Workspace;
 
@@ -185,6 +186,7 @@ beforeEach(() => {
   onCommand = () => {};
   listed = [row];
   follows = [];
+  appFollows = [];
   daemon.runCommand.mockReset().mockImplementation(async (argv: string[]) => {
     if (!up) {
       return unreachable;
@@ -214,7 +216,16 @@ beforeEach(() => {
       const ended = new Promise<FollowEnd>((resolve) => {
         end = resolve;
       });
-      follows.push({ cursor, emit: (event) => onEvent(JSON.stringify(event)), end: (e) => end(e) });
+      const fake: FakeFollow = {
+        cursor,
+        emit: (event) => onEvent(JSON.stringify(event)),
+        end: (e) => end(e),
+      };
+      if (cursor === null) {
+        appFollows.push(fake);
+      } else {
+        follows.push(fake);
+      }
       return {
         ended,
         stop: async () => {
@@ -223,7 +234,7 @@ beforeEach(() => {
         },
       };
     });
-  workspace = new Workspace("fr");
+  workspace = new Workspace("fr", () => 0);
 });
 
 afterEach(() => {
@@ -873,16 +884,463 @@ describe("Workspace notifications", () => {
     expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
   });
 
-  it("does not notify the end of a turn in the session on screen, even after it has caught up", async () => {
+  it("toasts an approval during quiet hours", async () => {
+    const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
+    vi.setSystemTime(lateEvening);
+    workspace.now = lateEvening;
+    workspace.quietHours = true;
+    scriptedReplies.approve = replyWith("[]");
+    await workspace.refresh();
+    scriptedReplies.approve = replyWith(approvalJson);
+    await workspace.refresh();
+    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
+  });
+
+  it("toasts the end of a turn in the session on screen once, though both feeds carry it", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
     follows[0]?.emit({ t: "caught_up", value: "idle", seq: 1 });
     follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 2 });
     expect(workspace.turnRunning).toBe(true);
-    follows[0]?.emit({ t: "reply", text: "boom", done: true, outcome: "failed", cost: 0, seq: 3 });
+    const reply = {
+      t: "reply",
+      text: "boom",
+      done: true,
+      outcome: "failed",
+      cost: 0,
+      seq: 3,
+      session: sessionName,
+    };
+    follows[0]?.emit(reply);
+    appFollows[0]?.emit(reply);
     expect(workspace.turnRunning).toBe(false);
     expect(workspace.notifications).toEqual([]);
-    expect(workspace.toastView.shown).toEqual([]);
+    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual([
+      `turnFinished:${sessionName}:3`,
+    ]);
+  });
+
+  describe("app-wide feed", () => {
+    const prMerged = (number: string, session: string, seq: number) => ({
+      t: "notice",
+      notice: {
+        code: 62,
+        args: [
+          { name: "Name", kind: 1, value: session },
+          { name: "Number", kind: 1, value: number },
+        ],
+      },
+      seq,
+      session,
+    });
+
+    const turnDone = (session: string, seq: number, outcome = "") => ({
+      t: "reply",
+      text: "fini",
+      done: true,
+      outcome,
+      cost: 0,
+      seq,
+      session,
+    });
+
+    const toastKeys = () => workspace.toastView.shown.map((toast) => toast.item.key);
+
+    it("toasts a merged pull request of a session that is not on screen", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(prMerged("9", "other", 1));
+      expect(toastKeys()).toEqual(["pullRequestMerged:other:9"]);
+    });
+
+    it("leaves the toast to the app-wide feed, whatever the session feed replays", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.emit(prMerged("9", sessionName, 1));
+      follows[0]?.emit({ t: "caught_up", value: "idle", seq: 2 });
+      follows[0]?.emit(prMerged("10", sessionName, 3));
+      expect(workspace.toastView.shown).toEqual([]);
+      appFollows[0]?.emit(prMerged("10", sessionName, 3));
+      expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:10`]);
+    });
+
+    it("does not toast a dismissed notice again when the app-wide feed replays it", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+      workspace.dismissToast("turnFinished:other:4");
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual([]);
+    });
+
+    it("toasts a merged pull request of the session on screen once, though both feeds carry it", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.emit({ t: "caught_up", value: "idle", seq: 1 });
+      const merged = prMerged("9", sessionName, 2);
+      follows[0]?.emit(merged);
+      appFollows[0]?.emit(merged);
+      expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:9`]);
+    });
+
+    it("keeps a merged pull request out of the toasts when its category is muted", async () => {
+      workspace.mutedNotices = ["pr.merged"];
+      await workspace.refresh();
+      appFollows[0]?.emit(prMerged("9", "other", 1));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("toasts a finished turn of a session that is not on screen", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+    });
+
+    it("does not toast a turn replayed before the session feed caught up", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.emit(turnDone(sessionName, 1));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("does not toast a turn the user interrupted", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4, "interrupted"));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("keeps a finished turn out of the toasts when its category is muted", async () => {
+      workspace.mutedNotices = ["turn.finished"];
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("keeps a finished turn out of the toasts during quiet hours", async () => {
+      const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
+      vi.setSystemTime(lateEvening);
+      workspace.now = lateEvening;
+      workspace.quietHours = true;
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("toasts a finished turn during the day while quiet hours are on", async () => {
+      const midday = new Date(2026, 0, 1, 12, 0).getTime();
+      vi.setSystemTime(midday);
+      workspace.now = midday;
+      workspace.quietHours = true;
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(workspace.toastView.shown).toHaveLength(1);
+    });
+
+    it("follows the app-wide feed once, and again after the daemon comes back", async () => {
+      await workspace.refresh();
+      await workspace.refresh();
+      expect(appFollows).toHaveLength(1);
+      up = false;
+      await workspace.refresh();
+      up = true;
+      await workspace.reconnect();
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("relaunches the app-wide feed after a failure, once the first backoff has passed", async () => {
+      await workspace.refresh();
+      appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    const failLastFlow = async () => {
+      appFollows[appFollows.length - 1]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(0);
+    };
+
+    it("doubles the wait after each flow that drops after a line, and never falls back to two seconds", async () => {
+      await workspace.refresh();
+      const waits = [2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000];
+      for (const wait of waits) {
+        appFollows[appFollows.length - 1]?.emit({
+          t: "chunk",
+          session: "other",
+          seq: 1,
+          text: "Bonjour",
+        });
+        await failLastFlow();
+        const opened = appFollows.length;
+        await vi.advanceTimersByTimeAsync(wait - 1);
+        expect(appFollows).toHaveLength(opened);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(appFollows).toHaveLength(opened + 1);
+      }
+    });
+
+    it("reports the failure after three flows in a row and keeps relaunching at the cap", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(workspace.appFollowLost).toBe(false);
+      await failLastFlow();
+      expect(workspace.appFollowLost).toBe(true);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(appFollows).toHaveLength(4);
+      for (const wait of [16000, 32000, ...Array.from({ length: 10 }, () => 60000)]) {
+        await failLastFlow();
+        expect(workspace.appFollowLost).toBe(true);
+        await vi.advanceTimersByTimeAsync(wait);
+      }
+      expect(appFollows).toHaveLength(16);
+    });
+
+    it("starts the wait over at two seconds once a flow has held thirty seconds", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(workspace.appFollowLost).toBe(true);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(workspace.appFollowLost).toBe(false);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(appFollows).toHaveLength(4);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(5);
+    });
+
+    it("keeps a session failure shown when the app-wide feed holds thirty seconds, and a send relaunches the session feed", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      expect(workspace.appFollowLost).toBe(false);
+      await workspace.send("bonjour");
+      expect(follows).toHaveLength(2);
+      expect(workspace.followFailure).toBeNull();
+    });
+
+    it("shows the app-wide loss without touching the session failure", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      await failLastFlow();
+      expect(workspace.appFollowLost).toBe(true);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+    });
+
+    it("leaves the session feed alone while the app-wide feed is lost and recovered", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(4000);
+      await failLastFlow();
+      expect(workspace.appFollowLost).toBe(true);
+      await vi.advanceTimersByTimeAsync(38_000);
+      expect(workspace.appFollowLost).toBe(false);
+      expect(workspace.followFailure).toEqual({ code: "stream_ended", detail: "" });
+      expect(follows).toHaveLength(1);
+    });
+
+    it("relaunches after two seconds when the held flow ends just before its steady timer fires", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
+      vi.setSystemTime(Date.now() + 30_000);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(appFollows).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(3);
+    });
+
+    it("ignores a gap from a feed already stopped by dispose, and opens nothing", async () => {
+      await workspace.refresh();
+      workspace.dispose();
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("ignores a gap from a feed stopped by going offline, and opens no feed while offline", async () => {
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("keeps the current feed when a gap arrives from an older feed", async () => {
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      up = true;
+      await workspace.reconnect();
+      expect(appFollows).toHaveLength(2);
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("ignores the end of a replaced app-wide feed and keeps the new feed running", async () => {
+      let endFirst: (end: FollowEnd) => void = () => {};
+      const firstEnded = new Promise<FollowEnd>((resolve) => {
+        endFirst = resolve;
+      });
+      daemon.followEvents.mockImplementationOnce(
+        (cursor: EventCursor, onEvent: (line: string) => void) => {
+          appFollows.push({
+            cursor,
+            emit: (event) => onEvent(JSON.stringify(event)),
+            end: endFirst,
+          });
+          return { ended: firstEnded, stop: async () => true };
+        },
+      );
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      up = true;
+      await workspace.reconnect();
+      expect(appFollows).toHaveLength(2);
+      appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(appFollows).toHaveLength(2);
+      appFollows[1]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+    });
+
+    it("opens no feed on focus while the daemon is away", async () => {
+      await workspace.refresh();
+      up = false;
+      await workspace.refresh();
+      workspace.resumeAppFollow();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("opens no feed on focus after dispose", async () => {
+      await workspace.refresh();
+      workspace.dispose();
+      workspace.resumeAppFollow();
+      expect(appFollows).toHaveLength(1);
+    });
+
+    it("reconnects at once when the network comes back while the daemon is away", async () => {
+      up = false;
+      await workspace.refresh();
+      up = true;
+      const before = listCalls();
+      await workspace.networkBack();
+      expect(workspace.connection.state).toBe("online");
+      expect(listCalls()).toBe(before + 1);
+    });
+
+    it("does not double a reconnection already running when the network comes back", async () => {
+      up = false;
+      await workspace.refresh();
+      up = true;
+      const before = listCalls();
+      const first = workspace.networkBack();
+      await workspace.networkBack();
+      await first;
+      expect(listCalls()).toBe(before + 1);
+    });
+
+    it("shortens each wait by at most a fifth, from the injected random source", async () => {
+      workspace = new Workspace("fr", () => 0.999);
+      await workspace.refresh();
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(1599);
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("relaunches at once on focus or network without opening a second feed, and keeps the wait", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      workspace.resumeAppFollow();
+      expect(appFollows).toHaveLength(2);
+      workspace.resumeAppFollow();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
+      await failLastFlow();
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(appFollows).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(appFollows).toHaveLength(3);
+    });
+
+    it("opens no feed during a wait when a routine refresh lands", async () => {
+      await workspace.refresh();
+      await failLastFlow();
+      await workspace.refresh();
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("relaunches the app-wide feed after a gap, which the daemon writes without closing the stream", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit({ t: "gap", value: "dropped", seq: 5 });
+      expect(appFollows).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(appFollows).toHaveLength(2);
+    });
+
+    it("keeps a turn of the session on screen out of the toasts while the window has focus", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      workspace.windowFocused = true;
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(workspace.toastView.shown).toEqual([]);
+    });
+
+    it("still toasts a turn of another session while the window has focus", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      workspace.windowFocused = true;
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+    });
+
+    it("toasts a turn of the session on screen when the window has no focus", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
+    });
+
+    it("toasts a turn of the session on screen when the setting is off", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      workspace.windowFocused = true;
+      workspace.turnsOnlyWhenAway = false;
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
+    });
   });
 });
 

@@ -1,18 +1,25 @@
 import { describe, expect, it } from "vitest";
 import {
+  announcedLimit,
   announcePending,
   approvalNotifications,
   bodyOfNotification,
-  builtinNotices,
   dismissToast,
   enqueueToast,
   feedOf,
   isNoticeMuted,
+  isQuietHour,
   markAllRead,
   markRead,
   type NotificationItem,
+  pullRequestMergedOf,
+  type ReplyState,
+  sessionPullRequestMergedCode,
   type ToastEntry,
+  type ToastItem,
   toastLifetimeMilliseconds,
+  toastTitleKey,
+  turnFinishedOf,
   unreadCount,
   visibleToasts,
 } from "./notifications";
@@ -33,10 +40,29 @@ function pending(id: string, session = "fix-auth", at = now): NotificationItem {
   return item;
 }
 
+function mergedNotice(number: string) {
+  return {
+    code: sessionPullRequestMergedCode,
+    args: [
+      { name: "Name", value: "fix-auth" },
+      { name: "Number", value: number },
+    ],
+  };
+}
+
+function merged(number: string): ToastItem {
+  const item = pullRequestMergedOf("fix-auth", mergedNotice(number), now);
+  if (item === null) {
+    throw new Error("no pull request item");
+  }
+  return item;
+}
+
 describe("approvalNotifications", () => {
   it("dates each approval from the read instant minus its age", () => {
     const [item] = approvalNotifications([approval("a1", "fix-auth", 2 * minute)], now);
     expect(item).toEqual({
+      kind: "approval",
       key: "approval:a1",
       session: "fix-auth",
       at: now - 2 * minute,
@@ -117,20 +143,131 @@ describe("announcePending", () => {
   it("announces a request still waiting on each read only once, after its toast expires", () => {
     const item = pending("a1");
     const reads = [0, 5_000, 10_000, 15_000].map((offset) => now + offset);
-    let announced: ReadonlySet<string> = new Set();
+    const announced = new Set<string>();
     let toasts: ToastEntry[] = [];
     const announcements: NotificationItem[] = [];
     for (const readAt of reads) {
-      const step = announcePending(announced, [item]);
-      announced = step.announced;
-      announcements.push(...step.fresh);
-      toasts = step.fresh.reduce((queue, fresh) => enqueueToast(queue, fresh, readAt), toasts);
+      const fresh = announcePending(announced, [item]);
+      announcements.push(...fresh);
+      toasts = fresh.reduce((queue, next) => enqueueToast(queue, next, readAt), toasts);
     }
     expect(announcements).toEqual([item]);
     expect(visibleToasts(toasts, now).shown.map((toast) => toast.item.key)).toEqual([
       "approval:a1",
     ]);
     expect(visibleToasts(toasts, now + 15_000).shown).toEqual([]);
+  });
+
+  it("keeps only the most recent announced keys, so a forgotten one is announced again", () => {
+    const announced = new Set<string>();
+    const first = pending("0");
+    announcePending(announced, [first]);
+    const rest = Array.from({ length: announcedLimit }, (_, index) => pending(String(index + 1)));
+    announcePending(announced, rest);
+    expect(announced.size).toBe(announcedLimit);
+    expect(announced.has(first.key)).toBe(false);
+    expect(announcePending(announced, [first])).toEqual([first]);
+    expect(announcePending(announced, rest.slice(-1))).toEqual([]);
+  });
+});
+
+describe("pull request merged notices", () => {
+  it("reads the number of the merged pull request from its notice", () => {
+    expect(pullRequestMergedOf("fix-auth", mergedNotice("12"), now)).toEqual({
+      kind: "pullRequestMerged",
+      key: "pullRequestMerged:fix-auth:12",
+      session: "fix-auth",
+      at: now,
+      number: "12",
+    });
+  });
+
+  it("ignores other notices, a missing notice and a notice without its number", () => {
+    expect(
+      pullRequestMergedOf("fix-auth", { code: sessionPullRequestMergedCode + 1, args: [] }, now),
+    ).toBeNull();
+    expect(pullRequestMergedOf("fix-auth", null, now)).toBeNull();
+    expect(
+      pullRequestMergedOf("fix-auth", { code: sessionPullRequestMergedCode, args: [] }, now),
+    ).toBeNull();
+  });
+
+  it("titles its toast by kind and shows its number", () => {
+    expect(toastTitleKey(merged("12"))).toBe("notifications.kind.pullRequestMerged");
+    expect(toastTitleKey(pending("a1"))).toBe("notifications.kind.approval");
+    expect(bodyOfNotification(merged("12"))).toBe("#12");
+  });
+
+  it("keeps one toast per merged pull request", () => {
+    const queued = enqueueToast([], merged("12"), now);
+    expect(enqueueToast(queued, merged("12"), now + 1000)).toHaveLength(1);
+    expect(enqueueToast(queued, merged("13"), now + 1000)).toHaveLength(2);
+  });
+});
+
+function finishedTurn(seq = 7, outcome: ReplyState["outcome"] = null): ToastItem {
+  const item = turnFinishedOf("fix-auth", { done: true, outcome, seq }, now);
+  if (item === null) {
+    throw new Error("no turn item");
+  }
+  return item;
+}
+
+describe("quiet hours", () => {
+  const at = (hour: number, minute: number) => new Date(2026, 11, 7, hour, minute).getTime();
+
+  it("shows a notice at 21:59", () => {
+    expect(isQuietHour(at(21, 59))).toBe(false);
+  });
+
+  it("hides a notice from 22:00", () => {
+    expect(isQuietHour(at(22, 0))).toBe(true);
+  });
+
+  it("hides a notice up to 07:59", () => {
+    expect(isQuietHour(at(7, 59))).toBe(true);
+  });
+
+  it("shows a notice from 08:00", () => {
+    expect(isQuietHour(at(8, 0))).toBe(false);
+  });
+});
+
+describe("turn finished notices", () => {
+  it("announces a completed turn under the key of its sequence", () => {
+    expect(turnFinishedOf("fix-auth", { done: true, outcome: null, seq: 7 }, now)).toEqual({
+      kind: "turnFinished",
+      key: "turnFinished:fix-auth:7",
+      session: "fix-auth",
+      at: now,
+    });
+  });
+
+  it("announces a failed turn, which still ends", () => {
+    expect(finishedTurn(7, "failed").key).toBe("turnFinished:fix-auth:7");
+  });
+
+  it("ignores a reply still streaming and a turn the user interrupted", () => {
+    expect(turnFinishedOf("fix-auth", { done: false, outcome: null, seq: 7 }, now)).toBeNull();
+    expect(
+      turnFinishedOf("fix-auth", { done: true, outcome: "interrupted", seq: 7 }, now),
+    ).toBeNull();
+  });
+
+  it("keeps one toast per finished turn", () => {
+    const queued = enqueueToast([], finishedTurn(7), now);
+    expect(enqueueToast(queued, finishedTurn(7), now + 1000)).toHaveLength(1);
+    expect(enqueueToast(queued, finishedTurn(8), now + 1000)).toHaveLength(2);
+  });
+
+  it("titles its toast by kind and has no body", () => {
+    expect(toastTitleKey(finishedTurn())).toBe("notifications.kind.turnFinished");
+    expect(bodyOfNotification(finishedTurn())).toBe("");
+  });
+
+  it("silences only the finished-turn category when it is muted", () => {
+    expect(isNoticeMuted(["turn.finished"], "turn.finished")).toBe(true);
+    expect(isNoticeMuted(["turn.finished"], "pr.merged")).toBe(false);
   });
 });
 
@@ -145,9 +282,5 @@ describe("muted built-in notices", () => {
     expect(isNoticeMuted(["send.failed"], "send.failed")).toBe(true);
     expect(isNoticeMuted(["send.failed"], "send.refused")).toBe(false);
     expect(isNoticeMuted([], "approval")).toBe(false);
-  });
-
-  it("knows the approval and both send categories", () => {
-    expect([...builtinNotices]).toEqual(["approval", "send.failed", "send.refused"]);
   });
 });

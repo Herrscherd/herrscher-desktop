@@ -5,6 +5,7 @@ import {
   type HealthSnapshot,
   type HealthState,
   noticeLook,
+  noticeOfRow,
   parseHealth,
   parseNotice,
   remedyCommand,
@@ -94,6 +95,19 @@ describe("parseHealth", () => {
       snapshotJson('{"group":"backends","name":"claude","default":"yes","state":"ok"}'),
     );
     expect(snapshot?.checks[0]).toMatchObject({ isDefault: false });
+  });
+});
+
+describe("noticeOfRow", () => {
+  it("keeps the text arguments and drops a number argument", () => {
+    const notice = noticeOfRow({
+      code: 62,
+      args: [
+        { name: "Name", kind: 1, value: "fix-auth" },
+        { name: "Number", kind: 2, value: "9" },
+      ],
+    });
+    expect(notice).toEqual({ code: 62, args: [{ name: "Name", value: "fix-auth" }] });
   });
 });
 

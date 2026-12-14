@@ -258,6 +258,13 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Card>
       </Column>
     {/if}
+    {#if workspace.appFollowLost && !offline}
+      <Column>
+        <Card tone="warn">
+          <Step glyph={Unplug} tone="warn">{t("conversation.appFollowLost")}</Step>
+        </Card>
+      </Column>
+    {/if}
     {#if workspace.newerProtocol !== null || workspace.unknownEventTypes.length > 0 || workspace.malformedEvent}
       <Column>
         {#if workspace.newerProtocol !== null}

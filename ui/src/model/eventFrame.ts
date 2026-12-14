@@ -1,3 +1,5 @@
+import { type Notice, noticeOfRow } from "./health";
+
 export const PROTOCOL_VERSION = 2;
 
 export const SCHEMA_EVENT_TYPES = [
@@ -114,7 +116,7 @@ export type EventFrame =
   | Frame<"reply", { text: string; done: boolean; outcome: TurnOutcome | null; cost: number }>
   | Frame<"abandoned">
   | Frame<"closed", { value: (typeof CLOSED_VALUES)[number] | null }>
-  | Frame<"notice", { value: string | null }>
+  | Frame<"notice", { value: string | null; notice: Notice | null }>
   | Frame<"project", { project: string | null }>
   | Frame<"backend_notice", { value: string | null }>
   | Frame<"input", { value: string | null }>
@@ -411,6 +413,12 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "project":
       return { ...envelope, t, project: nullableText(fields.project) };
     case "notice":
+      return {
+        ...envelope,
+        t,
+        value: nullableText(fields.value),
+        notice: noticeOfRow(fields.notice),
+      };
     case "backend_notice":
     case "input":
     case "pick":
@@ -525,6 +533,12 @@ export function sessionOf(decoded: DecodedEvent): string | null {
     case "malformed":
       return decoded.reason === "bad_field" ? decoded.session : null;
   }
+}
+
+const appFeedTypes = ["notice", "reply", "gap"] as const;
+
+export function isAppFeedLine(line: string): boolean {
+  return appFeedTypes.some((type) => line.includes(`"t":"${type}"`));
 }
 
 export function decodeEventLine(line: string): DecodedEvent {

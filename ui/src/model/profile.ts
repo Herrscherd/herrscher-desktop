@@ -49,6 +49,8 @@ export interface UIProfile {
   rail: RailPrefs;
   shortcuts: Record<string, string>;
   mutedNotices: string[];
+  turnsOnlyWhenAway: boolean;
+  quietHours: boolean;
   widgets: WidgetPrefs;
   layouts: SavedLayout[];
 }
@@ -69,6 +71,8 @@ export const defaultProfile: UIProfile = {
   rail: { order: [], hidden: [], icons: {} },
   shortcuts: {},
   mutedNotices: [],
+  turnsOnlyWhenAway: true,
+  quietHours: false,
   widgets: emptyWidgets,
   layouts: [],
 };
@@ -111,6 +115,8 @@ export function serializeProfile(profile: UIProfile): string {
     rail: profile.rail,
     shortcuts: profile.shortcuts,
     mutedNotices: profile.mutedNotices,
+    turnsOnlyWhenAway: profile.turnsOnlyWhenAway,
+    quietHours: profile.quietHours,
     widgets: profile.widgets,
     layouts: profile.layouts,
   });
@@ -158,6 +164,14 @@ export function withShortcut(profile: UIProfile, id: string, shortcut: string | 
     shortcuts[id] = shortcut;
   }
   return { ...profile, shortcuts };
+}
+
+export function withTurnsOnlyWhenAway(profile: UIProfile, on: boolean): UIProfile {
+  return { ...profile, turnsOnlyWhenAway: on };
+}
+
+export function withQuietHours(profile: UIProfile, on: boolean): UIProfile {
+  return { ...profile, quietHours: on };
 }
 
 export function withNoticeMuted(profile: UIProfile, key: string, muted: boolean): UIProfile {
@@ -234,6 +248,8 @@ function profileOf(row: Row): UIProfile | null {
   }
   const shortcuts = row.shortcuts === undefined ? {} : shortcutsOf(row.shortcuts);
   const mutedNotices = row.mutedNotices === undefined ? [] : stringListOf(row.mutedNotices);
+  const turnsOnlyWhenAway = row.turnsOnlyWhenAway === undefined ? true : row.turnsOnlyWhenAway;
+  const quietHours = row.quietHours === undefined ? false : row.quietHours;
   const widgets = row.widgets === undefined ? emptyWidgets : arrangementOf(row.widgets);
   const layouts = row.layouts === undefined ? [] : layoutsOf(row.layouts);
   const appearance =
@@ -241,6 +257,8 @@ function profileOf(row: Row): UIProfile | null {
   if (
     shortcuts === null ||
     mutedNotices === null ||
+    typeof turnsOnlyWhenAway !== "boolean" ||
+    typeof quietHours !== "boolean" ||
     widgets === null ||
     layouts === null ||
     appearance === null
@@ -253,6 +271,8 @@ function profileOf(row: Row): UIProfile | null {
     rail: { order: rail.order, hidden: rail.hidden, icons: rail.icons },
     shortcuts,
     mutedNotices,
+    turnsOnlyWhenAway,
+    quietHours,
     widgets,
     layouts,
   };

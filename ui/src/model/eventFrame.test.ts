@@ -5,6 +5,7 @@ import {
   decodeEventLine,
   EVENT_TYPES,
   type EventType,
+  isAppFeedLine,
   newerProtocolOf,
   PROTOCOL_VERSION,
   SCHEMA_EVENT_TYPES,
@@ -181,6 +182,30 @@ describe("typed payloads", () => {
 
   it("reads the project a session moved to", () => {
     expect(decodedFrameOf(examples.project)).toMatchObject({ project: "boutique" });
+  });
+
+  it("reads the code and text arguments of a notice", () => {
+    expect(
+      decodedFrameOf({
+        ...envelope,
+        t: "notice",
+        notice: {
+          code: 62,
+          args: [
+            { name: "Name", kind: 1, value: "fix-auth" },
+            { name: "Number", kind: 1, value: "12" },
+          ],
+        },
+      }),
+    ).toMatchObject({
+      notice: {
+        code: 62,
+        args: [
+          { name: "Name", value: "fix-auth" },
+          { name: "Number", value: "12" },
+        ],
+      },
+    });
   });
 
   it("reads the attachments of a human frame", () => {
@@ -456,5 +481,18 @@ describe("tool call instants", () => {
       tool_call: { id: "c1", tool: "Read", state: "started", at: "bientôt" },
     });
     expect(frame).toMatchObject({ toolCall: { at: null } });
+  });
+});
+
+describe("app feed prefilter", () => {
+  it.each([
+    ['{"t":"notice","session":"a"}', true],
+    ['{"t":"reply","session":"a"}', true],
+    ['{"t":"gap","value":"dropped"}', true],
+    ['{"t":"human","session":"a"}', false],
+    ['{"t":"tool","session":"a"}', false],
+    ['{"t":"approval","session":"a"}', false],
+  ])("keeps %s only when its type reaches the app feed: %s", (line, keep) => {
+    expect(isAppFeedLine(line)).toBe(keep);
   });
 });

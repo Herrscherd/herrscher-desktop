@@ -55,10 +55,10 @@ export function oneOf<T extends string>(value: string, allowed: readonly T[]): T
 }
 
 export function parseNotice(value: string): Notice | null {
-  if (value === "") {
-    return null;
-  }
-  const decoded = decodeJson(value);
+  return value === "" ? null : noticeOfRow(decodeJson(value));
+}
+
+export function noticeOfRow(decoded: unknown): Notice | null {
   if (!isRow(decoded) || typeof decoded.code !== "number" || !Number.isInteger(decoded.code)) {
     return null;
   }

@@ -17,6 +17,8 @@ import {
   type ApprovalRisk,
   type DecodedEvent,
   decodeEventLine,
+  type EventFrame,
+  isAppFeedLine,
   newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
@@ -38,10 +40,13 @@ import {
   enqueueToast,
   feedOf,
   isNoticeMuted,
+  isQuietHour,
   markAllRead,
   markRead,
-  type NotificationItem,
+  pullRequestMergedOf,
   type ToastEntry,
+  type ToastItem,
+  turnFinishedOf,
   unreadCount,
   visibleToasts,
 } from "./notifications";
@@ -65,7 +70,7 @@ import {
 } from "./pr";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
-import { retryDelay, startPollInterval, startPolls } from "./reconnect";
+import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSchedules, type ScheduleRow } from "./schedules";
 import { parseSessionList, type Session } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
@@ -122,6 +127,8 @@ export type PullRequestView =
 const signalPollMilliseconds = 5000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
+const followSteadyMilliseconds = 30000;
+const followFailureThreshold = 3;
 
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -138,6 +145,10 @@ export class Workspace {
   selectedName = $state<string | null>(null);
   transcript = $state<Transcript>(emptyTranscript());
   followFailure = $state<Failure | null>(null);
+  appFollowLost = $state(false);
+  windowFocused = $state(false);
+  turnsOnlyWhenAway = $state(true);
+  quietHours = $state(false);
   draft = $state("");
   queued = $state<QueuedMessage | null>(null);
   pending = $state<QueuedMessage[]>([]);
@@ -196,6 +207,7 @@ export class Workspace {
   }
 
   #follow: EventFollow | null = null;
+  #appFollow: EventFollow | null = null;
   #flow: { live: boolean } | null = null;
   readonly daemonClock = new DaemonClock();
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -212,11 +224,17 @@ export class Workspace {
   #eventRefreshPending = false;
   #lifetime = 0;
   #notificationsSeeded = false;
-  #announced: ReadonlySet<string> = new Set<string>();
+  #announced = new Set<string>();
+  #appFollowFailures = 0;
+  #appFollowRetry: ReturnType<typeof setTimeout> | null = null;
+  #appFollowSteady: ReturnType<typeof setTimeout> | null = null;
+  #disposed = false;
   readonly #language: Language;
+  readonly #random: () => number;
 
-  constructor(language: Language) {
+  constructor(language: Language, random: () => number = Math.random) {
     this.#language = language;
+    this.#random = random;
   }
 
   async refresh() {
@@ -333,7 +351,7 @@ export class Workspace {
     }
   }
 
-  markNotificationRead(item: NotificationItem) {
+  markNotificationRead(item: ToastItem) {
     this.readKeys = markRead(this.readKeys, [item.key]);
   }
 
@@ -341,7 +359,7 @@ export class Workspace {
     this.readKeys = markAllRead(this.readKeys, this.notifications);
   }
 
-  openNotification(item: NotificationItem) {
+  openNotification(item: ToastItem) {
     this.markNotificationRead(item);
     this.select(item.session);
   }
@@ -384,6 +402,7 @@ export class Workspace {
       this.connection = { state: "checking" };
     }
     await this.refresh();
+    this.resumeAppFollow();
   }
 
   async start() {
@@ -435,6 +454,7 @@ export class Workspace {
   }
 
   dispose() {
+    this.#disposed = true;
     this.#lifetime += 1;
     this.#sessionGeneration += 1;
     this.#signalGeneration += 1;
@@ -445,6 +465,7 @@ export class Workspace {
     this.#watchedPullRequest = null;
     this.#pullRequestDetails.clear();
     this.#stopSignalPolls();
+    this.#stopAppFollow();
   }
 
   async send(text: string) {
@@ -606,6 +627,9 @@ export class Workspace {
       this.draft = "";
       return;
     }
+    if (name === this.selectedName && this.followFailure !== null) {
+      this.#relaunchSessionFollow(name);
+    }
     const waits = isTurnRunning(this.transcript);
     if (waits) {
       this.pending = [...this.pending, { session: name, text }];
@@ -722,11 +746,159 @@ export class Workspace {
     this.#notificationsSeeded = true;
   }
 
-  #announce(items: readonly NotificationItem[], toast: boolean) {
-    const step = announcePending(this.#announced, items);
-    this.#announced = step.announced;
+  #startAppFollow() {
+    if (
+      !this.online ||
+      this.#disposed ||
+      this.#appFollow !== null ||
+      this.#appFollowRetry !== null
+    ) {
+      return;
+    }
+    const openedAt = Date.now();
+    const follow = followEvents(null, (line) => {
+      if (this.#appFollow === follow) {
+        this.#receiveAll(line);
+      }
+    });
+    this.#appFollow = follow;
+    this.#appFollowSteady = setTimeout(() => {
+      this.#appFollowSteady = null;
+      this.#recoverAppFollow();
+    }, followSteadyMilliseconds);
+    void follow.ended.then((end) => {
+      if (this.#appFollow !== follow) {
+        return;
+      }
+      const held = Date.now() - openedAt >= followSteadyMilliseconds;
+      this.#detachAppFollow();
+      if (end.kind === "failed") {
+        if (held) {
+          this.#recoverAppFollow();
+        }
+        this.#failAppFollow();
+      }
+    });
+  }
+
+  async networkBack() {
+    if (this.connection.state === "offline") {
+      await this.reconnect();
+      return;
+    }
+    this.resumeAppFollow();
+  }
+
+  resumeAppFollow() {
+    if (!this.online || this.#disposed) {
+      return;
+    }
+    this.#cancelAppFollowRetry();
+    this.#startAppFollow();
+  }
+
+  #detachAppFollow(): EventFollow | null {
+    const follow = this.#appFollow;
+    this.#appFollow = null;
+    if (this.#appFollowSteady !== null) {
+      clearTimeout(this.#appFollowSteady);
+      this.#appFollowSteady = null;
+    }
+    return follow;
+  }
+
+  #stopAppFollow() {
+    this.#cancelAppFollowRetry();
+    const follow = this.#detachAppFollow();
+    if (follow) {
+      void follow.stop();
+    }
+  }
+
+  #interruptAppFollow() {
+    const follow = this.#detachAppFollow();
+    if (follow === null) {
+      return;
+    }
+    void follow.stop();
+    this.#failAppFollow();
+  }
+
+  #failAppFollow() {
+    if (!this.online || this.#disposed) {
+      return;
+    }
+    this.#cancelAppFollowRetry();
+    const delay = followRetryDelay(this.#appFollowFailures, this.#random);
+    this.#appFollowFailures += 1;
+    if (this.#appFollowFailures >= followFailureThreshold) {
+      this.appFollowLost = true;
+    }
+    this.#appFollowRetry = setTimeout(() => {
+      this.#appFollowRetry = null;
+      this.#startAppFollow();
+    }, delay);
+  }
+
+  #recoverAppFollow() {
+    this.#appFollowFailures = 0;
+    this.appFollowLost = false;
+  }
+
+  #cancelAppFollowRetry() {
+    if (this.#appFollowRetry !== null) {
+      clearTimeout(this.#appFollowRetry);
+      this.#appFollowRetry = null;
+    }
+  }
+
+  #receiveAll(line: string) {
+    const decoded = decodeEventLine(line);
+    if (decoded.kind === "frame" && decoded.frame.t === "gap") {
+      this.#interruptAppFollow();
+      return;
+    }
+    if (!isAppFeedLine(line) || decoded.kind !== "frame" || decoded.frame.session === "") {
+      return;
+    }
+    this.#announceLive(decoded.frame.session, decoded.frame);
+  }
+
+  #announceLive(session: string, frame: EventFrame) {
+    if (frame.t === "notice") {
+      this.#announceOne(pullRequestMergedOf(session, frame.notice, Date.now()), "pr.merged", true);
+    }
+    if (frame.t === "reply") {
+      this.#announceOne(
+        turnFinishedOf(session, frame, Date.now()),
+        "turn.finished",
+        !this.#watched(session),
+      );
+    }
+  }
+
+  #watched(session: string): boolean {
+    return this.turnsOnlyWhenAway && this.windowFocused && session === this.selectedName;
+  }
+
+  #announceOne(item: ToastItem | null, category: BuiltinNotice, toastable: boolean) {
+    if (item === null) {
+      return;
+    }
+    this.#announce(
+      [item],
+      toastable && !isNoticeMuted(this.mutedNotices, category) && !this.#inQuietHours(),
+    );
+  }
+
+  #inQuietHours(): boolean {
+    return this.quietHours && isQuietHour(Date.now());
+  }
+
+  #announce(items: readonly ToastItem[], toast: boolean) {
+    const fresh = announcePending(this.#announced, items);
     if (toast) {
-      for (const item of step.fresh) {
+      for (const item of fresh) {
         this.toasts = enqueueToast(this.toasts, item, Date.now());
       }
     }
@@ -865,6 +1037,7 @@ export class Workspace {
     this.#startSignalPolls();
     this.connection = { state: "online" };
     this.everOnline = true;
+    this.#startAppFollow();
   }
 
   #outage(): Outage | null {
@@ -895,6 +1068,7 @@ export class Workspace {
     this.#stopSignalPolls();
     this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
     this.#startClock();
+    this.#stopAppFollow();
   }
 
   #resume() {
@@ -904,8 +1078,7 @@ export class Workspace {
     }
     const name = this.selectedName;
     if (name !== null && (this.#follow === null || this.followFailure !== null)) {
-      this.followFailure = null;
-      this.#followFrom(name, this.transcript.lastSeq);
+      this.#relaunchSessionFollow(name);
     }
     const queued = this.queued;
     if (queued !== null) {
@@ -923,6 +1096,11 @@ export class Workspace {
       return;
     }
     this.draft = this.draft.trim() === "" ? queued.text : `${queued.text}\n${this.draft}`;
+  }
+
+  #relaunchSessionFollow(name: string) {
+    this.followFailure = null;
+    this.#followFrom(name, this.transcript.lastSeq);
   }
 
   #followFrom(name: string, since: number) {

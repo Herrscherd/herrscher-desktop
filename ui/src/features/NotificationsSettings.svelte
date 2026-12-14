@@ -1,7 +1,10 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Card, Stack, Switch, Text } from "../lib/ui";
+import { Card, Icon, Stack, Switch, Text } from "../lib/ui";
+import type { IconGlyph } from "../lib/ui/icons";
+import { CircleCheck, CircleX, GitMerge, Monitor, Send, ShieldUser } from "../lib/ui/icons";
+import type { Tone } from "../lib/ui/tone";
 import { type BuiltinNotice, builtinNotices } from "../model/notifications";
 import type { Registry } from "../model/registry.svelte";
 import SettingsPageHead from "./SettingsPageHead.svelte";
@@ -15,11 +18,29 @@ let { registry }: Props = $props();
 const { t } = useLocale();
 const noticeLabels: Record<BuiltinNotice, MessageKey> = {
   approval: "notices.builtin.approval",
+  "turn.finished": "notices.builtin.turnFinished",
   "send.failed": "notices.builtin.sendFailed",
   "send.refused": "notices.builtin.sendRefused",
+  "pr.merged": "notices.builtin.prMerged",
 };
 const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
   approval: "notices.builtin.approvalHint",
+  "turn.finished": "notices.builtin.turnFinishedHint",
+  "pr.merged": "notices.builtin.prMergedHint",
+};
+const noticeGlyphs: Record<BuiltinNotice, IconGlyph> = {
+  approval: ShieldUser,
+  "turn.finished": CircleCheck,
+  "send.failed": CircleX,
+  "send.refused": Send,
+  "pr.merged": GitMerge,
+};
+const noticeTones: Record<BuiltinNotice, Tone> = {
+  approval: "warn",
+  "turn.finished": "ok",
+  "send.failed": "err",
+  "send.refused": "mu",
+  "pr.merged": "mu",
 };
 </script>
 
@@ -35,13 +56,17 @@ const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
     <Stack grow>
       <Text size="xs" tone="mu">{t("notifications.column.event")}</Text>
     </Stack>
-    <Stack basisCss="84px" align="center" justify="center">
+    <Stack basisCss="84px" align="center" justify="center" direction="row" gap={1}>
+      <Icon glyph={Monitor} size={12} tone="di" />
       <Text size="xs" tone="mu">{t("notifications.column.desktop")}</Text>
     </Stack>
   </Stack>
   {#each builtinNotices as category (category)}
     {@const hint = noticeHints[category]}
     <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px" divided>
+      <Stack basisCss="26px" align="center" justify="center">
+        <Icon glyph={noticeGlyphs[category]} size={14} tone={noticeTones[category]} />
+      </Stack>
       <Stack grow>
         <Text tone="fg" leading="body">{t(noticeLabels[category])}</Text>
         {#if hint !== undefined}
@@ -58,3 +83,34 @@ const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
     </Stack>
   {/each}
 </Card>
+
+<Stack marginCss="14px 0 0">
+  <Card flush>
+    <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px">
+      <Stack grow>
+        <Text tone="fg" leading="body">{t("notifications.away.title")}</Text>
+        <Text size="xs" tone="di">{t("notifications.away.hint")}</Text>
+      </Stack>
+      <Stack basisCss="84px" align="center" justify="center">
+        <Switch
+          checked={registry.turnsOnlyWhenAway}
+          label={t("notifications.away.title")}
+          onchange={(on) => void registry.setTurnsOnlyWhenAway(on)}
+        />
+      </Stack>
+    </Stack>
+    <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px" divided>
+      <Stack grow>
+        <Text tone="fg" leading="body">{t("notifications.quiet.title")}</Text>
+        <Text size="xs" tone="di">{t("notifications.quiet.hint")}</Text>
+      </Stack>
+      <Stack basisCss="84px" align="center" justify="center">
+        <Switch
+          checked={registry.quietHours}
+          label={t("notifications.quiet.title")}
+          onchange={(on) => void registry.setQuietHours(on)}
+        />
+      </Stack>
+    </Stack>
+  </Card>
+</Stack>
