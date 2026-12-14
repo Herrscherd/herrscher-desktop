@@ -52,14 +52,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
         tabindex={active === tab.id ? 0 : -1}
         onclick={() => onselect(tab.id)}
         onkeydown={(event) => moveFocus(event, index)}
-      >
-        {#if lead !== undefined}{@render lead(tab.id)}{/if}
-        {tab.label}
-        {#if trail !== undefined}{@render trail(tab.id)}{/if}
-        {#if tab.count !== undefined}
-          <span class="count">{tab.count}</span>
-        {/if}
-      </button>
+      >{#if lead !== undefined}{@render lead(tab.id)}{/if}{tab.label}{#if trail !== undefined}{@render trail(tab.id)}{/if}{#if tab.count !== undefined}<span class="count">{tab.count}</span>{/if}</button>
     {/each}
   </div>
 {/snippet}
