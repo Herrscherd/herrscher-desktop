@@ -6,6 +6,7 @@ import { defaultProfile, type UIProfile, withHidden, withIcon } from "./profile"
 import {
   buildRail,
   buildSettings,
+  gatewaySettingsOf,
   sameScreen,
   sessionsRoute,
   settingsRoute,
@@ -234,5 +235,38 @@ describe("screens a plugin declares", () => {
 
   it("gives no screen for a settings page no plugin declares", () => {
     expect(settingsScreenOf([withScreens], "fixture.absent")).toBeNull();
+  });
+});
+
+describe("gatewaySettingsOf", () => {
+  const discord: UIBundle = {
+    ...fixture,
+    kind: "discord",
+    declaration: {
+      ...fixture.declaration,
+      settings: [
+        { id: "config", title: "config", icon: "", order: 1, settings: ["token"], root: null },
+      ],
+    },
+  };
+
+  it("finds the settings of a gateway by its kind, whatever the page id", () => {
+    const found = gatewaySettingsOf([fixture, discord], "discord");
+    expect(found).toEqual({
+      kind: "discord",
+      root: null,
+      settings: ["token"],
+      route: settingsRoute("config"),
+    });
+  });
+
+  it("finds nothing for a kind that declares no settings page", () => {
+    expect(gatewaySettingsOf([fixture], "discord")).toBeNull();
+    expect(
+      gatewaySettingsOf(
+        [{ ...discord, declaration: { ...discord.declaration, settings: [] } }],
+        "discord",
+      ),
+    ).toBeNull();
   });
 });

@@ -17,6 +17,7 @@ import {
   Lock,
   nativeIcons,
   Plug,
+  Radio,
   ScrollArea,
   SearchField,
   Server,
@@ -29,12 +30,14 @@ import type { Registry } from "../model/registry.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import BlockScreen from "./BlockScreen.svelte";
+import BotsSettings from "./BotsSettings.svelte";
 import EditorsSettings from "./EditorsSettings.svelte";
 import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
 import NotificationsSettings from "./NotificationsSettings.svelte";
+import PasserellesSettings from "./PasserellesSettings.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
@@ -64,6 +67,8 @@ const sectionIcons: Record<string, IconGlyph> = {
   memory: FileText,
   approvals: CircleCheck,
   hosts: Server,
+  passerelles: Radio,
+  bots: Bot,
   worktrees: GitBranch,
   privacy: Lock,
   appearance: nativeIcons.palette,
@@ -87,6 +92,8 @@ const sectionLayout: Record<string, SectionLayout> = {
   approvals: { padding: "28px 40px 0", width: 840 },
   hosts: { padding: "28px 40px 0", width: 840 },
   worktrees: { padding: "28px 40px 0", width: 840 },
+  passerelles: { padding: "28px 40px 0", width: 840 },
+  bots: { padding: "28px 40px 0", width: 840 },
   privacy: { padding: "28px 40px 0", width: 840 },
   notifications: { padding: "28px 40px 0", width: 840 },
   editors: { padding: "28px 40px 0", width: 840 },
@@ -164,6 +171,10 @@ const visibleGroups = $derived(
         <HostsSettings {daemonOnline} />
       {:else if section === "worktrees"}
         <WorktreesSettings {daemonOnline} />
+      {:else if section === "passerelles"}
+        <PasserellesSettings {registry} {daemonOnline} />
+      {:else if section === "bots"}
+        <BotsSettings {daemonOnline} />
       {:else if section === "privacy"}
         <PrivacySettings {daemonOnline} />
       {:else if section === "health"}

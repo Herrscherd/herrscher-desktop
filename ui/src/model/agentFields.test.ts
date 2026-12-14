@@ -3,13 +3,16 @@ import {
   type AgentEdit,
   type AgentValues,
   agentEdits,
+  budgetInput,
   clearsFallbackModel,
   colorChoices,
   colorEdits,
   copyEdits,
   editArgv,
   engineEdit,
+  engineValuesOf,
   modelEdits,
+  refusalMessage,
   saveAgentEdits,
   sessionCostOf,
   tagList,
@@ -358,6 +361,40 @@ describe("colorChoices", () => {
       "#fdba74",
       "#f0abfc",
     ]);
+  });
+});
+
+describe("budgetInput", () => {
+  it("shows an empty field for a profile without budget", () => {
+    expect(budgetInput({ ...profile, sessionCostBudget: 0 })).toBe("");
+  });
+
+  it("shows the budget amount as text", () => {
+    expect(budgetInput(profile)).toBe("3");
+  });
+});
+
+describe("engineValuesOf", () => {
+  it("reads the engine fields of a profile, the budget as its input text", () => {
+    expect(engineValuesOf({ ...profile, sessionCostBudget: 0 })).toEqual({
+      model: "sonnet-5-5",
+      fallbackModel: "grok-4",
+      host: "build1",
+      budget: "",
+    });
+  });
+});
+
+describe("refusalMessage", () => {
+  const translate = (key: string) => `tr:${key}`;
+
+  it("returns the refusal reason itself when the daemon refused the write", () => {
+    expect(refusalMessage({ ok: false, refused: "agent_busy" }, translate)).toBe("agent_busy");
+  });
+
+  it("translates the failure code into its message key", () => {
+    const failure = { ok: false as const, failure: { code: "pipe_broken" as const, detail: "" } };
+    expect(refusalMessage(failure, translate)).toBe("tr:failure.pipe_broken");
   });
 });
 

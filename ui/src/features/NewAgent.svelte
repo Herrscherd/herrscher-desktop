@@ -30,6 +30,7 @@ import {
   colorEdits,
   editArgv,
   modelEdits,
+  refusalMessage,
   saveAgentEdits,
   takenColors,
 } from "../model/agentFields";
@@ -146,7 +147,7 @@ async function create() {
   if (configured.ok) {
     onclose(created);
   } else {
-    refusal = "refused" in configured ? configured.refused : t(`failure.${configured.failure.code}`);
+    refusal = refusalMessage(configured, t);
   }
 }
 </script>

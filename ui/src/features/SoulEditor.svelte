@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Chip, Preformatted, Segmented, SourceEditor, Stack, Text } from "../lib/ui";
+import { refusalMessage } from "../model/agentFields";
 import { changedLines, saveSoul } from "../model/agentSoul";
 
 interface Props {
@@ -51,7 +52,7 @@ async function save() {
     onsaved();
     return;
   }
-  refusal = "refused" in outcome ? outcome.refused : t(`failure.${outcome.failure.code}`);
+  refusal = refusalMessage(outcome, t);
 }
 </script>
 
