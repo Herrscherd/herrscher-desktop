@@ -15,7 +15,10 @@ export interface HostRow {
   memoryBytes: number | null;
   keyChanged: boolean;
   maxSessions: number;
+  whenFull: FullPolicy;
 }
+
+export type FullPolicy = "refuse" | "wait";
 
 export type HostState = "online" | "offline" | "keyChanged" | "unchecked" | "checked";
 
@@ -38,6 +41,10 @@ function sessionCap(row: Row): number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
 }
 
+function fullPolicy(row: Row): FullPolicy {
+  return text(row, "whenfull") === "wait" ? "wait" : "refuse";
+}
+
 function parseHost(value: unknown): HostRow | null {
   if (!isRow(value)) {
     return null;
@@ -57,6 +64,7 @@ function parseHost(value: unknown): HostRow | null {
     memoryBytes: finiteNumber(value, "memorybytes"),
     keyChanged: text(value, "keychanged") !== "",
     maxSessions: sessionCap(value),
+    whenFull: fullPolicy(value),
   };
 }
 
@@ -91,6 +99,7 @@ export function localHost(): HostRow {
     memoryBytes: null,
     keyChanged: false,
     maxSessions: 0,
+    whenFull: "refuse",
   };
 }
 
@@ -173,4 +182,12 @@ export function hostTrustCommands(name: string): string {
 
 export function isHostMissing(host: string, hosts: readonly HostRow[]): boolean {
   return host !== "" && !hosts.some((row) => row.name === host);
+}
+
+export function setWhenFullArgv(name: string, policy: FullPolicy): string[] {
+  return ["host", "set", `--name=${name}`, `--when-full=${policy}`];
+}
+
+export function checkHostArgv(name: string): string[] {
+  return ["host", "check", `--name=${name}`];
 }

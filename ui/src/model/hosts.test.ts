@@ -12,6 +12,7 @@ import {
   localHost,
   parseHostRows,
   sessionsOnHost,
+  setWhenFullArgv,
   staleHostsKey,
 } from "./hosts";
 import type { Listing } from "./listing";
@@ -33,6 +34,7 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     memoryBytes: null,
     keyChanged: false,
     maxSessions: 0,
+    whenFull: "refuse",
     ...overrides,
   };
 }
@@ -57,6 +59,7 @@ describe("parseHostRows", () => {
         memoryBytes: null,
         keyChanged: true,
         maxSessions: 4,
+        whenFull: "refuse",
       },
     ]);
   });
@@ -96,6 +99,7 @@ describe("parseHostRows", () => {
         memoryBytes: null,
         keyChanged: false,
         maxSessions: 0,
+        whenFull: "refuse",
       },
     ]);
   });
@@ -266,5 +270,22 @@ describe("isHostMissing", () => {
 
   it("flags a chosen host the daemon no longer lists", () => {
     expect(isHostMissing("build1", [])).toBe(true);
+  });
+});
+
+describe("when_full", () => {
+  it("reads wait and defaults to refuse", () => {
+    expect(parseHostRows(remoteJson({ whenfull: "wait" }))?.[0]?.whenFull).toBe("wait");
+    expect(parseHostRows(remoteJson({ whenfull: "refuse" }))?.[0]?.whenFull).toBe("refuse");
+    expect(parseHostRows(remoteJson({}))?.[0]?.whenFull).toBe("refuse");
+  });
+
+  it("builds the host set argv", () => {
+    expect(setWhenFullArgv("build1", "wait")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--when-full=wait",
+    ]);
   });
 });

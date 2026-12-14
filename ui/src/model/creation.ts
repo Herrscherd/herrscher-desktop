@@ -25,6 +25,7 @@ import {
 } from "./privacy";
 import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
+import { parseSessionList } from "./sessions";
 import { parseSkillList, type SkillOption } from "./skills";
 import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
 
@@ -59,6 +60,18 @@ export function loadHosts(language: Language): Promise<Listing<string>> {
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
   return listing(["host", "list", "--json"], language, parseHostRows, "host list");
+}
+
+export function loadSessionHosts(language: Language): Promise<Listing<string>> {
+  return listing(
+    ["session", "list", "--json"],
+    language,
+    (json) =>
+      parseSessionList(json)
+        ?.filter((session) => session.status !== "archived")
+        .map((session) => session.host) ?? null,
+    "session list",
+  );
 }
 
 export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {
