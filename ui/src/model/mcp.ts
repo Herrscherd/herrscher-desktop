@@ -1,6 +1,6 @@
 import type { Language, MessageKey } from "../i18n";
 import type { StateTone } from "./health";
-import { decodeJson, isRow, text } from "./wire";
+import { decodeJson, isRow, type Row, text } from "./wire";
 
 const coreGroup = "core";
 const selfToolsName = "self-tools";
@@ -21,6 +21,33 @@ export interface MCPServerRow {
   tools: number;
   tokens: number;
   cause: string;
+}
+
+export type MCPStatus = "pending" | "connected" | "failed" | "disabled";
+
+export type MCPRuleWord = "auto" | "ask" | "never";
+
+const statuses: readonly MCPStatus[] = ["pending", "connected", "failed", "disabled"];
+const ruleWords: readonly MCPRuleWord[] = ["auto", "ask", "never"];
+
+export interface MCPWeight {
+  tools: number;
+  tokens: number;
+  toolNames: string[];
+}
+
+export interface MCPRegistryRow {
+  name: string;
+  transport: string;
+  command: string;
+  url: string;
+  status: MCPStatus;
+  cause: string;
+  journal: string;
+  owner: string;
+  oauth: boolean;
+  toolRules: Record<string, MCPRuleWord>;
+  weight: MCPWeight | null;
 }
 
 export function parseSelfToolsCheck(json: string): SelfToolsCheck | null {
@@ -84,6 +111,146 @@ export function parseMCPServers(json: string): MCPServerRow[] | null {
     });
   }
   return servers;
+}
+
+function optionalText(row: Row, key: string): string | null {
+  const value = row[key];
+  if (value === undefined) {
+    return "";
+  }
+  return typeof value === "string" ? value : null;
+}
+
+function parseWeight(value: unknown): MCPWeight | null | undefined {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!isRow(value) || typeof value.tools !== "number" || typeof value.tokens !== "number") {
+    return undefined;
+  }
+  const names = value.tool_names;
+  if (
+    names !== undefined &&
+    (!Array.isArray(names) || names.some((name) => typeof name !== "string"))
+  ) {
+    return undefined;
+  }
+  return {
+    tools: value.tools,
+    tokens: value.tokens,
+    toolNames: Array.isArray(names)
+      ? names.filter((name): name is string => typeof name === "string")
+      : [],
+  };
+}
+
+function parseToolRules(value: unknown): Record<string, MCPRuleWord> | undefined {
+  if (value === undefined) {
+    return {};
+  }
+  if (!isRow(value)) {
+    return undefined;
+  }
+  const rules: Record<string, MCPRuleWord> = {};
+  for (const [tool, word] of Object.entries(value)) {
+    const rule = ruleWords.find((candidate) => candidate === word);
+    if (rule === undefined) {
+      return undefined;
+    }
+    rules[tool] = rule;
+  }
+  return rules;
+}
+
+function parseRegistryRow(row: Row): MCPRegistryRow | null {
+  const name = text(row, "name");
+  const status = statuses.find((candidate) => candidate === row.status);
+  const command = optionalText(row, "command");
+  const url = optionalText(row, "url");
+  const cause = optionalText(row, "cause");
+  const journal = optionalText(row, "journal");
+  const owner = optionalText(row, "owner");
+  const weight = parseWeight(row.weight);
+  const toolRules = parseToolRules(row.tool_rules);
+  if (
+    name === "" ||
+    typeof row.transport !== "string" ||
+    status === undefined ||
+    command === null ||
+    url === null ||
+    cause === null ||
+    journal === null ||
+    owner === null ||
+    weight === undefined ||
+    toolRules === undefined ||
+    (row.oauth !== undefined && row.oauth !== null && !isRow(row.oauth))
+  ) {
+    return null;
+  }
+  return {
+    name,
+    transport: row.transport,
+    command,
+    url,
+    status,
+    cause,
+    journal,
+    owner,
+    oauth: isRow(row.oauth),
+    toolRules,
+    weight,
+  };
+}
+
+export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const servers: MCPRegistryRow[] = [];
+  for (const row of decoded) {
+    if (!isRow(row)) {
+      return null;
+    }
+    const server = parseRegistryRow(row);
+    if (server === null) {
+      return null;
+    }
+    servers.push(server);
+  }
+  return servers;
+}
+
+export function isAttention(server: MCPRegistryRow): boolean {
+  return server.status === "failed";
+}
+
+export type MCPFilterMode = "all" | "attention";
+
+export function filterMCPRows(
+  rows: readonly MCPRegistryRow[],
+  query: string,
+  mode: MCPFilterMode,
+): MCPRegistryRow[] {
+  const needle = query.trim().toLocaleLowerCase();
+  return rows.filter(
+    (server) =>
+      (mode === "all" || isAttention(server)) &&
+      (needle === "" ||
+        server.name.toLocaleLowerCase().includes(needle) ||
+        server.transport.toLocaleLowerCase().includes(needle)),
+  );
+}
+
+export function exposureKey(exposure: string): MessageKey | null {
+  switch (exposure) {
+    case "core":
+      return "mcp.self.exposure.core";
+    case "all":
+      return "mcp.self.exposure.all";
+    default:
+      return null;
+  }
 }
 
 export function serverNote(server: MCPServerRow): MessageKey {

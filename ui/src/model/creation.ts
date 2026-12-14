@@ -11,7 +11,9 @@ import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import {
+  type MCPRegistryRow,
   type MCPServerRow,
+  parseMCPRegistry,
   parseMCPServers,
   parseSelfToolsCheck,
   type SelfToolsCheck,
@@ -75,6 +77,10 @@ export function loadHealthSnapshot(language: Language): Promise<Reading<HealthSn
 
 export function loadSelfToolsCheck(language: Language): Promise<Reading<SelfToolsCheck>> {
   return reading(["health", "--json"], language, parseSelfToolsCheck, "health");
+}
+
+export function loadMCPRegistry(language: Language): Promise<Reading<MCPRegistryRow[]>> {
+  return reading(["mcp", "list", "--json"], language, (json) => parseMCPRegistry(json), "mcp list");
 }
 
 export function loadMCPServers(

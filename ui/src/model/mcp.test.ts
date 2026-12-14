@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, parseMCPServers, parseSelfToolsCheck, serverNote } from "./mcp";
+import {
+  exposureKey,
+  filterMCPRows,
+  formatCount,
+  isAttention,
+  type MCPRegistryRow,
+  parseMCPRegistry,
+  parseMCPServers,
+  parseSelfToolsCheck,
+  serverNote,
+} from "./mcp";
 
 const selfToolsCheck =
   '{"group":"core","name":"self-tools","state":"ok","self_tools":{"enabled":true,"exposure":"core","tools":12,"schema_bytes":14200}}';
@@ -153,5 +163,138 @@ describe("formatCount", () => {
   it("groups the digits of a count in the chosen language", () => {
     expect(formatCount("en", 14200)).toBe("14,200");
     expect(formatCount("fr", 14200)).toBe("14 200");
+  });
+});
+
+const weightRow =
+  '{"name":"fs","transport":"stdio","measured":true,"tools":3,"tokens":420,"cause":""}';
+
+describe("parseMCPServers rows", () => {
+  it("reads measured servers of the weight listing", () => {
+    expect(parseMCPServers(`[${weightRow}]`)).toEqual([
+      { name: "fs", transport: "stdio", measured: true, tools: 3, tokens: 420, cause: "" },
+    ]);
+  });
+
+  it("refuses a row whose measured flag is not a boolean", () => {
+    expect(
+      parseMCPServers(`[${weightRow.replace('"measured":true', '"measured":"yes"')}]`),
+    ).toBeNull();
+  });
+
+  it("refuses a row whose tools count is not a number", () => {
+    expect(parseMCPServers(`[${weightRow.replace('"tools":3', '"tools":"3"')}]`)).toBeNull();
+  });
+
+  it("refuses a row whose tokens count is not a number", () => {
+    expect(parseMCPServers(`[${weightRow.replace('"tokens":420', '"tokens":null')}]`)).toBeNull();
+  });
+
+  it("refuses a listing that is not an array", () => {
+    expect(parseMCPServers(`{"name":"fs"}`)).toBeNull();
+  });
+});
+
+const registryRow =
+  '{"name":"fs","transport":"stdio","command":"npx","status":"connected","journal":"","owner":"core","tool_rules":{"read":"auto","write":"ask"},"weight":{"tools":3,"bytes":900,"tokens":420,"tool_names":["read","write","list"]}}';
+
+describe("parseMCPRegistry", () => {
+  it("reads the registry rows of mcp list --json", () => {
+    expect(parseMCPRegistry(`[${registryRow}]`)).toEqual([
+      {
+        name: "fs",
+        transport: "stdio",
+        command: "npx",
+        url: "",
+        status: "connected",
+        cause: "",
+        journal: "",
+        owner: "core",
+        oauth: false,
+        toolRules: { read: "auto", write: "ask" },
+        weight: { tools: 3, tokens: 420, toolNames: ["read", "write", "list"] },
+      },
+    ]);
+  });
+
+  it("reads a server without weight as unmeasured", () => {
+    const row = registryRow.replace(/,"weight":\{[^}]*\}/, "");
+    expect(parseMCPRegistry(`[${row}]`)?.[0]?.weight).toBeNull();
+  });
+
+  it("refuses an unknown status", () => {
+    expect(parseMCPRegistry(`[${registryRow.replace('"connected"', '"up"')}]`)).toBeNull();
+  });
+
+  it("refuses an unknown tool rule word", () => {
+    expect(parseMCPRegistry(`[${registryRow.replace('"ask"', '"maybe"')}]`)).toBeNull();
+  });
+
+  it("refuses a row without name", () => {
+    expect(parseMCPRegistry(`[${registryRow.replace('"name":"fs"', '"name":""')}]`)).toBeNull();
+  });
+
+  it("refuses a weight whose tokens are not a number", () => {
+    expect(
+      parseMCPRegistry(`[${registryRow.replace('"tokens":420', '"tokens":"420"')}]`),
+    ).toBeNull();
+  });
+
+  it("refuses a listing that is not an array", () => {
+    expect(parseMCPRegistry("{}")).toBeNull();
+  });
+});
+
+function registered(overrides: Partial<MCPRegistryRow>): MCPRegistryRow {
+  return {
+    name: "fs",
+    transport: "stdio",
+    command: "npx",
+    url: "",
+    status: "connected",
+    cause: "",
+    journal: "",
+    owner: "core",
+    oauth: false,
+    toolRules: {},
+    weight: null,
+    ...overrides,
+  };
+}
+
+describe("filterMCPRows", () => {
+  const rows = [
+    registered({ name: "github", transport: "stdio" }),
+    registered({ name: "docs", transport: "http", status: "failed" }),
+    registered({ name: "mail", transport: "stdio", status: "disabled" }),
+  ];
+
+  it("keeps every server when the query is empty and the mode is all", () => {
+    expect(filterMCPRows(rows, "  ", "all")).toHaveLength(3);
+  });
+
+  it("matches the name and the transport without case", () => {
+    expect(filterMCPRows(rows, "GIT", "all").map((row) => row.name)).toEqual(["github"]);
+    expect(filterMCPRows(rows, "HTTP", "all").map((row) => row.name)).toEqual(["docs"]);
+  });
+
+  it("keeps only the servers needing attention in attention mode", () => {
+    expect(filterMCPRows(rows, "", "attention").map((row) => row.name)).toEqual(["docs"]);
+  });
+
+  it("flags only failed servers as needing attention", () => {
+    expect(isAttention(registered({ status: "failed" }))).toBe(true);
+    expect(isAttention(registered({ status: "pending" }))).toBe(false);
+  });
+});
+
+describe("exposureKey", () => {
+  it("maps the two exposures the daemon reports", () => {
+    expect(exposureKey("core")).toBe("mcp.self.exposure.core");
+    expect(exposureKey("all")).toBe("mcp.self.exposure.all");
+  });
+
+  it("maps an unknown exposure to no key instead of its raw value", () => {
+    expect(exposureKey("sesame")).toBeNull();
   });
 });

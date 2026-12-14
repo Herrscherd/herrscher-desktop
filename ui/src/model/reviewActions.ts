@@ -12,7 +12,7 @@ export function loadChecks(name: string, language: Language): Promise<Reading<Pu
   );
 }
 
-function failureOf(outcome: CommandOutcome): Failure | null {
+export function failureOf(outcome: CommandOutcome): Failure | null {
   if (!outcome.ok) {
     return outcome.failure;
   }

@@ -51,7 +51,7 @@ function accountColumns(count: number): DataColumn[] {
   return [
     { key: "account", label: t("providers.accountCount", { count }) },
     { key: "plan", label: t("providers.plan"), width: "110px", hideWhenCompact: true },
-    { key: "quota", label: t("providers.quotaWeek"), width: "160px", compactWidth: "96px" },
+    { key: "quota", label: t("providers.quotaWeek"), width: "160px", compactWidth: "120px" },
   ];
 }
 
@@ -132,7 +132,7 @@ function isImplicit(card: ProviderCard): boolean {
     {@const weekly = account.limits?.limits.find((row) => row.window === "weekly")}
     {#if weekly !== undefined}
       <Stack direction="row" gap={2} align="center">
-        <Progress value={weekly.usedPercent / 100} label={t("providers.quotaWeek")} width={96} />
+        <Progress value={weekly.usedPercent / 100} label={t("providers.quotaWeek")} width={56} />
         <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
       </Stack>
     {:else}
