@@ -205,8 +205,8 @@ async function create() {
     {#if creating}
       <Text size="xs" tone="di">{t("agents.create.creating")}</Text>
     {/if}
-    <Button variant="ghost" size="sm" onclick={() => onclose(createdName)}>{t("agents.create.cancel")}</Button>
-    <Button variant="primary" size="sm" disabled={!ready} onclick={() => void create()}>
+    <Button variant="ghost" size="sm" loose onclick={() => onclose(createdName)}>{t("agents.create.cancel")}</Button>
+    <Button variant="primary" size="sm" loose disabled={!ready} onclick={() => void create()}>
       {t("agents.create.submit")}
     </Button>
   {/snippet}

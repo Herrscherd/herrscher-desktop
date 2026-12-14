@@ -17,6 +17,8 @@ interface Props {
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words";
   loose?: boolean;
+  fontSize?: string | undefined;
+  lineHeight?: string | undefined;
   children: Snippet;
 }
 
@@ -35,6 +37,8 @@ let {
   title,
   wrap = "normal",
   loose = false,
+  fontSize = undefined,
+  lineHeight = undefined,
   children,
 }: Props = $props();
 </script>
@@ -45,6 +49,8 @@ let {
   {title}
   style:width={width}
   style:min-width={minWidth}
+  style:font-size={fontSize}
+  style:line-height={lineHeight}
   class="text"
   class:mono
   class:numeric

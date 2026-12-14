@@ -64,7 +64,7 @@ async function commit(field: EngineField) {
 </script>
 
 <Stack direction="column" gap={0} paddingCss="12px 14px">
-  <SectionLabel>{t("agents.engine.title")}</SectionLabel>
+  <SectionLabel full>{t("agents.engine.title")}</SectionLabel>
   {#each rows as row (row.field)}
     <Field termWidth="92px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
       <Stack direction="row" align="center" gapCss="8px" grow>

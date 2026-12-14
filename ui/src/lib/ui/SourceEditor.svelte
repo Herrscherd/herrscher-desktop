@@ -42,8 +42,6 @@ const changedSet = $derived(new Set(changed));
     display: flex;
     flex-direction: column;
     flex: 0 0 auto;
-    width: 40px;
-    padding-right: 14px;
     text-align: right;
     font-family: var(--mono, ui-monospace, monospace);
     font-size: 12.5px;
@@ -52,8 +50,11 @@ const changedSet = $derived(new Set(changed));
   }
 
   .num {
+    box-sizing: border-box;
+    width: 40px;
     height: 21px;
-    line-height: 21px;
+    padding: 0 14px 0 0;
+    line-height: 18.125px;
   }
 
   .num.changed {

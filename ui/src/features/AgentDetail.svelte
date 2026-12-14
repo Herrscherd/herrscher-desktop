@@ -167,11 +167,11 @@ function closeDuplicate(created: string | null) {
           {/each}
         {/if}
       </Stack>
-      <Button variant="ghost" size="sm" disabled={load.state !== "ready"} onclick={() => { duplicating = true; }}>
+      <Button variant="ghost" size="sm" loose disabled={load.state !== "ready"} onclick={() => { duplicating = true; }}>
         <Icon glyph={Copy} size={13} />
         {t("agents.duplicate.open")}
       </Button>
-      <Button variant="outline" size="sm" disabled={load.state !== "ready"} onclick={() => onnewsession(name)}>
+      <Button variant="outline" size="sm" loose disabled={load.state !== "ready"} onclick={() => onnewsession(name)}>
         {t("agents.session.with", { name })}
       </Button>
       <Text size="sm" tone="di" numeric wrap="nowrap">
@@ -184,6 +184,7 @@ function closeDuplicate(created: string | null) {
       label={t("agents.tabsLabel")}
       variant="underline"
       wrap
+      airy
       {tabs}
       active={tab}
       onselect={(next) => {
@@ -231,7 +232,7 @@ function closeDuplicate(created: string | null) {
     <DuplicateAgent profile={load.profile} {taken} onclose={closeDuplicate} />
   {/if}
   {#if load.state === "ready"}
-    <SidePanel label={t("agents.side.title")} flush stacked={panelBelow}>
+    <SidePanel label={t("agents.side.title")} flush stacked={panelBelow} height={panelBelow ? undefined : "818px"}>
       {#snippet header()}
         <Stack direction="row" align="center" gap={2}>
           <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
@@ -244,7 +245,7 @@ function closeDuplicate(created: string | null) {
           <Separator />
         {/if}
         <Stack direction="column" gap={2} paddingCss="12px 14px">
-          <SectionLabel>{t("agents.side.inHerrscher")}</SectionLabel>
+          <SectionLabel full>{t("agents.side.inHerrscher")}</SectionLabel>
           <Stack direction="row" align="center" gap={2} highlight paddingCss="7px 8px">
             <Monogram letter={previewGlyph} />
             <Stack direction="column" grow>

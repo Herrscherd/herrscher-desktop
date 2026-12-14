@@ -11,6 +11,7 @@ interface Props {
   describedby?: string | undefined;
   width?: string | undefined;
   inset?: string | undefined;
+  airy?: boolean;
   onblur?: () => void;
 }
 
@@ -24,6 +25,7 @@ let {
   describedby,
   width,
   inset,
+  airy = false,
   onblur,
 }: Props = $props();
 
@@ -41,6 +43,7 @@ onMount(() => {
   class="text-field"
   class:compact
   class:fixed={width !== undefined}
+  class:airy
   style:width
   style:--field-inset={inset}
   type="text"
@@ -65,5 +68,13 @@ onMount(() => {
 
   .text-field.fixed {
     flex: 0 0 auto;
+  }
+
+  .text-field.airy {
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 12.5px;
+    line-height: 18.125px;
   }
 </style>

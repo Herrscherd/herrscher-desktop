@@ -176,16 +176,21 @@ async function save() {
     </Card>
     <Card flush>
       {#snippet header()}
-        <Stack direction="row" align="center" gap={2}>
-          <Text tone="mu"><Icon glyph={User} size={14} /></Text>
-          {t("agents.section.identity")}
-          <Text size="xs" tone="di">{t("agents.section.identityHint")}</Text>
+        <Stack direction="row" align="center" justify="between" gap={2} grow>
+          <Stack direction="row" align="center" gap={2}>
+            <Text tone="mu"><Icon glyph={User} size={14} /></Text>
+            {t("agents.section.identity")}
+          </Stack>
+          <Text size="caption" weight={400} lineHeight="16.675px" tone="di">{t("agents.section.identityHint")}</Text>
         </Stack>
       {/snippet}
-      <Stack direction="column" paddingCss="4px 14px">
+      <Stack direction="column" paddingCss="0 14px">
         <Field variant="row" tall term={t("agents.field.name")}>
           <TextField
             bind:value={() => current.name, (next) => update("name", next)}
+            width="200px"
+            airy
+            inset="9px"
             label={t("agents.field.name")}
             placeholder={t("agents.create.namePlaceholder")}
           />
@@ -193,6 +198,9 @@ async function save() {
         <Field variant="row" tall term={t("agents.field.description")}>
           <TextField
             bind:value={() => current.description, (next) => update("description", next)}
+            width="504px"
+            airy
+            inset="9px"
             label={t("agents.field.description")}
             placeholder={t("agents.notSet")}
           />
@@ -265,8 +273,8 @@ async function save() {
           <Text size="sm" tone="mu">{changeSummary}</Text>
         {/if}
       </Stack>
-      <Button variant="ghost" size="sm" disabled={!dirty || saving} onclick={cancel}>{t("agents.profile.cancel")}</Button>
-      <Button variant="primary" size="sm" disabled={!dirty || saving || firstProblem !== null} onclick={save}>
+      <Button variant="ghost" size="sm" loose disabled={!dirty || saving} onclick={cancel}>{t("agents.profile.cancel")}</Button>
+      <Button variant="primary" size="sm" loose disabled={!dirty || saving || firstProblem !== null} onclick={save}>
         {saving ? t("agents.profile.saving") : t("agents.profile.save")}
       </Button>
     </Stack>

@@ -9,12 +9,13 @@ interface Props {
   overlay?: boolean;
   stacked?: boolean;
   flush?: boolean;
+  height?: string | undefined;
 }
 
-let { label, header, footer, children, overlay = false, stacked = false, flush = false }: Props = $props();
+let { label, header, footer, children, overlay = false, stacked = false, flush = false, height = undefined }: Props = $props();
 </script>
 
-<aside class="side" class:overlay class:stacked aria-label={label}>
+<aside class="side" class:overlay class:stacked style:height aria-label={label}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}
