@@ -791,7 +791,7 @@
   "health.title": "Health",
   "health.intro": "The checks of the daemon and the plugin interfaces the host left out, read at any time.",
   "health.refresh": "Refresh",
-  "health.offline": "The daemon is unreachable. Retry when it answers.",
+  "health.offline": "The daemon is unreachable. The reading resumes when it answers.",
   "health.stale": "The daemon is unreachable. The checks below come from the last reading.",
   "health.field": "{label}:",
   "health.lastRead": "Last read at {time}",

@@ -791,7 +791,7 @@
   "health.title": "Santé",
   "health.intro": "Les contrôles du daemon et les interfaces de plugin que l'hôte a écartées, consultables à tout moment.",
   "health.refresh": "Rafraîchir",
-  "health.offline": "Le daemon est injoignable. Réessayez quand il répond.",
+  "health.offline": "Le daemon est injoignable. La lecture reprend dès qu'il répond.",
   "health.stale": "Le daemon est injoignable. Les contrôles ci-dessous datent de la dernière lecture.",
   "health.field": "{label} :",
   "health.lastRead": "Dernière lecture à {time}",
