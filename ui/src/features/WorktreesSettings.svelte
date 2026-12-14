@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Spacer, Stack, Stage, Text, X } from "../lib/ui";
+import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Stage, Text, X } from "../lib/ui";
 import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -78,8 +78,8 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
 const columns = $derived<DataColumn[]>([
   { key: "branch", label: t("worktrees.col.branch"), width: "35%" },
   { key: "session", label: t("worktrees.col.session"), width: "25%", hideWhenCompact: true },
-  { key: "state", label: t("worktrees.col.state"), width: "25%", hideWhenCompact: true },
-  { key: "actions", label: "", width: "15%", align: "end", hideWhenCompact: true },
+  { key: "state", label: t("worktrees.col.state"), width: "15%", hideWhenCompact: true },
+  { key: "actions", label: "", width: "25%", align: "end", hideWhenCompact: true },
 ]);
 
 $effect(() => {
@@ -163,11 +163,12 @@ async function loadList() {
 {#snippet branchName(worktree: WorktreeRow)}
   <Stack direction="row" gap={2} align="center">
     <Stack basisCss="14px" align="center">
-      <Dot tone={dotTone[worktreeState(worktree)]} />
+      {#if worktree.merged === true}
+        <Icon glyph={GitBranch} size={13} tone="mu" />
+      {:else}
+        <Dot tone={dotTone[worktreeState(worktree)]} />
+      {/if}
     </Stack>
-    {#if worktree.merged === true}
-      <Icon glyph={GitBranch} size={13} tone="mu" />
-    {/if}
     <Text size="sm" tone="fg" mono truncate>{worktree.branch === "" ? worktree.path : worktree.branch}</Text>
   </Stack>
 {/snippet}
@@ -213,7 +214,7 @@ async function loadList() {
 <Stack direction="column" gap={4} paddingCss="0 clamp(16px, 4vw, 40px)">
   <Stack direction="row" gap={3} align="start">
     <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg" leading="body">{t("worktrees.title")}</Text>
+      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("worktrees.title")}</Text>
       <Text size="md" tone="mu" width="min(560px, 100%)">{t("worktrees.intro")}</Text>
     </Stack>
     {#if merged.length > 0}
@@ -263,9 +264,11 @@ async function loadList() {
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
                 <Badge text={initials(repo.repo)} size={14} fontSize={8} />
-                <Text size="md" weight={500} tone="fg" truncate>{repo.repo}</Text>
-                <Spacer />
+                <Stack grow>
+                  <Text size="md" weight={500} tone="fg" truncate>{repo.repo}</Text>
+                </Stack>
                 <Segmented
+                  compact
                   label={t("worktrees.filter.label")}
                   options={filterOptions}
                   value={filter}

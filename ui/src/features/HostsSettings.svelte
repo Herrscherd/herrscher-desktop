@@ -287,7 +287,7 @@ async function settleAction(argv: string[]) {
   {#if sessionCount(host) === null}
     <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
   {:else}
-    <Text size="sm" tone="mu" numeric>{sessionsLabel(host, sessionCount(host) ?? 0)}</Text>
+    <Text size="sm" tone="mu" numeric width="64px">{sessionsLabel(host, sessionCount(host) ?? 0)}</Text>
   {/if}
 {/snippet}
 
@@ -373,12 +373,12 @@ async function settleAction(argv: string[]) {
   <Stack direction="row" gap={4} align="start" wrap>
     <Stack grow basisCss="320px">
       <Stack direction="column" gap={1}>
-        <Text as="h2" size="lg" weight={600} tone="fg" leading="body">{t("hosts.title")}</Text>
+        <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("hosts.title")}</Text>
         <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
       </Stack>
     </Stack>
-    <Button variant="outline" size="sm" tight icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
-    <Button variant="primary" size="sm" tight icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
+    <Button variant="outline" size="sm" tight loose icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
+    <Button variant="primary" size="sm" tight loose icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
   </Stack>
   {#if showTerminal}
     <Card>
@@ -451,27 +451,30 @@ async function settleAction(argv: string[]) {
       {columns}
       rows={hosts}
       rowKey={(host) => host.name}
-      head="label"
+      head="plain"
       compactMaxWidth={640}
+      rowHeight={56}
       {cell}
     />
     <Text as="h2" size="md" weight={500} tone="mu">{t("hosts.policy.heading")}</Text>
-    <Card>
+    <Stack direction="column" gap={6} paddingCss="10px 14px">
       <Stack direction="column" gap={3}>
-        <Stack direction="column" gap={1}>
-          <Text weight={500}>{t("hosts.policy.title")}</Text>
-          <Text size="sm" tone="mu">{t("hosts.policy.intro")}</Text>
-        </Stack>
-        {#if selectedRemote === null}
-          <Text size="xs" tone="di">{t("hosts.policy.none")}</Text>
-        {:else}
-          <Stack direction="row" gap={3} align="end" wrap>
-            <Select bind:value={policyHost} label={t("hosts.policy.host")} groups={policyGroups} disabled={busy} />
-            <Select bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
-            <Button variant="outline" size="sm" disabled={busy} onclick={savePolicy}>{t("hosts.policy.save")}</Button>
-            <Button variant="outline" size="sm" disabled={busy} onclick={checkSelected}>{t("hosts.policy.check")}</Button>
+        <Stack direction="row" gap={6} align="center" wrap>
+          <Stack direction="column" gap={1} grow>
+            <Text weight={500} tone="fg">{t("hosts.policy.title")}</Text>
+            <Text size="sm" tone="di">{t("hosts.policy.intro")}</Text>
           </Stack>
-        {/if}
+          {#if selectedRemote === null}
+            <Text size="xs" tone="di">{t("hosts.policy.none")}</Text>
+          {:else}
+            <Stack direction="row" gap={3} align="end" wrap>
+              <Select bind:value={policyHost} label={t("hosts.policy.host")} groups={policyGroups} disabled={busy} />
+              <Select bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
+              <Button variant="outline" size="sm" disabled={busy} onclick={savePolicy}>{t("hosts.policy.save")}</Button>
+              <Button variant="outline" size="sm" disabled={busy} onclick={checkSelected}>{t("hosts.policy.check")}</Button>
+            </Stack>
+          {/if}
+        </Stack>
         {#if selectedRemote !== null}
           <Stack direction="column" gap={2}>
             <Text size="sm" tone="mu">{t("hosts.cap.heading")}</Text>
@@ -482,7 +485,7 @@ async function settleAction(argv: string[]) {
           </Stack>
           <Stack direction="row" gap={3} align="end" wrap>
             <Stack direction="column" gap={1}>
-              <Text size="xs" tone="di">{t("hosts.cap.label")}</Text>
+              <Text weight={500} tone="fg">{t("hosts.cap.label")}</Text>
               <TextField bind:value={capDraft} label={t("hosts.cap.label")} placeholder="0" />
             </Stack>
             <Button variant="outline" size="sm" disabled={busy} onclick={saveCap}>{t("hosts.cap.save")}</Button>
@@ -498,7 +501,7 @@ async function settleAction(argv: string[]) {
           <Notice lead={t(`failure.${hostFailure.code}`)} detail={hostFailure.detail === "" ? t("daemon.noDetail") : hostFailure.detail} />
         {/if}
       </Stack>
-    </Card>
+    </Stack>
     {#if selectedRemote !== null}
       <Card>
         <Stack direction="column" gap={3}>
@@ -524,22 +527,24 @@ async function settleAction(argv: string[]) {
       </Card>
     {/if}
     {#if remoteHosts.length > 0 && moveSessions.length > 0}
-      <Card>
+      <Stack direction="column" gap={6} paddingCss="10px 14px">
         <Stack direction="column" gap={3}>
-          <Stack direction="column" gap={1}>
-            <Text weight={500}>{t("hosts.move.title")}</Text>
-            <Text size="sm" tone="mu">{t("hosts.move.intro")}</Text>
-          </Stack>
-          <Stack direction="row" gap={3} align="end" wrap>
-            <Select bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
-            <Select bind:value={moveHostName} label={t("hosts.move.host")} groups={moveHostGroups} disabled={busy} />
-            <Button variant="outline" size="sm" disabled={busy || moveHostName === ""} onclick={moveSession}>{t("hosts.move.save")}</Button>
+          <Stack direction="row" gap={6} align="center" wrap>
+            <Stack direction="column" gap={1} grow>
+              <Text weight={500} tone="fg">{t("hosts.move.title")}</Text>
+              <Text size="sm" tone="di">{t("hosts.move.intro")}</Text>
+            </Stack>
+            <Stack direction="row" gap={3} align="end" wrap>
+              <Select bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
+              <Select bind:value={moveHostName} label={t("hosts.move.host")} groups={moveHostGroups} disabled={busy} />
+              <Button variant="outline" size="sm" disabled={busy || moveHostName === ""} onclick={moveSession}>{t("hosts.move.save")}</Button>
+            </Stack>
           </Stack>
           {#if moveFailure !== null}
             <Notice lead={t(`failure.${moveFailure.code}`)} detail={moveFailure.detail === "" ? t("daemon.noDetail") : moveFailure.detail} />
           {/if}
         </Stack>
-      </Card>
+      </Stack>
     {/if}
     {#if actionFailure !== null}
       <Notice lead={t(`failure.${actionFailure.code}`)} detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail} />

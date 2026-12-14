@@ -23,7 +23,7 @@ interface Props {
   wrap?: boolean;
   compactMaxWidth?: number;
   compactWrap?: boolean;
-  head?: "default" | "label";
+  head?: "default" | "label" | "plain";
   rowHeight?: number | undefined;
 }
 
@@ -66,7 +66,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:label-head={head === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:label-head={head === "label"} class:plain-head={head === "plain"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -169,6 +169,23 @@ $effect(() => {
 
   tbody tr:hover {
     background: var(--hover);
+  }
+
+  table.plain-head thead tr {
+    height: 34px;
+  }
+
+  table.plain-head th {
+    height: 15.9px;
+    line-height: 15.9px;
+    padding: 0;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  table.plain-head th:first-child {
+    padding-left: 40px;
   }
 
   .sort {
