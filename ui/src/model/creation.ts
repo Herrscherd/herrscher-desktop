@@ -144,13 +144,22 @@ export async function loadConnectionJournal(
     listing(connectionLogArgs(id), language, parseConnectionCalls, "connection log"),
   );
   const readable: ConnectionCall[][] = [];
+  let denied = 0;
   let unreadable = 0;
   for (const log of logs) {
     if (log.status === "fulfilled" && log.value.ok) {
       readable.push(log.value.items);
+    } else if (isRightsRefusal(log)) {
+      denied += 1;
     } else {
       unreadable += 1;
     }
   }
-  return { ok: true, value: { calls: mergeJournal(readable), unreadable } };
+  return { ok: true, value: { calls: mergeJournal(readable), denied, unreadable } };
+}
+
+function isRightsRefusal(log: PromiseSettledResult<Listing<ConnectionCall>>): boolean {
+  return (
+    log.status === "fulfilled" && !log.value.ok && log.value.failure.code === "command_refused"
+  );
 }

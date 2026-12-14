@@ -52,6 +52,7 @@ const deviceRows = $derived(access?.ok ? access.value.devices : []);
 const requestRows = $derived(requests?.ok ? requests.items : []);
 const shareRows = $derived(shares?.ok ? shares.items : []);
 const journalRows = $derived(journal?.ok ? journal.value.calls : []);
+const journalDenied = $derived(journal?.ok ? journal.value.denied : 0);
 const journalUnreadable = $derived(journal?.ok ? journal.value.unreadable : 0);
 const journalColumns = $derived<DataColumn[]>([
   { key: "when", label: t("privacy.journal.col.when"), width: "16%" },
@@ -322,6 +323,7 @@ async function removeShare(share: ConnectionShare) {
         rowKey={(device) => device.id}
         cell={deviceCell}
         wrap
+        compactWrap
       />
       {#if access.value.devices.length === 0}
         <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
@@ -345,6 +347,13 @@ async function removeShare(share: ConnectionShare) {
         detail={journal.failure.detail === "" ? t("daemon.noDetail") : journal.failure.detail}
       />
     {:else}
+      {#if journalDenied > 0}
+        <Text size="sm" tone="mu">
+          {journalDenied === 1
+            ? t("privacy.journal.denied.one", { count: journalDenied })
+            : t("privacy.journal.denied.many", { count: journalDenied })}
+        </Text>
+      {/if}
       {#if journalUnreadable > 0}
         <Text size="sm" tone="mu">
           {journalUnreadable === 1
@@ -355,6 +364,7 @@ async function removeShare(share: ConnectionShare) {
       <DataTable
         label={t("privacy.journal.tableLabel")}
         wrap
+        compactWrap
         columns={journalColumns}
         rows={journalRows}
         rowKey={(call) => `${call.time}|${call.connection}|${call.person}|${call.session}`}
@@ -382,6 +392,7 @@ async function removeShare(share: ConnectionShare) {
       <DataTable
         label={t("privacy.requests.tableLabel")}
         wrap
+        compactWrap
         columns={requestColumns}
         rows={requestRows}
         rowKey={(request) => request.id}

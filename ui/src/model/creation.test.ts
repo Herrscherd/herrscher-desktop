@@ -112,8 +112,27 @@ describe("loadConnectionJournal", () => {
             session: "protocol-schema",
           },
         ],
-        unreadable: 1,
+        denied: 1,
+        unreadable: 0,
       },
+    });
+  });
+
+  it("counts a connection whose log cannot be read for another reason as unreadable, not denied", async () => {
+    const unreadableReply = {
+      ok: false,
+      failure: { code: "reply_unreadable", detail: "connection log" },
+    } as const;
+    const unreachable = { ok: false, failure: { code: "daemon_unreachable", detail: "" } } as const;
+    daemon.runCommand.mockImplementation(async (argv: string[]) => {
+      if (argv[0] === "connection" && argv[1] === "list") {
+        return connections;
+      }
+      return argv[2] === "claude-perso" ? unreadableReply : unreachable;
+    });
+    expect(await loadConnectionJournal("en")).toEqual({
+      ok: true,
+      value: { calls: [], denied: 0, unreadable: 2 },
     });
   });
 
@@ -133,7 +152,7 @@ describe("loadConnectionJournal", () => {
     });
     expect(await loadConnectionJournal("en")).toEqual({
       ok: true,
-      value: { calls: [], unreadable: 0 },
+      value: { calls: [], denied: 0, unreadable: 0 },
     });
     expect(peak).toBe(journalReadWidth);
   });

@@ -332,6 +332,7 @@ export function parseConnectionCalls(json: string): ConnectionCall[] | null {
 
 export interface ConnectionJournal {
   calls: ConnectionCall[];
+  denied: number;
   unreadable: number;
 }
 
