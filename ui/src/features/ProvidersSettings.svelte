@@ -1,16 +1,36 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Dot, Notice, Preformatted, Spacer, Stack, Text } from "../lib/ui";
+import {
+  Button,
+  Card,
+  Chip,
+  type DataColumn,
+  DataTable,
+  Monogram,
+  Notice,
+  Preformatted,
+  Progress,
+  RotateCw,
+  Spacer,
+  Stack,
+  Text,
+} from "../lib/ui";
 import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
-import { type Notice as HealthNotice, noticeLook, remedyCommand, stateLook } from "../model/health";
+import {
+  type Notice as HealthNotice,
+  noticeLook,
+  remedyCommand,
+  type StateTone,
+  stateLook,
+} from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import {
   type AccountCard,
   addAccountCommand,
-  limitsView,
   type ProviderCard,
   type ProviderPage,
+  percentText,
   providerPage,
 } from "../model/providers";
 import { clockOfDay } from "../model/time";
@@ -26,6 +46,18 @@ let page = $state<ProviderPage | null>(null);
 let lastRead = $state<number | null>(null);
 let addingTo = $state<string | null>(null);
 const startLoad = latestRequests();
+
+function accountColumns(count: number): DataColumn[] {
+  return [
+    { key: "account", label: t("providers.accountCount", { count }) },
+    { key: "plan", label: t("providers.plan"), width: "110px", hideWhenCompact: true },
+    { key: "quota", label: t("providers.quotaWeek"), width: "160px", compactWidth: "96px" },
+  ];
+}
+
+function chipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err" | "info" | "agent" {
+  return tone === "idle" ? "neutral" : tone;
+}
 
 $effect(() => {
   if (daemonOnline) {
@@ -58,6 +90,10 @@ async function load() {
 function toggleAdding(name: string) {
   addingTo = addingTo === name ? null : name;
 }
+
+function isImplicit(card: ProviderCard): boolean {
+  return card.accounts.length === 1 && card.accounts[0]?.name === "";
+}
 </script>
 
 {#snippet remedy(notice: HealthNotice)}
@@ -69,107 +105,156 @@ function toggleAdding(name: string) {
   {/if}
 {/snippet}
 
-{#snippet accountRow(account: AccountCard)}
-  {@const look = stateLook(account.state)}
-  <Stack direction="column" gap={1}>
-    <Stack direction="row" gap={2} align="center">
-      <Dot tone={look.tone} />
-      <Text size="sm" tone="fg" weight={500} mono>
-        {account.name === "" ? t("providers.account.implicit") : account.name}
-      </Text>
-      {#if account.isDefault}
-        <Text size="xs" tone="di">{t("firstRun.default")}</Text>
-      {/if}
-      <Spacer />
-      <Text size="sm" tone="mu">{t(look.key)}</Text>
-    </Stack>
-    {#if account.detail !== null}
-      {@const detail = noticeLook(account.detail)}
-      {#if t(detail.key, detail.params) !== t(look.key)}
-        <Text size="sm" tone="mu">{t(detail.key, detail.params)}</Text>
-      {/if}
-    {/if}
-    {#if account.remedy !== null}
-      {@render remedy(account.remedy)}
-    {/if}
-    {@const view = limitsView(account.limits, language)}
-    {#if view.kind === "unread"}
-      <Text size="xs" tone="di">{t(view.key)}</Text>
-    {:else if view.kind === "none"}
-      <Text size="xs" tone="di">{t("providers.limits.none")}</Text>
-    {:else}
-      {#each view.lines as line}
-        <Text size="xs" tone="di" numeric>
-          {t("providers.limit.line", {
-            window: line.scope === "" ? t(line.window) : `${t(line.window)} (${line.scope})`,
-            percent: line.percent,
-          })}
-        </Text>
-        {#if line.resets !== null}
-          <Text size="xs" tone="di" numeric>{t("providers.limit.resets", { time: line.resets })}</Text>
+{#snippet accountCell(account: AccountCard, key: string)}
+  {#if key === "account"}
+    <Stack direction="row" gap={3} align="center">
+      <Monogram letter={account.name === "" ? "·" : account.name.charAt(0).toLocaleUpperCase(language)} size="xs" tone="account" />
+      <Stack direction="column" gap={0}>
+        <Stack direction="row" gap={2} align="center">
+          <Text size="base" tone="fg" weight={500}>
+            {account.name === "" ? t("providers.account.implicit") : account.name}
+          </Text>
+          {#if account.isDefault}
+            <Chip outline>{t("firstRun.default")}</Chip>
+          {/if}
+        </Stack>
+        {#if account.detail !== null}
+          {@const detail = noticeLook(account.detail)}
+          <Text size="xs" tone="di">{t(detail.key, detail.params)}</Text>
         {/if}
-      {/each}
+      </Stack>
+    </Stack>
+  {:else if key === "plan"}
+    <Text size="sm" tone="mu">
+      {account.limits === null || account.limits.plan === "" ? t("providers.planUnknown") : account.limits.plan}
+    </Text>
+  {:else}
+    {@const weekly = account.limits?.limits.find((row) => row.window === "weekly")}
+    {#if weekly !== undefined}
+      <Stack direction="row" gap={2} align="center">
+        <Progress value={weekly.usedPercent / 100} label={t("providers.quotaWeek")} width={96} />
+        <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
+      </Stack>
+    {:else}
+      <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
     {/if}
-  </Stack>
+  {/if}
 {/snippet}
 
-{#snippet providerCard(card: ProviderCard)}
+{#snippet providerHead(card: ProviderCard)}
   {@const look = stateLook(card.state)}
-  <Card>
-    <Stack direction="column" gap={3}>
+  <Stack direction="row" gap={3} align="center">
+    <Monogram letter={card.name.charAt(0).toLocaleUpperCase(language)} size="md" tone="tile" />
+    <Stack direction="column" gap={0} grow>
       <Stack direction="row" gap={2} align="center">
-        <Dot tone={look.tone} />
-        <Text weight={500} mono>{card.name}</Text>
-        <Spacer />
-        <Text size="sm" tone="mu">{t(look.key)}</Text>
+        <Text weight={500} tone="fg">{card.name}</Text>
+        <Chip tone={chipTone(look.tone)}>{t(look.key)}</Chip>
       </Stack>
       {#if card.detail !== null}
         {@const detail = noticeLook(card.detail)}
         {#if t(detail.key, detail.params) !== t(look.key)}
-          <Text size="sm" tone="mu">{t(detail.key, detail.params)}</Text>
+          <Text size="xs" tone="di" mono>{t(detail.key, detail.params)}</Text>
         {/if}
       {/if}
+    </Stack>
+  </Stack>
+{/snippet}
+
+{#snippet providerCard(card: ProviderCard)}
+  <Card>
+    <Stack direction="column" gap={0}>
+      <Stack direction="column" gap={3} paddingCss="12px 14px">
+        {@render providerHead(card)}
+        {#if card.remedy !== null}
+          {@render remedy(card.remedy)}
+        {/if}
+      </Stack>
+      <DataTable
+        label={t("providers.accountCount", { count: card.accounts.length })}
+        columns={accountColumns(card.accounts.length)}
+        rows={card.accounts}
+        rowKey={(account) => account.name}
+      >
+        {#snippet cell(account, key)}
+          {@render accountCell(account, key)}
+        {/snippet}
+      </DataTable>
+      {#if card.models.length > 0}
+        <Stack direction="column" gap={2} paddingCss="12px 14px">
+          <Text size="xs" tone="di">{t("providers.models")}</Text>
+          <Stack direction="row" gap={1} wrap>
+            {#each card.models as model (model)}
+              <Chip outline>{model}</Chip>
+            {/each}
+          </Stack>
+        </Stack>
+      {/if}
+      {@const addCommand = addAccountCommand(card.name)}
+      <Stack direction="column" gap={2} paddingCss="8px 14px">
+        {#if addCommand === null}
+          <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
+        {:else}
+          <Stack direction="row" gap={2} align="center">
+            <Button
+              size="sm"
+              variant="ghost"
+              pressed={addingTo === card.name}
+              onclick={() => {
+                toggleAdding(card.name);
+              }}>{t("providers.addAccount")}</Button
+            >
+          </Stack>
+          {#if addingTo === card.name}
+            <Stack direction="column" gap={2}>
+              <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
+              <Preformatted text={addCommand} />
+            </Stack>
+          {/if}
+        {/if}
+      </Stack>
+    </Stack>
+  </Card>
+{/snippet}
+
+{#snippet implicitCard(card: ProviderCard)}
+  {@const look = stateLook(card.state)}
+  <Card>
+    <Stack direction="column" gap={3} paddingCss="10px 14px">
+      <Stack direction="row" gap={3} align="center">
+        <Monogram letter={card.name.charAt(0).toLocaleUpperCase(language)} size="sm" tone="tile" />
+        <Text weight={500} tone="fg">{card.name}</Text>
+        {#if card.detail !== null}
+          {@const detail = noticeLook(card.detail)}
+          {#if t(detail.key, detail.params) !== t(look.key)}
+            <Text size="sm" tone="di">{t(detail.key, detail.params)}</Text>
+          {/if}
+        {/if}
+        <Spacer />
+        <Chip tone={chipTone(look.tone)}>{t(look.key)}</Chip>
+      </Stack>
       {#if card.remedy !== null}
         {@render remedy(card.remedy)}
       {/if}
       {#if card.models.length > 0}
-        <Text size="xs" tone="di">{t("providers.models")}</Text>
-        <Text size="sm" tone="mu">{card.models.join(", ")}</Text>
-      {/if}
-      <Text size="xs" tone="di">{t("providers.accounts")}</Text>
-      <Stack direction="column" gap={3}>
-        {#each card.accounts as account (account.name)}
-          {@render accountRow(account)}
-        {/each}
-      </Stack>
-      {@const addCommand = addAccountCommand(card.name)}
-      {#if addCommand === null}
-        <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
-      {:else}
-        <Stack direction="row" gap={2} align="center">
-          <Button
-            size="sm"
-            pressed={addingTo === card.name}
-            onclick={() => {
-              toggleAdding(card.name);
-            }}>{t("providers.addAccount")}</Button
-          >
+        <Stack direction="row" gap={1} wrap>
+          {#each card.models as model (model)}
+            <Chip outline>{model}</Chip>
+          {/each}
         </Stack>
-        {#if addingTo === card.name}
-          <Stack direction="column" gap={2}>
-            <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
-            <Preformatted text={addCommand} />
-          </Stack>
-        {/if}
       {/if}
     </Stack>
   </Card>
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("providers.title")}</Text>
-    <Text size="sm" tone="di">{t("providers.intro")}</Text>
+  <Stack direction="row" gap={4} align="start">
+    <Stack direction="column" gap={1} grow>
+      <Text as="h2" size="md" weight={600}>{t("providers.title")}</Text>
+      <Text size="sm" tone="di">{t("providers.intro")}</Text>
+    </Stack>
+    <Button size="sm" variant="outline" icon={RotateCw} disabled={!daemonOnline} onclick={() => void load()}>
+      {t("providers.detect")}
+    </Button>
   </Stack>
   {#if page === null}
     <Text tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
@@ -193,7 +278,11 @@ function toggleAdding(name: string) {
         />
       {/if}
       {#each page.cards as card (card.name)}
-        {@render providerCard(card)}
+        {#if isImplicit(card)}
+          {@render implicitCard(card)}
+        {:else}
+          {@render providerCard(card)}
+        {/if}
       {/each}
       {#if page.cards.length === 0}
         <Text tone="di">{t("providers.none")}</Text>
