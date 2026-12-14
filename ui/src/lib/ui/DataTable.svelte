@@ -118,23 +118,6 @@ $effect(() => {
     white-space: nowrap;
   }
 
-  table.labelHeader th {
-    height: auto;
-    padding: 0;
-    color: var(--di);
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1.45;
-  }
-
-  table.labelHeader th:first-child {
-    padding-left: 14px;
-  }
-
-  table.labelHeader th:last-child {
-    padding-right: 0;
-  }
-
   td {
     height: var(--row-height, 38px);
     padding: 0 10px;
@@ -174,6 +157,23 @@ $effect(() => {
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
+  }
+
+  table.labelHeader th {
+    height: auto;
+    padding: 0;
+    color: var(--di);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  table.labelHeader th:first-child {
+    padding-left: 14px;
+  }
+
+  table.labelHeader th:last-child {
+    padding-right: 0;
   }
 
   tbody tr:hover {

@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/context";
 import {
   Button,
   Card,
+  Check,
   Chip,
   type DataColumn,
   DataTable,
@@ -177,7 +178,7 @@ function isImplicit(card: ProviderCard): boolean {
 {/snippet}
 
 {#snippet modelChip(model: string)}
-  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5">{model}</Chip>
+  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11}>{model}</Chip>
 {/snippet}
 
 {#snippet fallbackChoice()}
@@ -186,6 +187,7 @@ function isImplicit(card: ProviderCard): boolean {
     label={t("providers.fallback.label")}
     groups={[{ label: null, options: fallbackOptions }]}
     framed
+    chevron
     leading="body"
     width="200px"
     bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
@@ -195,7 +197,7 @@ function isImplicit(card: ProviderCard): boolean {
 {#snippet providerCard(card: ProviderCard, first: boolean)}
   <Card>
     <Stack direction="column" gap={0}>
-      <Stack direction="column" gap={3} paddingCss="12px 14px">
+      <Stack direction="column" gap={3}>
         {@render providerHead(card)}
         {#if card.remedy !== null}
           {@render remedy(card.remedy)}
@@ -214,7 +216,7 @@ function isImplicit(card: ProviderCard): boolean {
         {/snippet}
       </DataTable>
       {#if card.models.length > 0}
-        <Stack direction="column" gap={2} paddingCss="12px 14px">
+        <Stack direction="column" gap={2}>
           <Text tone="fg" weight={500}>{t("providers.models")}</Text>
           <Stack direction="row" gap={1} wrap>
             {#each card.models as model (model)}
@@ -224,7 +226,7 @@ function isImplicit(card: ProviderCard): boolean {
         </Stack>
       {/if}
       {@const addCommand = addAccountCommand(card.name)}
-      <Stack direction="column" gap={2} paddingCss="8px 14px">
+      <Stack direction="column" gap={2}>
         <Stack direction="row" gap={2} align="center">
           {#if addCommand === null}
             <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
@@ -261,7 +263,7 @@ function isImplicit(card: ProviderCard): boolean {
 {#snippet implicitCard(card: ProviderCard, first: boolean)}
   {@const look = stateLook(card.state)}
   <Card>
-    <Stack direction="column" gap={3} paddingCss="10px 14px">
+    <Stack direction="column" gap={3}>
       <Stack direction="row" gap={3} align="center">
         <Monogram letter={card.name.charAt(0).toLocaleUpperCase(language)} size="sm" tone="tile" />
         <Text weight={500} tone="fg">{card.name}</Text>

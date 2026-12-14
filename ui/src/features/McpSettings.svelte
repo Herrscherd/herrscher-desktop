@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Chip,
+  CircleCheck,
   Coins,
   Dialog,
   Download,
@@ -289,7 +290,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         <Stack direction="column" gap={0} grow>
           <Stack direction="row" gap={2} align="center">
             <Text size="base" weight={500} tone="fg" truncate leading="tight">herrscher</Text>
-            <Chip tone={facts.enabled ? "ok" : "neutral"} size="xs" leading="tight">{t("mcp.self.tools", { count: formatCount(language, facts.tools) })}</Chip>
+            <Chip tone={facts.enabled ? "ok" : "neutral"} size="xs" leading="tight" icon={facts.enabled ? CircleCheck : undefined} iconSize={10}>{t("mcp.self.tools", { count: formatCount(language, facts.tools) })}</Chip>
           </Stack>
           <Text size="caption" tone="di" truncate leading="tight">{t("mcp.self.builtin")}</Text>
         </Stack>
@@ -312,9 +313,9 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         <Text size="xs" tone="di" mono truncate>{serverHost(server)}</Text>
       </Stack>
       <Stack direction="column" gap={0} align="end">
-        <Stack direction="row" gap={0}>
+        <Stack direction="row" gap={0} gapCss="3px">
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
-            <Monogram letter={agentInitial(agent)} size="xxs" tone="avatar" />
+            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" />
           {/each}
         </Stack>
         {#if weight?.measured}
