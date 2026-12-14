@@ -43,10 +43,10 @@ const rows = $derived<ApprovalRow[]>(
     : [],
 );
 const columns = $derived<DataColumn[]>([
-  { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "112px" },
+  { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "auto" },
   { key: "motif", label: t("approvals.col.motif"), width: "59%", compactWidth: "auto" },
-  { key: "scope", label: t("approvals.col.scope"), width: "20%", compactWidth: "auto" },
-  { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "64px" },
+  { key: "scope", label: t("approvals.col.scope"), width: "20%", compactWidth: "auto", hideWhenCompact: true },
+  { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "72px" },
 ]);
 
 onMount(() => {
@@ -70,9 +70,16 @@ async function removeRule(scoped: ScopedRule) {
   removal = await runCommandFailure(ruleRemovalArgv(scoped), language);
   await loadRules();
 }
+
+function scopeLabel(row: ApprovalRow): string {
+  if (row.kind === "unreadable") {
+    return row.unreadable.session;
+  }
+  return row.scoped.scope.kind === "all" ? t("approvals.scope.all") : row.scoped.scope.name;
+}
 </script>
 
-{#snippet cell(row: ApprovalRow, key: string)}
+{#snippet cell(row: ApprovalRow, key: string, compact: boolean)}
   {#if key === "action"}
     {#if row.kind === "rule"}
       {@const look = ruleDecisionLook(row.scoped.rule)}
@@ -81,17 +88,18 @@ async function removeRule(scoped: ScopedRule) {
       <Chip tone="err">{t("approvals.unreadable.chip")}</Chip>
     {/if}
   {:else if key === "motif"}
-    {#if row.kind === "rule"}
-      <Text size="sm" tone="fg" mono truncate>{ruleTarget(row.scoped.rule)}</Text>
-    {:else}
-      <Text size="sm" tone="di">{t(`failure.${row.unreadable.failure.code}`)}</Text>
-    {/if}
+    <div class="motif">
+      {#if row.kind === "rule"}
+        <Text size="sm" tone="fg" mono truncate={!compact}>{ruleTarget(row.scoped.rule)}</Text>
+      {:else}
+        <Text size="sm" tone="di">{t(`failure.${row.unreadable.failure.code}`)}</Text>
+      {/if}
+      {#if compact}
+        <Text size="xs" tone="di">{scopeLabel(row)}</Text>
+      {/if}
+    </div>
   {:else if key === "scope"}
-    {#if row.kind === "rule"}
-      <Text size="xs" tone="di">{row.scoped.scope.kind === "all" ? t("approvals.scope.all") : row.scoped.scope.name}</Text>
-    {:else}
-      <Text size="xs" tone="di">{row.unreadable.session}</Text>
-    {/if}
+    <Text size="xs" tone="di">{scopeLabel(row)}</Text>
   {:else if row.kind === "rule"}
     <RuleRemoveMenu label={t("approvals.rules.remove")} onremove={() => removeRule(row.scoped)} />
   {/if}
@@ -174,3 +182,13 @@ async function removeRule(scoped: ScopedRule) {
     </Card>
   </Stack>
 </Stack>
+
+<style>
+  .motif {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -212,13 +212,13 @@ async function loadLearnedSkills() {
             <Stack direction="row" gap={3} align="center" paddingCss="9px 14px">
               <Text size="sm" tone="mu" mono>/</Text>
               <Stack direction="column" grow>
-                <Text size="sm" tone="fg" mono truncate>{skill.name}</Text>
+                <Text size="sm" tone="fg" mono>{skill.name}</Text>
                 {#if skill.description !== ""}
-                  <Text size="xs" tone="di" truncate>{skill.description}</Text>
+                  <Text size="xs" tone="di">{skill.description}</Text>
                 {/if}
               </Stack>
               {#if skill.lastSeen !== ""}
-                <Text size="xs" tone="mu" numeric truncate>{t("memory.skills.lastSeen", { when: skill.lastSeen })}</Text>
+                <Text size="xs" tone="mu" numeric>{t("memory.skills.lastSeen", { when: skill.lastSeen })}</Text>
               {/if}
               <Button variant="strong" size="sm" disabled={!canApprove} onclick={() => approveSkill(skill.name)}>{t("memory.skills.approve")}</Button>
             </Stack>
