@@ -27,6 +27,7 @@ import {
 } from "../model/agentCreation";
 import type { AgentOption } from "../model/agents";
 import { loadHosts } from "../model/creation";
+import { shellQuote } from "../model/shellQuote";
 
 interface Props {
   agents: AgentOption[];
@@ -50,7 +51,7 @@ const taken = $derived(agents.map((agent) => agent.name));
 const draft = $derived<AgentDraft>({ name, soul, backend, host });
 const slug = $derived(slugAgentName(name));
 const ready = $derived(canCreateAgent(draft, taken) && !creating);
-const command = $derived(`herrscher ${agentCreateArgv(draft).join(" ")}`);
+const command = $derived(`herrscher ${agentCreateArgv(draft).map(shellQuote).join(" ")}`);
 const problem = $derived(agentNameProblem(name, taken));
 const problemText = $derived(
   problem === "invalid"
