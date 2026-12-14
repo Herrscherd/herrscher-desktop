@@ -20,6 +20,7 @@ import {
   loadText,
   localHost,
   parseHostRows,
+  sessionMoveArgv,
   sessionsOnHost,
   setMaxSessionsArgv,
   setWhenFullArgv,
@@ -430,5 +431,16 @@ describe("hostProvisionArgv", () => {
 describe("hostRemoveArgv", () => {
   it("names the host to forget", () => {
     expect(hostRemoveArgv("build1")).toEqual(["host", "rm", "--name=build1"]);
+  });
+});
+
+describe("sessionMoveArgv", () => {
+  it("names the session and the host it moves to", () => {
+    expect(sessionMoveArgv("fix-login", "build1")).toEqual([
+      "session",
+      "move",
+      "--name=fix-login",
+      "--host=build1",
+    ]);
   });
 });

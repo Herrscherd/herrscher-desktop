@@ -3,8 +3,8 @@ import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, Notice, Segmented, Spacer, Stack, Stage, Text } from "../lib/ui";
+import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
-import { exclusively } from "../model/exclusive";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { failureOf } from "../model/reviewActions";
@@ -58,6 +58,7 @@ const dotTone: Record<WorktreeState, "ok" | "warn" | "err" | "idle"> = {
   broken: "err",
 };
 
+const working = $derived(busy || cleanupLock.held);
 const repos = $derived(worktrees?.ok ? groupByRepo(worktrees.items) : []);
 const usedCount = $derived(worktrees?.ok ? worktrees.items.filter((worktree) => worktree.session !== null).length : 0);
 const merged = $derived(worktrees?.ok ? mergedWorktrees(worktrees.items) : []);
@@ -76,10 +77,10 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "merged", label: t("worktrees.filter.merged") },
 ]);
 const columns = $derived<DataColumn[]>([
-  { key: "branch", label: t("worktrees.col.branch"), width: "265px", compactWidth: "" },
-  { key: "session", label: t("worktrees.col.session"), width: "190px", hideWhenCompact: true },
-  { key: "state", label: t("worktrees.col.state"), width: "200px", hideWhenCompact: true },
-  { key: "actions", label: "", width: "196px", align: "end" },
+  { key: "branch", label: t("worktrees.col.branch") },
+  { key: "session", label: t("worktrees.col.session"), width: "140px", hideWhenCompact: true },
+  { key: "state", label: t("worktrees.col.state"), width: "190px", hideWhenCompact: true },
+  { key: "actions", label: "", width: "196px", align: "end", hideWhenCompact: true },
 ]);
 
 $effect(() => {
@@ -120,21 +121,12 @@ async function resumeOne(worktree: WorktreeRow) {
 
 async function cleanMerged() {
   confirmCleanup = false;
-  await exclusively(cleanupLock, async () => {
-    const failures: { key: string; failure: Failure }[] = [];
-    for (const worktree of merged) {
-      const argv = worktreeRemoveArgv(worktree, false);
-      if (argv === null) {
-        continue;
-      }
-      const failure = failureOf(await runCommand(argv, language));
-      if (failure !== null) {
-        failures.push({ key: worktreeKey(worktree), failure });
-      }
-    }
-    actionFailures = failures;
-    await loadList();
-  });
+  const failures = await removeWorktrees(merged, cleanupLock, async (argv) => failureOf(await runCommand(argv, language)));
+  if (failures === null) {
+    return;
+  }
+  actionFailures = failures;
+  await loadList();
 }
 
 async function loadList() {
@@ -181,12 +173,12 @@ async function loadList() {
 {#snippet actionCell(worktree: WorktreeRow)}
   <Stack direction="row" gap={1} align="center" justify="end">
     {#if worktree.session !== null}
-      <Button variant="ghost" size="sm" width={90} disabled={busy} onclick={() => resumeOne(worktree)}>{t("worktrees.resume")}</Button>
+      <Button variant="ghost" size="sm" width={90} disabled={working} onclick={() => resumeOne(worktree)}>{t("worktrees.resume")}</Button>
     {/if}
     {#if confirmRemove === worktreeKey(worktree)}
-      <Button variant="danger" size="sm" width={90} disabled={busy} onclick={() => removeOne(worktree)}>{t("worktrees.removeConfirm")}</Button>
+      <Button variant="danger" size="sm" width={90} disabled={working} onclick={() => removeOne(worktree)}>{t("worktrees.removeConfirm")}</Button>
     {:else}
-      <Button variant="ghost" size="sm" width={90} disabled={busy || worktreeRemoveArgv(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }}>{t("worktrees.remove")}</Button>
+      <Button variant="ghost" size="sm" width={90} disabled={working || worktreeRemoveArgv(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }}>{t("worktrees.remove")}</Button>
     {/if}
   </Stack>
 {/snippet}
@@ -204,6 +196,7 @@ async function loadList() {
       {#if compact}
         {@render sessionCell(worktree)}
         {@render stateChip(worktree)}
+        {@render actionCell(worktree)}
       {/if}
     </Stack>
   {:else if key === "session"}
@@ -224,9 +217,9 @@ async function loadList() {
     </Stack>
     {#if merged.length > 0}
       {#if confirmCleanup}
-        <Button variant="danger" size="sm" disabled={busy || cleanupLock.held} onclick={cleanMerged}>{t("worktrees.cleanupConfirm")}</Button>
+        <Button variant="danger" size="sm" disabled={working} onclick={cleanMerged}>{t("worktrees.cleanupConfirm")}</Button>
       {:else}
-        <Button variant="outline" size="sm" disabled={busy || cleanupLock.held} onclick={() => { confirmCleanup = true; }}>{t(cleanupKey(merged.length), { count: merged.length })}</Button>
+        <Button variant="outline" size="sm" disabled={working} onclick={() => { confirmCleanup = true; }}>{t(cleanupKey(merged.length), { count: merged.length })}</Button>
       {/if}
     {/if}
   </Stack>

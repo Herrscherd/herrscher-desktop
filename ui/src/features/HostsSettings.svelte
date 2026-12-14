@@ -3,7 +3,7 @@ import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Select, type SelectGroup, Server, SquareTerminal, Stack, Stage, Text, TextField, Wrench } from "../lib/ui";
-import { loadHostRows, loadSessionHosts } from "../model/creation";
+import { loadHostRows, loadSessionHosts, loadSessionRows } from "../model/creation";
 import {
   allowAllProjectsArgv,
   allowProjectsArgv,
@@ -23,6 +23,7 @@ import {
   hostTable,
   hostTrustCommands,
   loadRatio,
+  sessionMoveArgv,
   sessionsOnHost,
   setMaxSessionsArgv,
   setWhenFullArgv,
@@ -30,7 +31,9 @@ import {
 } from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
+import { draftsFor, mustReseed } from "../model/policyDrafts";
 import { failureOf } from "../model/reviewActions";
+import type { Session } from "../model/sessions";
 import { clockOfDay } from "../model/time";
 
 interface Props {
@@ -61,23 +64,33 @@ let capDraft = $state("0");
 let capFailure = $state<Failure | null>(null);
 let projectsDraft = $state("");
 let projectsFailure = $state<Failure | null>(null);
+let sessionRows = $state<Listing<Session> | null>(null);
+let moveSessionName = $state("");
+let moveHostName = $state("");
+let moveFailure = $state<Failure | null>(null);
+let seededHost: string | null = null;
 let hostFailure = $state<Failure | null>(null);
 let actionFailure = $state<Failure | null>(null);
 let actionDone = $state<string | null>(null);
 let busy = $state(false);
 const startLoad = latestRequests();
 const startSessions = latestRequests();
+const startSessionRows = latestRequests();
 
 const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
 const remoteHosts = $derived(hosts.filter((host) => !host.local));
 const selectedRemote = $derived(remoteHosts.find((host) => host.name === policyHost) ?? remoteHosts[0] ?? null);
 const staleKey = $derived(staleHostsKey(daemonOnline, listing));
 const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
+const moveSessions = $derived(sessionRows?.ok ? sessionRows.items.filter((session) => session.status !== "archived") : []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load"), width: "150px", hideWhenCompact: true },
-  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", compactWidth: "72px", align: "end" },
-  { key: "actions", label: "", width: "56px", compactWidth: "40px" },
+  { key: "sessions", label: t("hosts.col.sessions"), width: "64px", align: "end", hideWhenCompact: true },
+  { key: "actions", label: "", width: "56px", hideWhenCompact: true },
+]);
+const moveSessionGroups = $derived<SelectGroup[]>([
+  { label: null, options: moveSessions.map((session) => ({ value: session.name, label: session.name })) },
 ]);
 const policyGroups = $derived<SelectGroup[]>([
   { label: null, options: remoteHosts.map((host) => ({ value: host.name, label: host.name })) },
@@ -127,9 +140,28 @@ $effect(() => {
 });
 
 $effect(() => {
-  policyValue = selectedRemote?.whenFull ?? "refuse";
-  capDraft = String(selectedRemote?.maxSessions ?? 0);
-  projectsDraft = selectedRemote?.projects.join(", ") ?? "";
+  if (!moveSessions.some((session) => session.name === moveSessionName)) {
+    moveSessionName = moveSessions[0]?.name ?? "";
+  }
+});
+
+$effect(() => {
+  if (!remoteHosts.some((host) => host.name === moveHostName)) {
+    moveHostName = remoteHosts[0]?.name ?? "";
+  }
+});
+
+$effect(() => {
+  const host = selectedRemote;
+  untrack(() => {
+    if (mustReseed(seededHost, host)) {
+      seededHost = host?.name ?? null;
+      const drafts = draftsFor(host);
+      policyValue = drafts.policy;
+      capDraft = drafts.cap;
+      projectsDraft = drafts.projects;
+    }
+  });
 });
 
 async function load() {
@@ -139,6 +171,9 @@ async function load() {
     }),
     applyLatest(startSessions, () => loadSessionHosts(language), (next) => {
       sessionHosts = next;
+    }),
+    applyLatest(startSessionRows, () => loadSessionRows(language), (next) => {
+      sessionRows = next;
     }),
   ]);
 }
@@ -181,6 +216,15 @@ async function allowEveryProject() {
     return;
   }
   projectsFailure = failureOf(await run(allowAllProjectsArgv(selectedRemote.name)));
+}
+
+async function moveSession() {
+  if (moveSessionName === "" || moveHostName === "") {
+    return;
+  }
+  const outcome = await run(sessionMoveArgv(moveSessionName, moveHostName));
+  moveFailure = failureOf(outcome);
+  actionDone = moveFailure === null ? replyText(outcome) : null;
 }
 
 async function checkSelected() {
@@ -237,7 +281,40 @@ async function settleAction(argv: string[]) {
 }
 </script>
 
-{#snippet cell(host: HostRow, key: string)}
+{#snippet sessionsCell(host: HostRow)}
+  {#if sessionCount(host) === null}
+    <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
+  {:else}
+    <Text size="sm" tone="mu" numeric>{sessionsLabel(host, sessionCount(host) ?? 0)}</Text>
+  {/if}
+{/snippet}
+
+{#snippet actionsCell(host: HostRow)}
+  {#if !host.local}
+    <Popover open={menuHost === host.name} label={t("hosts.actions.label", { name: host.name })} width={260} onclose={closeMenu}>
+      {#snippet trigger()}
+        <IconButton glyph={Wrench} label={t("hosts.actions.label", { name: host.name })} size="sm" expanded={menuHost === host.name} onclick={() => toggleMenu(host.name)} />
+      {/snippet}
+      <Stack direction="column" gap={2}>
+        <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(checkHostArgv(host.name))}>{t("hosts.action.check")}</Button>
+        {#if confirmProvision === host.name}
+          <Text size="xs" tone="di">{t("hosts.action.provisionHint")}</Text>
+          <Button variant="primary" size="sm" disabled={busy} onclick={() => settleAction(hostProvisionArgv(host.name))}>{t("hosts.action.provisionConfirm")}</Button>
+        {:else}
+          <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmProvision = host.name; }}>{t("hosts.action.provision")}</Button>
+        {/if}
+        {#if confirmRemove === host.name}
+          <Text size="xs" tone="di">{t("hosts.action.removeHint")}</Text>
+          <Button variant="danger" size="sm" disabled={busy} onclick={() => settleAction(hostRemoveArgv(host.name))}>{t("hosts.action.removeConfirm")}</Button>
+        {:else}
+          <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmRemove = host.name; }}>{t("hosts.action.remove")}</Button>
+        {/if}
+      </Stack>
+    </Popover>
+  {/if}
+{/snippet}
+
+{#snippet cell(host: HostRow, key: string, compact: boolean)}
   {#if key === "host"}
     <Stack direction="row" gap={3} align="center">
       <Icon glyph={host.local ? Laptop : Server} size={15} tone="mu" />
@@ -262,37 +339,18 @@ async function settleAction(argv: string[]) {
         {#if host.loadAt !== null}
           <Text size="xs" tone="di" numeric>{t("hosts.lastRead", { time: clockOfDay(host.loadAt, language) })}</Text>
         {/if}
+        {#if compact}
+          <Stack direction="row" gap={2} align="center">
+            {@render sessionsCell(host)}
+            {@render actionsCell(host)}
+          </Stack>
+        {/if}
       </Stack>
     </Stack>
   {:else if key === "sessions"}
-    {#if sessionCount(host) === null}
-      <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
-    {:else}
-      <Text size="sm" tone="mu" numeric>{sessionsLabel(host, sessionCount(host) ?? 0)}</Text>
-    {/if}
+    {@render sessionsCell(host)}
   {:else if key === "actions"}
-    {#if !host.local}
-      <Popover open={menuHost === host.name} label={t("hosts.actions.label", { name: host.name })} width={260} onclose={closeMenu}>
-        {#snippet trigger()}
-          <IconButton glyph={Wrench} label={t("hosts.actions.label", { name: host.name })} size="sm" expanded={menuHost === host.name} onclick={() => toggleMenu(host.name)} />
-        {/snippet}
-        <Stack direction="column" gap={2}>
-          <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(checkHostArgv(host.name))}>{t("hosts.action.check")}</Button>
-          {#if confirmProvision === host.name}
-            <Text size="xs" tone="di">{t("hosts.action.provisionHint")}</Text>
-            <Button variant="primary" size="sm" disabled={busy} onclick={() => settleAction(hostProvisionArgv(host.name))}>{t("hosts.action.provisionConfirm")}</Button>
-          {:else}
-            <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmProvision = host.name; }}>{t("hosts.action.provision")}</Button>
-          {/if}
-          {#if confirmRemove === host.name}
-            <Text size="xs" tone="di">{t("hosts.action.removeHint")}</Text>
-            <Button variant="danger" size="sm" disabled={busy} onclick={() => settleAction(hostRemoveArgv(host.name))}>{t("hosts.action.removeConfirm")}</Button>
-          {:else}
-            <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmRemove = host.name; }}>{t("hosts.action.remove")}</Button>
-          {/if}
-        </Stack>
-      </Popover>
-    {/if}
+    {@render actionsCell(host)}
   {:else if cpuPercent(host) === null}
     <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
   {:else}
@@ -304,7 +362,7 @@ async function settleAction(argv: string[]) {
 {/snippet}
 
 <Stage width={840} gap={16}>
-<Stack direction="column" gap={4} paddingCss="0 40px">
+<Stack direction="column" gap={4} paddingCss="0 clamp(16px, 4vw, 40px)">
   <Stack direction="row" gap={4} align="start" wrap>
     <Stack grow basisCss="320px">
       <Stack direction="column" gap={1}>
@@ -447,6 +505,24 @@ async function settleAction(argv: string[]) {
           </Stack>
           {#if projectsFailure !== null}
             <Notice lead={t(`failure.${projectsFailure.code}`)} detail={projectsFailure.detail === "" ? t("daemon.noDetail") : projectsFailure.detail} />
+          {/if}
+        </Stack>
+      </Card>
+    {/if}
+    {#if remoteHosts.length > 0 && moveSessions.length > 0}
+      <Card>
+        <Stack direction="column" gap={3}>
+          <Stack direction="column" gap={1}>
+            <Text weight={500}>{t("hosts.move.title")}</Text>
+            <Text size="sm" tone="mu">{t("hosts.move.intro")}</Text>
+          </Stack>
+          <Stack direction="row" gap={3} align="end" wrap>
+            <Select bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
+            <Select bind:value={moveHostName} label={t("hosts.move.host")} groups={policyGroups} disabled={busy} />
+            <Button variant="outline" size="sm" disabled={busy || moveHostName === ""} onclick={moveSession}>{t("hosts.move.save")}</Button>
+          </Stack>
+          {#if moveFailure !== null}
+            <Notice lead={t(`failure.${moveFailure.code}`)} detail={moveFailure.detail === "" ? t("daemon.noDetail") : moveFailure.detail} />
           {/if}
         </Stack>
       </Card>

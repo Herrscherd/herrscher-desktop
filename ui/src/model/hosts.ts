@@ -246,3 +246,7 @@ export function hostProvisionArgv(name: string): string[] {
 export function hostRemoveArgv(name: string): string[] {
   return ["host", "rm", `--name=${name}`];
 }
+
+export function sessionMoveArgv(name: string, host: string): string[] {
+  return ["session", "move", `--name=${name}`, `--host=${host}`];
+}
