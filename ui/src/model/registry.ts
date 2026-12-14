@@ -194,6 +194,7 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
       key: "settings.group.execution",
       sections: [native("approvals"), native("hosts"), native("worktrees")],
     },
+    { key: "settings.group.connections", sections: [native("passerelles"), native("bots")] },
     { key: "settings.group.sharing", sections: [native("privacy")] },
     { key: "settings.group.interface", sections: [native("appearance"), native("apps")] },
     { key: "settings.group.system", sections: [native("health")] },

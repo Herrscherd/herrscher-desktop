@@ -136,6 +136,7 @@ describe("buildSettings", () => {
     expect(groups.map((group) => group.key)).toEqual([
       "settings.group.agents",
       "settings.group.execution",
+      "settings.group.connections",
       "settings.group.sharing",
       "settings.group.interface",
       "settings.group.system",
