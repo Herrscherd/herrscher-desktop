@@ -357,6 +357,7 @@ onMount(() => {
       accounts={workspace.usageLimits}
       contributed={registry.contributedActions}
       layouts={registry.persistent ? registry.layouts.map((layout) => layout.name) : []}
+      settings={registry.settings}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;
