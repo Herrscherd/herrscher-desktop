@@ -9,19 +9,20 @@ interface Props {
   glyph: IconGlyph;
   tone: Tone;
   textTone: Tone;
+  textSize?: "xs" | "md";
   spin?: boolean;
   label: string;
   compact?: boolean;
 }
 
-let { glyph, tone, textTone, spin = false, label, compact = false }: Props = $props();
+let { glyph, tone, textTone, textSize = "xs", spin = false, label, compact = false }: Props = $props();
 </script>
 
 <span class="mark" title={label}>
   <Stack direction="row" gap={2} align="center">
     <Icon {glyph} size={12} {tone} {spin} />
     <span class="label" class:hidden={compact}>
-      <Text size="xs" tone={textTone}>{label}</Text>
+      <Text size={textSize} tone={textTone}>{label}</Text>
     </span>
   </Stack>
 </span>

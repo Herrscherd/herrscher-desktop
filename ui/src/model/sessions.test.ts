@@ -18,6 +18,9 @@ const row = {
   status: "running",
   worktree: "/w/fix-auth",
   gateways: ["discord"],
+  host: "",
+  branch: "",
+  account: "",
   resumable: true,
   usage: {
     cost: 0.42,
@@ -50,6 +53,9 @@ describe("parseSessionList", () => {
         status: "running",
         worktree: "/w/fix-auth",
         gateways: ["discord"],
+        host: "",
+        branch: "",
+        account: "",
         task: "",
         parent: "",
         usage: {
@@ -74,6 +80,9 @@ describe("parseSessionList", () => {
       status: "paused",
       worktree: "",
       gateways: [],
+      host: "",
+      branch: "",
+      account: "",
     };
     const [session] = parseSessionList(JSON.stringify([bare])) ?? [];
     expect(session?.agent).toBe("");

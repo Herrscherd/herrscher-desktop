@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountDetailOf,
   approvalModeOf,
   canLaunch,
+  chosenAccountOf,
   isCostCap,
   isLaunchKey,
   projectsOf,
   type SessionDraft,
   sessionCreateArgv,
   sessionNameFor,
+  shownAccountOf,
   withProject,
 } from "./newSession";
+import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
 
 const draft: SessionDraft = {
@@ -18,8 +22,12 @@ const draft: SessionDraft = {
   base: "",
   agent: "",
   model: null,
+  account: "",
   approvals: "ask",
   costCap: "",
+  shared: false,
+  host: "",
+  gateways: [],
 };
 
 describe("sessionNameFor", () => {
@@ -144,7 +152,44 @@ describe("approvalModeOf", () => {
   });
 });
 
+describe("accountDetailOf", () => {
+  const entry = (plan: string): AccountLimits => ({
+    vendor: "claude",
+    account: "Personnel",
+    plan,
+    status: "ready",
+    limits: [],
+  });
+
+  it("shows the plan the usage reports", () => {
+    expect(accountDetailOf(entry("Claude Max"))).toBe("Claude Max");
+  });
+
+  it("falls back to the vendor when the usage reports no plan", () => {
+    expect(accountDetailOf(entry(""))).toBe("claude");
+  });
+});
+
 describe("sessionCreateArgv", () => {
+  it("passes --shared only when the draft works in the main copy", () => {
+    expect(sessionCreateArgv("fix-login", { ...draft, shared: true })).toContain("--shared");
+    expect(sessionCreateArgv("fix-login", draft)).not.toContain("--shared");
+  });
+  it("passes --host only for a registered host and --gateways for the chosen kinds", () => {
+    expect(sessionCreateArgv("fix-login", { ...draft, host: "build1" })).toContain("--host=build1");
+    expect(sessionCreateArgv("fix-login", { ...draft, host: "local" })).not.toContain(
+      "--host=local",
+    );
+    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--host"))).toBe(
+      false,
+    );
+    expect(
+      sessionCreateArgv("fix-login", { ...draft, gateways: ["discord", "telegram"] }),
+    ).toContain("--gateways=discord,telegram");
+    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--gateways"))).toBe(
+      false,
+    );
+  });
   it("sends the name, the project and the approval mode for a bare draft", () => {
     expect(sessionCreateArgv("fix-login", draft)).toEqual([
       "session",
@@ -183,8 +228,80 @@ describe("sessionCreateArgv", () => {
   });
 
   it("sends the model with its vendor when one is chosen", () => {
-    const argv = sessionCreateArgv("n", { ...draft, model: { id: "opus", vendor: "anthropic" } });
+    const argv = sessionCreateArgv("n", {
+      ...draft,
+      model: { id: "opus", vendor: "anthropic", effort: "" },
+    });
     expect(argv).toContain("--model=opus");
     expect(argv).toContain("--vendor=anthropic");
+  });
+
+  it("sends the chosen effort with the model and nothing when no effort is chosen", () => {
+    const chosen = sessionCreateArgv("n", {
+      ...draft,
+      model: { id: "opus", vendor: "anthropic", effort: "high" },
+    });
+    expect(chosen).toContain("--effort=high");
+    const unchosen = sessionCreateArgv("n", {
+      ...draft,
+      model: { id: "opus", vendor: "anthropic", effort: "" },
+    });
+    expect(unchosen.some((arg) => arg.startsWith("--effort"))).toBe(false);
+  });
+});
+
+describe("account choice", () => {
+  const claudeModel = { id: "opus", vendor: "claude", effort: "" };
+  const account = (vendor: string, name: string): AccountLimits => ({
+    vendor,
+    account: name,
+    plan: "",
+    status: "ready",
+    limits: [],
+  });
+  const personal = account("claude", "Personnel");
+  const work = account("claude", "Travail");
+
+  it("shows the only account of the vendor but sends nothing until one is chosen", () => {
+    expect(shownAccountOf("claude", "", [personal])).toBe("Personnel");
+    expect(chosenAccountOf("claude", "", [personal])).toBe("");
+    expect(
+      sessionCreateArgv("n", { ...draft, model: claudeModel, account: "" }).some((arg) =>
+        arg.startsWith("--account="),
+      ),
+    ).toBe(false);
+  });
+
+  it("shows nothing when the vendor has several accounts", () => {
+    expect(shownAccountOf("claude", "", [personal, work])).toBe("");
+  });
+
+  it("sends the account the user chose, among several", () => {
+    expect(chosenAccountOf("claude", "Travail", [personal, work])).toBe("Travail");
+    expect(sessionCreateArgv("n", { ...draft, model: claudeModel, account: "Travail" })).toContain(
+      "--account=Travail",
+    );
+  });
+
+  it("drops a chosen account that belongs to another vendor", () => {
+    const codex = account("codex", "Work");
+    expect(chosenAccountOf("codex", "Personnel", [personal, codex])).toBe("");
+    expect(shownAccountOf("codex", "Personnel", [personal, codex])).toBe("Work");
+  });
+
+  it("names nothing without a chosen model", () => {
+    expect(shownAccountOf("", "", [personal])).toBe("");
+    expect(chosenAccountOf("", "Personnel", [personal])).toBe("");
+  });
+
+  it("still sends the chosen account to a remote host, which answers the refusal", () => {
+    expect(
+      sessionCreateArgv("n", {
+        ...draft,
+        model: claudeModel,
+        host: "build1",
+        account: "Personnel",
+      }),
+    ).toContain("--account=Personnel");
   });
 });

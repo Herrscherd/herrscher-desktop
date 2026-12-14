@@ -6,9 +6,9 @@ import {
   hasSeenFirstRun,
   markFirstRunSeen,
   neighbourStep,
-  readyCount,
   searchChecks,
   shouldOpenFirstRun,
+  stateCounts,
 } from "./firstRun";
 import type { FlagStorage } from "./focus";
 import type { HealthCheck, HealthSnapshot } from "./health";
@@ -53,6 +53,7 @@ const snapshot: HealthSnapshot = {
     check({ name: "claude", account: "work", state: "degraded" }),
     check({ name: "codex", state: "off" }),
     check({ name: "grok" }),
+    check({ name: "gemini", state: "down" }),
   ],
 };
 
@@ -103,6 +104,7 @@ describe("steps", () => {
       "claude",
       "codex",
       "grok",
+      "gemini",
     ]);
   });
 
@@ -126,7 +128,7 @@ describe("search and counts", () => {
     expect(searchChecks(snapshot.checks, "   ")).toHaveLength(snapshot.checks.length);
   });
 
-  it("counts only the rows in the ok state as ready", () => {
-    expect(readyCount(snapshot.checks)).toBe(2);
+  it("counts the rows by the state they show", () => {
+    expect(stateCounts(snapshot.checks)).toEqual({ detected: 2, pending: 2, off: 1 });
   });
 });

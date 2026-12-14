@@ -1,7 +1,7 @@
 <script lang="ts">
 interface Props {
   text: string;
-  size?: 16 | 20 | 28;
+  size?: 14 | 16 | 20 | 28;
   shape?: "square" | "round";
 }
 

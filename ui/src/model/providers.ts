@@ -25,6 +25,7 @@ export interface LimitRow {
 export interface AccountLimits {
   vendor: string;
   account: string;
+  plan: string;
   status: LimitsStatusName;
   limits: LimitRow[];
 }
@@ -57,6 +58,7 @@ function parseAccountLimits(value: unknown): AccountLimits | null {
   return {
     vendor,
     account: text(value, "account"),
+    plan: text(value, "plan"),
     status,
     limits: parseLimitRows(value.limits),
   };
@@ -219,6 +221,13 @@ function limitLine(row: LimitRow, language: Language): LimitLine {
   };
 }
 
+export function maxUsedPercent(entry: AccountLimits): number | null {
+  if (entry.limits.length === 0) {
+    return null;
+  }
+  return Math.round(Math.max(...entry.limits.map((limit) => limit.usedPercent)));
+}
+
 export function percentText(value: number, language: Language): string {
   return new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(
     value / 100,
@@ -226,6 +235,16 @@ export function percentText(value: number, language: Language): string {
 }
 
 const accountVendors = ["claude", "codex", "grok"] as const;
+
+const vendorNames = new Map([
+  ["claude", "Claude"],
+  ["codex", "Codex"],
+  ["grok", "Grok"],
+]);
+
+export function vendorName(vendor: string): string {
+  return vendorNames.get(vendor.toLowerCase()) ?? vendor;
+}
 
 export function addAccountCommand(vendor: string): string | null {
   if (oneOf(vendor, accountVendors) === null) {

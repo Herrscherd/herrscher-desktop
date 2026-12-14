@@ -21,7 +21,7 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isPaletteShortcut, type PaletteChoice } from "../model/palette";
-import { nativeRoute, sessionsRoute } from "../model/registry";
+import { nativeRoute, sessionsRoute, settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -173,6 +173,14 @@ function choosePaletteCommand(choice: PaletteChoice) {
     workspace.select(choice.name);
     return;
   }
+  if (choice.kind === "account") {
+    void workspace.setAccount(choice.session, choice.profile);
+    return;
+  }
+  if (choice.kind === "settings") {
+    registry.open(settingsRoute(choice.section));
+    return;
+  }
   switch (choice.action) {
     case "newSession":
       newSessionOpen = true;
@@ -240,7 +248,6 @@ onMount(() => {
   {:else if fleetOpen}
     <FleetView
       {workspace}
-      now={workspace.now}
       onopen={(name) => {
         workspace.select(name);
         registry.open(sessionsRoute);
@@ -274,7 +281,6 @@ onMount(() => {
       <SessionList
         {workspace}
         version={workspace.version}
-        now={workspace.now}
         selected={workspace.selectedName}
         turnRunning={workspace.turnRunning}
         onselect={(name) => {
@@ -290,22 +296,23 @@ onMount(() => {
         }}
       />
     {/if}
-    <Conversation
-      {workspace}
-      sidebarOpen={panes.list}
-      {sidebarOverlay}
-      panelOpen={panes.panel}
-      focused={panes.focusedView}
-      ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
-      onshowsidebar={() => apply(afterListRequest(layout))}
-      ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
-    />
     {#if newSessionOpen}
       <NewSession
         {workspace}
         onclose={() => {
           newSessionOpen = false;
         }}
+      />
+    {:else}
+      <Conversation
+        {workspace}
+        sidebarOpen={panes.list}
+        {sidebarOverlay}
+        panelOpen={panes.panel}
+        focused={panes.focusedView}
+        ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
+        onshowsidebar={() => apply(afterListRequest(layout))}
+        ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
       />
     {/if}
     {#if panes.panel && workspace.selected}
@@ -320,8 +327,9 @@ onMount(() => {
   <ToastStack {workspace} />
   {#if paletteOpen}
     <CommandPalette
-      sessions={workspace.sessions.map((session) => session.name)}
-      {platform}
+      sessions={workspace.sessions}
+      current={workspace.selected}
+      accounts={workspace.usageLimits}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;
