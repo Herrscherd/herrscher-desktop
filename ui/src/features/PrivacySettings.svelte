@@ -2,13 +2,14 @@
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
-import { loadApprovalRequests, loadDeviceListing } from "../model/creation";
+import { loadApprovalRequests, loadConnectionShares, loadDeviceListing } from "../model/creation";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 import {
   type ApprovalRequest,
   approvalAnswerCommands,
+  type ConnectionShare,
   certificateLook,
   type DeviceListing,
   type DeviceRow,
@@ -16,9 +17,11 @@ import {
   devicePairingAnswerCommands,
   deviceRevokeCommand,
   deviceStatusLook,
+  distinctRecipients,
   type PendingPairing,
   pageRead,
   requestAge,
+  shareRemoveCommand,
   staleKey,
 } from "../model/privacy";
 import { clockOfDay, elapsedText } from "../model/time";
@@ -32,18 +35,26 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 let access = $state<Reading<DeviceListing> | null>(null);
 let requests = $state<Listing<ApprovalRequest> | null>(null);
+let shares = $state<Listing<ConnectionShare> | null>(null);
 let lastRead = $state<number | null>(null);
 let pairing = $state(false);
 const startLoad = latestRequests();
 
 const deviceRows = $derived(access?.ok ? access.value.devices : []);
 const requestRows = $derived(requests?.ok ? requests.items : []);
+const shareRows = $derived(shares?.ok ? shares.items : []);
+const recipientCount = $derived(distinctRecipients(shareRows));
 const stale = $derived(staleKey(daemonOnline, lastRead !== null));
 const deviceColumns = $derived<DataColumn[]>([
   { key: "device", label: t("privacy.col.device"), width: "34%" },
   { key: "role", label: t("privacy.col.role"), width: "16%" },
   { key: "state", label: t("privacy.col.state"), width: "22%" },
   { key: "connection", label: t("privacy.col.connection"), width: "28%" },
+]);
+const shareColumns = $derived<DataColumn[]>([
+  { key: "shared", label: t("privacy.shares.col.shared"), width: "44%" },
+  { key: "target", label: t("privacy.shares.col.target"), width: "32%" },
+  { key: "since", label: t("privacy.shares.col.since"), width: "24%" },
 ]);
 const requestColumns = $derived<DataColumn[]>([
   { key: "id", label: t("privacy.col.identifier"), width: "14%" },
@@ -65,13 +76,16 @@ async function load() {
   await applyLatest(
     startLoad,
     () =>
-      Promise.all([loadDeviceListing(language), loadApprovalRequests(language)]).then(
-        ([devices, approvals]) => ({ devices, approvals }),
-      ),
-    ({ devices, approvals }) => {
+      Promise.all([
+        loadDeviceListing(language),
+        loadApprovalRequests(language),
+        loadConnectionShares(language),
+      ]).then(([devices, approvals, sharing]) => ({ devices, approvals, sharing })),
+    ({ devices, approvals, sharing }) => {
       access = devices;
       requests = approvals;
-      if (pageRead(devices, approvals)) {
+      shares = sharing;
+      if (pageRead(devices, approvals, sharing)) {
         lastRead = Date.now();
       }
     },
@@ -118,6 +132,19 @@ function pendingLabel(pending: PendingPairing): string {
   {/if}
 {/snippet}
 
+{#snippet shareCell(share: ConnectionShare, key: string)}
+  {#if key === "shared"}
+    <Stack direction="column" gap={1}>
+      <Text size="sm" tone="fg" mono truncate>{share.connection}</Text>
+      <Text size="xs" tone="di">{share.kind}, {share.level}</Text>
+    </Stack>
+  {:else if key === "target"}
+    <Text size="sm" tone="mu" truncate>{share.target}</Text>
+  {:else}
+    <Text size="xs" tone="di" numeric>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
+  {/if}
+{/snippet}
+
 {#snippet requestCell(request: ApprovalRequest, key: string)}
   {#if key === "id"}
     <Text size="xs" tone="fg" mono truncate>{request.id}</Text>
@@ -146,6 +173,45 @@ function pendingLabel(pending: PendingPairing): string {
       <Text size="xs" tone="di" numeric>{t("privacy.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
     {/if}
     <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={load}>{t("privacy.reload")}</Button>
+  </Stack>
+
+  <Stack direction="row" gap={3}>
+    <Card>
+      <Stack direction="column" gap={1}>
+        <Text size="xs" tone="di">{t("privacy.shares.stat")}</Text>
+        <Text size="md" weight={600} tone="fg" numeric>{shareRows.length}</Text>
+        <Text size="sm" tone="di">{t("privacy.shares.statRecipients", { count: recipientCount })}</Text>
+      </Stack>
+    </Card>
+  </Stack>
+
+  <Stack direction="column" gap={3}>
+    <Stack direction="column" gap={1}>
+      <Text as="h3" weight={600}>{t("privacy.shares.title")}</Text>
+      <Text size="sm" tone="di">{t("privacy.shares.intro")}</Text>
+    </Stack>
+    {#if shares === null}
+      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
+    {:else if !shares.ok}
+      <Notice
+        lead={t(`failure.${shares.failure.code}`)}
+        detail={shares.failure.detail === "" ? t("daemon.noDetail") : shares.failure.detail}
+      />
+    {:else}
+      <DataTable
+        label={t("privacy.shares.tableLabel")}
+        columns={shareColumns}
+        rows={shareRows}
+        rowKey={(share) => share.id}
+        cell={shareCell}
+      />
+      {#if shareRows.length === 0}
+        <Text size="xs" tone="di">{t("privacy.shares.none")}</Text>
+      {:else}
+        <Text size="xs" tone="di">{t("privacy.shares.unshare.hint")}</Text>
+        <Preformatted text={shareRemoveCommand} />
+      {/if}
+    {/if}
   </Stack>
 
   <Stack direction="column" gap={3}>
@@ -228,4 +294,6 @@ function pendingLabel(pending: PendingPairing): string {
       {/if}
     {/if}
   </Stack>
+
+  <Text size="xs" tone="mu">{t("privacy.footer")}</Text>
 </Stack>

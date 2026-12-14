@@ -19,9 +19,11 @@ import {
 import { type ModelOption, parseModelList } from "./models";
 import {
   type ApprovalRequest,
+  type ConnectionShare,
   type DeviceListing,
   parseApprovalRequests,
   parseDeviceListing,
+  parseShares,
 } from "./privacy";
 import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
@@ -103,6 +105,15 @@ export function loadSpendLastDay(language: Language): Promise<Reading<SpendRepor
 
 export function loadDeviceListing(language: Language): Promise<Reading<DeviceListing>> {
   return reading(["device", "list", "--json"], language, parseDeviceListing, "device list");
+}
+
+export function loadConnectionShares(language: Language): Promise<Listing<ConnectionShare>> {
+  return listing(
+    ["connection", "list", "--shared", "--json"],
+    language,
+    parseShares,
+    "connection list --shared",
+  );
 }
 
 export function loadApprovalRequests(language: Language): Promise<Listing<ApprovalRequest>> {

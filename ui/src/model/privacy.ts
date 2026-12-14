@@ -188,8 +188,9 @@ export function staleKey(daemonOnline: boolean, read: boolean): MessageKey | nul
 export function pageRead(
   access: Reading<DeviceListing> | null,
   requests: Listing<ApprovalRequest> | null,
+  shares: Listing<ConnectionShare> | null,
 ): boolean {
-  return access?.ok === true && requests?.ok === true;
+  return access?.ok === true && requests?.ok === true && shares?.ok === true;
 }
 
 export const devicePairCommand = "herrscher device pair --name=<nom> --role=<rôle>";
@@ -206,3 +207,53 @@ export const approvalAnswerCommands = [
   "herrscher approve allow <id>",
   "herrscher approve deny <id>",
 ].join("\n");
+
+export interface ConnectionShare {
+  id: string;
+  connection: string;
+  kind: string;
+  target: string;
+  level: string;
+  createdAt: number | null;
+}
+
+function parseShare(value: unknown): ConnectionShare | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const id = text(value, "id");
+  const connection = text(value, "connection");
+  if (id === "" || connection === "") {
+    return null;
+  }
+  return {
+    id,
+    connection,
+    kind: text(value, "kind"),
+    target: text(value, "target"),
+    level: text(value, "level"),
+    createdAt: instant(value, "createdAt"),
+  };
+}
+
+export function parseShares(json: string): ConnectionShare[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const shares: ConnectionShare[] = [];
+  for (const value of decoded) {
+    const share = parseShare(value);
+    if (share === null) {
+      return null;
+    }
+    shares.push(share);
+  }
+  return shares;
+}
+
+export function distinctRecipients(shares: ConnectionShare[]): number {
+  return new Set(shares.map((share) => share.target)).size;
+}
+
+export const shareRemoveCommand = "herrscher connection unshare <connexion> <personne>";

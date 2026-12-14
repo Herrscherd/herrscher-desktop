@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Listing, Reading } from "./listing";
 import {
   type ApprovalRequest,
+  type ConnectionShare,
   certificateLook,
   type DeviceListing,
   deviceStatusLook,
+  distinctRecipients,
   pageRead,
   parseApprovalRequests,
   parseDeviceListing,
+  parseShares,
   requestAge,
   staleKey,
 } from "./privacy";
@@ -177,15 +180,57 @@ describe("staleKey", () => {
 describe("pageRead", () => {
   const devices: Reading<DeviceListing> = { ok: true, value: { devices: [], pending: null } };
   const requests: Listing<ApprovalRequest> = { ok: true, items: [] };
+  const shares: Listing<ConnectionShare> = { ok: true, items: [] };
   const failed = {
     ok: false as const,
     failure: { code: "daemon_unreachable" as const, detail: "" },
   };
 
-  it("counts a read only when both listings loaded", () => {
-    expect(pageRead(devices, requests)).toBe(true);
-    expect(pageRead(devices, failed)).toBe(false);
-    expect(pageRead(failed, requests)).toBe(false);
-    expect(pageRead(null, requests)).toBe(false);
+  it("counts a read only when every listing loaded", () => {
+    expect(pageRead(devices, requests, shares)).toBe(true);
+    expect(pageRead(devices, failed, shares)).toBe(false);
+    expect(pageRead(failed, requests, shares)).toBe(false);
+    expect(pageRead(devices, requests, failed)).toBe(false);
+    expect(pageRead(null, requests, shares)).toBe(false);
+  });
+});
+
+describe("parseShares", () => {
+  it("reads the shares of connections", () => {
+    const json = JSON.stringify([
+      {
+        id: "c1/person:alex",
+        connection: "c1",
+        kind: "person",
+        target: "alex",
+        level: "lire",
+        origin: "local",
+        grantedBy: "me",
+        createdAt: "2026-12-10T09:00:00Z",
+      },
+    ]);
+    const shares = parseShares(json);
+    expect(shares).toHaveLength(1);
+    expect(shares?.[0]).toMatchObject({ connection: "c1", target: "alex", level: "lire" });
+    expect(shares?.[0]?.createdAt).not.toBeNull();
+  });
+
+  it("reads an empty list and rejects malformed input", () => {
+    expect(parseShares("[]")).toEqual([]);
+    expect(parseShares("{}")).toBeNull();
+    expect(parseShares('[{"id":"","connection":"c1"}]')).toBeNull();
+  });
+
+  it("counts distinct recipients", () => {
+    const share = (target: string): ConnectionShare => ({
+      id: target,
+      connection: "c1",
+      kind: "person",
+      target,
+      level: "lire",
+      createdAt: null,
+    });
+    expect(distinctRecipients([share("alex"), share("alex"), share("equipe")])).toBe(2);
+    expect(distinctRecipients([])).toBe(0);
   });
 });
