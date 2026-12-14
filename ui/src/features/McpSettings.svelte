@@ -99,6 +99,7 @@ const agentGroups = $derived<SelectGroup[]>([
 const agentNames = $derived(agents?.ok ? agents.items.map((agent) => agent.name) : []);
 const registryRows = $derived(registry?.ok ? registry.value : []);
 const weightRows = $derived(weightRowsOf(picked));
+const pickedRead = $derived(weightsByAgent.get(picked));
 const weightByName = $derived(new Map(weightRows.map((server) => [server.name, server])));
 const visibleRows = $derived(filterMCPRows(registryRows, query, mode));
 const selectedServer = $derived(registryRows.find((server) => server.name === selectedKey));
@@ -181,6 +182,10 @@ function isAvailable(server: MCPRegistryRow, agent: string): boolean {
   return weightRowsOf(agent).some((row) => row.name === server.name);
 }
 
+function isKnown(agent: string): boolean {
+  return weightsByAgent.get(agent)?.ok === true;
+}
+
 async function loadAllWeights(names: string[]): Promise<Map<string, Reading<MCPServerRow[]>>> {
   const entries = await Promise.all(
     names.map(async (name) => [name, await loadMCPServers(language, name)] as const),
@@ -234,7 +239,16 @@ function toggleServer(server: MCPRegistryRow, agent: string, available: boolean)
 }
 
 function stateOf(server: MCPRegistryRow): ServerState {
-  if (picked !== "" && !isAvailable(server, picked)) {
+  if (picked === "") {
+    return serverState(rowOf(server), language);
+  }
+  if (pickedRead === undefined) {
+    return { tone: "idle", label: "mcp.state.loading", params: {} };
+  }
+  if (!pickedRead.ok) {
+    return { tone: "idle", label: "mcp.state.unreadable", params: {} };
+  }
+  if (!isAvailable(server, picked)) {
     return { tone: "idle", label: "mcp.state.unused", params: { agent: picked } };
   }
   return serverState(rowOf(server), language);
@@ -317,7 +331,7 @@ function failureText(failure: Failure): string {
     <Stack direction="row" gap={2} align="center">
       <Dot tone={state.tone} />
       <Stack direction="column" gap={0} grow>
-        <Text size="sm" weight={500} mono truncate>{server.name}</Text>
+        <Text size="sm" weight={500} mono>{server.name}</Text>
         <Text size="xs" tone="di" mono truncate>{server.transport}</Text>
       </Stack>
       <Text size="xs" tone="di" numeric>{t(state.label, state.params)}</Text>
@@ -370,7 +384,7 @@ function failureText(failure: Failure): string {
         <Switch
           checked={isAvailable(server, picked)}
           label={t("mcp.action.enabledFor", { agent: picked })}
-          disabled={busy || picked === ""}
+          disabled={busy || picked === "" || !isKnown(picked)}
           onchange={(checked) => toggleServer(server, picked, checked)}
         />
         {#if weight?.measured}
@@ -384,23 +398,25 @@ function failureText(failure: Failure): string {
         {/if}
       </Stack>
     </Card>
-    <Card>
-      <Stack direction="column" gap={2}>
-        <Stack direction="row" gap={2} align="center">
-          <Text size="md" weight={500}>{t("mcp.available.title")}</Text>
-          <Spacer />
-          <Text size="xs" tone="di" numeric>{t("mcp.available.count", { count: formatCount(language, agentNames.filter((agent) => isAvailable(server, agent)).length), total: formatCount(language, agentNames.length) })}</Text>
-        </Stack>
+    <Card flush>
+      {#snippet header()}
+        <Text size="md" weight={500} tone="fg">{t("mcp.available.title")}</Text>
+        <Spacer />
+        <Text size="xs" tone="di" numeric>{t("mcp.available.count", { count: formatCount(language, agentNames.filter((agent) => isAvailable(server, agent)).length), total: formatCount(language, agentNames.length) })}</Text>
+      {/snippet}
+      <Stack direction="column" gap={0}>
         {#each agentNames as agent (agent)}
-          <Stack direction="row" gap={2} align="center">
-            <Text size="sm" mono truncate>{agent}</Text>
-            <Spacer />
-            <Switch
-              checked={isAvailable(server, agent)}
-              label={t("mcp.available.for", { agent })}
-              disabled={busy}
-              onchange={(checked) => toggleServer(server, agent, checked)}
-            />
+          <Stack direction="column" justify="center" minHeight={46} paddingCss="6px 14px" divided>
+            <Stack direction="row" gap={2} align="center">
+              <Text size="sm" mono>{agent}</Text>
+              <Spacer />
+              <Switch
+                checked={isAvailable(server, agent)}
+                label={t("mcp.available.for", { agent })}
+                disabled={busy || !isKnown(agent)}
+                onchange={(checked) => toggleServer(server, agent, checked)}
+              />
+            </Stack>
           </Stack>
         {/each}
       </Stack>
@@ -425,7 +441,7 @@ function failureText(failure: Failure): string {
 
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600}>{t("mcp.title")}</Text>
+    <Text as="h2" size="lg" weight={600} tone="fg">{t("mcp.title")}</Text>
     <Text size="sm" tone="di">{t("mcp.intro")}</Text>
   </Stack>
   {#if !daemonOnline && lastRead !== null}
@@ -446,7 +462,7 @@ function failureText(failure: Failure): string {
     </Stack>
   {/if}
 
-  <Stack direction="row" gap={5} align="start">
+  <Stack direction="row" gap={5} align="start" wrap>
     <Stack direction="column" gap={2} grow>
       <Select bind:value={picked} label={t("mcp.agents.label")} groups={agentGroups} />
       <Stack direction="row" gap={2} align="center" wrap>
@@ -475,6 +491,9 @@ function failureText(failure: Failure): string {
         <Text tone="di">{t("mcp.servers.noMatch")}</Text>
       {:else}
         <Text size="xs" tone="di">{t("mcp.servers.weight")}</Text>
+      {/if}
+      {#if pickedRead !== undefined && !pickedRead.ok}
+        <Notice lead={t(`failure.${pickedRead.failure.code}`)} detail={failureText(pickedRead.failure)} />
       {/if}
       {@render selfRow()}
       {#each visibleRows as server (server.name)}
