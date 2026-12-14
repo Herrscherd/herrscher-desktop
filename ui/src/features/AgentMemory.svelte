@@ -5,6 +5,7 @@ import type { Listing } from "../model/listing";
 import { loadMemorySearch, type MemoryHit } from "../model/memorySearch";
 
 const { language, t } = useLocale();
+const searchDelayMs = 250;
 let query = $state("");
 let found = $state<Listing<MemoryHit> | null>(null);
 const searched = $derived(query.trim());
@@ -21,13 +22,16 @@ $effect(() => {
     return;
   }
   let stale = false;
-  void loadMemorySearch(language, text).then((listing) => {
-    if (!stale) {
-      found = listing;
-    }
-  });
+  const timer = setTimeout(() => {
+    void loadMemorySearch(language, text).then((listing) => {
+      if (!stale) {
+        found = listing;
+      }
+    });
+  }, searchDelayMs);
   return () => {
     stale = true;
+    clearTimeout(timer);
   };
 });
 </script>

@@ -17,12 +17,24 @@ interface Props {
   active: Id;
   onselect: (id: Id) => void;
   variant?: "stacked" | "bar" | "underline" | "pill";
+  scrollable?: boolean;
   lead?: Snippet<[Id]>;
   trail?: Snippet<[Id]>;
   children?: Snippet;
 }
 
-let { id, label, tabs, active, onselect, variant = "stacked", lead, trail, children }: Props = $props();
+let {
+  id,
+  label,
+  tabs,
+  active,
+  onselect,
+  variant = "stacked",
+  scrollable = false,
+  lead,
+  trail,
+  children,
+}: Props = $props();
 
 let buttons: (HTMLButtonElement | undefined)[] = [];
 
@@ -39,7 +51,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
 </script>
 
 {#snippet tablist()}
-  <div class="list" class:bar={variant === "bar"} class:underline={variant === "underline"} class:pill={variant === "pill"} role="tablist" aria-label={label}>
+  <div class="list" class:bar={variant === "bar"} class:underline={variant === "underline"} class:pill={variant === "pill"} class:scrollable role="tablist" aria-label={label}>
     {#each tabs as tab, index (tab.id)}
       <button
         bind:this={buttons[index]}
@@ -132,6 +144,9 @@ function moveFocus(event: KeyboardEvent, index: number) {
     flex: none;
     align-items: center;
     border-bottom: 1px solid var(--line);
+  }
+
+  .list.underline.scrollable {
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
@@ -161,6 +176,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
     border-radius: var(--r-xs);
     font: 400 12px / 17.4px var(--font);
     color: var(--mu);
+    background: none;
   }
 
   .list.underline .tab {

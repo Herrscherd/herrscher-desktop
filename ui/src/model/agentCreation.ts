@@ -57,18 +57,28 @@ export function agentCreateArgv(draft: AgentDraft): string[] {
   return argv;
 }
 
-export function duplicateAgentArgv(source: AgentProfile, name: string): string[] {
-  const argv = ["agent", "create", `--name=${slugAgentName(name)}`];
+export interface DuplicatePlan {
+  create: string[];
+  followUps: string[][];
+}
+
+export function duplicateAgentPlan(source: AgentProfile, name: string): DuplicatePlan {
+  const slug = slugAgentName(name);
+  const create = ["agent", "create", `--name=${slug}`];
   if (source.soul !== "") {
-    argv.push(`--soul=${source.soul}`);
+    create.push(`--soul=${source.soul}`);
   }
   if (source.backend !== "") {
-    argv.push(`--backend=${source.backend}`);
+    create.push(`--backend=${source.backend}`);
   }
   if (source.tags.length > 0) {
-    argv.push(`--tags=${source.tags.join(",")}`);
+    create.push(`--tags=${source.tags.join(",")}`);
   }
-  return argv;
+  const followUps: string[][] = [];
+  if (source.reply !== "") {
+    followUps.push(["agent", "set-reply", `--name=${slug}`, `--rule=${source.reply}`]);
+  }
+  return { create, followUps };
 }
 
 export function parseHostNames(json: string): string[] | null {

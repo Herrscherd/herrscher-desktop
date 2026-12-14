@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -14,7 +14,7 @@ import {
   Text,
   TextField,
 } from "../lib/ui";
-import { agentNameProblem, duplicateAgentArgv, slugAgentName } from "../model/agentCreation";
+import { agentNameProblem, duplicateAgentPlan, slugAgentName } from "../model/agentCreation";
 import type { AgentProfile } from "../model/agentProfile";
 import { shellQuote } from "../model/shellQuote";
 
@@ -31,11 +31,15 @@ let name = $state("");
 let creating = $state(false);
 let createFailure = $state<Failure | null>(null);
 let refusal = $state<string | null>(null);
+let createdName = $state<string | null>(null);
 
 const slug = $derived(slugAgentName(name));
 const problem = $derived(agentNameProblem(name, taken));
-const ready = $derived(problem === null && !creating);
-const command = $derived(`herrscher ${duplicateAgentArgv(profile, slug).map(shellQuote).join(" ")}`);
+const ready = $derived(problem === null && !creating && createdName === null);
+const plan = $derived(duplicateAgentPlan(profile, slug));
+const command = $derived(
+  [plan.create, ...plan.followUps].map((argv) => `herrscher ${argv.map(shellQuote).join(" ")}`).join(" && "),
+);
 const problemText = $derived(
   problem === "invalid"
     ? t("agents.create.nameInvalid")
@@ -53,6 +57,20 @@ const nameNote = $derived(
 const nameNoteId = "agent-duplicate-name-note";
 const notice = $derived(createFailure);
 
+function failureOf(outcome: CommandOutcome): Failure | null {
+  if (!outcome.ok) {
+    return outcome.failure;
+  }
+  if (outcome.reply.kind === "refused") {
+    return { code: "command_refused", detail: outcome.reply.reason };
+  }
+  return null;
+}
+
+function close() {
+  onclose(createdName);
+}
+
 async function create() {
   if (!ready) {
     return;
@@ -61,19 +79,32 @@ async function create() {
   creating = true;
   createFailure = null;
   refusal = null;
-  const outcome = await runCommand(duplicateAgentArgv(profile, created), language);
-  creating = false;
+  const outcome = await runCommand(plan.create, language);
   if (!outcome.ok) {
+    creating = false;
     createFailure = outcome.failure;
-  } else if (outcome.reply.kind === "refused") {
-    refusal = outcome.reply.reason;
-  } else {
-    onclose(created);
+    return;
   }
+  if (outcome.reply.kind === "refused") {
+    creating = false;
+    refusal = outcome.reply.reason;
+    return;
+  }
+  createdName = created;
+  for (const argv of plan.followUps) {
+    const failure = failureOf(await runCommand(argv, language));
+    if (failure !== null) {
+      creating = false;
+      createFailure = failure;
+      return;
+    }
+  }
+  creating = false;
+  onclose(created);
 }
 </script>
 
-<Dialog compact title={t("agents.duplicate.title")} closeLabel={t("agents.create.close")} onclose={() => onclose(null)}>
+<Dialog compact title={t("agents.duplicate.title")} closeLabel={t("agents.create.close")} onclose={close}>
   {#snippet hints()}
     <Kbd>{t("keys.escape")}</Kbd>
   {/snippet}
@@ -92,6 +123,7 @@ async function create() {
         <Text id={nameNoteId} size="xs" tone={nameNote.tone}>{nameNote.text}</Text>
       {/if}
       <Text size="xs" tone="di">{t("agents.duplicate.note", { name: profile.name })}</Text>
+      <Text size="xs" tone="di">{t("agents.duplicate.switchesNotCopied")}</Text>
     </Stack>
   </Field>
   <Separator />
@@ -100,7 +132,7 @@ async function create() {
   {/if}
   {#if notice !== null}
     <Notice
-      lead={t(`failure.${notice.code}`)}
+      lead={createdName === null ? t(`failure.${notice.code}`) : t("agents.duplicate.replyNotCopied")}
       detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
     />
   {/if}
@@ -110,7 +142,7 @@ async function create() {
     {#if creating}
       <Text size="xs" tone="di">{t("agents.create.creating")}</Text>
     {/if}
-    <Button variant="ghost" size="sm" onclick={() => onclose(null)}>{t("agents.create.cancel")}</Button>
+    <Button variant="ghost" size="sm" onclick={close}>{t("agents.create.cancel")}</Button>
     <Button variant="primary" size="sm" disabled={!ready} onclick={() => void create()}>
       {t("agents.duplicate.submit")}
     </Button>

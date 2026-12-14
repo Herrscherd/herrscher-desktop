@@ -1,5 +1,36 @@
-import { describe, expect, it } from "vitest";
-import { parseMemorySearch } from "./memorySearch";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CommandOutcome } from "../daemon";
+import { loadMemorySearch, parseMemorySearch } from "./memorySearch";
+
+const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
+
+vi.mock("../daemon", () => daemon);
+
+const done = (text: string): CommandOutcome => ({
+  ok: true,
+  reply: { kind: "done", text, notice: null, output: null },
+});
+
+beforeEach(() => {
+  daemon.runCommand.mockReset();
+});
+
+describe("loadMemorySearch", () => {
+  it("asks the daemon for a memory search whose text is one --text flag", async () => {
+    daemon.runCommand.mockResolvedValue(done("prefs/ton\t[user]\tPréférences de ton"));
+
+    const found = await loadMemorySearch("fr", "ton de voix");
+
+    expect(daemon.runCommand).toHaveBeenCalledWith(
+      ["memory", "search", "--text=ton de voix"],
+      "fr",
+    );
+    expect(found).toEqual({
+      ok: true,
+      items: [{ key: "prefs/ton", kind: "user", title: "Préférences de ton" }],
+    });
+  });
+});
 
 describe("parseMemorySearch", () => {
   it("reads each tab separated hit as key, kind and title", () => {

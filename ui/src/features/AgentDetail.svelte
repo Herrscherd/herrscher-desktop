@@ -170,6 +170,7 @@ function closeDuplicate(created: string | null) {
       id="agent-detail"
       label={t("agents.tabsLabel")}
       variant="underline"
+      scrollable
       {tabs}
       active={tab}
       onselect={(next) => {
