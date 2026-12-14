@@ -8,6 +8,7 @@ import {
   Chip,
   Dot,
   ListItem,
+  Monogram,
   Notice,
   SearchField,
   Segmented,
@@ -20,7 +21,7 @@ import {
   TextField,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
-import { currentAgent } from "../model/agents";
+import { agentInitial, currentAgent } from "../model/agents";
 import {
   loadAgents,
   loadMCPRegistry,
@@ -407,7 +408,8 @@ function failureText(failure: Failure): string {
       <Stack direction="column" gap={0}>
         {#each agentNames as agent (agent)}
           <Stack direction="column" justify="center" minHeight={46} paddingCss="6px 14px" divided>
-            <Stack direction="row" gap={2} align="center">
+            <Stack direction="row" gap={3} align="center">
+              <Monogram letter={agentInitial(agent)} size="row" />
               <Text size="sm" mono>{agent}</Text>
               <Spacer />
               <Switch

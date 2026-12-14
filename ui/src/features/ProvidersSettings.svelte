@@ -194,6 +194,7 @@ function isImplicit(card: ProviderCard): boolean {
         columns={accountColumns(card.accounts.length)}
         rows={card.accounts}
         rowKey={(account) => account.name}
+        rowHeight={36}
       >
         {#snippet cell(account, key)}
           {@render accountCell(account, key)}

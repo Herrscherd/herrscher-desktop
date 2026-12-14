@@ -5,14 +5,15 @@ interface Props {
   tone?: "neutral" | "warn" | "err";
   grow?: boolean;
   dense?: boolean;
-  surface?: "card" | "raised";
   flush?: boolean;
+  surface?: "card" | "raised";
   label?: string;
   header?: Snippet;
   children: Snippet;
 }
 
-let { tone = "neutral", grow = false, dense = false, surface = "card", flush = false, label, header, children }: Props = $props();
+let { tone = "neutral", grow = false, dense = false, flush = false, surface = "card", label, header, children }: Props =
+  $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
@@ -74,7 +75,7 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   }
 
   .card.flush .body {
-    padding: 0;
+    padding: 4px 14px;
     gap: 0;
   }
 </style>

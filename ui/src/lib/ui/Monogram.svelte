@@ -5,7 +5,7 @@ import type { IconGlyph } from "./icons";
 interface Props {
   letter?: string;
   glyph?: IconGlyph;
-  size?: "xs" | "sm" | "md";
+  size?: "xs" | "sm" | "row" | "md";
   tone?: "tile" | "avatar" | "project" | "account";
   fill?: string | undefined;
 }
@@ -51,6 +51,12 @@ let { letter = "", glyph, size = "md", tone = "tile", fill = undefined }: Props 
   .monogram[data-size="sm"] {
     width: 16px;
     height: 16px;
+    font-size: 10px;
+  }
+
+  .monogram[data-size="row"] {
+    width: 22px;
+    height: 22px;
     font-size: 10px;
   }
 
