@@ -908,5 +908,13 @@
   "userApps.starter.title": "Home",
   "userApps.starter.text": "Nothing here yet.",
   "userApps.idPlaceholder": "my-app",
-  "userApps.documentPlaceholder": "{ \"declaration\": {}, \"catalog\": { \"en\": [] } }"
+  "userApps.documentPlaceholder": "{ \"declaration\": {}, \"catalog\": { \"en\": [] } }",
+  "command.token.name": "<name>",
+  "command.token.target": "<target>",
+  "command.token.absolutePath": "<absolute path>",
+  "command.token.project": "<project>",
+  "command.token.role": "<role>",
+  "command.token.code": "<code>",
+  "command.token.fingerprint": "<fingerprint>",
+  "command.token.id": "<id>"
 }

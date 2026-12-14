@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n";
+import type { MessageKey, Translate } from "../i18n";
 import { oneOf } from "./health";
 import type { Listing, Reading } from "./listing";
 import { type Elapsed, elapsedSince } from "./time";
@@ -192,17 +192,24 @@ export function pageRead(
   return access?.ok === true && requests?.ok === true;
 }
 
-export const devicePairCommand = "herrscher device pair --name=<nom> --role=<rôle>";
+export function devicePairCommand(t: Translate): string {
+  return `herrscher device pair --name=${t("command.token.name")} --role=${t("command.token.role")}`;
+}
 
-export const devicePairingAnswerCommands = [
-  "herrscher device approve --code=<code>",
-  "herrscher device approve --code=<code> --fingerprint=<empreinte>",
-  "herrscher device deny --code=<code>",
-].join("\n");
+export function devicePairingAnswerCommands(t: Translate): string {
+  const code = t("command.token.code");
+  return [
+    `herrscher device approve --code=${code}`,
+    `herrscher device approve --code=${code} --fingerprint=${t("command.token.fingerprint")}`,
+    `herrscher device deny --code=${code}`,
+  ].join("\n");
+}
 
-export const deviceRevokeCommand = "herrscher device revoke --id=<id>";
+export function deviceRevokeCommand(t: Translate): string {
+  return `herrscher device revoke --id=${t("command.token.id")}`;
+}
 
-export const approvalAnswerCommands = [
-  "herrscher approve allow <id>",
-  "herrscher approve deny <id>",
-].join("\n");
+export function approvalAnswerCommands(t: Translate): string {
+  const id = t("command.token.id");
+  return [`herrscher approve allow ${id}`, `herrscher approve deny ${id}`].join("\n");
+}

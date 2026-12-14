@@ -160,7 +160,7 @@ function pendingLabel(pending: PendingPairing): string {
       <Card>
         <Stack direction="column" gap={2}>
           <Text size="xs" tone="di">{t("privacy.pair.hint")}</Text>
-          <Preformatted text={devicePairCommand} />
+          <Preformatted text={devicePairCommand(t)} />
         </Stack>
       </Card>
     {/if}
@@ -180,7 +180,7 @@ function pendingLabel(pending: PendingPairing): string {
             <Text size="sm" tone="mu">{t("privacy.pending.line", { name: pendingLabel(pending), role: pending.role })}</Text>
             <Text size="xs" tone="di" mono truncate>{pending.fingerprint}</Text>
             <Text size="xs" tone="di">{t("privacy.pending.hint")}</Text>
-            <Preformatted text={devicePairingAnswerCommands} />
+            <Preformatted text={devicePairingAnswerCommands(t)} />
           </Stack>
         </Card>
       {/if}
@@ -195,7 +195,7 @@ function pendingLabel(pending: PendingPairing): string {
         <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
       {:else}
         <Text size="xs" tone="di">{t("privacy.devices.revoke.hint")}</Text>
-        <Preformatted text={deviceRevokeCommand} />
+        <Preformatted text={deviceRevokeCommand(t)} />
       {/if}
     {/if}
   </Stack>
@@ -224,7 +224,7 @@ function pendingLabel(pending: PendingPairing): string {
         <Text size="xs" tone="di">{t("privacy.requests.none")}</Text>
       {:else}
         <Text size="xs" tone="di">{t("privacy.requests.hint")}</Text>
-        <Preformatted text={approvalAnswerCommands} />
+        <Preformatted text={approvalAnswerCommands(t)} />
       {/if}
     {/if}
   </Stack>
