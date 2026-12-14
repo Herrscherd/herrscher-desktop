@@ -170,6 +170,7 @@ function closeDuplicate(created: string | null) {
       id="agent-detail"
       label={t("agents.tabsLabel")}
       variant="underline"
+      wrap
       {tabs}
       active={tab}
       onselect={(next) => {
@@ -207,7 +208,7 @@ function closeDuplicate(created: string | null) {
       {:else if tab === "profile"}
         <AgentProfileTab profile={load.profile} draft={replyDraft} onsaved={reload} />
       {:else if tab === "bots"}
-        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} onadded={reload} />
+        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}

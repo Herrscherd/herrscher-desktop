@@ -17,12 +17,13 @@ interface Props {
   active: Id;
   onselect: (id: Id) => void;
   variant?: "stacked" | "bar" | "underline" | "pill";
+  wrap?: boolean;
   lead?: Snippet<[Id]>;
   trail?: Snippet<[Id]>;
   children?: Snippet;
 }
 
-let { id, label, tabs, active, onselect, variant = "stacked", lead, trail, children }: Props = $props();
+let { id, label, tabs, active, onselect, variant = "stacked", wrap = false, lead, trail, children }: Props = $props();
 
 let buttons: (HTMLButtonElement | undefined)[] = [];
 
@@ -39,7 +40,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
 </script>
 
 {#snippet tablist()}
-  <div class="list" class:bar={variant === "bar"} class:underline={variant === "underline"} class:pill={variant === "pill"} role="tablist" aria-label={label}>
+  <div class="list" class:bar={variant === "bar"} class:underline={variant === "underline"} class:wrap class:pill={variant === "pill"} role="tablist" aria-label={label}>
     {#each tabs as tab, index (tab.id)}
       <button
         bind:this={buttons[index]}
@@ -135,6 +136,16 @@ function moveFocus(event: KeyboardEvent, index: number) {
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: 1px solid var(--line);
+  }
+
+  .list.underline.wrap {
+    height: auto;
+    min-height: 38px;
+    flex-wrap: wrap;
+    row-gap: 0;
+    overflow-x: visible;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--line);
   }
 
   .list.pill {
