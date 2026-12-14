@@ -120,7 +120,6 @@ async function save() {
     <Field variant="row" tall term={t("agents.field.name")}>
       <TextField
         bind:value={() => current.name, (next) => update("name", next)}
-        width="200px"
         label={t("agents.field.name")}
         placeholder={t("agents.create.namePlaceholder")}
       />
@@ -159,6 +158,8 @@ async function save() {
     </Field>
     <Field variant="row" tall term={t("agents.field.language")}>
       <Select
+        framed
+        width="200px"
         bind:value={() => current.language, (next) => update("language", next)}
         label={t("agents.field.language")}
         groups={languageGroups}
@@ -182,6 +183,8 @@ async function save() {
     {/snippet}
     <Field variant="row" tall term={t("agents.field.reply")}>
       <Select
+        framed
+        width="200px"
         bind:value={() => current.reply, (next) => update("reply", next)}
         label={t("agents.field.reply")}
         groups={replyGroups}
@@ -211,6 +214,8 @@ async function save() {
     </Field>
     <Field variant="row" tall term={t("agents.field.accountFallback")}>
       <Select
+        framed
+        width="200px"
         bind:value={() => current.accountFallback, (next) => update("accountFallback", next as SwitchState)}
         label={t("agents.field.accountFallback")}
         groups={accountFallbackGroups}
