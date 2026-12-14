@@ -830,7 +830,7 @@
   "review.age.days": "il y a {count} j",
   "settings.nav.appearance": "Apparence",
   "settings.group.interface": "Interface",
-  "settings.group.plugins": "Extensions",
+  "settings.group.plugins": "Plugins",
   "theme.label": "Thème",
   "theme.system": "Système",
   "theme.light": "Clair",
