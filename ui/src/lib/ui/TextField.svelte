@@ -9,6 +9,8 @@ interface Props {
   compact?: boolean;
   focusOnMount?: boolean;
   describedby?: string | undefined;
+  width?: string | undefined;
+  inset?: string | undefined;
 }
 
 let {
@@ -19,6 +21,8 @@ let {
   compact = false,
   focusOnMount = false,
   describedby,
+  width,
+  inset,
 }: Props = $props();
 
 let input: HTMLInputElement | undefined = $state();
@@ -34,6 +38,9 @@ onMount(() => {
   bind:this={input}
   class="text-field"
   class:compact
+  class:fixed={width !== undefined}
+  style:width
+  style:--field-inset={inset}
   type="text"
   autocomplete="off"
   spellcheck="false"
@@ -51,5 +58,9 @@ onMount(() => {
 
   .text-field.compact {
     flex: 0 0 96px;
+  }
+
+  .text-field.fixed {
+    flex: 0 0 auto;
   }
 </style>

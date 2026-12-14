@@ -1,7 +1,9 @@
 import type { Language, MessageKey } from "../i18n";
+import { type Listing, listing } from "./listing";
 import { decodeJson, isRow, text } from "./wire";
 
 const coreGroup = "core";
+const noServersReply = "null";
 const selfToolsName = "self-tools";
 
 export interface SelfTools {
@@ -68,6 +70,44 @@ export function parseMCPServers(json: string): MCPServerRow[] | null {
     servers.push({ name, transport: text(row, "transport"), cause: text(row, "cause") });
   }
   return servers;
+}
+
+export interface MCPRegistryRow {
+  name: string;
+  transport: string;
+  status: string;
+  origin: string;
+}
+
+export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
+  if (json.trim() === noServersReply) {
+    return [];
+  }
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const servers: MCPRegistryRow[] = [];
+  for (const row of decoded) {
+    if (!isRow(row)) {
+      return null;
+    }
+    const name = text(row, "name");
+    if (name === "") {
+      return null;
+    }
+    servers.push({
+      name,
+      transport: text(row, "transport"),
+      status: text(row, "status"),
+      origin: text(row, "origin"),
+    });
+  }
+  return servers;
+}
+
+export function loadMCPRegistry(language: Language): Promise<Listing<MCPRegistryRow>> {
+  return listing(["mcp", "list", "--json"], language, parseMCPRegistry, "mcp list");
 }
 
 export function serverNote(server: MCPServerRow): MessageKey {
