@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Code, Notice, SettingRow } from "../lib/ui";
+import { Button, Card, Code, Notice, SettingRow, Stack } from "../lib/ui";
 import SettingsPageHead from "./SettingsPageHead.svelte";
 
 const { t } = useLocale();
@@ -19,7 +19,7 @@ async function copyMcpCommand() {
 
 <SettingsPageHead title={t("settings.nav.editors")} description={t("editors.description")} />
 
-<div class="card-wrap">
+<Stack gap={2} marginCss="16px 0 0">
   <Card bare>
     <SettingRow title={t("editors.mcp.title")} description={t("editors.mcp.description")}>
       {#snippet control()}
@@ -31,13 +31,4 @@ async function copyMcpCommand() {
   {#if copyFailed}
     <Notice lead={t("follow.copyFailed")} />
   {/if}
-</div>
-
-<style>
-  .card-wrap {
-    margin-top: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-</style>
+</Stack>
