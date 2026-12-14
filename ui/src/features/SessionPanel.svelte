@@ -17,6 +17,7 @@ import {
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
+import { conclusionKey } from "../model/checkConclusion";
 import { formatDollars } from "../model/format";
 import {
   checkConclusions,
@@ -26,20 +27,23 @@ import {
   type PullRequestCheck,
   pullRequestWatchTarget,
 } from "../model/pr";
+import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
+import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 
 interface Props {
+  registry: Registry;
   workspace: Workspace;
   session: Session;
   onclose: () => void;
   overlay: boolean;
 }
 
-let { workspace, session, onclose, overlay }: Props = $props();
+let { registry, workspace, session, onclose, overlay }: Props = $props();
 
 const { language, t } = useLocale();
 const usage = $derived(session.usage);
@@ -69,7 +73,7 @@ $effect(() => {
 function checkText(check: PullRequestCheck): string {
   const conclusion = knownValue(checkConclusions, check.conclusion);
   if (conclusion !== null) {
-    return t(`git.conclusion.${conclusion}`);
+    return t(conclusionKey(conclusion));
   }
   const status = knownValue(checkStatuses, check.status);
   if (status !== null) {
@@ -152,6 +156,7 @@ function startedText(startedAt: number): string {
         <Field term={t("panel.gateways")}><Text size="md" tone="tx">{session.gateways.join(", ")}</Text></Field>
       {/if}
     </Fields>
+    <ObjectSurfaces {registry} object="session" row={session} />
   {:else if tab === "git"}
     <Fields title={t("panel.tabGit")}>
       {#if pullRequest === null || pullRequest.kind === "loading"}

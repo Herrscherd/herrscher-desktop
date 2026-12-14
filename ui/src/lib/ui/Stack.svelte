@@ -69,10 +69,14 @@ let {
   style:margin={marginCss}
   style:height={height === undefined ? undefined : `${height}px`}
   style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
-  style:gap={gapCss ?? `${gap * 4}px`}
+  style:gap={gapCss ?? `calc(${gap * 4}px * var(--density-scale, 1))`}
   style:flex-basis={basisCss}
-  style:padding={paddingCss ?? `${padding * 4}px`}
-  style:padding-inline={paddingX === undefined ? (gutter ? "24px" : undefined) : `${paddingX * 4}px`}
+  style:padding={paddingCss ?? `calc(${padding * 4}px * var(--density-scale, 1))`}
+  style:padding-inline={paddingX === undefined
+    ? gutter
+      ? "24px"
+      : undefined
+    : `calc(${paddingX * 4}px * var(--density-scale, 1))`}
   style:max-width={maxWidthCss}
   style:width={maxWidthCss === undefined ? undefined : "100%"}
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Language } from "../i18n";
+import { type Language, translator } from "../i18n";
 import type { HealthCheck, HealthSnapshot } from "./health";
 import type { ModelOption } from "./models";
 import {
@@ -335,13 +335,19 @@ describe("percentText", () => {
 
 describe("addAccountCommand", () => {
   it("names the provider and leaves the account name to the user", () => {
-    expect(addAccountCommand("claude")).toBe("herrscher account add claude <nom>");
+    expect(addAccountCommand("claude", translator("fr"))).toBe(
+      "herrscher account add claude <nom>",
+    );
+    expect(addAccountCommand("claude", translator("en"))).toBe(
+      "herrscher account add claude <name>",
+    );
   });
 
   it("offers the add command only for the vendors whose CLI reads a login home", () => {
-    expect(addAccountCommand("claude")).toBe("herrscher account add claude <nom>");
-    expect(addAccountCommand("codex")).toBe("herrscher account add codex <nom>");
-    expect(addAccountCommand("grok")).toBe("herrscher account add grok <nom>");
-    expect(addAccountCommand("cursor")).toBeNull();
+    const t = translator("fr");
+    expect(addAccountCommand("claude", t)).toBe("herrscher account add claude <nom>");
+    expect(addAccountCommand("codex", t)).toBe("herrscher account add codex <nom>");
+    expect(addAccountCommand("grok", t)).toBe("herrscher account add grok <nom>");
+    expect(addAccountCommand("cursor", t)).toBeNull();
   });
 });

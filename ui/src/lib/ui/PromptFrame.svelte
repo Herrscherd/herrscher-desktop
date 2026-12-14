@@ -23,9 +23,9 @@ let { body, foot, end }: Props = $props();
     border-radius: 14px;
     background: var(--card);
     box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-      0 0 0 3px rgba(77, 101, 242, 0.12),
-      0 6px 24px rgba(0, 0, 0, 0.4);
+      inset 0 0 0 1px var(--frame-edge),
+      0 0 0 3px var(--frame-ring),
+      var(--shadow);
   }
 
   .foot {

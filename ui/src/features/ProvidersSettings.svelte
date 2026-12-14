@@ -39,12 +39,15 @@ import {
   percentText,
   providerPage,
 } from "../model/providers";
+import type { Registry } from "../model/registry.svelte";
+import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
 interface Props {
+  registry: Registry;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { registry, daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
@@ -132,13 +135,14 @@ function isImplicit(card: ProviderCard): boolean {
             {account.name === "" ? t("providers.account.implicit") : account.name}
           </Text>
           {#if account.isDefault}
-            <Chip outline>{t("firstRun.default")}</Chip>
+            <Chip outline>{t("health.default")}</Chip>
           {/if}
         </Stack>
         {#if account.detail !== null}
           {@const detail = noticeLook(account.detail)}
           <Text size="xs" tone="di">{t(detail.key, detail.params)}</Text>
         {/if}
+        <ObjectSurfaces {registry} object="account" row={account} />
       </Stack>
     </Stack>
   {:else if key === "plan"}
@@ -225,7 +229,7 @@ function isImplicit(card: ProviderCard): boolean {
           </Stack>
         </Stack>
       {/if}
-      {@const addCommand = addAccountCommand(card.name)}
+      {@const addCommand = addAccountCommand(card.name, t)}
       <Stack direction="column" gap={2}>
         <Stack direction="row" gap={2} align="center">
           {#if addCommand === null}

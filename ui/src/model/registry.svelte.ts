@@ -1,0 +1,463 @@
+import { type Failure, runCommand } from "../daemon";
+import type { Locale } from "../i18n/context";
+import { parseCatalogs } from "../i18n/plugin";
+import { moveEntry, orderBy, visibleIn } from "./arrangement";
+import type { BlockNode } from "./blockTree";
+import { parseContributions, type UIBundle, type UIObject } from "./contributions";
+import { type Listing, listing, reading } from "./listing";
+import {
+  type Accent,
+  canSaveLayout,
+  type Density,
+  defaultProfile,
+  deleteLayout,
+  fitsProfile,
+  type PrefsRead,
+  type ProfileIssue,
+  type ProfileStatus,
+  profileStatusOf,
+  readProfile,
+  recallLayout,
+  saveLayout,
+  serializeProfile,
+  type UIProfile,
+  withAccent,
+  withDensity,
+  withHidden,
+  withIcon,
+  withNoticeMuted,
+  withRailOrder,
+  withShortcut,
+  withTheme,
+  withWidgetHidden,
+  withWidgetOrder,
+} from "./profile";
+import {
+  type ApplyResult,
+  absentRevision,
+  applyWithRevision,
+  isRevision,
+  parseRevisionRead,
+  type Snapshot,
+  type WriteResult,
+} from "./profileSync";
+import {
+  buildRail,
+  buildSettings,
+  type ContributedScreen,
+  type ContributedSettingsScreen,
+  type Route,
+  sameScreen,
+  sessionsRoute,
+  settingsScreenOf,
+  type Text,
+  viewScreenOf,
+  viewTextOf,
+} from "./registry";
+import {
+  type ContributedAction,
+  type ContributedObjectPanel,
+  type ContributedStatus,
+  type ContributedWidget,
+  menuNodesOf,
+  paletteNavigationsOf,
+  panelsOf,
+  statusItemsOf,
+  widgetsOf,
+} from "./surfaces";
+import type { ThemeChoice } from "./theme";
+import { listUserApps, markUserBundles, servedUserKinds } from "./userApps";
+
+function isResettable(snapshot: Snapshot): boolean {
+  return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
+}
+
+export class Registry {
+  readonly #locale: Locale;
+  #queue: Promise<void> = Promise.resolve();
+  #bundles = $state<UIBundle[]>([]);
+  #profile = $state<UIProfile>(defaultProfile);
+  #read = $state<PrefsRead>({ kind: "pending" });
+  #loaded = $state(false);
+  #issue = $state<ProfileIssue | null>(null);
+  #refused = $state(false);
+  #conflict = $state(false);
+  #route = $state<Route>(sessionsRoute);
+  #saveFailure = $state<Failure | null>(null);
+
+  readonly #translate = (kind: string, key: string): string => this.#locale.tp(kind, key);
+
+  readonly rail = $derived(buildRail(this.#bundles, this.#profile));
+  readonly settings = $derived(buildSettings(this.#bundles));
+
+  constructor(locale: Locale) {
+    this.#locale = locale;
+  }
+
+  get route(): Route {
+    return this.#route;
+  }
+
+  get profile(): UIProfile {
+    return this.#profile;
+  }
+
+  get contributedActions(): ContributedAction[] {
+    return paletteNavigationsOf(this.#bundles, this.#translate);
+  }
+
+  get statusItems(): ContributedStatus[] {
+    return statusItemsOf(this.#bundles, this.#translate);
+  }
+
+  get orderedWidgets(): ContributedWidget[] {
+    return orderBy(
+      widgetsOf(this.#bundles, this.#translate),
+      (widget) => widget.key,
+      this.#profile.widgets.order,
+    );
+  }
+
+  get widgets(): ContributedWidget[] {
+    return visibleIn(this.orderedWidgets, (widget) => widget.key, this.#profile.widgets.hidden);
+  }
+
+  get shortcuts(): Record<string, string> {
+    return this.#profile.shortcuts;
+  }
+
+  get mutedNotices(): string[] {
+    return this.#profile.mutedNotices;
+  }
+
+  get layouts(): UIProfile["layouts"] {
+    return this.#profile.layouts;
+  }
+
+  canSaveLayout(name: string): boolean {
+    return canSaveLayout(this.#profile, name);
+  }
+
+  panelsFor(object: UIObject): ContributedObjectPanel[] {
+    return panelsOf(this.#bundles, object, this.#translate);
+  }
+
+  menusFor(object: UIObject): BlockNode[] {
+    return menuNodesOf(this.#bundles, object);
+  }
+
+  get theme(): ThemeChoice {
+    return this.#profile.theme;
+  }
+
+  get profileIssue(): ProfileIssue | null {
+    return this.#issue;
+  }
+
+  get profileRefused(): boolean {
+    return this.#refused;
+  }
+
+  get saveFailure(): Failure | null {
+    return this.#saveFailure;
+  }
+
+  get persistent(): boolean {
+    return this.profileStatus === "writable";
+  }
+
+  get profileStatus(): ProfileStatus {
+    return profileStatusOf(this.#read);
+  }
+
+  get loaded(): boolean {
+    return this.#loaded;
+  }
+
+  isRouteActive(route: Route): boolean {
+    return sameScreen(route, this.#route);
+  }
+
+  open(route: Route) {
+    this.#route = route;
+  }
+
+  async load(): Promise<void> {
+    this.#read = { kind: "pending" };
+    const daemonReads = Promise.all([this.#readBundles(), this.#readState()]);
+    const [[contributions, prefs]] = await Promise.all([daemonReads, this.#loadCatalogs()]);
+    if (contributions.ok) {
+      this.#bundles = contributions.items;
+    }
+    if (prefs === null) {
+      this.#issue = null;
+      this.#read = { kind: "failed" };
+    } else {
+      this.#adopt(prefs);
+    }
+    this.#loaded = contributions.ok && prefs !== null;
+  }
+
+  refreshApps(): Promise<void> {
+    return this.#enqueue(async () => {
+      const bundles = await this.#readBundles();
+      if (bundles.ok) {
+        this.#bundles = bundles.items;
+      }
+    });
+  }
+
+  refresh(): Promise<void> {
+    return this.#enqueue(async () => {
+      const fresh = await this.#readState();
+      if (fresh !== null) {
+        this.#adopt(fresh);
+      }
+    });
+  }
+
+  setTheme(theme: ThemeChoice): Promise<void> {
+    return this.#update((profile) => withTheme(profile, theme));
+  }
+
+  setDensity(density: Density): Promise<void> {
+    return this.#update((profile) => withDensity(profile, density));
+  }
+
+  setAccent(accent: Accent): Promise<void> {
+    return this.#update((profile) => withAccent(profile, accent));
+  }
+
+  get profileConflict(): boolean {
+    return this.#conflict;
+  }
+
+  resetProfile(): Promise<void> {
+    return this.#enqueue(async () => {
+      const revision = this.#revisionOf();
+      if (this.profileStatus !== "readonly" || revision === null) {
+        return;
+      }
+      const result = await applyWithRevision(
+        this.#snapshot(revision),
+        () => defaultProfile,
+        (_profile, known) => this.#reset(known),
+        () => this.#readState(),
+        isResettable,
+      );
+      await this.#settle(result);
+    });
+  }
+
+  viewText(view: string): Text | null {
+    return viewTextOf(this.#bundles, view);
+  }
+
+  viewScreen(view: string): ContributedScreen | null {
+    return viewScreenOf(this.#bundles, view);
+  }
+
+  settingsScreen(page: string): ContributedSettingsScreen | null {
+    return settingsScreenOf(this.#bundles, page);
+  }
+
+  setHidden(id: string, hidden: boolean): Promise<void> {
+    const entry = this.rail.find((item) => item.id === id);
+    if (hidden && entry !== undefined && this.isRouteActive(entry.route)) {
+      this.open(sessionsRoute);
+    }
+    return this.#update((profile) => withHidden(profile, id, hidden));
+  }
+
+  setIcon(id: string, icon: string | null): Promise<void> {
+    return this.#update((profile) => withIcon(profile, id, icon));
+  }
+
+  moveRail(id: string, delta: number): Promise<void> {
+    const entry = this.rail.find((item) => item.id === id);
+    if (entry === undefined) {
+      return Promise.resolve();
+    }
+    const group = this.rail.filter((item) => item.footer === entry.footer).map((item) => item.id);
+    const moved = moveEntry(group, id, delta);
+    const order = this.rail.map((item) =>
+      item.footer === entry.footer ? (moved.shift() ?? item.id) : item.id,
+    );
+    return this.#update((profile) => withRailOrder(profile, order));
+  }
+
+  setShortcut(id: string, shortcut: string | null): Promise<void> {
+    return this.#update((profile) => withShortcut(profile, id, shortcut));
+  }
+
+  setNoticeMuted(key: string, muted: boolean): Promise<void> {
+    return this.#update((profile) => withNoticeMuted(profile, key, muted));
+  }
+
+  setWidgetHidden(key: string, hidden: boolean): Promise<void> {
+    return this.#update((profile) => withWidgetHidden(profile, key, hidden));
+  }
+
+  moveWidget(key: string, delta: number): Promise<void> {
+    const keys = this.orderedWidgets.map((widget) => widget.key);
+    return this.#update((profile) => withWidgetOrder(profile, moveEntry(keys, key, delta)));
+  }
+
+  saveLayout(name: string): Promise<void> {
+    return this.#update((profile) => saveLayout(profile, name));
+  }
+
+  deleteLayout(name: string): Promise<void> {
+    return this.#update((profile) => deleteLayout(profile, name));
+  }
+
+  recallLayout(name: string): Promise<void> {
+    return this.#update((profile) => recallLayout(profile, name));
+  }
+
+  #update(change: (profile: UIProfile) => UIProfile): Promise<void> {
+    return this.#enqueue(async () => {
+      const revision = this.#revisionOf();
+      if (!this.persistent || revision === null) {
+        return;
+      }
+      const result = await applyWithRevision(
+        this.#snapshot(revision),
+        change,
+        (next, known) => this.#write(next, known),
+        () => this.#readState(),
+      );
+      await this.#settle(result);
+    });
+  }
+
+  #enqueue(task: () => Promise<void>): Promise<void> {
+    const run = this.#queue.then(task);
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  #revisionOf(): string | null {
+    return this.#read.kind === "read" ? this.#read.revision : null;
+  }
+
+  #snapshot(revision: string): Snapshot {
+    return { revision, profile: this.#profile, writable: this.persistent, issue: this.#issue };
+  }
+
+  #adopt(state: Snapshot): void {
+    this.#profile = state.profile;
+    this.#issue = state.issue;
+    this.#read = { kind: "read", writable: state.writable, revision: state.revision };
+  }
+
+  async #readBundles(): Promise<Listing<UIBundle>> {
+    const language = this.#locale.language;
+    const [contributions, apps] = await Promise.all([
+      listing(["ui", "contributions", "--json"], language, parseContributions, "ui contributions"),
+      listUserApps(language),
+    ]);
+    if (!contributions.ok) {
+      return contributions;
+    }
+    const userKinds = apps.ok ? servedUserKinds(apps.value) : [];
+    return { ok: true, items: markUserBundles(contributions.items, userKinds) };
+  }
+
+  async #readState(): Promise<Snapshot | null> {
+    const revisioned = await reading(
+      ["ui", "prefs", "get", "--revision", "--json"],
+      this.#locale.language,
+      parseRevisionRead,
+      "ui prefs",
+    );
+    if (!revisioned.ok) {
+      return null;
+    }
+    const { revision, profileText } = revisioned.value;
+    if (profileText === null) {
+      return { revision, profile: defaultProfile, writable: false, issue: "corrupt" };
+    }
+    return { revision, ...readProfile(profileText) };
+  }
+
+  async #write(next: UIProfile, known: string): Promise<WriteResult> {
+    if (!fitsProfile(next)) {
+      this.#refused = true;
+      return { kind: "refused", reason: "" };
+    }
+    this.#refused = false;
+    const outcome = await runCommand(
+      ["ui", "prefs", "set", "--profile", serializeProfile(next), "--if-revision", known],
+      this.#locale.language,
+    );
+    if (!outcome.ok) {
+      this.#saveFailure = outcome.failure;
+      return { kind: "failed" };
+    }
+    if (outcome.reply.kind === "refused") {
+      return { kind: "refused", reason: outcome.reply.reason };
+    }
+    const saved = outcome.reply.text.trim();
+    if (!isRevision(saved)) {
+      this.#saveFailure = { code: "reply_unreadable", detail: "ui prefs set" };
+      return { kind: "failed" };
+    }
+    return { kind: "saved", revision: saved };
+  }
+
+  async #reset(known: string): Promise<WriteResult> {
+    const outcome = await runCommand(
+      ["ui", "prefs", "reset", "--if-revision", known],
+      this.#locale.language,
+    );
+    if (!outcome.ok) {
+      this.#saveFailure = outcome.failure;
+      return { kind: "failed" };
+    }
+    if (outcome.reply.kind === "refused") {
+      return { kind: "refused", reason: outcome.reply.reason };
+    }
+    return { kind: "saved", revision: absentRevision };
+  }
+
+  async #settle(result: ApplyResult): Promise<void> {
+    switch (result.kind) {
+      case "saved":
+        this.#adopt(result.snapshot);
+        this.#refused = false;
+        this.#saveFailure = null;
+        this.#conflict = false;
+        return;
+      case "refused":
+        if (result.reason !== "") {
+          this.#saveFailure = { code: "command_refused", detail: result.reason };
+        }
+        return;
+      case "readonly":
+        this.#adopt(result.snapshot);
+        this.#conflict = result.snapshot.writable;
+        return;
+      case "conflict":
+        this.#adopt(result.snapshot);
+        this.#conflict = true;
+        return;
+      case "failed":
+        this.#saveFailure ??= { code: "reply_unreadable", detail: "ui prefs" };
+        return;
+    }
+  }
+
+  async #loadCatalogs(): Promise<void> {
+    const language = this.#locale.language;
+    const catalogs = await reading(
+      ["ui", "catalog", "--json"],
+      language,
+      parseCatalogs,
+      "ui catalog",
+    );
+    if (catalogs.ok) {
+      this.#locale.catalogs.replace(catalogs.value);
+    }
+  }
+}
