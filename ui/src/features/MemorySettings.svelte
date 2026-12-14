@@ -1,12 +1,31 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Card, Dot, Notice, Spacer, Stack, Text } from "../lib/ui";
-import { loadHealthSnapshot } from "../model/creation";
+import {
+  Card,
+  Chip,
+  type DataColumn,
+  DataTable,
+  Dot,
+  Monogram,
+  Notice,
+  SearchField,
+  SettingRow,
+  Spacer,
+  Stack,
+  Switch,
+  Text,
+} from "../lib/ui";
+import { loadHealthSnapshot, loadLearnSetting, loadSkills } from "../model/creation";
+import { formatDateTime } from "../model/format";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Reading } from "../model/listing";
+import { learnWriteArgv } from "../model/learn";
+import type { Listing, Reading } from "../model/listing";
 import { memoryBackends, staleMemoryKey } from "../model/memory";
+import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
+import { learnedSkills, learnedSkillsAwaitingApproval, type SkillOption } from "../model/skills";
 import { clockOfDay } from "../model/time";
 
 interface Props {
@@ -18,17 +37,54 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 let reading = $state<Reading<HealthSnapshot> | null>(null);
 let lastRead = $state<number | null>(null);
+let skills = $state<Listing<SkillOption> | null>(null);
+let learn = $state<Reading<boolean> | null>(null);
+let learnFailure = $state<Failure | null>(null);
+const learnValue = $derived(learn?.ok ? learn.value : false);
+let query = $state("");
+let found = $state<Listing<MemoryHit> | null>(null);
 const startLoad = latestRequests();
+const startSkillsLoad = latestRequests();
+const startLearnLoad = latestRequests();
 
 const backends = $derived(reading?.ok ? memoryBackends(reading.value) : []);
 const staleKey = $derived(staleMemoryKey(daemonOnline, reading));
+const learned = $derived(skills?.ok ? learnedSkills(skills.items).length : 0);
+const awaiting = $derived(skills?.ok ? learnedSkillsAwaitingApproval(skills.items) : []);
+const searched = $derived(query.trim());
+const memoryColumns: DataColumn[] = $derived([
+  { key: "kind", label: t("memory.column.type"), width: "16%" },
+  { key: "title", label: t("memory.column.memory"), width: "84%" },
+]);
 
 $effect(() => {
   if (daemonOnline) {
     untrack(() => {
       void load();
+      void loadLearnedSkills();
+      void loadLearn();
     });
   }
+});
+
+$effect(() => {
+  const text = searched;
+  if (text === "") {
+    found = null;
+    return;
+  }
+  let stale = false;
+  const cancel = scheduleMemorySearch(() => {
+    void loadMemorySearch(language, text).then((listing) => {
+      if (!stale) {
+        found = listing;
+      }
+    });
+  });
+  return () => {
+    stale = true;
+    cancel();
+  };
 });
 
 async function load() {
@@ -40,6 +96,31 @@ async function load() {
       if (next.ok) {
         lastRead = Date.now();
       }
+    },
+  );
+}
+
+async function loadLearn() {
+  await applyLatest(
+    startLearnLoad,
+    () => loadLearnSetting(language),
+    (next) => {
+      learn = next;
+    },
+  );
+}
+
+async function setLearn(enabled: boolean) {
+  learnFailure = await runCommandFailure(learnWriteArgv(enabled), language);
+  await loadLearn();
+}
+
+async function loadLearnedSkills() {
+  await applyLatest(
+    startSkillsLoad,
+    () => loadSkills(language),
+    (next) => {
+      skills = next;
     },
   );
 }
@@ -65,8 +146,8 @@ async function load() {
 
 <Stack direction="column" gap={4}>
   <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("memory.title")}</Text>
-    <Text size="sm" tone="di">{t("memory.intro")}</Text>
+    <Text as="h2" size="lg" weight={600}>{t("memory.title")}</Text>
+    <Text size="md" tone="mu">{t("memory.intro")}</Text>
   </Stack>
   {#if reading === null}
     <Text tone="di">{daemonOnline ? t("memory.loading") : t("memory.offline")}</Text>
@@ -92,7 +173,106 @@ async function load() {
       {#if backends.length === 0}
         <Text tone="di">{t("memory.none")}</Text>
       {/if}
-      <Text size="sm" tone="di">{t("memory.unexposed")}</Text>
     {/if}
+  {/if}
+  {#if skills !== null}
+    {#if !skills.ok}
+      <Notice
+        lead={t(`failure.${skills.failure.code}`)}
+        detail={skills.failure.detail === "" ? t("daemon.noDetail") : skills.failure.detail}
+      />
+    {:else}
+      <Card grow>
+        <Stack direction="column" gap={1} paddingCss="10px 14px">
+          <Text size="xs" tone="di">{t("memory.kpi.skills")}</Text>
+          <Stack direction="row" gap={2} align="center">
+            <Text size="kpi" weight={600} numeric>{learned}</Text>
+            <Text size="sm" tone="di">{t("memory.skills.pending", { count: awaiting.length })}</Text>
+          </Stack>
+        </Stack>
+      </Card>
+    {/if}
+  {/if}
+  {#if learn !== null}
+    <Stack direction="column" gap={2}>
+      <Text size="md" weight={500} tone="mu">{t("memory.recall.title")}</Text>
+      <Card flush>
+        {#if learnFailure !== null}
+          <Stack paddingCss="12px 14px">
+            <Notice lead={t(`failure.${learnFailure.code}`)} detail={learnFailure.detail === "" ? t("daemon.noDetail") : learnFailure.detail} />
+          </Stack>
+        {/if}
+        {#if learn.ok}
+          <SettingRow title={t("memory.learn.title")} description={t("memory.learn.intro")}>
+            {#snippet control()}
+              <Switch checked={learnValue} label={t("memory.learn.title")} onchange={setLearn} />
+            {/snippet}
+          </SettingRow>
+        {:else}
+          <Stack paddingCss="12px 14px">
+            <Notice
+              lead={t(`failure.${learn.failure.code}`)}
+              detail={learn.failure.detail === "" ? t("daemon.noDetail") : learn.failure.detail}
+            />
+          </Stack>
+        {/if}
+      </Card>
+    </Stack>
+  {/if}
+  <Card flush>
+    {#snippet header()}
+      <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.table.title")}</Text></Stack>
+      <SearchField bind:value={query} label={t("memory.search.label")} placeholder={t("memory.search.label")} width={180} />
+    {/snippet}
+    {#if searched === ""}
+      <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.search.hint")}</Text></Stack>
+    {:else if found === null}
+      <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.search.loading")}</Text></Stack>
+    {:else if !found.ok}
+      <Stack paddingCss="12px 14px">
+        <Notice
+          lead={t(`failure.${found.failure.code}`)}
+          detail={found.failure.detail === "" ? t("daemon.noDetail") : found.failure.detail}
+        />
+      </Stack>
+    {:else if found.items.length === 0}
+      <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.search.none")}</Text></Stack>
+    {:else}
+      <DataTable label={t("memory.table.title")} columns={memoryColumns} rows={found.items} rowKey={(hit) => hit.key}>
+        {#snippet cell(hit: MemoryHit, key: string)}
+          {#if key === "kind"}
+            <Chip size="xs">{hit.kind}</Chip>
+          {:else}
+            <Text tone="fg" size="sm" truncate>{hit.title}</Text>
+          {/if}
+        {/snippet}
+      </DataTable>
+    {/if}
+  </Card>
+  {#if skills?.ok}
+    <Card flush>
+      {#snippet header()}
+        <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.skills.title")}</Text></Stack>
+        <Chip tone="warn">{awaiting.length}</Chip>
+      {/snippet}
+      {#if awaiting.length === 0}
+        <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.skills.none")}</Text></Stack>
+      {:else}
+        {#each awaiting as skill (skill.name)}
+          <Stack direction="row" gap={3} align="center" paddingCss="10px 14px">
+            <Monogram letter="/" size="sm" />
+            <Stack direction="column" grow>
+              <Text size="sm" tone="fg" mono>{skill.name}</Text>
+              {#if skill.description !== ""}
+                <Text size="sm" tone="di">{skill.description}</Text>
+              {/if}
+              <Text size="xs" tone="di" numeric>
+                {skill.lastSeen === "" ? t("memory.skills.neverUsed") : t("memory.skills.lastUsed", { when: formatDateTime(language, skill.lastSeen) })}
+              </Text>
+            </Stack>
+          </Stack>
+        {/each}
+      {/if}
+    </Card>
   {/if}
 </Stack>
