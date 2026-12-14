@@ -3,16 +3,19 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
-  glyph: IconGlyph;
+  glyph?: IconGlyph | undefined;
+  svg?: string | undefined;
   label: string;
   active?: boolean;
   count?: number;
   dot?: boolean;
   disabled?: boolean;
   onclick?: () => void;
+  oncontextmenu?: (event: MouseEvent) => void;
 }
 
-let { glyph, label, active = false, count = 0, dot = false, disabled = false, onclick }: Props = $props();
+let { glyph, svg, label, active = false, count = 0, dot = false, disabled = false, onclick, oncontextmenu }: Props =
+  $props();
 </script>
 
 <button
@@ -24,8 +27,9 @@ let { glyph, label, active = false, count = 0, dot = false, disabled = false, on
   title={label}
   {disabled}
   {onclick}
+  {oncontextmenu}
 >
-  <Icon {glyph} size={18} />
+  <Icon {glyph} {svg} size={18} />
   {#if count > 0}
     <span class="count" aria-hidden="true">{count}</span>
   {/if}

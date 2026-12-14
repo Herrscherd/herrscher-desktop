@@ -4,7 +4,14 @@ import { decodeJson, isRow, text } from "./wire";
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
 export type HealthState = (typeof healthStates)[number];
 
-export const healthGroups = ["core", "backends", "compaction", "memory", "keys"] as const;
+export const healthGroups = [
+  "core",
+  "backends",
+  "compaction",
+  "memory",
+  "keys",
+  "interfaces",
+] as const;
 export type HealthGroup = (typeof healthGroups)[number];
 
 const textArgKind = 1;
@@ -146,6 +153,11 @@ const knownNotices = new Map<number, KnownNotice>([
   [42, { key: "health.notice.envMissing", args: ["Name"] }],
   [43, { key: "health.notice.remedyRun", args: [] }],
   [44, { key: "health.notice.remedyEnvRestart", args: ["Name"] }],
+  [106, { key: "health.notice.interfaceDeclaration", args: [] }],
+  [107, { key: "health.notice.interfaceIcon", args: [] }],
+  [108, { key: "health.notice.interfaceText", args: [] }],
+  [109, { key: "health.notice.interfaceCatalog", args: [] }],
+  [110, { key: "health.notice.interfaceVerb", args: [] }],
 ]);
 
 export function noticeLook(notice: Notice): NoticeLook {
@@ -183,12 +195,57 @@ export interface StateLook {
 }
 
 const stateLooks: Record<HealthState, StateLook> = {
-  ok: { key: "firstRun.state.ok", tone: "ok" },
-  degraded: { key: "firstRun.state.degraded", tone: "warn" },
-  down: { key: "firstRun.state.down", tone: "err" },
-  off: { key: "firstRun.state.off", tone: "idle" },
+  ok: { key: "health.state.ok", tone: "ok" },
+  degraded: { key: "health.state.degraded", tone: "warn" },
+  down: { key: "health.state.down", tone: "err" },
+  off: { key: "health.state.off", tone: "idle" },
 };
 
 export function stateLook(state: HealthState): StateLook {
   return stateLooks[state];
+}
+
+export const healthGroupLooks = {
+  core: "health.group.core",
+  backends: "health.group.backends",
+  compaction: "health.group.compaction",
+  memory: "health.group.memory",
+  keys: "health.group.keys",
+  interfaces: "health.group.interfaces",
+} as const satisfies Record<HealthGroup, MessageKey>;
+
+export interface GroupChecks {
+  group: HealthGroup;
+  checks: HealthCheck[];
+}
+
+export function checksByGroup(snapshot: HealthSnapshot): GroupChecks[] {
+  return healthGroups.flatMap((group) => {
+    const checks = snapshot.checks.filter((check) => check.group === group);
+    return checks.length === 0 ? [] : [{ group, checks }];
+  });
+}
+
+export type Verdict = "healthy" | "degraded";
+
+const attentionStates: readonly HealthState[] = ["degraded", "down"];
+
+export function snapshotVerdict(snapshot: HealthSnapshot): Verdict {
+  return snapshot.checks.some((check) => attentionStates.includes(check.state))
+    ? "degraded"
+    : "healthy";
+}
+
+export interface VerdictLook {
+  key: MessageKey;
+  tone: "ok" | "warn";
+}
+
+const verdictLooks: Record<Verdict, VerdictLook> = {
+  healthy: { key: "health.verdict.healthy", tone: "ok" },
+  degraded: { key: "health.verdict.degraded", tone: "warn" },
+};
+
+export function verdictLook(verdict: Verdict): VerdictLook {
+  return verdictLooks[verdict];
 }

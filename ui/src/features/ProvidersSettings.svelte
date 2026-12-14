@@ -78,7 +78,7 @@ function toggleAdding(name: string) {
         {account.name === "" ? t("providers.account.implicit") : account.name}
       </Text>
       {#if account.isDefault}
-        <Text size="xs" tone="di">{t("firstRun.default")}</Text>
+        <Text size="xs" tone="di">{t("health.default")}</Text>
       {/if}
       <Spacer />
       <Text size="sm" tone="mu">{t(look.key)}</Text>

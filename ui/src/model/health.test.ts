@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { noticeLook, parseHealth, parseNotice, remedyCommand, stateLook } from "./health";
+import {
+  checksByGroup,
+  type HealthCheck,
+  type HealthSnapshot,
+  type HealthState,
+  noticeLook,
+  parseHealth,
+  parseNotice,
+  remedyCommand,
+  snapshotVerdict,
+  stateLook,
+  verdictLook,
+} from "./health";
 
 const daemonRow = '{"group":"core","name":"daemon","state":"ok","socket":"/run/x.sock"}';
 
@@ -140,10 +152,10 @@ describe("remedyCommand", () => {
 
 describe("stateLook", () => {
   it("maps each daemon state to its label and tone", () => {
-    expect(stateLook("ok")).toEqual({ key: "firstRun.state.ok", tone: "ok" });
-    expect(stateLook("degraded")).toEqual({ key: "firstRun.state.degraded", tone: "warn" });
-    expect(stateLook("down")).toEqual({ key: "firstRun.state.down", tone: "err" });
-    expect(stateLook("off")).toEqual({ key: "firstRun.state.off", tone: "idle" });
+    expect(stateLook("ok")).toEqual({ key: "health.state.ok", tone: "ok" });
+    expect(stateLook("degraded")).toEqual({ key: "health.state.degraded", tone: "warn" });
+    expect(stateLook("down")).toEqual({ key: "health.state.down", tone: "err" });
+    expect(stateLook("off")).toEqual({ key: "health.state.off", tone: "idle" });
   });
 });
 
@@ -178,5 +190,72 @@ describe("parseHealth on a full daemon answer", () => {
     const cursor = parseHealth(daemonAnswer)?.checks.find((check) => check.name === "cursor");
     expect(cursor?.state).toBe("degraded");
     expect(remedyCommand(cursor?.remedy ?? { code: 0, args: [] })).toBe("cursor-agent login");
+  });
+});
+
+describe("checksByGroup", () => {
+  const check = (group: HealthCheck["group"], name: string): HealthCheck => ({
+    group,
+    name,
+    account: "",
+    isDefault: false,
+    state: "ok",
+    detail: null,
+    remedy: null,
+  });
+
+  it("gathers the checks of each group in report order and skips the empty groups", () => {
+    const snapshot = {
+      daemon: { pid: 1, version: "v1", socket: "/s" },
+      checks: [
+        check("memory", "vector"),
+        check("core", "daemon"),
+        check("interfaces", "album"),
+        check("core", "proxy"),
+      ],
+    };
+    expect(checksByGroup(snapshot)).toEqual([
+      { group: "core", checks: [check("core", "daemon"), check("core", "proxy")] },
+      { group: "memory", checks: [check("memory", "vector")] },
+      { group: "interfaces", checks: [check("interfaces", "album")] },
+    ]);
+  });
+
+  it("gives no group for a snapshot without checks", () => {
+    expect(checksByGroup({ daemon: { pid: 1, version: "v1", socket: "/s" }, checks: [] })).toEqual(
+      [],
+    );
+  });
+});
+
+describe("snapshotVerdict", () => {
+  const snapshotWith = (...states: HealthState[]): HealthSnapshot => ({
+    daemon: { pid: 1, version: "v1", socket: "/s" },
+    checks: states.map((state, index) => ({
+      group: "core",
+      name: `check${index}`,
+      account: "",
+      isDefault: false,
+      state,
+      detail: null,
+      remedy: null,
+    })),
+  });
+
+  it("is healthy when no check needs attention, an off check included", () => {
+    expect(snapshotVerdict(snapshotWith("ok", "off"))).toBe("healthy");
+    expect(snapshotVerdict(snapshotWith())).toBe("healthy");
+  });
+
+  it("is degraded when one check is degraded or failing", () => {
+    expect(snapshotVerdict(snapshotWith("ok", "degraded"))).toBe("degraded");
+    expect(snapshotVerdict(snapshotWith("down", "ok"))).toBe("degraded");
+  });
+});
+
+describe("verdictLook", () => {
+  it("maps each verdict to its label and tone", () => {
+    expect(verdictLook("healthy")).toEqual({ key: "health.verdict.healthy", tone: "ok" });
+    expect(verdictLook("degraded")).toEqual({ key: "health.verdict.degraded", tone: "warn" });
   });
 });

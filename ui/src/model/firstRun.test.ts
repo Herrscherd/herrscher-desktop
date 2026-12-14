@@ -4,6 +4,7 @@ import {
   daemonCheck,
   firstRunSteps,
   hasSeenFirstRun,
+  interfaceChecks,
   markFirstRunSeen,
   neighbourStep,
   searchChecks,
@@ -115,6 +116,22 @@ describe("steps", () => {
   it("finds the daemon check of the core group", () => {
     expect(daemonCheck(snapshot)?.name).toBe("daemon");
     expect(daemonCheck({ daemon: snapshot.daemon, checks: [] })).toBeNull();
+  });
+
+  it("lists the plugin interfaces the host left out, and only those", () => {
+    const left: HealthCheck = {
+      group: "interfaces",
+      name: "album",
+      account: "",
+      isDefault: false,
+      state: "degraded",
+      detail: { code: 110, args: [] },
+      remedy: null,
+    };
+    expect(
+      interfaceChecks({ daemon: snapshot.daemon, checks: [...snapshot.checks, left] }),
+    ).toEqual([left]);
+    expect(interfaceChecks(snapshot)).toEqual([]);
   });
 });
 

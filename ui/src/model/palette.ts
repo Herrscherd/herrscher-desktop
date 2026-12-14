@@ -71,6 +71,7 @@ const settingsLabels = {
   hosts: "settings.nav.hosts",
   worktrees: "settings.nav.worktrees",
   privacy: "settings.nav.privacy",
+  health: "settings.nav.health",
 } as const satisfies Record<SettingsSection, MessageKey>;
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
