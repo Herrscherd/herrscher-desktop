@@ -21,6 +21,7 @@ import {
   Sidebar,
   Stack,
   Text,
+  WandSparkles,
 } from "../lib/ui";
 import { defaultSettingsSection, type SettingsSection } from "../model/settings";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
@@ -29,6 +30,7 @@ import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
+import SkillsSettings from "./SkillsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
 interface Props {
@@ -69,6 +71,7 @@ const navGroups = $derived<NavGroup[]>([
     label: t("settings.group.agents"),
     entries: [
       { section: "providers", label: t("settings.nav.providers"), icon: Bot },
+      { section: "skills", label: t("settings.nav.skills"), icon: WandSparkles },
       { section: "mcp", label: t("settings.nav.mcp"), icon: Plug },
       { section: "memory", label: t("settings.nav.memory"), icon: FileText },
     ],
@@ -141,6 +144,8 @@ const visibleGroups = $derived<NavGroup[]>(
       <Column width={840} paddingCss="28px 40px">
         {#if section === "providers"}
           <ProvidersSettings {daemonOnline} />
+        {:else if section === "skills"}
+          <SkillsSettings {daemonOnline} />
         {:else if section === "memory"}
           <MemorySettings {daemonOnline} />
         {:else if section === "mcp"}

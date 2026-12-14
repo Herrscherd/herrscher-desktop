@@ -47,6 +47,17 @@ export async function runCommand(argv: string[], lang: Language): Promise<Comman
   }
 }
 
+export async function runCommandFailure(argv: string[], lang: Language): Promise<Failure | null> {
+  const outcome = await runCommand(argv, lang);
+  if (!outcome.ok) {
+    return outcome.failure;
+  }
+  if (outcome.reply.kind === "refused") {
+    return { code: "command_refused", detail: outcome.reply.reason };
+  }
+  return null;
+}
+
 export type StartOutcome = { ok: true } | { ok: false; failure: Failure };
 
 export async function startDaemon(): Promise<StartOutcome> {

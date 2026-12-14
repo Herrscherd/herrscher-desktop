@@ -22,15 +22,17 @@ interface Props {
   wrap?: boolean;
   compactMaxWidth?: number;
   rowHeight?: number | undefined;
+  compactWrap?: boolean;
 }
 
-let { label, columns, rows, rowKey, cell, onsort, wrap = false, compactMaxWidth = 1100, rowHeight = undefined }: Props = $props();
+let { label, columns, rows, rowKey, cell, onsort, wrap = false, compactMaxWidth = 1100, rowHeight = undefined, compactWrap = false }: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
 let scrollerWidth: number | undefined = $state();
 
 const compact = $derived(scrollerWidth !== undefined && scrollerWidth <= compactMaxWidth);
 const shownColumns = $derived(compact ? columns.filter((column) => column.hideWhenCompact !== true) : columns);
+const flowing = $derived(compactWrap && compact);
 
 function widthOf(column: DataColumn): string | undefined {
   return compact ? (column.compactWidth ?? column.width) : column.width;
@@ -50,7 +52,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" bind:this={scroller}>
-  <table aria-label={label} class:wrap style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -127,6 +129,14 @@ $effect(() => {
     table-layout: auto;
     width: max-content;
     min-width: 100%;
+  }
+
+  table.flowing th,
+  table.flowing td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   table.wrap th,

@@ -64,6 +64,7 @@ const actionLabels = {
 
 const settingsLabels = {
   providers: "settings.nav.providers",
+  skills: "settings.nav.skills",
   mcp: "settings.nav.mcp",
   memory: "settings.nav.memory",
   approvals: "settings.nav.approvals",
