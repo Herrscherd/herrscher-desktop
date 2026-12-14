@@ -28,6 +28,7 @@ import {
   daemonCheck,
   type FirstRunStep,
   firstRunSteps,
+  interfaceChecks,
   neighbourStep,
   searchChecks,
   stateCounts,
@@ -60,6 +61,7 @@ const stepNumber = $derived(firstRunSteps.indexOf(step) + 1);
 const isLastStep = $derived(step === firstRunSteps[firstRunSteps.length - 1]);
 const stepChecks = $derived(snapshot === null ? [] : checksForStep(snapshot, step));
 const shownChecks = $derived(searchChecks(stepChecks, query));
+const leftOutInterfaces = $derived(snapshot === null ? [] : interfaceChecks(snapshot));
 const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
 const counts = $derived(stateCounts(stepChecks));
 
@@ -158,6 +160,16 @@ onMount(() => {
         <Card>
           <FirstRunCheck check={daemon} />
         </Card>
+      {/if}
+      {#if leftOutInterfaces.length > 0}
+        <Stack gap={2}>
+          <Text size="sm" tone="di">{t("firstRun.interfaces.title")}</Text>
+          <Card>
+            {#each leftOutInterfaces as check (check.name)}
+              <FirstRunCheck {check} />
+            {/each}
+          </Card>
+        </Stack>
       {/if}
       <Stack gap={1}>
         <Text size="sm" tone="di">{t("firstRun.daemon.version")}: <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>

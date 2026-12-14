@@ -1,0 +1,43 @@
+<script lang="ts">
+import { useLocale } from "../i18n/context";
+import { type DataColumn, DataTable, Notice, Stack, Text } from "../lib/ui";
+import type { Listing } from "../model/listing";
+import type { SkillOption } from "../model/skills";
+
+interface Props {
+  skills: Listing<SkillOption> | null;
+}
+
+let { skills }: Props = $props();
+
+const { t } = useLocale();
+const columns = $derived<DataColumn[]>([
+  { key: "name", label: t("agents.skills.column.name") },
+  { key: "origin", label: t("agents.skills.column.origin") },
+  { key: "description", label: t("agents.skills.column.description") },
+]);
+</script>
+
+{#if skills === null}
+  <Text tone="di">{t("agents.loading")}</Text>
+{:else if !skills.ok}
+  <Notice
+    lead={t(`failure.${skills.failure.code}`)}
+    detail={skills.failure.detail === "" ? t("daemon.noDetail") : skills.failure.detail}
+  />
+{:else}
+  <Stack direction="column" gap={3} paddingCss="16px 20px" grow>
+    <Text size="xs" tone="di">{t("agents.scope.registry")}</Text>
+    {#if skills.items.length === 0}
+      <Text tone="di">{t("agents.skills.none")}</Text>
+    {:else}
+      <DataTable label={t("agents.tab.skills")} {columns} rows={skills.items} rowKey={(skill) => skill.name}>
+        {#snippet cell(skill: SkillOption, key: string)}
+          <Text tone={key === "name" ? "fg" : "mu"} size="sm" truncate>
+            {key === "name" ? skill.name : key === "origin" ? skill.origin : skill.description}
+          </Text>
+        {/snippet}
+      </DataTable>
+    {/if}
+  </Stack>
+{/if}
