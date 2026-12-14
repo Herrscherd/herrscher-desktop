@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterByQuery, fuzzyScore } from "./fuzzy";
+import { filterByFields, filterByQuery, fuzzyScore } from "./fuzzy";
 
 describe("fuzzyScore", () => {
   it("matches everything for an empty query", () => {
@@ -79,7 +79,44 @@ describe("filterByQuery", () => {
     expect(filterByQuery(sessions, "al", (session) => session.name)).toEqual(sessions);
   });
 
+  it("ranks a multi-word query by the total of its words", () => {
+    const strongFirstWord = "ab xxcd";
+    const strongLastWord = "xaxb cd";
+    expect(filterByQuery([strongLastWord, strongFirstWord], "ab cd", (label) => label)).toEqual([
+      strongFirstWord,
+      strongLastWord,
+    ]);
+  });
+
   it("returns nothing when no item matches", () => {
     expect(filterByQuery(labels, "qqq", (label) => label)).toEqual([]);
+  });
+});
+
+describe("filterByFields", () => {
+  const rows = [
+    { label: "Ouvrir", detail: "Passerelle Telegram" },
+    { label: "Autre", detail: "rien" },
+  ];
+
+  it("matches the query against any of the fields", () => {
+    expect(filterByFields(rows, "tele", (row) => [row.label, row.detail])).toEqual([rows[0]]);
+  });
+
+  it("matches a field only inside its own text", () => {
+    expect(filterByFields(rows, "ouvr rien", (row) => [row.label, row.detail])).toEqual([]);
+  });
+
+  it("does not let one query word span two fields", () => {
+    const row = { label: "Ouvrir", detail: "Passerelle" };
+    expect(filterByFields([row], "ouvr passe", (item) => [item.label, item.detail])).toEqual([]);
+  });
+
+  it("ranks an item by its best field, not its weakest one", () => {
+    const weakLabel = { label: "xa b", detail: "" };
+    const strongDetail = { label: "xab", detail: "ab" };
+    expect(
+      filterByFields([weakLabel, strongDetail], "ab", (item) => [item.label, item.detail]),
+    ).toEqual([strongDetail, weakLabel]);
   });
 });

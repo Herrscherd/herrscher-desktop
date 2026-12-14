@@ -73,6 +73,16 @@ export function searchChecks(checks: readonly HealthCheck[], query: string): Hea
   );
 }
 
-export function readyCount(checks: readonly HealthCheck[]): number {
-  return checks.filter((check) => check.state === "ok").length;
+export interface StateCounts {
+  detected: number;
+  pending: number;
+  off: number;
+}
+
+export function stateCounts(checks: readonly HealthCheck[]): StateCounts {
+  return {
+    detected: checks.filter((check) => check.state === "ok").length,
+    pending: checks.filter((check) => check.state === "degraded" || check.state === "down").length,
+    off: checks.filter((check) => check.state === "off").length,
+  };
 }
