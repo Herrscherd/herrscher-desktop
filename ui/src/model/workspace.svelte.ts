@@ -27,6 +27,7 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
+import type { Notice } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
@@ -40,8 +41,9 @@ import {
   isNoticeMuted,
   markAllRead,
   markRead,
-  type NotificationItem,
+  pullRequestMergedOf,
   type ToastEntry,
+  type ToastItem,
   unreadCount,
   visibleToasts,
 } from "./notifications";
@@ -333,7 +335,7 @@ export class Workspace {
     }
   }
 
-  markNotificationRead(item: NotificationItem) {
+  markNotificationRead(item: ToastItem) {
     this.readKeys = markRead(this.readKeys, [item.key]);
   }
 
@@ -341,7 +343,7 @@ export class Workspace {
     this.readKeys = markAllRead(this.readKeys, this.notifications);
   }
 
-  openNotification(item: NotificationItem) {
+  openNotification(item: ToastItem) {
     this.markNotificationRead(item);
     this.select(item.session);
   }
@@ -722,7 +724,15 @@ export class Workspace {
     this.#notificationsSeeded = true;
   }
 
-  #announce(items: readonly NotificationItem[], toast: boolean) {
+  #announcePullRequestMerged(session: string, notice: Notice | null) {
+    const item = pullRequestMergedOf(session, notice, Date.now());
+    if (item === null) {
+      return;
+    }
+    this.#announce([item], !isNoticeMuted(this.mutedNotices, "pr.merged"));
+  }
+
+  #announce(items: readonly ToastItem[], toast: boolean) {
     const step = announcePending(this.#announced, items);
     this.#announced = step.announced;
     if (toast) {
@@ -1046,6 +1056,9 @@ export class Workspace {
     const answered = frame.t === "approval_answered" || frame.t === "approval_answer";
     if (answered) {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
+    }
+    if (frame.t === "notice" && flow.live) {
+      this.#announcePullRequestMerged(name, frame.notice);
     }
     if (frame.t === "caught_up") {
       flow.live = true;

@@ -1,6 +1,8 @@
+import type { Notice } from "./health";
 import type { Approval } from "./overview";
 
 export interface NotificationItem {
+  kind: "approval";
   key: string;
   session: string;
   at: number;
@@ -9,19 +11,54 @@ export interface NotificationItem {
   subject: string;
 }
 
+export interface PullRequestMerged {
+  kind: "pullRequestMerged";
+  key: string;
+  session: string;
+  at: number;
+  number: string;
+}
+
+export type ToastItem = NotificationItem | PullRequestMerged;
+
 export interface ToastEntry {
-  item: NotificationItem;
+  item: ToastItem;
   shownAt: number;
 }
 
 export const toastLifetimeMilliseconds = 6000;
 export const toastLimit = 3;
 
+export const sessionPullRequestMergedCode = 62;
+const pullRequestNumberArg = "Number";
+
+export function pullRequestMergedOf(
+  session: string,
+  notice: Notice | null,
+  at: number,
+): PullRequestMerged | null {
+  if (notice === null || notice.code !== sessionPullRequestMergedCode) {
+    return null;
+  }
+  const number = notice.args.find((arg) => arg.name === pullRequestNumberArg)?.value ?? "";
+  if (number === "") {
+    return null;
+  }
+  return {
+    kind: "pullRequestMerged",
+    key: `pullRequestMerged:${session}:${number}`,
+    session,
+    at,
+    number,
+  };
+}
+
 export function approvalNotifications(
   approvals: readonly Approval[],
   readAt: number,
 ): NotificationItem[] {
   return approvals.map((approval) => ({
+    kind: "approval",
     key: `approval:${approval.id}`,
     session: approval.session,
     at: readAt - approval.ageMs,
@@ -41,8 +78,14 @@ export function feedOf(approvals: readonly NotificationItem[]): NotificationItem
   return [...unique.values()].sort((left, right) => right.at - left.at);
 }
 
-export function bodyOfNotification(item: NotificationItem): string {
-  return item.subject;
+export function bodyOfNotification(item: ToastItem): string {
+  return item.kind === "approval" ? item.subject : `#${item.number}`;
+}
+
+export function toastTitleKey(
+  item: ToastItem,
+): "notifications.kind.approval" | "notifications.kind.pullRequestMerged" {
+  return item.kind === "approval" ? "notifications.kind.approval" : "notifications.kind.pullRequestMerged";
 }
 
 export function unreadCount(items: readonly NotificationItem[], read: ReadonlySet<string>): number {
@@ -63,10 +106,10 @@ export function markAllRead(
   );
 }
 
-export function announcePending(
+export function announcePending<T extends { key: string }>(
   announced: ReadonlySet<string>,
-  items: readonly NotificationItem[],
-): { fresh: NotificationItem[]; announced: Set<string> } {
+  items: readonly T[],
+): { fresh: T[]; announced: Set<string> } {
   const fresh = items.filter((item) => !announced.has(item.key));
   const next = new Set(announced);
   for (const item of fresh) {
@@ -81,7 +124,7 @@ export function liveToasts(toasts: readonly ToastEntry[], now: number): ToastEnt
 
 export function enqueueToast(
   toasts: readonly ToastEntry[],
-  item: NotificationItem,
+  item: ToastItem,
   now: number,
 ): ToastEntry[] {
   const live = liveToasts(toasts, now);
@@ -104,7 +147,7 @@ export function visibleToasts(
   return { shown, hidden: live.length - shown.length };
 }
 
-export const builtinNotices = ["approval", "send.failed", "send.refused"] as const;
+export const builtinNotices = ["approval", "send.failed", "send.refused", "pr.merged"] as const;
 
 export type BuiltinNotice = (typeof builtinNotices)[number];
 

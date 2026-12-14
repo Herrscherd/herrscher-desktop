@@ -17,9 +17,11 @@ const noticeLabels: Record<BuiltinNotice, MessageKey> = {
   approval: "notices.builtin.approval",
   "send.failed": "notices.builtin.sendFailed",
   "send.refused": "notices.builtin.sendRefused",
+  "pr.merged": "notices.builtin.prMerged",
 };
 const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
   approval: "notices.builtin.approvalHint",
+  "pr.merged": "notices.builtin.prMergedHint",
 };
 </script>
 

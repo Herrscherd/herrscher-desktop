@@ -11,8 +11,12 @@ import {
   markAllRead,
   markRead,
   type NotificationItem,
+  pullRequestMergedOf,
+  sessionPullRequestMergedCode,
   type ToastEntry,
+  type ToastItem,
   toastLifetimeMilliseconds,
+  toastTitleKey,
   unreadCount,
   visibleToasts,
 } from "./notifications";
@@ -33,10 +37,29 @@ function pending(id: string, session = "fix-auth", at = now): NotificationItem {
   return item;
 }
 
+function mergedNotice(number: string) {
+  return {
+    code: sessionPullRequestMergedCode,
+    args: [
+      { name: "Name", value: "fix-auth" },
+      { name: "Number", value: number },
+    ],
+  };
+}
+
+function merged(number: string): ToastItem {
+  const item = pullRequestMergedOf("fix-auth", mergedNotice(number), now);
+  if (item === null) {
+    throw new Error("no pull request item");
+  }
+  return item;
+}
+
 describe("approvalNotifications", () => {
   it("dates each approval from the read instant minus its age", () => {
     const [item] = approvalNotifications([approval("a1", "fix-auth", 2 * minute)], now);
     expect(item).toEqual({
+      kind: "approval",
       key: "approval:a1",
       session: "fix-auth",
       at: now - 2 * minute,
@@ -134,6 +157,40 @@ describe("announcePending", () => {
   });
 });
 
+describe("pull request merged notices", () => {
+  it("reads the number of the merged pull request from its notice", () => {
+    expect(pullRequestMergedOf("fix-auth", mergedNotice("12"), now)).toEqual({
+      kind: "pullRequestMerged",
+      key: "pullRequestMerged:fix-auth:12",
+      session: "fix-auth",
+      at: now,
+      number: "12",
+    });
+  });
+
+  it("ignores other notices, a missing notice and a notice without its number", () => {
+    expect(
+      pullRequestMergedOf("fix-auth", { code: sessionPullRequestMergedCode + 1, args: [] }, now),
+    ).toBeNull();
+    expect(pullRequestMergedOf("fix-auth", null, now)).toBeNull();
+    expect(
+      pullRequestMergedOf("fix-auth", { code: sessionPullRequestMergedCode, args: [] }, now),
+    ).toBeNull();
+  });
+
+  it("titles its toast by kind and shows its number", () => {
+    expect(toastTitleKey(merged("12"))).toBe("notifications.kind.pullRequestMerged");
+    expect(toastTitleKey(pending("a1"))).toBe("notifications.kind.approval");
+    expect(bodyOfNotification(merged("12"))).toBe("#12");
+  });
+
+  it("keeps one toast per merged pull request", () => {
+    const queued = enqueueToast([], merged("12"), now);
+    expect(enqueueToast(queued, merged("12"), now + 1000)).toHaveLength(1);
+    expect(enqueueToast(queued, merged("13"), now + 1000)).toHaveLength(2);
+  });
+});
+
 describe("notification presentation", () => {
   it("shows the subject of an approval", () => {
     expect(bodyOfNotification(pending("a1"))).toBe("cmd a1");
@@ -147,7 +204,12 @@ describe("muted built-in notices", () => {
     expect(isNoticeMuted([], "approval")).toBe(false);
   });
 
-  it("knows the approval and both send categories", () => {
-    expect([...builtinNotices]).toEqual(["approval", "send.failed", "send.refused"]);
+  it("knows the approval, both send and the pull request merged categories", () => {
+    expect([...builtinNotices]).toEqual([
+      "approval",
+      "send.failed",
+      "send.refused",
+      "pr.merged",
+    ]);
   });
 });
