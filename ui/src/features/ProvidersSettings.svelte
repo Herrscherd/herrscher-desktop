@@ -273,7 +273,7 @@ function isImplicit(card: ProviderCard): boolean {
       <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("providers.title")}</Text>
       <Text size="md" tone="mu">{t("providers.intro")}</Text>
     </Stack>
-    <Button size="sm" variant="outline" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void load()}>
+    <Button size="sm" variant="outline" icon={RotateCw} iconSize={13} tight loose disabled={!daemonOnline} onclick={() => void load()}>
       {t("providers.detect")}
     </Button>
   </Stack>

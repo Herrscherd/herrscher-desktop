@@ -6,11 +6,12 @@ interface Props {
   dense?: boolean;
   flush?: boolean;
   height?: number | undefined;
+  size?: "md" | undefined;
   onclick: () => void;
   children: Snippet;
 }
 
-let { active = false, dense = false, flush = false, height = undefined, onclick, children }: Props = $props();
+let { active = false, dense = false, flush = false, height = undefined, size = undefined, onclick, children }: Props = $props();
 </script>
 
 <button
@@ -18,6 +19,7 @@ let { active = false, dense = false, flush = false, height = undefined, onclick,
   class:active
   class:dense
   class:flush
+  class:md={size === "md"}
   type="button"
   aria-current={active ? "true" : undefined}
   style:min-height={height === undefined ? undefined : `${height}px`}
@@ -66,6 +68,11 @@ let { active = false, dense = false, flush = false, height = undefined, onclick,
     flex-direction: row;
     align-items: center;
     gap: 8px;
+  }
+
+  .item.md {
+    font-size: 12.5px;
+    line-height: 1.45;
   }
 
   .active:hover {

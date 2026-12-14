@@ -8,11 +8,13 @@ import {
   Chip,
   Coins,
   Dialog,
+  Download,
   Kpi,
   ListItem,
   Monogram,
   Notice,
   Plug,
+  Plus,
   SearchField,
   Segmented,
   Select,
@@ -397,7 +399,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
       <Stack direction="column" gap={0} divided>
         {#each agentNames as agent (agent)}
           <Stack direction="row" gap={3} align="center" paddingCss="8px 14px">
-            <Monogram letter={agentInitial(agent)} size="row" tone="avatar" />
+            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" />
             <Text size="sm" tone="tx">{agent}</Text>
             <Switch
               checked={isAvailable(server, agent)}
@@ -442,8 +444,8 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
       <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("mcp.title")}</Text>
       <Text size="md" tone="mu">{t("mcp.intro")}</Text>
     </Stack>
-    <Button size="sm" variant="outline" disabled={busy} onclick={() => (dialog = "import")}>{t("mcp.open.import")}</Button>
-    <Button size="sm" variant="primary" disabled={busy} onclick={() => (dialog = "add")}>{t("mcp.dialog.add")}</Button>
+    <Button size="sm" variant="outline" icon={Download} iconSize={13} tight loose disabled={busy} onclick={() => (dialog = "import")}>{t("mcp.open.import")}</Button>
+    <Button size="sm" variant="primary" icon={Plus} iconSize={13} tight loose disabled={busy} onclick={() => (dialog = "add")}>{t("mcp.dialog.add")}</Button>
   </Stack>
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("mcp.stale")} />
@@ -462,6 +464,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         value={formatCount(language, registryRows.length)}
         hint={t("mcp.stats.measured", { count: formatCount(language, measuredCount) })}
         glyph={Server}
+        valueSize="figure"
         glyphTone="ok"
         grow
       />
@@ -470,6 +473,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         value={formatCount(language, attentionCount)}
         hint={t("mcp.stats.failed")}
         glyph={TriangleAlert}
+        valueSize="figure"
         glyphTone="warn"
         grow
       />
@@ -478,6 +482,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         value={formatCount(language, weightTokens)}
         hint={t("mcp.stats.weightDetail")}
         glyph={Coins}
+        valueSize="figure"
         grow
       />
     </Stack>
@@ -490,7 +495,7 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
         <Stack direction="column" gap={0} grow>
           <SearchField bind:value={query} label={t("mcp.search.label")} placeholder={t("mcp.search.placeholder")} />
         </Stack>
-        <Segmented label={t("mcp.filter.label")} options={filterOptions} value={mode} onselect={(next) => (mode = next as MCPFilterMode)} />
+        <Segmented label={t("mcp.filter.label")} options={filterOptions} value={mode} onselect={(next) => (mode = next as MCPFilterMode)} loose />
       </Stack>
       {#if agents === null}
         <Text tone="di">{daemonOnline ? t("mcp.loading") : t("mcp.offline")}</Text>

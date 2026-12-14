@@ -104,22 +104,23 @@ const visibleGroups = $derived<NavGroup[]>(
 <Stack direction="row" align="stretch" grow>
     <Sidebar label={t("settings.navLabel")} width={248}>
       {#snippet header()}
-        <Stack direction="row" gap={2} align="center">
-          <Button variant="ghost" size="sm" icon={ArrowLeft} onclick={onclose}>{t("settings.back")}</Button>
+        <Stack direction="row" gap={2} align="center" justify="between" grow>
+          <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
           <Kbd>{t("keys.escape")}</Kbd>
         </Stack>
       {/snippet}
-      <Stack padding={2}>
-        <Stack paddingCss="0 0 6px">
-          <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
-        </Stack>
+      <Stack paddingCss="0 8px 6px">
+        <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
+      </Stack>
+      <Stack paddingCss="0 8px">
         {#each visibleGroups as group (group.label)}
-          <Stack paddingCss="8px 8px 3px">
+          <Stack paddingCss="8px 14px 3px 8px">
             <Text size="xs" tone="di" weight={500}>{group.label}</Text>
           </Stack>
           {#each group.entries as entry (entry.section)}
             <ListItem
               dense
+              size="md"
               active={section === entry.section}
               onclick={() => {
                 section = entry.section;
@@ -133,7 +134,7 @@ const visibleGroups = $derived<NavGroup[]>(
       </Stack>
       {#snippet footer()}
         {#if version !== ""}
-          <Stack paddingCss="0 6px" direction="row" gap={2} align="center">
+          <Stack paddingCss="0 14px" direction="row" gap={2} align="center">
             <Dot tone="ok" />
             <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
           </Stack>
@@ -141,7 +142,7 @@ const visibleGroups = $derived<NavGroup[]>(
       {/snippet}
     </Sidebar>
     <ScrollArea label={t("settings.label")}>
-      <Column width={section === "mcp" ? "full" : 840} paddingCss="28px 40px">
+      <Column width={section === "mcp" ? "full" : 840} paddingCss="28px 32px">
         {#if section === "providers"}
           <ProvidersSettings {daemonOnline} />
         {:else if section === "skills"}
