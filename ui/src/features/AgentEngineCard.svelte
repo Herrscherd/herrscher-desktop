@@ -61,7 +61,7 @@ async function commit(field: EngineField) {
 <Stack direction="column" gap={1} paddingCss="12px 14px">
   <SectionLabel>{t("agents.engine.title")}</SectionLabel>
   {#each rows as row (row.field)}
-    <Field variant="row" tall term={t(row.label)}>
+    <Field variant="row" tall termWidth="92px" term={t(row.label)}>
       <TextField
         bind:value={values[row.field]}
         label={t(row.label)}
