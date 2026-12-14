@@ -1,5 +1,6 @@
 export const settingsSections = [
   "providers",
+  "skills",
   "mcp",
   "memory",
   "approvals",

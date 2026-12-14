@@ -10,6 +10,7 @@ import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
+import SkillsSettings from "./SkillsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
 interface Props {
@@ -63,6 +64,8 @@ const section = $derived(registry.route.params.section ?? "hosts");
       <Stack direction="column" padding={4}>
         {#if section === "providers"}
           <ProvidersSettings {daemonOnline} />
+        {:else if section === "skills"}
+          <SkillsSettings {daemonOnline} />
         {:else if section === "memory"}
           <MemorySettings {daemonOnline} />
         {:else if section === "mcp"}

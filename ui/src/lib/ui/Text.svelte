@@ -5,7 +5,7 @@ import type { Tone } from "./tone";
 interface Props {
   id?: string | undefined;
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
-  size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "display" | "reply" | "heading" | "title" | "dialog";
+  size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
   weight?: 400 | 500 | 600;
   mono?: boolean;
@@ -15,7 +15,7 @@ interface Props {
   width?: string | undefined;
   minWidth?: string | undefined;
   title?: string | undefined;
-  wrap?: "normal" | "pre" | "nowrap";
+  wrap?: "normal" | "pre" | "nowrap" | "words";
   loose?: boolean;
   children: Snippet;
 }
@@ -103,6 +103,15 @@ let {
     line-height: 1.45;
   }
 
+  .text[data-size="figure"] {
+    font-size: 17px;
+    line-height: 1.45;
+  }
+
+  .text[data-size="subhead"] {
+    font-size: 15px;
+  }
+
   .text[data-size="display"] {
     font-size: 24px;
     line-height: 1.25;
@@ -139,6 +148,10 @@ let {
   .text[data-wrap="pre"] {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .text[data-wrap="words"] {
+    white-space: normal;
   }
 
   .text[data-wrap="nowrap"] {

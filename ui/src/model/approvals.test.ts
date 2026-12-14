@@ -5,7 +5,12 @@ import {
   parseApprovalRules,
   parseSpendReport,
   ruleDecisionLook,
+  ruleRemovalArgv,
   ruleTarget,
+  ruleTargetSegments,
+  type ScopedRule,
+  scopeGlobalRules,
+  scopeSessionRules,
   spendGaps,
 } from "./approvals";
 
@@ -75,6 +80,31 @@ describe("ruleTarget", () => {
 
   it("shows the bare tool name when there is no pattern", () => {
     expect(ruleTarget({ decision: "ask", tool: "Bash", pattern: "" })).toBe("Bash");
+  });
+});
+
+describe("ruleTargetSegments", () => {
+  it("cuts the target after each slash and dot of the pattern", () => {
+    expect(
+      ruleTargetSegments({ decision: "allow", tool: "Bash", pattern: "scripts/check.sh" }),
+    ).toEqual(["Bash(scripts/", "check.", "sh)"]);
+  });
+
+  it("joins back to the exact rule target", () => {
+    const rules: ApprovalRule[] = [
+      { decision: "ask", tool: "Bash", pattern: "git push *" },
+      { decision: "deny", tool: "Bash", pattern: "rm -rf ~ /" },
+      { decision: "allow", tool: "Bash", pattern: "go test ./..." },
+      { decision: "allow", tool: "Bash", pattern: "" },
+    ];
+    for (const rule of rules) {
+      expect(ruleTargetSegments(rule).join("")).toBe(ruleTarget(rule));
+    }
+  });
+
+  it("never puts a zero-width space in a segment", () => {
+    const segments = ruleTargetSegments({ decision: "allow", tool: "Bash", pattern: "a/b.c" });
+    expect(segments.some((segment) => segment.includes("\u200B"))).toBe(false);
   });
 });
 
@@ -211,6 +241,50 @@ describe("spendGaps", () => {
       "approvals.spend.gap.pricesMissing",
       "approvals.spend.gap.unreadable",
       "approvals.spend.gap.unpriced",
+    ]);
+  });
+});
+
+describe("scopeGlobalRules", () => {
+  it("gives every rule read from the global list the scope of all sessions", () => {
+    const rules =
+      parseApprovalRules(
+        '["allow Bash(go test ./...)","deny Bash(git push --force origin master)"]',
+      ) ?? [];
+    const rows = scopeGlobalRules(rules);
+    expect(rows.map((row) => row.scope)).toEqual([{ kind: "all" }, { kind: "all" }]);
+    expect(rows.map((row) => row.rule)).toEqual(rules);
+  });
+});
+
+describe("scopeSessionRules", () => {
+  it("gives every rule of a session the scope of that session", () => {
+    const rules = parseApprovalRules('["ask go test ./..."]') ?? [];
+    expect(scopeSessionRules("neublox-refacto", rules)).toEqual([
+      { rule: rules[0], scope: { kind: "session", name: "neublox-refacto" } },
+    ]);
+  });
+});
+
+describe("ruleRemovalArgv", () => {
+  it("removes a global rule by its rendered text", () => {
+    const scoped: ScopedRule = {
+      rule: { decision: "allow", tool: "Bash", pattern: "go test ./..." },
+      scope: { kind: "all" },
+    };
+    expect(ruleRemovalArgv(scoped)).toEqual(["approve", "rule", "--rm=allow Bash(go test ./...)"]);
+  });
+
+  it("removes a session rule inside the session that holds it", () => {
+    const scoped: ScopedRule = {
+      rule: { decision: "ask", tool: "go test ./...", pattern: "" },
+      scope: { kind: "session", name: "neublox-refacto" },
+    };
+    expect(ruleRemovalArgv(scoped)).toEqual([
+      "approve",
+      "rule",
+      "--rm=ask go test ./...",
+      "--session=neublox-refacto",
     ]);
   });
 });

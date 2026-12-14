@@ -152,7 +152,7 @@ export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
   const groups: SettingsGroup[] = [
     {
       key: "settings.group.agents",
-      sections: [native("providers"), native("mcp"), native("memory")],
+      sections: [native("providers"), native("skills"), native("mcp"), native("memory")],
     },
     {
       key: "settings.group.execution",
