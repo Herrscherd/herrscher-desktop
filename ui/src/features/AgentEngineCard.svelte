@@ -2,7 +2,7 @@
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { BrandMark, Field, SectionLabel, Stack, Text, TextField } from "../lib/ui";
-import { type EngineField, engineEdit, saveAgentEdits, sessionCostOf } from "../model/agentFields";
+import { clearsFallbackModel, type EngineField, engineEdit, saveAgentEdits, sessionCostOf } from "../model/agentFields";
 import type { AgentProfile } from "../model/agentProfile";
 import { engineBrand } from "../model/engineBrand";
 
@@ -24,6 +24,7 @@ const rows: readonly { field: EngineField; label: MessageKey }[] = [
 
 let values = $state<Record<EngineField, string>>({ model: "", fallbackModel: "", host: "", budget: "" });
 let refusal = $state<string | null>(null);
+let fallbackCleared = $state(false);
 
 $effect(() => {
   values = {
@@ -54,8 +55,11 @@ async function commit(field: EngineField) {
     return;
   }
   refusal = null;
+  fallbackCleared = false;
+  const clearsFallback = field === "fallbackModel" && clearsFallbackModel(values[field]) && profile.fallbackModel !== "";
   const outcome = await saveAgentEdits(profile.name, [edit], language);
   if (outcome.ok) {
+    fallbackCleared = clearsFallback;
     onsaved();
     return;
   }
@@ -86,6 +90,9 @@ async function commit(field: EngineField) {
   {/if}
   {#if fallbackHint !== null}
     <Text size="xs" tone="di">{fallbackHint}</Text>
+  {/if}
+  {#if fallbackCleared}
+    <Text size="xs" tone="mu">{t("agents.engine.fallbackCleared")}</Text>
   {/if}
   {#if refusal !== null}
     <Text size="xs" tone="err">{refusal}</Text>

@@ -163,7 +163,7 @@ function closeDuplicate(created: string | null) {
       <Stack direction="row" align="center" gap={2} grow scrollX basisCss={panelBelow ? "100%" : undefined}>
         {#if load.state === "ready"}
           {#each load.profile.tags as tag (tag)}
-            <Chip tone="agent">{tag}</Chip>
+            <Chip tone="agent" accent={load.profile.color}>{tag}</Chip>
           {/each}
         {/if}
       </Stack>
@@ -232,7 +232,7 @@ function closeDuplicate(created: string | null) {
     <DuplicateAgent profile={load.profile} {taken} onclose={closeDuplicate} />
   {/if}
   {#if load.state === "ready"}
-    <SidePanel label={t("agents.side.title")} flush stacked={panelBelow} height={panelBelow ? undefined : "818px"}>
+    <SidePanel label={t("agents.side.title")} flush stacked={panelBelow} height={panelBelow ? undefined : "var(--agent-side-height)"}>
       {#snippet header()}
         <Stack direction="row" align="center" gap={2}>
           <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
@@ -257,7 +257,7 @@ function closeDuplicate(created: string | null) {
             <Monogram letter={previewGlyph} size="xs" />
             <Text size="sm" tone="fg">{previewName}</Text>
             {#each load.profile.tags as tag (tag)}
-              <Chip tone="agent" size="xs">{tag}</Chip>
+              <Chip tone="agent" size="xs" accent={load.profile.color}>{tag}</Chip>
             {/each}
             <Text size="xs" tone="di">{t("agents.side.sessionHeader")}</Text>
           </Stack>

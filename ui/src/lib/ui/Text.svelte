@@ -20,6 +20,7 @@ interface Props {
   loose?: boolean;
   fontSize?: string | undefined;
   lineHeight?: string | undefined;
+  fontWeight?: number | undefined;
   leading?: "default" | "body" | "tight";
   tracking?: "default" | "tight";
   paddingCss?: string | undefined;
@@ -45,6 +46,7 @@ let {
   loose = false,
   fontSize = undefined,
   lineHeight = undefined,
+  fontWeight = undefined,
   leading = "default",
   tracking = "default",
   paddingCss = undefined,
@@ -61,6 +63,7 @@ let {
   style:min-width={minWidth}
   style:font-size={fontSize}
   style:line-height={lineHeight}
+  style:font-weight={fontWeight}
   style:padding={paddingCss}
   style:display={gapCss === undefined ? (paddingCss === undefined ? undefined : "block") : "flex"}
   style:flex-direction={gapCss === undefined ? undefined : "column"}

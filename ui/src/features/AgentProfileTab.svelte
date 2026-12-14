@@ -31,8 +31,6 @@ import {
   type AgentProfile,
   replyKey,
   replyRules,
-  type SwitchState,
-  switchKeys,
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import type { ProfileDraft } from "../model/profileDraft.svelte";
@@ -120,10 +118,6 @@ function ruleLabel(rule: string): string {
   return key === null ? rule : t(key);
 }
 
-function switchLabel(state: SwitchState): string {
-  return t(switchKeys[state]);
-}
-
 function update<Key extends keyof AgentValues>(key: Key, value: AgentValues[Key]) {
   draft.set({ ...current, [key]: value });
 }
@@ -181,7 +175,7 @@ async function save() {
             <Text tone="mu"><Icon glyph={User} size={14} /></Text>
             {t("agents.section.identity")}
           </Stack>
-          <Text size="caption" weight={400} lineHeight="16.675px" tone="di">{t("agents.section.identityHint")}</Text>
+          <Text size="caption" weight={400} fontWeight={400} lineHeight="16.675px" tone="di">{t("agents.section.identityHint")}</Text>
         </Stack>
       {/snippet}
       <Stack direction="column" paddingCss="0 14px">
@@ -232,12 +226,6 @@ async function save() {
             disabled={saving}
           />
         </Field>
-        <Field variant="row" tall term={t("agents.field.tags")}>
-          <Text tone="tx">{profile.tags.length === 0 ? t("agents.notSet") : profile.tags.join(", ")}</Text>
-        </Field>
-        <Field variant="row" tall term={t("agents.field.backend")}>
-          <Text tone="tx">{profile.backend === "" ? t("agents.notSet") : profile.backend}</Text>
-        </Field>
       </Stack>
     </Card>
     <Card flush>
@@ -254,12 +242,6 @@ async function save() {
             groups={replyGroups}
             disabled={saving}
           />
-        </Field>
-        <Field variant="row" tall term={t("agents.field.contextDelta")}>
-          <Text tone="tx">{switchLabel(profile.contextDelta)}</Text>
-        </Field>
-        <Field variant="row" tall term={t("agents.field.stablePrefix")}>
-          <Text tone="tx">{switchLabel(profile.stablePrefix)}</Text>
         </Field>
       </Stack>
     </Card>

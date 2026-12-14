@@ -201,6 +201,12 @@ export function engineEdit(
   return value === valuesOf(profile)[field] ? null : { kind: "field", field, value };
 }
 
+const fallbackClearingWords = ["", "inherit", "off", "0", "false", "no"];
+
+export function clearsFallbackModel(raw: string): boolean {
+  return fallbackClearingWords.includes(raw.trim().toLocaleLowerCase("en"));
+}
+
 export function colorEdits(color: string): AgentEdit[] {
   return color === "" ? [] : [{ kind: "field", field: "color", value: color }];
 }

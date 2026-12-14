@@ -77,6 +77,7 @@ async function save() {
       label={t("agents.soul.editorLabel", { name })}
       value={draft}
       changed={changed}
+      mockupGutter
       onchange={(next) => {
         draft = next;
       }}

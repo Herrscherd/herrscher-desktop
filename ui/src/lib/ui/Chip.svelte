@@ -15,6 +15,7 @@ interface Props {
   padding?: string | undefined;
   fill?: string | undefined;
   ink?: string | undefined;
+  accent?: string | undefined;
   leading?: "default" | "tight";
   children: Snippet;
 }
@@ -31,6 +32,7 @@ let {
   padding = undefined,
   fill = undefined,
   ink = undefined,
+  accent = undefined,
   leading = "default",
   children,
 }: Props = $props();
@@ -46,6 +48,8 @@ let {
   style:padding={padding}
   style:background={fill}
   style:color={ink}
+  style:--agent-tint={accent ? `color-mix(in srgb, ${accent} 12%, transparent)` : undefined}
+  style:--agent-soft={accent || undefined}
   {title}
 >
   {#if icon}

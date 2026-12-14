@@ -3,6 +3,7 @@ import {
   type AgentEdit,
   type AgentValues,
   agentEdits,
+  clearsFallbackModel,
   colorChoices,
   colorEdits,
   copyEdits,
@@ -357,5 +358,19 @@ describe("colorChoices", () => {
       "#fdba74",
       "#f0abfc",
     ]);
+  });
+});
+
+describe("clearsFallbackModel", () => {
+  it("is true for the words that switch the fallback off or back to inherit", () => {
+    for (const word of ["", " inherit ", "OFF", "0", "false", "no"]) {
+      expect(clearsFallbackModel(word), word).toBe(true);
+    }
+  });
+
+  it("is false for a model or for on", () => {
+    for (const word of ["claude-sonnet-5-5", "on", "1"]) {
+      expect(clearsFallbackModel(word), word).toBe(false);
+    }
   });
 });

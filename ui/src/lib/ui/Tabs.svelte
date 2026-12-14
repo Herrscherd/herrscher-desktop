@@ -113,14 +113,6 @@ function moveFocus(event: KeyboardEvent, index: number) {
     outline-offset: 2px;
   }
 
-  .list.underline.airy .tab {
-    line-height: 18.125px;
-  }
-
-  .list.airy .count {
-    line-height: 15.95px;
-  }
-
   .list.bar {
     height: 26px;
     padding: 2px;
@@ -230,4 +222,12 @@ function moveFocus(event: KeyboardEvent, index: number) {
     color: var(--fg);
     background: var(--active);
   }
+  .list.underline.airy .tab {
+    line-height: 18.125px;
+  }
+
+  .list.airy .count {
+    line-height: 15.95px;
+  }
+
 </style>

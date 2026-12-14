@@ -40,12 +40,12 @@ let { children, aside, inset = false, full = false }: Props = $props();
     line-height: 15.95px;
   }
 
-  .label.full .title {
-    display: block;
-  }
-
   .title {
     min-width: 0;
+  }
+
+  .label.full .title {
+    display: block;
   }
 
   .aside {
