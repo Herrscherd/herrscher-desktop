@@ -1,6 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Listbox, ListboxOption, Monogram, Picker, Stack, Text, TextField } from "../lib/ui";
+import { brandInitials } from "../model/agents";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   value?: string;
@@ -19,10 +21,6 @@ function optionId(index: number): string {
 }
 
 const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : value);
-
-function initials(project: string): string {
-  return project.slice(0, 2).toUpperCase();
-}
 </script>
 
 <Picker
@@ -37,7 +35,7 @@ function initials(project: string): string {
     {#if value === ""}
       <Text tone="di" size="sm" truncate>{t("newSession.projectChoose")}</Text>
     {:else}
-      <Monogram letter={initials(value)} size="sm" tone="project" />
+      <Monogram letter={brandInitials(value)} size="sm" tone="project" />
       <Text tone="fg" size="sm" truncate>{value}</Text>
     {/if}
   {/snippet}
@@ -55,7 +53,7 @@ function initials(project: string): string {
               close(true);
             }}
           >
-            <Monogram letter={initials(project)} />
+            <BrandMark name={project} size="md" letters={2} reserve />
             <Text tone="fg" size="md" truncate>{project}</Text>
           </ListboxOption>
         {/each}

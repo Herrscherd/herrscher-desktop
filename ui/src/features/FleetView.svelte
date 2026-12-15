@@ -389,7 +389,7 @@ function gatewaysOf(session: string): readonly string[] {
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
-                <BrandMark name={approval.session} size="sm" />
+                <BrandMark name={approval.session} size="sm" letters={2} />
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
                   <BrandMark name={gateway} size="xxs" />
