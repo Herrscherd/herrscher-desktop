@@ -248,7 +248,7 @@ function dateTimeText(instant: number): string {
           <Field term={t("lineage.launchedBy")}><Text size="md" numeric>{launchedText(lineage.parent, launchedAt)}</Text></Field>
         {/if}
         {#if session.brief !== ""}
-          <Field term={t("lineage.brief")}><Text size="md" tone="tx">{session.brief}</Text></Field>
+          <Field variant="compact" term={t("lineage.brief")}><Text size="sm" tone="tx" truncate minWidth="0" title={session.brief}>{session.brief}</Text></Field>
         {/if}
         {#if usage}
           <Field term={t("panel.cost")}><Text size="md" numeric>{formatDollars(language, usage.cost)}</Text></Field>
