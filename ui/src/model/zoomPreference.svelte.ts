@@ -10,10 +10,11 @@ import {
 
 export class ZoomPreference {
   #level = $state<ZoomLevel>(defaultZoom);
+  #refused = $state(false);
   readonly #storage: FlagStorage | null;
-  readonly #apply: (level: ZoomLevel) => Promise<void>;
+  readonly #apply: (level: ZoomLevel) => Promise<boolean>;
 
-  constructor(storage: FlagStorage | null, apply: (level: ZoomLevel) => Promise<void>) {
+  constructor(storage: FlagStorage | null, apply: (level: ZoomLevel) => Promise<boolean>) {
     this.#storage = storage;
     this.#apply = apply;
     this.#level = readZoomLevel(storage);
@@ -23,10 +24,14 @@ export class ZoomPreference {
     return this.#level;
   }
 
-  change(action: ZoomAction): Promise<void> {
+  get refused(): boolean {
+    return this.#refused;
+  }
+
+  async change(action: ZoomAction): Promise<void> {
     const next = zoomAfter(this.#level, action);
     this.#level = next;
     writeZoomLevel(this.#storage, next);
-    return this.#apply(next);
+    this.#refused = !(await this.#apply(next));
   }
 }

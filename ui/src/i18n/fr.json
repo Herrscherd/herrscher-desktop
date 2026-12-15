@@ -1060,6 +1060,7 @@
   "appearance.zoomIn": "Agrandir",
   "appearance.zoomOut": "Réduire",
   "appearance.zoomReset": "Réinitialiser le zoom",
+  "appearance.zoomRefused": "Le zoom n'a pas pu être appliqué à cette fenêtre : le niveau affiché n'est pas actif.",
   "profile.issue.corrupt": "Le profil d'interface enregistré ne peut pas être lu. Il reste inchangé jusqu'à une réinitialisation.",
   "profile.issue.tooLarge": "Le profil d'interface enregistré dépasse la limite du daemon (256 Kio). Il reste inchangé jusqu'à une réinitialisation.",
   "profile.issue.future": "Le profil d'interface enregistré vient d'une version plus récente. Il est affiché en lecture seule et n'est jamais réécrit.",

@@ -99,7 +99,7 @@ export class Registry {
 
   constructor(
     locale: Locale,
-    zoom: ZoomPreference = new ZoomPreference(null, () => Promise.resolve()),
+    zoom: ZoomPreference = new ZoomPreference(null, () => Promise.resolve(true)),
   ) {
     this.#locale = locale;
     this.#zoom = zoom;
@@ -249,6 +249,10 @@ export class Registry {
 
   get zoom(): ZoomLevel {
     return this.#zoom.level;
+  }
+
+  get zoomRefused(): boolean {
+    return this.#zoom.refused;
   }
 
   changeZoom(action: ZoomAction): Promise<void> {

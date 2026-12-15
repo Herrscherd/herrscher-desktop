@@ -17,12 +17,12 @@ const memory = (initial: string | null) => {
 describe("zoom preference", () => {
   it("starts at the level kept on this machine", () => {
     const { storage } = memory("150");
-    expect(new ZoomPreference(storage, async () => {}).level).toBe(150);
+    expect(new ZoomPreference(storage, async () => true).level).toBe(150);
   });
 
   it("starts at 100 percent when nothing is kept", () => {
     const { storage } = memory(null);
-    expect(new ZoomPreference(storage, async () => {}).level).toBe(100);
+    expect(new ZoomPreference(storage, async () => true).level).toBe(100);
   });
 
   it("keeps and applies the new level after a step", async () => {
@@ -30,6 +30,7 @@ describe("zoom preference", () => {
     const applied: number[] = [];
     const zoom = new ZoomPreference(storage, async (level) => {
       applied.push(level);
+      return true;
     });
     await zoom.change("in");
     expect(zoom.level).toBe(110);
@@ -37,9 +38,21 @@ describe("zoom preference", () => {
     expect(applied).toEqual([110]);
   });
 
+  it("keeps the new level and reports it when the window refuses the zoom", async () => {
+    const { storage, values } = memory("100");
+    const outcomes = [false, true];
+    const zoom = new ZoomPreference(storage, async () => outcomes.shift() ?? true);
+    await zoom.change("in");
+    expect(zoom.level).toBe(110);
+    expect(values.get("herrscher.zoom")).toBe("110");
+    expect(zoom.refused).toBe(true);
+    await zoom.change("in");
+    expect(zoom.refused).toBe(false);
+  });
+
   it("keeps 200 percent at the top when zooming in again", async () => {
     const { storage } = memory("200");
-    const zoom = new ZoomPreference(storage, async () => {});
+    const zoom = new ZoomPreference(storage, async () => true);
     await zoom.change("in");
     expect(zoom.level).toBe(200);
   });
