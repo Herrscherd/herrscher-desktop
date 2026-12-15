@@ -1,7 +1,7 @@
 <script lang="ts">
-import { onMount, tick, untrack } from "svelte";
+import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Frame, firstConnected, Pane, ShellColumn } from "../lib/ui";
+import { Frame, Pane, ShellColumn, useLayer } from "../lib/ui";
 import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
 import { ignoreConsumed } from "../model/consumedKeys";
 import {
@@ -60,7 +60,6 @@ let newSessionAgent = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let viewportWidth = $state(window.innerWidth);
-let opener: HTMLElement | null = null;
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
 const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
@@ -84,97 +83,38 @@ function apply(next: FocusState) {
   if (next.focused !== layout.focused) {
     writeFocusFlag(focusStorage(), next.focused);
   }
-  if ((next.panelOpen && !layout.panelOpen) || (next.sidebarOpen && !layout.sidebarOpen)) {
-    rememberOpener();
-  }
   layout = next;
-}
-
-function rememberOpener() {
-  if (document.activeElement instanceof HTMLElement) {
-    opener = document.activeElement;
-  }
-}
-
-function restoreOpener() {
-  opener?.focus();
-  opener = null;
 }
 
 function hideSidebar() {
   layout = { ...layout, sidebarOpen: false };
-  restoreOpener();
 }
 
 function hidePanel() {
   layout = { ...layout, panelOpen: false };
-  restoreOpener();
 }
-
-interface ReturnPoint {
-  view: string;
-  element: HTMLElement;
-}
-
-const viewKey = $derived(`${registry.route.source}:${registry.route.view}`);
-const sessionsKey = `${sessionsRoute.source}:${sessionsRoute.view}`;
-let renderedViewKey: string | undefined;
-let triggerPoint: ReturnPoint | null = null;
-
-function focusedElement(): HTMLElement | null {
-  const active = document.activeElement;
-  return active instanceof HTMLElement && active !== document.body ? active : null;
-}
-
-function restoreTrigger(point: ReturnPoint) {
-  if (focusedElement() !== null) {
-    return;
-  }
-  firstConnected([
-    point.element,
-    document.getElementById(point.element.id),
-    document.querySelector<HTMLElement>('[aria-current="page"]'),
-  ])?.focus();
-}
-
-$effect.pre(() => {
-  const next = viewKey;
-  untrack(() => {
-    if (renderedViewKey === undefined) {
-      renderedViewKey = next;
-      return;
-    }
-    if (next === renderedViewKey) {
-      return;
-    }
-    const returning = triggerPoint?.view === renderedViewKey ? triggerPoint : null;
-    const opener = focusedElement();
-    triggerPoint = next === sessionsKey || opener === null ? null : { view: next, element: opener };
-    renderedViewKey = next;
-    if (returning !== null) {
-      void tick().then(() => restoreTrigger(returning));
-    }
-  });
-});
 
 function isComposerEntry(target: EventTarget | null): boolean {
   return target instanceof HTMLTextAreaElement;
 }
 
-function closeOverlayOnEscape(event: KeyboardEvent): boolean {
-  if (event.key !== "Escape" || isComposerEntry(event.target)) {
+function dismissOverlay(event: KeyboardEvent, hide: () => void): boolean {
+  if (firstRunOpen || isComposerEntry(event.target)) {
     return false;
   }
-  if (panelOverlay && panes.panel) {
-    hidePanel();
-    return true;
-  }
-  if (sidebarOverlay && panes.list) {
-    hideSidebar();
-    return true;
-  }
-  return false;
+  hide();
+  return true;
 }
+
+useLayer(() => sidebarOverlay && panes.list, { dismiss: (event) => dismissOverlay(event, hideSidebar) });
+useLayer(() => panelOverlay && panes.panel, { dismiss: (event) => dismissOverlay(event, hidePanel) });
+
+function closeSettingsOnEscape(): boolean {
+  registry.open(sessionsRoute);
+  return true;
+}
+
+useLayer(() => settingsOpen, { dismiss: closeSettingsOnEscape });
 
 $effect(() => {
   if (sidebarOverlay) {
@@ -263,9 +203,6 @@ function shortcutAction(event: KeyboardEvent): string | undefined {
 function togglePaletteOnShortcut(event: KeyboardEvent) {
   if (shortcutAction(event) === "palette" && !newSessionOpen && !firstRunOpen) {
     event.preventDefault();
-    if (!paletteOpen) {
-      rememberOpener();
-    }
     paletteOpen = !paletteOpen;
   }
 }
@@ -279,10 +216,6 @@ function onkeydown(event: KeyboardEvent) {
   } else if (!paletteOpen && command === "focus") {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
-  } else if (settingsOpen && !paletteOpen && event.key === "Escape") {
-    registry.open(sessionsRoute);
-  } else if (!paletteOpen && !newSessionOpen && !firstRunOpen && closeOverlayOnEscape(event)) {
-    event.preventDefault();
   }
 }
 

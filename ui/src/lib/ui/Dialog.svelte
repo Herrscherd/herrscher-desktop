@@ -1,10 +1,11 @@
 <script lang="ts">
-import { onDestroy, onMount, type Snippet } from "svelte";
-import { focusTargetsOf, handleDialogKey } from "./dialogKeys";
-import { firstConnected } from "./focusReturn";
+import { onMount, type Snippet } from "svelte";
+import { focusTargetsOf, isFieldElement, trapTab } from "./dialogKeys";
+import { focusOnOpen } from "./focusReturn";
 import IconButton from "./IconButton.svelte";
 import { X } from "./icons";
 import Text from "./Text.svelte";
+import { useLayer } from "./useLayer.svelte";
 
 interface Props {
   title: string;
@@ -18,12 +19,18 @@ interface Props {
 
 let { title, closeLabel, onclose, hints, footer, compact = false, children }: Props = $props();
 
-const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let panel: HTMLDivElement | undefined = $state();
 let scrim: HTMLDivElement | undefined = $state();
 
+function dismissOnEscape(): boolean {
+  onclose();
+  return true;
+}
+
+const isTopLayer = useLayer(undefined, { dismiss: dismissOnEscape });
+
 function keepFocusInside(event: KeyboardEvent) {
-  handleDialogKey(event, panel, onclose);
+  trapTab(event, panel, isTopLayer);
 }
 
 function focusPanelOnVeil(event: MouseEvent) {
@@ -35,22 +42,18 @@ function focusPanelOnVeil(event: MouseEvent) {
 }
 
 $effect(() => {
-  window.addEventListener("keydown", keepFocusInside, true);
+  window.addEventListener("keydown", keepFocusInside);
   window.addEventListener("mousedown", focusPanelOnVeil);
   return () => {
-    window.removeEventListener("keydown", keepFocusInside, true);
+    window.removeEventListener("keydown", keepFocusInside);
     window.removeEventListener("mousedown", focusPanelOnVeil);
   };
 });
 
 onMount(() => {
   if (panel !== undefined) {
-    (focusTargetsOf(panel)[0] ?? panel).focus();
+    focusOnOpen(panel, focusTargetsOf(panel), isFieldElement);
   }
-});
-
-onDestroy(() => {
-  firstConnected([returnFocus])?.focus();
 });
 </script>
 

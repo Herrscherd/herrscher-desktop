@@ -1,7 +1,8 @@
-import { dismissesOnKey, focusTrapTarget, isTabStop } from "../../model/dialogFocus";
+import { focusTrapTarget, isTabStop } from "../../model/dialogFocus";
 
 const controls = "button, input, select, textarea";
 const candidates = `${controls}, [tabindex]`;
+const fields = "input, select, textarea";
 
 function isFocusTarget(element: HTMLElement): boolean {
   return isTabStop({
@@ -15,17 +16,16 @@ export function focusTargetsOf(panel: HTMLElement): HTMLElement[] {
   return [...panel.querySelectorAll<HTMLElement>(candidates)].filter(isFocusTarget);
 }
 
-export function handleDialogKey(
+export function isFieldElement(element: HTMLElement): boolean {
+  return element.matches(fields);
+}
+
+export function trapTab(
   event: KeyboardEvent,
   panel: HTMLElement | undefined,
-  onclose: () => void,
+  isTopLayer: () => boolean,
 ): void {
-  if (dismissesOnKey(event)) {
-    event.preventDefault();
-    onclose();
-    return;
-  }
-  if (event.key !== "Tab" || panel === undefined) {
+  if (!isTopLayer() || event.key !== "Tab" || panel === undefined) {
     return;
   }
   const targets = focusTargetsOf(panel);
