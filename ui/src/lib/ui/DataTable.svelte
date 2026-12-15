@@ -12,8 +12,9 @@ export interface DataColumn {
 
 <script lang="ts" generics="Row">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   label: string;
   columns: DataColumn[];
   rows: readonly Row[];
@@ -29,6 +30,7 @@ interface Props {
 }
 
 let {
+  fid = undefined,
   label,
   columns,
   rows,
@@ -67,7 +69,7 @@ $effect(() => {
 });
 </script>
 
-<div class="scroll" bind:this={scroller}>
+<div class="scroll" data-fid={fid} bind:this={scroller}>
   <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:labelHeader={headerVariant === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`} style:--first-pad-left={firstPadLeft}>
     <colgroup>
       {#each shownColumns as column (column.key)}

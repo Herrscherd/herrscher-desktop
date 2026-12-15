@@ -25,6 +25,38 @@ jobs:
       - run: pnpm exec svelte-check
       - run: pnpm vitest run
       - run: pnpm vite build
+      - run: 'test -d ui/dist && ! grep -rqE "ReglagesProviders|fixture=|fixture: |fixtureScreens|Claude Max 20x|Clé API facturée" ui/dist'
+
+  fidelity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node --test fidelity/diff.test.ts fidelity/fonts.test.ts
+      - run: pnpm vite build --mode fidelity
+      - run: nohup pnpm vite preview --port 4173 --strictPort > fidelity-preview.log 2>&1 &
+      - run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - run: node fidelity/compare.ts
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: fidelity-report
+          path: fidelity/report
+          if-no-files-found: warn
 
   rust:
     runs-on: ubuntu-latest

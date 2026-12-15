@@ -105,7 +105,7 @@ const visibleGroups = $derived(
     <Stack paddingCss="0 8px 6px">
       <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
     </Stack>
-    <Stack paddingCss="0 8px">
+    <Stack paddingCss="0 8px" fid="nav">
       {#each visibleGroups as group (group.key)}
         <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
         {#each group.sections as item (item.id)}

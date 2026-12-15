@@ -47,6 +47,10 @@ describe("theme tokens", () => {
     expect(colourTokensOf(lightByAttribute)).toEqual(colourTokensOf(dark));
   });
 
+  it("reprend la pile monospace de la maquette à la lettre", () => {
+    expect(dark.mono).toBe('"JetBrains Mono", ui-monospace, monospace');
+  });
+
   it("give the light theme the same values whether chosen by the profile or by the system", () => {
     expect(lightBySystem).toEqual(lightByAttribute);
   });

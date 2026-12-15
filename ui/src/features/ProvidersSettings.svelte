@@ -200,7 +200,7 @@ function isImplicit(card: ProviderCard): boolean {
 {/snippet}
 
 {#snippet providerCard(card: ProviderCard, first: boolean)}
-  <Card>
+  <Card fid={`provider-${card.name}`}>
     <Stack direction="column" gap={0}>
       <Stack direction="column" gap={3}>
         {@render providerHead(card)}
@@ -209,6 +209,7 @@ function isImplicit(card: ProviderCard): boolean {
         {/if}
       </Stack>
       <DataTable
+        fid={`provider-${card.name}-accounts`}
         label={t("providers.accountCount", { count: card.accounts.length })}
         columns={accountColumns(card.accounts.length)}
         rows={card.accounts}
@@ -221,7 +222,7 @@ function isImplicit(card: ProviderCard): boolean {
         {/snippet}
       </DataTable>
       {#if card.models.length > 0}
-        <Stack direction="column" gap={2}>
+        <Stack direction="column" gap={2} fid={`provider-${card.name}-models`}>
           <Text tone="fg" weight={500}>{t("providers.models")}</Text>
           <Stack direction="row" gap={1} wrap>
             {#each card.models as model (model.id)}
@@ -267,7 +268,7 @@ function isImplicit(card: ProviderCard): boolean {
 
 {#snippet implicitCard(card: ProviderCard, first: boolean)}
   {@const look = stateLook(card.state)}
-  <Card>
+  <Card fid={`provider-${card.name}`}>
     <Stack direction="column" gap={3}>
       <Stack direction="row" gap={3} align="center">
         <Monogram letter={card.name.charAt(0).toLocaleUpperCase(language)} size="sm" tone="tile" />
@@ -285,7 +286,7 @@ function isImplicit(card: ProviderCard): boolean {
         {@render remedy(card.remedy)}
       {/if}
       {#if card.models.length > 0}
-        <Stack direction="row" gap={1} wrap>
+        <Stack direction="row" gap={1} wrap fid={`provider-${card.name}-models`}>
           {#each card.models as model (model.id)}
             {@render modelChip(model)}
           {/each}
@@ -302,7 +303,7 @@ function isImplicit(card: ProviderCard): boolean {
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  <Stack direction="row" gap={4} align="start">
+  <Stack direction="row" gap={4} align="start" fid="header">
     <Stack direction="column" gap={1} grow>
       <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("providers.title")}</Text>
       <Text size="md" tone="mu">{t("providers.intro")}</Text>

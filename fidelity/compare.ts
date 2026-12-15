@@ -1,0 +1,328 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { type Browser, chromium, type Page, type Response } from "playwright";
+import {
+  compareScreen,
+  type Divergence,
+  describeDivergence,
+  failsGate,
+  type ScreenGate,
+  type Snapshot,
+  styleProperties,
+} from "./diff.ts";
+import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
+
+interface Screen extends ScreenGate {
+  name: string;
+  maquette: string;
+  route: string;
+  ready: string;
+}
+
+interface Config {
+  viewport: { width: number; height: number };
+  screens: Screen[];
+}
+
+interface Measured {
+  fid: string;
+  snapshot: Snapshot;
+}
+
+interface FontFile {
+  file: string;
+  sha256: string;
+}
+
+interface FontFiles {
+  maquette: FontFile[];
+  app: FontFile[];
+}
+
+interface ScreenResult {
+  screen: Screen;
+  divergences: Divergence[];
+  pixelsDiffering: number | null;
+  fonts: FontFiles | null;
+  error: string | null;
+}
+
+interface OpenedPage {
+  page: Page;
+  fonts: () => Promise<FontFile[]>;
+}
+
+const fidelityDir = import.meta.dirname;
+const repoDir = resolve(fidelityDir, "..");
+const reportDir = resolve(fidelityDir, "report");
+const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
+const maquetteLocale = "fr-FR";
+const maquetteFontOrigin = "https://fidelity.invalid/fonts/";
+const googleFontsUrls = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+const stillCss =
+  "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
+
+const fontFaces = fontFacesOf(await readFile(resolve(repoDir, "ui/src/fonts.css"), "utf8"));
+const packagedMaquetteFontCss = maquetteFontCss(fontFaces, maquetteFontOrigin);
+
+const config: Config = JSON.parse(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
+
+function measureFidBlocks(properties: string[]): Measured[] {
+  return [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
+    const rect = element.getBoundingClientRect();
+    const computed = getComputedStyle(element);
+    const styles = Object.fromEntries(
+      properties.map((property) => [property, computed.getPropertyValue(property)]),
+    );
+    return {
+      fid: element.dataset.fid ?? "",
+      snapshot: {
+        box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        styles,
+      },
+    };
+  });
+}
+
+async function fontFileOf(response: Response): Promise<FontFile> {
+  const body = await response.body();
+  return {
+    file: new URL(response.url()).pathname.split("/").pop() ?? response.url(),
+    sha256: createHash("sha256").update(body).digest("hex"),
+  };
+}
+
+function watchFonts(page: Page): () => Promise<FontFile[]> {
+  const loads: Promise<FontFile>[] = [];
+  page.on("response", (response) => {
+    if (response.url().endsWith(".woff2")) {
+      loads.push(fontFileOf(response));
+    }
+  });
+  return async () => {
+    const files = await Promise.all(loads);
+    const bySha = new Map(files.map((font) => [font.sha256, font]));
+    return [...bySha.values()].sort((left, right) => left.sha256.localeCompare(right.sha256));
+  };
+}
+
+async function servePackagedFont(
+  route: { fulfill: (options: object) => Promise<void> },
+  url: string,
+): Promise<void> {
+  const face = fontFaces.find(({ file }) => url.endsWith(`/${file}`));
+  if (face === undefined) {
+    throw new Error(`police inconnue : ${url}`);
+  }
+  await route.fulfill({
+    path: resolve(repoDir, "node_modules", face.pkg, "files", face.file),
+    contentType: "font/woff2",
+    headers: { "access-control-allow-origin": "*" },
+  });
+}
+
+async function openPage(
+  browser: Browser,
+  target: { url: string; ready: string; packagedFonts: boolean },
+): Promise<OpenedPage> {
+  const page = await browser.newPage({
+    viewport: config.viewport,
+    deviceScaleFactor: 1,
+    locale: maquetteLocale,
+  });
+  try {
+    const fonts = watchFonts(page);
+    if (target.packagedFonts) {
+      await page.route(`${maquetteFontOrigin}*`, (route) =>
+        servePackagedFont(route, route.request().url()),
+      );
+      await page.route(googleFontsUrls, (route) =>
+        route.fulfill({ contentType: "text/css", body: "" }),
+      );
+    }
+    await page.goto(target.url, { waitUntil: "load" });
+    await page.addStyleTag({
+      content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
+    });
+    await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
+    await page.evaluate(() => document.fonts.ready);
+    const families = fontFaces.map(({ family }) => `16px "${family}"`);
+    const loaded = await page.evaluate(async (faces) => {
+      await Promise.all(faces.map((face) => document.fonts.load(face)));
+      return faces.every((face) => document.fonts.check(face));
+    }, families);
+    if (!loaded) {
+      throw new Error(`polices non chargées : ${target.url}`);
+    }
+    return { page, fonts };
+  } catch (error) {
+    await page.context().close();
+    throw error;
+  }
+}
+
+async function measure(page: Page): Promise<Measured[]> {
+  return page.evaluate(measureFidBlocks, [...styleProperties]);
+}
+
+function pngDataUrl(png: Buffer): string {
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
+async function comparePixels(
+  browser: Browser,
+  expected: Buffer,
+  actual: Buffer,
+): Promise<{ differing: number; diff: Buffer }> {
+  const page = await browser.newPage();
+  try {
+    await page.setContent("<!doctype html><canvas></canvas>");
+    const result = await page.evaluate(
+      async ([expectedSrc, actualSrc]) => {
+        const load = (src: string) =>
+          new Promise<HTMLImageElement>((resolveImage, rejectImage) => {
+            const image = new Image();
+            image.onload = () => resolveImage(image);
+            image.onerror = () => rejectImage(new Error("image"));
+            image.src = src;
+          });
+        const [left, right] = await Promise.all([load(expectedSrc), load(actualSrc)]);
+        const width = Math.max(left.width, right.width);
+        const height = Math.max(left.height, right.height);
+        const pixelsOf = (image: HTMLImageElement) => {
+          const scratch = document.createElement("canvas");
+          scratch.width = width;
+          scratch.height = height;
+          const context = scratch.getContext("2d");
+          context?.drawImage(image, 0, 0);
+          return context?.getImageData(0, 0, width, height).data ?? new Uint8ClampedArray();
+        };
+        const leftPixels = pixelsOf(left);
+        const rightPixels = pixelsOf(right);
+        const output = new ImageData(width, height);
+        let differing = 0;
+        for (let index = 0; index < leftPixels.length; index += 4) {
+          const same = [0, 1, 2, 3].every(
+            (channel) => (leftPixels[index + channel] ?? 0) === (rightPixels[index + channel] ?? 0),
+          );
+          if (same) {
+            const red = leftPixels[index] ?? 0;
+            const green = leftPixels[index + 1] ?? 0;
+            const blue = leftPixels[index + 2] ?? 0;
+            const gray = Math.round(red * 0.3 + green * 0.59 + blue * 0.11);
+            output.data.set([gray, gray, gray, 255], index);
+          } else {
+            differing += 1;
+            output.data.set([255, 0, 0, 255], index);
+          }
+        }
+        const canvas = document.querySelector("canvas");
+        if (canvas === null) {
+          throw new Error("canvas");
+        }
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d")?.putImageData(output, 0, 0);
+        return { differing, diffUrl: canvas.toDataURL("image/png") };
+      },
+      [pngDataUrl(expected), pngDataUrl(actual)] as const,
+    );
+    const encoded = result.diffUrl.replace(/^data:image\/png;base64,/, "");
+    return { differing: result.differing, diff: Buffer.from(encoded, "base64") };
+  } finally {
+    await page.context().close();
+  }
+}
+
+function sameFonts(fonts: FontFiles): boolean {
+  const hashes = (files: FontFile[]) => files.map((font) => font.sha256).join(",");
+  return hashes(fonts.maquette) === hashes(fonts.app);
+}
+
+async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
+  const screenDir = resolve(reportDir, screen.name);
+  await mkdir(screenDir, { recursive: true });
+  const opened: OpenedPage[] = [];
+  try {
+    const maquette = await openPage(browser, {
+      url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
+      ready: screen.ready,
+      packagedFonts: true,
+    });
+    opened.push(maquette);
+    const app = await openPage(browser, {
+      url: new URL(screen.route, appOrigin).toString(),
+      ready: screen.ready,
+      packagedFonts: false,
+    });
+    opened.push(app);
+    const maquetteBlocks = await measure(maquette.page);
+    const appBlocks = await measure(app.page);
+    const maquetteShot = await maquette.page.screenshot();
+    const appShot = await app.page.screenshot();
+    await writeFile(resolve(screenDir, "maquette.png"), maquetteShot);
+    await writeFile(resolve(screenDir, "app.png"), appShot);
+    const pixels = await comparePixels(browser, maquetteShot, appShot);
+    await writeFile(resolve(screenDir, "diff.png"), pixels.diff);
+    const divergences = compareScreen(maquetteBlocks, appBlocks);
+    await writeFile(resolve(screenDir, "divergences.json"), JSON.stringify(divergences, null, 2));
+    const fonts = { maquette: await maquette.fonts(), app: await app.fonts() };
+    await writeFile(resolve(screenDir, "fonts.json"), JSON.stringify(fonts, null, 2));
+    if (!sameFonts(fonts)) {
+      throw new Error("polices différentes entre la maquette et l'app (voir fonts.json)");
+    }
+    return { screen, divergences, pixelsDiffering: pixels.differing, fonts, error: null };
+  } finally {
+    await Promise.all(opened.map(({ page }) => page.context().close()));
+  }
+}
+
+function markdownFor(result: ScreenResult): string {
+  const header = `## ${result.screen.name} (${result.screen.status})`;
+  const error = result.error === null ? [] : [`Erreur : ${result.error}`];
+  const pixels =
+    result.pixelsDiffering === null ? [] : [`Pixels différents : ${result.pixelsDiffering}`];
+  const fonts =
+    result.fonts === null
+      ? []
+      : [
+          `Polices maquette : ${result.fonts.maquette.map((font) => font.file).join(", ") || "aucune"}`,
+          `Polices app : ${result.fonts.app.map((font) => font.file).join(", ") || "aucune"}`,
+        ];
+  const body =
+    result.divergences.length === 0
+      ? ["Aucun écart structurel."]
+      : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
+  return [header, "", ...error, ...pixels, ...fonts, ...body, ""].join("\n");
+}
+
+const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
+const results: ScreenResult[] = [];
+try {
+  for (const screen of config.screens) {
+    try {
+      results.push(await runScreen(browser, screen));
+    } catch (error) {
+      results.push({
+        screen,
+        divergences: [],
+        pixelsDiffering: null,
+        fonts: null,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+await mkdir(reportDir, { recursive: true });
+const summary = ["# Banc de fidélité", "", ...results.map(markdownFor)].join("\n");
+await writeFile(resolve(reportDir, "summary.md"), summary);
+process.stdout.write(`${summary}\n`);
+
+if (results.some((result) => failsGate(result.screen, result))) {
+  process.exitCode = 1;
+}

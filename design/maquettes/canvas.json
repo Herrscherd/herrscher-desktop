@@ -1,0 +1,1061 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "AgentNouveau.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "agents",
+   "title": "Créer un agent",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ArtefactMaquette.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "maquettes",
+   "title": "Canevas, Claude dessine un écran",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ArtefactMaquetteEcran.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "maquettes",
+   "title": "Un écran inspecté, commentaire vers commit",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ArtefactNatif.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "artefacts",
+   "title": "Artefact natif, versions et capacités",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ArtefactSession.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "artefacts",
+   "title": "Un artefact écrit par une session",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Connexion.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "demarrer",
+   "title": "Premier lancement, installer les providers",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "EtatEnCours.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "etats",
+   "title": "Tour en cours, file et interruption",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "EtatErreur.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "etats",
+   "title": "Plafond atteint, provider surchargé",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "EtatFocus.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "etats",
+   "title": "Mode focus, sans panneaux",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "EtatHorsLigne.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "etats",
+   "title": "Daemon injoignable",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "FichiersAjout.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "fichiers",
+   "title": "Ajouter un drive",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Flotte.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "flotte",
+   "title": "Flotte et approbations",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "IDE.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "surfaces",
+   "title": "Éditeur avec le panneau herrscher",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "ImagesTri.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "images",
+   "title": "Tri d’un lot par un agent",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Main.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "session",
+   "title": "Session en direct",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "MainApps.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "modes",
+   "title": "Ajouter une app au rail",
+   "w": 1440,
+   "x": 6080,
+   "y": 0
+  },
+  "MainHote.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "session",
+   "title": "Changer d’hôte en cours de session",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "MainMention.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "session",
+   "title": "Mentionner une issue ou une PR avec #",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "MainPanneaux.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "surfaces",
+   "title": "Navigateur piloté et terminaux",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "MainSuivre.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "session",
+   "title": "Suivre sur une passerelle",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "MainSurfaces.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "surfaces",
+   "title": "Ouvrir une surface",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ModeAgents.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "agents",
+   "title": "Un agent et son SOUL.md",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ModeArtefacts.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "modes",
+   "title": "Artefacts",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "ModeEditeur.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "modes",
+   "title": "Éditeur intégré",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ModeFichiers.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "fichiers",
+   "title": "Mode fichiers",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ModeImages.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "images",
+   "title": "La banque, un lot et son détail",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ModeMails.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "modes",
+   "title": "Mails, une vraie boîte avec l’agent dedans",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "ModeRevue.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "modes",
+   "title": "Revue des PR",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Notifications.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "flotte",
+   "title": "Centre de notifications et toasts",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "NouvelleSession.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "demarrer",
+   "title": "Nouvelle session",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "NouvelleSessionBranche.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "demarrer",
+   "title": "Branche et worktree",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "NouvelleSessionModele.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "demarrer",
+   "title": "Modèle et compte",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "Palette.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "flotte",
+   "title": "Palette Ctrl K",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ReglagesBots.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-agents",
+   "title": "Bots et duo",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ReglagesEditeurs.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-connexions",
+   "title": "Éditeurs",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ReglagesExecution.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-execution",
+   "title": "Approbations et budgets",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ReglagesHotes.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-execution",
+   "title": "Hôtes et plafonds",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "ReglagesMemoire.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-agents",
+   "title": "Mémoire et skills apprises",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "ReglagesNotifications.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-connexions",
+   "title": "Notifications",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "ReglagesPasserelles.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-connexions",
+   "title": "Passerelles",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ReglagesProviders.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-agents",
+   "title": "Providers et comptes",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "ReglagesSurfaces.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-execution",
+   "title": "Navigateur, terminal et appareils",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "ReglagesWorktrees.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "reglages-execution",
+   "title": "Branches et worktrees",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "Revue.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "flotte",
+   "title": "Revue des changements avant la PR",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "Systeme.dc.html": {
+   "expand": "fill",
+   "h": 1960,
+   "page": "systeme",
+   "title": "Système et composants hx",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Telephone.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "ailleurs",
+   "title": "Téléphone, web et Telegram",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "PartoutMail.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Demander sur une sélection de mail",
+   "page": "partout",
+   "expand": "fill"
+  },
+  "PartoutFichiers.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Une fenêtre d’agent sur trois fichiers",
+   "page": "partout",
+   "expand": "fill"
+  },
+  "PartoutMaquette.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Claude pioche dans la banque en dessinant",
+   "page": "partout",
+   "expand": "fill"
+  },
+  "PartoutCtrlJ.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Ctrl J dans le mode images",
+   "page": "partout",
+   "expand": "fill"
+  },
+  "SousAgentsFil.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Le fil d’un sous-agent, ouvert à côté de la session",
+   "page": "sousagents",
+   "expand": "fill"
+  },
+  "SousAgentsSalon.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Les coulisses : Claude et ses sous-agents dans un salon",
+   "page": "sousagents",
+   "expand": "fill"
+  },
+  "SousAgentsLignee.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "La lignée : on ouvre un sous-agent comme une session",
+   "page": "sousagents",
+   "expand": "fill"
+  },
+  "ModeAgenda.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Agenda, la semaine avec les agents",
+   "page": "modes",
+   "expand": "fill"
+  },
+  "ReglagesMCP.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Un registre unique, connexion OAuth, règle par outil",
+   "page": "mcp",
+   "expand": "fill"
+  },
+  "MCPSession.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Les outils de la session, depuis le composeur",
+   "page": "mcp",
+   "expand": "fill"
+  },
+  "NouvelleSessionAgent.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Choisir un agent, ou aucun",
+   "page": "demarrer",
+   "expand": "fill"
+  },
+  "DesignSysteme.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "La charte : rôles, contraste, qui l’utilise, exports",
+   "page": "designsystems",
+   "expand": "fill"
+  },
+  "DesignSystemeNouveau.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Claude compose une charte depuis tes sources",
+   "page": "designsystems",
+   "expand": "fill"
+  },
+  "AgentProfil.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "agents",
+   "title": "Profil : image, nom, couleur",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "AgentBots.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "agents",
+   "title": "Bot Discord de l’agent, réglé en entier",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "MailsRedaction.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Écrire : insérer depuis herrscher, vérifier, programmer",
+   "page": "mails",
+   "expand": "fill"
+  },
+  "ReglagesMails.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Boîtes, droits de l’agent et règles",
+   "page": "mails",
+   "expand": "fill"
+  },
+  "ReglagesConnexions.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Connexions, mes comptes externes",
+   "w": 1440,
+   "x": 0,
+   "y": 1300
+  },
+  "PartageDialogue.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Partager une connexion",
+   "w": 1440,
+   "x": 1520,
+   "y": 1300
+  },
+  "DemandeAcces.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Demande d’accès d’un agent, sur une session",
+   "w": 1440,
+   "x": 3040,
+   "y": 1300
+  },
+  "Organisation.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Organisation vsk, membres et connexions",
+   "w": 1440,
+   "x": 4560,
+   "y": 1300
+  },
+  "Projet.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Projet neublox, membres, hôtes et contenus",
+   "w": 1440,
+   "x": 6080,
+   "y": 1300
+  },
+  "ReglagesConfidentialite.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Confidentialité, départ et partages",
+   "w": 1440,
+   "x": 0,
+   "y": 2320
+  },
+  "Forfaits.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Forfaits Claude, cramer ce qui expire",
+   "w": 1440,
+   "x": 1520,
+   "y": 2320
+  },
+  "SuperAdmin.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Super admin, accès global",
+   "w": 1440,
+   "x": 3040,
+   "y": 2320
+  },
+  "AccesPCDemande.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Demande d’accès au PC d’un collègue",
+   "w": 1440,
+   "x": 4560,
+   "y": 2320
+  },
+  "AccesPCEnCours.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "page": "comptes",
+   "title": "Accès à mon PC, côté collègue",
+   "w": 1440,
+   "x": 6080,
+   "y": 2320
+  },
+  "ReglagesSkills.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Une skill partagée : à qui, chargée par qui, proposée par un agent",
+   "page": "skills",
+   "expand": "fill"
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-26T10:00:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "page": "session",
+  "view": "canvas"
+ },
+ "notes": {
+  "title-agents": {
+   "kind": "title1",
+   "maxW": 5920,
+   "page": "agents",
+   "text": "Des agents durables, chacun avec son âme",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-ailleurs": {
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "ailleurs",
+   "text": "Web et passerelles sur téléphone",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-artefacts": {
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "artefacts",
+   "text": "Des pages rendues par l’app, sans navigateur",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-demarrer": {
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "demarrer",
+   "text": "Premier lancement et nouvelle session",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-etats": {
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "etats",
+   "text": "Ce que montre une session quand ça bouge, casse ou décroche",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-fichiers": {
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "fichiers",
+   "text": "Les drives branchés, avec l’accès de chaque agent",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-flotte": {
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "flotte",
+   "text": "Suivre plusieurs sessions et relire",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-images": {
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "images",
+   "text": "imagebank dans l’app, lue et triée par les agents",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-maquettes": {
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "maquettes",
+   "text": "Une maquette est un artefact : canevas, commentaires, agent qui dessine",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-modes": {
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "modes",
+   "text": "Le rail de gauche change de mode",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-reglages-agents": {
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "reglages-agents",
+   "text": "Providers, bots et mémoire",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-reglages-connexions": {
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "reglages-connexions",
+   "text": "Passerelles, éditeurs et notifications",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-reglages-execution": {
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "reglages-execution",
+   "text": "Où et comment tournent les sessions",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-session": {
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "session",
+   "text": "Une session en direct",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-surfaces": {
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "surfaces",
+   "text": "Navigateur, terminal et autres surfaces",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-systeme": {
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "systeme",
+   "text": "Tokens et composants hx",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-partout": {
+   "x": 0,
+   "y": -300,
+   "text": "Demander depuis n’importe quel mode, en fenêtres, avec la banque d’images",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "partout",
+   "w": 240
+  },
+  "title-sousagents": {
+   "x": 0,
+   "y": -300,
+   "text": "Les sous-agents parlent dans des fils, comme sur Discord",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "sousagents",
+   "w": 240
+  },
+  "title-mcp": {
+   "x": 0,
+   "y": -300,
+   "text": "Serveurs MCP : un registre, des connexions qui tiennent, un poids visible",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "mcp",
+   "w": 240
+  },
+  "title-designsystems": {
+   "x": 0,
+   "y": -300,
+   "text": "Design systems : une charte vivante, branchée sur le code et les maquettes",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "designsystems",
+   "w": 240
+  },
+  "title-mails": {
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "mails",
+   "text": "Une boîte mail complète, reliée aux sessions, à l’agenda et aux drives",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title-comptes": {
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "comptes",
+   "text": "Comptes et partage : chaque connexion a un propriétaire, et chaque partage se retire",
+   "w": 240,
+   "x": 0,
+   "y": 1000
+  },
+  "title-skills": {
+   "x": 0,
+   "y": -300,
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "skills",
+   "w": 240,
+   "text": "Skills : une bibliothèque partagée, des versions relues, un poids visible"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "MainSuivre.dc.html",
+  "MainMention.dc.html",
+  "MainHote.dc.html",
+  "EtatEnCours.dc.html",
+  "EtatErreur.dc.html",
+  "EtatHorsLigne.dc.html",
+  "EtatFocus.dc.html",
+  "PartoutMail.dc.html",
+  "PartoutFichiers.dc.html",
+  "PartoutMaquette.dc.html",
+  "PartoutCtrlJ.dc.html",
+  "SousAgentsFil.dc.html",
+  "SousAgentsLignee.dc.html",
+  "SousAgentsSalon.dc.html",
+  "ReglagesMCP.dc.html",
+  "MCPSession.dc.html",
+  "ModeRevue.dc.html",
+  "ModeEditeur.dc.html",
+  "ModeMails.dc.html",
+  "MailsRedaction.dc.html",
+  "ReglagesMails.dc.html",
+  "ModeArtefacts.dc.html",
+  "MainApps.dc.html",
+  "ModeAgenda.dc.html",
+  "ModeAgents.dc.html",
+  "AgentNouveau.dc.html",
+  "AgentProfil.dc.html",
+  "AgentBots.dc.html",
+  "ArtefactSession.dc.html",
+  "ArtefactNatif.dc.html",
+  "ModeImages.dc.html",
+  "ImagesTri.dc.html",
+  "ArtefactMaquette.dc.html",
+  "ArtefactMaquetteEcran.dc.html",
+  "DesignSysteme.dc.html",
+  "DesignSystemeNouveau.dc.html",
+  "ModeFichiers.dc.html",
+  "FichiersAjout.dc.html",
+  "MainSurfaces.dc.html",
+  "MainPanneaux.dc.html",
+  "IDE.dc.html",
+  "Connexion.dc.html",
+  "NouvelleSession.dc.html",
+  "NouvelleSessionModele.dc.html",
+  "NouvelleSessionBranche.dc.html",
+  "NouvelleSessionAgent.dc.html",
+  "Flotte.dc.html",
+  "Palette.dc.html",
+  "Notifications.dc.html",
+  "Revue.dc.html",
+  "Telephone.dc.html",
+  "ReglagesProviders.dc.html",
+  "ReglagesBots.dc.html",
+  "ReglagesMemoire.dc.html",
+  "ReglagesExecution.dc.html",
+  "ReglagesHotes.dc.html",
+  "ReglagesWorktrees.dc.html",
+  "ReglagesSurfaces.dc.html",
+  "ReglagesPasserelles.dc.html",
+  "ReglagesEditeurs.dc.html",
+  "ReglagesNotifications.dc.html",
+  "Systeme.dc.html",
+  "ReglagesConnexions.dc.html",
+  "PartageDialogue.dc.html",
+  "DemandeAcces.dc.html",
+  "Organisation.dc.html",
+  "Projet.dc.html",
+  "ReglagesConfidentialite.dc.html",
+  "Forfaits.dc.html",
+  "SuperAdmin.dc.html",
+  "AccesPCDemande.dc.html",
+  "AccesPCEnCours.dc.html",
+  "ReglagesSkills.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "session",
+   "name": "Session"
+  },
+  {
+   "id": "etats",
+   "name": "États"
+  },
+  {
+   "id": "partout",
+   "name": "Partout"
+  },
+  {
+   "id": "sousagents",
+   "name": "Sous-agents"
+  },
+  {
+   "id": "mcp",
+   "name": "Serveurs MCP"
+  },
+  {
+   "id": "skills",
+   "name": "Bibliothèque de skills"
+  },
+  {
+   "id": "modes",
+   "name": "Modes"
+  },
+  {
+   "id": "mails",
+   "name": "Mails"
+  },
+  {
+   "id": "agents",
+   "name": "Agents et âmes"
+  },
+  {
+   "id": "artefacts",
+   "name": "Artefacts natifs"
+  },
+  {
+   "id": "images",
+   "name": "Banque d’images"
+  },
+  {
+   "id": "maquettes",
+   "name": "Maquettes"
+  },
+  {
+   "id": "designsystems",
+   "name": "Design systems"
+  },
+  {
+   "id": "fichiers",
+   "name": "Fichiers et drives"
+  },
+  {
+   "id": "surfaces",
+   "name": "Surfaces"
+  },
+  {
+   "id": "demarrer",
+   "name": "Démarrer"
+  },
+  {
+   "id": "flotte",
+   "name": "Flotte et revue"
+  },
+  {
+   "id": "ailleurs",
+   "name": "Téléphone"
+  },
+  {
+   "id": "reglages-agents",
+   "name": "Réglages, agents"
+  },
+  {
+   "id": "reglages-execution",
+   "name": "Réglages, exécution"
+  },
+  {
+   "id": "reglages-connexions",
+   "name": "Réglages, connexions"
+  },
+  {
+   "id": "systeme",
+   "name": "Système"
+  },
+  {
+   "id": "comptes",
+   "name": "Comptes et partage"
+  }
+ ],
+ "title": "Herrscher Desktop"
+}

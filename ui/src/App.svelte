@@ -1,8 +1,11 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import Shell from "./features/Shell.svelte";
+import type { FixtureScreen } from "./fixture/screens";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
+import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
+import { settingsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
@@ -12,9 +15,10 @@ import { setWebviewZoom } from "./zoom";
 
 interface Props {
   zoomStartup?: Promise<boolean>;
+  fixture?: FixtureScreen | null;
 }
 
-let { zoomStartup }: Props = $props();
+const { zoomStartup, fixture = null }: Props = $props();
 
 const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
@@ -26,6 +30,12 @@ const registry = new Registry(
     untrack(() => zoomStartup),
   ),
 );
+
+const initialFixture = untrack(() => fixture);
+if (initialFixture !== null) {
+  markFirstRunSeen(firstRunStorage());
+  registry.open(settingsRoute(initialFixture.section));
+}
 
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;

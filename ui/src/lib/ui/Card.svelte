@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   tone?: "neutral" | "warn" | "err";
   grow?: boolean;
   dense?: boolean;
@@ -13,12 +14,22 @@ interface Props {
   children: Snippet;
 }
 
-let { tone = "neutral", grow = false, dense = false, flush = false, bare = false, surface = "card", label, header, children }: Props =
-  $props();
+let {
+  fid = undefined,
+  tone = "neutral",
+  grow = false,
+  dense = false,
+  flush = false,
+  bare = false,
+  surface = "card",
+  label,
+  header,
+  children,
+}: Props = $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:dense class:flush class:bare data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
+<div class="card" class:grow class:dense class:flush class:bare data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}

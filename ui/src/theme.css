@@ -71,7 +71,7 @@
   --popover-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
   --scrim: rgba(0, 0, 0, 0.55);
   --scrim-compact: rgba(0, 0, 0, 0.6);
-  --font: "Inter Variable", system-ui, sans-serif;
+  --font: Inter, system-ui, sans-serif;
   --swatch-ink: #0a0a0a;
   --swatch-font: 600 9px / 1 var(--font);
   --swatch-size: 22px;
@@ -82,7 +82,7 @@
   --avatar-tile-size: 176px;
   --avatar-glyph-size: 88px;
   --agent-side-height: 818px;
-  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
   --motion: 150ms;
   --r-xs: 5px;
   --r-sm: 7px;

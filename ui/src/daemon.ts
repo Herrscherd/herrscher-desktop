@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { fixtureRequested, loadFixture } from "./fixture/gate";
 import type { Language } from "./i18n";
 
 export type FailureCode =
@@ -39,6 +40,10 @@ function asFailure(error: unknown): Failure {
 }
 
 export async function runCommand(argv: string[], lang: Language): Promise<CommandOutcome> {
+  const fixtureOutcome = (await loadFixture())?.fixtureCommand(argv) ?? null;
+  if (fixtureOutcome !== null) {
+    return fixtureOutcome;
+  }
   try {
     const reply = await invoke<CommandReply>("daemon_command", { argv, lang });
     return { ok: true, reply };
@@ -61,6 +66,9 @@ export async function runCommandFailure(argv: string[], lang: Language): Promise
 export type StartOutcome = { ok: true } | { ok: false; failure: Failure };
 
 export async function startDaemon(): Promise<StartOutcome> {
+  if (fixtureRequested()) {
+    return { ok: true };
+  }
   try {
     await invoke<null>("daemon_start");
     return { ok: true };
@@ -78,6 +86,9 @@ export function followEvents(
   cursor: EventCursor | null,
   onEvent: (line: string) => void,
 ): EventFollow {
+  if (fixtureRequested()) {
+    return { ended: new Promise<FollowEnd>(() => undefined), stop: () => Promise.resolve(true) };
+  }
   const events = new Channel<string>(onEvent);
   const ended = invoke<FollowEnd>("daemon_events", { cursor, events }).catch(
     (error: unknown): FollowEnd => ({ kind: "failed", ...asFailure(error) }),

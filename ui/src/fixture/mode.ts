@@ -1,0 +1,31 @@
+import type { CommandOutcome } from "../daemon";
+import { fixtureRequested } from "./gate";
+import { type FixtureScreen, fixtureScreens } from "./screens";
+
+export function fixtureOf(search: string): FixtureScreen | null {
+  const name = new URLSearchParams(search).get("fixture");
+  if (name === null || !Object.hasOwn(fixtureScreens, name)) {
+    return null;
+  }
+  return fixtureScreens[name] ?? null;
+}
+
+export function currentFixture(): FixtureScreen | null {
+  if (!fixtureRequested()) {
+    return null;
+  }
+  return fixtureOf(globalThis.location?.search ?? "");
+}
+
+export function fixtureCommand(argv: string[]): CommandOutcome | null {
+  const fixture = currentFixture();
+  if (fixture === null) {
+    return null;
+  }
+  const key = argv.join(" ");
+  const text = fixture.replies[key];
+  if (text === undefined) {
+    return { ok: true, reply: { kind: "refused", reason: `fixture: ${key}`, notice: null } };
+  }
+  return { ok: true, reply: { kind: "done", text, notice: null, output: null } };
+}
