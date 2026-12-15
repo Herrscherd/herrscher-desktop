@@ -187,6 +187,10 @@ describe("serializeProfile", () => {
       ignoredShortcuts: [],
     });
   });
+
+  it("keeps the zoom level out of the profile", () => {
+    expect(JSON.parse(serializeProfile(defaultProfile))).not.toHaveProperty("zoom");
+  });
 });
 
 describe("turns only when away", () => {
