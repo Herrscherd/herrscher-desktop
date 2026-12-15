@@ -5,14 +5,24 @@ import type { Gap } from "./tone";
 interface Props {
   gap?: Gap;
   wide?: boolean;
+  minColumn?: number | undefined;
   children: Snippet;
 }
 
-let { gap = 4, wide = false, children }: Props = $props();
+let { gap = 4, wide = false, minColumn = undefined, children }: Props = $props();
 </script>
 
 <div class="frame">
-  <div class="grid" class:wide style:gap="{gap * 4}px">{@render children()}</div>
+  <div
+    class="grid"
+    class:wide
+    style:gap={`calc(${gap * 4}px * var(--density-scale, 1))`}
+    style:grid-template-columns={minColumn === undefined
+      ? undefined
+      : `repeat(auto-fit, minmax(min(${minColumn}px, 100%), 1fr))`}
+  >
+    {@render children()}
+  </div>
 </div>
 
 <style>

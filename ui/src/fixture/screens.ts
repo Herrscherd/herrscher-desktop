@@ -1,7 +1,8 @@
 import { defaultAppearance } from "../model/profile";
+import { nativeRoute, type Route, settingsRoute } from "../model/registry";
 
 export interface FixtureScreen {
-  section: string;
+  open: Route;
   replies: Record<string, string>;
 }
 
@@ -111,7 +112,7 @@ const maquetteProfile = {
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
-    section: "providers",
+    open: settingsRoute("providers"),
     replies: {
       "ui prefs get --revision --json": JSON.stringify({
         revision: profileRevision,
@@ -122,6 +123,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "health --json": JSON.stringify(health),
       "usage --json": JSON.stringify(usageLimits),
       "models list --json": JSON.stringify(modelList),
+    },
+  },
+  Flotte: {
+    open: nativeRoute("fleet"),
+    replies: {
+      "ui prefs get --revision --json": JSON.stringify({
+        revision: profileRevision,
+        profile: maquetteProfile,
+      }),
+      "session list --json": "[]",
+      "health --json": JSON.stringify(health),
+      "usage --range 24h --json": JSON.stringify(usageLimits),
+      "host list --json": "[]",
+      "schedule list --json": "[]",
+      "approve list --json": "[]",
     },
   },
 };

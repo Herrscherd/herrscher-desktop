@@ -7,6 +7,7 @@ import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
+import { nativeRoute, settingsRoute } from "../model/registry";
 import type { ZoomLevel } from "../model/zoom";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
@@ -18,6 +19,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const providers = fixtureScreens.ReglagesProviders;
+const fleet = fixtureScreens.Flotte;
 
 function replyOf(key: string): string {
   const text = providers?.replies[key];
@@ -50,7 +52,12 @@ describe("sélection de la fixture", () => {
 
   it("choisit l'écran ReglagesProviders et ses réglages", () => {
     expect(fixtureOf("?fixture=ReglagesProviders")).toBe(providers);
-    expect(providers?.section).toBe("providers");
+    expect(providers?.open).toEqual(settingsRoute("providers"));
+  });
+
+  it("choisit l'écran Flotte, ouvert sur la vue de flotte", () => {
+    expect(fixtureOf("?fixture=Flotte")).toBe(fleet);
+    expect(fleet?.open).toEqual(nativeRoute("fleet"));
   });
 });
 

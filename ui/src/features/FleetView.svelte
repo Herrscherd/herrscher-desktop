@@ -337,7 +337,7 @@ function gatewaysOf(session: string): readonly string[] {
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
-    <Stack direction="row" gap={3} wrap>
+    <Grid gap={3} minColumn={140}>
       <Kpi
         dense
         label={t("fleet.kpi.working")}
@@ -361,7 +361,7 @@ function gatewaysOf(session: string): readonly string[] {
           hint={`${quota.vendor}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
         />
       {/if}
-    </Stack>
+    </Grid>
     {#if gatewayFailure !== null}
       <Notice
         lead={t(`failure.${gatewayFailure.code}`)}
@@ -538,18 +538,20 @@ function gatewaysOf(session: string): readonly string[] {
     {/if}
     <Card>
       {#snippet header()}
-        <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.sessionsTable")}</Text>
+        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
         <Spacer />
-        <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
-        <Button variant="ghost" size="sm" icon={ArrowUp} iconSize={12} tight onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
-        <Segmented
-          label={t("fleet.filter.label")}
-          options={filterOptions}
-          value={filter}
-          onselect={(option) => {
-            filter = option;
-          }}
-        />
+        <Stack direction="row" gap={2} align="center" scrollX>
+          <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
+          <Button variant="ghost" size="sm" icon={ArrowUp} iconSize={12} tight onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
+          <Segmented
+            label={t("fleet.filter.label")}
+            options={filterOptions}
+            value={filter}
+            onselect={(option) => {
+              filter = option;
+            }}
+          />
+        </Stack>
       {/snippet}
       {#if visible.length === 0}
         <Text tone="di">
