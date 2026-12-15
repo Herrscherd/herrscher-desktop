@@ -144,10 +144,6 @@ export function waitOptions(defaults: ExecutionDefaults): string[] {
     .sort((left, right) => durationSeconds(left) - durationSeconds(right));
 }
 
-export function waitLabel(wait: string): string {
-  return wait.replace(/h0m0s$/, "h").replace(/m0s$/, "m");
-}
-
 export function costFromDraft(draft: string, max: number): number | null {
   const trimmed = draft.trim();
   if (trimmed === "") {

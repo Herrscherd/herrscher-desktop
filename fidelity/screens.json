@@ -24,7 +24,7 @@
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",
       "ready": "approvals-projects",
-      "status": "en-cours",
+      "status": "conforme",
       "maxPixelsDiffering": 0
     }
   ]

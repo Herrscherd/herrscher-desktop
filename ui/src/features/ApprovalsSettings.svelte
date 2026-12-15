@@ -40,14 +40,15 @@ import {
   type ScopedApprovalRules,
   type UnreadableSession,
 } from "../model/creation";
+import { formatDuration } from "../model/duration";
 import {
   approvalModeChoices,
   costFromDraft,
+  durationSeconds,
   type ExecutionDefaults,
   type ExecutionDefaultsChange,
   executionDefaultsWriteArgv,
   loadExecutionDefaults,
-  waitLabel,
   waitOptions,
 } from "../model/executionDefaults";
 import { formatDollars } from "../model/format";
@@ -84,7 +85,12 @@ const modeOptions = $derived(
   approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
 );
 const waitChoices = $derived<SelectOption[]>(
-  current === null ? [] : waitOptions(current).map((wait) => ({ value: wait, label: waitLabel(wait) })),
+  current === null
+    ? []
+    : waitOptions(current).map((wait) => ({
+        value: wait,
+        label: formatDuration(durationSeconds(wait), language, t),
+      })),
 );
 
 const rows = $derived<ApprovalRow[]>(
@@ -250,6 +256,7 @@ const projectsDescription = $derived(
   <TextField
     bind:value={sessionCostDraft}
     width="90px"
+    prefix="$"
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
@@ -265,6 +272,7 @@ const projectsDescription = $derived(
     <TextField
       bind:value={dayCostDraft}
       width="90px"
+      prefix="$"
       inputmode="decimal"
       label={t("approvals.execution.dayCost")}
       placeholder={t("approvals.execution.noCap")}

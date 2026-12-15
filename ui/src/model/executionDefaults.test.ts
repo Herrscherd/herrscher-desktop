@@ -5,7 +5,6 @@ import {
   type ExecutionDefaults,
   executionDefaultsWriteArgv,
   parseExecutionDefaults,
-  waitLabel,
   waitOptions,
 } from "./executionDefaults";
 
@@ -105,14 +104,6 @@ describe("waitOptions", () => {
 
   it("keeps a current value the bounds do not cover, first among the choices", () => {
     expect(waitOptions({ ...defaults, wait: "30s" })[0]).toBe("30s");
-  });
-});
-
-describe("waitLabel", () => {
-  it("shows a duration in its short form", () => {
-    expect(waitLabel("5m0s")).toBe("5m");
-    expect(waitLabel("1h0m0s")).toBe("1h");
-    expect(waitLabel("13m30s")).toBe("13m30s");
   });
 });
 
