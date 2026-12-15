@@ -86,7 +86,14 @@ describe("subagentThread", () => {
       session("lead", ""),
       session("inventaire-tui", "lead", {
         usage: {
-          ...startedAt("2026-12-07T14:03:00Z"),
+          cost: 0,
+          tokensIn: 0,
+          tokensOut: 0,
+          turns: 0,
+          costCap: 0,
+          tokenCap: 0,
+          startedAt: Date.parse("2026-12-07T14:03:00Z"),
+          pausedReason: "",
           toolCalls: 3,
           messages: 5,
           lastTurnMs: 8000,
@@ -165,6 +172,10 @@ describe("subagentThread", () => {
         agent: "claude",
         cost: 0.31,
         turns: 3,
+        toolCalls: 0,
+        messages: 0,
+        lastTurnMilliseconds: 0,
+        lastReply: "",
         elapsedMilliseconds: 7 * 60_000,
       },
     ]);
