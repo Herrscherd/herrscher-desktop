@@ -127,6 +127,7 @@ const visibleGroups = $derived(
     <Stack paddingCss="0 8px 6px">
       <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
     </Stack>
+    <div data-fid="nav">
     <Stack paddingCss="0 8px">
       {#each visibleGroups as group (group.key)}
         <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
@@ -147,6 +148,7 @@ const visibleGroups = $derived(
         {/each}
       {/each}
     </Stack>
+    </div>
     {#snippet footer()}
       {#if version !== ""}
         <Stack direction="row" gap={2} align="center">

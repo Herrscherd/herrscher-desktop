@@ -207,27 +207,31 @@ function isImplicit(card: ProviderCard): boolean {
           {@render remedy(card.remedy)}
         {/if}
       </Stack>
-      <DataTable
-        label={t("providers.accountCount", { count: card.accounts.length })}
-        columns={accountColumns(card.accounts.length)}
-        rows={card.accounts}
-        rowKey={(account) => account.name}
-        rowHeight={36}
-        headerVariant="label"
-      >
-        {#snippet cell(account, key)}
-          {@render accountCell(account, key)}
-        {/snippet}
-      </DataTable>
+      <div data-fid="accounts">
+        <DataTable
+          label={t("providers.accountCount", { count: card.accounts.length })}
+          columns={accountColumns(card.accounts.length)}
+          rows={card.accounts}
+          rowKey={(account) => account.name}
+          rowHeight={36}
+          headerVariant="label"
+        >
+          {#snippet cell(account, key)}
+            {@render accountCell(account, key)}
+          {/snippet}
+        </DataTable>
+      </div>
       {#if card.models.length > 0}
-        <Stack direction="column" gap={2}>
-          <Text tone="fg" weight={500}>{t("providers.models")}</Text>
-          <Stack direction="row" gap={1} wrap>
-            {#each card.models as model (model)}
-              {@render modelChip(model)}
-            {/each}
+        <div data-fid="models">
+          <Stack direction="column" gap={2}>
+            <Text tone="fg" weight={500}>{t("providers.models")}</Text>
+            <Stack direction="row" gap={1} wrap>
+              {#each card.models as model (model)}
+                {@render modelChip(model)}
+              {/each}
+            </Stack>
           </Stack>
-        </Stack>
+        </div>
       {/if}
       {@const addCommand = addAccountCommand(card.name, t)}
       <Stack direction="column" gap={2}>
@@ -284,11 +288,13 @@ function isImplicit(card: ProviderCard): boolean {
         {@render remedy(card.remedy)}
       {/if}
       {#if card.models.length > 0}
-        <Stack direction="row" gap={1} wrap>
-          {#each card.models as model (model)}
-            {@render modelChip(model)}
-          {/each}
-        </Stack>
+        <div data-fid="models">
+          <Stack direction="row" gap={1} wrap>
+            {#each card.models as model (model)}
+              {@render modelChip(model)}
+            {/each}
+          </Stack>
+        </div>
       {/if}
       {#if first && fallback !== null}
         <Stack direction="row" gap={2} align="center">
@@ -301,15 +307,17 @@ function isImplicit(card: ProviderCard): boolean {
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  <Stack direction="row" gap={4} align="start">
-    <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("providers.title")}</Text>
-      <Text size="md" tone="mu">{t("providers.intro")}</Text>
+  <div data-fid="header">
+    <Stack direction="row" gap={4} align="start">
+      <Stack direction="column" gap={1} grow>
+        <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("providers.title")}</Text>
+        <Text size="md" tone="mu">{t("providers.intro")}</Text>
+      </Stack>
+      <Button size="sm" variant="outline" icon={RotateCw} iconSize={13} tight loose disabled={!daemonOnline} onclick={() => void load()}>
+        {t("providers.detect")}
+      </Button>
     </Stack>
-    <Button size="sm" variant="outline" icon={RotateCw} iconSize={13} tight loose disabled={!daemonOnline} onclick={() => void load()}>
-      {t("providers.detect")}
-    </Button>
-  </Stack>
+  </div>
   {#if page === null}
     <Text tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
   {:else}
@@ -330,11 +338,13 @@ function isImplicit(card: ProviderCard): boolean {
       {/if}
       <Stack direction="column" gap={2}>
         {#each page.cards as card, index (card.name)}
-          {#if isImplicit(card)}
-            {@render implicitCard(card, index === 0)}
-          {:else}
-            {@render providerCard(card, index === 0)}
-          {/if}
+          <div data-fid={`provider-${card.name}`}>
+            {#if isImplicit(card)}
+              {@render implicitCard(card, index === 0)}
+            {:else}
+              {@render providerCard(card, index === 0)}
+            {/if}
+          </div>
         {/each}
       </Stack>
       {#if page.cards.length === 0}

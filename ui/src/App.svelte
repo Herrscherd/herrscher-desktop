@@ -1,7 +1,10 @@
 <script lang="ts">
 import Shell from "./features/Shell.svelte";
+import { currentFixture } from "./fixture/mode";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
+import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
+import { settingsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
@@ -9,6 +12,12 @@ import { Workspace } from "./model/workspace.svelte";
 const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
 const registry = new Registry(locale);
+
+const fixture = currentFixture();
+if (fixture !== null) {
+  markFirstRunSeen(firstRunStorage());
+  registry.open(settingsRoute(fixture.section));
+}
 
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;
