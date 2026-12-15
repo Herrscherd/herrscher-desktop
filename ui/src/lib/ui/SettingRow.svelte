@@ -65,6 +65,7 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
   }
 
   .row.wrap {
+    padding: 10px 0;
     flex-wrap: wrap;
     gap: 8px 24px;
     container-type: inline-size;

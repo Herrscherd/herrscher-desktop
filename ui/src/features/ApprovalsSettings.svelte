@@ -43,6 +43,7 @@ import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
+import SettingsPageHead from "./SettingsPageHead.svelte";
 
 type ApprovalRow =
   | { id: string; kind: "rule"; scoped: ScopedRule }
@@ -203,19 +204,16 @@ function scopeLabel(row: ApprovalRow): string {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4}>
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600}>{t("approvals.title")}</Text>
-    <Text size="md" tone="mu">{t("approvals.intro")}</Text>
-  </Stack>
+<Stack direction="column">
+  <SettingsPageHead title={t("approvals.title")} description={t("approvals.intro")} descriptionWidth="560px" />
 
   <Stack direction="column">
     <Stack marginCss="22px 0 8px">
-      <Text as="h2" size="xs" weight={500} tone="mu">{t("approvals.section.approvals")}</Text>
+      <Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.approvals")}</Text>
     </Stack>
     <Card flush>
       {#if executionFailure !== null}
-        <Stack paddingCss="12px 14px">
+        <Stack paddingCss="12px 0">
           <Notice
             lead={t(`failure.${executionFailure.code}`)}
             detail={executionFailure.detail === "" ? t("daemon.noDetail") : executionFailure.detail}
@@ -223,9 +221,9 @@ function scopeLabel(row: ApprovalRow): string {
         </Stack>
       {/if}
       {#if execution === null}
-        <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+        <Stack paddingCss="12px 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
       {:else if !execution.ok}
-        <Stack paddingCss="12px 14px">
+        <Stack paddingCss="12px 0">
           <Notice
             lead={t(`failure.${execution.failure.code}`)}
             detail={execution.failure.detail === "" ? t("daemon.noDetail") : execution.failure.detail}
@@ -244,28 +242,28 @@ function scopeLabel(row: ApprovalRow): string {
           <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
         {/snippet}
         {#if adding}
-          <Stack direction="column" gap={2} paddingCss="12px 14px">
+          <Stack direction="column" gap={2} paddingCss="12px 0">
             <Text weight={600}>{t("approvals.rules.terminal.title")}</Text>
             <Text size="xs" tone="di">{t("approvals.rules.terminal.hint")}</Text>
             <Preformatted text={approvalRuleCommand} />
           </Stack>
         {/if}
         {#if removal !== null}
-          <Stack paddingCss="12px 14px">
+          <Stack paddingCss="12px 0">
             <Notice lead={t(`failure.${removal.code}`)} detail={removal.detail === "" ? t("daemon.noDetail") : removal.detail} />
           </Stack>
         {/if}
         {#if rules === null}
-          <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+          <Stack paddingCss="12px 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
         {:else if !rules.ok}
-          <Stack paddingCss="12px 14px">
+          <Stack paddingCss="12px 0">
             <Notice
               lead={t(`failure.${rules.failure.code}`)}
               detail={rules.failure.detail === "" ? t("daemon.noDetail") : rules.failure.detail}
             />
           </Stack>
         {:else}
-          <Stack marginCss="-4px 0">
+          <Stack marginCss="-4px -14px">
             <DataTable
               label={t("approvals.rules.tableLabel")}
               {columns}
@@ -276,7 +274,7 @@ function scopeLabel(row: ApprovalRow): string {
             />
           </Stack>
           {#if rows.length === 0}
-            <Stack paddingCss="12px 14px"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+            <Stack paddingCss="12px 0"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
           {/if}
         {/if}
       </Card>
@@ -285,13 +283,13 @@ function scopeLabel(row: ApprovalRow): string {
 
   <Stack direction="column">
     <Stack marginCss="22px 0 8px">
-      <Text as="h2" size="xs" weight={500} tone="mu">{t("approvals.section.budgets")}</Text>
+      <Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text>
     </Stack>
     <Card flush>
       {#if current !== null}
         <SettingRow wrap title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
       {/if}
-      <Stack direction="column" gap={2} paddingCss="10px 14px" divided={current !== null}>
+      <Stack direction="column" gap={2} paddingCss="10px 0" divided={current !== null}>
         <Text size="md" weight={500} tone="fg">{t("approvals.spend.title")}</Text>
         {#if spend === null}
           <Text tone="di">{t("approvals.loading")}</Text>
