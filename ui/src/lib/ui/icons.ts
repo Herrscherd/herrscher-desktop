@@ -64,6 +64,7 @@ export {
   GitPullRequest,
   Laptop,
   LayoutGrid,
+  ListFilter,
   LoaderCircle,
   Lock,
   MessageSquare,

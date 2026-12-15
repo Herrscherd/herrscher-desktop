@@ -24,6 +24,7 @@ import {
   Kpi,
   Laptop,
   LayoutGrid,
+  ListFilter,
   LiveStatus,
   LoaderCircle,
   Monogram,
@@ -253,6 +254,10 @@ function sortGlyph(key: FleetSortKey): IconGlyph | undefined {
     return undefined;
   }
   return sort.direction === "ascending" ? ArrowUp : ArrowDown;
+}
+
+function activityGlyph(): IconGlyph {
+  return sort.key === "activity" && sort.direction === "descending" ? ArrowDown : ArrowUp;
 }
 
 function sortDescription(key: FleetSortKey): string | undefined {
@@ -551,6 +556,8 @@ function gatewaysOf(session: string): readonly string[] {
         <Button
           variant="ghost"
           size="sm"
+          icon={ListFilter}
+          iconSize={12}
           pressed={sort.key === "kind"}
           pressedFill={false}
           description={sortDescription("kind")}
@@ -560,13 +567,12 @@ function gatewaysOf(session: string): readonly string[] {
         <Button
           variant="ghost"
           size="sm"
-          icon={ArrowUp}
+          icon={activityGlyph()}
           iconSize={12}
           tight
           pressed={sort.key === "activity"}
           pressedFill={false}
           description={sortDescription("activity")}
-          iconEnd={sortGlyph("activity")}
           onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
         >
         <Segmented
