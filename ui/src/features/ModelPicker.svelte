@@ -19,7 +19,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
-import { agentInitial, brandInitial } from "../model/agents";
+import { brandInitial } from "../model/agents";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
 import {
   contextLabel,
@@ -31,6 +31,7 @@ import {
 } from "../model/models";
 import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
 import { type AccountLimits, maxUsedPercent } from "../model/providers";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   value?: string;
@@ -218,18 +219,21 @@ function pickVendor(name: string) {
                 {/snippet}
               </SectionLabel>
               {#each vendorAccounts as entry, index (entry.account)}
+                {#snippet accountMark(letter: string)}
+                  <Monogram
+                    {letter}
+                    size="xs"
+                    tone="account"
+                    fill={accountFills[index % accountFills.length] ?? accountFills[0]}
+                  />
+                {/snippet}
                 <Button
                   variant="ghost"
                   size="account"
                   pressed={account === entry.account}
                   onclick={() => toggleAccount(entry.account)}
                 >
-                  <Monogram
-                    letter={agentInitial(entry.account)}
-                    size="xs"
-                    tone="account"
-                    fill={accountFills[index % accountFills.length] ?? accountFills[0]}
-                  />
+                  <BrandMark name={entry.account} size="xs" mark={accountMark} />
                   <Stack direction="column" gap={0} grow>
                     <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
                     <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry)}</Text>

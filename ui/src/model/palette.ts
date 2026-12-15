@@ -1,4 +1,5 @@
 import type { Translate } from "../i18n";
+import { brandInitial } from "./agents";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
@@ -155,7 +156,7 @@ function accountEntries({ current, accounts, translate }: PaletteSource): Palett
       group: "accounts",
       label: translate("palette.account.continue", { account: entry.account }),
       detail: quotaDetail(entry, translate),
-      badge: entry.account.charAt(0).toUpperCase(),
+      badge: brandInitial(entry.account) || null,
       statusLabel: null,
       note: translate("palette.account.hot"),
       command: { kind: "account", session: current.name, profile: entry.account },

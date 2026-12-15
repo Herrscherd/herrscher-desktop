@@ -44,6 +44,7 @@ import AgentMemory from "./AgentMemory.svelte";
 import AgentProfileTab from "./AgentProfileTab.svelte";
 import AgentSkills from "./AgentSkills.svelte";
 import AgentTools from "./AgentTools.svelte";
+import BrandMark from "./BrandMark.svelte";
 import DuplicateAgent from "./DuplicateAgent.svelte";
 import SoulEditor from "./SoulEditor.svelte";
 
@@ -268,7 +269,7 @@ function closeDuplicate(created: string | null) {
           <Separator />
           <Stack direction="column" gap={2} paddingCss="12px 14px">
             <SectionLabel>
-              <Monogram letter={agentInitial(gateway.kind)} size="xxs" />
+              <BrandMark name={gateway.kind} size="xxs" />
               {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
             </SectionLabel>
             {@const state = gatewayStates.get(gateway.kind)}

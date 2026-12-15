@@ -1,7 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Check, Chip, Code, Copy, Monogram, Separator, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Check, Chip, Code, Copy, Separator, Spacer, Stack, Text } from "../lib/ui";
 import { type HealthCheck, noticeLook, remedyCommand, stateLook } from "../model/health";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   check: HealthCheck;
@@ -12,7 +13,6 @@ let { check }: Props = $props();
 const { t } = useLocale();
 const look = $derived(stateLook(check.state));
 const chipTone = $derived(look.tone === "idle" ? "neutral" : look.tone);
-const initials = $derived(check.name.slice(0, 2).toUpperCase());
 const detail = $derived(check.detail === null ? null : noticeLook(check.detail));
 const detailText = $derived(detail === null ? null : t(detail.key, detail.params));
 const showsDetail = $derived(detailText !== null && detailText !== t(look.key));
@@ -33,7 +33,7 @@ async function copyCommand(value: string) {
 <Stack gap={0}>
   <Separator />
   <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
-    <Monogram letter={initials} />
+    <BrandMark name={check.name} size="md" />
     <Stack gap={0}>
       <Text tone="fg" size="md" weight={500}>{check.name}</Text>
       {#if check.account !== ""}

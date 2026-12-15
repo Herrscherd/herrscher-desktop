@@ -4,7 +4,7 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Monogram, Notice, Stack, Text } from "../lib/ui";
 import { type AgentProfile, replyLabel } from "../model/agentProfile";
-import type { AgentOption } from "../model/agents";
+import { type AgentOption, agentInitial } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
 import { loadAgents, loadModels } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -91,7 +91,7 @@ function modelText(profile: AgentProfile): string {
 
 {#snippet botCell(profile: AgentProfile)}
   <Stack direction="row" gap={3} align="center">
-    <Monogram letter={profile.name.charAt(0).toLocaleUpperCase(language)} size="md" tone="tile" />
+    <Monogram letter={agentInitial(profile.name)} size="md" tone="tile" />
     <Stack direction="column" gap={1}>
       <Stack direction="row" gap={2} align="center">
         <Text weight={500} tone="fg">{profile.name}</Text>

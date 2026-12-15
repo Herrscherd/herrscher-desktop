@@ -3,6 +3,7 @@ import {
   agentDetail,
   agentInitial,
   brandInitial,
+  brandInitials,
   currentAgent,
   filterAgents,
   parseAgentList,
@@ -89,6 +90,28 @@ describe("brandInitial", () => {
   it("gives no mark when the name has no letter", () => {
     expect(brandInitial("#")).toBe("");
     expect(brandInitial("")).toBe("");
+    expect(brandInitial("123")).toBe("");
+  });
+});
+
+describe("brandInitials", () => {
+  it("gives the two first letters, uppercased, skipping what is not a letter", () => {
+    expect(brandInitials("neublox")).toBe("NE");
+    expect(brandInitials("2fa")).toBe("FA");
+    expect(brandInitials("v-g")).toBe("VG");
+  });
+
+  it("keeps a single letter when the name has only one", () => {
+    expect(brandInitials("x")).toBe("X");
+  });
+
+  it("keeps an accented letter", () => {
+    expect(brandInitials("élan")).toBe("ÉL");
+  });
+
+  it("gives no mark when the name has no letter", () => {
+    expect(brandInitials("")).toBe("");
+    expect(brandInitials("123")).toBe("");
   });
 });
 

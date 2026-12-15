@@ -9,7 +9,6 @@ import {
   EmptyState,
   ListItem,
   LoaderCircle,
-  Monogram,
   Notice,
   Pane,
   RotateCw,
@@ -36,6 +35,7 @@ import {
 import type { HealthSnapshot } from "../model/health";
 import type { Listing } from "../model/listing";
 import type { ProjectRow } from "../model/projects";
+import BrandMark from "./BrandMark.svelte";
 import HealthCheckRow from "./HealthCheckRow.svelte";
 
 interface Props {
@@ -69,10 +69,6 @@ async function refresh() {
   const [read, projectList] = await Promise.all([loadHealthSnapshot(language), loadProjects(language)]);
   load = read.ok ? { kind: "ready", snapshot: read.value } : { kind: "failed", failure: read.failure };
   projects = projectList;
-}
-
-function projectInitials(name: string): string {
-  return name.slice(0, 2).toUpperCase();
 }
 
 function markState(index: number): "done" | "current" | "todo" {
@@ -220,7 +216,7 @@ onMount(() => {
               <Separator />
             {/if}
             <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
-              <Monogram letter={projectInitials(project.name)} />
+              <BrandMark name={project.name} size="md" />
               <Text tone="fg" size="md" weight={500} truncate>{project.name}</Text>
               <Spacer />
               <Text size="sm" tone="di" numeric>
