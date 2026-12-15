@@ -84,7 +84,7 @@ const columns = $derived<DataColumn[]>([
   { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "auto" },
   { key: "motif", label: t("approvals.col.motif"), width: "55%", compactWidth: "auto" },
   { key: "scope", label: t("approvals.col.scope"), width: "20%", compactWidth: "auto", hideWhenCompact: true },
-  { key: "actions", label: t("approvals.rules.actions"), width: "10%", compactWidth: "72px" },
+  { key: "actions", label: t("approvals.rules.actions"), width: "10%", compactWidth: "auto" },
 ]);
 
 onMount(() => {
@@ -209,33 +209,35 @@ function scopeLabel(row: ApprovalRow): string {
     <Text size="md" tone="mu">{t("approvals.intro")}</Text>
   </Stack>
 
-  <section class="section">
-    <h2 class="section-title">{t("approvals.section.approvals")}</h2>
-    <div class="card">
+  <Stack direction="column">
+    <Stack marginCss="22px 0 8px">
+      <Text as="h2" size="xs" weight={500} tone="mu">{t("approvals.section.approvals")}</Text>
+    </Stack>
+    <Card flush>
       {#if executionFailure !== null}
-        <div class="notice-row">
+        <Stack paddingCss="12px 14px">
           <Notice
             lead={t(`failure.${executionFailure.code}`)}
             detail={executionFailure.detail === "" ? t("daemon.noDetail") : executionFailure.detail}
           />
-        </div>
+        </Stack>
       {/if}
       {#if execution === null}
-        <div class="notice-row"><Text tone="di">{t("approvals.loading")}</Text></div>
+        <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
       {:else if !execution.ok}
-        <div class="notice-row">
+        <Stack paddingCss="12px 14px">
           <Notice
             lead={t(`failure.${execution.failure.code}`)}
             detail={execution.failure.detail === "" ? t("daemon.noDetail") : execution.failure.detail}
           />
-        </div>
+        </Stack>
       {:else}
         <SettingRow wrap title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
         <SettingRow wrap title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
       {/if}
-    </div>
+    </Card>
 
-    <div class="rules">
+    <Stack direction="column" marginCss="8px 0 0">
       <Card flush>
         {#snippet header()}
           <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
@@ -278,16 +280,18 @@ function scopeLabel(row: ApprovalRow): string {
           {/if}
         {/if}
       </Card>
-    </div>
-  </section>
+    </Stack>
+  </Stack>
 
-  <section class="section">
-    <h2 class="section-title">{t("approvals.section.budgets")}</h2>
-    <div class="card">
+  <Stack direction="column">
+    <Stack marginCss="22px 0 8px">
+      <Text as="h2" size="xs" weight={500} tone="mu">{t("approvals.section.budgets")}</Text>
+    </Stack>
+    <Card flush>
       {#if current !== null}
         <SettingRow wrap title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
       {/if}
-      <div class="spend" class:divided={current !== null}>
+      <Stack direction="column" gap={2} paddingCss="10px 14px" divided={current !== null}>
         <Text size="md" weight={500} tone="fg">{t("approvals.spend.title")}</Text>
         {#if spend === null}
           <Text tone="di">{t("approvals.loading")}</Text>
@@ -304,46 +308,7 @@ function scopeLabel(row: ApprovalRow): string {
             {/each}
           </Stack>
         {/if}
-      </div>
-    </div>
-  </section>
+      </Stack>
+    </Card>
+  </Stack>
 </Stack>
-
-<style>
-  .section {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .section-title {
-    margin: 22px 0 8px;
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--mu);
-  }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-  }
-
-  .rules {
-    margin-top: 8px;
-  }
-
-  .notice-row {
-    padding: 12px 14px;
-  }
-
-  .spend {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 14px;
-  }
-
-  .spend.divided {
-    border-top: 1px solid var(--line);
-  }
-</style>
