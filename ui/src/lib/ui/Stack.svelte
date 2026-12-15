@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { Fidable } from "./fid";
+import "./layout.css";
 import { type Gap, type Wash, washTokens } from "./tone";
 
 interface Props extends Fidable {
@@ -10,6 +11,7 @@ interface Props extends Fidable {
   justify?: "start" | "center" | "end" | "between";
   grow?: boolean;
   wrap?: boolean;
+  narrowStart?: boolean;
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
@@ -38,6 +40,7 @@ let {
   justify = "start",
   grow = false,
   wrap = false,
+  narrowStart = false,
   padding = 0,
   paddingX,
   paddingCss,
@@ -59,9 +62,11 @@ let {
 }: Props = $props();
 </script>
 
+{#snippet stackBody()}
 <div
-  class="stack"
+  class="stack ui-stack"
   data-fid={fid}
+  data-narrow-start={narrowStart ? "" : undefined}
   class:grow
   class:wrap
   class:sunk
@@ -92,6 +97,13 @@ let {
 >
   {@render children()}
 </div>
+{/snippet}
+
+{#if narrowStart}
+  <div class="ui-narrow">{@render stackBody()}</div>
+{:else}
+  {@render stackBody()}
+{/if}
 
 <style>
   .stack {
