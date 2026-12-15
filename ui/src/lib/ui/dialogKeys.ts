@@ -11,6 +11,10 @@ function isFocusTarget(element: HTMLElement): boolean {
   });
 }
 
+export function focusTargetsOf(panel: HTMLElement): HTMLElement[] {
+  return [...panel.querySelectorAll<HTMLElement>(candidates)].filter(isFocusTarget);
+}
+
 export function handleDialogKey(
   event: KeyboardEvent,
   panel: HTMLElement | undefined,
@@ -24,7 +28,7 @@ export function handleDialogKey(
   if (event.key !== "Tab" || panel === undefined) {
     return;
   }
-  const targets = [...panel.querySelectorAll<HTMLElement>(candidates)].filter(isFocusTarget);
+  const targets = focusTargetsOf(panel);
   const active = document.activeElement;
   const current = active instanceof HTMLElement ? targets.indexOf(active) : -1;
   const next = focusTrapTarget(targets.length, current, event.shiftKey);

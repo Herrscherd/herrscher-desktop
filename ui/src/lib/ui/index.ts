@@ -29,6 +29,7 @@ export { default as FilePicker } from "./FilePicker.svelte";
 export { default as Footer } from "./Footer.svelte";
 export { default as Frame } from "./Frame.svelte";
 export { default as Frozen } from "./Frozen.svelte";
+export { firstConnected } from "./focusReturn";
 export { default as Grid } from "./Grid.svelte";
 export { default as Hx } from "./Hx.svelte";
 export { default as Icon } from "./Icon.svelte";

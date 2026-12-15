@@ -1,6 +1,7 @@
 <script lang="ts">
-import { onDestroy, type Snippet } from "svelte";
-import { handleDialogKey } from "./dialogKeys";
+import { onDestroy, onMount, type Snippet } from "svelte";
+import { focusTargetsOf, handleDialogKey } from "./dialogKeys";
+import { firstConnected } from "./focusReturn";
 import IconButton from "./IconButton.svelte";
 import { X } from "./icons";
 import Text from "./Text.svelte";
@@ -34,16 +35,22 @@ function focusPanelOnVeil(event: MouseEvent) {
 }
 
 $effect(() => {
-  window.addEventListener("keydown", keepFocusInside);
+  window.addEventListener("keydown", keepFocusInside, true);
   window.addEventListener("mousedown", focusPanelOnVeil);
   return () => {
-    window.removeEventListener("keydown", keepFocusInside);
+    window.removeEventListener("keydown", keepFocusInside, true);
     window.removeEventListener("mousedown", focusPanelOnVeil);
   };
 });
 
+onMount(() => {
+  if (panel !== undefined) {
+    (focusTargetsOf(panel)[0] ?? panel).focus();
+  }
+});
+
 onDestroy(() => {
-  returnFocus?.focus();
+  firstConnected([returnFocus])?.focus();
 });
 </script>
 

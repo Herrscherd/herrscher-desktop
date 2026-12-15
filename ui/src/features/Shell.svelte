@@ -1,7 +1,7 @@
 <script lang="ts">
-import { onMount, untrack } from "svelte";
+import { onMount, tick, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Frame, Pane, ShellColumn } from "../lib/ui";
+import { Frame, firstConnected, Pane, ShellColumn } from "../lib/ui";
 import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
 import { ignoreConsumed } from "../model/consumedKeys";
 import {
@@ -110,6 +110,52 @@ function hidePanel() {
   layout = { ...layout, panelOpen: false };
   restoreOpener();
 }
+
+interface ReturnPoint {
+  view: string;
+  element: HTMLElement;
+}
+
+const viewKey = $derived(`${registry.route.source}:${registry.route.view}`);
+const sessionsKey = `${sessionsRoute.source}:${sessionsRoute.view}`;
+let renderedViewKey: string | undefined;
+let triggerPoint: ReturnPoint | null = null;
+
+function focusedElement(): HTMLElement | null {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body ? active : null;
+}
+
+function restoreTrigger(point: ReturnPoint) {
+  if (focusedElement() !== null) {
+    return;
+  }
+  firstConnected([
+    point.element,
+    document.getElementById(point.element.id),
+    document.querySelector<HTMLElement>('[aria-current="page"]'),
+  ])?.focus();
+}
+
+$effect.pre(() => {
+  const next = viewKey;
+  untrack(() => {
+    if (renderedViewKey === undefined) {
+      renderedViewKey = next;
+      return;
+    }
+    if (next === renderedViewKey) {
+      return;
+    }
+    const returning = triggerPoint?.view === renderedViewKey ? triggerPoint : null;
+    const opener = focusedElement();
+    triggerPoint = next === sessionsKey || opener === null ? null : { view: next, element: opener };
+    renderedViewKey = next;
+    if (returning !== null) {
+      void tick().then(() => restoreTrigger(returning));
+    }
+  });
+});
 
 function isComposerEntry(target: EventTarget | null): boolean {
   return target instanceof HTMLTextAreaElement;
