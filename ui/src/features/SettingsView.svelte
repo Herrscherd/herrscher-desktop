@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   ArrowLeft,
@@ -46,7 +47,13 @@ import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
 import SurfacesSettings from "./SurfacesSettings.svelte";
 import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
-import { type NavSnapshot, reconcileNav, toggledNavOpen } from "./settingsNav";
+import {
+  focusNav,
+  type NavSnapshot,
+  navFocusTarget,
+  reconcileNav,
+  toggledNavOpen,
+} from "./settingsNav";
 import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
@@ -120,11 +127,20 @@ $effect(() => {
   if (next.open !== navOpen) {
     navOpen = next.open;
   }
-  if (next.focus === "toggle") {
-    navToggle?.focus();
-  } else if (next.focus === "activeItem") {
-    sidebar?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+  if (next.focus !== null) {
+    focusNav(next.focus, navElements());
   }
+});
+
+function navElements() {
+  return {
+    toggle: navToggle,
+    activeItem: sidebar?.querySelector<HTMLElement>('[aria-current="true"]') ?? undefined,
+  };
+}
+
+onMount(() => {
+  focusNav(navFocusTarget(stacked), navElements());
 });
 </script>
 

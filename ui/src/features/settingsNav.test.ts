@@ -1,5 +1,50 @@
-import { describe, expect, it } from "vitest";
-import { afterEscape, reconcileNav, toggledNavOpen } from "./settingsNav";
+import { describe, expect, it, vi } from "vitest";
+import { afterEscape, focusNav, navFocusTarget, reconcileNav, toggledNavOpen } from "./settingsNav";
+
+function probe() {
+  return { focus: vi.fn() };
+}
+
+describe("navFocusTarget", () => {
+  it("targets the active item of the wide nav and the toggle of the stacked one", () => {
+    expect(navFocusTarget(false)).toBe("activeItem");
+    expect(navFocusTarget(true)).toBe("toggle");
+  });
+});
+
+describe("focusNav", () => {
+  it("focuses the element named by the target and leaves the other one alone", () => {
+    const toggle = probe();
+    const activeItem = probe();
+    focusNav("activeItem", { toggle, activeItem });
+    expect(activeItem.focus).toHaveBeenCalledOnce();
+    expect(toggle.focus).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when the named element is not rendered", () => {
+    const toggle = probe();
+    expect(() => focusNav("activeItem", { toggle, activeItem: undefined })).not.toThrow();
+    expect(toggle.focus).not.toHaveBeenCalled();
+  });
+});
+
+describe("opening settings", () => {
+  it("lands on the active item of the wide navigation", () => {
+    const toggle = probe();
+    const activeItem = probe();
+    focusNav(navFocusTarget(false), { toggle, activeItem });
+    expect(activeItem.focus).toHaveBeenCalledOnce();
+    expect(toggle.focus).not.toHaveBeenCalled();
+  });
+
+  it("lands on the toggle of the stacked navigation", () => {
+    const toggle = probe();
+    const activeItem = probe();
+    focusNav(navFocusTarget(true), { toggle, activeItem });
+    expect(toggle.focus).toHaveBeenCalledOnce();
+    expect(activeItem.focus).not.toHaveBeenCalled();
+  });
+});
 
 describe("toggledNavOpen", () => {
   it("opens a closed list and closes an open one", () => {
