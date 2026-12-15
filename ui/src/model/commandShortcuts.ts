@@ -50,9 +50,26 @@ export interface PressedKey extends KeyPress {
   repeat: boolean;
 }
 
+const builtinRepeats: Record<BuiltinShortcutId, boolean> = {
+  palette: false,
+  focus: false,
+  zoomIn: true,
+  zoomOut: true,
+  zoomReset: true,
+};
+
+function isBuiltinShortcutId(id: string): id is BuiltinShortcutId {
+  return builtinShortcutIds.some((builtin) => builtin === id);
+}
+
+function repeatsWhenHeld(id: string): boolean {
+  return isBuiltinShortcutId(id) && builtinRepeats[id];
+}
+
 export function commandForPress(targets: ShortcutTarget[], press: PressedKey): string | undefined {
-  if (press.repeat) {
+  const id = targetForPress(targets, press)?.id;
+  if (id === undefined || (press.repeat && !repeatsWhenHeld(id))) {
     return undefined;
   }
-  return targetForPress(targets, press)?.id;
+  return id;
 }

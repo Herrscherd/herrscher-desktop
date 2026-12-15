@@ -65,6 +65,12 @@ describe("built-in shortcut presses", () => {
     expect(commandForPress(targets, press(".", { ctrlKey: true }, true))).toBeUndefined();
   });
 
+  it("repeats a zoom step while its key is held", () => {
+    expect(commandForPress(targets, press("=", { ctrlKey: true }, true))).toBe("zoomIn");
+    expect(commandForPress(targets, press("-", { ctrlKey: true }, true))).toBe("zoomOut");
+    expect(commandForPress(targets, press("0", { ctrlKey: true }, true))).toBe("zoomReset");
+  });
+
   it("does not run a command on Escape, which closes overlays instead", () => {
     expect(commandForPress(targets, press("Escape"))).toBeUndefined();
     expect(commandForPress(targets, press("Escape", { ctrlKey: true }))).toBeUndefined();
