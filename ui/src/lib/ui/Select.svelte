@@ -104,8 +104,8 @@ const selectedLabel = $derived(
   .select.framed {
     height: 28px;
     max-width: none;
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: none;
+    min-width: 120px;
     padding: 0 9px;
     border-radius: 7px;
     font: 400 12.5px / 1 var(--font);
