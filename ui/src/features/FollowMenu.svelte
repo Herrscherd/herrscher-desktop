@@ -117,7 +117,7 @@ async function copyCommand() {
       onclick={toggle}
       iconEnd={ChevronDown}
     >
-      <Icon glyph={Share2} size={14} />
+      <Icon glyph={Share2} size={14} tight="start" />
       <CollapsibleLabel text={triggerLabel} />
       <Stack direction="row" align="center" gap={1}>
         {#each gatewayNames as name (name)}

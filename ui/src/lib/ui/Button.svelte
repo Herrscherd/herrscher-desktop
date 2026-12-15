@@ -64,6 +64,11 @@ let {
 
 const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
 const isTight = $derived(tight || size === "sm");
+const startTight = $derived.by(() => {
+  if (!isTight) return undefined;
+  return iconEnd === undefined && disclosureOpen === undefined ? "both" : "start";
+});
+const endTight = $derived(isTight ? "end" : undefined);
 const uid = $props.id();
 const descriptionId = `${uid}-description`;
 </script>
@@ -93,13 +98,13 @@ const descriptionId = `${uid}-description`;
   data-pressed-fill={pressedFill}
 >
   {#if icon}
-    <Icon glyph={icon} size={glyphSize} tight={isTight ? "start" : undefined} />
+    <Icon glyph={icon} size={glyphSize} tight={startTight} />
   {/if}
   {@render children()}
   {#if disclosureOpen !== undefined}
     <DisclosureChevron open={disclosureOpen} size={glyphSize} />
   {:else if iconEnd}
-    <Icon glyph={iconEnd} size={glyphSize} tight={isTight ? "end" : undefined} />
+    <Icon glyph={iconEnd} size={glyphSize} tight={endTight} />
   {/if}
   {#if description !== undefined}
     <span id={descriptionId} hidden>{description}</span>
