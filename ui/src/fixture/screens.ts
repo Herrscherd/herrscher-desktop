@@ -3,6 +3,8 @@ import { defaultAppearance } from "../model/profile";
 export interface FixtureScreen {
   section: string;
   replies: Record<string, string>;
+  view?: string;
+  session?: string;
 }
 
 interface NoticeArg {
@@ -109,6 +111,84 @@ const maquetteProfile = {
   rail: { order: [], hidden: [], icons: {} },
 };
 
+const reviewSession = "demo";
+
+const reviewSessions = [
+  {
+    name: reviewSession,
+    agent: "claude",
+    project: "herrscher",
+    status: "running",
+    worktree: "",
+    host: "",
+    branch: "fix/review-narrow-layout",
+    account: "",
+    gateways: [],
+    task: "",
+    parent: "",
+    usage: null,
+  },
+];
+
+const reviewChanges = {
+  base: "master",
+  head: "3f2a9c1d7e4b8a60",
+  files: [
+    {
+      path: "ui/src/features/ReviewView.svelte",
+      oldPath: null,
+      status: "modified",
+      binary: false,
+      added: 4,
+      removed: 1,
+      patch:
+        "@@ -10,3 +10,6 @@ export function fileLabel\n const name = 1;\n-const old = 2;\n+const next = 2;\n+const more = 3;\n const last = 4;",
+      truncated: false,
+    },
+    {
+      path: "ui/src/model/layout.ts",
+      oldPath: null,
+      status: "added",
+      binary: false,
+      added: 2,
+      removed: 0,
+      patch: "@@ -0,0 +1,2 @@\n+export const narrow = 640;\n+export const wide = 1100;",
+      truncated: false,
+    },
+  ],
+  totals: { files: 2, added: 6, removed: 1 },
+  truncated: false,
+};
+
+const reviewThreads = [
+  {
+    id: "thread-1",
+    path: "ui/src/features/ReviewView.svelte",
+    line: 12,
+    resolved: false,
+    comments: [
+      {
+        author: "relecteur",
+        body: "Le nom de cette variable n'est plus utilisé.",
+        createdAt: "2020-01-01T00:00:00Z",
+      },
+    ],
+  },
+];
+
+function reviewReplies(theme: string): Record<string, string> {
+  return {
+    "ui prefs get --revision --json": JSON.stringify({
+      revision: profileRevision,
+      profile: { ...maquetteProfile, theme },
+    }),
+    "session list --json": JSON.stringify(reviewSessions),
+    "session changes --name=demo --json": JSON.stringify(reviewChanges),
+    "session pr comments --name=demo --json": JSON.stringify(reviewThreads),
+    "session pr show --name=demo --json": JSON.stringify({ recorded: false }),
+  };
+}
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     section: "providers",
@@ -123,5 +203,17 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "usage --json": JSON.stringify(usageLimits),
       "models list --json": JSON.stringify(modelList),
     },
+  },
+  Revue: {
+    section: "",
+    view: "review",
+    session: reviewSession,
+    replies: reviewReplies("dark"),
+  },
+  RevueClair: {
+    section: "",
+    view: "review",
+    session: reviewSession,
+    replies: reviewReplies("light"),
   },
 };

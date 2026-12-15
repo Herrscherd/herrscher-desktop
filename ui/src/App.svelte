@@ -5,7 +5,7 @@ import type { FixtureScreen } from "./fixture/screens";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
-import { settingsRoute } from "./model/registry";
+import { nativeRoute, settingsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
@@ -35,7 +35,12 @@ const registry = new Registry(
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
-  registry.open(settingsRoute(initialFixture.section));
+  registry.open(
+    initialFixture.view === undefined
+      ? settingsRoute(initialFixture.section)
+      : nativeRoute(initialFixture.view),
+  );
+  workspace.selectedName = initialFixture.session ?? null;
 }
 
 $effect(() => {

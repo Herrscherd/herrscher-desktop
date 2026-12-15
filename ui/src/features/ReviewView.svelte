@@ -533,9 +533,11 @@ function onkeydown(event: KeyboardEvent) {
           {/snippet}
         </Sidebar>
         {/if}
+        <div class="review-column">
         <Stack direction="column" grow>
           {#if current !== null}
-            <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
+            <div class="file-bar">
+            <Stack direction="row" gap={2} align="center" paddingCss="var(--file-bar-y) 16px" minHeight={40} sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
               <Text size="sm" tone="fg" mono truncate>{fileLabel(current)}</Text>
               <Stack direction="row" gap={1} align="center">
@@ -569,6 +571,7 @@ function onkeydown(event: KeyboardEvent) {
                 }}
               />
             </Stack>
+            </div>
             <Separator />
           {/if}
           <Stack direction="column" gap={2} padding={3} grow>
@@ -596,6 +599,7 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
+          <div class="review-footer">
           <Footer>
             <Stack direction="row" gap={2} align="center">
               <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
@@ -604,7 +608,9 @@ function onkeydown(event: KeyboardEvent) {
             </Stack>
             {@render prFooter()}
           </Footer>
+          </div>
         </Stack>
+        </div>
         {#if !reviewersOverlay || reviewersShown}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
           <Stack direction="column" gap={0}>
@@ -641,3 +647,40 @@ function onkeydown(event: KeyboardEvent) {
     {/if}
   {/if}
 </Pane>
+
+<style>
+  .review-column {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    container: review-column / inline-size;
+  }
+
+  .file-bar {
+    --file-bar-y: 0;
+  }
+
+  @container review-column (max-width: 520px) {
+    .file-bar {
+      --file-bar-y: calc(8px * var(--density-scale, 1));
+    }
+
+    .file-bar > :global(.stack) {
+      flex-wrap: wrap;
+    }
+
+    .review-footer :global(.footer) {
+      height: auto;
+      min-height: 48px;
+      padding-block: calc(8px * var(--density-scale, 1));
+      flex-wrap: wrap;
+      row-gap: calc(8px * var(--density-scale, 1));
+    }
+
+    .review-footer :global(.footer > .stack) {
+      flex-wrap: wrap;
+    }
+  }
+</style>
