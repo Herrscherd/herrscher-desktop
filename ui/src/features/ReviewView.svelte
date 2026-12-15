@@ -612,7 +612,6 @@ function onkeydown(event: KeyboardEvent) {
               <Spacer />
               {#if name !== null && current.status === "modified" && current.fingerprint !== null}
                 {#if discarding === current.path}
-                  <Text size="xs" tone="err">{t("review.discard.warning")}</Text>
                   <Button variant="danger" size="sm" disabled={actionBusy} onclick={() => discardChange(name, current)}>
                     {t("review.discard.confirm")}
                   </Button>
@@ -650,6 +649,11 @@ function onkeydown(event: KeyboardEvent) {
                 }}
               />
             </Stack>
+            {#if discarding === current.path}
+              <Stack direction="column" paddingCss="8px 16px 0">
+                <Text size="xs" tone="err" wrap="words">{t("review.discard.warning")}</Text>
+              </Stack>
+            {/if}
             <Separator />
           {/if}
           <Stack direction="column" gap={2} padding={3} grow>
