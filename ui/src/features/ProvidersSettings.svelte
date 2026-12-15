@@ -31,6 +31,7 @@ import {
 } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
+import type { ModelOption } from "../model/models";
 import {
   type AccountCard,
   addAccountCommand,
@@ -181,8 +182,8 @@ function isImplicit(card: ProviderCard): boolean {
   </Stack>
 {/snippet}
 
-{#snippet modelChip(model: string)}
-  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11}>{model}</Chip>
+{#snippet modelChip(model: ModelOption)}
+  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
 {/snippet}
 
 {#snippet fallbackChoice()}
@@ -223,7 +224,7 @@ function isImplicit(card: ProviderCard): boolean {
         <Stack direction="column" gap={2}>
           <Text tone="fg" weight={500}>{t("providers.models")}</Text>
           <Stack direction="row" gap={1} wrap>
-            {#each card.models as model (model)}
+            {#each card.models as model (model.id)}
               {@render modelChip(model)}
             {/each}
           </Stack>
@@ -285,7 +286,7 @@ function isImplicit(card: ProviderCard): boolean {
       {/if}
       {#if card.models.length > 0}
         <Stack direction="row" gap={1} wrap>
-          {#each card.models as model (model)}
+          {#each card.models as model (model.id)}
             {@render modelChip(model)}
           {/each}
         </Stack>

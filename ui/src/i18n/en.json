@@ -295,6 +295,7 @@
   "providers.accounts": "Accounts",
   "providers.account.implicit": "Login of the CLI itself",
   "providers.models": "Models proposed",
+  "providers.model.viaGateway": "{label}, via gateway",
   "providers.limits.none": "The vendor publishes no quota for this account.",
   "providers.limits.unavailable": "Quota not readable for now.",
   "providers.limits.failed": "Reading the quota failed.",

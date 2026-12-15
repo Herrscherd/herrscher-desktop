@@ -295,6 +295,7 @@
   "providers.accounts": "Comptes",
   "providers.account.implicit": "Connexion propre au CLI",
   "providers.models": "Modèles proposés",
+  "providers.model.viaGateway": "{label}, via passerelle",
   "providers.limits.none": "Le fournisseur ne publie aucun quota pour ce compte.",
   "providers.limits.unavailable": "Quota illisible pour le moment.",
   "providers.limits.failed": "La lecture du quota a échoué.",

@@ -114,7 +114,7 @@ export interface ProviderCard {
   detail: Notice | null;
   remedy: Notice | null;
   accounts: AccountCard[];
-  models: string[];
+  models: ModelOption[];
 }
 
 export function buildProviderCards(
@@ -146,9 +146,7 @@ export function buildProviderCards(
               (entry) => entry.vendor === provider.name && entry.account === check.account,
             ) ?? null,
         })),
-        models: models
-          .filter((model) => model.vendor === provider.name)
-          .map((model) => model.label),
+        models: models.filter((model) => model.vendor === provider.name),
       };
     });
 }
