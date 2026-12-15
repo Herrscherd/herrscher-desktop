@@ -1,4 +1,5 @@
 import type { CommandOutcome, Failure } from "../daemon";
+import type { Translate } from "../i18n";
 
 export type SignalName =
   | "health"
@@ -7,13 +8,24 @@ export type SignalName =
   | "sessionInfo"
   | "usage"
   | "hosts"
-  | "schedules";
+  | "schedules"
+  | "projects";
 
 export type SignalFault =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure };
 
 export type SignalReading<T> = { ok: true; value: T } | { ok: false; fault: SignalFault };
+
+export function faultDetail(fault: SignalFault): string | undefined {
+  return fault.kind === "failed" && fault.failure.code !== "reply_unreadable"
+    ? fault.failure.detail
+    : undefined;
+}
+
+export function faultReason(fault: SignalFault, translate: Translate): string {
+  return fault.kind === "refused" ? fault.reason : translate(`failure.${fault.failure.code}`);
+}
 
 export function readSignal<T>(
   outcome: CommandOutcome,
@@ -44,4 +56,5 @@ export const signalNames: readonly SignalName[] = [
   "usage",
   "hosts",
   "schedules",
+  "projects",
 ];

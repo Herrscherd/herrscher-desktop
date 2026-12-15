@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Check, Chip, Code, Copy, Separator, Spacer, Stack, Text } from "../lib/ui";
-import { type HealthCheck, noticeLook, remedyCommand, stateLook } from "../model/health";
+import { type HealthCheck, identityLabel, noticeLook, remedyCommand, stateLook } from "../model/health";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
@@ -35,7 +35,7 @@ async function copyCommand(value: string) {
   <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
     <BrandMark name={check.name} size="md" letters={2} />
     <Stack gap={0}>
-      <Text tone="fg" size="md" weight={500}>{check.name}</Text>
+      <Text tone="fg" size="md" weight={500}>{identityLabel(check)}</Text>
       {#if check.account !== ""}
         <Text size="caption" tone="di" mono>{check.account}</Text>
       {/if}

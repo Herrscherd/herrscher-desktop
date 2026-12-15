@@ -39,6 +39,10 @@ function sessionWith(
             tokenCap: 0,
             startedAt: null,
             pausedReason: "",
+            toolCalls: 0,
+            messages: 0,
+            lastTurnMs: 0,
+            lastReply: "",
             ...usage,
           },
   };

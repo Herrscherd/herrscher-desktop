@@ -39,6 +39,10 @@ const usage = {
   tokenCap: 100000,
   startedAt: null,
   pausedReason: "",
+  toolCalls: 0,
+  messages: 0,
+  lastTurnMs: 0,
+  lastReply: "",
 };
 
 function memoryStorage(): FlagStorage & { values: Map<string, string> } {

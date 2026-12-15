@@ -8,6 +8,10 @@ export interface SubagentEntry {
   agent: string;
   cost: number;
   turns: number;
+  toolCalls: number;
+  messages: number;
+  lastTurnMilliseconds: number;
+  lastReply: string;
   elapsedMilliseconds: number | null;
 }
 
@@ -106,6 +110,10 @@ function entryOf(session: Session, depth: number, daemonNow: number | null): Sub
     agent: session.agent,
     cost: session.usage?.cost ?? 0,
     turns: session.usage?.turns ?? 0,
+    toolCalls: session.usage?.toolCalls ?? 0,
+    messages: session.usage?.messages ?? 0,
+    lastTurnMilliseconds: session.usage?.lastTurnMs ?? 0,
+    lastReply: session.usage?.lastReply ?? "",
     elapsedMilliseconds: runningFor(session, daemonNow),
   };
 }

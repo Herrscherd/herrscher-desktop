@@ -24,6 +24,10 @@ function sessionWith(status: Session["status"], pausedReason: string, costCap = 
     tokenCap: 0,
     startedAt: null,
     pausedReason,
+    toolCalls: 0,
+    messages: 0,
+    lastTurnMs: 0,
+    lastReply: "",
   };
   return {
     name: "fix-auth",

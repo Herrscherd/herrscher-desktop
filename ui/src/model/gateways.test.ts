@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGatewayChecks } from "./gateways";
+import { type GatewayCheck, gatewayTitle, parseGatewayChecks } from "./gateways";
 
 const reply = JSON.stringify({
   checks: [
@@ -14,8 +14,14 @@ const reply = JSON.stringify({
 describe("parseGatewayChecks", () => {
   it("keeps the gateway checks with a known name and state", () => {
     expect(parseGatewayChecks(reply)).toEqual([
-      { name: "discord", state: "ok", account: "VSK Studio", detail: null },
-      { name: "telegram", state: "down", account: "", detail: null },
+      {
+        name: "discord",
+        displayName: "",
+        state: "ok",
+        account: "VSK Studio",
+        detail: null,
+      },
+      { name: "telegram", displayName: "", state: "down", account: "", detail: null },
     ]);
   });
 
@@ -27,8 +33,14 @@ describe("parseGatewayChecks", () => {
       ],
     });
     expect(parseGatewayChecks(json)).toEqual([
-      { name: "discord", state: "off", account: "VSK Studio", detail: null },
-      { name: "slack", state: "degraded", account: "", detail: null },
+      {
+        name: "discord",
+        displayName: "",
+        state: "off",
+        account: "VSK Studio",
+        detail: null,
+      },
+      { name: "slack", displayName: "", state: "degraded", account: "", detail: null },
     ]);
   });
 
@@ -40,8 +52,14 @@ describe("parseGatewayChecks", () => {
       ],
     });
     expect(parseGatewayChecks(json)).toEqual([
-      { name: "discord", state: "ok", account: "VSK Studio", detail: null },
-      { name: "telegram", state: "off", account: "", detail: null },
+      {
+        name: "discord",
+        displayName: "",
+        state: "ok",
+        account: "VSK Studio",
+        detail: null,
+      },
+      { name: "telegram", displayName: "", state: "off", account: "", detail: null },
     ]);
   });
 
@@ -62,5 +80,30 @@ describe("parseGatewayChecks", () => {
 
   it("returns an empty list when no gateway is declared", () => {
     expect(parseGatewayChecks(JSON.stringify({ checks: [] }))).toEqual([]);
+  });
+});
+
+describe("gatewayTitle", () => {
+  const check = (overrides: Partial<GatewayCheck>): GatewayCheck => ({
+    name: "discord",
+    displayName: "",
+    state: "ok",
+    account: "",
+    detail: null,
+    ...overrides,
+  });
+
+  it("gives the display name of the check when it declares one", () => {
+    expect(gatewayTitle([check({ displayName: "Discord" })], "discord", "fallback")).toBe(
+      "Discord",
+    );
+  });
+
+  it("falls back when the check declares no display name", () => {
+    expect(gatewayTitle([check({})], "discord", "fallback")).toBe("fallback");
+  });
+
+  it("falls back when no check matches the kind", () => {
+    expect(gatewayTitle([check({ displayName: "Discord" })], "slack", "fallback")).toBe("fallback");
   });
 });

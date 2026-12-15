@@ -114,7 +114,6 @@ const shellReplies: Record<string, string> = {
     revision: profileRevision,
     profile: maquetteProfile,
   }),
-  "session list --json": "[]",
   "config get --key=accounts.fallback": "true",
   "health --json": JSON.stringify(health),
   "usage --json": JSON.stringify(usageLimits),
@@ -130,6 +129,65 @@ const executionDefaults = {
   session_cost_max: 1000,
 };
 
+const reviewedSession = "revue-desk";
+
+const reviewedSessions = [
+  {
+    name: reviewedSession,
+    agent: "claude",
+    project: "herrscher",
+    status: "running",
+    worktree: "",
+    host: "",
+    branch: "session/revue-desk",
+    account: "Personnel",
+    gateways: [],
+    task: "Annuler un fichier depuis la revue",
+    parent: "",
+    usage: null,
+  },
+];
+
+const discardedPatch = [
+  "diff --git a/src/app.txt b/src/app.txt",
+  "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
+  "--- a/src/app.txt",
+  "+++ b/src/app.txt",
+  "@@ -1,2 +1,2 @@",
+  " one",
+  "-two",
+  "+changed",
+  "",
+].join("\n");
+
+const reviewedChanges = {
+  base: "main",
+  head: "session/revue-desk",
+  files: [
+    {
+      path: "src/app.txt",
+      oldPath: null,
+      status: "modified",
+      binary: false,
+      added: 1,
+      removed: 1,
+      patch: discardedPatch,
+      truncated: false,
+      fingerprint: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+    },
+  ],
+  totals: { files: 1, added: 1, removed: 1 },
+  truncated: false,
+};
+
+const reviewedGit = {
+  branch: "session/revue-desk",
+  base: "main",
+  pushed: false,
+  ahead: 0,
+  unpushed: [],
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     section: "providers",
@@ -142,6 +200,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": "[]",
       "usage --range=24h": JSON.stringify({ spend: { cost: 0, unpriced: [] } }),
+      "session list --json": "[]",
+    },
+  },
+  ReviewDiscard: {
+    section: "sessions",
+    replies: {
+      ...shellReplies,
+      "session list --json": JSON.stringify(reviewedSessions),
+      [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
+      [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
+      [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
+      [`session pr comments --name=${reviewedSession} --json`]: "[]",
+      "approve list --json": "[]",
+      "host list --json": "[]",
+      "schedule list --json": "[]",
     },
   },
 };
