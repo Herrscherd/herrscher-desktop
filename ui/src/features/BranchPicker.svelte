@@ -14,7 +14,7 @@ import {
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
-import { rankBranches } from "../model/branchSuggestions";
+import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
 interface Props {
@@ -59,9 +59,11 @@ function choose(option: BranchOption, close: (restoreFocus: boolean) => void) {
 }
 
 function commitTyped(close: (restoreFocus: boolean) => void) {
-  const typed = query.trim();
+  const resolved = resolveTypedBranch(query, options);
   query = "";
-  value = typed;
+  if (resolved !== null) {
+    value = resolved;
+  }
   close(true);
 }
 </script>

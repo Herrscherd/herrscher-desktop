@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepHighlight, rankBranches } from "./branchSuggestions";
+import { keepHighlight, rankBranches, resolveTypedBranch } from "./branchSuggestions";
 import { branchOptions } from "./worktrees";
 
 const options = branchOptions({
@@ -28,6 +28,32 @@ describe("rankBranches", () => {
 
   it("returns nothing for an unknown name", () => {
     expect(rankBranches(options, "feat/new")).toEqual([]);
+  });
+});
+
+describe("resolveTypedBranch", () => {
+  it("changes nothing for an empty query", () => {
+    expect(resolveTypedBranch("", options)).toBeNull();
+  });
+
+  it("changes nothing for a query made of spaces", () => {
+    expect(resolveTypedBranch("   ", options)).toBeNull();
+  });
+
+  it("takes the spelling of a known branch typed in another case", () => {
+    expect(resolveTypedBranch("MAIN", options)).toBe("main");
+  });
+
+  it("takes the spelling of a known branch typed without accents", () => {
+    expect(resolveTypedBranch("  fix/etat  ", options)).toBe("fix/État");
+  });
+
+  it("keeps an exact match as typed", () => {
+    expect(resolveTypedBranch("main-old", options)).toBe("main-old");
+  });
+
+  it("keeps an unknown branch trimmed", () => {
+    expect(resolveTypedBranch("  feat/new  ", options)).toBe("feat/new");
   });
 });
 

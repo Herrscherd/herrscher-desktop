@@ -9,6 +9,22 @@ export function rankBranches(options: readonly BranchOption[], query: string): B
   return [...exact, ...partial];
 }
 
+export function resolveTypedBranch(
+  typed: string,
+  branches: readonly BranchOption[],
+): string | null {
+  const trimmed = typed.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  if (branches.some((branch) => branch.name === trimmed)) {
+    return trimmed;
+  }
+  const needle = normalizeSearch(trimmed);
+  const sameSpelling = branches.filter((branch) => normalizeSearch(branch.name) === needle);
+  return sameSpelling.length === 1 ? sameSpelling[0].name : trimmed;
+}
+
 export function keepHighlight(
   previous: readonly string[],
   next: readonly string[],
