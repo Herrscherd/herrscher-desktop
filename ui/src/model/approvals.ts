@@ -232,13 +232,40 @@ export function parseMonthSpend(json: string): MonthSpend | null {
 }
 
 export function projectShares(spend: MonthSpend): ProjectShare[] {
-  const total = spend.projects.reduce((sum, project) => sum + project.cost, 0);
-  return spend.projects
+  const projects = spend.projects
     .filter((project) => project.cost > 0)
-    .sort((left, right) => right.cost - left.cost)
-    .map((project) => ({
-      project: project.project,
-      cost: project.cost,
-      percent: Math.round((project.cost / total) * 100),
-    }));
+    .sort((left, right) => right.cost - left.cost);
+  const total = projects.reduce((sum, project) => sum + project.cost, 0);
+  if (total === 0) {
+    return [];
+  }
+  const exact = projects.map((project) => (project.cost / total) * 100);
+  const percents = exact.map((share) => Math.max(1, Math.floor(share)));
+  settleToHundred(percents, exact);
+  return projects.map((project, index) => ({
+    project: project.project,
+    cost: project.cost,
+    percent: percents[index] ?? 0,
+  }));
+}
+
+function settleToHundred(percents: number[], exact: number[]): void {
+  let surplus = 100 - percents.reduce((sum, percent) => sum + percent, 0);
+  const byRemainder = exact
+    .map((_, index) => index)
+    .sort((left, right) => fraction(exact[right] ?? 0) - fraction(exact[left] ?? 0));
+  for (let step = 0; surplus > 0; step += 1) {
+    const index = byRemainder[step % byRemainder.length] ?? 0;
+    percents[index] = (percents[index] ?? 0) + 1;
+    surplus -= 1;
+  }
+  while (surplus < 0) {
+    const largest = percents.indexOf(Math.max(...percents));
+    percents[largest] = (percents[largest] ?? 0) - 1;
+    surplus += 1;
+  }
+}
+
+function fraction(value: number): number {
+  return value - Math.floor(value);
 }

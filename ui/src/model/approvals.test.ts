@@ -177,6 +177,33 @@ describe("projectShares", () => {
     ).toEqual([{ project: "vogt", cost: 5, percent: 100 }]);
     expect(projectShares({ cost: 0, projects: [] })).toEqual([]);
   });
+
+  it("keeps the shares at 100 when three equal projects cannot split evenly", () => {
+    const shares = projectShares({
+      cost: 3,
+      projects: [
+        { project: "neublox", cost: 1 },
+        { project: "herrscher", cost: 1 },
+        { project: "vogt", cost: 1 },
+      ],
+    });
+    expect(shares.map((share) => share.percent)).toEqual([34, 33, 33]);
+    expect(shares.reduce((sum, share) => sum + share.percent, 0)).toBe(100);
+  });
+
+  it("never shows 0% for a project that spent something", () => {
+    const shares = projectShares({
+      cost: 1000,
+      projects: [
+        { project: "neublox", cost: 999 },
+        { project: "vogt", cost: 1 },
+      ],
+    });
+    expect(shares).toEqual([
+      { project: "neublox", cost: 999, percent: 99 },
+      { project: "vogt", cost: 1, percent: 1 },
+    ]);
+  });
 });
 
 describe("ruleTarget", () => {
