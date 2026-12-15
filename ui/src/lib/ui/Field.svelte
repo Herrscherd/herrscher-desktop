@@ -3,7 +3,7 @@ import type { Snippet } from "svelte";
 
 interface Props {
   term: string;
-  variant?: "default" | "form" | "row";
+  variant?: "default" | "form" | "row" | "compact";
   termWidth?: string | undefined;
   tall?: boolean;
   termTone?: "mu" | "di" | undefined;
@@ -26,6 +26,7 @@ let {
   class="field"
   class:form={variant === "form"}
   class:row={variant === "row"}
+  class:compact={variant === "compact"}
   class:tall
   style:grid-template-columns={termWidth === undefined ? undefined : `${termWidth} minmax(0, 1fr)`}
 >
@@ -59,6 +60,14 @@ let {
     min-height: 40px;
   }
 
+  .field.compact {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 0;
+    height: 22px;
+    min-height: 22px;
+    font-size: 12px;
+  }
+
   .field.row:not(:first-child) {
     border-top: 1px solid var(--line);
   }
@@ -85,5 +94,14 @@ let {
     gap: 6px;
     font-size: 12.5px;
     color: var(--tx);
+  }
+
+  .field.compact .term {
+    font-size: 12px;
+  }
+
+  .field.compact .value {
+    display: block;
+    font-size: 12px;
   }
 </style>

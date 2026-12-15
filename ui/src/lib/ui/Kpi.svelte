@@ -45,7 +45,7 @@ let {
     {/if}
     <Text size={valueSize} weight={600} tone="fg" numeric>{value}</Text>
     {#if hint !== undefined}
-      <Text size="sm" tone="di" numeric={hintNumeric} truncate={!wrapHint}>{hint}</Text>
+      <Text size="sm" tone="di" numeric={hintNumeric} truncate={!wrapHint} title={wrapHint ? undefined : hint}>{hint}</Text>
     {/if}
   </Stack>
 {/snippet}

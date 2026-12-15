@@ -25,7 +25,9 @@ function session(usage: Session["usage"]): Session {
     branch: "",
     account: "",
     task: "",
+    brief: "",
     parent: "",
+    previousAgents: [],
     usage,
   };
 }
