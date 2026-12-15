@@ -285,6 +285,7 @@ function remedyFor(card: ProviderCard): string | null {
                     <Select
                       label={t("providers.fallback.label")}
                       groups={fallbackGroups}
+                      framed
                       width="200px"
                       bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
                     />
