@@ -172,6 +172,26 @@ const reviewThreads = [
         body: "Le nom de cette variable n'est plus utilisé.",
         createdAt: "2020-01-01T00:00:00Z",
       },
+      {
+        author: "auteur",
+        body: "Bien vu, je la supprime dans le prochain commit.",
+        createdAt: "2020-01-02T09:00:00Z",
+      },
+      {
+        author: "relecteur",
+        body: "Et la constante `old` ? Elle semble aussi morte après ce changement.",
+        createdAt: "2020-01-03T14:30:00Z",
+      },
+      {
+        author: "auteur",
+        body: "Oui, les deux sont supprimées. Le reste du patch ne change pas.",
+        createdAt: "2020-01-04T08:15:00Z",
+      },
+      {
+        author: "relecteur",
+        body: "Parfait, je relance la revue sur ce fichier.",
+        createdAt: "2020-01-05T16:45:00Z",
+      },
     ],
   },
 ];

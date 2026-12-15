@@ -68,6 +68,7 @@ export { default as Rail } from "./Rail.svelte";
 export { default as RailItem } from "./RailItem.svelte";
 export { default as RailSeparator } from "./RailSeparator.svelte";
 export { default as Ref } from "./Ref.svelte";
+export { default as Reflow } from "./Reflow.svelte";
 export { default as RowWithAction } from "./RowWithAction.svelte";
 export { default as ScrollArea } from "./ScrollArea.svelte";
 export { default as SearchField } from "./SearchField.svelte";
