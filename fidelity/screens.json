@@ -1,0 +1,12 @@
+{
+  "viewport": { "width": 1440, "height": 900 },
+  "screens": [
+    {
+      "name": "ReglagesProviders",
+      "maquette": "design/maquettes/ReglagesProviders.dc.html",
+      "route": "/?fixture=ReglagesProviders",
+      "ready": "provider-claude",
+      "status": "en-cours"
+    }
+  ]
+}
