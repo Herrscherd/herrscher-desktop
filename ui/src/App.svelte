@@ -9,9 +9,18 @@ import { zoomStorage } from "./model/zoom";
 import { ZoomPreference } from "./model/zoomPreference.svelte";
 import { setWebviewZoom } from "./zoom";
 
+interface Props {
+  zoomRefused?: boolean;
+}
+
+let { zoomRefused = false }: Props = $props();
+
 const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
-const registry = new Registry(locale, new ZoomPreference(zoomStorage(), setWebviewZoom));
+const registry = new Registry(
+  locale,
+  new ZoomPreference(zoomStorage(), setWebviewZoom, zoomRefused),
+);
 
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;

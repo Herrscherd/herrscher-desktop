@@ -14,10 +14,15 @@ export class ZoomPreference {
   readonly #storage: FlagStorage | null;
   readonly #apply: (level: ZoomLevel) => Promise<boolean>;
 
-  constructor(storage: FlagStorage | null, apply: (level: ZoomLevel) => Promise<boolean>) {
+  constructor(
+    storage: FlagStorage | null,
+    apply: (level: ZoomLevel) => Promise<boolean>,
+    refused = false,
+  ) {
     this.#storage = storage;
     this.#apply = apply;
     this.#level = readZoomLevel(storage);
+    this.#refused = refused;
   }
 
   get level(): ZoomLevel {

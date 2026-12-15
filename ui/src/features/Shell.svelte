@@ -362,7 +362,7 @@ onMount(() => {
       />
     {/if}
   {/if}
-  <ToastStack {workspace} />
+  <ToastStack {workspace} {registry} />
   {#if paletteOpen}
     <CommandPalette
       sessions={workspace.sessions}

@@ -41,6 +41,20 @@ describe("startInterface", () => {
     expect(steps).toEqual(["zoom 100", "mounted"]);
   });
 
+  it("passes a refused startup zoom to the mounted interface and returns it", async () => {
+    const mounted = vi.fn();
+    const refused = await startInterface(target, mounted, async () => false, storage);
+    expect(refused).toBe(true);
+    expect(mounted).toHaveBeenCalledWith(target, true);
+  });
+
+  it("passes an accepted startup zoom as not refused", async () => {
+    const mounted = vi.fn();
+    const refused = await startInterface(target, mounted, async () => true, storage);
+    expect(refused).toBe(false);
+    expect(mounted).toHaveBeenCalledWith(target, false);
+  });
+
   it("does not mount before a zoom that resolves later has resolved", async () => {
     vi.useFakeTimers();
     let finishZoom: (applied: boolean) => void = () => {};

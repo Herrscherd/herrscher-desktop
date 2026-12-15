@@ -2,18 +2,25 @@
 import { useLocale } from "../i18n/context";
 import { Button, Card, IconButton, Stack, Text, Toaster, X } from "../lib/ui";
 import { bodyOfNotification, toastTitleKey } from "../model/notifications";
+import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
   workspace: Workspace;
+  registry: Registry;
 }
 
-let { workspace }: Props = $props();
+let { workspace, registry }: Props = $props();
 
 const { t } = useLocale();
 </script>
 
 <Toaster label={t("notifications.toastsLabel")}>
+  {#if registry.zoomRefused}
+    <Card tone="warn" label={t("appearance.zoomRefused")}>
+      <Text size="sm" tone="fg">{t("appearance.zoomRefused")}</Text>
+    </Card>
+  {/if}
   {#if workspace.toastView.shown.length > 0}
     {#each workspace.toastView.shown as toast (toast.item.key)}
       <Card tone="warn" label={t(toastTitleKey(toast.item))}>
