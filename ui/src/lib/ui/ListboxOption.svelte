@@ -9,6 +9,7 @@ interface Props {
   active: boolean;
   roomy?: boolean;
   compact?: boolean;
+  disabled?: boolean;
   onchoose: () => void;
   onhover?: () => void;
   children: Snippet;
@@ -20,6 +21,7 @@ let {
   active,
   roomy = false,
   compact = false,
+  disabled = false,
   onchoose,
   onhover,
   children,
@@ -44,8 +46,14 @@ $effect(() => {
   class:compact
   role="option"
   tabindex="-1"
+  {disabled}
+  aria-disabled={disabled}
   aria-selected={selected}
-  onclick={onchoose}
+  onclick={() => {
+    if (!disabled) {
+      onchoose();
+    }
+  }}
   onpointerenter={() => onhover?.()}
 >
   <span class="body">{@render children()}</span>
@@ -81,6 +89,11 @@ $effect(() => {
     height: 34px;
     padding: 0 8px;
     gap: 8px;
+  }
+
+  .option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .option.active {
