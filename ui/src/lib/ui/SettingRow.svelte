@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import Stack from "./Stack.svelte";
 import Text from "./Text.svelte";
 
 interface Props {
@@ -13,35 +14,25 @@ interface Props {
 let { title, description, control, divided = false, titleCode = false }: Props = $props();
 </script>
 
-<div class="row" class:divided>
-  <div class="text">
-    {#if titleCode}
-      <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
-    {:else}
-      <Text weight={500} tone="fg">{title}</Text>
+<Stack direction="row" align="center" gapCss="24px" paddingCss="10px 14px" minHeight={50} {divided}>
+  {#snippet children()}
+    <div class="text">
+      {#if titleCode}
+        <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
+      {:else}
+        <Text weight={500} tone="fg">{title}</Text>
+      {/if}
+      {#if description}
+        <span class="description">{description}</span>
+      {/if}
+    </div>
+    {#if control}
+      <div class="control">{@render control()}</div>
     {/if}
-    {#if description}
-      <span class="description">{description}</span>
-    {/if}
-  </div>
-  {#if control}
-    <div class="control">{@render control()}</div>
-  {/if}
-</div>
+  {/snippet}
+</Stack>
 
 <style>
-  .row {
-    min-height: 50px;
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-  }
-
-  .row.divided {
-    border-top: 1px solid var(--line);
-  }
-
   .text {
     flex: 1 1 auto;
     min-width: 0;
