@@ -176,9 +176,9 @@ function remedyFor(card: ProviderCard): string | null {
 }
 </script>
 
-{#snippet brandMark(name: string, size: "lg" | "md")}
+{#snippet brandMark(name: string, size: "card" | "md")}
   {#if brandInitial(name) === ""}
-    <Spacer width={size === "lg" ? 28 : 26} />
+    <Spacer width={size === "card" ? 30 : 26} />
   {:else}
     <Monogram letter={brandInitial(name)} {size} />
   {/if}
@@ -219,7 +219,7 @@ function remedyFor(card: ProviderCard): string | null {
           <Stack marginCss="0 0 8px">
             <Card bare clip fid={`provider-${card.name}`}>
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
-                {@render brandMark(card.name, "lg")}
+                {@render brandMark(card.name, "card")}
                 <Stack direction="column" grow gapCss="1px">
                   <Stack direction="row" align="center" gapCss="8px">
                     <Text size="base" weight={500} tone="fg">{card.name}</Text>

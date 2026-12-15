@@ -53,7 +53,7 @@ function toggle(kind: string) {
           selected={value.includes(gateway.name)}
           active={false}
           roomy
-          disabled={!ready}
+          disabled={!ready && !value.includes(gateway.name)}
           onchoose={() => toggle(gateway.name)}
         >
           <Stack direction="column">
