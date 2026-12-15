@@ -68,6 +68,7 @@ export {
   Lock,
   MessageSquare,
   MessagesSquare,
+  Minus,
   Monitor,
   PanelLeft,
   PanelRight,

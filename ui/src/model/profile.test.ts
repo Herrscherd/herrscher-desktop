@@ -23,6 +23,7 @@ import {
   withTheme,
   withTurnsOnlyWhenAway,
   withWidgetHidden,
+  withZoom,
 } from "./profile";
 import { absentRevision } from "./profileSync";
 import { maxPluginSvgLength } from "./svgPlain";
@@ -47,7 +48,7 @@ describe("readProfile", () => {
     expect(readProfile(text)).toEqual({
       profile: {
         theme: "light",
-        appearance: { density: "comfortable", accent: "indigo" },
+        appearance: { density: "comfortable", accent: "indigo", zoom: 100 },
         rail: { order: ["a"], hidden: ["b"], icons: { a: "bot" } },
         shortcuts: {},
         mutedNotices: [],
@@ -69,7 +70,11 @@ describe("readProfile", () => {
       rail,
       appearance: { density: "compact", accent: "teal" },
     });
-    expect(readProfile(good).profile.appearance).toEqual({ density: "compact", accent: "teal" });
+    expect(readProfile(good).profile.appearance).toEqual({
+      density: "compact",
+      accent: "teal",
+      zoom: 100,
+    });
     const bad = JSON.stringify({
       version: 1,
       theme: "dark",
@@ -77,6 +82,42 @@ describe("readProfile", () => {
       appearance: { density: "huge", accent: "teal" },
     });
     expect(readProfile(bad)).toEqual(readOnly("corrupt"));
+  });
+
+  it("keeps the zoom level between launches and reads a profile saved before zoom existed as 100", () => {
+    const rail = { order: [], hidden: [], icons: {} };
+    const saved = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail,
+      appearance: { density: "compact", accent: "teal", zoom: 150 },
+    });
+    expect(readProfile(saved).profile.appearance.zoom).toBe(150);
+    const beforeZoom = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail,
+      appearance: { density: "compact", accent: "teal" },
+    });
+    expect(readProfile(beforeZoom).profile.appearance.zoom).toBe(100);
+  });
+
+  it("refuses a zoom level outside the offered steps", () => {
+    const bad = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail: { order: [], hidden: [], icons: {} },
+      appearance: { density: "compact", accent: "teal", zoom: 133 },
+    });
+    expect(readProfile(bad)).toEqual(readOnly("corrupt"));
+  });
+
+  it("sets the zoom without touching the other appearance choices", () => {
+    expect(withZoom(defaultProfile, 125).appearance).toEqual({
+      density: "comfortable",
+      accent: "indigo",
+      zoom: 125,
+    });
   });
 
   it("reports a future version as read only and never reads its content", () => {

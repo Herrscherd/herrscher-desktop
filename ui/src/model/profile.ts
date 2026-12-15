@@ -2,6 +2,7 @@ import { isShortcut } from "./shortcuts";
 import { maxPluginSvgLength } from "./svgPlain";
 import { isThemeChoice, type ThemeChoice } from "./theme";
 import { decodeJson, isRow, type Row } from "./wire";
+import { defaultZoom, isZoomLevel, type ZoomLevel } from "./zoom";
 
 export const profileVersion = 1;
 export const maxProfileEntries = 256;
@@ -19,6 +20,7 @@ export type ProfileIssue = "corrupt" | "future" | "tooLarge";
 export interface Appearance {
   density: Density;
   accent: Accent;
+  zoom: ZoomLevel;
 }
 
 export interface RailPrefs {
@@ -63,7 +65,11 @@ export interface ProfileRead {
 
 const emptyWidgets: WidgetPrefs = { order: [], hidden: [] };
 
-export const defaultAppearance: Appearance = { density: "comfortable", accent: "indigo" };
+export const defaultAppearance: Appearance = {
+  density: "comfortable",
+  accent: "indigo",
+  zoom: defaultZoom,
+};
 
 export const defaultProfile: UIProfile = {
   theme: "system",
@@ -150,6 +156,10 @@ export function withDensity(profile: UIProfile, density: Density): UIProfile {
 
 export function withAccent(profile: UIProfile, accent: Accent): UIProfile {
   return { ...profile, appearance: { ...profile.appearance, accent } };
+}
+
+export function withZoom(profile: UIProfile, zoom: ZoomLevel): UIProfile {
+  return { ...profile, appearance: { ...profile.appearance, zoom } };
 }
 
 export function withRailOrder(profile: UIProfile, order: string[]): UIProfile {
@@ -302,7 +312,11 @@ function appearanceOf(value: unknown): Appearance | null {
   if (!isRow(value) || !isDensity(value.density) || !isAccent(value.accent)) {
     return null;
   }
-  return { density: value.density, accent: value.accent };
+  const zoom = value.zoom === undefined ? defaultZoom : value.zoom;
+  if (!isZoomLevel(zoom)) {
+    return null;
+  }
+  return { density: value.density, accent: value.accent, zoom };
 }
 
 function isOneOf<const T extends readonly string[]>(

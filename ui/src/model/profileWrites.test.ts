@@ -208,8 +208,9 @@ describe("profile writes", () => {
     expect(JSON.parse(sent[1]?.[sent[1].indexOf("--profile") + 1] ?? "{}").appearance).toEqual({
       density: "compact",
       accent: "teal",
+      zoom: 100,
     });
-    expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal" });
+    expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal", zoom: 100 });
     expect(fake.version).toBe(3);
   });
 

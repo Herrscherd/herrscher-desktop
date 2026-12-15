@@ -33,6 +33,7 @@ import {
   withTurnsOnlyWhenAway,
   withWidgetHidden,
   withWidgetOrder,
+  withZoom,
 } from "./profile";
 import {
   type ApplyResult,
@@ -71,6 +72,7 @@ import {
 } from "./surfaces";
 import type { ThemeChoice } from "./theme";
 import { listUserApps, markUserBundles, servedUserKinds } from "./userApps";
+import { type ZoomAction, type ZoomLevel, zoomAfter } from "./zoom";
 
 function isResettable(snapshot: Snapshot): boolean {
   return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
@@ -238,6 +240,14 @@ export class Registry {
 
   setAccent(accent: Accent): Promise<void> {
     return this.#update((profile) => withAccent(profile, accent));
+  }
+
+  get zoom(): ZoomLevel {
+    return this.#profile.appearance.zoom;
+  }
+
+  changeZoom(action: ZoomAction): Promise<void> {
+    return this.#update((profile) => withZoom(profile, zoomAfter(profile.appearance.zoom, action)));
   }
 
   get profileConflict(): boolean {
