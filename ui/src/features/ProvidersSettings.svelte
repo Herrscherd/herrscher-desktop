@@ -209,7 +209,7 @@ function isImplicit(card: ProviderCard): boolean {
         {/if}
       </Stack>
       <DataTable
-        fid="accounts"
+        fid={`provider-${card.name}-accounts`}
         label={t("providers.accountCount", { count: card.accounts.length })}
         columns={accountColumns(card.accounts.length)}
         rows={card.accounts}
@@ -222,7 +222,7 @@ function isImplicit(card: ProviderCard): boolean {
         {/snippet}
       </DataTable>
       {#if card.models.length > 0}
-        <Stack direction="column" gap={2} fid="models">
+        <Stack direction="column" gap={2} fid={`provider-${card.name}-models`}>
           <Text tone="fg" weight={500}>{t("providers.models")}</Text>
           <Stack direction="row" gap={1} wrap>
             {#each card.models as model (model.id)}
@@ -286,7 +286,7 @@ function isImplicit(card: ProviderCard): boolean {
         {@render remedy(card.remedy)}
       {/if}
       {#if card.models.length > 0}
-        <Stack direction="row" gap={1} wrap fid="models">
+        <Stack direction="row" gap={1} wrap fid={`provider-${card.name}-models`}>
           {#each card.models as model (model.id)}
             {@render modelChip(model)}
           {/each}

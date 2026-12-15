@@ -15,7 +15,8 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["svelte", "vite/client"]
+    "types": ["node", "svelte", "vite/client"],
+    "allowImportingTsExtensions": true
   },
-  "include": ["ui/src", "vite.config.ts"]
+  "include": ["ui/src", "fidelity", "vite.config.ts"]
 }
