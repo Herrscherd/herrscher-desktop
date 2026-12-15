@@ -31,7 +31,7 @@ import {
 import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
-import { clockOfDay, durationText } from "../model/time";
+import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import SubagentLine from "./SubagentLine.svelte";
@@ -53,6 +53,7 @@ const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
 const lineage = $derived(lineageOf(workspace.sessions, session.name));
 const hasAgents = $derived(subagents.length > 0 || lineage !== null || session.previousAgents.length > 0);
+const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 let requestedTab = $state<PanelTab>("session");
@@ -272,14 +273,22 @@ function dateTimeText(instant: number): string {
     {#if session.previousAgents.length > 0}
       <SectionToggle title={t("subagents.previousTitle", { count: session.previousAgents.length })} bind:open={showPrevious}>
         {#each session.previousAgents as previous, index (index)}
-          <Stack direction="row" align="center" gap={2}>
-            <Text size="md" truncate>{previous.name}</Text>
-            <Spacer />
-            <Text size="xs" tone="di">{t(previousStatusLabel[previous.status])}</Text>
-            {#if previous.durationMilliseconds > 0}
-              <Text size="xs" tone="di" numeric>{durationText(previous.durationMilliseconds, t)}</Text>
-            {/if}
-            <Text size="xs" tone="di" numeric>{formatDollars(language, previous.cost)}</Text>
+          <Stack direction="column" gap={0}>
+            <Stack direction="row" align="center" gap={2}>
+              <Text size="md" truncate fid="previous-agent">{previous.name}</Text>
+              <Spacer />
+              <Text size="xs" tone="di">{t(previousStatusLabel[previous.status])}</Text>
+            </Stack>
+            <Stack direction="row" align="center" gap={2}>
+              {#if previous.endedAt !== null}
+                <Text size="xs" tone="di" numeric>{elapsedText(elapsedSince(previous.endedAt, clockNow), t)}</Text>
+              {/if}
+              <Spacer />
+              {#if previous.durationMilliseconds > 0}
+                <Text size="xs" tone="di" numeric>{durationText(previous.durationMilliseconds, t)}</Text>
+              {/if}
+              <Text size="xs" tone="di" numeric>{formatDollars(language, previous.cost)}</Text>
+            </Stack>
           </Stack>
         {/each}
       </SectionToggle>
