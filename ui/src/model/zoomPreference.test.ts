@@ -72,6 +72,30 @@ describe("zoom preference", () => {
     expect(zoom.refused).toBe(false);
   });
 
+  it("keeps a refused step from being cleared by a late accepted startup answer", async () => {
+    const { storage } = memory("100");
+    let answerStartup: (applied: boolean) => void = () => {};
+    const startup = new Promise<boolean>((resolve) => {
+      answerStartup = resolve;
+    });
+    const zoom = new ZoomPreference(storage, async () => false, startup);
+    await zoom.change("in");
+    answerStartup(true);
+    await settled();
+    expect(zoom.refused).toBe(true);
+  });
+
+  it("writes only its own level to the storage it shares with other preferences", async () => {
+    const { storage, values } = memory("100");
+    values.set("herrscher.other", "kept");
+    const zoom = new ZoomPreference(storage, async () => true);
+    await zoom.change("in");
+    expect([...values.entries()].sort()).toEqual([
+      ["herrscher.other", "kept"],
+      ["herrscher.zoom", "110"],
+    ]);
+  });
+
   it("keeps 200 percent at the top when zooming in again", async () => {
     const { storage } = memory("200");
     const zoom = new ZoomPreference(storage, async () => true);

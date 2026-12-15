@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import Shell from "./features/Shell.svelte";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
@@ -19,7 +20,11 @@ const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
 const registry = new Registry(
   locale,
-  new ZoomPreference(zoomStorage(), setWebviewZoom, zoomStartup),
+  new ZoomPreference(
+    zoomStorage(),
+    setWebviewZoom,
+    untrack(() => zoomStartup),
+  ),
 );
 
 $effect(() => {

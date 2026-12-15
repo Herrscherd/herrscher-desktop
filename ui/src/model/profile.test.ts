@@ -189,23 +189,6 @@ describe("serializeProfile", () => {
   });
 });
 
-describe("zoom stays out of the profile", () => {
-  it("writes exactly the profile's own keys, with no zoom level", () => {
-    expect(Object.keys(JSON.parse(serializeProfile(defaultProfile))).sort()).toEqual([
-      "appearance",
-      "layouts",
-      "mutedNotices",
-      "quietHours",
-      "rail",
-      "shortcuts",
-      "theme",
-      "turnsOnlyWhenAway",
-      "version",
-      "widgets",
-    ]);
-  });
-});
-
 describe("turns only when away", () => {
   it("is on by default and survives a round trip with the setting off", () => {
     expect(defaultProfile.turnsOnlyWhenAway).toBe(true);
