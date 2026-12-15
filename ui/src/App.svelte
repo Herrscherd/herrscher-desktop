@@ -35,11 +35,24 @@ const registry = new Registry(
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
-  if (initialFixture.session !== undefined) {
-    registry.open(initialFixture.view === undefined ? sessionsRoute : nativeRoute(initialFixture.view));
-    workspace.selectedName = initialFixture.session;
-  } else if (initialFixture.section !== null) {
-    registry.open(settingsRoute(initialFixture.section));
+  switch (initialFixture.kind) {
+    case "session":
+      registry.open(sessionsRoute);
+      workspace.selectedName = initialFixture.session;
+      break;
+    case "view":
+      registry.open(nativeRoute(initialFixture.view));
+      if (initialFixture.session !== undefined) {
+        workspace.selectedName = initialFixture.session;
+      }
+      break;
+    case "section":
+      registry.open(settingsRoute(initialFixture.section));
+      break;
+    default: {
+      const unhandled: never = initialFixture;
+      void unhandled;
+    }
   }
 }
 

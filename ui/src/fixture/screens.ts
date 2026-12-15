@@ -1,11 +1,15 @@
 import { defaultAppearance } from "../model/profile";
 
-export interface FixtureScreen {
-  section: string | null;
-  session?: string;
-  view?: string;
+interface FixtureScreenBase {
   replies: Record<string, string>;
 }
+
+export type FixtureNavigation =
+  | { kind: "section"; section: string }
+  | { kind: "session"; session: string }
+  | { kind: "view"; view: string; session?: string };
+
+export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
 interface NoticeArg {
   kind: 1;
@@ -288,23 +292,21 @@ const reviewedGit = {
   unpushed: [],
 };
 
-const reviewDiscard: FixtureScreen = {
-  section: "sessions",
-  replies: {
-    ...shellReplies,
-    "session list --json": JSON.stringify(reviewedSessions),
-    [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
-    [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
-    [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
-    [`session pr comments --name=${reviewedSession} --json`]: "[]",
-    "approve list --json": "[]",
-    "host list --json": "[]",
-    "schedule list --json": "[]",
-  },
+const reviewReplies: Record<string, string> = {
+  ...shellReplies,
+  "session list --json": JSON.stringify(reviewedSessions),
+  [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
+  [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
+  [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
+  [`session pr comments --name=${reviewedSession} --json`]: "[]",
+  "approve list --json": "[]",
+  "host list --json": "[]",
+  "schedule list --json": "[]",
 };
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
+    kind: "section",
     section: "providers",
     replies: {
       ...shellReplies,
@@ -312,6 +314,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
   },
   ReglagesExecution: {
+    kind: "section",
     section: "approvals",
     replies: {
       ...shellReplies,
@@ -321,20 +324,32 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "session list --json": "[]",
     },
   },
-  ReviewDiscard: reviewDiscard,
-  ReviewOpen: { ...reviewDiscard, section: null, view: "review", session: reviewedSession },
+  ReviewDiscard: { kind: "section", section: "sessions", replies: reviewReplies },
+  ReviewOpen: { kind: "view", view: "review", session: reviewedSession, replies: reviewReplies },
+  Flotte: {
+    kind: "view",
+    view: "fleet",
+    replies: {
+      ...shellReplies,
+      "session list --json": "[]",
+      "usage --range 24h --json": JSON.stringify(usageLimits),
+      "host list --json": "[]",
+      "schedule list --json": "[]",
+      "approve list --json": "[]",
+    },
+  },
   SessionSousAgents: {
-    section: null,
+    kind: "session",
     session: "refonte-api",
     replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentDetail: {
-    section: null,
+    kind: "session",
     session: "schema-draft",
     replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentsClair: {
-    section: null,
+    kind: "session",
     session: "refonte-api",
     replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
   },
