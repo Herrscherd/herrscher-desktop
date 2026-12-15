@@ -108,17 +108,6 @@ export function loadKinds(language: Language, group: HealthGroup): Promise<Readi
   return reading(["health", "--json"], language, (json) => parseKinds(json, group), "health");
 }
 
-export async function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {
-  const kinds = await loadKinds(language, "gateways");
-  if (!kinds.ok) {
-    return kinds;
-  }
-  return {
-    ok: true,
-    value: kinds.value.filter((kind) => kind.state === "ok").map((kind) => kind.name),
-  };
-}
-
 export function loadGatewayChecks(language: Language): Promise<Reading<GatewayCheck[]>> {
   return reading(["health", "--json"], language, parseGatewayChecks, "health");
 }
