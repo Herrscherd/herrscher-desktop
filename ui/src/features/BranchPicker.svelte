@@ -79,7 +79,7 @@ function commitTyped(close: () => void) {
   {onopen}
 >
   {#snippet content()}
-    <Icon glyph={GitBranch} size={12} tone="di" tight="start" />
+    <Icon glyph={GitBranch} size={12} tone="di" />
     <Text tone="fg" size="xs" mono truncate>{shownBase}</Text>
     <Text tone="di" size="xs">{t("newSession.newWorktree")}</Text>
   {/snippet}

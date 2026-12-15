@@ -63,12 +63,6 @@ let {
 }: Props = $props();
 
 const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
-const isTight = $derived(tight || size === "sm");
-const startTight = $derived.by(() => {
-  if (!isTight) return undefined;
-  return iconEnd === undefined && disclosureOpen === undefined ? "both" : "start";
-});
-const endTight = $derived(isTight ? "end" : undefined);
 const uid = $props.id();
 const descriptionId = `${uid}-description`;
 </script>
@@ -78,7 +72,7 @@ const descriptionId = `${uid}-description`;
   class="button"
   data-variant={variant}
   data-size={size}
-  class:tight={isTight}
+  class:tight={tight || size === "sm"}
   class:loose
   class:iconBleed
   class:insetStart
@@ -98,13 +92,13 @@ const descriptionId = `${uid}-description`;
   data-pressed-fill={pressedFill}
 >
   {#if icon}
-    <Icon glyph={icon} size={glyphSize} tight={startTight} />
+    <Icon glyph={icon} size={glyphSize} />
   {/if}
   {@render children()}
   {#if disclosureOpen !== undefined}
     <DisclosureChevron open={disclosureOpen} size={glyphSize} />
   {:else if iconEnd}
-    <Icon glyph={iconEnd} size={glyphSize} tight={endTight} />
+    <Icon glyph={iconEnd} size={glyphSize} />
   {/if}
   {#if description !== undefined}
     <span id={descriptionId} hidden>{description}</span>
@@ -170,8 +164,13 @@ const descriptionId = `${uid}-description`;
     line-height: 17.4px;
   }
 
+  .button.tight > :global(.icon:first-child),
   .button.tight > :global(.monogram:first-child) {
     margin-left: -2px;
+  }
+
+  .button.tight > :global(.icon:nth-last-child(1 of :not([hidden]))) {
+    margin-right: -2px;
   }
 
   .button.insetStart {

@@ -171,7 +171,7 @@ function closeDuplicate(created: string | null) {
         {/if}
       </Stack>
       <Button variant="ghost" size="sm" loose disabled={load.state !== "ready"} onclick={() => { duplicating = true; }}>
-        <Icon glyph={Copy} size={13} tight="both" />
+        <Icon glyph={Copy} size={13} />
         {t("agents.duplicate.open")}
       </Button>
       <Button variant="outline" size="sm" loose disabled={load.state !== "ready"} onclick={() => onnewsession(name)}>
