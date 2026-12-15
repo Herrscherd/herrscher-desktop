@@ -1,14 +1,13 @@
 import type * as Mode from "./mode";
 
+const fidelityBuild = import.meta.env.MODE === "fidelity";
+
 export function fixtureRequested(): boolean {
-  return (
-    import.meta.env.MODE === "fidelity" &&
-    new URLSearchParams(globalThis.location?.search ?? "").has("fixture")
-  );
+  return fidelityBuild && new URLSearchParams(globalThis.location?.search ?? "").has("fixture");
 }
 
 export async function loadFixture(): Promise<typeof Mode | null> {
-  if (import.meta.env.MODE !== "fidelity") {
+  if (!fidelityBuild) {
     return null;
   }
   return import("./mode");

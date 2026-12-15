@@ -12,7 +12,7 @@ import {
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
-import { fontFacesOf, maquetteFontCss as maquetteFontsCss } from "./fonts.ts";
+import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 
 interface Screen extends ScreenGate {
   name: string;
@@ -65,7 +65,7 @@ const stillCss =
   "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
 
 const fontFaces = fontFacesOf(await readFile(resolve(repoDir, "ui/src/fonts.css"), "utf8"));
-const maquetteFontCss = maquetteFontsCss(fontFaces, maquetteFontOrigin);
+const packagedMaquetteFontCss = maquetteFontCss(fontFaces, maquetteFontOrigin);
 
 const config: Config = JSON.parse(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
 
@@ -144,7 +144,7 @@ async function openPage(
     }
     await page.goto(target.url, { waitUntil: "load" });
     await page.addStyleTag({
-      content: target.packagedFonts ? stillCss + maquetteFontCss : stillCss,
+      content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
     await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
