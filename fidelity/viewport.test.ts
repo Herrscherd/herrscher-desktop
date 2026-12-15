@@ -93,14 +93,64 @@ describe("loadConfig", () => {
   it("refuse une fenêtre propre null en nommant l'écran", () => {
     const screens = [{ ...validConfig.screens[1], viewport: null }];
     assert.throws(() => loadConfig(JSON.stringify({ ...validConfig, screens })), {
-      message: /^écran Etroit : /,
+      message: /^screens\.json : écran Etroit : viewport /,
     });
   });
 
   it("refuse une fenêtre propre invalide en nommant l'écran", () => {
     const screens = [{ ...validConfig.screens[1], viewport: { width: 0, height: 900 } }];
     assert.throws(() => loadConfig(JSON.stringify({ ...validConfig, screens })), {
-      message: /^écran Etroit : /,
+      message: /^screens\.json : écran Etroit : width et height /,
+    });
+  });
+
+  function loadWithScreenField(field: string, value: unknown): () => unknown {
+    const screens = [{ ...validConfig.screens[0], [field]: value }];
+    return () => loadConfig(JSON.stringify({ ...validConfig, screens }));
+  }
+
+  it("refuse un nom vide en nommant l'indice de l'écran", () => {
+    assert.throws(loadWithScreenField("name", ""), {
+      message: "screens.json : écran à l'indice 0 : name doit être une chaîne non vide",
+    });
+  });
+
+  it("refuse une maquette qui n'est pas une chaîne non vide", () => {
+    assert.throws(loadWithScreenField("maquette", " "), {
+      message: "screens.json : écran Principal : maquette doit être une chaîne non vide",
+    });
+  });
+
+  it("refuse une route qui n'est pas une chaîne non vide", () => {
+    assert.throws(loadWithScreenField("route", 42), {
+      message: "screens.json : écran Principal : route doit être une chaîne non vide",
+    });
+  });
+
+  it("refuse un ready qui n'est pas une chaîne non vide", () => {
+    assert.throws(loadWithScreenField("ready", null), {
+      message: "screens.json : écran Principal : ready doit être une chaîne non vide",
+    });
+  });
+
+  it("refuse un status hors conforme et en-cours, casse comprise", () => {
+    assert.throws(loadWithScreenField("status", "Conforme"), {
+      message: "screens.json : écran Principal : status doit valoir conforme ou en-cours",
+    });
+  });
+
+  it("refuse un maxPixelsDiffering qui n'est pas un entier positif ou nul", () => {
+    for (const value of [-1, 1.5, "0", Number.NaN]) {
+      assert.throws(loadWithScreenField("maxPixelsDiffering", value), {
+        message:
+          "screens.json : écran Principal : maxPixelsDiffering doit être un entier positif ou nul",
+      });
+    }
+  });
+
+  it("refuse une note qui n'est pas une chaîne", () => {
+    assert.throws(loadWithScreenField("note", 3), {
+      message: "screens.json : écran Principal : note doit être une chaîne",
     });
   });
 
