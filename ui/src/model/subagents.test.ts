@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DaemonClock } from "./clock";
-import type { Session } from "./sessions";
+import type { Session, SessionUsage } from "./sessions";
 import {
   lineageOf,
   lineageRows,
@@ -44,7 +44,7 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
   };
 }
 
-function startedAt(instant: string): Session["usage"] {
+function usageAt(instant: string, overrides: Partial<SessionUsage> = {}): SessionUsage {
   return {
     cost: 0,
     tokensIn: 0,
@@ -58,7 +58,12 @@ function startedAt(instant: string): Session["usage"] {
     messages: 0,
     lastTurnMs: 0,
     lastReply: "",
+    ...overrides,
   };
+}
+
+function startedAt(instant: string): Session["usage"] {
+  return usageAt(instant);
 }
 
 function namesOf(rows: { session: Session; depth: number }[]): [string, number][] {
@@ -85,20 +90,12 @@ describe("subagentThread", () => {
     const sessions = [
       session("lead", ""),
       session("inventaire-tui", "lead", {
-        usage: {
-          cost: 0,
-          tokensIn: 0,
-          tokensOut: 0,
-          turns: 0,
-          costCap: 0,
-          tokenCap: 0,
-          startedAt: Date.parse("2026-12-07T14:03:00Z"),
-          pausedReason: "",
+        usage: usageAt("2026-12-07T14:03:00Z", {
           toolCalls: 3,
           messages: 5,
           lastTurnMs: 8000,
           lastReply: "six dans le TUI, huit dans le web",
-        },
+        }),
       }),
     ];
     expect(subagentThread(sessions, "lead", now)[0]).toMatchObject({
