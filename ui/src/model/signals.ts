@@ -18,7 +18,9 @@ export type SignalFault =
 export type SignalReading<T> = { ok: true; value: T } | { ok: false; fault: SignalFault };
 
 export function faultDetail(fault: SignalFault): string | undefined {
-  return fault.kind === "failed" && fault.failure.code !== "reply_unreadable" ? fault.failure.detail : undefined;
+  return fault.kind === "failed" && fault.failure.code !== "reply_unreadable"
+    ? fault.failure.detail
+    : undefined;
 }
 
 export function faultReason(fault: SignalFault, translate: Translate): string {

@@ -64,11 +64,15 @@ describe("signalNames", () => {
 
 describe("faultDetail", () => {
   it("gives the detail of a failed command", () => {
-    expect(faultDetail({ kind: "failed", failure: { code: "daemon_unreachable", detail: "socket" } })).toBe("socket");
+    expect(
+      faultDetail({ kind: "failed", failure: { code: "daemon_unreachable", detail: "socket" } }),
+    ).toBe("socket");
   });
 
   it("gives no detail for an unreadable reply, whose detail only names the signal", () => {
-    expect(faultDetail({ kind: "failed", failure: { code: "reply_unreadable", detail: "projects" } })).toBeUndefined();
+    expect(
+      faultDetail({ kind: "failed", failure: { code: "reply_unreadable", detail: "projects" } }),
+    ).toBeUndefined();
   });
 
   it("gives no detail for a refusal, whose reason is already the lead", () => {
