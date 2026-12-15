@@ -25,18 +25,19 @@ import {
 } from "../lib/ui";
 import { loadDeviceListing, loadGatewayChecks } from "../model/creation";
 import {
-  appliesAtOf,
   attachCommand,
+  type FollowLevel,
   type FollowMode,
   followArgv,
   followModes,
+  followReplyOf,
   type GatewayRow,
   gatewayRows,
   phoneNames,
   unfollowArgv,
 } from "../model/follow";
 import type { GatewayCheck } from "../model/gateways";
-import type { Reading } from "../model/listing";
+import { type Reading, readingOutcome } from "../model/listing";
 import type { DeviceListing } from "../model/privacy";
 import type { Session } from "../model/sessions";
 import GatewayMark from "./GatewayMark.svelte";
@@ -54,6 +55,7 @@ type CopyState = "idle" | "copied" | "failed";
 interface FollowNotice {
   gateway: string;
   appliesAt: string;
+  level: FollowLevel | null;
 }
 
 const nextStart = "next-start";
@@ -155,6 +157,9 @@ function subOf(row: GatewayRow): string {
   if (followNotice?.gateway === row.name && followNotice.appliesAt === nextStart) {
     return t("follow.appliesNextStart");
   }
+  if (followNotice?.gateway === row.name && followNotice.level !== null) {
+    return t(`follow.level.${followNotice.level}`);
+  }
   if (row.bound) {
     return t("follow.gatewayOn");
   }
@@ -171,9 +176,9 @@ async function setGateway(row: GatewayRow, on: boolean) {
   followNotice = null;
   const outcome = await runCommand(argv, language);
   actionFailure = outcomeFailure(outcome);
-  if (outcome.ok && outcome.reply.kind === "done" && on) {
-    const appliesAt = appliesAtOf(outcome.reply.output);
-    followNotice = appliesAt === null ? null : { gateway: row.name, appliesAt };
+  if (actionFailure === null && on) {
+    const read = readingOutcome(outcome, followReplyOf, "session follow");
+    followNotice = read.ok ? { gateway: row.name, ...read.value } : null;
   }
   if (actionFailure === null) {
     await onchanged();

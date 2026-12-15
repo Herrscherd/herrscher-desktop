@@ -1,6 +1,8 @@
 import type { GatewayCheck } from "./gateways";
-import { checkReady } from "./health";
+import { checkReady, oneOf } from "./health";
 import type { DeviceRow } from "./privacy";
+import { shellQuote } from "./shellQuote";
+import { decodeJson, isRow, text } from "./wire";
 
 export const followModes = ["mirror", "transfer"] as const;
 export type FollowMode = (typeof followModes)[number];
@@ -27,32 +29,27 @@ export function unfollowArgv(name: string, gateway: string): string[] {
   return ["session", "unfollow", `--name=${name}`, `--gateway=${gateway}`];
 }
 
-const plainShellWord = /^[A-Za-z0-9_.:@%+=,/-]+$/;
-
-export function shellQuote(word: string): string {
-  if (plainShellWord.test(word)) {
-    return word;
-  }
-  return `'${word.replaceAll("'", `'\\''`)}'`;
-}
-
 export function attachCommand(name: string): string {
   return `herrscher attach ${shellQuote(name)}`;
 }
 
-export function appliesAtOf(output: string | null): string | null {
-  if (output === null) {
+export const followLevels = ["all", "agreements"] as const;
+export type FollowLevel = (typeof followLevels)[number];
+
+export interface FollowReply {
+  appliesAt: string;
+  level: FollowLevel | null;
+}
+
+export function followReplyOf(json: string): FollowReply | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
     return null;
   }
-  try {
-    const decoded: unknown = JSON.parse(output);
-    if (typeof decoded !== "object" || decoded === null || !("appliesAt" in decoded)) {
-      return null;
-    }
-    return typeof decoded.appliesAt === "string" ? decoded.appliesAt : null;
-  } catch {
-    return null;
-  }
+  return {
+    appliesAt: text(decoded, "appliesAt"),
+    level: oneOf(text(decoded, "level"), followLevels),
+  };
 }
 
 export function gatewayRows(

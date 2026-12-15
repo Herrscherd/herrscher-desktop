@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  appliesAtOf,
   attachCommand,
   followArgv,
+  followReplyOf,
   gatewayRows,
   phoneNames,
   unfollowArgv,
 } from "./follow";
 import type { GatewayCheck } from "./gateways";
+import { readingOutcome } from "./listing";
 
 const check = (name: string, state: GatewayCheck["state"]): GatewayCheck => ({
   name,
@@ -49,15 +50,40 @@ describe("attachCommand", () => {
   });
 });
 
-describe("appliesAtOf", () => {
-  it("reads appliesAt from the reply of session follow", () => {
-    expect(appliesAtOf('{"appliesAt":"next-start"}')).toBe("next-start");
+describe("followReplyOf", () => {
+  it("reads appliesAt and the level of the gateway from the reply", () => {
+    expect(followReplyOf('{"appliesAt":"next-start","level":"agreements"}')).toEqual({
+      appliesAt: "next-start",
+      level: "agreements",
+    });
   });
 
-  it("returns null when the reply has no appliesAt or is not JSON", () => {
-    expect(appliesAtOf('{"ok":true}')).toBeNull();
-    expect(appliesAtOf("suivi")).toBeNull();
-    expect(appliesAtOf(null)).toBeNull();
+  it("keeps an unknown level out of the reply", () => {
+    expect(followReplyOf('{"appliesAt":"now","level":"tout"}')).toEqual({
+      appliesAt: "now",
+      level: null,
+    });
+  });
+
+  it("reads the text of a done reply, as the other readers do", () => {
+    const outcome = {
+      ok: true as const,
+      reply: {
+        kind: "done" as const,
+        text: '{"appliesAt":"next-start"}',
+        notice: null,
+        output: null,
+      },
+    };
+    expect(readingOutcome(outcome, followReplyOf, "session follow")).toEqual({
+      ok: true,
+      value: { appliesAt: "next-start", level: null },
+    });
+  });
+
+  it("returns null when the reply is not a JSON object", () => {
+    expect(followReplyOf("suivi")).toBeNull();
+    expect(followReplyOf("5")).toBeNull();
   });
 });
 
