@@ -256,10 +256,6 @@ function sortGlyph(key: FleetSortKey): IconGlyph | undefined {
   return sort.direction === "ascending" ? ArrowUp : ArrowDown;
 }
 
-function activityGlyph(): IconGlyph {
-  return sort.key === "activity" && sort.direction === "descending" ? ArrowDown : ArrowUp;
-}
-
 function sortDescription(key: FleetSortKey): string | undefined {
   if (sort.key !== key) {
     return undefined;
@@ -567,7 +563,7 @@ function gatewaysOf(session: string): readonly string[] {
         <Button
           variant="ghost"
           size="sm"
-          icon={activityGlyph()}
+          icon={sortGlyph("activity") ?? ArrowUp}
           iconSize={12}
           tight
           pressed={sort.key === "activity"}
