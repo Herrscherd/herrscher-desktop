@@ -28,9 +28,9 @@ function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
 
-function choose(option: Option, close: (restoreFocus: boolean) => void) {
+function choose(option: Option, close: () => void) {
   value = option.value;
-  close(true);
+  close();
 }
 </script>
 

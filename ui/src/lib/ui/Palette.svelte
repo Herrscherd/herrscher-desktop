@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 import { onMount } from "svelte";
 import { keepsFocusOnPress } from "../../model/dialogFocus";
-import { handleDialogKey, isOnControl } from "./dialogKeys";
+import { isOnControl, trapTab } from "./dialogKeys";
 import { useLayer } from "./useLayer.svelte";
 
 interface Props {
@@ -15,7 +15,6 @@ interface Props {
 
 let { label, onclose, search, footer, children }: Props = $props();
 
-const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let scrim: HTMLDivElement | undefined = $state();
 let panel: HTMLDivElement | undefined = $state();
 
@@ -31,10 +30,15 @@ function keepFocusOnPress(event: MouseEvent) {
   }
 }
 
-const isTopLayer = useLayer();
+function dismissOnEscape(): boolean {
+  onclose();
+  return true;
+}
+
+const isTopLayer = useLayer(undefined, { dismiss: dismissOnEscape });
 
 function keepFocusInside(event: KeyboardEvent) {
-  handleDialogKey(event, panel, onclose, isTopLayer);
+  trapTab(event, panel, isTopLayer);
 }
 
 $effect(() => {
@@ -48,11 +52,6 @@ $effect(() => {
 
 onMount(() => {
   panel?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-  return () => {
-    if (returnFocus?.isConnected) {
-      returnFocus.focus();
-    }
-  };
 });
 </script>
 

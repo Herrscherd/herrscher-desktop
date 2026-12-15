@@ -220,6 +220,15 @@ const shellReplies = {
   "models list --json": JSON.stringify(modelList),
 };
 
+const executionDefaults = {
+  wait: "5m0s",
+  wait_min: "1m0s",
+  wait_max: "13m30s",
+  mode: "ask",
+  session_cost: 0,
+  session_cost_max: 1000,
+};
+
 const reviewedSession = "revue-desk";
 
 const reviewedSessions = [
@@ -299,6 +308,16 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     section: "providers",
     replies: {
       ...shellReplies,
+      "session list --json": "[]",
+    },
+  },
+  ReglagesExecution: {
+    section: "approvals",
+    replies: {
+      ...shellReplies,
+      "approve defaults --json": JSON.stringify(executionDefaults),
+      "approve rules --json": "[]",
+      "usage --range=24h": JSON.stringify({ spend: { cost: 0, unpriced: [] } }),
       "session list --json": "[]",
     },
   },

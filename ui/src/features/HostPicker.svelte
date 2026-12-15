@@ -50,7 +50,7 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
         roomy
         onchoose={() => {
           value = "";
-          close(true);
+          close();
         }}
       >
         <Stack direction="column">
@@ -66,7 +66,7 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
           roomy
           onchoose={() => {
             value = host.name;
-            close(true);
+            close();
           }}
         >
           <Stack direction="column">
