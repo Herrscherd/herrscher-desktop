@@ -234,13 +234,13 @@ function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
 }
 
 const columns = $derived<DataColumn[]>([
-  columnOf(sortableColumns.title, effectiveSort),
-  columnOf(sortableColumns.kind, effectiveSort),
-  columnOf(sortableColumns.model, effectiveSort),
+  columnOf(sortableColumns.title, sort),
+  columnOf(sortableColumns.kind, sort),
+  columnOf(sortableColumns.model, sort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
   { key: "gateways", label: t("fleet.col.gateways"), width: "64px" },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
-  columnOf(sortableColumns.cost, effectiveSort),
+  columnOf(sortableColumns.cost, sort),
 ]);
 
 function countOf(kind: FleetFilter): number {
