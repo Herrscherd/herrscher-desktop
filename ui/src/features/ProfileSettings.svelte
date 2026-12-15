@@ -98,6 +98,9 @@ function saveLayout() {
       <Button variant="secondary" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
     {/if}
   {/if}
+  {#if registry.ignoredShortcuts.length > 0}
+    <Notice lead={t("profile.shortcutsIgnored", { ids: registry.ignoredShortcuts.join(", ") })} />
+  {/if}
   {#if registry.profileRefused}
     <Notice lead={t("profile.refused")} />
   {/if}

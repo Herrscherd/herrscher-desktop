@@ -1065,6 +1065,7 @@
   "profile.issue.tooLarge": "Le profil d'interface enregistré dépasse la limite du daemon (256 Kio). Il reste inchangé jusqu'à une réinitialisation.",
   "profile.issue.future": "Le profil d'interface enregistré vient d'une version plus récente. Il est affiché en lecture seule et n'est jamais réécrit.",
   "profile.reset": "Réinitialiser le profil d'interface",
+  "profile.shortcutsIgnored": "Un raccourci enregistré n'est plus valide et a été ignoré : {ids}. Il sera retiré à la prochaine sauvegarde.",
   "profile.refused": "Cette modification n'a pas été enregistrée : le profil d'interface dépasserait la limite du daemon de 256 Kio.",
   "profile.conflict": "Votre dernière modification n'a pas été enregistrée : le profil a changé dans une autre fenêtre pendant l'enregistrement. Le profil actuel est affiché ; refaites la modification.",
   "layouts.delete": "Supprimer",

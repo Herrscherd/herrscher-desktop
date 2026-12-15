@@ -31,11 +31,17 @@ const readOnly = (issue: "corrupt" | "future" | "tooLarge") => ({
   profile: defaultProfile,
   writable: false,
   issue,
+  ignoredShortcuts: [],
 });
 
 describe("readProfile", () => {
   it("gives the default profile, writable, when the daemon holds none", () => {
-    expect(readProfile("")).toEqual({ profile: defaultProfile, writable: true, issue: null });
+    expect(readProfile("")).toEqual({
+      profile: defaultProfile,
+      writable: true,
+      issue: null,
+      ignoredShortcuts: [],
+    });
   });
 
   it("reads a version 1 profile", () => {
@@ -58,6 +64,7 @@ describe("readProfile", () => {
       },
       writable: true,
       issue: null,
+      ignoredShortcuts: [],
     });
   });
 
@@ -177,6 +184,7 @@ describe("serializeProfile", () => {
       profile,
       writable: true,
       issue: null,
+      ignoredShortcuts: [],
     });
   });
 });
@@ -246,15 +254,40 @@ describe("interface preferences", () => {
       },
       writable: true,
       issue: null,
+      ignoredShortcuts: [],
     });
   });
 
-  it("refuses a profile whose shortcut is not canonical, so it stays read only", () => {
+  it("ignores a saved shortcut that is no longer valid and keeps the rest of the profile", () => {
+    const text = JSON.stringify({
+      version: 1,
+      theme: "dark",
+      rail: { order: ["a"], hidden: [], icons: {} },
+      shortcuts: { palette: "Control+K", zoomIn: "Control+Shift+=" },
+      layouts: [
+        {
+          name: "Focus",
+          rail: { order: [], hidden: [] },
+          widgets: { order: [], hidden: [] },
+        },
+      ],
+    });
+    const read = readProfile(text);
+    expect(read.writable).toBe(true);
+    expect(read.issue).toBeNull();
+    expect(read.ignoredShortcuts).toEqual(["zoomIn"]);
+    expect(read.profile.shortcuts).toEqual({ palette: "Control+K" });
+    expect(read.profile.theme).toBe("dark");
+    expect(read.profile.rail.order).toEqual(["a"]);
+    expect(read.profile.layouts.map((layout) => layout.name)).toEqual(["Focus"]);
+  });
+
+  it("keeps a profile whose shortcut is not text as corrupt, so it stays read only", () => {
     const text = JSON.stringify({
       version: 1,
       theme: "system",
       rail: { order: [], hidden: [], icons: {} },
-      shortcuts: { "action:toggleFocus": "shift+f" },
+      shortcuts: { palette: 3 },
     });
     expect(readProfile(text)).toEqual(readOnly("corrupt"));
   });

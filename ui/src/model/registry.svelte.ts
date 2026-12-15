@@ -87,6 +87,7 @@ export class Registry {
   #read = $state<PrefsRead>({ kind: "pending" });
   #loaded = $state(false);
   #issue = $state<ProfileIssue | null>(null);
+  #ignoredShortcuts = $state<string[]>([]);
   #refused = $state(false);
   #conflict = $state(false);
   #route = $state<Route>(sessionsRoute);
@@ -173,6 +174,10 @@ export class Registry {
     return this.#issue;
   }
 
+  get ignoredShortcuts(): string[] {
+    return this.#ignoredShortcuts;
+  }
+
   get profileRefused(): boolean {
     return this.#refused;
   }
@@ -210,6 +215,7 @@ export class Registry {
     }
     if (prefs === null) {
       this.#issue = null;
+      this.#ignoredShortcuts = [];
       this.#read = { kind: "failed" };
     } else {
       this.#adopt(prefs);
@@ -385,12 +391,19 @@ export class Registry {
   }
 
   #snapshot(revision: string): Snapshot {
-    return { revision, profile: this.#profile, writable: this.persistent, issue: this.#issue };
+    return {
+      revision,
+      profile: this.#profile,
+      writable: this.persistent,
+      issue: this.#issue,
+      ignoredShortcuts: this.#ignoredShortcuts,
+    };
   }
 
   #adopt(state: Snapshot): void {
     this.#profile = state.profile;
     this.#issue = state.issue;
+    this.#ignoredShortcuts = state.ignoredShortcuts;
     this.#read = { kind: "read", writable: state.writable, revision: state.revision };
   }
 
@@ -419,7 +432,13 @@ export class Registry {
     }
     const { revision, profileText } = revisioned.value;
     if (profileText === null) {
-      return { revision, profile: defaultProfile, writable: false, issue: "corrupt" };
+      return {
+        revision,
+        profile: defaultProfile,
+        writable: false,
+        issue: "corrupt",
+        ignoredShortcuts: [],
+      };
     }
     return { revision, ...readProfile(profileText) };
   }
