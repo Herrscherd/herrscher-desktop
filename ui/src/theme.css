@@ -33,6 +33,7 @@
   --hue-amber: #fdba74;
   --hue-teal: #5eead4;
   --hue-fuchsia: #f0abfc;
+  --skill-neutral: #d4d4d4;
   --rail: #050505;
   --rail-width: 52px;
   --side: #050505;
@@ -146,6 +147,7 @@
     --hue-amber: #b45309;
     --hue-teal: #0f766e;
     --hue-fuchsia: #a21caf;
+    --skill-neutral: #d4d4d4;
     --rail: #ebebe8;
     --side: #ebebe8;
     --bubble: #ecece9;
@@ -250,6 +252,7 @@
   --hue-amber: #b45309;
   --hue-teal: #0f766e;
   --hue-fuchsia: #a21caf;
+  --skill-neutral: #d4d4d4;
   --rail: #ebebe8;
   --side: #ebebe8;
   --bubble: #ecece9;

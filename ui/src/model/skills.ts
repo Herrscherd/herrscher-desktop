@@ -64,7 +64,7 @@ const skillTints = [
   "var(--info)",
   "var(--ok)",
   "var(--agent)",
-  "var(--tx)",
+  "var(--skill-neutral)",
   "var(--hue-fuchsia)",
 ] as const;
 
