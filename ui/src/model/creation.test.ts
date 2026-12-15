@@ -25,7 +25,16 @@ describe("loadModels", () => {
     expect(daemon.runCommand).toHaveBeenCalledWith(["models", "list", "--json"], "fr");
     expect(listing).toEqual({
       ok: true,
-      items: [{ id: "opus", label: "opus", vendor: "anthropic", efforts: [], contextWindow: 0 }],
+      items: [
+        {
+          id: "opus",
+          label: "opus",
+          vendor: "anthropic",
+          gateway: false,
+          efforts: [],
+          contextWindow: 0,
+        },
+      ],
     });
   });
 

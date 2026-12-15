@@ -28,9 +28,23 @@ const payload = JSON.stringify({
 describe("parseModelList", () => {
   it("drops hidden models and falls back to the id when the label is empty", () => {
     expect(parseModelList(payload)).toEqual([
-      { id: "opus", label: "Opus", vendor: "anthropic", efforts: [], contextWindow: 1000000 },
-      { id: "sonnet", label: "sonnet", vendor: "anthropic", efforts: [], contextWindow: 0 },
-      { id: "gpt", label: "GPT", vendor: "openai", efforts: [], contextWindow: 0 },
+      {
+        id: "opus",
+        label: "Opus",
+        vendor: "anthropic",
+        gateway: false,
+        efforts: [],
+        contextWindow: 1000000,
+      },
+      {
+        id: "sonnet",
+        label: "sonnet",
+        vendor: "anthropic",
+        gateway: false,
+        efforts: [],
+        contextWindow: 0,
+      },
+      { id: "gpt", label: "GPT", vendor: "openai", gateway: false, efforts: [], contextWindow: 0 },
     ]);
   });
 
@@ -39,7 +53,14 @@ describe("parseModelList", () => {
       models: [{ id: "m", vendor: "v", efforts: ["low", 1, "high"] }],
     });
     expect(parseModelList(json)).toEqual([
-      { id: "m", label: "m", vendor: "v", efforts: ["low", "high"], contextWindow: 0 },
+      {
+        id: "m",
+        label: "m",
+        vendor: "v",
+        gateway: false,
+        efforts: ["low", "high"],
+        contextWindow: 0,
+      },
     ]);
   });
 
@@ -48,8 +69,18 @@ describe("parseModelList", () => {
       models: [{ id: "m", vendor: "v", contextWindow: "200000" }],
     });
     expect(parseModelList(json)).toEqual([
-      { id: "m", label: "m", vendor: "v", efforts: [], contextWindow: 0 },
+      { id: "m", label: "m", vendor: "v", gateway: false, efforts: [], contextWindow: 0 },
     ]);
+  });
+
+  it("marks a model listed through a gateway route", () => {
+    const json = JSON.stringify({
+      models: [
+        { id: "claude-fable-5-1", label: "Fable 5.1", vendor: "claude", route: "native" },
+        { id: "gw-claude-fable-5-1", label: "Fable 5.1", vendor: "claude", route: "gateway" },
+      ],
+    });
+    expect(parseModelList(json)?.map((model) => model.gateway)).toEqual([false, true]);
   });
 
   it("turns a negative or zero context window into 0", () => {
@@ -87,6 +118,7 @@ describe("filterModels", () => {
       id: "claude-opus-5-5",
       label: "Opus 5.5",
       vendor: "anthropic",
+      gateway: false,
       efforts: [],
       contextWindow: 0,
     },
@@ -94,10 +126,18 @@ describe("filterModels", () => {
       id: "claude-haiku-5-5",
       label: "Haiku 5.5",
       vendor: "anthropic",
+      gateway: false,
       efforts: [],
       contextWindow: 0,
     },
-    { id: "gpt-résumé", label: "Résumé", vendor: "openai", efforts: [], contextWindow: 0 },
+    {
+      id: "gpt-résumé",
+      label: "Résumé",
+      vendor: "openai",
+      gateway: false,
+      efforts: [],
+      contextWindow: 0,
+    },
   ];
 
   it("keeps every model for an empty query and no vendor", () => {
@@ -155,9 +195,16 @@ describe("contextLabel", () => {
 
 describe("model keys", () => {
   it("identifies a model by vendor and id together", () => {
-    const sameIdOtherVendor = { id: "m", label: "m", vendor: "b", efforts: [], contextWindow: 0 };
+    const sameIdOtherVendor = {
+      id: "m",
+      label: "m",
+      vendor: "b",
+      gateway: false,
+      efforts: [],
+      contextWindow: 0,
+    };
     const models = [
-      { id: "m", label: "m", vendor: "a", efforts: [], contextWindow: 0 },
+      { id: "m", label: "m", vendor: "a", gateway: false, efforts: [], contextWindow: 0 },
       sameIdOtherVendor,
     ];
     const key = modelKey(sameIdOtherVendor);
@@ -165,7 +212,14 @@ describe("model keys", () => {
     expect(
       modelByKey(
         models,
-        modelKey({ id: "z", label: "z", vendor: "a", efforts: [], contextWindow: 0 }),
+        modelKey({
+          id: "z",
+          label: "z",
+          vendor: "a",
+          gateway: false,
+          efforts: [],
+          contextWindow: 0,
+        }),
       ),
     ).toBeNull();
   });

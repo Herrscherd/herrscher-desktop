@@ -30,7 +30,7 @@ function snapshot(checks: HealthCheck[]): HealthSnapshot {
 }
 
 function model(vendor: string, label: string): ModelOption {
-  return { id: label.toLowerCase(), label, vendor, efforts: [], contextWindow: 0 };
+  return { id: label.toLowerCase(), label, vendor, gateway: false, efforts: [], contextWindow: 0 };
 }
 
 function usageJson(accounts: unknown[]): string {
@@ -190,7 +190,18 @@ describe("buildProviderCards", () => {
       [model("claude", "Opus 5.5"), model("codex", "GPT"), model("claude", "Haiku 5.5")],
       [],
     );
-    expect(card?.models).toEqual(["Opus 5.5", "Haiku 5.5"]);
+    expect(card?.models.map((item) => item.label)).toEqual(["Opus 5.5", "Haiku 5.5"]);
+  });
+
+  it("keeps two models of the same label apart, by identifier and route", () => {
+    const native = { ...model("claude", "Fable 5.1"), id: "claude-fable-5-1" };
+    const gateway = { ...model("claude", "Fable 5.1"), id: "gw-claude-fable-5-1", gateway: true };
+    const [card] = buildProviderCards(snapshot([check({ name: "claude" })]), [native, gateway], []);
+    expect(card?.models).toEqual([native, gateway]);
+    expect(card?.models.map((item) => item.id)).toEqual([
+      "claude-fable-5-1",
+      "gw-claude-fable-5-1",
+    ]);
   });
 
   it("attaches each account's limits by vendor and account name", () => {
