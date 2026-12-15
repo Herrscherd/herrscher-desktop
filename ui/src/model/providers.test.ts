@@ -10,6 +10,7 @@ import {
   parseUsageLimits,
   percentText,
   providerPage,
+  quotaRatio,
 } from "./providers";
 
 function check(overrides: Partial<HealthCheck>): HealthCheck {
@@ -330,6 +331,20 @@ describe("limitsView", () => {
     };
     expect(resetsIn("fr")).toBe("11 déc. 2026, 13:00");
     expect(resetsIn("en")).toBe("Dec 11, 2026, 1:00 PM");
+  });
+});
+
+describe("quotaRatio", () => {
+  it("turns a used percentage into a share between 0 and 1", () => {
+    expect(quotaRatio(18)).toBe(0.18);
+    expect(quotaRatio(62)).toBe(0.62);
+    expect(quotaRatio(100)).toBe(1);
+    expect(quotaRatio(0)).toBe(0);
+  });
+
+  it("keeps the share inside the progress bar bounds", () => {
+    expect(quotaRatio(250)).toBe(1);
+    expect(quotaRatio(-4)).toBe(0);
   });
 });
 

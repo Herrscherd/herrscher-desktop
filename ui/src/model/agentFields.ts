@@ -1,4 +1,5 @@
 import type { Language, MessageKey, Translate } from "../i18n";
+import type { Hue } from "../lib/ui/hue";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
 import { setReplyArgv } from "./agentReply";
@@ -44,7 +45,6 @@ export interface AgentValues {
 }
 
 const fieldKeys: readonly AgentField[] = Object.keys(fieldVerbs) as AgentField[];
-const hexColor = /^#[0-9a-fA-F]{6}$/;
 const lineBreak = /[\r\n]/;
 const whitespace = /\s/;
 
@@ -160,7 +160,7 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   if (lineBreak.test(values.description)) {
     problems.push("agents.problem.description");
   }
-  if (values.color.trim() !== "" && !hexColor.test(values.color.trim())) {
+  if (values.color.trim() !== "" && agentHue(values.color.trim()) === undefined) {
     problems.push("agents.problem.color");
   }
   if (whitespace.test(values.avatar.trim())) {
@@ -172,7 +172,18 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   return problems;
 }
 
-export const colorPresets: readonly string[] = ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc"];
+const presetHues = new Map<string, Hue>([
+  ["#fca5a5", "rose"],
+  ["#fdba74", "amber"],
+  ["#5eead4", "teal"],
+  ["#f0abfc", "fuchsia"],
+]);
+
+export const colorPresets: readonly string[] = [...presetHues.keys()];
+
+export function agentHue(color: string): Hue | undefined {
+  return presetHues.get(color.toLowerCase());
+}
 
 export interface TakenColor {
   color: string;
@@ -250,7 +261,7 @@ export function copyEdits(source: AgentProfile): AgentEdit[] {
   ];
   for (const field of copied) {
     const value = valuesOf(source)[field];
-    if (value !== "") {
+    if (value !== "" && (field !== "color" || agentHue(value) !== undefined)) {
       copies.push({ kind: "field", field, value });
     }
   }

@@ -4,8 +4,6 @@ import { useLocale } from "../i18n/context";
 import {
   ArrowUp,
   Bars,
-  BrandMark,
-  type BrandMarkName,
   Button,
   Card,
   Chip,
@@ -21,7 +19,6 @@ import {
   Icon,
   type IconGlyph,
   IconGroup,
-  isBrandMarkName,
   Kpi,
   Laptop,
   LayoutGrid,
@@ -31,7 +28,6 @@ import {
   Pane,
   Plus,
   Progress,
-  Radio,
   SearchField,
   Segmented,
   Server,
@@ -126,10 +122,8 @@ const hostCards = $derived(
 const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 12));
 const spendVendors = $derived(vendorTotals(workspace.dailySpend?.accounts ?? []));
 
-const vendorMarks: Partial<Record<string, BrandMarkName>> = { claude: "claude", codex: "openai", grok: "grok" };
-
-function gatewayMark(gateway: string): BrandMarkName | null {
-  return isBrandMarkName(gateway) ? gateway : null;
+function initialOf(name: string): string {
+  return name.charAt(0).toLocaleUpperCase(language);
 }
 
 function gibText(bytes: number): string {
@@ -267,12 +261,7 @@ function gatewaysOf(session: string): readonly string[] {
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
     <IconGroup label={list}>
       {#each strip.shown as gateway (gateway)}
-        {@const mark = gatewayMark(gateway)}
-        {#if mark !== null}
-          <BrandMark mark={mark} size={12} />
-        {:else}
-          <Icon glyph={Radio} size={12} tone="di" />
-        {/if}
+        <Monogram letter={initialOf(gateway)} size="xxs" />
       {/each}
       {#if strip.hidden > 0}
         <Text size="xs" tone="di" numeric>+{strip.hidden}</Text>
@@ -329,11 +318,7 @@ function gatewaysOf(session: string): readonly string[] {
           label={t("fleet.kpi.quota")}
           value={percentText(quota.usedPercent, language)}
           hint={`${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
-        >
-          {#snippet lead()}
-            <BrandMark mark="claude" size={12} />
-          {/snippet}
-        </Kpi>
+        />
       {/if}
     </Stack>
     {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null}
@@ -351,12 +336,7 @@ function gatewaysOf(session: string): readonly string[] {
                 <Monogram letter={approval.session.charAt(0).toUpperCase()} size="sm" />
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
-                  {@const mark = gatewayMark(gateway)}
-                  {#if mark !== null}
-                    <BrandMark {mark} size={12} />
-                  {:else}
-                    <Icon glyph={Radio} size={12} tone="di" />
-                  {/if}
+                  <Monogram letter={initialOf(gateway)} size="xxs" />
                 {/each}
                 <Spacer />
                 <Text size="xs" tone="di" numeric>
@@ -465,10 +445,7 @@ function gatewaysOf(session: string): readonly string[] {
             {/if}
             {#each spendVendors as vendor (vendor.vendor)}
               <Stack direction="row" gap={2} align="center">
-                {@const mark = vendorMarks[vendor.vendor]}
-                {#if mark !== undefined}
-                  <BrandMark {mark} size={12} decorative />
-                {/if}
+                <Monogram letter={initialOf(vendor.vendor)} size="sm" />
                 <Text size="xs" tone="mu">{vendor.vendor}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
                 <Spacer />

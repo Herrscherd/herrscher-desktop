@@ -1246,7 +1246,7 @@
   "agents.language.en": "Anglais",
   "agents.problem.nameEmpty": "Le nom ne peut pas être vide.",
   "agents.problem.description": "La description tient sur une seule ligne.",
-  "agents.problem.color": "La couleur est une valeur hexadécimale comme #5eead4.",
+  "agents.problem.color": "La couleur est l’une des quatre teintes prédéfinies : rose, ambre, sarcelle ou fuchsia.",
   "agents.problem.avatar": "L’avatar est un seul mot, sans espace.",
   "agents.problem.budget": "Le budget est un montant en dollars, zéro ou plus.",
   "mcp.connect.title": "Connexion requise",

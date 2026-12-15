@@ -232,6 +232,10 @@ export function percentText(value: number, language: Language): string {
   );
 }
 
+export function quotaRatio(usedPercent: number): number {
+  return Math.min(1, Math.max(0, usedPercent / 100));
+}
+
 const providerStateKeys: Record<HealthState, MessageKey> = {
   ok: "providers.state.ok",
   degraded: "providers.state.degraded",

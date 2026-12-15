@@ -1246,7 +1246,7 @@
   "agents.language.en": "English",
   "agents.problem.nameEmpty": "The name cannot be empty.",
   "agents.problem.description": "The description takes one line.",
-  "agents.problem.color": "The color is a hex value such as #5eead4.",
+  "agents.problem.color": "The color is one of the four presets: rose, amber, teal or fuchsia.",
   "agents.problem.avatar": "The avatar is one word without spaces.",
   "agents.problem.budget": "The budget is an amount in dollars, zero or more.",
   "mcp.connect.title": "Sign-in required",

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Hue } from "./hue";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
@@ -13,9 +14,7 @@ interface Props {
   title?: string | undefined;
   height?: string | undefined;
   padding?: string | undefined;
-  fill?: string | undefined;
-  ink?: string | undefined;
-  accent?: string | undefined;
+  hue?: Hue | undefined;
   leading?: "default" | "tight";
   children: Snippet;
 }
@@ -30,9 +29,7 @@ let {
   title,
   height = undefined,
   padding = undefined,
-  fill = undefined,
-  ink = undefined,
-  accent = undefined,
+  hue = undefined,
   leading = "default",
   children,
 }: Props = $props();
@@ -42,14 +39,12 @@ let {
   class="chip"
   data-variant={tone}
   data-size={size}
+  data-hue={hue}
   data-outline={outline || undefined}
   data-leading={leading === "tight" ? leading : undefined}
   style:height={height}
   style:padding={padding}
-  style:background={fill}
-  style:color={ink}
-  style:--agent-tint={accent ? `color-mix(in srgb, ${accent} 12%, transparent)` : undefined}
-  style:--agent-soft={accent || undefined}
+  style:--chip-hue={hue === undefined ? undefined : `var(--hue-${hue})`}
   {title}
 >
   {#if icon}
@@ -112,5 +107,10 @@ let {
   .chip[data-variant="agent"] {
     background: var(--agent-tint);
     color: var(--agent-soft);
+  }
+
+  .chip[data-hue] {
+    background: color-mix(in srgb, var(--chip-hue) 12%, transparent);
+    color: var(--chip-hue);
   }
 </style>

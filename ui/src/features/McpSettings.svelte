@@ -29,6 +29,7 @@ import {
   TextField,
   TriangleAlert,
 } from "../lib/ui";
+import { agentHue } from "../model/agentFields";
 import type { AgentOption } from "../model/agents";
 import { agentInitial, currentAgent } from "../model/agents";
 import { loadAgents, loadMCPServers, loadSelfToolsCheck } from "../model/creation";
@@ -112,7 +113,7 @@ const agentGroups = $derived<SelectGroup[]>([
 ]);
 
 const agentNames = $derived(agents?.ok ? agents.items.map((agent) => agent.name) : []);
-const agentColors = $derived(new Map((agents?.ok ? agents.items : []).map((agent) => [agent.name, agent.color])));
+const agentHues = $derived(new Map((agents?.ok ? agents.items : []).map((agent) => [agent.name, agentHue(agent.color)])));
 const registryRows = $derived(registry?.ok ? registry.items : []);
 const weightRows = $derived(weightRowsOf(picked));
 const pickedRead = $derived(weightsByAgent.get(picked));
@@ -340,7 +341,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       <Stack direction="column" gap={0} align="end">
         <Stack direction="row" gap={0} gapCss="3px">
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
-            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" fill={agentColors.get(agent)} />
+            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} />
           {/each}
         </Stack>
         {#if weight?.measured}
@@ -425,7 +426,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       <Stack direction="column" gap={0} divided>
         {#each agentNames as agent (agent)}
           <Stack direction="row" gap={3} align="center" paddingCss="8px 14px">
-            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" fill={agentColors.get(agent)} />
+            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} />
             <Text size="sm" tone="tx">{agent}</Text>
             <Switch
               checked={isAvailable(server, agent)}
