@@ -637,44 +637,8 @@
   ],
   "SessionSuivre": [
     {
-      "app": "0px",
-      "fid": "follow-popover",
-      "kind": "style",
-      "maquette": "4px",
-      "property": "padding-bottom"
-    },
-    {
-      "app": "0px",
-      "fid": "follow-popover",
-      "kind": "style",
-      "maquette": "4px",
-      "property": "padding-left"
-    },
-    {
-      "app": "0px",
-      "fid": "follow-popover",
-      "kind": "style",
-      "maquette": "4px",
-      "property": "padding-right"
-    },
-    {
-      "app": "0px",
-      "fid": "follow-popover",
-      "kind": "style",
-      "maquette": "4px",
-      "property": "padding-top"
-    },
-    {
-      "app": 159.875,
-      "delta": 18,
-      "fid": "follow-trigger",
-      "field": "width",
-      "kind": "box",
-      "maquette": 141.875
-    },
-    {
-      "app": 190.25,
-      "delta": -198.34375,
+      "app": 198.25,
+      "delta": -190.34375,
       "fid": "follow-popover",
       "field": "height",
       "kind": "box",

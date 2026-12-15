@@ -14,6 +14,7 @@ interface Props {
   align?: "start" | "end" | undefined;
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
+  padded?: boolean | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
   footer?: Snippet | undefined;
@@ -30,6 +31,7 @@ let {
   align = "end",
   fixed = false,
   flush = false,
+  padded = false,
   onclose,
   trigger,
   footer,
@@ -110,6 +112,7 @@ $effect(() => {
       class="pop"
       class:start={align === "start"}
       class:fixed
+      class:padded
       style:top={fixed ? `${placement.top}px` : undefined}
       style:left={fixed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
@@ -120,7 +123,7 @@ $effect(() => {
       <div class="head">
         <Text weight={500} tone="fg">{label}</Text>
       </div>
-      <div class="content" class:flush>
+      <div class="content" class:flush={flush || padded}>
         {@render children()}
       </div>
       {#if footer}
@@ -159,6 +162,10 @@ $effect(() => {
     position: fixed;
     right: auto;
     z-index: 30;
+  }
+
+  .pop.padded {
+    padding: 4px;
   }
 
   .pop:focus {

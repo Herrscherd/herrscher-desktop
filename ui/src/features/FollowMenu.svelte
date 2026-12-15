@@ -4,7 +4,6 @@ import { useLocale } from "../i18n/context";
 import {
   Button,
   Check,
-  ChevronDown,
   Chip,
   CollapsibleLabel,
   Copy,
@@ -106,7 +105,7 @@ async function copyCommand() {
 
 <svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")} fid="follow-popover" onclose={hide}>
+<Popover bind:wrapper open={open} label={t("follow.label")} fid="follow-popover" padded onclose={hide}>
   {#snippet trigger()}
     <Button
       fid="follow-trigger"
@@ -118,7 +117,6 @@ async function copyCommand() {
       expanded={open}
       popup="dialog"
       onclick={toggle}
-      iconEnd={ChevronDown}
     >
       <Icon glyph={Share2} size={14} />
       <CollapsibleLabel text={triggerLabel} />
