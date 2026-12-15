@@ -36,9 +36,9 @@ describe("stacksSettingsNav", () => {
     expect(stacksSettingsNav(1440)).toBe(false);
   });
 
-  it("drops the page gutter when stacked, since the stacked page gets its gutter from the spacing scale", () => {
-    expect(settingsLayoutFor("appearance", true)).toEqual({ padding: "0", width: 840 });
-    expect(settingsLayoutFor("skills", true)).toEqual({ padding: "0", width: "full" });
+  it("gives a stacked page a 16px gutter, but not a bare page that carries its own margins", () => {
+    expect(settingsLayoutFor("appearance", true)).toEqual({ padding: "20px 16px 0", width: 840 });
+    expect(settingsLayoutFor("skills", true)).toEqual({ padding: "20px 16px 0", width: "full" });
     expect(settingsLayoutFor("providers", true)).toEqual({ padding: "0", width: "full" });
     expect(settingsLayoutFor("appearance", false)).toEqual(standard);
   });

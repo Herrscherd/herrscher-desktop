@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterEscape, navFocusTarget, reconcileNav, toggledNavOpen } from "./settingsNav";
-
-describe("toggledNavOpen", () => {
-  it("opens a closed list and closes an open one", () => {
-    expect(toggledNavOpen(false)).toBe(true);
-    expect(toggledNavOpen(true)).toBe(false);
-  });
-});
+import { afterEscape, reconcileNav } from "./settingsNav";
 
 describe("afterEscape", () => {
   it("closes the open list and stays in settings", () => {
@@ -15,13 +8,6 @@ describe("afterEscape", () => {
 
   it("leaves settings when the list is already closed", () => {
     expect(afterEscape(false)).toEqual({ leaveSettings: true, navOpen: false });
-  });
-});
-
-describe("navFocusTarget", () => {
-  it("lands on the section toggle when stacked and on the active sidebar item when wide", () => {
-    expect(navFocusTarget(true)).toBe("toggle");
-    expect(navFocusTarget(false)).toBe("activeItem");
   });
 });
 

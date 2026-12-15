@@ -67,6 +67,7 @@ let query = $state("");
 let viewportWidth = $state(window.innerWidth);
 const stacked = $derived(stacksSettingsNav(viewportWidth));
 let navToggle = $state<HTMLButtonElement>();
+let sidebar = $state<HTMLElement>();
 let observedNav: NavSnapshot | undefined;
 
 const sectionIcons: Record<string, IconGlyph> = {
@@ -122,7 +123,7 @@ $effect(() => {
   if (next.focus === "toggle") {
     navToggle?.focus();
   } else if (next.focus === "activeItem") {
-    document.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+    sidebar?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
   }
 });
 </script>
@@ -221,13 +222,7 @@ $effect(() => {
 
 {#snippet page()}
   <ScrollArea label={t("settings.label")}>
-    {#if stacked}
-      <Stack padding={4}>
-        {@render column()}
-      </Stack>
-    {:else}
-      {@render column()}
-    {/if}
+    {@render column()}
   </ScrollArea>
 {/snippet}
 
@@ -266,7 +261,7 @@ $effect(() => {
   </Stack>
 {:else}
   <Stack direction="row" align="stretch" grow>
-    <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px" fill>
+    <Sidebar bind:element={sidebar} label={t("settings.navLabel")} width={248} footPadding="0 14px" fill>
       {#snippet header()}
         {@render backButton()}
       {/snippet}

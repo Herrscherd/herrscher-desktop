@@ -14,7 +14,7 @@ export function toggledNavOpen(open: boolean): boolean {
   return !open;
 }
 
-export function navFocusTarget(stacked: boolean): NavFocusTarget {
+function navFocusTarget(stacked: boolean): NavFocusTarget {
   return stacked ? "toggle" : "activeItem";
 }
 
