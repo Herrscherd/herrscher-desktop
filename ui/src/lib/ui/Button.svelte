@@ -1,10 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import DisclosureChevron from "./DisclosureChevron.svelte";
+import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
-interface Props {
+interface Props extends Fidable {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph | undefined;
@@ -30,7 +31,6 @@ interface Props {
   pressedFill?: boolean;
   description?: string | undefined;
   element?: HTMLButtonElement | undefined;
-  fid?: string | undefined;
   children: Snippet;
 }
 
