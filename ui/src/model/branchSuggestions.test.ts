@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchOnEnter, keepHighlight, rankBranches, typedBranch } from "./branchSuggestions";
+import { keepHighlight, rankBranches, typedBranch } from "./branchSuggestions";
 import { branchOptions } from "./worktrees";
 
 const options = branchOptions({
@@ -28,23 +28,6 @@ describe("rankBranches", () => {
 
   it("returns nothing for an unknown name", () => {
     expect(rankBranches(options, "feat/new")).toEqual([]);
-  });
-});
-
-describe("branchOnEnter", () => {
-  const suggestions = rankBranches(options, "main");
-
-  it("keeps exactly the typed text when no suggestion is highlighted", () => {
-    expect(branchOnEnter(suggestions, "main", -1)).toBe("main");
-    expect(branchOnEnter(suggestions, "feat/new", -1)).toBe("feat/new");
-  });
-
-  it("takes the highlighted suggestion", () => {
-    expect(branchOnEnter(suggestions, "main", 1)).toBe("main-old");
-  });
-
-  it("ignores an index outside the suggestions", () => {
-    expect(branchOnEnter(suggestions, "main", 5)).toBe("main");
   });
 });
 

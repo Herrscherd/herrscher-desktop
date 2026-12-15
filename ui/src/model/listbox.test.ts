@@ -1,115 +1,41 @@
 import { describe, expect, it } from "vitest";
 import {
-  initialActive,
-  isNativeChoice,
+  type ListboxOptionState,
   listboxKeyAction,
-  moveActive,
   moveEnabledActive,
-  stepActive,
+  resolveActiveId,
+  stepActiveId,
 } from "./listbox";
 
-describe("stepActive", () => {
-  it("has no active option in an empty list", () => {
-    expect(stepActive(0, -1, 1)).toBe(-1);
-    expect(stepActive(0, -1, -1)).toBe(-1);
-  });
-
-  it("moves down one option at a time", () => {
-    expect(stepActive(4, 0, 1)).toBe(1);
-    expect(stepActive(4, 2, 1)).toBe(3);
-  });
-
-  it("moves up one option at a time", () => {
-    expect(stepActive(4, 3, -1)).toBe(2);
-  });
-
-  it("wraps from the last option to the first going down", () => {
-    expect(stepActive(4, 3, 1)).toBe(0);
-  });
-
-  it("wraps from the first option to the last going up", () => {
-    expect(stepActive(4, 0, -1)).toBe(3);
-  });
-
-  it("starts at the first option going down and at the last going up when none is active", () => {
-    expect(stepActive(4, -1, 1)).toBe(0);
-    expect(stepActive(4, -1, -1)).toBe(3);
-  });
-
-  it("keeps a lone option active in both directions", () => {
-    expect(stepActive(1, 0, 1)).toBe(0);
-    expect(stepActive(1, 0, -1)).toBe(0);
-  });
-});
-
-describe("initialActive", () => {
-  it("starts on the selected option", () => {
-    expect(initialActive(5, 3)).toBe(3);
-  });
-
-  it("starts on the first option when nothing is selected", () => {
-    expect(initialActive(5, -1)).toBe(0);
-  });
-
-  it("starts on the first option when the selection is out of range", () => {
-    expect(initialActive(5, 7)).toBe(0);
-  });
-
-  it("has no active option in an empty list", () => {
-    expect(initialActive(0, -1)).toBe(-1);
-  });
-});
+function options(
+  entries: [id: string, disabled?: boolean, selected?: boolean][],
+): ListboxOptionState[] {
+  return entries.map(([id, disabled = false, selected = false]) => ({ id, disabled, selected }));
+}
 
 describe("listboxKeyAction", () => {
   it("moves down on ArrowDown and up on ArrowUp", () => {
-    expect(listboxKeyAction("ArrowDown")).toBe(1);
-    expect(listboxKeyAction("ArrowUp")).toBe(-1);
+    expect(listboxKeyAction({ key: "ArrowDown", isComposing: false })).toBe(1);
+    expect(listboxKeyAction({ key: "ArrowUp", isComposing: false })).toBe(-1);
   });
 
   it("jumps to the first option on Home and to the last on End", () => {
-    expect(listboxKeyAction("Home")).toBe("first");
-    expect(listboxKeyAction("End")).toBe("last");
+    expect(listboxKeyAction({ key: "Home", isComposing: false })).toBe("first");
+    expect(listboxKeyAction({ key: "End", isComposing: false })).toBe("last");
   });
 
   it("chooses the active option on Enter", () => {
-    expect(listboxKeyAction("Enter")).toBe("choose");
+    expect(listboxKeyAction({ key: "Enter", isComposing: false })).toBe("choose");
+  });
+
+  it("ignores Enter while an IME composition is open", () => {
+    expect(listboxKeyAction({ key: "Enter", isComposing: true })).toBeNull();
   });
 
   it("ignores every other key", () => {
-    expect(listboxKeyAction("a")).toBeNull();
-    expect(listboxKeyAction("Tab")).toBeNull();
-  });
-});
-
-describe("isNativeChoice", () => {
-  it("leaves Enter to a button, which its own click handles", () => {
-    expect(isNativeChoice({ tagName: "BUTTON", inputType: "" })).toBe(true);
-  });
-
-  it("leaves Enter to a radio option, so choosing an effort does not close the picker", () => {
-    expect(isNativeChoice({ tagName: "INPUT", inputType: "radio" })).toBe(true);
-  });
-
-  it("does not leave Enter to the search field or to a list option", () => {
-    expect(isNativeChoice({ tagName: "INPUT", inputType: "text" })).toBe(false);
-    expect(isNativeChoice({ tagName: "DIV", inputType: "" })).toBe(false);
-  });
-});
-
-describe("moveActive", () => {
-  it("moves one option at a time for arrow keys", () => {
-    expect(moveActive(4, 1, 1)).toBe(2);
-    expect(moveActive(4, 1, -1)).toBe(0);
-  });
-
-  it("jumps to the first option on first and to the last on last", () => {
-    expect(moveActive(4, 2, "first")).toBe(0);
-    expect(moveActive(4, 1, "last")).toBe(3);
-  });
-
-  it("has no active option when jumping in an empty list", () => {
-    expect(moveActive(0, -1, "first")).toBe(-1);
-    expect(moveActive(0, -1, "last")).toBe(-1);
+    expect(listboxKeyAction({ key: "a", isComposing: false })).toBeNull();
+    expect(listboxKeyAction({ key: "Tab", isComposing: false })).toBeNull();
+    expect(listboxKeyAction({ key: "constructor", isComposing: false })).toBeNull();
   });
 });
 
@@ -132,6 +58,14 @@ describe("moveEnabledActive", () => {
     expect(moveEnabledActive(enabled, -1, -1)).toBe(3);
   });
 
+  it("starts from the first option going down when none is active, even if it is enabled", () => {
+    expect(moveEnabledActive([true, false, true], -1, 1)).toBe(0);
+  });
+
+  it("starts from the last option going up when none is active, even if it is enabled", () => {
+    expect(moveEnabledActive([true, false, true], -1, -1)).toBe(2);
+  });
+
   it("jumps to the first and last enabled options", () => {
     const enabled = [false, true, true, false];
     expect(moveEnabledActive(enabled, 2, "first")).toBe(1);
@@ -146,5 +80,67 @@ describe("moveEnabledActive", () => {
     expect(moveEnabledActive([false, false], 0, 1)).toBe(-1);
     expect(moveEnabledActive([], -1, "first")).toBe(-1);
     expect(moveEnabledActive([], -1, 1)).toBe(-1);
+  });
+});
+
+describe("stepActiveId", () => {
+  const list = options([["a"], ["b", true], ["c"]]);
+
+  it("moves to the next enabled option", () => {
+    expect(stepActiveId(list, "a", 1)).toBe("c");
+  });
+
+  it("moves back to the previous enabled option", () => {
+    expect(stepActiveId(list, "c", -1)).toBe("a");
+  });
+
+  it("starts from the first option when nothing is active", () => {
+    expect(stepActiveId(list, undefined, 1)).toBe("a");
+  });
+
+  it("returns undefined when no option can be reached", () => {
+    expect(stepActiveId(options([["a", true]]), undefined, "last")).toBeUndefined();
+    expect(stepActiveId([], undefined, 1)).toBeUndefined();
+  });
+});
+
+describe("resolveActiveId", () => {
+  it("keeps the active option while it is still enabled", () => {
+    expect(resolveActiveId(options([["a"], ["b"]]), "b", "first")).toBe("b");
+  });
+
+  it("moves to the first enabled option when the active one disappeared", () => {
+    expect(resolveActiveId(options([["a", true], ["b"], ["c"]]), "gone", "none")).toBe("b");
+  });
+
+  it("moves to the first enabled option when the active one is now disabled", () => {
+    expect(resolveActiveId(options([["a"], ["b", true]]), "b", "selected")).toBe("a");
+  });
+
+  it("highlights nothing when the start is none", () => {
+    expect(resolveActiveId(options([["a"], ["b"]]), undefined, "none")).toBeUndefined();
+  });
+
+  it("highlights the first enabled option when the start is first", () => {
+    expect(resolveActiveId(options([["a", true], ["b"]]), undefined, "first")).toBe("b");
+  });
+
+  it("highlights the selected option when the start is selected", () => {
+    expect(resolveActiveId(options([["a"], ["b", false, true]]), undefined, "selected")).toBe("b");
+  });
+
+  it("highlights the next enabled option when the selected one is disabled", () => {
+    expect(resolveActiveId(options([["a"], ["b", true, true], ["c"]]), undefined, "selected")).toBe(
+      "c",
+    );
+  });
+
+  it("falls back to the first enabled option when nothing is selected", () => {
+    expect(resolveActiveId(options([["a", true], ["b"]]), undefined, "selected")).toBe("b");
+  });
+
+  it("has no active option in an empty list", () => {
+    expect(resolveActiveId([], undefined, "first")).toBeUndefined();
+    expect(resolveActiveId([], "gone", "first")).toBeUndefined();
   });
 });

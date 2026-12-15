@@ -3,36 +3,41 @@ import type { Snippet } from "svelte";
 import { getContext } from "svelte";
 import Icon from "./Icon.svelte";
 import { Check } from "./icons";
-import { type ListboxContext, listboxKey } from "./listboxContext";
+import { listboxKey } from "./listboxContext";
+import type { ListboxState } from "./listboxState.svelte";
 
 interface Props {
   id: string;
+  index: number;
   selected: boolean;
-  active?: boolean;
   roomy?: boolean;
   compact?: boolean;
   disabled?: boolean;
   onchoose: () => void;
-  onhover?: () => void;
   children: Snippet;
 }
 
 let {
   id,
+  index,
   selected,
-  active,
   roomy = false,
   compact = false,
   disabled = false,
   onchoose,
-  onhover,
   children,
 }: Props = $props();
 
-const listbox = getContext<ListboxContext | undefined>(listboxKey);
-const isActive = $derived(active ?? listbox?.activeId === id);
+const listbox = getContext<ListboxState | undefined>(listboxKey);
+const isActive = $derived(listbox?.activeId === id);
 
 let element: HTMLButtonElement | undefined = $state();
+
+function choose() {
+  if (!disabled) {
+    onchoose();
+  }
+}
 
 $effect(() => {
   if (isActive) {
@@ -40,10 +45,23 @@ $effect(() => {
   }
 });
 
-function hover() {
-  listbox?.activate(id);
-  onhover?.();
-}
+$effect(() =>
+  listbox?.register({
+    get id() {
+      return id;
+    },
+    get index() {
+      return index;
+    },
+    get disabled() {
+      return disabled;
+    },
+    get selected() {
+      return selected;
+    },
+    choose,
+  }),
+);
 </script>
 
 <button
@@ -59,12 +77,8 @@ function hover() {
   {disabled}
   aria-disabled={disabled}
   aria-selected={selected}
-  onclick={() => {
-    if (!disabled) {
-      onchoose();
-    }
-  }}
-  onpointerenter={hover}
+  onclick={choose}
+  onpointermove={() => listbox?.activate(id)}
 >
   <span class="body">{@render children()}</span>
   {#if selected}

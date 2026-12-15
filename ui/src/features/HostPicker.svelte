@@ -16,6 +16,10 @@ const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
 
+function optionId(index: number): string {
+  return `${uid}-option-${index}`;
+}
+
 const missing = $derived(isHostMissing(value, hosts));
 const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
 </script>
@@ -40,7 +44,8 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
   {#snippet panel({ close })}
     <Listbox id={listId} label={t("newSession.host")} tabbable>
       <ListboxOption
-        id={`${listId}-local`}
+        id={optionId(0)}
+        index={0}
         selected={value === ""}
         roomy
         onchoose={() => {
@@ -53,9 +58,10 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
           <Text size="caption" tone="di" truncate>{localHostName}</Text>
         </Stack>
       </ListboxOption>
-      {#each hosts as host (host.name)}
+      {#each hosts as host, position (host.name)}
         <ListboxOption
-          id={`${listId}-${host.name}`}
+          id={optionId(position + 1)}
+          index={position + 1}
           selected={host.name === value}
           roomy
           onchoose={() => {

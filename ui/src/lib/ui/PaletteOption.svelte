@@ -7,7 +7,7 @@ import ListboxOption from "./ListboxOption.svelte";
 
 interface Props {
   id: string;
-  active: boolean;
+  index: number;
   label: string;
   detail: string;
   badge: string | null;
@@ -16,12 +16,11 @@ interface Props {
   note: string | null;
   keys: string[];
   onchoose: () => void;
-  onhover: () => void;
 }
 
 let {
   id,
-  active,
+  index,
   label,
   detail,
   badge,
@@ -30,11 +29,10 @@ let {
   note,
   keys,
   onchoose,
-  onhover,
 }: Props = $props();
 </script>
 
-<ListboxOption {id} selected={false} {active} compact {onchoose} {onhover}>
+<ListboxOption {id} {index} selected={false} compact {onchoose}>
   {#if badge !== null}
     <Badge text={badge} size={16} />
   {/if}

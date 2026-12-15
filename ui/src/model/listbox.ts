@@ -1,62 +1,25 @@
-export function initialActive(count: number, selected: number): number {
-  if (count === 0) {
-    return -1;
-  }
-  return selected >= 0 && selected < count ? selected : 0;
-}
-
-export function stepActive(count: number, active: number, step: 1 | -1): number {
-  if (count === 0) {
-    return -1;
-  }
-  if (active < 0 || active >= count) {
-    return step === 1 ? 0 : count - 1;
-  }
-  return (active + step + count) % count;
-}
-
 export type ListboxMoveAction = 1 | -1 | "first" | "last";
 
 export type ListboxKeyAction = ListboxMoveAction | "choose";
 
-export function listboxKeyAction(key: string): ListboxKeyAction | null {
-  if (key === "ArrowDown") {
-    return 1;
-  }
-  if (key === "ArrowUp") {
-    return -1;
-  }
-  if (key === "Home") {
-    return "first";
-  }
-  if (key === "End") {
-    return "last";
-  }
-  if (key === "Enter") {
-    return "choose";
-  }
-  return null;
+export interface ListboxKeyPress {
+  readonly key: string;
+  readonly isComposing: boolean;
 }
 
-export interface KeyTarget {
-  tagName: string;
-  inputType: string;
-}
+const keyActions = new Map<string, ListboxKeyAction>([
+  ["ArrowDown", 1],
+  ["ArrowUp", -1],
+  ["Home", "first"],
+  ["End", "last"],
+  ["Enter", "choose"],
+]);
 
-export function isNativeChoice(target: KeyTarget): boolean {
-  return (
-    target.tagName === "BUTTON" || (target.tagName === "INPUT" && target.inputType === "radio")
-  );
-}
-
-export function moveActive(count: number, active: number, action: ListboxMoveAction): number {
-  if (action === "first") {
-    return initialActive(count, 0);
+export function listboxKeyAction(press: ListboxKeyPress): ListboxKeyAction | null {
+  if (press.isComposing) {
+    return null;
   }
-  if (action === "last") {
-    return initialActive(count, count - 1);
-  }
-  return stepActive(count, active, action);
+  return keyActions.get(press.key) ?? null;
 }
 
 export function moveEnabledActive(
@@ -79,4 +42,53 @@ export function moveEnabledActive(
     }
   }
   return -1;
+}
+
+export interface ListboxOptionState {
+  readonly id: string;
+  readonly disabled: boolean;
+  readonly selected: boolean;
+}
+
+export type ListboxStart = "selected" | "first" | "none";
+
+export function resolveActiveId(
+  options: readonly ListboxOptionState[],
+  activeId: string | undefined,
+  start: ListboxStart,
+): string | undefined {
+  const enabled = options.map((option) => !option.disabled);
+  const activeIndex = options.findIndex((option) => option.id === activeId);
+  if (activeIndex !== -1 && enabled[activeIndex]) {
+    return activeId;
+  }
+  if (activeId !== undefined) {
+    return optionIdAt(options, enabled.indexOf(true));
+  }
+  if (start === "none") {
+    return undefined;
+  }
+  if (start === "first") {
+    return optionIdAt(options, enabled.indexOf(true));
+  }
+  const selectedIndex = options.findIndex((option) => option.selected);
+  const fromSelection =
+    selectedIndex >= 0 && enabled[selectedIndex]
+      ? selectedIndex
+      : moveEnabledActive(enabled, selectedIndex, 1);
+  return optionIdAt(options, fromSelection);
+}
+
+export function stepActiveId(
+  options: readonly ListboxOptionState[],
+  activeId: string | undefined,
+  action: ListboxMoveAction,
+): string | undefined {
+  const enabled = options.map((option) => !option.disabled);
+  const activeIndex = options.findIndex((option) => option.id === activeId);
+  return optionIdAt(options, moveEnabledActive(enabled, activeIndex, action));
+}
+
+function optionIdAt(options: readonly ListboxOptionState[], index: number): string | undefined {
+  return index === -1 ? undefined : options[index]?.id;
 }

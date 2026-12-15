@@ -56,6 +56,7 @@ function choose(option: Option, close: (restoreFocus: boolean) => void) {
       {#each options as option, index (option.value)}
         <ListboxOption
           id={optionId(index)}
+          {index}
           selected={option.value === value}
           roomy
           onchoose={() => choose(option, close)}

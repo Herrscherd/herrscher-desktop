@@ -9,9 +9,18 @@ interface Props {
   controls: string;
   activeId?: string | undefined;
   oninput?: () => void;
+  onkeydown?: (event: KeyboardEvent) => void;
 }
 
-let { value = $bindable(""), label, placeholder, controls, activeId, oninput }: Props = $props();
+let {
+  value = $bindable(""),
+  label,
+  placeholder,
+  controls,
+  activeId,
+  oninput,
+  onkeydown,
+}: Props = $props();
 </script>
 
 <label class="search">
@@ -31,6 +40,7 @@ let { value = $bindable(""), label, placeholder, controls, activeId, oninput }: 
     data-autofocus
     bind:value
     {oninput}
+    {onkeydown}
   />
 </label>
 

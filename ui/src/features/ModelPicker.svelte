@@ -8,6 +8,7 @@ import {
   Listbox,
   ListboxHeading,
   ListboxOption,
+  ListboxState,
   Monogram,
   Picker,
   PickerSearch,
@@ -20,13 +21,6 @@ import {
 } from "../lib/ui";
 import { agentInitial, brandInitial } from "../model/agents";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
-import {
-  initialActive,
-  isNativeChoice,
-  type KeyTarget,
-  listboxKeyAction,
-  moveActive,
-} from "../model/listbox";
 import {
   contextLabel,
   filterModels,
@@ -65,9 +59,9 @@ const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
+const list = new ListboxState();
 let query = $state("");
 let vendor = $state("");
-let active = $state(-1);
 
 const browsing = $derived(query.trim() === "" && vendor === "");
 const rows = $derived<Row[]>([
@@ -90,8 +84,6 @@ const vendorAccounts = $derived(
   accounts.filter((entry) => entry.vendor === (chosen?.vendor ?? "") && entry.account !== ""),
 );
 const shownAccount = $derived(shownAccountOf(chosen?.vendor ?? "", account, accounts));
-const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
-const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const triggerLabel = $derived(
   t("newSession.modelNamed", { name: chosen?.label ?? t("newSession.modelDefault") }),
 );
@@ -126,34 +118,7 @@ function usedPercentOf(entry: AccountLimits): string {
 
 function pickVendor(name: string) {
   vendor = name;
-  active = 0;
-}
-
-function keyTargetOf(event: KeyboardEvent): KeyTarget {
-  const target = event.target;
-  return {
-    tagName: target instanceof Element ? target.tagName : "",
-    inputType: target instanceof HTMLInputElement ? target.type : "",
-  };
-}
-
-function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
-  const action = listboxKeyAction(event.key);
-  if (action === null || (action === "choose" && isNativeChoice(keyTargetOf(event)))) {
-    return;
-  }
-  if ((action === "first" || action === "last") && event.target instanceof HTMLInputElement) {
-    return;
-  }
-  event.preventDefault();
-  if (action === "choose") {
-    const row = rows[active];
-    if (row !== undefined) {
-      choose(row, close);
-    }
-    return;
-  }
-  active = moveActive(rows.length, active, action);
+  list.rest("first");
 }
 </script>
 
@@ -166,9 +131,8 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   flush
   align="start"
   onopen={() => {
-    active = initialActive(rows.length, selectedIndex);
+    list.rest("selected");
   }}
-  onkey={onkey}
 >
   {#snippet content()}
     {#if chosen !== null && brandInitial(chosen.vendor) !== ""}
@@ -206,12 +170,11 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
         label={t("newSession.modelSearch")}
         placeholder={t("newSession.modelSearch")}
         controls={listId}
-        {activeId}
-        oninput={() => {
-          active = 0;
-        }}
+        activeId={list.activeId}
+        oninput={() => list.rest("first")}
+        onkeydown={(event) => list.keydown(event)}
       />
-      <Listbox id={listId} label={t("newSession.model")} {activeId}>
+      <Listbox id={listId} label={t("newSession.model")} {list}>
         {#each rows as row, index (row.key)}
           {@const previousVendor = rows[index - 1]?.model?.vendor}
           {@const context = row.model === null ? "" : contextLabel(row.model.contextWindow)}
@@ -220,12 +183,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
           {/if}
           <ListboxOption
             id={optionId(index)}
+            {index}
             selected={row.key === value}
-            active={index === active}
             onchoose={() => choose(row, close)}
-            onhover={() => {
-              active = index;
-            }}
           >
             <Text tone="fg" size="md" truncate>{row.label}</Text>
             {#if context !== ""}
