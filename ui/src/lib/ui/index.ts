@@ -44,7 +44,6 @@ export { default as ListboxHeading } from "./ListboxHeading.svelte";
 export { default as ListboxOption } from "./ListboxOption.svelte";
 export { default as ListItem } from "./ListItem.svelte";
 export { default as LiveStatus } from "./LiveStatus.svelte";
-export { layers } from "./layers";
 export { ListboxState } from "./listboxState.svelte";
 export { default as MenuItem } from "./MenuItem.svelte";
 export { default as MenuList } from "./MenuList.svelte";

@@ -92,11 +92,11 @@ function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
 
-function choose(row: Row, close: (restoreFocus: boolean) => void) {
+function choose(row: Row, close: () => void) {
   value = row.key;
   effort = "";
   account = chosenAccountOf(row.model?.vendor ?? "", account, accounts);
-  close(true);
+  close();
 }
 
 function effortName(level: Effort) {

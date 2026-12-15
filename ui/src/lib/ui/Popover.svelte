@@ -1,6 +1,6 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
-import { handleDialogKey } from "./dialogKeys";
+import { trapTab } from "./dialogKeys";
 import Text from "./Text.svelte";
 import { useLayer } from "./useLayer.svelte";
 
@@ -39,7 +39,12 @@ const anchorGap = 6;
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
 const dismissible = $derived(onclose !== undefined);
-const isTopLayer = useLayer(() => open && dismissible);
+function dismissOnEscape(): boolean {
+  onclose?.();
+  return true;
+}
+
+const isTopLayer = useLayer(() => open && dismissible, { dismiss: dismissOnEscape });
 
 function place() {
   if (wrapper === undefined) {
@@ -56,25 +61,8 @@ function place() {
   }
 }
 
-function returnFocusToTrigger() {
-  if (pop?.contains(document.activeElement)) {
-    wrapper?.querySelector<HTMLElement>("button")?.focus();
-  }
-}
-
-function dismissOnKey(event: KeyboardEvent) {
-  const dismiss = onclose;
-  if (dismiss !== undefined) {
-    handleDialogKey(
-      event,
-      pop,
-      () => {
-        returnFocusToTrigger();
-        dismiss();
-      },
-      isTopLayer,
-    );
-  }
+function keepFocusInside(event: KeyboardEvent) {
+  trapTab(event, pop, isTopLayer);
 }
 
 function dismissOnPress(event: MouseEvent) {
@@ -101,10 +89,10 @@ $effect(() => {
     return;
   }
   untrack(() => pop)?.focus();
-  window.addEventListener("keydown", dismissOnKey);
+  window.addEventListener("keydown", keepFocusInside);
   window.addEventListener("mousedown", dismissOnPress);
   return () => {
-    window.removeEventListener("keydown", dismissOnKey);
+    window.removeEventListener("keydown", keepFocusInside);
     window.removeEventListener("mousedown", dismissOnPress);
   };
 });

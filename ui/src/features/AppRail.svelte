@@ -45,6 +45,7 @@ function hide(entry: RailEntry) {
 
 {#snippet button(entry: RailEntry)}
   <RailItem
+    id={`rail-${entry.id}`}
     glyph={glyphOf(entry)}
     svg={svgOf(entry)}
     label={entry.user ? t("userApps.railLabel", { label: label(entry.text) }) : label(entry.text)}

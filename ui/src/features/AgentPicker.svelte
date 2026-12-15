@@ -43,9 +43,9 @@ function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
 
-function choose(row: Row, close: (restoreFocus: boolean) => void) {
+function choose(row: Row, close: () => void) {
   value = row.key;
-  close(true);
+  close();
 }
 </script>
 
