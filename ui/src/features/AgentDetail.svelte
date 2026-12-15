@@ -225,7 +225,7 @@ function closeDuplicate(created: string | null) {
       {:else if tab === "profile"}
         <AgentProfileTab profile={load.profile} others={agents} draft={profileDraft} onsaved={reload} />
       {:else if tab === "bots"}
-        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} />
+        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} checks={gatewayChecks} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}

@@ -35,7 +35,6 @@ export interface HealthCheck {
   group: HealthGroup;
   name: string;
   displayName: string;
-  logo: string;
   account: string;
   isDefault: boolean;
   state: HealthState;
@@ -101,7 +100,6 @@ function parseCheck(value: unknown): HealthCheck | null {
     group,
     name,
     displayName: text(value, "display_name"),
-    logo: text(value, "logo"),
     account: text(value, "account"),
     isDefault: value.default === true,
     state,
@@ -113,7 +111,6 @@ function parseCheck(value: unknown): HealthCheck | null {
 export interface KindCheck {
   name: string;
   displayName: string;
-  logo: string;
   state: HealthState;
   detail: Notice | null;
   remedy: Notice | null;
@@ -132,7 +129,6 @@ function kindsOf(checks: HealthCheck[]): KindCheck[] {
       byName.set(check.name, {
         name: check.name,
         displayName: check.displayName,
-        logo: check.logo,
         state: check.state,
         detail: check.detail,
         remedy: check.remedy,

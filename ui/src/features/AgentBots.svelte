@@ -11,19 +11,26 @@ import {
   Text,
 } from "../lib/ui";
 import { type Gateway, gatewayLabel } from "../model/agentProfile";
+import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   reply: string;
   gateways: Gateway[];
+  checks: GatewayCheck[];
 }
 
-let { reply, gateways }: Props = $props();
+let { reply, gateways, checks }: Props = $props();
 
 const { t } = useLocale();
 let picked = $state<string | null>(null);
 const current = $derived<Gateway | undefined>(gateways.find((gateway) => gateway.kind === picked) ?? gateways[0]);
-const tabs = $derived(gateways.map((gateway) => ({ id: gateway.kind, label: gatewayLabel(gateway.kind) })));
+const tabs = $derived(
+  gateways.map((gateway) => ({
+    id: gateway.kind,
+    label: gatewayTitle(checks, gateway.kind, gatewayLabel(gateway.kind)),
+  })),
+);
 const isLinked = (kind: string): boolean => gateways.some((gateway) => gateway.kind === kind && gateway.linked);
 const columns = $derived<DataColumn[]>([
   { key: "channel", label: t("agents.bots.column.channel"), width: "50%" },

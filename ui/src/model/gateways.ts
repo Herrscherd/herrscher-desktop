@@ -9,7 +9,6 @@ import {
 export interface GatewayCheck {
   name: string;
   displayName: string;
-  logo: string;
   state: HealthState;
   account: string;
   detail: Notice | null;
@@ -24,7 +23,6 @@ function gatewayOf(check: HealthCheck): GatewayCheck {
   return {
     name: check.name,
     displayName: check.displayName,
-    logo: check.logo,
     state: check.state,
     account: check.account,
     detail: check.detail,

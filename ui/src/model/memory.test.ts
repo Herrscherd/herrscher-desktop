@@ -8,7 +8,6 @@ function check(group: HealthCheck["group"], name: string): HealthCheck {
     group,
     name,
     displayName: "",
-    logo: "",
     account: "",
     isDefault: false,
     state: "ok",

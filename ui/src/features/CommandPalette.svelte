@@ -18,7 +18,6 @@ import {
   SquareTerminal,
   Text,
 } from "../lib/ui";
-import { wordInitials } from "../model/agents";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
 import {
   buildPaletteEntries,
@@ -28,6 +27,7 @@ import {
   type PaletteGroup,
   type PaletteIcon,
 } from "../model/palette";
+import { type ProjectMark, projectMarkOf, projectMonogram } from "../model/projects";
 import type { AccountLimits } from "../model/providers";
 import type { SettingsGroup } from "../model/registry";
 import type { Session } from "../model/sessions";
@@ -35,6 +35,7 @@ import type { ContributedAction } from "../model/surfaces";
 
 interface Props {
   sessions: Session[];
+  projects: ProjectMark[];
   current: Session | null;
   accounts: AccountLimits[];
   contributed: ContributedAction[];
@@ -44,7 +45,7 @@ interface Props {
   onclose: () => void;
 }
 
-let { sessions, current, accounts, contributed, layouts, settings, onchoose, onclose }: Props =
+let { sessions, projects, current, accounts, contributed, layouts, settings, onchoose, onclose }: Props =
   $props();
 
 const { language, t, label } = useLocale();
@@ -77,6 +78,7 @@ let notice = $state<Notice | null>(null);
 const entries = $derived(
   buildPaletteEntries({
     sessions,
+    projects,
     current,
     accounts,
     verbs: verbs ?? [],
@@ -165,7 +167,7 @@ onMount(() => {
 {#snippet contextChip()}
   {#if current !== null}
     <Chip size="xs">
-      <Badge text={wordInitials(current.project)} size={14} />
+      <Badge text={projectMonogram(projectMarkOf(current.project, projects))} size={14} />
       {current.task}
     </Chip>
   {/if}

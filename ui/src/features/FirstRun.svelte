@@ -9,6 +9,7 @@ import {
   EmptyState,
   ListItem,
   LoaderCircle,
+  Monogram,
   Notice,
   Pane,
   RotateCw,
@@ -21,7 +22,7 @@ import {
   StepMark,
   Text,
 } from "../lib/ui";
-import { loadHealthSnapshot, loadProjects } from "../model/creation";
+import { loadHealthSnapshot } from "../model/creation";
 import {
   checksForStep,
   daemonCheck,
@@ -33,17 +34,17 @@ import {
   stateCounts,
 } from "../model/firstRun";
 import type { HealthSnapshot } from "../model/health";
-import type { Listing } from "../model/listing";
-import type { ProjectRow } from "../model/projects";
-import BrandMark from "./BrandMark.svelte";
+import { projectMonogram } from "../model/projects";
+import type { Workspace } from "../model/workspace.svelte";
 import HealthCheckRow from "./HealthCheckRow.svelte";
 
 interface Props {
+  workspace: Workspace;
   onclose: () => void;
   onnewsession: () => void;
 }
 
-let { onclose, onnewsession }: Props = $props();
+let { workspace, onclose, onnewsession }: Props = $props();
 
 const { language, t } = useLocale();
 
@@ -53,7 +54,6 @@ type Load =
   | { kind: "failed"; failure: Failure };
 
 let load = $state<Load>({ kind: "loading" });
-let projects = $state<Listing<ProjectRow> | null>(null);
 let step = $state<FirstRunStep>("daemon");
 let query = $state("");
 const snapshot = $derived(load.kind === "ready" ? load.snapshot : null);
@@ -64,11 +64,11 @@ const shownChecks = $derived(searchChecks(stepChecks, query));
 const leftOutInterfaces = $derived(snapshot === null ? [] : interfaceChecks(snapshot));
 const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
 const counts = $derived(stateCounts(stepChecks));
+const projectFault = $derived(workspace.signalFaults.projects);
 
 async function refresh() {
-  const [read, projectList] = await Promise.all([loadHealthSnapshot(language), loadProjects(language)]);
+  const read = await loadHealthSnapshot(language);
   load = read.ok ? { kind: "ready", snapshot: read.value } : { kind: "failed", failure: read.failure };
-  projects = projectList;
 }
 
 function markState(index: number): "done" | "current" | "todo" {
@@ -205,18 +205,23 @@ onMount(() => {
         </Card>
       {/if}
     {:else}
-      {#if projects !== null && !projects.ok}
-        <Notice lead={t(`failure.${projects.failure.code}`)} detail={projects.failure.detail} />
-      {:else if projects !== null && projects.items.length === 0}
+      {#if projectFault !== undefined}
+        {#if projectFault.kind === "failed"}
+          <Notice lead={t(`failure.${projectFault.failure.code}`)} detail={projectFault.failure.detail} />
+        {:else}
+          <Notice lead={t("signal.projects")} detail={projectFault.reason} />
+        {/if}
+      {:else if workspace.projectsReadAt === null}
+      {:else if workspace.projects.length === 0}
         <Text tone="mu">{t("firstRun.none.projects")}</Text>
-      {:else if projects !== null}
+      {:else}
         <Card>
-          {#each projects.items as project, index (project.name)}
+          {#each workspace.projects as project, index (project.name)}
             {#if index > 0}
               <Separator />
             {/if}
             <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
-              <BrandMark name={project.name} size="md" letters={2} />
+              <Monogram letter={projectMonogram(project)} size="md" />
               <Text tone="fg" size="md" weight={500} truncate>{project.name}</Text>
               <Spacer />
               <Text size="sm" tone="di" numeric>

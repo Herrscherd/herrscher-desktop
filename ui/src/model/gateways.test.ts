@@ -17,12 +17,11 @@ describe("parseGatewayChecks", () => {
       {
         name: "discord",
         displayName: "",
-        logo: "",
         state: "ok",
         account: "VSK Studio",
         detail: null,
       },
-      { name: "telegram", displayName: "", logo: "", state: "down", account: "", detail: null },
+      { name: "telegram", displayName: "", state: "down", account: "", detail: null },
     ]);
   });
 
@@ -37,12 +36,11 @@ describe("parseGatewayChecks", () => {
       {
         name: "discord",
         displayName: "",
-        logo: "",
         state: "off",
         account: "VSK Studio",
         detail: null,
       },
-      { name: "slack", displayName: "", logo: "", state: "degraded", account: "", detail: null },
+      { name: "slack", displayName: "", state: "degraded", account: "", detail: null },
     ]);
   });
 
@@ -57,12 +55,11 @@ describe("parseGatewayChecks", () => {
       {
         name: "discord",
         displayName: "",
-        logo: "",
         state: "ok",
         account: "VSK Studio",
         detail: null,
       },
-      { name: "telegram", displayName: "", logo: "", state: "off", account: "", detail: null },
+      { name: "telegram", displayName: "", state: "off", account: "", detail: null },
     ]);
   });
 

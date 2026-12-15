@@ -126,6 +126,7 @@ export type PullRequestView =
   | { kind: "unavailable"; reason: string | null };
 
 const signalPollMilliseconds = 5000;
+const projectListMilliseconds = 60000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
@@ -170,6 +171,7 @@ export class Workspace {
   dailySpend = $state.raw<DailySpend | null>(null);
   schedules = $state.raw<ScheduleRow[]>([]);
   projects = $state.raw<ProjectRow[]>([]);
+  projectsReadAt = $state<number | null>(null);
 
   get spend24h(): number | null {
     return this.dailySpend?.cost ?? null;
@@ -218,6 +220,7 @@ export class Workspace {
   #pullRequestPoll: ReturnType<typeof setInterval> | null = null;
   #sessionGeneration = 0;
   #signalGeneration = 0;
+  #projectsFetchedAt = 0;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
   #watchedPullRequest: string | null = null;
@@ -684,6 +687,8 @@ export class Workspace {
       const reply = await runCommand(args, language);
       return { reply, sentAt, receivedAt: Date.now() };
     };
+    const projectsDue = Date.now() - this.#projectsFetchedAt >= projectListMilliseconds;
+    const projectCall = projectsDue ? runCommand(["project", "list", "--json"], language) : null;
     const [healthCall, overview, approvals, infos, usageCall, hosts, schedules, projectList] =
       await Promise.all([
         timed(["health", "--json"]),
@@ -693,7 +698,7 @@ export class Workspace {
         timed(["usage", "--range", "24h", "--json"]),
         runCommand(["host", "list", "--json"], language),
         runCommand(["schedule", "list", "--json"], language),
-        runCommand(["project", "list", "--json"], language),
+        projectCall,
       ]);
     const health = healthCall.reply;
     const usage = usageCall.reply;
@@ -724,9 +729,13 @@ export class Workspace {
     this.#settle("schedules", readSignal(schedules, parseSchedules, "schedules"), (list) => {
       this.schedules = list;
     });
-    this.#settle("projects", readSignal(projectList, parseProjectList, "projects"), (list) => {
-      this.projects = list;
-    });
+    if (projectList !== null) {
+      this.#projectsFetchedAt = Date.now();
+      this.#settle("projects", readSignal(projectList, parseProjectList, "projects"), (list) => {
+        this.projects = list;
+        this.projectsReadAt = Date.now();
+      });
+    }
     const usageLimits = readSignal(usage, parseUsageLimits, "usage");
     if (usageLimits.ok) {
       this.usageLimits = usageLimits.value;

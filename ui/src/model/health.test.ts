@@ -34,7 +34,6 @@ describe("parseHealth", () => {
           group: "core",
           name: "daemon",
           displayName: "",
-          logo: "",
           account: "",
           isDefault: false,
           state: "ok",
@@ -45,20 +44,18 @@ describe("parseHealth", () => {
     });
   });
 
-  it("reads the display name and the logo a plugin declares for its check", () => {
+  it("reads the display name a plugin declares for its check", () => {
     const snapshot = parseHealth(
-      snapshotJson(
-        '{"group":"gateways","name":"discord","display_name":"Discord","logo":"discord","state":"ok"}',
-      ),
+      snapshotJson('{"group":"gateways","name":"discord","display_name":"Discord","state":"ok"}'),
     );
-    expect(snapshot?.checks[0]).toMatchObject({ displayName: "Discord", logo: "discord" });
+    expect(snapshot?.checks[0]).toMatchObject({ displayName: "Discord" });
   });
 
-  it("gives an empty display name and logo to a check that declares none", () => {
+  it("gives an empty display name to a check that declares none", () => {
     const snapshot = parseHealth(
       snapshotJson('{"group":"gateways","name":"discord","state":"ok"}'),
     );
-    expect(snapshot?.checks[0]).toMatchObject({ displayName: "", logo: "" });
+    expect(snapshot?.checks[0]).toMatchObject({ displayName: "" });
   });
 
   it("skips a check whose state is not one the daemon sends and keeps the others", () => {
@@ -257,7 +254,6 @@ describe("checksByGroup", () => {
     group,
     name,
     displayName: "",
-    logo: "",
     account: "",
     isDefault: false,
     state: "ok",
@@ -296,7 +292,6 @@ describe("snapshotVerdict", () => {
       group: "core",
       name: `check${index}`,
       displayName: "",
-      logo: "",
       account: "",
       isDefault: false,
       state,
@@ -349,9 +344,9 @@ describe("parseKinds", () => {
       "backends",
     );
     expect(kinds).toEqual([
-      { name: "claude", displayName: "", logo: "", state: "ok", detail: null, remedy: null },
-      { name: "codex", displayName: "", logo: "", state: "off", detail: null, remedy: null },
-      { name: "cursor", displayName: "", logo: "", state: "down", detail: null, remedy: null },
+      { name: "claude", displayName: "", state: "ok", detail: null, remedy: null },
+      { name: "codex", displayName: "", state: "off", detail: null, remedy: null },
+      { name: "cursor", displayName: "", state: "down", detail: null, remedy: null },
     ]);
   });
 
@@ -415,9 +410,7 @@ describe("parseKinds", () => {
       ),
     ).toEqual({
       ok: true,
-      value: [
-        { name: "claude", displayName: "", logo: "", state: "ok", detail: null, remedy: null },
-      ],
+      value: [{ name: "claude", displayName: "", state: "ok", detail: null, remedy: null }],
     });
     expect(
       readingOutcome(
