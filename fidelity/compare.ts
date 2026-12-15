@@ -12,6 +12,7 @@ import {
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
+import { fontFacesOf, maquetteFontCss as maquetteFontsCss } from "./fonts.ts";
 
 interface Screen extends ScreenGate {
   name: string;
@@ -48,12 +49,6 @@ interface ScreenResult {
   error: string | null;
 }
 
-interface FontFace {
-  family: string;
-  pkg: string;
-  file: string;
-}
-
 interface OpenedPage {
   page: Page;
   fonts: () => Promise<FontFile[]>;
@@ -69,25 +64,8 @@ const googleFontsUrls = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const stillCss =
   "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
 
-const fontFaces: FontFace[] = [
-  {
-    family: "Inter",
-    pkg: "@fontsource-variable/inter",
-    file: "inter-latin-wght-normal.woff2",
-  },
-  {
-    family: "JetBrains Mono",
-    pkg: "@fontsource-variable/jetbrains-mono",
-    file: "jetbrains-mono-latin-wght-normal.woff2",
-  },
-];
-
-const maquetteFontCss = fontFaces
-  .map(
-    ({ family, file }) =>
-      `@font-face{font-family:"${family}";src:url("${maquetteFontOrigin}${file}") format("woff2");font-weight:100 900;font-style:normal;font-display:block}`,
-  )
-  .join("");
+const fontFaces = fontFacesOf(await readFile(resolve(repoDir, "ui/src/fonts.css"), "utf8"));
+const maquetteFontCss = maquetteFontsCss(fontFaces, maquetteFontOrigin);
 
 const config: Config = JSON.parse(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
 

@@ -142,6 +142,18 @@ describe("porte de la CI", () => {
     assert.equal(failsGate(conforme, clean), false);
   });
 
+  it("fait échouer un écran en cours dont un data-fid est dupliqué", () => {
+    const duplicate = {
+      error: null,
+      divergences: [
+        { kind: "duplicate" as const, fid: "accounts", side: "app" as const, count: 2 },
+      ],
+      pixelsDiffering: 0,
+    };
+    assert.equal(failsGate(enCours, duplicate), true);
+    assert.equal(failsGate(conforme, duplicate), true);
+  });
+
   it("ne fait jamais échouer un écran en cours pour un écart de rendu", () => {
     assert.equal(failsGate(enCours, drift), false);
     assert.equal(failsGate(enCours, { ...clean, pixelsDiffering: 9999 }), false);

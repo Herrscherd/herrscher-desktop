@@ -170,6 +170,9 @@ export function failsGate(screen: ScreenGate, outcome: GateOutcome): boolean {
   if (outcome.error !== null) {
     return true;
   }
+  if (outcome.divergences.some((divergence) => divergence.kind === "duplicate")) {
+    return true;
+  }
   if (screen.status !== "conforme") {
     return false;
   }

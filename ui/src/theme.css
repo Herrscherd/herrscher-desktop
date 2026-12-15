@@ -82,7 +82,7 @@
   --avatar-tile-size: 176px;
   --avatar-glyph-size: 88px;
   --agent-side-height: 818px;
-  --mono: "JetBrains Mono", monospace;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
   --motion: 150ms;
   --r-xs: 5px;
   --r-sm: 7px;
