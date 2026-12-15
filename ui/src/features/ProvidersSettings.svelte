@@ -38,6 +38,7 @@ import {
   providerLayout,
   providerPage,
   providerStateKey,
+  quotaRatio,
 } from "../model/providers";
 import type { Registry } from "../model/registry.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
@@ -270,7 +271,7 @@ function remedyFor(card: ProviderCard): string | null {
                       <Stack basisCss="110px"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
                       <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
                         {#if weekly !== undefined}
-                          <Progress value={weekly.usedPercent} label={t("providers.quotaWeek")} fill="mu" grow />
+                          <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow />
                           <Stack basisCss="30px" justify="end">
                             <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
                           </Stack>
