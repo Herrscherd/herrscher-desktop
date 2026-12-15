@@ -4,6 +4,7 @@ import { handleDialogKey } from "./dialogKeys";
 import IconButton from "./IconButton.svelte";
 import { X } from "./icons";
 import Text from "./Text.svelte";
+import { useLayer } from "./useLayer.svelte";
 
 interface Props {
   title: string;
@@ -20,9 +21,10 @@ let { title, closeLabel, onclose, hints, footer, compact = false, children }: Pr
 const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let panel: HTMLDivElement | undefined = $state();
 let scrim: HTMLDivElement | undefined = $state();
+const isTopLayer = useLayer();
 
 function keepFocusInside(event: KeyboardEvent) {
-  handleDialogKey(event, panel, onclose);
+  handleDialogKey(event, panel, onclose, isTopLayer);
 }
 
 function focusPanelOnVeil(event: MouseEvent) {

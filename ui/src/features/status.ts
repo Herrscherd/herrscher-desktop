@@ -10,7 +10,13 @@ import {
 } from "../lib/ui";
 import { type CapKind, capKindOf } from "../model/cap";
 import type { OverviewState } from "../model/overview";
-import { type Session, type SessionStatus, type StatusTone, statusTone } from "../model/sessions";
+import {
+  type PreviousAgentStatus,
+  type Session,
+  type SessionStatus,
+  type StatusTone,
+  statusTone,
+} from "../model/sessions";
 
 export type ChipTone = "neutral" | "warn" | "info";
 
@@ -29,6 +35,12 @@ export const statusLook: Record<SessionStatus, StatusLook> = {
   running: { label: "status.active", glyph: ActiveDot },
   paused: { label: "status.paused", glyph: CirclePause },
   archived: { label: "status.archived", glyph: CircleDashed },
+};
+
+export const previousStatusLabel: Record<PreviousAgentStatus, MessageKey> = {
+  replied: "subagents.previous.replied",
+  interrupted: "subagents.previous.interrupted",
+  open: "subagents.previous.open",
 };
 
 const capLooks: Record<CapKind, StatusLook> = {

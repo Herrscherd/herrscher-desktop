@@ -5,7 +5,7 @@ import type { FixtureScreen } from "./fixture/screens";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
-import { nativeRoute, settingsRoute } from "./model/registry";
+import { nativeRoute, sessionsRoute, settingsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
@@ -35,15 +35,13 @@ const registry = new Registry(
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
-  registry.open(initialFixture.view === undefined ? settingsRoute(initialFixture.section) : nativeRoute(initialFixture.view));
-}
-
-$effect(() => {
-  const selected = initialFixture?.selected;
-  if (selected !== undefined && workspace.online && workspace.selectedName === null) {
-    workspace.select(selected);
+  if (initialFixture.session !== undefined) {
+    registry.open(initialFixture.view === undefined ? sessionsRoute : nativeRoute(initialFixture.view));
+    workspace.selectedName = initialFixture.session;
+  } else if (initialFixture.section !== null) {
+    registry.open(settingsRoute(initialFixture.section));
   }
-});
+}
 
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;
