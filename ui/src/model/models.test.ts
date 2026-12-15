@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { modelOption } from "./modelOption.testing";
 import {
   contextLabel,
   filterModels,
@@ -8,7 +9,6 @@ import {
   parseModelList,
   vendorsOf,
 } from "./models";
-import { modelOption } from "./modelOption.testing";
 
 const payload = JSON.stringify({
   models: [
@@ -48,9 +48,7 @@ describe("parseModelList", () => {
     const json = JSON.stringify({
       models: [{ id: "m", vendor: "v", contextWindow: "200000" }],
     });
-    expect(parseModelList(json)).toEqual([
-      modelOption({ id: "m", vendor: "v" }),
-    ]);
+    expect(parseModelList(json)).toEqual([modelOption({ id: "m", vendor: "v" })]);
   });
 
   it("marks a model listed through a gateway route", () => {
@@ -155,17 +153,9 @@ describe("contextLabel", () => {
 describe("model keys", () => {
   it("identifies a model by vendor and id together", () => {
     const sameIdOtherVendor = modelOption({ id: "m", vendor: "b" });
-    const models = [
-      modelOption({ id: "m", vendor: "a" }),
-      sameIdOtherVendor,
-    ];
+    const models = [modelOption({ id: "m", vendor: "a" }), sameIdOtherVendor];
     const key = modelKey(sameIdOtherVendor);
     expect(modelByKey(models, key)).toEqual(sameIdOtherVendor);
-    expect(
-      modelByKey(
-        models,
-        modelKey(modelOption({ id: "z", vendor: "a" })),
-      ),
-    ).toBeNull();
+    expect(modelByKey(models, modelKey(modelOption({ id: "z", vendor: "a" })))).toBeNull();
   });
 });

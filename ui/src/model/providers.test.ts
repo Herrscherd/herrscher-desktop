@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { type Language, translator } from "../i18n";
 import type { HealthCheck, HealthSnapshot } from "./health";
-import type { ModelOption } from "./models";
 import { modelOption } from "./modelOption.testing";
+import type { ModelOption } from "./models";
 import {
   type AccountLimits,
   addAccountCommand,
