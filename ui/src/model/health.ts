@@ -6,12 +6,14 @@ export type HealthState = (typeof healthStates)[number];
 
 export const healthGroups = [
   "core",
+  "gateways",
   "backends",
   "compaction",
   "memory",
   "keys",
-  "plugins",
   "interfaces",
+  "forge",
+  "plugins",
 ] as const;
 export type HealthGroup = (typeof healthGroups)[number];
 
@@ -227,12 +229,14 @@ export function stateChipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err
 
 export const healthGroupLooks = {
   core: "health.group.core",
+  gateways: "health.group.gateways",
   backends: "health.group.backends",
   compaction: "health.group.compaction",
   memory: "health.group.memory",
   keys: "health.group.keys",
   plugins: "health.group.plugins",
   interfaces: "health.group.interfaces",
+  forge: "health.group.forge",
 } as const satisfies Record<HealthGroup, MessageKey>;
 
 export interface GroupChecks {

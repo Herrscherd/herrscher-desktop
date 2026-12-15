@@ -48,13 +48,16 @@ describe("parseHealth", () => {
     expect(snapshot?.checks.map((check) => check.name)).toEqual(["daemon"]);
   });
 
-  it("files a check of a group unknown to this client under the plugins group", () => {
+  it("keeps the gateways and forge checks under their own group", () => {
     const snapshot = parseHealth(
-      snapshotJson(`${daemonRow},{"group":"gateways","name":"discord","state":"ok"}`),
+      snapshotJson(
+        `${daemonRow},{"group":"gateways","name":"discord","state":"ok"},{"group":"forge","name":"github","state":"ok"}`,
+      ),
     );
     expect(snapshot?.checks.map((check) => [check.name, check.group])).toEqual([
       ["daemon", "core"],
-      ["discord", "plugins"],
+      ["discord", "gateways"],
+      ["github", "forge"],
     ]);
   });
 
