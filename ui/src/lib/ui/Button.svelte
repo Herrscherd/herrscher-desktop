@@ -1,12 +1,13 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import DisclosureChevron from "./DisclosureChevron.svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
-  icon?: IconGlyph;
+  icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
   loose?: boolean;
@@ -14,6 +15,8 @@ interface Props {
   insetStart?: boolean;
   gap?: 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
+  disclosureOpen?: boolean | undefined;
+  truncate?: boolean;
   width?: number | undefined;
   disabled?: boolean;
   type?: "button" | "submit";
@@ -21,6 +24,7 @@ interface Props {
   label?: string | undefined;
   title?: string | undefined;
   expanded?: boolean | undefined;
+  controls?: string | undefined;
   popup?: "dialog" | "listbox" | undefined;
   pressed?: boolean | undefined;
   pressedFill?: boolean;
@@ -40,6 +44,8 @@ let {
   insetStart = false,
   gap = undefined,
   iconEnd,
+  disclosureOpen,
+  truncate = false,
   width,
   disabled = false,
   type = "button",
@@ -47,6 +53,7 @@ let {
   label,
   title,
   expanded,
+  controls,
   popup,
   pressed,
   pressedFill = true,
@@ -68,6 +75,7 @@ const descriptionId = `${$props.id()}-description`;
   class:loose
   class:iconBleed
   class:insetStart
+  class:truncate
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -76,6 +84,7 @@ const descriptionId = `${$props.id()}-description`;
   aria-label={label}
   {title}
   aria-expanded={expanded}
+  aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
   aria-describedby={description === undefined ? undefined : descriptionId}
@@ -85,7 +94,9 @@ const descriptionId = `${$props.id()}-description`;
     <Icon glyph={icon} size={glyphSize} />
   {/if}
   {@render children()}
-  {#if iconEnd}
+  {#if disclosureOpen !== undefined}
+    <DisclosureChevron open={disclosureOpen} size={glyphSize} />
+  {:else if iconEnd}
     <Icon glyph={iconEnd} size={glyphSize} />
   {/if}
   {#if description !== undefined}
@@ -139,6 +150,13 @@ const descriptionId = `${$props.id()}-description`;
     gap: 8px;
     font-size: 12.5px;
     font-weight: 400;
+  }
+
+  .button.truncate {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-start;
   }
 
   .button.loose {
