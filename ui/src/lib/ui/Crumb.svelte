@@ -5,7 +5,7 @@ import { ChevronRight } from "./icons";
 import Text from "./Text.svelte";
 
 interface Props {
-  initials?: string;
+  initials?: string | undefined;
   project: string;
   title: string;
 }

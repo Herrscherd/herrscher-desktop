@@ -207,7 +207,13 @@ onMount(() => {
       {/if}
     {:else}
       {#if projectFault !== undefined}
-        <Notice lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })} />
+        {#if projectFault.kind === "failed"}
+          <Notice
+            lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })}
+            detail={projectFault.failure.detail} />
+        {:else}
+          <Notice lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })} />
+        {/if}
       {:else if workspace.projectsReadAt === null}
       {:else if workspace.projects.length === 0}
         <Text tone="mu">{t("firstRun.none.projects")}</Text>
