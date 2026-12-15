@@ -169,10 +169,12 @@ const colourToken = new RegExp(
   "gi",
 );
 const styleAttribute = String.raw`(?:style(?::[\w-]+)?|fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\}|([^\s"'{}<>]+))`;
-const styleSpan = new RegExp(
-  String.raw`${styleAttribute}|<style[^>]*>([\s\S]*?)<\/style>|"([^"\n]*)"|'([^'\n]*)'|\x60([^\x60]*)\x60`,
-  "g",
-);
+const markupStyle = new RegExp(String.raw`${styleAttribute}|<style[^>]*>([\s\S]*?)<\/style>`, "g");
+const scriptBlock = /<script[^>]*>([\s\S]*?)<\/script>/g;
+const markupExpression = /\{([^{}]*)\}/g;
+const stringLiteral = /"([^"\n]*)"|'([^'\n]*)'|\x60([^\x60]*)\x60/g;
+
+type SourceKind = "markup" | "script" | "sheet";
 
 interface StoredValueException {
   file: string;
@@ -217,19 +219,46 @@ function nativeTags(markup: string): string[] {
   return [...markup.matchAll(/<([a-z][a-z0-9-]*)[\s/>]/g)].map((match) => match[1] ?? "");
 }
 
-function styleValues(source: string): string[] {
-  return [...source.matchAll(styleSpan)].map(
+function capturedGroups(source: string, pattern: RegExp): string[] {
+  return [...source.matchAll(pattern)].map(
     (match) => match.slice(1).find((group) => group !== undefined) ?? "",
   );
+}
+
+function scriptValues(code: string): string[] {
+  return capturedGroups(code, stringLiteral);
+}
+
+function markupValues(source: string): string[] {
+  const markup = markupOf(source);
+  const code = [
+    ...capturedGroups(source, scriptBlock),
+    ...capturedGroups(markup.replace(markupStyle, ""), markupExpression),
+  ];
+  return [...capturedGroups(markup, markupStyle), ...code.flatMap(scriptValues)];
+}
+
+function styleValues(source: string, kind: SourceKind): string[] {
+  if (kind === "sheet") {
+    return [source];
+  }
+  return kind === "script" ? scriptValues(source) : markupValues(source);
+}
+
+function kindOf(relativePath: string): SourceKind {
+  if (relativePath.endsWith(".css")) {
+    return "sheet";
+  }
+  return relativePath.endsWith(".svelte") ? "markup" : "script";
 }
 
 function namedColours(text: string): string[] {
   return [...text.matchAll(colourToken)].map((match) => match[0]);
 }
 
-function rawColours(source: string, wholeIsStyle = false): string[] {
+function rawColours(source: string, kind: SourceKind): string[] {
   const functional = [...source.matchAll(functionalColourPattern)].map((match) => match[0]);
-  const styled = wholeIsStyle ? [source] : styleValues(source);
+  const styled = styleValues(source, kind);
   return [...functional, ...styled.flatMap(namedColours)];
 }
 
@@ -238,9 +267,7 @@ function unexcepted(relativePath: string, source: string): string[] {
   const declaration = exception?.declaration;
   const scanned = declaration === undefined ? source : source.replace(declaration, "");
   const excepted = exception?.values ?? [];
-  return rawColours(scanned, relativePath.endsWith(".css")).filter(
-    (colour) => !excepted.includes(colour),
-  );
+  return rawColours(scanned, kindOf(relativePath)).filter((colour) => !excepted.includes(colour));
 }
 
 const svelteSources = filesUnder(sourceRoot, [".svelte"]);
@@ -269,68 +296,92 @@ describe("app code outside lib/ui", () => {
   });
 
   it("finds a named colour in any value of a script, the same way as in markup", () => {
-    expect(rawColours('const border = "1px solid white";')).toEqual(["white"]);
-    expect(rawColours('const fallback = "var(--x, white)";')).toEqual(["white"]);
-    expect(rawColours('const fill = "linear-gradient(white, black)";')).toEqual(["white", "black"]);
-    expect(rawColours('const stop = "50% white";')).toEqual(["white"]);
-    expect(rawColours('const label = "the white cat";')).toEqual(["white"]);
+    expect(rawColours('const border = "1px solid white";', "script")).toEqual(["white"]);
+    expect(rawColours('const fallback = "var(--x, white)";', "script")).toEqual(["white"]);
+    expect(rawColours('const fill = "linear-gradient(white, black)";', "script")).toEqual([
+      "white",
+      "black",
+    ]);
+    expect(rawColours('const stop = "50% white";', "script")).toEqual(["white"]);
+    expect(rawColours('const label = "the white cat";', "script")).toEqual(["white"]);
+    expect(rawColours("const tint = 'white';", "script")).toEqual(["white"]);
+    expect(rawColours("const tint = `white`;", "script")).toEqual(["white"]);
+  });
+
+  it("finds a named colour in the script, the expressions and the style block of a screen", () => {
+    expect(rawColours('<script>const tint = "white";</script><Stack></Stack>', "markup")).toEqual([
+      "white",
+    ]);
+    expect(rawColours('<Text tone={busy ? "white" : "mu"}>x</Text>', "markup")).toEqual(["white"]);
+    expect(rawColours("<style>p { color: white; }</style>", "markup")).toEqual(["white"]);
   });
 
   it("finds a raw colour when there is one", () => {
-    expect(rawColours('<span style="color: #fff; background: rgba(0, 0, 0, 0.5)"></span>')).toEqual(
-      ["#fff", "rgba("],
-    );
+    expect(
+      rawColours('<span style="color: #fff; background: rgba(0, 0, 0, 0.5)"></span>', "markup"),
+    ).toEqual(["#fff", "rgba("]);
   });
 
   it("finds a named colour in a style attribute", () => {
-    expect(rawColours('<span style="color: white"></span>')).toEqual(["white"]);
+    expect(rawColours('<span style="color: white"></span>', "markup")).toEqual(["white"]);
   });
 
   it("finds a named colour given as a style directive", () => {
-    expect(rawColours('<span style:color="white"></span>')).toEqual(["white"]);
+    expect(rawColours('<span style:color="white"></span>', "markup")).toEqual(["white"]);
   });
 
   it("finds a named colour as a whole token in a style value", () => {
-    expect(rawColours('<span style="border: 1px solid white"></span>')).toEqual(["white"]);
-    expect(rawColours('<span style="box-shadow: 0 0 0 1px black"></span>')).toEqual(["black"]);
-    expect(rawColours('<span style="background: var(--x, white)"></span>')).toEqual(["white"]);
+    expect(rawColours('<span style="border: 1px solid white"></span>', "markup")).toEqual([
+      "white",
+    ]);
+    expect(rawColours('<span style="box-shadow: 0 0 0 1px black"></span>', "markup")).toEqual([
+      "black",
+    ]);
+    expect(rawColours('<span style="background: var(--x, white)"></span>', "markup")).toEqual([
+      "white",
+    ]);
   });
 
   it("finds a named colour in an svg presentation attribute", () => {
-    expect(rawColours("<svg fill=white></svg>")).toEqual(["white"]);
-    expect(rawColours('<svg fill="white"></svg>')).toEqual(["white"]);
+    expect(rawColours("<svg fill=white></svg>", "markup")).toEqual(["white"]);
+    expect(rawColours('<svg fill="white"></svg>', "markup")).toEqual(["white"]);
   });
 
   it("finds a named colour in a style sheet", () => {
-    expect(rawColours("body { border: 1px solid white; }", true)).toEqual(["white"]);
+    expect(rawColours("body { border: 1px solid white; }", "sheet")).toEqual(["white"]);
   });
 
   it("finds a named colour that is a whole script string", () => {
-    expect(rawColours('const tint = "white";')).toEqual(["white"]);
+    expect(rawColours('const tint = "white";', "script")).toEqual(["white"]);
   });
 
   it("finds a hex colour exported from a script module", () => {
-    expect(rawColours('export const tint = "#fff";')).toEqual(["#fff"]);
+    expect(rawColours('export const tint = "#fff";', "script")).toEqual(["#fff"]);
   });
 
   it("finds a modern colour function", () => {
-    expect(rawColours("background: oklab(0.7 0 0);")).toEqual(["oklab("]);
+    expect(rawColours("background: oklab(0.7 0 0);", "sheet")).toEqual(["oklab("]);
   });
 
   it("ignores identifiers that merely contain a colour name", () => {
-    expect(rawColours('const whiteList = ["white-list"]; whiteList.push(whiteList);')).toEqual([]);
-    expect(rawColours('<span style="color: whiteList"></span>')).toEqual([]);
+    expect(
+      rawColours('const whiteList = ["white-list"]; whiteList.push(whiteList);', "script"),
+    ).toEqual([]);
+    expect(rawColours('<span style="color: whiteList"></span>', "markup")).toEqual([]);
   });
 
   it("ignores words and keys that merely contain or name a colour", () => {
-    expect(rawColours('<span style="status: greenhouse"></span>')).toEqual([]);
-    expect(rawColours('<span style="red: 1"></span>')).toEqual([]);
-    expect(rawColours('t("fleet.surface.telegram");')).toEqual([]);
-    expect(rawColours("<p>Gold status</p>")).toEqual([]);
+    expect(rawColours('<span style="status: greenhouse"></span>', "markup")).toEqual([]);
+    expect(rawColours('<span style="red: 1"></span>', "markup")).toEqual([]);
+    expect(rawColours('t("fleet.surface.telegram");', "script")).toEqual([]);
+    expect(rawColours("<p>Gold status</p>", "markup")).toEqual([]);
+    expect(rawColours("<p>l'orange est là, c'est \"white\" fini</p>", "markup")).toEqual([]);
   });
 
   it("allows the keywords transparent and currentColor", () => {
-    expect(rawColours('<span style="color: transparent; fill: currentColor"></span>')).toEqual([]);
+    expect(
+      rawColours('<span style="color: transparent; fill: currentColor"></span>', "markup"),
+    ).toEqual([]);
   });
 
   it("accepts the stored presets of the profile only in their own file", () => {
