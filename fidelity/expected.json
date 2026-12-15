@@ -98,8 +98,8 @@
       "maquette": 282
     },
     {
-      "app": 514.25,
-      "delta": -221.75,
+      "app": 518.390625,
+      "delta": -217.609375,
       "fid": "branch-popover",
       "field": "x",
       "kind": "box",
@@ -637,8 +637,8 @@
   ],
   "SessionSuivre": [
     {
-      "app": 198.25,
-      "delta": -190.34375,
+      "app": 190.25,
+      "delta": -198.34375,
       "fid": "follow-popover",
       "field": "height",
       "kind": "box",

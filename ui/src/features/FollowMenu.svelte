@@ -4,6 +4,7 @@ import { useLocale } from "../i18n/context";
 import {
   Button,
   Check,
+  ChevronDown,
   Chip,
   CollapsibleLabel,
   Copy,
@@ -117,10 +118,12 @@ async function copyCommand() {
       expanded={open}
       popup="dialog"
       onclick={toggle}
+      iconEnd={ChevronDown}
+      iconSize={12}
     >
-      <Icon glyph={Share2} size={14} />
+      <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />
-      <Stack direction="row" align="center" gap={1}>
+      <Stack direction="row" align="center" gapCss="3px">
         {#each gatewayNames as name (name)}
           <Icon glyph={Radio} size={12} tone="di" />
         {/each}
