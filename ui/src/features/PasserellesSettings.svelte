@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, Monogram, Notice, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, Notice, Stack, Text } from "../lib/ui";
 import { loadGatewayChecks } from "../model/creation";
 import type { GatewayCheck } from "../model/gateways";
 import { noticeLook, stateChipTone, stateLook } from "../model/health";
@@ -9,6 +9,7 @@ import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import type { Registry } from "../model/registry.svelte";
 import BlockScreen from "./BlockScreen.svelte";
+import BrandMark from "./BrandMark.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 
 interface Props {
@@ -74,7 +75,7 @@ async function load() {
           {@const screen = registry.gatewaySettings(gateway.name)}
           <Stack direction="column" gap={0}>
             <Stack direction="row" gap={3} align="center" paddingCss="12px 14px">
-              <Monogram letter={gateway.name.slice(0, 2).toLocaleUpperCase(language)} size="md" tone="tile" />
+              <BrandMark name={gateway.name} size="md" letters={2} />
               <Stack direction="column" gap={0} grow>
                 <Stack direction="row" gap={2} align="center">
                   <Text weight={500} tone="fg">{gateway.name}</Text>

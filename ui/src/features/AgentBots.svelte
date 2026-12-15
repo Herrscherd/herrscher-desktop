@@ -5,14 +5,13 @@ import {
   type DataColumn,
   DataTable,
   Dot,
-  Monogram,
   Separator,
   Stack,
   Tabs,
   Text,
 } from "../lib/ui";
 import { type Gateway, gatewayLabel } from "../model/agentProfile";
-import { agentInitial } from "../model/agents";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   reply: string;
@@ -33,7 +32,7 @@ const columns = $derived<DataColumn[]>([
 </script>
 
 {#snippet lead(kind: string)}
-  <Monogram letter={agentInitial(kind)} size="xs" />
+  <BrandMark name={kind} size="xs" />
 {/snippet}
 
 {#snippet trail(kind: string)}

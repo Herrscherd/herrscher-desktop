@@ -40,13 +40,25 @@ export function agentInitial(name: string): string {
   return Array.from(name)[0]?.toLocaleUpperCase() ?? "";
 }
 
-export function brandInitial(name: string): string {
-  const letter = Array.from(name).find((char) => /^\p{L}$/u.test(char));
-  if (letter === undefined) {
-    return "";
-  }
+function upperLetter(letter: string): string {
   const upper = letter.toLocaleUpperCase();
   return Array.from(upper).length === 1 ? upper : letter;
+}
+
+function brandLetters(name: string, count: number): string {
+  return Array.from(name)
+    .filter((char) => /^\p{L}$/u.test(char))
+    .slice(0, count)
+    .map(upperLetter)
+    .join("");
+}
+
+export function brandInitial(name: string): string {
+  return brandLetters(name, 1);
+}
+
+export function brandInitials(name: string): string {
+  return brandLetters(name, 2);
 }
 
 export function currentAgent(visible: AgentOption[], picked: string | null): AgentOption | null {
