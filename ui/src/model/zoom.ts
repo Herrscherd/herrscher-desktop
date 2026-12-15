@@ -17,14 +17,10 @@ export function zoomAfter(current: ZoomLevel, action: ZoomAction): ZoomLevel {
   if (action === "reset") {
     return defaultZoom;
   }
-  const index = zoomLevels.indexOf(current);
-  if (index === -1) {
-    return current;
+  if (action === "in") {
+    return zoomLevels.find((level) => level > current) ?? current;
   }
-  const stepped =
-    action === "in" ? Math.min(index + 1, zoomLevels.length - 1) : Math.max(index - 1, 0);
-  const next = zoomLevels[stepped];
-  return next === undefined ? current : next;
+  return zoomLevels.filter((level) => level < current).at(-1) ?? current;
 }
 
 export function readZoomLevel(storage: FlagStorage | null): ZoomLevel {
