@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGatewayChecks } from "./gateways";
+import { gatewayReady, parseGatewayChecks } from "./gateways";
 
 const reply = JSON.stringify({
   checks: [
@@ -49,5 +49,14 @@ describe("parseGatewayChecks", () => {
 
   it("returns an empty list when no gateway is declared", () => {
     expect(parseGatewayChecks(JSON.stringify({ checks: [] }))).toEqual([]);
+  });
+});
+
+describe("gatewayReady", () => {
+  it("is true only when the gateway is ok", () => {
+    expect(gatewayReady("ok")).toBe(true);
+    expect(gatewayReady("degraded")).toBe(false);
+    expect(gatewayReady("down")).toBe(false);
+    expect(gatewayReady("off")).toBe(false);
   });
 });

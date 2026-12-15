@@ -10,6 +10,10 @@ export interface GatewayCheck {
 
 const gatewayGroup = "gateways";
 
+export function gatewayReady(state: HealthState): boolean {
+  return state === "ok";
+}
+
 export function parseGatewayChecks(json: string): GatewayCheck[] | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !Array.isArray(decoded.checks)) {

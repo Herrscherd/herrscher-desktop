@@ -30,7 +30,7 @@ import {
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { loadGatewayChecks, loadSkills } from "../model/creation";
-import type { GatewayCheck } from "../model/gateways";
+import { type GatewayCheck, gatewayReady } from "../model/gateways";
 import { stateLook } from "../model/health";
 import { overlaysPanel } from "../model/layout";
 import type { Listing } from "../model/listing";
@@ -272,7 +272,7 @@ function closeDuplicate(created: string | null) {
               {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
             </SectionLabel>
             {@const state = gatewayStates.get(gateway.kind)}
-            {#if state !== undefined && state !== "ok"}
+            {#if state !== undefined && !gatewayReady(state)}
               <Text size="xs" tone="di">{t(stateLook(state).key)}</Text>
             {/if}
             {#if gateway.linked}

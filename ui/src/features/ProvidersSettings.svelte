@@ -25,7 +25,7 @@ import {
 } from "../lib/ui";
 import type { SelectGroup } from "../lib/ui/Select.svelte";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
-import { agentInitial, brandInitial } from "../model/agents";
+import { brandInitial } from "../model/agents";
 import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
 import { type Notice as HealthNotice, noticeLook, remedyCommand, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -175,6 +175,15 @@ function remedyFor(card: ProviderCard): string | null {
   return card.remedy === null ? null : remedyCommand(card.remedy);
 }
 </script>
+
+{#snippet brandMark(name: string, size: "lg" | "md")}
+  {#if brandInitial(name) === ""}
+    <Spacer width={size === "lg" ? 28 : 26} />
+  {:else}
+    <Monogram letter={brandInitial(name)} {size} />
+  {/if}
+{/snippet}
+
 <Stack direction="column" gapCss="0" maxWidthCss="840px" marginCss="0 auto" paddingCss="28px 40px 0">
   <Stack direction="row" align="start" gapCss="16px" marginCss="0 0 4px" fid="header">
     <Stack direction="column" grow gapCss="4px">
@@ -207,15 +216,10 @@ function remedyFor(card: ProviderCard): string | null {
         {#each cards as card, index (card.name)}
           {@const open = isOpen(card, index)}
           {@const summary = summaryOf(card)}
-          {@const initial = brandInitial(card.name)}
           <Stack marginCss="0 0 8px">
             <Card bare clip fid={`provider-${card.name}`}>
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
-                {#if initial === ""}
-                  <Spacer width={28} />
-                {:else}
-                  <Monogram letter={initial} size="lg" />
-                {/if}
+                {@render brandMark(card.name, "lg")}
                 <Stack direction="column" grow gapCss="1px">
                   <Stack direction="row" align="center" gapCss="8px">
                     <Text size="base" weight={500} tone="fg">{card.name}</Text>
@@ -252,7 +256,7 @@ function remedyFor(card: ProviderCard): string | null {
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
                     {@const weekly = weeklyOf(account)}
-                    {@const accountMark = agentInitial(account.name)}
+                    {@const accountMark = brandInitial(account.name)}
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
                       {#if accountMark === ""}
                         <Spacer width={22} />
@@ -335,13 +339,8 @@ function remedyFor(card: ProviderCard): string | null {
           <Stack marginCss="0 0 8px">
             <Card bare clip>
               {#each compactCards as card, index (card.name)}
-                {@const initial = brandInitial(card.name)}
                 <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
-                  {#if initial === ""}
-                    <Spacer width={26} />
-                  {:else}
-                    <Monogram letter={initial} />
-                  {/if}
+                  {@render brandMark(card.name, "md")}
                   <Stack grow><Text size="md" weight={500} tone="fg">{card.name}</Text></Stack>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                   <Spacer width={toggleSlotPx} />

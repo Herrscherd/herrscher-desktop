@@ -47,8 +47,13 @@ $effect(() => {
   role="option"
   tabindex="-1"
   {disabled}
+  aria-disabled={disabled}
   aria-selected={selected}
-  onclick={onchoose}
+  onclick={() => {
+    if (!disabled) {
+      onchoose();
+    }
+  }}
   onpointerenter={() => onhover?.()}
 >
   <span class="body">{@render children()}</span>

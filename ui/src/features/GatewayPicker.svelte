@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Icon, Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
 import { Share2 } from "../lib/ui/icons";
-import type { GatewayCheck } from "../model/gateways";
+import { type GatewayCheck, gatewayReady } from "../model/gateways";
 import { stateLook } from "../model/health";
 
 interface Props {
@@ -47,7 +47,7 @@ function toggle(kind: string) {
         <Text tone="mu" size="sm">{t("newSession.gatewayNone")}</Text>
       {/if}
       {#each gateways as gateway (gateway.name)}
-        {@const ready = gateway.state === "ok"}
+        {@const ready = gatewayReady(gateway.state)}
         <ListboxOption
           id={`${listId}-${gateway.name}`}
           selected={value.includes(gateway.name)}
