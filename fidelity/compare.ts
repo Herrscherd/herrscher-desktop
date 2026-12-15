@@ -13,11 +13,7 @@ import {
   styleProperties,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
-
-interface Viewport {
-  width: number;
-  height: number;
-}
+import { parseViewport, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Screen extends ScreenGate {
   name: string;
@@ -25,6 +21,7 @@ interface Screen extends ScreenGate {
   route: string;
   ready: string;
   viewport?: Viewport;
+  note?: string;
 }
 
 interface Config {
@@ -74,6 +71,12 @@ const fontFaces = fontFacesOf(await readFile(resolve(repoDir, "ui/src/fonts.css"
 const packagedMaquetteFontCss = maquetteFontCss(fontFaces, maquetteFontOrigin);
 
 const config: Config = JSON.parse(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
+config.viewport = parseViewport(config.viewport, "viewport par défaut");
+for (const screen of config.screens) {
+  if (screen.viewport !== undefined) {
+    screen.viewport = parseViewport(screen.viewport, `écran ${screen.name}`);
+  }
+}
 
 function measureFidBlocks(properties: string[]): Measured[] {
   return [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
@@ -250,7 +253,7 @@ function sameFonts(fonts: FontFiles): boolean {
 async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
   const screenDir = resolve(reportDir, screen.name);
   await mkdir(screenDir, { recursive: true });
-  const viewport = screen.viewport ?? config.viewport;
+  const viewport = viewportOf(screen, config.viewport);
   const opened: OpenedPage[] = [];
   try {
     const maquette = await openPage(browser, {
@@ -290,6 +293,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
 
 function markdownFor(result: ScreenResult): string {
   const header = `## ${result.screen.name} (${result.screen.status})`;
+  const note = result.screen.note === undefined ? [] : [result.screen.note, ""];
   const error = result.error === null ? [] : [`Erreur : ${result.error}`];
   const pixels =
     result.pixelsDiffering === null ? [] : [`Pixels différents : ${result.pixelsDiffering}`];
@@ -304,7 +308,7 @@ function markdownFor(result: ScreenResult): string {
     result.divergences.length === 0
       ? ["Aucun écart structurel."]
       : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
-  return [header, "", ...error, ...pixels, ...fonts, ...body, ""].join("\n");
+  return [header, "", ...note, ...error, ...pixels, ...fonts, ...body, ""].join("\n");
 }
 
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
