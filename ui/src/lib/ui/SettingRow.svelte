@@ -43,19 +43,6 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
     border-top: 1px solid var(--line);
   }
 
-  .row.wrap {
-    flex-wrap: wrap;
-    gap: 8px 24px;
-  }
-
-  .row.wrap .text {
-    flex-basis: 220px;
-  }
-
-  .row.wrap .control {
-    max-width: 100%;
-  }
-
   .text {
     flex: 1 1 auto;
     min-width: 0;
@@ -75,5 +62,18 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .row.wrap {
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+
+  .row.wrap .text {
+    flex-basis: 220px;
+  }
+
+  .row.wrap .control {
+    max-width: 100%;
   }
 </style>
