@@ -1,3 +1,5 @@
+import type { Focusable } from "../lib/ui/focusReturn";
+
 export type NavFocusTarget = "toggle" | "activeItem";
 
 export interface NavSnapshot {
@@ -14,8 +16,20 @@ export function toggledNavOpen(open: boolean): boolean {
   return !open;
 }
 
-function navFocusTarget(stacked: boolean): NavFocusTarget {
+export interface NavFocusables<T extends Focusable> {
+  readonly toggle: T | undefined;
+  readonly activeItem: T | undefined;
+}
+
+export function navFocusTarget(stacked: boolean): NavFocusTarget {
   return stacked ? "toggle" : "activeItem";
+}
+
+export function focusNav<T extends Focusable>(
+  target: NavFocusTarget,
+  elements: NavFocusables<T>,
+): void {
+  (target === "toggle" ? elements.toggle : elements.activeItem)?.focus();
 }
 
 export function afterEscape(navOpen: boolean): { leaveSettings: boolean; navOpen: boolean } {
