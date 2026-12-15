@@ -35,7 +35,7 @@ import {
 } from "../model/firstRun";
 import type { HealthSnapshot } from "../model/health";
 import { projectMonogram } from "../model/projects";
-import { faultReason } from "../model/signals";
+import { faultDetail, faultReason } from "../model/signals";
 import type { Workspace } from "../model/workspace.svelte";
 import HealthCheckRow from "./HealthCheckRow.svelte";
 
@@ -207,13 +207,9 @@ onMount(() => {
       {/if}
     {:else}
       {#if projectFault !== undefined}
-        {#if projectFault.kind === "failed"}
-          <Notice
-            lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })}
-            detail={projectFault.failure.detail} />
-        {:else}
-          <Notice lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })} />
-        {/if}
+        <Notice
+          lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })}
+          detail={faultDetail(projectFault)} />
       {:else if workspace.projectsReadAt === null}
       {:else if workspace.projects.length === 0}
         <Text tone="mu">{t("firstRun.none.projects")}</Text>
