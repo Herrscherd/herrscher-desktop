@@ -3,12 +3,10 @@ import { onMount } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
-  BrandMark,
   Button,
   Chip,
   Copy,
   Icon,
-  isBrandMarkName,
   ListItem,
   Monogram,
   Notice,
@@ -267,9 +265,7 @@ function closeDuplicate(created: string | null) {
           <Separator />
           <Stack direction="column" gap={2} paddingCss="12px 14px">
             <SectionLabel>
-              {#if isBrandMarkName(gateway.kind)}
-                <BrandMark mark={gateway.kind} size={12} decorative />
-              {/if}
+              <Monogram letter={agentInitial(gateway.kind)} size="xxs" />
               {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
             </SectionLabel>
             {#if gateway.linked}

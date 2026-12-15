@@ -3,8 +3,6 @@ export { default as AvatarGlyph } from "./AvatarGlyph.svelte";
 export { default as Badge } from "./Badge.svelte";
 export { default as Banner } from "./Banner.svelte";
 export { default as Bars } from "./Bars.svelte";
-export type { BrandMarkName } from "./BrandMark.svelte";
-export { default as BrandMark, isBrandMarkName } from "./BrandMark.svelte";
 export { default as Break } from "./Break.svelte";
 export { default as Bubble } from "./Bubble.svelte";
 export { default as Button } from "./Button.svelte";

@@ -166,7 +166,7 @@ function chipTone(card: ProviderCard): "neutral" | "ok" | "warn" {
   return tone === "ok" ? "ok" : tone === "warn" || tone === "err" ? "warn" : "neutral";
 }
 
-function avatarTint(index: number): string {
+function avatarTint(index: number): (typeof accountTints)[number] {
   return accountTints[index % accountTints.length] ?? accountTints[0];
 }
 

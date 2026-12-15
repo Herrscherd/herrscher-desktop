@@ -52,7 +52,8 @@ export interface FleetRow {
   session: Session;
 }
 
-export interface ClaudeQuota {
+export interface UsageQuota {
+  vendor: string;
   usedPercent: number;
   account: string;
   window: LimitWindowName;
@@ -136,27 +137,26 @@ export function surfaceRows(
   return rows.filter((row) => row.gateways.includes(surface));
 }
 
-function compareClaudeQuota(left: ClaudeQuota, right: ClaudeQuota): number {
+function compareUsageQuota(left: UsageQuota, right: UsageQuota): number {
   return (
     left.usedPercent - right.usedPercent ||
     right.account.localeCompare(left.account) ||
+    right.vendor.localeCompare(left.vendor) ||
     right.window.localeCompare(left.window)
   );
 }
 
-export function claudeQuotaOf(accounts: readonly AccountLimits[]): ClaudeQuota | null {
-  let best: ClaudeQuota | null = null;
+export function usageQuotaOf(accounts: readonly AccountLimits[]): UsageQuota | null {
+  let best: UsageQuota | null = null;
   for (const account of accounts) {
-    if (account.vendor.toLowerCase() !== "claude") {
-      continue;
-    }
     for (const limit of account.limits) {
       const candidate = {
+        vendor: account.vendor,
         usedPercent: limit.usedPercent,
         account: account.account,
         window: limit.window,
       };
-      if (best === null || compareClaudeQuota(candidate, best) > 0) {
+      if (best === null || compareUsageQuota(candidate, best) > 0) {
         best = candidate;
       }
     }

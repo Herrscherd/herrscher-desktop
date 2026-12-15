@@ -1,7 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  BrandMark,
   Button,
   Check,
   Chip,
@@ -60,7 +59,7 @@ interface Row {
   model: ModelOption | null;
 }
 
-const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"];
+const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
@@ -82,7 +81,6 @@ const vendors = $derived(vendorsOf(models));
 const chosen = $derived(modelByKey(models, value));
 const efforts = $derived(knownEfforts(chosen?.efforts ?? []));
 const chosenEffort = $derived(efforts.find((level) => level === effort));
-const claudeMark = $derived(chosen?.vendor === "claude");
 const effortOptions = $derived(
   efforts.map((level) => ({ value: level, label: effortName(level) })),
 );
@@ -176,9 +174,6 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    {#if claudeMark}
-      <BrandMark mark="claude" size={13} decorative tight />
-    {/if}
     <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>
     {#if triggerEffort !== ""}
       <Text size="sm" tone="di">{triggerEffort}</Text>
@@ -273,7 +268,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
                     letter={initialOf(entry.account)}
                     size="xs"
                     tone="account"
-                    fill={accountFills[index % accountFills.length]}
+                    fill={accountFills[index % accountFills.length] ?? accountFills[0]}
                   />
                   <Stack direction="column" gap={0} grow>
                     <Text tone="tx" size="md" dense truncate>{entry.account}</Text>

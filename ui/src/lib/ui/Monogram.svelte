@@ -2,18 +2,19 @@
 import type { Hue } from "./hue";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import type { ColorToken } from "./token";
 
 interface BaseProps {
   letter?: string;
   glyph?: IconGlyph;
   size?: "xxs" | "xs" | "sm" | "mini" | "row" | "md" | "lg" | "xl";
   tone?: "tile" | "avatar" | "project" | "account" | "skill";
-  tint?: string | undefined;
+  tint?: ColorToken | undefined;
   ring?: boolean;
   leading?: string | undefined;
 }
 
-type Props = BaseProps & ({ fill?: string | undefined; hue?: never } | { hue?: Hue | undefined; fill?: never });
+type Props = BaseProps & ({ fill?: ColorToken | undefined; hue?: never } | { hue?: Hue | undefined; fill?: never });
 
 let {
   letter = "",
