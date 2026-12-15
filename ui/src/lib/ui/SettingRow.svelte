@@ -67,6 +67,7 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
   .row.wrap {
     flex-wrap: wrap;
     gap: 8px 24px;
+    container-type: inline-size;
   }
 
   .row.wrap .text {
@@ -75,5 +76,12 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
 
   .row.wrap .control {
     max-width: 100%;
+  }
+
+  @container (max-width: 520px) {
+    .row.wrap .text,
+    .row.wrap .control {
+      flex-basis: 100%;
+    }
   }
 </style>
