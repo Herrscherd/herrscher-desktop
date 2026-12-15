@@ -12,7 +12,6 @@ import {
   Chip,
   Icon,
   IconButton,
-  Monogram,
   Notice,
   Preformatted,
   Progress,
@@ -42,6 +41,7 @@ import {
   quotaRatio,
 } from "../model/providers";
 import type { Registry } from "../model/registry.svelte";
+import BrandMark from "./BrandMark.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
 interface Props {
@@ -176,14 +176,6 @@ function remedyFor(card: ProviderCard): string | null {
 }
 </script>
 
-{#snippet brandMark(name: string, size: "card" | "md")}
-  {#if brandInitial(name) === ""}
-    <Spacer width={size === "card" ? 30 : 26} />
-  {:else}
-    <Monogram letter={brandInitial(name)} {size} />
-  {/if}
-{/snippet}
-
 <Stack direction="column" gapCss="0" maxWidthCss="840px" marginCss="0 auto" paddingCss="28px 40px 0">
   <Stack direction="row" align="start" gapCss="16px" marginCss="0 0 4px" fid="header">
     <Stack direction="column" grow gapCss="4px">
@@ -219,7 +211,7 @@ function remedyFor(card: ProviderCard): string | null {
           <Stack marginCss="0 0 8px">
             <Card bare clip fid={`provider-${card.name}`}>
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
-                {@render brandMark(card.name, "card")}
+                <BrandMark name={card.name} size="card" reserve />
                 <Stack direction="column" grow gapCss="1px">
                   <Stack direction="row" align="center" gapCss="8px">
                     <Text size="base" weight={500} tone="fg">{card.name}</Text>
@@ -340,7 +332,7 @@ function remedyFor(card: ProviderCard): string | null {
             <Card bare clip>
               {#each compactCards as card, index (card.name)}
                 <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
-                  {@render brandMark(card.name, "md")}
+                  <BrandMark name={card.name} size="md" reserve />
                   <Stack grow><Text size="md" weight={500} tone="fg">{card.name}</Text></Stack>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                   <Spacer width={toggleSlotPx} />

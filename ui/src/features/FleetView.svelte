@@ -25,7 +25,6 @@ import {
   LayoutGrid,
   LiveStatus,
   LoaderCircle,
-  Monogram,
   Notice,
   Pane,
   Plus,
@@ -39,7 +38,6 @@ import {
   Text,
   type Tone,
 } from "../lib/ui";
-import { brandInitial } from "../model/agents";
 import { loadGatewayChecks } from "../model/creation";
 import {
   activityText,
@@ -76,6 +74,7 @@ import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
 import type { Workspace } from "../model/workspace.svelte";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -258,12 +257,6 @@ function gatewaysOf(session: string): readonly string[] {
 }
 </script>
 
-{#snippet brandMark(name: string, size: "xxs" | "sm")}
-  {#if brandInitial(name) !== ""}
-    <Monogram letter={brandInitial(name)} {size} />
-  {/if}
-{/snippet}
-
 {#snippet cell(row: FleetRow, key: string, compact: boolean)}
   {#if key === "title"}
     <Button variant="plain" title={row.title} onclick={() => onopen(row.name)}>
@@ -309,7 +302,7 @@ function gatewaysOf(session: string): readonly string[] {
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
     <IconGroup label={list}>
       {#each strip.shown as gateway (gateway)}
-        {@render brandMark(gateway, "xxs")}
+        <BrandMark name={gateway} size="xxs" />
       {/each}
       {#if strip.hidden > 0}
         <Text size="xs" tone="di" numeric>+{strip.hidden}</Text>
@@ -396,10 +389,10 @@ function gatewaysOf(session: string): readonly string[] {
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
-                {@render brandMark(approval.session, "sm")}
+                <BrandMark name={approval.session} size="sm" />
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
-                  {@render brandMark(gateway, "xxs")}
+                  <BrandMark name={gateway} size="xxs" />
                 {/each}
                 <Spacer />
                 <Text size="xs" tone="di" numeric>
@@ -508,7 +501,7 @@ function gatewaysOf(session: string): readonly string[] {
             {/if}
             {#each spendVendors as vendor (vendor.vendor)}
               <Stack direction="row" gap={2} align="center">
-                {@render brandMark(vendor.vendor, "sm")}
+                <BrandMark name={vendor.vendor} size="sm" />
                 <Text size="xs" tone="mu">{vendor.vendor}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
                 <Spacer />
