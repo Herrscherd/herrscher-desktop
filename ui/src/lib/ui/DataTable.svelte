@@ -8,15 +8,6 @@ export interface DataColumn {
   compactWidth?: string | undefined;
   hideWhenCompact?: boolean | undefined;
 }
-
-export interface SortState<Key extends string> {
-  key: Key;
-  direction: "ascending" | "descending";
-}
-
-export function ariaSortOf<Key extends string>(state: SortState<Key>, key: Key): DataColumn["sort"] {
-  return state.key === key ? state.direction : undefined;
-}
 </script>
 
 <script lang="ts" generics="Row">
