@@ -2,7 +2,6 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn, useLayer } from "../lib/ui";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
 import { ignoreConsumed } from "../model/consumedKeys";
 import {
@@ -11,6 +10,7 @@ import {
   markFirstRunSeen,
   shouldOpenFirstRun,
 } from "../model/firstRun";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import {
   afterFocusToggle,
   afterListRequest,

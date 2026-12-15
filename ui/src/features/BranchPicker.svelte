@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Chip,
@@ -14,8 +15,8 @@ import {
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
 interface Props {
@@ -30,8 +31,13 @@ const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 const list = new ListboxState();
-let open = $state(fixtureOverlay()?.branch ?? false);
+const openedByFixture = fixtureOverlay()?.branch ?? false;
+let open = $state(false);
 let query = $state("");
+
+onMount(() => {
+  open = openedByFixture;
+});
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const rows = $derived(rankBranches(options, query));

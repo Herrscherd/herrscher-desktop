@@ -1,3 +1,4 @@
+import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 
@@ -311,13 +312,37 @@ const branchChoices = {
   checkedOut: ["master", "feat/protocol-schema"],
 };
 
+const [rose, amber, teal, fuchsia] = colorPresets;
+
 const agentChoices = [
-  { name: "Companion", tags: [], backend: "claude", color: "#8b5cf6" },
-  { name: "Rin", tags: [], backend: "claude", color: "#f59e0b" },
-  { name: "Neublox", tags: [], backend: "codex", color: "#10b981" },
-  { name: "Pixel", tags: [], backend: "claude", color: "#ef4444" },
-  { name: "Veille", tags: [], backend: "claude", color: "#3b82f6" },
+  { name: "Companion", tags: [], backend: "claude", color: rose },
+  { name: "Rin", tags: [], backend: "claude", color: fuchsia },
+  { name: "Neublox", tags: [], backend: "codex", color: teal },
+  { name: "Pixel", tags: [], backend: "claude", color: amber },
+  { name: "Veille", tags: [], backend: "claude", color: rose },
 ];
+
+const rinProfile = {
+  name: "Rin",
+  description: "relit les PR, duo de Companion et Neublox",
+  color: fuchsia,
+  avatar: "",
+  language: "",
+  tags: ["relectrice"],
+  backend: "claude",
+  model: "",
+  host: "",
+  account: "",
+  accountFallback: "on",
+  fallbackModel: "",
+  default: false,
+  soul: "",
+  reply: "mention",
+  channels: ["discord"],
+  tokens: { discord: true },
+  contextDelta: "inherit",
+  stablePrefix: "inherit",
+};
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
   SessionSuivre: {
@@ -340,8 +365,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "agents",
     overlay: { agent: "Rin" },
     replies: {
-      ...shellReplies,
+      ...sessionReplies(maquetteProfile),
       "agent list --json": JSON.stringify(agentChoices),
+      "agent show --name=Rin --json": JSON.stringify(rinProfile),
     },
   },
   ReglagesProviders: {

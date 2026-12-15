@@ -7,7 +7,7 @@ export interface FixtureOverlay {
   agent?: string;
 }
 
-const overlayKey = Symbol("fixture-overlay");
+const overlayKey = Symbol();
 
 export function provideFixtureOverlay(overlay: FixtureOverlay): void {
   setContext(overlayKey, overlay);

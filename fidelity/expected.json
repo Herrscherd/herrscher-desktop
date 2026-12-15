@@ -1,4 +1,20 @@
 {
+  "AgentProfil": [
+    {
+      "app": "0px",
+      "fid": "agent-detail",
+      "kind": "style",
+      "maquette": "normal",
+      "property": "column-gap"
+    },
+    {
+      "app": "0px",
+      "fid": "agent-detail",
+      "kind": "style",
+      "maquette": "normal",
+      "property": "row-gap"
+    }
+  ],
   "Flotte": [
     {
       "app": "12px",
@@ -77,6 +93,32 @@
       "field": "x",
       "kind": "box",
       "maquette": 1336.578125
+    }
+  ],
+  "NouvelleSessionBranche": [
+    {
+      "app": 120.9375,
+      "delta": -286.21875,
+      "fid": "branch-popover",
+      "field": "height",
+      "kind": "box",
+      "maquette": 407.15625
+    },
+    {
+      "app": 271.546875,
+      "delta": -10.453125,
+      "fid": "branch-popover",
+      "field": "y",
+      "kind": "box",
+      "maquette": 282
+    },
+    {
+      "app": 514.25,
+      "delta": -221.75,
+      "fid": "branch-popover",
+      "field": "x",
+      "kind": "box",
+      "maquette": 736
     }
   ],
   "ReglagesProviders": [
@@ -606,6 +648,75 @@
       "fid": "nav",
       "kind": "missing",
       "side": "app"
+    }
+  ],
+  "SessionSuivre": [
+    {
+      "app": "0px",
+      "fid": "follow-popover",
+      "kind": "style",
+      "maquette": "4px",
+      "property": "padding-bottom"
+    },
+    {
+      "app": "0px",
+      "fid": "follow-popover",
+      "kind": "style",
+      "maquette": "4px",
+      "property": "padding-left"
+    },
+    {
+      "app": "0px",
+      "fid": "follow-popover",
+      "kind": "style",
+      "maquette": "4px",
+      "property": "padding-right"
+    },
+    {
+      "app": "0px",
+      "fid": "follow-popover",
+      "kind": "style",
+      "maquette": "4px",
+      "property": "padding-top"
+    },
+    {
+      "app": "12px",
+      "fid": "follow-trigger",
+      "kind": "style",
+      "maquette": "17.4px",
+      "property": "line-height"
+    },
+    {
+      "app": 159.875,
+      "delta": 18,
+      "fid": "follow-trigger",
+      "field": "width",
+      "kind": "box",
+      "maquette": 141.875
+    },
+    {
+      "app": 190.25,
+      "delta": -198.34375,
+      "fid": "follow-popover",
+      "field": "height",
+      "kind": "box",
+      "maquette": 388.59375
+    },
+    {
+      "app": 590.328125,
+      "delta": -337.671875,
+      "fid": "follow-popover",
+      "field": "x",
+      "kind": "box",
+      "maquette": 928
+    },
+    {
+      "app": 782.453125,
+      "delta": -314.671875,
+      "fid": "follow-trigger",
+      "field": "x",
+      "kind": "box",
+      "maquette": 1097.125
     }
   ]
 }
