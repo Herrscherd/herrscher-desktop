@@ -44,6 +44,7 @@ import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
 import SurfacesSettings from "./SurfacesSettings.svelte";
+import { settingsLayoutFor } from "./settingsLayout";
 import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
@@ -80,30 +81,7 @@ const sectionIcons: Record<string, IconGlyph> = {
   health: nativeIcons.shield,
 };
 
-interface SectionLayout {
-  padding: string;
-  width: 840 | "full";
-}
-
-const sectionLayout: Record<string, SectionLayout> = {
-  providers: { padding: "28px 40px 0", width: 840 },
-  skills: { padding: "28px 32px 0", width: "full" },
-  mcp: { padding: "28px 32px 0", width: "full" },
-  memory: { padding: "28px 40px 0", width: 840 },
-  approvals: { padding: "28px 40px 0", width: 840 },
-  hosts: { padding: "28px 40px 0", width: 840 },
-  worktrees: { padding: "28px 40px 0", width: 840 },
-  passerelles: { padding: "28px 40px 0", width: 840 },
-  bots: { padding: "28px 40px 0", width: 840 },
-  privacy: { padding: "28px 40px 0", width: 840 },
-  notifications: { padding: "28px 40px 0", width: 840 },
-  editors: { padding: "28px 40px 0", width: 840 },
-  surfaces: { padding: "28px 40px 0", width: 840 },
-};
-
-const defaultLayout: SectionLayout = { padding: "16px", width: 840 };
-
-const layout = $derived(sectionLayout[section] ?? defaultLayout);
+const layout = $derived(settingsLayoutFor(section));
 
 const needle = $derived(query.trim().toLocaleLowerCase(language));
 const visibleGroups = $derived(
