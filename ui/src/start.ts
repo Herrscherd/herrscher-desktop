@@ -3,26 +3,21 @@ import { readZoomLevel, type ZoomLevel } from "./model/zoom";
 
 export const zoomWaitMs = 250;
 
-async function waitAtMost<T>(work: Promise<T>, ms: number, fallback: T): Promise<T> {
+function waitAtMost(work: Promise<unknown>, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const limit = new Promise<T>((resolve) => {
-    timer = setTimeout(() => resolve(fallback), ms);
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms);
   });
-  try {
-    return await Promise.race([work, limit]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return Promise.race([work.then(() => undefined), limit]).finally(() => clearTimeout(timer));
 }
 
 export async function startInterface(
   target: HTMLElement,
-  mountInterface: (target: HTMLElement, zoomRefused: boolean) => void,
+  mountInterface: (target: HTMLElement, zoomApplied: Promise<boolean>) => void,
   applyZoom: (level: ZoomLevel) => Promise<boolean>,
   storage: FlagStorage | null,
-): Promise<boolean> {
-  const applied = await waitAtMost(applyZoom(readZoomLevel(storage)), zoomWaitMs, true);
-  const zoomRefused = !applied;
-  mountInterface(target, zoomRefused);
-  return zoomRefused;
+): Promise<void> {
+  const zoomApplied = applyZoom(readZoomLevel(storage));
+  await waitAtMost(zoomApplied, zoomWaitMs);
+  mountInterface(target, zoomApplied);
 }

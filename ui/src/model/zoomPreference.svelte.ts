@@ -11,18 +11,23 @@ import {
 export class ZoomPreference {
   #level = $state<ZoomLevel>(defaultZoom);
   #refused = $state(false);
+  #stepped = false;
   readonly #storage: FlagStorage | null;
   readonly #apply: (level: ZoomLevel) => Promise<boolean>;
 
   constructor(
     storage: FlagStorage | null,
     apply: (level: ZoomLevel) => Promise<boolean>,
-    refused = false,
+    startup: Promise<boolean> = Promise.resolve(true),
   ) {
     this.#storage = storage;
     this.#apply = apply;
     this.#level = readZoomLevel(storage);
-    this.#refused = refused;
+    void startup.then((applied) => {
+      if (!this.#stepped) {
+        this.#refused = !applied;
+      }
+    });
   }
 
   get level(): ZoomLevel {
@@ -36,6 +41,7 @@ export class ZoomPreference {
   async change(action: ZoomAction): Promise<void> {
     const next = zoomAfter(this.#level, action);
     this.#level = next;
+    this.#stepped = true;
     writeZoomLevel(this.#storage, next);
     this.#refused = !(await this.#apply(next));
   }

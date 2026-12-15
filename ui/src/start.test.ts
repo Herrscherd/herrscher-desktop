@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ZoomPreference } from "./model/zoomPreference.svelte";
 import { startInterface, zoomWaitMs } from "./start";
 
 const target = {} as HTMLElement;
@@ -41,18 +42,38 @@ describe("startInterface", () => {
     expect(steps).toEqual(["zoom 100", "mounted"]);
   });
 
-  it("passes a refused startup zoom to the mounted interface and returns it", async () => {
+  it("hands the mounted interface the answer of a refused startup zoom", async () => {
     const mounted = vi.fn();
-    const refused = await startInterface(target, mounted, async () => false, storage);
-    expect(refused).toBe(true);
-    expect(mounted).toHaveBeenCalledWith(target, true);
+    await startInterface(target, mounted, async () => false, storage);
+    expect(mounted).toHaveBeenCalledOnce();
+    expect(await mounted.mock.calls[0]?.[1]).toBe(false);
   });
 
-  it("passes an accepted startup zoom as not refused", async () => {
+  it("hands the mounted interface the answer of an accepted startup zoom", async () => {
     const mounted = vi.fn();
-    const refused = await startInterface(target, mounted, async () => true, storage);
-    expect(refused).toBe(false);
-    expect(mounted).toHaveBeenCalledWith(target, false);
+    await startInterface(target, mounted, async () => true, storage);
+    expect(await mounted.mock.calls[0]?.[1]).toBe(true);
+  });
+
+  it("reports a startup zoom refused after the wait on the mounted preference", async () => {
+    vi.useFakeTimers();
+    const mounted: { preference?: ZoomPreference } = {};
+    const starting = startInterface(
+      target,
+      (_, zoomApplied) => {
+        mounted.preference = new ZoomPreference(null, async () => true, zoomApplied);
+      },
+      () =>
+        new Promise<boolean>((resolve) => {
+          setTimeout(() => resolve(false), zoomWaitMs + 100);
+        }),
+      storage,
+    );
+    await vi.advanceTimersByTimeAsync(zoomWaitMs);
+    await starting;
+    expect(mounted.preference?.refused).toBe(false);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(mounted.preference?.refused).toBe(true);
   });
 
   it("does not mount before a zoom that resolves later has resolved", async () => {

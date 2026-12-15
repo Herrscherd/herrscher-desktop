@@ -11,7 +11,7 @@ const target = document.getElementById("root");
 if (target) {
   void startInterface(
     target,
-    (element, zoomRefused) => mount(App, { target: element, props: { zoomRefused } }),
+    (element, zoomStartup) => mount(App, { target: element, props: { zoomStartup } }),
     setWebviewZoom,
     zoomStorage(),
   );

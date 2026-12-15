@@ -14,6 +14,8 @@ const memory = (initial: string | null) => {
   };
 };
 
+const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 describe("zoom preference", () => {
   it("starts at the level kept on this machine", () => {
     const { storage } = memory("150");
@@ -47,6 +49,26 @@ describe("zoom preference", () => {
     expect(values.get("herrscher.zoom")).toBe("110");
     expect(zoom.refused).toBe(true);
     await zoom.change("in");
+    expect(zoom.refused).toBe(false);
+  });
+
+  it("reports a zoom the window refused at startup", async () => {
+    const { storage } = memory("100");
+    const zoom = new ZoomPreference(storage, async () => true, Promise.resolve(false));
+    await settled();
+    expect(zoom.refused).toBe(true);
+  });
+
+  it("keeps a step made before a late startup answer from being overruled by it", async () => {
+    const { storage } = memory("100");
+    let answerStartup: (applied: boolean) => void = () => {};
+    const startup = new Promise<boolean>((resolve) => {
+      answerStartup = resolve;
+    });
+    const zoom = new ZoomPreference(storage, async () => true, startup);
+    await zoom.change("in");
+    answerStartup(false);
+    await settled();
     expect(zoom.refused).toBe(false);
   });
 

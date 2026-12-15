@@ -10,16 +10,16 @@ import { ZoomPreference } from "./model/zoomPreference.svelte";
 import { setWebviewZoom } from "./zoom";
 
 interface Props {
-  zoomRefused?: boolean;
+  zoomStartup?: Promise<boolean>;
 }
 
-let { zoomRefused = false }: Props = $props();
+let { zoomStartup }: Props = $props();
 
 const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
 const registry = new Registry(
   locale,
-  new ZoomPreference(zoomStorage(), setWebviewZoom, zoomRefused),
+  new ZoomPreference(zoomStorage(), setWebviewZoom, zoomStartup),
 );
 
 $effect(() => {

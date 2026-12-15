@@ -17,7 +17,7 @@ const { t } = useLocale();
 
 <Toaster label={t("notifications.toastsLabel")}>
   {#if registry.zoomRefused}
-    <Card tone="warn" label={t("appearance.zoomRefused")}>
+    <Card tone="warn">
       <Text size="sm" tone="fg">{t("appearance.zoomRefused")}</Text>
     </Card>
   {/if}
