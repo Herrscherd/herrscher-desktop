@@ -40,6 +40,7 @@ import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
+import { afterEscape } from "./settingsNav";
 import ToastStack from "./ToastStack.svelte";
 
 interface Props {
@@ -66,6 +67,13 @@ const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
+let settingsNavOpen = $state(false);
+
+$effect(() => {
+  if (!settingsOpen) {
+    settingsNavOpen = false;
+  }
+});
 const pluginRoute = $derived(registry.route.source === "plugin" ? registry.route : null);
 const pluginText = $derived(pluginRoute === null ? null : registry.viewText(pluginRoute.view));
 const pluginScreen = $derived(pluginRoute === null ? null : registry.viewScreen(pluginRoute.view));
@@ -110,7 +118,11 @@ useLayer(() => sidebarOverlay && panes.list, { dismiss: (event) => dismissOverla
 useLayer(() => panelOverlay && panes.panel, { dismiss: (event) => dismissOverlay(event, hidePanel) });
 
 function closeSettingsOnEscape(): boolean {
-  registry.open(sessionsRoute);
+  const outcome = afterEscape(settingsNavOpen);
+  settingsNavOpen = outcome.navOpen;
+  if (outcome.leaveSettings) {
+    registry.open(sessionsRoute);
+  }
   return true;
 }
 
@@ -285,6 +297,7 @@ onMount(() => {
       version={workspace.version}
       daemonOnline={workspace.online}
       onclose={() => registry.open(sessionsRoute)}
+      bind:navOpen={settingsNavOpen}
     />
   {:else if pluginRoute !== null}
     <PluginView

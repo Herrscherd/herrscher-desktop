@@ -10,12 +10,13 @@ interface Props {
   width?: number;
   footPadding?: string | undefined;
   fill?: boolean;
+  element?: HTMLElement | undefined;
 }
 
-let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, fill = false }: Props = $props();
+let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, fill = false, element = $bindable() }: Props = $props();
 </script>
 
-<aside class="sidebar" class:overlay class:fill style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label}>
+<aside bind:this={element} class="sidebar" class:overlay class:fill style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label}>
   <div class="head">{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
