@@ -344,7 +344,7 @@ function gatewaysOf(session: string): readonly string[] {
         placeholder={t("fleet.search")}
         width={220}
       />
-      <Button variant="primary" size="sm" icon={Plus} iconSize={13} tight onclick={onnew}>{t("newSession.open")}</Button>
+      <Button variant="primary" size="sm" icon={Plus} iconSize={13} onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
@@ -568,7 +568,6 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={sortGlyph("activity") ?? ArrowUp}
             iconSize={12}
-            tight
             pressed={effectiveSort.key === "activity"}
             pressedFill={false}
             description={sortDescription("activity")}

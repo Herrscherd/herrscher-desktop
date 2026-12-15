@@ -9,7 +9,6 @@ interface Props {
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
-  tight?: boolean;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
@@ -38,7 +37,6 @@ let {
   size = "md",
   icon,
   iconSize,
-  tight = false,
   loose = false,
   iconBleed = false,
   insetStart = false,
@@ -72,7 +70,6 @@ const descriptionId = `${uid}-description`;
   class="button"
   data-variant={variant}
   data-size={size}
-  class:tight={tight || size === "sm"}
   class:loose
   class:iconBleed
   class:insetStart
@@ -166,12 +163,11 @@ const descriptionId = `${uid}-description`;
     line-height: 17.4px;
   }
 
-  .button.tight > :global(.icon:first-child),
-  .button.tight > :global(.monogram:first-child) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {
     margin-left: var(--tight-inset);
   }
 
-  .button.tight > :global(.icon:nth-last-child(1 of :not([hidden]))) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:nth-last-child(1 of :not([hidden]))) {
     margin-right: var(--tight-inset);
   }
 
