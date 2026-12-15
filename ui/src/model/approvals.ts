@@ -108,6 +108,12 @@ export function scopeSessionRules(name: string, records: readonly ApprovalRecord
   return records.map((record) => ({ ...record, scope: { kind: "session", name } }));
 }
 
+export function orderRulesByDecision<T extends { rule: ApprovalRule }>(rules: readonly T[]): T[] {
+  return [...rules].sort(
+    (left, right) => decisions.indexOf(left.rule.decision) - decisions.indexOf(right.rule.decision),
+  );
+}
+
 export function ruleRemovalArgv({ rule, scope }: ScopedRule): string[] {
   const argv = ["approve", "rule", `--rm=${rule.decision} ${ruleTarget(rule)}`];
   return scope.kind === "all" ? argv : [...argv, `--session=${scope.name}`];

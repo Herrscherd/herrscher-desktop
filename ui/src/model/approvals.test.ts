@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type ApprovalRule,
+  orderRulesByDecision,
   parseApprovalRule,
   parseApprovalRules,
   parseMonthSpend,
@@ -143,6 +144,31 @@ describe("parseMonthSpend", () => {
       ),
     ).toBeNull();
     expect(parseMonthSpend(JSON.stringify({ spend: { cost: 1, projects: {} } }))).toBeNull();
+  });
+});
+
+describe("orderRulesByDecision", () => {
+  const rule = (decision: ApprovalRule["decision"], pattern: string) => ({
+    rule: { decision, tool: "Bash", pattern },
+    origin: "manual",
+    date: "2026-11-20",
+  });
+
+  it("mutant « tri inversé » : place les autorisations, puis les demandes, puis les refus, à ordre reçu égal", () => {
+    const ordered = orderRulesByDecision([
+      rule("allow", "go test ./..."),
+      rule("ask", "git push *"),
+      rule("deny", "git push --force origin master"),
+      rule("deny", "rm -rf ~ /"),
+      rule("allow", "scripts/check.sh"),
+    ]);
+    expect(ordered.map((entry) => entry.rule.pattern)).toEqual([
+      "go test ./...",
+      "scripts/check.sh",
+      "git push *",
+      "git push --force origin master",
+      "rm -rf ~ /",
+    ]);
   });
 });
 

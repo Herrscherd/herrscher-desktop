@@ -11,6 +11,7 @@ import {
   type ScopedRule,
   type SpendReport,
   scopeGlobalRules,
+  orderRulesByDecision,
   scopeSessionRules,
 } from "./approvals";
 import { settleLimited } from "./concurrency";
@@ -205,7 +206,7 @@ export async function loadScopedApprovalRules(
       rules.push(...scopeSessionRules(session, outcome.value.items));
     }
   });
-  return { ok: true, value: { rules, unreadable } };
+  return { ok: true, value: { rules: orderRulesByDecision(rules), unreadable } };
 }
 
 export async function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
