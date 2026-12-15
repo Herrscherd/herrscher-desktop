@@ -3,7 +3,10 @@ import {
   type ApprovalRule,
   parseApprovalRule,
   parseApprovalRules,
+  parseMonthSpend,
   parseSpendReport,
+  projectShares,
+  ruleOriginKey,
   ruleDecisionLook,
   ruleRemovalArgv,
   ruleTarget,
@@ -46,14 +49,22 @@ describe("parseApprovalRule", () => {
 });
 
 describe("parseApprovalRules", () => {
-  it("reads every rule the daemon lists", () => {
+  it("reads every rule the daemon lists with its origin and date", () => {
     const json = JSON.stringify([
-      "allow Bash(go test ./...)",
-      "deny Bash(git push --force origin master)",
+      { rule: "allow Bash(go test ./...)", origin: "agreement", date: "2026-12-01T09:14:00Z" },
+      { rule: "deny Bash(git push --force origin master)", origin: "locked", date: "" },
     ]);
     expect(parseApprovalRules(json)).toEqual([
-      { decision: "allow", tool: "Bash", pattern: "go test ./..." },
-      { decision: "deny", tool: "Bash", pattern: "git push --force origin master" },
+      {
+        rule: { decision: "allow", tool: "Bash", pattern: "go test ./..." },
+        origin: "agreement",
+        date: "2026-12-01T09:14:00Z",
+      },
+      {
+        rule: { decision: "deny", tool: "Bash", pattern: "git push --force origin master" },
+        origin: "locked",
+        date: "",
+      },
     ]);
   });
 
@@ -61,14 +72,104 @@ describe("parseApprovalRules", () => {
     expect(parseApprovalRules("[]")).toEqual([]);
   });
 
-  it("rejects a reply that is not a list of rule texts", () => {
+  it("rejects a reply that is not a list of rule objects", () => {
     expect(parseApprovalRules("{}")).toBeNull();
     expect(parseApprovalRules("garbage")).toBeNull();
     expect(parseApprovalRules(JSON.stringify([42]))).toBeNull();
+    expect(parseApprovalRules(JSON.stringify(["allow Bash(ls)"]))).toBeNull();
+  });
+
+  it("rejects a rule object without its origin or date", () => {
+    expect(parseApprovalRules(JSON.stringify([{ rule: "allow Bash(ls)", date: "" }]))).toBeNull();
+    expect(
+      parseApprovalRules(JSON.stringify([{ rule: "allow Bash(ls)", origin: "manual" }])),
+    ).toBeNull();
   });
 
   it("rejects the whole reply when one rule cannot be read", () => {
-    expect(parseApprovalRules(JSON.stringify(["allow Bash(ls)", "permit Bash"]))).toBeNull();
+    expect(
+      parseApprovalRules(
+        JSON.stringify([
+          { rule: "allow Bash(ls)", origin: "manual", date: "" },
+          { rule: "permit Bash", origin: "manual", date: "" },
+        ]),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("ruleOriginKey", () => {
+  it("names every origin the daemon writes and nothing else", () => {
+    expect(ruleOriginKey("agreement")).toBe("approvals.origin.agreement");
+    expect(ruleOriginKey("locked")).toBe("approvals.origin.locked");
+    expect(ruleOriginKey("unknown")).toBeNull();
+  });
+});
+
+describe("parseMonthSpend", () => {
+  it("reads the cost of the month and its split by project", () => {
+    const json = JSON.stringify({
+      spend: {
+        cost: 80,
+        projects: [
+          { project: "neublox", cost: 32, tokens: 10 },
+          { project: "", cost: 8, tokens: 2 },
+        ],
+      },
+    });
+    expect(parseMonthSpend(json)).toEqual({
+      cost: 80,
+      projects: [
+        { project: "neublox", cost: 32 },
+        { project: "", cost: 8 },
+      ],
+    });
+  });
+
+  it("accepts a month without projects", () => {
+    expect(parseMonthSpend(JSON.stringify({ spend: { cost: 0 } }))).toEqual({
+      cost: 0,
+      projects: [],
+    });
+  });
+
+  it("refuses a project without a name or a valid cost", () => {
+    expect(
+      parseMonthSpend(JSON.stringify({ spend: { cost: 1, projects: [{ cost: 1 }] } })),
+    ).toBeNull();
+    expect(
+      parseMonthSpend(
+        JSON.stringify({ spend: { cost: 1, projects: [{ project: "vogt", cost: -1 }] } }),
+      ),
+    ).toBeNull();
+    expect(parseMonthSpend(JSON.stringify({ spend: { cost: 1, projects: {} } }))).toBeNull();
+  });
+});
+
+describe("projectShares", () => {
+  it("orders the projects by cost and gives each its share of the month", () => {
+    const shares = projectShares({
+      cost: 80,
+      projects: [
+        { project: "karamon", cost: 8 },
+        { project: "neublox", cost: 32 },
+        { project: "herrscher", cost: 28 },
+        { project: "vogt", cost: 12 },
+      ],
+    });
+    expect(shares.map((share) => [share.project, share.percent])).toEqual([
+      ["neublox", 40],
+      ["herrscher", 35],
+      ["vogt", 15],
+      ["karamon", 10],
+    ]);
+  });
+
+  it("leaves out the projects that cost nothing", () => {
+    expect(
+      projectShares({ cost: 5, projects: [{ project: "vogt", cost: 5 }, { project: "x", cost: 0 }] }),
+    ).toEqual([{ project: "vogt", cost: 5, percent: 100 }]);
+    expect(projectShares({ cost: 0, projects: [] })).toEqual([]);
   });
 });
 
@@ -247,21 +348,33 @@ describe("spendGaps", () => {
 
 describe("scopeGlobalRules", () => {
   it("gives every rule read from the global list the scope of all sessions", () => {
-    const rules =
+    const records =
       parseApprovalRules(
-        '["allow Bash(go test ./...)","deny Bash(git push --force origin master)"]',
+        JSON.stringify([
+          { rule: "allow Bash(go test ./...)", origin: "manual", date: "" },
+          { rule: "deny Bash(git push --force origin master)", origin: "locked", date: "" },
+        ]),
       ) ?? [];
-    const rows = scopeGlobalRules(rules);
+    const rows = scopeGlobalRules(records);
     expect(rows.map((row) => row.scope)).toEqual([{ kind: "all" }, { kind: "all" }]);
-    expect(rows.map((row) => row.rule)).toEqual(rules);
+    expect(rows.map((row) => row.rule)).toEqual(records.map((record) => record.rule));
+    expect(rows.map((row) => row.origin)).toEqual(["manual", "locked"]);
   });
 });
 
 describe("scopeSessionRules", () => {
   it("gives every rule of a session the scope of that session", () => {
-    const rules = parseApprovalRules('["ask go test ./..."]') ?? [];
-    expect(scopeSessionRules("neublox-refacto", rules)).toEqual([
-      { rule: rules[0], scope: { kind: "session", name: "neublox-refacto" } },
+    const records =
+      parseApprovalRules(
+        JSON.stringify([{ rule: "ask go test ./...", origin: "session", date: "" }]),
+      ) ?? [];
+    expect(scopeSessionRules("neublox-refacto", records)).toEqual([
+      {
+        rule: records[0]?.rule,
+        origin: "session",
+        date: "",
+        scope: { kind: "session", name: "neublox-refacto" },
+      },
     ]);
   });
 });
@@ -270,6 +383,8 @@ describe("ruleRemovalArgv", () => {
   it("removes a global rule by its rendered text", () => {
     const scoped: ScopedRule = {
       rule: { decision: "allow", tool: "Bash", pattern: "go test ./..." },
+      origin: "manual",
+      date: "",
       scope: { kind: "all" },
     };
     expect(ruleRemovalArgv(scoped)).toEqual(["approve", "rule", "--rm=allow Bash(go test ./...)"]);
@@ -278,6 +393,8 @@ describe("ruleRemovalArgv", () => {
   it("removes a session rule inside the session that holds it", () => {
     const scoped: ScopedRule = {
       rule: { decision: "ask", tool: "go test ./...", pattern: "" },
+      origin: "session",
+      date: "",
       scope: { kind: "session", name: "neublox-refacto" },
     };
     expect(ruleRemovalArgv(scoped)).toEqual([

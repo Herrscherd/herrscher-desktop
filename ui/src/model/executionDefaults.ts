@@ -23,12 +23,23 @@ export interface ExecutionDefaults {
   mode: string;
   sessionCost: number;
   sessionCostMax: number;
+  dayCost: number;
+  dayCostMax: number;
+  subagents: boolean;
+  subscriptions: boolean;
 }
 
 export interface ExecutionDefaultsChange {
   wait?: string;
   mode?: string;
   sessionCost?: number;
+  dayCost?: number;
+  subagents?: boolean;
+  subscriptions?: boolean;
+}
+
+function isAmount(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 export function parseExecutionDefaults(text: string): ExecutionDefaults | null {
@@ -40,25 +51,40 @@ export function parseExecutionDefaults(text: string): ExecutionDefaults | null {
     wait,
     mode,
     session_cost: sessionCost,
+    day_cost: dayCost,
+    subagents,
+    subscriptions,
     wait_min: waitMin,
     wait_max: waitMax,
     session_cost_max: sessionCostMax,
+    day_cost_max: dayCostMax,
   } = decoded;
   if (
     typeof wait !== "string" ||
     typeof mode !== "string" ||
     typeof waitMin !== "string" ||
     typeof waitMax !== "string" ||
-    typeof sessionCost !== "number" ||
-    !Number.isFinite(sessionCost) ||
-    sessionCost < 0 ||
-    typeof sessionCostMax !== "number" ||
-    !Number.isFinite(sessionCostMax) ||
-    sessionCostMax < 0
+    typeof subagents !== "boolean" ||
+    typeof subscriptions !== "boolean" ||
+    !isAmount(sessionCost) ||
+    !isAmount(sessionCostMax) ||
+    !isAmount(dayCost) ||
+    !isAmount(dayCostMax)
   ) {
     return null;
   }
-  return { wait, waitMin, waitMax, mode, sessionCost, sessionCostMax };
+  return {
+    wait,
+    waitMin,
+    waitMax,
+    mode,
+    sessionCost,
+    sessionCostMax,
+    dayCost,
+    dayCostMax,
+    subagents,
+    subscriptions,
+  };
 }
 
 export function loadExecutionDefaults(language: Language): Promise<Reading<ExecutionDefaults>> {
@@ -81,7 +107,20 @@ export function executionDefaultsWriteArgv(change: ExecutionDefaultsChange): str
   if (change.sessionCost !== undefined) {
     argv.push(`--session-cost=${change.sessionCost}`);
   }
+  if (change.dayCost !== undefined) {
+    argv.push(`--day-cost=${change.dayCost}`);
+  }
+  if (change.subagents !== undefined) {
+    argv.push(`--subagents=${switchWord(change.subagents)}`);
+  }
+  if (change.subscriptions !== undefined) {
+    argv.push(`--subscriptions=${switchWord(change.subscriptions)}`);
+  }
   return argv;
+}
+
+function switchWord(on: boolean): "on" | "off" {
+  return on ? "on" : "off";
 }
 
 export function durationSeconds(text: string): number {
@@ -109,7 +148,7 @@ export function waitLabel(wait: string): string {
   return wait.replace(/h0m0s$/, "h").replace(/m0s$/, "m");
 }
 
-export function sessionCostFromDraft(draft: string, max: number): number | null {
+export function costFromDraft(draft: string, max: number): number | null {
   const trimmed = draft.trim();
   if (trimmed === "") {
     return null;

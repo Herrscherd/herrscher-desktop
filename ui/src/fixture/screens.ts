@@ -231,6 +231,30 @@ const executionDefaults = {
   mode: "ask",
   session_cost: 0,
   session_cost_max: 1000,
+  day_cost: 25,
+  day_cost_max: 1000,
+  subagents: true,
+  subscriptions: true,
+};
+
+const executionRules = [
+  { rule: "allow go test ./...", origin: "agreement", date: "2026-12-01T09:14:00Z" },
+  { rule: "allow scripts/check.sh", origin: "manual", date: "2026-11-20T18:02:00Z" },
+  { rule: "ask git push *", origin: "default", date: "" },
+  { rule: "deny git push --force origin master", origin: "locked", date: "" },
+];
+
+const executionMonthSpend = {
+  spend: {
+    cost: 80,
+    unpriced: [],
+    projects: [
+      { project: "neublox", cost: 32, tokens: 0 },
+      { project: "herrscher", cost: 28, tokens: 0 },
+      { project: "vogt", cost: 12, tokens: 0 },
+      { project: "karamon", cost: 8, tokens: 0 },
+    ],
+  },
 };
 
 const reviewedSession = "revue-desk";
@@ -307,8 +331,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: {
       ...shellReplies,
       "approve defaults --json": JSON.stringify(executionDefaults),
-      "approve rules --json": "[]",
-      "usage --range=24h": JSON.stringify({ spend: { cost: 0, unpriced: [] } }),
+      "approve rules --json": JSON.stringify(executionRules),
+      "usage --range=24h": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
+      "usage --range=month": JSON.stringify(executionMonthSpend),
       "session list --json": "[]",
     },
   },

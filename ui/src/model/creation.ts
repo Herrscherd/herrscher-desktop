@@ -3,8 +3,10 @@ import type { Language } from "../i18n";
 import { parseHostNames } from "./agentCreation";
 import { type AgentOption, parseAgentList } from "./agents";
 import {
-  type ApprovalRule,
+  type ApprovalRecord,
+  type MonthSpend,
   parseApprovalRules,
+  parseMonthSpend,
   parseSpendReport,
   type ScopedRule,
   type SpendReport,
@@ -131,14 +133,14 @@ export function loadUsageLimits(language: Language): Promise<Reading<AccountLimi
   return reading(["usage", "--json"], language, parseUsageLimits, "usage");
 }
 
-export function loadApprovalRules(language: Language): Promise<Listing<ApprovalRule>> {
+export function loadApprovalRules(language: Language): Promise<Listing<ApprovalRecord>> {
   return listing(["approve", "rules", "--json"], language, parseApprovalRules, "approve rules");
 }
 
 export function loadSessionRules(
   language: Language,
   session: string,
-): Promise<Listing<ApprovalRule>> {
+): Promise<Listing<ApprovalRecord>> {
   return listing(
     ["approve", "rules", `--session=${session}`, "--json"],
     language,
@@ -212,6 +214,10 @@ export async function loadLearnSetting(language: Language): Promise<Reading<bool
 
 export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {
   return reading(["usage", "--range=24h"], language, parseSpendReport, "usage");
+}
+
+export function loadSpendMonth(language: Language): Promise<Reading<MonthSpend>> {
+  return reading(["usage", "--range=month"], language, parseMonthSpend, "usage");
 }
 
 export function loadDeviceListing(language: Language): Promise<Reading<DeviceListing>> {
