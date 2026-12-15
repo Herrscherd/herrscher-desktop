@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { attachCommand, followArgv, gatewayRows, phoneNames, unfollowArgv } from "./follow";
+import {
+  appliesAtOf,
+  attachCommand,
+  followArgv,
+  gatewayRows,
+  phoneNames,
+  unfollowArgv,
+} from "./follow";
 import type { GatewayCheck } from "./gateways";
 
 const check = (name: string, state: GatewayCheck["state"]): GatewayCheck => ({
@@ -35,6 +42,22 @@ describe("followArgv and unfollowArgv", () => {
 describe("attachCommand", () => {
   it("shows the terminal command that attaches the session", () => {
     expect(attachCommand("hr-286")).toBe("herrscher attach hr-286");
+  });
+
+  it("quotes a session name that holds a space or an apostrophe", () => {
+    expect(attachCommand("l'équipe alpha")).toBe("herrscher attach 'l'\\''équipe alpha'");
+  });
+});
+
+describe("appliesAtOf", () => {
+  it("reads appliesAt from the reply of session follow", () => {
+    expect(appliesAtOf('{"appliesAt":"next-start"}')).toBe("next-start");
+  });
+
+  it("returns null when the reply has no appliesAt or is not JSON", () => {
+    expect(appliesAtOf('{"ok":true}')).toBeNull();
+    expect(appliesAtOf("suivi")).toBeNull();
+    expect(appliesAtOf(null)).toBeNull();
   });
 });
 

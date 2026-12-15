@@ -27,8 +27,32 @@ export function unfollowArgv(name: string, gateway: string): string[] {
   return ["session", "unfollow", `--name=${name}`, `--gateway=${gateway}`];
 }
 
+const plainShellWord = /^[A-Za-z0-9_.:@%+=,/-]+$/;
+
+export function shellQuote(word: string): string {
+  if (plainShellWord.test(word)) {
+    return word;
+  }
+  return `'${word.replaceAll("'", `'\\''`)}'`;
+}
+
 export function attachCommand(name: string): string {
-  return `herrscher attach ${name}`;
+  return `herrscher attach ${shellQuote(name)}`;
+}
+
+export function appliesAtOf(output: string | null): string | null {
+  if (output === null) {
+    return null;
+  }
+  try {
+    const decoded: unknown = JSON.parse(output);
+    if (typeof decoded !== "object" || decoded === null || !("appliesAt" in decoded)) {
+      return null;
+    }
+    return typeof decoded.appliesAt === "string" ? decoded.appliesAt : null;
+  } catch {
+    return null;
+  }
 }
 
 export function gatewayRows(

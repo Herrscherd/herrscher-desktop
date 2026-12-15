@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
-import { type Failure, runCommandFailure } from "../daemon";
+import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { loadFixture } from "../fixture/gate";
 import { useLocale } from "../i18n/context";
 import {
@@ -25,6 +25,7 @@ import {
 } from "../lib/ui";
 import { loadDeviceListing, loadGatewayChecks } from "../model/creation";
 import {
+  appliesAtOf,
   attachCommand,
   type FollowMode,
   followArgv,
@@ -42,13 +43,20 @@ import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   session: Session;
-  onchanged: () => void;
+  onchanged: () => unknown;
   onconfigure: () => void;
 }
 
 let { session, onchanged, onconfigure }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
+
+interface FollowNotice {
+  gateway: string;
+  appliesAt: string;
+}
+
+const nextStart = "next-start";
 
 const { t, language } = useLocale();
 const gatewayNames = $derived(session.gateways.filter((name) => name !== ""));
@@ -64,20 +72,18 @@ let copyState = $state<CopyState>("idle");
 let gateways = $state<Reading<GatewayCheck[]> | null>(null);
 let devices = $state<Reading<DeviceListing> | null>(null);
 let actionFailure = $state<Failure | null>(null);
+let followNotice = $state<FollowNotice | null>(null);
+let busyGateway = $state<string | null>(null);
+let expected = $state<Record<string, boolean>>({});
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
 const rows = $derived<GatewayRow[] | null>(
   gateways?.ok ? gatewayRows(gateways.value, session.gateways) : null,
 );
 const phones = $derived<string[] | null>(devices?.ok ? phoneNames(devices.value.devices) : null);
-const readFailure = $derived(
-  gateways !== null && !gateways.ok
-    ? gateways.failure
-    : devices !== null && !devices.ok
-      ? devices.failure
-      : null,
-);
-const failure = $derived(actionFailure ?? readFailure);
+const loading = $derived(gateways === null || devices === null);
+const gatewayFailure = $derived(gateways !== null && !gateways.ok ? gateways.failure : null);
+const failure = $derived(actionFailure ?? gatewayFailure);
 const failureMessage = $derived(
   failure === null
     ? ""
@@ -92,7 +98,7 @@ const copyTone = $derived(copyState === "failed" ? "err" : "ok");
 const modeHint = $derived(mode === "mirror" ? t("follow.mirrorHint") : t("follow.transferHint"));
 
 function firstAction(): HTMLElement | null {
-  return wrapper?.querySelector<HTMLElement>("[role='dialog'] button") ?? null;
+  return wrapper?.querySelector<HTMLElement>("[role='dialog'] button:not(:disabled)") ?? null;
 }
 
 async function loadReadings() {
@@ -114,6 +120,7 @@ function hide() {
   open = false;
   copyState = "idle";
   actionFailure = null;
+  followNotice = null;
 }
 
 function toggle() {
@@ -140,14 +147,39 @@ function onwindowfocusout(event: FocusEvent) {
   }
 }
 
+function checkedOf(row: GatewayRow): boolean {
+  return expected[row.name] ?? row.bound;
+}
+
+function subOf(row: GatewayRow): string {
+  if (followNotice?.gateway === row.name && followNotice.appliesAt === nextStart) {
+    return t("follow.appliesNextStart");
+  }
+  if (row.bound) {
+    return t("follow.gatewayOn");
+  }
+  return row.ready ? t("follow.gatewayOff") : t("follow.gatewayNotReady");
+}
+
 async function setGateway(row: GatewayRow, on: boolean) {
   const argv = on
     ? followArgv(session.name, row.name, mode)
     : unfollowArgv(session.name, row.name);
-  actionFailure = await runCommandFailure(argv, language);
-  if (actionFailure === null) {
-    onchanged();
+  busyGateway = row.name;
+  expected[row.name] = on;
+  actionFailure = null;
+  followNotice = null;
+  const outcome = await runCommand(argv, language);
+  actionFailure = outcomeFailure(outcome);
+  if (outcome.ok && outcome.reply.kind === "done" && on) {
+    const appliesAt = appliesAtOf(outcome.reply.output);
+    followNotice = appliesAt === null ? null : { gateway: row.name, appliesAt };
   }
+  if (actionFailure === null) {
+    await onchanged();
+  }
+  delete expected[row.name];
+  busyGateway = null;
 }
 
 onMount(() => {
@@ -210,33 +242,35 @@ async function copyCommand() {
       />
     </div>
   {/snippet}
-  <p class="hint" data-fid="follow-hint">{modeHint}</p>
-  {#if rows !== null && phones !== null}
-    <div class="row current" data-fid="follow-here">
-      <span class="logo"><Icon glyph={Monitor} size={14} tone="tx" /></span>
-      <div class="grow">
-        <div class="name">{t("follow.here")}</div>
-        <div class="sub">{t("follow.hereHint")}</div>
-      </div>
-      <Chip tone="ok">{t("follow.hereChip")}</Chip>
-    </div>
-    {#each rows as row (row.name)}
-      <div class="row" data-fid={`follow-gateway-${row.name}`}>
-        <span class="logo"><GatewayMark name={row.name} title={row.title} /></span>
+  <div class="body" aria-busy={loading}>
+    <p class="hint" data-fid="follow-hint">{modeHint}</p>
+    {#if gateways === null}
+      <p class="loading" role="status">{t("follow.loading")}</p>
+    {:else if rows !== null}
+      <div class="row current" data-fid="follow-here">
+        <span class="logo"><Icon glyph={Monitor} size={14} tone="tx" /></span>
         <div class="grow">
-          <div class="name">{row.title}</div>
-          <div class="sub">
-            {row.ready || row.bound ? t(row.bound ? "follow.gatewayOn" : "follow.gatewayOff") : t("follow.gatewayNotReady")}
-          </div>
+          <div class="name">{t("follow.here")}</div>
+          <div class="sub">{t("follow.hereHint")}</div>
         </div>
-        <Switch
-          checked={row.bound}
-          label={t("follow.switchLabel", { gateway: row.title })}
-          disabled={!row.ready && !row.bound}
-          onchange={(on) => setGateway(row, on)}
-        />
+        <Chip tone="ok">{t("follow.hereChip")}</Chip>
       </div>
-    {/each}
+      {#each rows as row (row.name)}
+        <div class="row" data-fid={`follow-gateway-${row.name}`}>
+          <span class="logo"><GatewayMark name={row.name} /></span>
+          <div class="grow">
+            <div class="name">{row.title}</div>
+            <div class="sub">{subOf(row)}</div>
+          </div>
+          <Switch
+            checked={checkedOf(row)}
+            label={t("follow.switchLabel", { gateway: row.title })}
+            disabled={(!row.ready && !row.bound) || busyGateway === row.name}
+            onchange={(on) => setGateway(row, on)}
+          />
+        </div>
+      {/each}
+    {/if}
     <div class="row" data-fid="follow-terminal">
       <span class="logo"><Icon glyph={SquareTerminal} size={14} tone="tx" /></span>
       <div class="grow">
@@ -255,7 +289,15 @@ async function copyCommand() {
       <div class="grow">
         <div class="name">{t("follow.phone")}</div>
         <div class="sub">
-          {phones.length === 0 ? t("follow.phoneNone") : t("follow.phonePaired", { names: phones.join(", ") })}
+          {#if devices === null}
+            {t("follow.loading")}
+          {:else if phones === null}
+            {t("follow.phoneUnreadable")}
+          {:else if phones.length === 0}
+            {t("follow.phoneNone")}
+          {:else}
+            {t("follow.phonePaired", { names: phones.join(", ") })}
+          {/if}
         </div>
       </div>
     </div>
@@ -266,7 +308,8 @@ async function copyCommand() {
         {t("follow.configure")}
       </Button>
     </div>
-  {:else if failure !== null}
+  </div>
+  {#if failure !== null}
     <p class="failure" role="alert">{failureMessage}</p>
   {/if}
   <LiveStatus message={copyMessage} tone={copyTone} />
@@ -290,6 +333,13 @@ async function copyCommand() {
   .hint {
     margin: 0;
     padding: 0 10px 8px;
+    font-size: 11.5px;
+    color: var(--di);
+  }
+
+  .loading {
+    margin: 0;
+    padding: 8px 10px;
     font-size: 11.5px;
     color: var(--di);
   }

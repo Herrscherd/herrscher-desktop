@@ -167,7 +167,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       {/if}
       <FollowMenu
         {session}
-        onchanged={() => void workspace.refresh()}
+        onchanged={() => workspace.refresh()}
         onconfigure={() => registry.open(settingsRoute("passerelles"))}
       />
       <ToggleChip
