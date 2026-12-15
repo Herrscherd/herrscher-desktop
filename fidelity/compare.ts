@@ -14,15 +14,21 @@ import {
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 
+interface Viewport {
+  width: number;
+  height: number;
+}
+
 interface Screen extends ScreenGate {
   name: string;
   maquette: string;
   route: string;
   ready: string;
+  viewport?: Viewport;
 }
 
 interface Config {
-  viewport: { width: number; height: number };
+  viewport: Viewport;
   screens: Screen[];
 }
 
@@ -125,10 +131,10 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: { url: string; ready: string; packagedFonts: boolean },
+  target: { url: string; ready: string; packagedFonts: boolean; viewport: Viewport },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
-    viewport: config.viewport,
+    viewport: target.viewport,
     deviceScaleFactor: 1,
     locale: maquetteLocale,
   });
@@ -244,18 +250,21 @@ function sameFonts(fonts: FontFiles): boolean {
 async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
   const screenDir = resolve(reportDir, screen.name);
   await mkdir(screenDir, { recursive: true });
+  const viewport = screen.viewport ?? config.viewport;
   const opened: OpenedPage[] = [];
   try {
     const maquette = await openPage(browser, {
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
       ready: screen.ready,
       packagedFonts: true,
+      viewport,
     });
     opened.push(maquette);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
       ready: screen.ready,
       packagedFonts: false,
+      viewport,
     });
     opened.push(app);
     const maquetteBlocks = await measure(maquette.page);
