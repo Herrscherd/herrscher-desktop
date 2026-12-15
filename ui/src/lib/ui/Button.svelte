@@ -115,7 +115,7 @@ const descriptionId = `${uid}-description`;
     align-items: center;
     gap: 6px;
     flex: none;
-    font: 500 12.5px / 1 var(--font);
+    font: 500 12.5px / 1.45 var(--font);
     white-space: nowrap;
     color: var(--tx);
     background: none;
