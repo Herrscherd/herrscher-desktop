@@ -1,23 +1,54 @@
-export const terminalCommand = "herrscher";
+import type { GatewayCheck } from "./gateways";
+import { checkReady } from "./health";
+import type { DeviceRow } from "./privacy";
 
-export type FollowSurface =
-  | { kind: "here" }
-  | { kind: "gateway"; name: string }
-  | { kind: "terminal"; command: string };
+export const followModes = ["mirror", "transfer"] as const;
+export type FollowMode = (typeof followModes)[number];
 
-export function followSurfaces(gateways: readonly string[]): FollowSurface[] {
-  const names = [...new Set(gateways.filter((name) => name !== ""))];
+export interface GatewayRow {
+  name: string;
+  title: string;
+  ready: boolean;
+  bound: boolean;
+}
+
+export function followArgv(name: string, gateway: string, mode: FollowMode): string[] {
   return [
-    { kind: "here" },
-    ...names.map((name): FollowSurface => ({ kind: "gateway", name })),
-    { kind: "terminal", command: terminalCommand },
+    "session",
+    "follow",
+    `--name=${name}`,
+    `--gateway=${gateway}`,
+    `--mode=${mode}`,
+    "--level=all",
   ];
 }
 
-export function surfaceKey(surface: FollowSurface): string {
-  return surface.kind === "gateway" ? `gateway:${surface.name}` : surface.kind;
+export function unfollowArgv(name: string, gateway: string): string[] {
+  return ["session", "unfollow", `--name=${name}`, `--gateway=${gateway}`];
 }
 
-export function gatewayTitle(name: string): string {
-  return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+export function attachCommand(name: string): string {
+  return `herrscher attach ${name}`;
+}
+
+export function gatewayRows(
+  installed: readonly GatewayCheck[],
+  bound: readonly string[],
+): GatewayRow[] {
+  const names = [...new Set([...installed.map((check) => check.name), ...bound])].filter(
+    (name) => name !== "",
+  );
+  return names.map((name) => {
+    const check = installed.find((candidate) => candidate.name === name);
+    return {
+      name,
+      title: check?.displayName || name,
+      ready: check !== undefined && checkReady(check.state),
+      bound: bound.includes(name),
+    };
+  });
+}
+
+export function phoneNames(devices: readonly DeviceRow[]): string[] {
+  return devices.filter((device) => device.platform === "phone").map((device) => device.name);
 }

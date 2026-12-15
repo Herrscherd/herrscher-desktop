@@ -88,6 +88,7 @@ export {
   Settings,
   Share2,
   ShieldUser,
+  Smartphone,
   Square,
   SquarePen,
   SquareTerminal,

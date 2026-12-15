@@ -14,7 +14,9 @@ interface Props {
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
   onclose?: (() => void) | undefined;
+  fid?: string | undefined;
   trigger: Snippet;
+  head?: Snippet | undefined;
   footer?: Snippet | undefined;
   children: Snippet;
 }
@@ -29,7 +31,9 @@ let {
   fixed = false,
   flush = false,
   onclose,
+  fid,
   trigger,
+  head,
   footer,
   children,
 }: Props = $props();
@@ -107,6 +111,7 @@ $effect(() => {
       class="pop"
       class:start={align === "start"}
       class:fixed
+      data-fid={fid}
       style:top={fixed ? `${placement.top}px` : undefined}
       style:left={fixed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
@@ -114,9 +119,13 @@ $effect(() => {
       aria-label={label}
       tabindex="-1"
     >
-      <div class="head">
-        <Text weight={500} tone="fg">{label}</Text>
-      </div>
+      {#if head}
+        {@render head()}
+      {:else}
+        <div class="head">
+          <Text weight={500} tone="fg">{label}</Text>
+        </div>
+      {/if}
       <div class="content" class:flush>
         {@render children()}
       </div>

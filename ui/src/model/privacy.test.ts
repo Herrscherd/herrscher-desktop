@@ -58,6 +58,7 @@ const pairedDevice = {
   createdAt: "2026-12-01T09:00:00Z",
   lastSeen: "2026-12-07T10:00:00Z",
   route: "tailnet",
+  platform: "computer",
   node: "node-1",
   login: "shan@example.test",
   certificate: "renewal_due",
@@ -86,6 +87,7 @@ describe("parseDeviceListing", () => {
           role: "approver",
           status: "active",
           route: "tailnet",
+          platform: "computer",
           login: "shan@example.test",
           node: "node-1",
           lastSeen: Date.parse("2026-12-07T10:00:00Z"),
@@ -124,6 +126,10 @@ describe("parseDeviceListing", () => {
 
   it("refuses a device route outside the daemon vocabulary", () => {
     expect(parseDeviceListing(listingJson([{ ...pairedDevice, route: "lan" }]))).toBeNull();
+  });
+
+  it("refuses a device platform outside the daemon vocabulary", () => {
+    expect(parseDeviceListing(listingJson([{ ...pairedDevice, platform: "tablet" }]))).toBeNull();
   });
 
   it("refuses a device certificate state outside the daemon vocabulary", () => {

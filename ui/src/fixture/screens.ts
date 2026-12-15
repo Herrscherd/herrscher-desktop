@@ -2,6 +2,7 @@ import { defaultAppearance } from "../model/profile";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  followOpen?: boolean;
 }
 
 export type FixtureNavigation =
@@ -70,6 +71,23 @@ const healthChecks: CheckRow[] = [
 ];
 
 const health = { pid: 4242, version: "0.23.0", socket: "", checks: healthChecks };
+
+function gateway(name: string, state: CheckRow["state"]): CheckRow {
+  return {
+    group: "gateways",
+    name,
+    account: "",
+    default: false,
+    state,
+    detail: noDetail,
+    remedy: noDetail,
+  };
+}
+
+const followHealth = {
+  ...health,
+  checks: [...healthChecks, gateway("discord", "ok"), gateway("telegram", "off")],
+};
 
 const unsetInstant = "0001-01-01T00:00:00Z";
 
@@ -197,6 +215,46 @@ const sessionRows = [
     0.12,
     "Relis le schéma proposé et signale les colonnes nullables suspectes.",
   ),
+];
+
+const followedSession = {
+  ...sessionRow(
+    "hr-286",
+    "",
+    "running",
+    0.48,
+    "Suivi sur le protocole : schéma des messages et tests de contrat.",
+  ),
+  gateways: ["discord"],
+};
+
+const pairedDevices = [
+  {
+    id: "dev_01",
+    name: "portable",
+    role: "approver",
+    status: "active",
+    route: "tailnet",
+    platform: "computer",
+    login: "",
+    node: "",
+    lastSeen: unsetInstant,
+    certificate: "valid",
+    certExpiresAt: unsetInstant,
+  },
+  {
+    id: "dev_02",
+    name: "Pixel 9",
+    role: "approver",
+    status: "active",
+    route: "tailnet",
+    platform: "phone",
+    login: "",
+    node: "",
+    lastSeen: unsetInstant,
+    certificate: "valid",
+    certExpiresAt: unsetInstant,
+  },
 ];
 
 function sessionReplies(profile: typeof maquetteProfile): Record<string, string> {
@@ -378,6 +436,17 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: "schema-draft",
     replies: sessionReplies(maquetteProfile),
+  },
+  MainSuivre: {
+    kind: "session",
+    session: "hr-286",
+    followOpen: true,
+    replies: {
+      ...sessionReplies(maquetteProfile),
+      "session list --json": JSON.stringify([...sessionRows, followedSession]),
+      "health --json": JSON.stringify(followHealth),
+      "device list --json": JSON.stringify({ devices: pairedDevices }),
+    },
   },
   SessionSousAgentsClair: {
     kind: "session",

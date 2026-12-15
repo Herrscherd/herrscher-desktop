@@ -40,6 +40,7 @@ import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
+import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
@@ -164,7 +165,11 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           {t("salon.tab")}
         </Button>
       {/if}
-      <FollowMenu {session} />
+      <FollowMenu
+        {session}
+        onchanged={() => void workspace.refresh()}
+        onconfigure={() => registry.open(settingsRoute("passerelles"))}
+      />
       <ToggleChip
         label={t("focus.label")}
         pressed={focused}

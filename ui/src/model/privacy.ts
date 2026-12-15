@@ -13,6 +13,9 @@ export type CertificateState = (typeof certificateStates)[number];
 export const routes = ["local", "tailnet"] as const;
 export type DeviceRoute = (typeof routes)[number];
 
+export const platforms = ["computer", "phone"] as const;
+export type DevicePlatform = (typeof platforms)[number];
+
 const zeroInstantPrefix = "0001-01-01T";
 const nanosecondsPerMillisecond = 1_000_000;
 
@@ -22,6 +25,7 @@ export interface DeviceRow {
   role: string;
   status: DeviceStatus;
   route: DeviceRoute;
+  platform: DevicePlatform;
   login: string;
   node: string;
   lastSeen: number | null;
@@ -66,7 +70,8 @@ function parseDevice(value: unknown): DeviceRow | null {
   const status = oneOf(text(value, "status"), deviceStatuses);
   const route = oneOf(text(value, "route"), routes);
   const certificate = oneOf(text(value, "certificate"), certificateStates);
-  if (id === "" || status === null || route === null || certificate === null) {
+  const platform = oneOf(text(value, "platform"), platforms);
+  if (id === "" || status === null || route === null || certificate === null || platform === null) {
     return null;
   }
   return {
@@ -75,6 +80,7 @@ function parseDevice(value: unknown): DeviceRow | null {
     role: text(value, "role"),
     status,
     route,
+    platform,
     login: text(value, "login"),
     node: text(value, "node"),
     lastSeen: instant(value, "lastSeen"),
