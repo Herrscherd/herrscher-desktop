@@ -65,6 +65,7 @@ const reportDir = resolve(fidelityDir, "report");
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const maquetteLocale = "fr-FR";
 const maquetteFontOrigin = "https://fidelity.invalid/fonts/";
+const googleFontsUrls = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const stillCss =
   "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
 
@@ -158,6 +159,9 @@ async function openPage(
     if (target.packagedFonts) {
       await page.route(`${maquetteFontOrigin}*`, (route) =>
         servePackagedFont(route, route.request().url()),
+      );
+      await page.route(googleFontsUrls, (route) =>
+        route.fulfill({ contentType: "text/css", body: "" }),
       );
     }
     await page.goto(target.url, { waitUntil: "load" });
