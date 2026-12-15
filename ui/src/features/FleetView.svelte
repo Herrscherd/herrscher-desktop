@@ -346,7 +346,7 @@ function gatewaysOf(session: string): readonly string[] {
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
-    <Stack direction="row" gap={3} wrap>
+    <Grid gap={3} minColumn={140}>
       <Kpi
         dense
         label={t("fleet.kpi.working")}
@@ -370,7 +370,7 @@ function gatewaysOf(session: string): readonly string[] {
           hint={`${quota.vendor}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
         />
       {/if}
-    </Stack>
+    </Grid>
     {#if gatewayFailure !== null}
       <Notice
         lead={t(`failure.${gatewayFailure.code}`)}
@@ -547,38 +547,40 @@ function gatewaysOf(session: string): readonly string[] {
     {/if}
     <Card>
       {#snippet header()}
-        <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.sessionsTable")}</Text>
+        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
         <Spacer />
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={ListFilter}
-          iconSize={12}
-          pressed={sort.key === "kind"}
-          pressedFill={false}
-          description={sortDescription("kind")}
-          iconEnd={sortGlyph("kind")}
-          onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
-        >
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={sortGlyph("activity") ?? ArrowUp}
-          iconSize={12}
-          tight
-          pressed={sort.key === "activity"}
-          pressedFill={false}
-          description={sortDescription("activity")}
-          onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
-        >
-        <Segmented
-          label={t("fleet.filter.label")}
-          options={filterOptions}
-          value={filter}
-          onselect={(option) => {
-            filter = option;
-          }}
-        />
+        <Stack direction="row" gap={2} align="center" scrollX paddingCss="4px" marginCss="-4px">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={ListFilter}
+            iconSize={12}
+            pressed={sort.key === "kind"}
+            pressedFill={false}
+            description={sortDescription("kind")}
+            iconEnd={sortGlyph("kind")}
+            onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
+          >
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={sortGlyph("activity") ?? ArrowUp}
+            iconSize={12}
+            tight
+            pressed={sort.key === "activity"}
+            pressedFill={false}
+            description={sortDescription("activity")}
+            onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
+          >
+          <Segmented
+            label={t("fleet.filter.label")}
+            options={filterOptions}
+            value={filter}
+            onselect={(option) => {
+              filter = option;
+            }}
+          />
+        </Stack>
       {/snippet}
       {#if visible.length === 0}
         <Text tone="di">

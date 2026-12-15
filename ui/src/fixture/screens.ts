@@ -1,10 +1,15 @@
 import { defaultAppearance } from "../model/profile";
 
-export interface FixtureScreen {
-  section: string | null;
-  session?: string;
+interface FixtureScreenBase {
   replies: Record<string, string>;
 }
+
+export type FixtureNavigation =
+  | { kind: "section"; section: string }
+  | { kind: "session"; session: string }
+  | { kind: "view"; view: string };
+
+export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
 interface NoticeArg {
   kind: 1;
@@ -289,6 +294,7 @@ const reviewedGit = {
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
+    kind: "section",
     section: "providers",
     replies: {
       ...shellReplies,
@@ -296,6 +302,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
   },
   ReglagesExecution: {
+    kind: "section",
     section: "approvals",
     replies: {
       ...shellReplies,
@@ -306,6 +313,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
   },
   ReviewDiscard: {
+    kind: "section",
     section: "sessions",
     replies: {
       ...shellReplies,
@@ -319,18 +327,30 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "schedule list --json": "[]",
     },
   },
+  Flotte: {
+    kind: "view",
+    view: "fleet",
+    replies: {
+      ...shellReplies,
+      "session list --json": "[]",
+      "usage --range 24h --json": JSON.stringify(usageLimits),
+      "host list --json": "[]",
+      "schedule list --json": "[]",
+      "approve list --json": "[]",
+    },
+  },
   SessionSousAgents: {
-    section: null,
+    kind: "session",
     session: "refonte-api",
     replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentDetail: {
-    section: null,
+    kind: "session",
     session: "schema-draft",
     replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentsClair: {
-    section: null,
+    kind: "session",
     session: "refonte-api",
     replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
   },
