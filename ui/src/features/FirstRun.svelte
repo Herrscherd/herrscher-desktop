@@ -210,10 +210,9 @@ onMount(() => {
         <Notice
           lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })}
           detail={faultDetail(projectFault)} />
-      {:else if workspace.projectsReadAt === null}
-      {:else if workspace.projects.length === 0}
+      {:else if workspace.projectsReadAt !== null && workspace.projects.length === 0}
         <Text tone="mu">{t("firstRun.none.projects")}</Text>
-      {:else}
+      {:else if workspace.projectsReadAt !== null}
         <Card>
           {#each workspace.projects as project, index (project.name)}
             {#if index > 0}
