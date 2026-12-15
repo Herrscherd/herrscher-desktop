@@ -14,14 +14,16 @@ interface SettingsLayoutPair {
   stacked: SettingsLayout;
 }
 
+const stackedPadding = "20px 16px 0";
+
 const standardLayout: SettingsLayoutPair = {
   wide: { padding: "28px 40px 0", width: 840 },
-  stacked: { padding: "20px 16px 0", width: 840 },
+  stacked: { padding: stackedPadding, width: 840 },
 };
 
 const fullWidthLayout: SettingsLayoutPair = {
   wide: { padding: "28px 32px 0", width: "full" },
-  stacked: { padding: "20px 16px 0", width: "full" },
+  stacked: { padding: stackedPadding, width: "full" },
 };
 
 const bareLayout: SettingsLayoutPair = {

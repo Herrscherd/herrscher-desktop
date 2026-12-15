@@ -36,7 +36,7 @@ describe("stacksSettingsNav", () => {
     expect(stacksSettingsNav(1440)).toBe(false);
   });
 
-  it("gives a stacked page a 16px gutter, but not a bare page that carries its own margins", () => {
+  it("gives stacked pages a 16px side gutter and a 20px top, and leaves bare pages unpadded", () => {
     expect(settingsLayoutFor("appearance", true)).toEqual({ padding: "20px 16px 0", width: 840 });
     expect(settingsLayoutFor("skills", true)).toEqual({ padding: "20px 16px 0", width: "full" });
     expect(settingsLayoutFor("providers", true)).toEqual({ padding: "0", width: "full" });

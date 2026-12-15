@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { afterEscape, reconcileNav } from "./settingsNav";
+import { afterEscape, reconcileNav, toggledNavOpen } from "./settingsNav";
+
+describe("toggledNavOpen", () => {
+  it("opens a closed list and closes an open one", () => {
+    expect(toggledNavOpen(false)).toBe(true);
+    expect(toggledNavOpen(true)).toBe(false);
+  });
+});
 
 describe("afterEscape", () => {
   it("closes the open list and stays in settings", () => {
