@@ -1,18 +1,36 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { setContext } from "svelte";
+import { listboxKey } from "./listboxContext";
+import { ListboxState } from "./listboxState.svelte";
 
 interface Props {
   id: string;
   label: string;
-  activeId?: string | undefined;
+  list?: ListboxState;
   tabbable?: boolean;
   children: Snippet;
 }
 
-let { id, label, activeId, tabbable = false, children }: Props = $props();
+let { id, label, list = new ListboxState(), tabbable = false, children }: Props = $props();
+
+setContext(listboxKey, list);
+
+$effect(() => {
+  list.reconcile();
+});
 
 function keepFocusInPlace(event: MouseEvent) {
   event.preventDefault();
+}
+
+function onkeydown(event: KeyboardEvent) {
+  if (event.key === " ") {
+    event.preventDefault();
+    list.choose();
+    return;
+  }
+  list.keydown(event);
 }
 </script>
 
@@ -21,10 +39,11 @@ function keepFocusInPlace(event: MouseEvent) {
   class="list"
   role="listbox"
   aria-label={label}
-  aria-activedescendant={activeId}
+  aria-activedescendant={tabbable ? list.activeId : undefined}
   tabindex={tabbable ? 0 : -1}
   data-autofocus={tabbable ? "" : undefined}
   onmousedown={keepFocusInPlace}
+  onkeydown={tabbable ? onkeydown : undefined}
 >
   {@render children()}
 </div>

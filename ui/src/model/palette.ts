@@ -2,7 +2,6 @@ import type { Translate } from "../i18n";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
-import { type ListboxKeyAction, listboxKeyAction } from "./listbox";
 import { accountDetailOf } from "./newSession";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
@@ -213,16 +212,4 @@ function verbEntries({ verbs }: PaletteSource): PaletteEntry[] {
 
 export function filterPaletteEntries(entries: PaletteEntry[], query: string): PaletteEntry[] {
   return filterByFields(entries, query, (entry) => [entry.label, entry.detail]);
-}
-
-export interface PaletteKeyPress {
-  key: string;
-  isComposing: boolean;
-}
-
-export function paletteKeyAction(press: PaletteKeyPress): ListboxKeyAction | null {
-  if (press.isComposing) {
-    return null;
-  }
-  return listboxKeyAction(press.key);
 }

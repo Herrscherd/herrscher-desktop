@@ -19,7 +19,6 @@ interface Props {
   triggerGap?: 5 | 6 | undefined;
   align?: "start" | "end";
   onopen?: () => void;
-  onkey?: (event: KeyboardEvent, close: Close) => void;
   content: Snippet;
   panel: Snippet<[{ close: Close }]>;
 }
@@ -36,7 +35,6 @@ let {
   triggerGap = undefined,
   align,
   onopen,
-  onkey,
   content,
   panel,
 }: Props = $props();
@@ -103,7 +101,6 @@ function onwindowkeydown(event: KeyboardEvent) {
     close(true);
     return;
   }
-  onkey?.(event, close);
 }
 </script>
 
