@@ -878,6 +878,8 @@
   "fleet.hosts.offline": "stopped",
   "fleet.hosts.loadMeter": "Load",
   "fleet.sort.activity": "Activity",
+  "fleet.sort.ascending": "Sorted ascending",
+  "fleet.sort.descending": "Sorted descending",
   "newSession.branchLocal": "Local branches",
   "newSession.newWorktree": "new worktree",
   "newSession.isolation": "isolation",

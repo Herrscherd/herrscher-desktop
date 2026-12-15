@@ -23,6 +23,8 @@ interface Props {
   expanded?: boolean | undefined;
   popup?: "dialog" | "listbox" | undefined;
   pressed?: boolean | undefined;
+  pressedFill?: boolean;
+  description?: string | undefined;
   element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
@@ -47,6 +49,8 @@ let {
   expanded,
   popup,
   pressed,
+  pressedFill = true,
+  description,
   element = $bindable(),
   children,
 }: Props = $props();
@@ -73,6 +77,8 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   aria-expanded={expanded}
   aria-haspopup={popup}
   aria-pressed={pressed}
+  aria-description={description}
+  data-pressed-fill={pressedFill}
 >
   {#if icon}
     <Icon glyph={icon} size={glyphSize} />
@@ -204,7 +210,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     background: var(--hover);
   }
 
-  .button[aria-pressed="true"] {
+  .button[aria-pressed="true"][data-pressed-fill="true"] {
     color: var(--fg);
     background: var(--active);
   }

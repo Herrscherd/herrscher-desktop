@@ -3,6 +3,7 @@ import { untrack } from "svelte";
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
+  ArrowDown,
   ArrowUp,
   Bars,
   Button,
@@ -247,11 +248,18 @@ function sortBy(key: FleetSortKey) {
   sort = toggleSort(sort, key);
 }
 
-function sortMarker(key: FleetSortKey): string {
+function sortGlyph(key: FleetSortKey): IconGlyph | undefined {
   if (sort.key !== key) {
-    return "";
+    return undefined;
   }
-  return sort.direction === "ascending" ? " ↑" : " ↓";
+  return sort.direction === "ascending" ? ArrowUp : ArrowDown;
+}
+
+function sortDescription(key: FleetSortKey): string | undefined {
+  if (sort.key !== key) {
+    return undefined;
+  }
+  return t(sort.direction === "ascending" ? "fleet.sort.ascending" : "fleet.sort.descending");
 }
 
 function gatewaysOf(session: string): readonly string[] {
@@ -543,9 +551,11 @@ function gatewaysOf(session: string): readonly string[] {
         <Button
           variant="ghost"
           size="sm"
-          label={t("fleet.col.kind")}
           pressed={sort.key === "kind"}
-          onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button
+          pressedFill={false}
+          description={sortDescription("kind")}
+          iconEnd={sortGlyph("kind")}
+          onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
         >
         <Button
           variant="ghost"
@@ -553,9 +563,11 @@ function gatewaysOf(session: string): readonly string[] {
           icon={ArrowUp}
           iconSize={12}
           tight
-          label={t("fleet.sort.activity")}
           pressed={sort.key === "activity"}
-          onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button
+          pressedFill={false}
+          description={sortDescription("activity")}
+          iconEnd={sortGlyph("activity")}
+          onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
         >
         <Segmented
           label={t("fleet.filter.label")}
