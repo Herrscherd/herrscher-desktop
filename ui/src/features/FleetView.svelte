@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/context";
 import {
   ArrowDown,
   ArrowUp,
+  ariaSortOf,
   Bars,
   Button,
   Card,
@@ -221,10 +222,11 @@ const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColum
   cost: { key: "cost", label: "fleet.col.cost", width: "96px" },
 };
 
-function columnOf(column: SortableColumn): DataColumn {
+function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
   return {
     key: column.key,
     label: t(column.label),
+    sort: ariaSortOf(activeSort, column.key),
     width: column.width,
     compactWidth: column.compactWidth,
     hideWhenCompact: column.hideWhenCompact,
@@ -232,13 +234,13 @@ function columnOf(column: SortableColumn): DataColumn {
 }
 
 const columns = $derived<DataColumn[]>([
-  columnOf(sortableColumns.title),
-  columnOf(sortableColumns.kind),
-  columnOf(sortableColumns.model),
+  columnOf(sortableColumns.title, effectiveSort),
+  columnOf(sortableColumns.kind, effectiveSort),
+  columnOf(sortableColumns.model, effectiveSort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
   { key: "gateways", label: t("fleet.col.gateways"), width: "64px" },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
-  columnOf(sortableColumns.cost),
+  columnOf(sortableColumns.cost, effectiveSort),
 ]);
 
 function countOf(kind: FleetFilter): number {

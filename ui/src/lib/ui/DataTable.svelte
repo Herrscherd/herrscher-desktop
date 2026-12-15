@@ -2,7 +2,7 @@
 export interface DataColumn {
   key: string;
   label: string;
-  sort?: "ascending" | "descending" | "none";
+  sort?: "ascending" | "descending" | "none" | undefined;
   width?: string | undefined;
   align?: "start" | "end" | undefined;
   compactWidth?: string | undefined;
