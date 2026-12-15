@@ -166,22 +166,18 @@ const colourName = `(?:${forbiddenColourNames.join("|")})`;
 
 const functionalColourPattern =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch|color-mix|color)\(/gi;
-const colourToken = new RegExp(
-  String.raw`(?<=^|[\s,(;"'\x60=:])${colourName}(?=$|[\s,);"'\x60}])`,
-  "gi",
-);
+const colourToken = new RegExp(String.raw`(?<![\w.$-])${colourName}(?![\w.:$-])`, "gi");
 type SourceKind = "markup" | "script" | "sheet";
 
 interface StoredValueException {
   file: string;
-  values?: readonly string[];
-  declaration?: RegExp;
+  declaration: RegExp;
 }
 
 const storedValueExceptions: readonly StoredValueException[] = [
   {
     file: join("model", "agentFields.ts"),
-    values: ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc", "teal", "fuchsia"],
+    declaration: /const presetHues = new Map<string, Hue>\(\[[^;]*\]\);/,
   },
   {
     file: join("model", "profile.ts"),
@@ -260,6 +256,22 @@ function svelteValues(source: string): string[] {
   return strings;
 }
 
+function nativeName(node: SvelteNode): string {
+  if (node.type === "RegularElement" && typeof node.name === "string") {
+    return node.name;
+  }
+  const tag = node.tag;
+  if (
+    node.type === "SvelteElement" &&
+    isNode(tag) &&
+    tag.type === "Literal" &&
+    typeof tag.value === "string"
+  ) {
+    return tag.value;
+  }
+  return "";
+}
+
 function regularElementNames(node: unknown): string[] {
   if (Array.isArray(node)) {
     return node.flatMap(regularElementNames);
@@ -267,7 +279,7 @@ function regularElementNames(node: unknown): string[] {
   if (!isNode(node)) {
     return [];
   }
-  const own = node.type === "RegularElement" && typeof node.name === "string" ? [node.name] : [];
+  const own = [nativeName(node)].filter((name) => name !== "");
   return [...own, ...Object.values(node).flatMap(regularElementNames)];
 }
 
@@ -324,10 +336,8 @@ function rawColours(source: string, kind: SourceKind): string[] {
 
 function unexcepted(relativePath: string, source: string): string[] {
   const exception = storedValueExceptions.find((entry) => entry.file === relativePath);
-  const declaration = exception?.declaration;
-  const scanned = declaration === undefined ? source : source.replace(declaration, "");
-  const excepted = exception?.values ?? [];
-  return rawColours(scanned, kindOf(relativePath)).filter((colour) => !excepted.includes(colour));
+  const scanned = exception === undefined ? source : source.replace(exception.declaration, "");
+  return rawColours(scanned, kindOf(relativePath));
 }
 
 const svelteSources = filesUnder(sourceRoot, [".svelte"]);
@@ -467,12 +477,13 @@ describe("app code outside lib/ui", () => {
     ).toEqual([]);
   });
 
-  it("accepts the stored presets of the profile only in their own file", () => {
-    expect(unexcepted(join("model", "agentFields.ts"), '["#5eead4", "teal"]')).toEqual([]);
-    expect(unexcepted(join("features", "agentFields.ts"), '["#5eead4", "teal"]')).toEqual([
-      "#5eead4",
-      "teal",
-    ]);
+  it("accepts the stored presets of the profile only in their own declaration", () => {
+    const presets = 'const presetHues = new Map<string, Hue>([["#5eead4", "teal"]]);';
+    expect(unexcepted(join("model", "agentFields.ts"), presets)).toEqual([]);
+    expect(
+      unexcepted(join("model", "agentFields.ts"), `${presets}\nconst other = "teal";`),
+    ).toEqual(["teal"]);
+    expect(unexcepted(join("features", "agentFields.ts"), presets)).toEqual(["#5eead4", "teal"]);
   });
 
   it("accepts the accent constant of the profile and nothing else", () => {
@@ -516,9 +527,44 @@ describe("app code outside lib/ui", () => {
     ]);
   });
 
+  it("finds a named colour glued to a flag, a comment, an equals sign or a colon", () => {
+    expect(rawColours('<span style="color: white!important"></span>', "markup")).toEqual(["white"]);
+    expect(rawColours('const tint = "white!important";', "script")).toEqual(["white"]);
+    expect(rawColours("body { color: white!important; }", "sheet")).toEqual(["white"]);
+    expect(rawColours('<span style="color:white/* x */"></span>', "markup")).toEqual(["white"]);
+    expect(rawColours('const pair = "fill=white";', "script")).toEqual(["white"]);
+    expect(rawColours('const pair = "fill:white";', "script")).toEqual(["white"]);
+  });
+
+  it("ignores a colour name inside a key, a custom property or a dotted name", () => {
+    expect(rawColours('t("theme.white");', "script")).toEqual([]);
+    expect(rawColours('const fill = "var(--white)";', "script")).toEqual([]);
+    expect(rawColours('const name = "$white";', "script")).toEqual([]);
+  });
+
+  it("finds a named colour in every block, tag and directive of a screen", () => {
+    const screens = [
+      '<script module>const tint = "white";</script>',
+      '{#if open}<Text tone={"white"}>x</Text>{/if}',
+      '{#each items as item}<Text tone={"white"}>x</Text>{/each}',
+      '{#await job then done}<Text tone={"white"}>x</Text>{/await}',
+      '{#snippet row()}<Text tone={"white"}>x</Text>{/snippet}',
+      '{#if open}{@const tint = "white"}<Text tone={tint}>x</Text>{/if}',
+      '<Field bind:value={choices["white"]} />',
+      '<svelte:element this={tag} style="color: white"></svelte:element>',
+    ];
+    for (const screen of screens) {
+      expect(rawColours(screen, "markup")).toEqual(["white"]);
+    }
+  });
+
   it("ignores prose that holds a colour name and a quote", () => {
     expect(rawColours("<p>l'orange est là, c'est \"white\" fini</p>", "markup")).toEqual([]);
     expect(rawColours('<p>a = "white", voir #445 et rgb(</p>', "markup")).toEqual([]);
+  });
+
+  it("finds a native tag given to svelte:element", () => {
+    expect(nativeTags('<svelte:element this="div"></svelte:element>')).toEqual(["div"]);
   });
 
   it("finds a native tag and a style block when they are there", () => {
