@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Notice, Preformatted } from "../lib/ui";
+import { Check, ChevronDown, ChevronRight, ChevronsUpDown, Download, Ellipsis, Icon, Notice, Plus, Preformatted, RotateCw, TriangleAlert } from "../lib/ui";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
 import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
 import { type Notice as HealthNotice, noticeLook, remedyCommand, stateLook } from "../model/health";
@@ -163,10 +163,10 @@ function remedyFor(card: ProviderCard): string | null {
       <p class="intro">{t("providers.intro")}</p>
     </div>
     <button type="button" class="btn out" disabled={!daemonOnline} onclick={() => void load()}>
-      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>{t("providers.detect")}
+      <Icon glyph={RotateCw} size={13} />{t("providers.detect")}
     </button>
     <button type="button" class="btn pri" disabled>
-      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>{t("providers.addProvider")}
+      <Icon glyph={Plus} size={13} />{t("providers.addProvider")}
     </button>
   </div>
   <div class="spacer"></div>
@@ -210,14 +210,10 @@ function remedyFor(card: ProviderCard): string | null {
               <div class="sub mono">{#if card.detail !== null}{noticeText(card.detail)}{/if}</div>
             </div>
             {#if !open}
-              <button type="button" class="btn out" onclick={() => toggleCard(card)}>{t("providers.configure")}</button>
+              <button type="button" class="btn out sm" onclick={() => toggleCard(card)}>{t("providers.configure")}</button>
             {/if}
             <button type="button" class="ib" aria-label={open ? t("providers.collapse") : t("providers.expand")} onclick={() => toggleCard(card)}>
-              {#if open}
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-              {:else}
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-              {/if}
+              <Icon glyph={open ? ChevronDown : ChevronRight} size={14} />
             </button>
           </div>
 
@@ -254,17 +250,18 @@ function remedyFor(card: ProviderCard): string | null {
                       <span class="di xs">{t("providers.quotaUnread")}</span>
                     {/if}
                   </span>
-                  <button type="button" class="ib sm" aria-label={t("providers.account.actions")} disabled>
-                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
+                  <button type="button" class="ib" aria-label={t("providers.account.actions")} disabled>
+                    <Icon glyph={Ellipsis} size={14} />
                   </button>
                 </div>
               {/each}
+            </div>
               <div class="afoot">
                 {#if addCommand === null}
                   <span class="di xs">{t("providers.account.unsupported")}</span>
                 {:else}
-                  <button type="button" class="btn gh" aria-pressed={addingTo === card.name} onclick={() => toggleAdding(card.name)}>
-                    <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>{t("providers.addAccount")}
+                  <button type="button" class="btn gh sm" aria-pressed={addingTo === card.name} onclick={() => toggleAdding(card.name)}>
+                    <Icon glyph={Plus} size={13} />{t("providers.addAccount")}
                   </button>
                 {/if}
                 <span class="share">{t("providers.sharing")} <span class="link">{t("providers.connections")}</span></span>
@@ -277,7 +274,7 @@ function remedyFor(card: ProviderCard): string | null {
                         <option value={option.value}>{option.label}</option>
                       {/each}
                     </select>
-                    <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></svg>
+                    <Icon glyph={ChevronsUpDown} size={13} />
                   </span>
                 {/if}
               </div>
@@ -287,14 +284,13 @@ function remedyFor(card: ProviderCard): string | null {
                   <Preformatted text={addCommand} />
                 </div>
               {/if}
-            </div>
             {#if card.models.length > 0}
               <div class="srow" data-fid={`provider-${card.name}-models`}>
                 <div class="grow">
                   <div class="srow-t">{t("providers.models")}</div>
                   <div class="chips">
                     {#each card.models as model (model.id)}
-                      <span class="mchip" title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</span>
+                      <span class="mchip" title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}><Icon glyph={Check} size={11} />{model.label}</span>
                     {/each}
                   </div>
                 </div>
@@ -310,9 +306,9 @@ function remedyFor(card: ProviderCard): string | null {
 
           {#if card.remedy !== null}
             <div class="banner">
-              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
+              <Icon glyph={TriangleAlert} size={13} />
               <span class="banner-t">{isWarning(card) ? t("providers.reconnect") : noticeText(card.remedy)}</span>
-              <button type="button" class="btn pri" onclick={() => toggleReconnect(card.name)}>{t("providers.reconnect.action")}</button>
+              <button type="button" class="btn pri sm" onclick={() => toggleReconnect(card.name)}>{t("providers.reconnect.action")}</button>
             </div>
             {#if reconnecting === card.name && remedyFor(card) !== null}
               <div class="addhint">
@@ -325,7 +321,7 @@ function remedyFor(card: ProviderCard): string | null {
 
       {#if compactCards.length > 0}
         <div class="card">
-          {#each compactCards as card, index (card.name)}
+          {#each compactCards as card (card.name)}
             <div class="crow" data-fid={`provider-${card.name}`}>
               <span class="logo sm" style="width:26px;height:26px">{@html providerLogo(card.name) ?? ""}</span>
               <span class="cname grow">{providerTitle(card.name, t)}</span>
@@ -333,7 +329,9 @@ function remedyFor(card: ProviderCard): string | null {
               {#if card.state === "ok"}
                 <span class="switch on" aria-hidden="true"></span>
               {:else}
-                <button type="button" class="btn out" disabled>{card.state === "off" ? t("providers.install") : t("providers.configure")}</button>
+                <button type="button" class="btn out sm" disabled>
+                  {#if card.state === "off"}<Icon glyph={Download} size={13} />{t("providers.install")}{:else}{t("providers.configure")}{/if}
+                </button>
               {/if}
             </div>
           {/each}
@@ -495,20 +493,28 @@ function remedyFor(card: ProviderCard): string | null {
     box-shadow: inset 0 0 0 1px var(--line2);
   }
   .btn {
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 6px;
+    all: unset;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-family: inherit;
+    font-size: 12.5px;
     font-weight: 500;
+    line-height: 1;
     white-space: nowrap;
     flex-shrink: 0;
     color: var(--tx);
+    cursor: pointer;
   }
-  .btn svg {
-    flex-shrink: 0;
+  .btn.sm {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 12px;
   }
   .btn.out {
     box-shadow: inset 0 0 0 1px var(--line2);
@@ -517,18 +523,23 @@ function remedyFor(card: ProviderCard): string | null {
     color: var(--mu);
     font-weight: 400;
   }
-  .btn.out:hover,
-  .btn.gh:hover {
+  .btn.out:hover:not(:disabled),
+  .btn.gh:hover:not(:disabled) {
     background: var(--hover);
   }
   .btn.pri {
     background: #f5f5f5;
     color: #0a0a0a;
   }
-  .btn.pri:hover {
+  .btn.pri:hover:not(:disabled) {
     background: #fff;
   }
+  .btn:disabled {
+    cursor: default;
+  }
   .ib {
+    all: unset;
+    box-sizing: border-box;
     width: 24px;
     height: 24px;
     border-radius: 5px;
@@ -537,13 +548,14 @@ function remedyFor(card: ProviderCard): string | null {
     justify-content: center;
     color: var(--di);
     flex-shrink: 0;
+    cursor: pointer;
   }
-  .ib:hover {
+  .ib:disabled {
+    cursor: default;
+  }
+  .ib:hover:not(:disabled) {
     background: var(--hover);
     color: var(--tx);
-  }
-  .ib.sm {
-    width: 24px;
   }
   .thead {
     display: flex;
@@ -698,6 +710,7 @@ function remedyFor(card: ProviderCard): string | null {
     border-radius: 5px;
     display: inline-flex;
     align-items: center;
+    gap: 4px;
     font-size: 11px;
     font-weight: 500;
     white-space: nowrap;
@@ -776,7 +789,7 @@ function remedyFor(card: ProviderCard): string | null {
     left: 14px;
     background: #fff;
   }
-  :where(button, [role="switch"], select):focus-visible {
+  :where(button, select):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
