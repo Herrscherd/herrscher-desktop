@@ -14,6 +14,9 @@ export interface HostRow {
   loadAt: number | null;
   cores: number | null;
   memoryBytes: number | null;
+  memoryUsedBytes: number | null;
+  reachable: boolean | null;
+  reachableAt: number | null;
   keyChanged: boolean;
   maxSessions: number;
   whenFull: FullPolicy;
@@ -44,6 +47,11 @@ function sessionCap(row: Row): number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
 }
 
+function optionalBoolean(row: Row, key: string): boolean | null {
+  const value = row[key];
+  return typeof value === "boolean" ? value : null;
+}
+
 function fullPolicy(row: Row): FullPolicy {
   return text(row, "whenfull") === "wait" ? "wait" : "refuse";
 }
@@ -65,6 +73,9 @@ function parseHost(value: unknown): HostRow | null {
     loadAt: instant(value, "loadat"),
     cores: finiteNumber(value, "cores"),
     memoryBytes: finiteNumber(value, "memorybytes"),
+    memoryUsedBytes: finiteNumber(value, "memoryusedbytes"),
+    reachable: optionalBoolean(value, "reachable"),
+    reachableAt: instant(value, "reachableat"),
     keyChanged: text(value, "keychanged") !== "",
     maxSessions: sessionCap(value),
     whenFull: fullPolicy(value),
@@ -102,6 +113,9 @@ export function localHost(): HostRow {
     loadAt: null,
     cores: null,
     memoryBytes: null,
+    memoryUsedBytes: null,
+    reachable: null,
+    reachableAt: null,
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
@@ -190,6 +204,25 @@ export function sessionsLabel(host: HostRow, count: number): string {
 
 export function memoryText(host: HostRow, language: Language): string | null {
   return host.memoryBytes === null ? null : formatMemory(language, host.memoryBytes);
+}
+
+export function memoryUsedPercent(host: HostRow): number | null {
+  if (host.memoryBytes === null || host.memoryUsedBytes === null || host.memoryBytes <= 0) {
+    return null;
+  }
+  return Math.round(Math.min(1, host.memoryUsedBytes / host.memoryBytes) * 100);
+}
+
+const reachLooks: Record<"reachable" | "unreachable", HostStateLook> = {
+  reachable: { key: "fleet.hosts.reachable", tone: "ok" },
+  unreachable: { key: "fleet.hosts.unreachable", tone: "err" },
+};
+
+export function reachLookOf(host: HostRow): HostStateLook | null {
+  if (host.local || host.reachable === null) {
+    return null;
+  }
+  return reachLooks[host.reachable ? "reachable" : "unreachable"];
 }
 
 export function hostAddCommand(t: Translate): string {

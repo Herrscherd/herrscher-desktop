@@ -6,6 +6,8 @@ import {
   type ApprovalScope,
   approvalAnswerArgv,
   approvalRemainingMs,
+  grantedArgv,
+  parseGrantedToday,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -178,6 +180,7 @@ export class Workspace {
   }
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
+  grantedToday = $state<number | null>(null);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
@@ -689,17 +692,27 @@ export class Workspace {
     };
     const projectsDue = Date.now() - this.#projectsFetchedAt >= projectListMilliseconds;
     const projectCall = projectsDue ? runCommand(["project", "list", "--json"], language) : null;
-    const [healthCall, overview, approvals, infos, usageCall, hosts, schedules, projectList] =
-      await Promise.all([
-        timed(["health", "--json"]),
-        runCommand(["session", "overview"], language),
-        runCommand(["approve", "list", "--json"], language),
-        runCommand(["session", "info"], language),
-        timed(["usage", "--range", "24h", "--json"]),
-        runCommand(["host", "list", "--json"], language),
-        runCommand(["schedule", "list", "--json"], language),
-        projectCall,
-      ]);
+    const [
+      healthCall,
+      overview,
+      approvals,
+      granted,
+      infos,
+      usageCall,
+      hosts,
+      schedules,
+      projectList,
+    ] = await Promise.all([
+      timed(["health", "--json"]),
+      runCommand(["session", "overview"], language),
+      runCommand(["approve", "list", "--json"], language),
+      runCommand(grantedArgv(), language),
+      runCommand(["session", "info"], language),
+      timed(["usage", "--range", "24h", "--json"]),
+      runCommand(["host", "list", "--json"], language),
+      runCommand(["schedule", "list", "--json"], language),
+      projectCall,
+    ]);
     const health = healthCall.reply;
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
@@ -720,6 +733,8 @@ export class Workspace {
       this.approvalsReadAt = Date.now();
       this.#announceApprovals();
     });
+    this.grantedToday =
+      granted.ok && granted.reply.kind !== "refused" ? parseGrantedToday(granted.reply.text) : null;
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
     });

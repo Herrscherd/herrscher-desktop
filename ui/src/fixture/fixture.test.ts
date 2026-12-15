@@ -50,7 +50,7 @@ describe("sélection de la fixture", () => {
 
   it("choisit l'écran ReglagesProviders et ses réglages", () => {
     expect(fixtureOf("?fixture=ReglagesProviders")).toBe(providers);
-    expect(providers?.section).toBe("providers");
+    expect(providers && "section" in providers ? providers.section : null).toBe("providers");
   });
 });
 

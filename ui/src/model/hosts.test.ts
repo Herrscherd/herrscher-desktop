@@ -22,7 +22,9 @@ import {
   loadText,
   localHost,
   memoryText,
+  memoryUsedPercent,
   parseHostRows,
+  reachLookOf,
   remoteHostsOf,
   sessionMoveArgv,
   sessionsLabel,
@@ -48,6 +50,9 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     loadAt: null,
     cores: null,
     memoryBytes: null,
+    memoryUsedBytes: null,
+    reachable: null,
+    reachableAt: null,
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
@@ -75,6 +80,9 @@ describe("parseHostRows", () => {
         loadAt: Date.parse("2026-12-07T10:00:00Z"),
         cores: null,
         memoryBytes: null,
+        memoryUsedBytes: null,
+        reachable: null,
+        reachableAt: null,
         keyChanged: true,
         maxSessions: 4,
         whenFull: "refuse",
@@ -117,6 +125,9 @@ describe("parseHostRows", () => {
         loadAt: null,
         cores: null,
         memoryBytes: null,
+        memoryUsedBytes: null,
+        reachable: null,
+        reachableAt: null,
         keyChanged: false,
         maxSessions: 0,
         whenFull: "refuse",
@@ -238,6 +249,77 @@ describe("memoryText", () => {
 
   it("has no text when the daemon never read the memory", () => {
     expect(memoryText(remote(), "en")).toBeNull();
+  });
+});
+
+describe("memoryUsedPercent", () => {
+  it("rounds the used share of the total memory", () => {
+    const total = 16 * 1024 ** 3;
+    expect(memoryUsedPercent(remote({ memoryBytes: total, memoryUsedBytes: total * 0.48 }))).toBe(
+      48,
+    );
+  });
+
+  it("caps the share at 100 when the used memory exceeds the total", () => {
+    expect(memoryUsedPercent(remote({ memoryBytes: 100, memoryUsedBytes: 150 }))).toBe(100);
+  });
+
+  it("has no share when the used memory or the total is unknown or empty", () => {
+    expect(memoryUsedPercent(remote({ memoryBytes: 100 }))).toBeNull();
+    expect(memoryUsedPercent(remote({ memoryUsedBytes: 10 }))).toBeNull();
+    expect(memoryUsedPercent(remote({ memoryBytes: 0, memoryUsedBytes: 0 }))).toBeNull();
+  });
+});
+
+describe("reachLookOf", () => {
+  it("shows a reachable remote host in the success tone", () => {
+    expect(reachLookOf(remote({ reachable: true }))).toEqual({
+      key: "fleet.hosts.reachable",
+      tone: "ok",
+    });
+  });
+
+  it("shows an unreachable remote host in the error tone", () => {
+    expect(reachLookOf(remote({ reachable: false }))).toEqual({
+      key: "fleet.hosts.unreachable",
+      tone: "err",
+    });
+  });
+
+  it("shows nothing when the daemon never probed the host", () => {
+    expect(reachLookOf(remote())).toBeNull();
+  });
+
+  it("shows nothing for the local machine", () => {
+    expect(reachLookOf(localHost())).toBeNull();
+  });
+});
+
+describe("parseHostRows reachability and memory use", () => {
+  it("reads the used memory and the probe outcome", () => {
+    const [host] =
+      parseHostRows(
+        remoteJson({
+          memorybytes: 8_589_934_592,
+          memoryusedbytes: 4_294_967_296,
+          reachable: false,
+          reachableat: "2026-12-15T08:00:00Z",
+        }),
+      ) ?? [];
+    expect(host).toEqual(
+      expect.objectContaining({
+        memoryUsedBytes: 4_294_967_296,
+        reachable: false,
+        reachableAt: Date.parse("2026-12-15T08:00:00Z"),
+      }),
+    );
+  });
+
+  it("leaves the probe outcome unknown when the daemon omits it", () => {
+    const [host] = parseHostRows(remoteJson({})) ?? [];
+    expect(host).toEqual(
+      expect.objectContaining({ memoryUsedBytes: null, reachable: null, reachableAt: null }),
+    );
   });
 });
 

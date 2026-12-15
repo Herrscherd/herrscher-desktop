@@ -1,9 +1,16 @@
 import { defaultAppearance } from "../model/profile";
 
-export interface FixtureScreen {
+interface SettingsFixture {
   section: string;
   replies: Record<string, string>;
 }
+
+interface NativeViewFixture {
+  view: string;
+  replies: Record<string, string>;
+}
+
+export type FixtureScreen = SettingsFixture | NativeViewFixture;
 
 interface NoticeArg {
   kind: 1;
@@ -109,6 +116,20 @@ const maquetteProfile = {
   rail: { order: [], hidden: [], icons: {} },
 };
 
+const buildHost = {
+  name: "build1",
+  ssh: "deploy@build1",
+  workspace: "/srv/herrscher",
+  load: 2.4,
+  loadat: "2026-12-15T08:00:00Z",
+  cores: 8,
+  memorybytes: 34_359_738_368,
+  memoryusedbytes: 16_492_674_416,
+  maxsessions: 4,
+  reachable: true,
+  reachableat: "2026-12-15T08:00:00Z",
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     section: "providers",
@@ -122,6 +143,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "health --json": JSON.stringify(health),
       "usage --json": JSON.stringify(usageLimits),
       "models list --json": JSON.stringify(modelList),
+    },
+  },
+  Flotte: {
+    view: "fleet",
+    replies: {
+      "health --json": JSON.stringify(health),
+      "session list --json": "[]",
+      "session overview": "[]",
+      "session info": "[]",
+      "approve list --json": "[]",
+      "approve granted --json": JSON.stringify({ granted: 14 }),
+      "host list --json": JSON.stringify([buildHost]),
+      "schedule list --json": "[]",
+      "project list --json": "[]",
+      "usage --range 24h --json": JSON.stringify(usageLimits),
     },
   },
 };

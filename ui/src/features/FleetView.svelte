@@ -68,7 +68,15 @@ import { formatDollars } from "../model/format";
 import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import type { BadgeKind } from "../model/groups";
 import { checkReady, identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
-import { hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
+import {
+  hostState,
+  hostTable,
+  loadRatio,
+  loadText,
+  memoryUsedPercent,
+  reachLookOf,
+  sessionsOnHost,
+} from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import { sessionsAwaitingApproval } from "../model/overview";
@@ -136,7 +144,19 @@ const hostCards = $derived(
   hostTable(workspace.hostRows).map((host) => ({
     host,
     sessions: sessionsOnHost(host, rows.map((row) => row.session.host)),
+    reach: reachLookOf(host),
+    ramPercent: memoryUsedPercent(host),
   })),
+);
+
+const grantedLabel = $derived(
+  workspace.grantedToday === null
+    ? null
+    : workspace.grantedToday === 0
+      ? t("fleet.granted.none")
+      : t(workspace.grantedToday === 1 ? "fleet.granted.one" : "fleet.granted.many", {
+          count: workspace.grantedToday,
+        }),
 );
 
 const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 12));
@@ -381,13 +401,15 @@ function gatewaysOf(session: string): readonly string[] {
     {/if}
     {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null}
       <Grid wide gap={3}>
-        {#if workspace.approvals.length > 0}
-          <Card tone="warn">
-            {#snippet header()}
-              <Icon glyph={CircleAlert} size={13} tone="warn" />
-              <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
-            {/snippet}
-            {#each workspace.approvals as approval (approval.id)}
+        <Card tone={workspace.approvals.length > 0 ? "warn" : "neutral"}>
+          {#snippet header()}
+            <Icon glyph={CircleAlert} size={13} tone={workspace.approvals.length > 0 ? "warn" : "mu"} />
+            <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
+          {/snippet}
+          {#if workspace.approvals.length === 0}
+            <Text size="xs" tone="di">{t("fleet.approvals.none")}</Text>
+          {/if}
+          {#each workspace.approvals as approval (approval.id)}
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
@@ -425,8 +447,10 @@ function gatewaysOf(session: string): readonly string[] {
                 <LiveStatus message={noticeText} glyph={CircleAlert} tone="err" />
               {/if}
             {/each}
-          </Card>
-        {/if}
+          {#if grantedLabel !== null}
+            <Text size="xs" tone="di" numeric>{grantedLabel}</Text>
+          {/if}
+        </Card>
         {#if hostCards.length > 0}
           <Card>
             {#snippet header()}
@@ -439,6 +463,9 @@ function gatewaysOf(session: string): readonly string[] {
                   <Icon glyph={card.host.local ? Laptop : Server} size={14} tone="mu" />
                   <Text size="md" weight={500} tone="fg" mono truncate>{card.host.name}</Text>
                   <Dot tone={hostState(card.host, workspace.online) === "offline" ? "idle" : "ok"} />
+                  {#if card.reach !== null}
+                    <Text size="xs" tone={card.reach.tone}>{t(card.reach.key)}</Text>
+                  {/if}
                   {#if card.host.local}
                     <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
                   {/if}
@@ -455,6 +482,12 @@ function gatewaysOf(session: string): readonly string[] {
                       <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
                     {/if}
                     <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
+                  </Stack>
+                {/if}
+                {#if card.ramPercent !== null}
+                  <Stack direction="row" gap={2} align="center">
+                    <Progress value={card.ramPercent / 100} label={t("fleet.hosts.ramMeter")} width={72} fill="mu" />
+                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.ramUsed", { percent: percentText(card.ramPercent, language) })}</Text>
                   </Stack>
                 {/if}
                 <Stack direction="row" gap={3} wrap>
