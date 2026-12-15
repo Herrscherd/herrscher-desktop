@@ -1,7 +1,8 @@
 import { defaultAppearance } from "../model/profile";
 
 export interface FixtureScreen {
-  section: string;
+  section: string | null;
+  session?: string;
   replies: Record<string, string>;
 }
 
@@ -109,6 +110,104 @@ const maquetteProfile = {
   rail: { order: [], hidden: [], icons: {} },
 };
 
+const sessionStartedAt = "2026-12-15T08:00:00Z";
+const minuteMs = 60_000;
+
+function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * minuteMs).toISOString();
+}
+
+function sessionRow(
+  name: string,
+  parent: string,
+  status: string,
+  cost: number,
+  brief: string,
+  previousAgents: unknown[] = [],
+) {
+  return {
+    id: name,
+    incarnation: "i1",
+    name,
+    agent: "claude",
+    project: "herrscher",
+    status,
+    worktree: `/w/${name}`,
+    gateways: [],
+    host: "",
+    branch: "",
+    account: "",
+    resumable: true,
+    parent,
+    brief,
+    previousAgents,
+    usage: {
+      cost,
+      tokens_in: 48000,
+      tokens_out: 9200,
+      turns: 12,
+      cost_cap: 0,
+      token_cap: 0,
+      started_at: sessionStartedAt,
+    },
+  };
+}
+
+const sessionRows = [
+  sessionRow(
+    "refonte-api",
+    "",
+    "running",
+    1.42,
+    "Refonte de l'API des commandes : découper le module en services et garder la compatibilité des routes publiques.",
+    [
+      {
+        name: "inventaire-web",
+        status: "replied",
+        ended_at: minutesAgo(3),
+        duration_ms: 161000,
+        cost: 0.31,
+      },
+      {
+        name: "migration-commandes-historiques-2026-q4-relecture-finale",
+        status: "interrupted",
+        ended_at: minutesAgo(124),
+        duration_ms: 42000,
+        cost: 0.08,
+      },
+      { name: "sans-date", status: "open", ended_at: null, duration_ms: 0, cost: 0 },
+    ],
+  ),
+  sessionRow(
+    "schema-draft",
+    "refonte-api",
+    "running",
+    0.31,
+    "Propose le schéma de la table des commandes sans toucher aux migrations existantes, puis liste les index à créer pour les requêtes du tableau de bord des ventes.",
+  ),
+  sessionRow(
+    "revue-schema",
+    "refonte-api",
+    "paused",
+    0.12,
+    "Relis le schéma proposé et signale les colonnes nullables suspectes.",
+  ),
+];
+
+function sessionReplies(profile: typeof maquetteProfile): Record<string, string> {
+  return {
+    "ui prefs get --revision --json": JSON.stringify({
+      revision: profileRevision,
+      profile,
+    }),
+    "session list --json": JSON.stringify(sessionRows),
+    "config get --key=accounts.fallback": "true",
+    "health --json": JSON.stringify(health),
+    "usage --json": JSON.stringify(usageLimits),
+    "models list --json": JSON.stringify(modelList),
+  };
+}
+
 const shellReplies = {
   "ui prefs get --revision --json": JSON.stringify({
     revision: profileRevision,
@@ -200,5 +299,20 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "host list --json": "[]",
       "schedule list --json": "[]",
     },
+  },
+  SessionSousAgents: {
+    section: null,
+    session: "refonte-api",
+    replies: sessionReplies(maquetteProfile),
+  },
+  SessionSousAgentDetail: {
+    section: null,
+    session: "schema-draft",
+    replies: sessionReplies(maquetteProfile),
+  },
+  SessionSousAgentsClair: {
+    section: null,
+    session: "refonte-api",
+    replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
   },
 };
