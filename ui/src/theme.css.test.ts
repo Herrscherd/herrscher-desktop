@@ -51,6 +51,12 @@ describe("theme tokens", () => {
     expect(dark.mono).toBe('"JetBrains Mono", ui-monospace, monospace');
   });
 
+  it("keeps the neutral skill tint in every theme", () => {
+    expect(dark["skill-neutral"]).toBe("#d4d4d4");
+    expect(lightByAttribute["skill-neutral"]).toBe("#d4d4d4");
+    expect(lightBySystem["skill-neutral"]).toBe("#d4d4d4");
+  });
+
   it("give the light theme the same values whether chosen by the profile or by the system", () => {
     expect(lightBySystem).toEqual(lightByAttribute);
   });

@@ -148,7 +148,7 @@ describe("skillTint", () => {
     "var(--info)",
     "var(--ok)",
     "var(--agent)",
-    "var(--tx)",
+    "var(--skill-neutral)",
     "var(--hue-fuchsia)",
   ];
 
