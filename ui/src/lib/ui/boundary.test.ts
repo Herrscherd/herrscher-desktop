@@ -168,7 +168,6 @@ const colourToken = new RegExp(
   String.raw`(?<=^|[\s,(;"'\x60=:])${colourName}(?=$|[\s,);"'\x60}])`,
   "gi",
 );
-const wholeColour = new RegExp(String.raw`^\s*${colourName}\s*$`, "i");
 const styleAttribute = String.raw`(?:style(?::[\w-]+)?|fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\}|([^\s"'{}<>]+))`;
 const styleSpan = new RegExp(
   String.raw`${styleAttribute}|<style[^>]*>([\s\S]*?)<\/style>|"([^"\n]*)"|'([^'\n]*)'|\x60([^\x60]*)\x60`,
@@ -218,25 +217,10 @@ function nativeTags(markup: string): string[] {
   return [...markup.matchAll(/<([a-z][a-z0-9-]*)[\s/>]/g)].map((match) => match[1] ?? "");
 }
 
-const cssValueShape =
-  /var\(|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)\b|\b(?:solid|dashed|dotted|double|inset|outset)\b/;
-
-function isStyleLiteral(text: string): boolean {
-  return wholeColour.test(text) || /[\w-]+\s*:/.test(text) || cssValueShape.test(text);
-}
-
 function styleValues(source: string): string[] {
-  return [...source.matchAll(styleSpan)].flatMap((match) => {
-    const attribute = match[1] ?? match[2] ?? match[3] ?? match[4];
-    if (attribute !== undefined) {
-      return [attribute];
-    }
-    if (match[5] !== undefined) {
-      return [match[5]];
-    }
-    const literal = match[6] ?? match[7] ?? match[8] ?? "";
-    return isStyleLiteral(literal) ? [literal] : [];
-  });
+  return [...source.matchAll(styleSpan)].map(
+    (match) => match.slice(1).find((group) => group !== undefined) ?? "",
+  );
 }
 
 function namedColours(text: string): string[] {
@@ -284,13 +268,12 @@ describe("app code outside lib/ui", () => {
     expect(unexcepted(relativePath, readFileSync(file, "utf8"))).toEqual([]);
   });
 
-  it("finds a named colour in a style value held by a script literal", () => {
+  it("finds a named colour in any value of a script, the same way as in markup", () => {
     expect(rawColours('const border = "1px solid white";')).toEqual(["white"]);
     expect(rawColours('const fallback = "var(--x, white)";')).toEqual(["white"]);
-  });
-
-  it("ignores a colour word in prose held by a script literal", () => {
-    expect(rawColours('const label = "the white cat";')).toEqual([]);
+    expect(rawColours('const fill = "linear-gradient(white, black)";')).toEqual(["white", "black"]);
+    expect(rawColours('const stop = "50% white";')).toEqual(["white"]);
+    expect(rawColours('const label = "the white cat";')).toEqual(["white"]);
   });
 
   it("finds a raw colour when there is one", () => {

@@ -18,7 +18,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
-import { brandInitial } from "../model/agents";
+import { agentInitial, brandInitial } from "../model/agents";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
 import {
   initialActive,
@@ -122,10 +122,6 @@ function toggleAccount(name: string) {
 function usedPercentOf(entry: AccountLimits): string {
   const percent = maxUsedPercent(entry);
   return percent === null ? "" : `${percent} %`;
-}
-
-function initialOf(name: string): string {
-  return name.slice(0, 1).toLocaleUpperCase();
 }
 
 function pickVendor(name: string) {
@@ -269,7 +265,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
                   onclick={() => toggleAccount(entry.account)}
                 >
                   <Monogram
-                    letter={initialOf(entry.account)}
+                    letter={agentInitial(entry.account)}
                     size="xs"
                     tone="account"
                     fill={accountFills[index % accountFills.length] ?? accountFills[0]}

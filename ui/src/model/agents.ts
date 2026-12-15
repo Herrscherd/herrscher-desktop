@@ -41,8 +41,12 @@ export function agentInitial(name: string): string {
 }
 
 export function brandInitial(name: string): string {
-  const initial = agentInitial(name.trim());
-  return /^\p{L}/u.test(initial) ? initial : "";
+  const first = Array.from(name.trim())[0] ?? "";
+  if (!/^\p{L}$/u.test(first)) {
+    return "";
+  }
+  const upper = first.toLocaleUpperCase();
+  return Array.from(upper).length === 1 ? upper : first;
 }
 
 export function currentAgent(visible: AgentOption[], picked: string | null): AgentOption | null {

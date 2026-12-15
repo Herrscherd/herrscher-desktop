@@ -50,7 +50,6 @@ const fallbackHint = $derived(
     : t("agents.engine.fallbackHint", { fallback: values.fallbackModel.trim(), model: values.model.trim() }),
 );
 
-
 async function commit(field: EngineField) {
   const edit = engineEdit(profile, field, values[field]);
   if (edit === null) {

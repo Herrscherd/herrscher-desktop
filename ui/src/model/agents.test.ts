@@ -72,6 +72,10 @@ describe("brandInitial", () => {
     expect(brandInitial("  opus")).toBe("O");
   });
 
+  it("keeps a single letter when its capital would be two", () => {
+    expect(brandInitial("ßtrasse")).toBe("ß");
+  });
+
   it("gives no mark when the name does not start with a letter", () => {
     expect(brandInitial("3.5-haiku")).toBe("");
     expect(brandInitial("")).toBe("");
