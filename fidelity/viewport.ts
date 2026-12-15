@@ -102,11 +102,10 @@ function parseScreen(screen: Record<string, unknown>, index: number): Screen {
       isCount,
       "doit être un entier positif ou nul",
     ),
-    viewport: screen.viewport === undefined ? undefined : parseViewport(screen.viewport, owner),
-    note:
-      screen.note === undefined
-        ? undefined
-        : fieldOf(screen, owner, "note", isText, "doit être une chaîne"),
+    ...(screen.viewport === undefined ? {} : { viewport: parseViewport(screen.viewport, owner) }),
+    ...(screen.note === undefined
+      ? {}
+      : { note: fieldOf(screen, owner, "note", isText, "doit être une chaîne") }),
   };
 }
 
