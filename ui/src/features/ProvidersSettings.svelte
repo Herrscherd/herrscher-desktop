@@ -261,7 +261,7 @@ function remedyFor(card: ProviderCard): string | null {
               </Stack>
 
               {#if open}
-                <Stack direction="column" gapCss="0" fid={`provider-${card.name}-accounts`}>
+                <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
                   <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px" divided backgroundCss="rgba(255, 255, 255, 0.015)">
                     <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
                     <Stack basisCss="110px"><Text size="xs" tone="di" weight={500}>{t("providers.plan")}</Text></Stack>
@@ -272,7 +272,7 @@ function remedyFor(card: ProviderCard): string | null {
                     {@const weekly = weeklyOf(account)}
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
                       <Badge text={accountInitial(account)} size={22} shape="round" fontSize={10} tint={avatarTint(accountIndex)} ink={avatarInk} />
-                      <Stack direction="column" grow gapCss="2px">
+                      <Stack direction="column" grow gapCss="0">
                         <Stack direction="row" align="center" gapCss="8px">
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
                           {#if account.isDefault}

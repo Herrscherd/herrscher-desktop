@@ -39,6 +39,7 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding-bottom: 0;
   }
 
   .sidebar.overlay {
