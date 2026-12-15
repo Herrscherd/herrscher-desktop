@@ -20,8 +20,3 @@ export function keepHighlight(
 function sameNames(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((name, index) => name === right[index]);
 }
-
-export function typedBranch(query: string): string | null {
-  const name = query.trim();
-  return name === "" ? null : name;
-}

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Chip,
@@ -15,7 +14,7 @@ import {
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
-import { rankBranches, typedBranch } from "../model/branchSuggestions";
+import { rankBranches } from "../model/branchSuggestions";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
 interface Props {
@@ -47,19 +46,6 @@ const statusMessage = $derived(
 function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
-
-let wasOpen = false;
-
-$effect(() => {
-  if (wasOpen && !open) {
-    const typed = typedBranch(untrack(() => query));
-    if (typed !== null) {
-      value = typed;
-    }
-    query = "";
-  }
-  wasOpen = open;
-});
 
 function onopen() {
   query = "";
