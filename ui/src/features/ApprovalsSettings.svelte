@@ -230,7 +230,9 @@ function scopeLabel(row: ApprovalRow): string {
           />
         </Stack>
       {:else}
-        <SettingRow wrap title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
+        <Stack marginCss="-4px 0 0">
+          <SettingRow wrap title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
+        </Stack>
         <SettingRow wrap title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
       {/if}
     </Card>
