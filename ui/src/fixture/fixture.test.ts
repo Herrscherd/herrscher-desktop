@@ -51,12 +51,12 @@ describe("sélection de la fixture", () => {
 
   it("choisit l'écran ReglagesProviders et ses réglages", () => {
     expect(fixtureOf("?fixture=ReglagesProviders")).toBe(providers);
-    expect(providers?.section).toBe("providers");
+    expect(providers).toMatchObject({ kind: "section", section: "providers" });
   });
 
   it("choisit l'écran Flotte, ouvert sur la vue de flotte", () => {
     expect(fixtureOf("?fixture=Flotte")).toBe(fleet);
-    expect(fleet?.view).toBe("fleet");
+    expect(fleet).toMatchObject({ kind: "view", view: "fleet" });
   });
 });
 

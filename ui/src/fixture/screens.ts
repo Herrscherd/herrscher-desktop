@@ -1,11 +1,15 @@
 import { defaultAppearance } from "../model/profile";
 
-export interface FixtureScreen {
-  section: string | null;
-  session?: string;
-  view?: string;
+interface FixtureScreenBase {
   replies: Record<string, string>;
 }
+
+export type FixtureNavigation =
+  | { kind: "section"; section: string }
+  | { kind: "session"; session: string }
+  | { kind: "view"; view: string };
+
+export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
 interface NoticeArg {
   kind: 1;
@@ -281,6 +285,7 @@ const reviewedGit = {
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
+    kind: "section",
     section: "providers",
     replies: {
       ...shellReplies,
@@ -288,6 +293,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
   },
   ReviewDiscard: {
+    kind: "section",
     section: "sessions",
     replies: {
       ...shellReplies,
@@ -302,7 +308,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
   },
   Flotte: {
-    section: null,
+    kind: "view",
     view: "fleet",
     replies: {
       ...shellReplies,
@@ -314,17 +320,17 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
   },
   SessionSousAgents: {
-    section: null,
+    kind: "session",
     session: "refonte-api",
     replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentDetail: {
-    section: null,
+    kind: "session",
     session: "schema-draft",
     replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentsClair: {
-    section: null,
+    kind: "session",
     session: "refonte-api",
     replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
   },
