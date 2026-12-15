@@ -524,7 +524,7 @@ function onkeydown(event: KeyboardEvent) {
           {#snippet header()}
             <Stack direction="column" gap={2} grow>
               <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
-              <Stack direction="row" gap={1.5} align="center" fid="review-counters">
+              <Stack direction="row" gap={1.5} align="center" paddingCss="4px 4px 6px" fid="review-counters">
                 <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
                 <Spacer />
                 <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
