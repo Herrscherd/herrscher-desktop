@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  initials,
   isOpen,
   parseSessionList,
   type Session,
@@ -144,14 +143,5 @@ describe("titleOf", () => {
     expect(titleOf({ ...sessionNamed("revue", {}), task: "Relire le schéma" })).toBe(
       "Relire le schéma",
     );
-  });
-});
-
-describe("initials", () => {
-  it("takes the first letters of the first two words", () => {
-    expect(initials("vsk studio")).toBe("VS");
-    expect(initials("herrscher-desktop")).toBe("HD");
-    expect(initials("vogt")).toBe("VO");
-    expect(initials("")).toBe("");
   });
 });

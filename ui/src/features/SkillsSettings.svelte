@@ -15,6 +15,7 @@ import {
   TriangleAlert,
   WandSparkles,
 } from "../lib/ui";
+import { wordInitials } from "../model/agents";
 import { loadSkills } from "../model/creation";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -24,7 +25,6 @@ import {
   learnedSkillsAwaitingApproval,
   type SkillFilter,
   type SkillOption,
-  skillInitials,
   skillStateKey,
   skillTint,
 } from "../model/skills";
@@ -183,7 +183,7 @@ function sharingLabel(approved: boolean): string {
               }}
             >
               <Stack direction="row" gap={3} align="center" paddingX={1}>
-                <Monogram letter={skillInitials(skill.name)} size="lg" tone="skill" tint={skillTint(skill.name)} />
+                <Monogram letter={wordInitials(skill.name)} size="lg" tone="skill" tint={skillTint(skill.name)} />
                 <Stack direction="column" gapCss="3px" grow>
                   <Stack direction="row" gap={2} align="center">
                     <Text weight={500} tone="fg" truncate minWidth="0" dense>{skill.name}</Text>
@@ -206,7 +206,7 @@ function sharingLabel(approved: boolean): string {
       {#if selected !== null}
         <Stack direction="column" gap={3} grow basisCss="320px" paddingCss="0 0 20px">
           <Stack direction="row" gap={3} align="center">
-            <Monogram letter={skillInitials(selected.name)} size="xl" tone="skill" tint={skillTint(selected.name)} />
+            <Monogram letter={wordInitials(selected.name)} size="xl" tone="skill" tint={skillTint(selected.name)} />
             <Stack direction="column" gap={0} grow>
               <Text as="h3" size="subhead" weight={600} tone="fg" truncate>{selected.name}</Text>
               {#if selected.description !== ""}

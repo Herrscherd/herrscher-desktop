@@ -1,12 +1,12 @@
 import type { Translate } from "../i18n";
-import { brandInitial } from "./agents";
+import { brandInitial, wordInitials } from "./agents";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
 import { accountDetailOf } from "./newSession";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
-import { initials, type Session } from "./sessions";
+import type { Session } from "./sessions";
 import type { ContributedAction } from "./surfaces";
 
 export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
@@ -191,7 +191,7 @@ function sessionEntries({ sessions, translate }: PaletteSource): PaletteEntry[] 
     group: "sessions",
     label: session.name,
     detail: session.task,
-    badge: initials(session.project),
+    badge: wordInitials(session.project),
     statusLabel: session.status === "running" ? translate("status.running") : null,
     note: null,
     command: { kind: "select", name: session.name },

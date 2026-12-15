@@ -18,6 +18,7 @@ import {
   SquareTerminal,
   Text,
 } from "../lib/ui";
+import { wordInitials } from "../model/agents";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
 import {
   buildPaletteEntries,
@@ -29,7 +30,7 @@ import {
 } from "../model/palette";
 import type { AccountLimits } from "../model/providers";
 import type { SettingsGroup } from "../model/registry";
-import { initials, type Session } from "../model/sessions";
+import type { Session } from "../model/sessions";
 import type { ContributedAction } from "../model/surfaces";
 
 interface Props {
@@ -164,7 +165,7 @@ onMount(() => {
 {#snippet contextChip()}
   {#if current !== null}
     <Chip size="xs">
-      <Badge text={initials(current.project)} size={14} />
+      <Badge text={wordInitials(current.project)} size={14} />
       {current.task}
     </Chip>
   {/if}

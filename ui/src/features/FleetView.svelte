@@ -25,6 +25,7 @@ import {
   LayoutGrid,
   LiveStatus,
   LoaderCircle,
+  Monogram,
   Notice,
   Pane,
   Plus,
@@ -38,6 +39,7 @@ import {
   Text,
   type Tone,
 } from "../lib/ui";
+import { wordInitials } from "../model/agents";
 import { loadGatewayChecks } from "../model/creation";
 import {
   activityText,
@@ -389,7 +391,7 @@ function gatewaysOf(session: string): readonly string[] {
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
-                <BrandMark name={approval.session} size="sm" />
+                <Monogram letter={wordInitials(approval.session)} size="sm" />
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
                   <BrandMark name={gateway} size="xxs" />

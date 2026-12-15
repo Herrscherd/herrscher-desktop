@@ -28,6 +28,7 @@ import {
   ToggleChip,
   Unplug,
 } from "../lib/ui";
+import { wordInitials } from "../model/agents";
 import { capKindOf, spendOf } from "../model/cap";
 import { isTurnRunning } from "../model/events";
 import {
@@ -41,7 +42,6 @@ import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
-import { initials } from "../model/sessions";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
@@ -139,7 +139,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />
     {/if}
     {#if session}
-      <Crumb initials={initials(project)} {project} title={taskTitle} />
+      <Crumb initials={wordInitials(project)} {project} title={taskTitle} />
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
       {:else}

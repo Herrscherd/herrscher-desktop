@@ -33,6 +33,7 @@ import {
   tabElementId,
   WandSparkles,
 } from "../lib/ui";
+import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
@@ -616,7 +617,7 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
               {#each reviewers as reviewer (reviewer.author)}
                 <Stack direction="row" gap={2} align="center">
-                  <Monogram letter={reviewer.author.slice(0, 1).toUpperCase()} size="sm" tone="avatar" />
+                  <Monogram letter={agentInitial(reviewer.author)} size="sm" tone="avatar" />
                   <Stack direction="column">
                     <Text size="sm" tone="fg" weight={500} truncate>{reviewer.author}</Text>
                     <Text size="xs" tone="di" truncate>{remarksText(reviewer.remarks)}, {ageText(reviewer.latest)}</Text>

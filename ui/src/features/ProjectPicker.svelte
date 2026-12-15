@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Listbox, ListboxOption, Monogram, Picker, Stack, Text, TextField } from "../lib/ui";
+import { wordInitials } from "../model/agents";
 
 interface Props {
   value?: string;
@@ -19,10 +20,6 @@ function optionId(index: number): string {
 }
 
 const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : value);
-
-function initials(project: string): string {
-  return project.slice(0, 2).toUpperCase();
-}
 </script>
 
 <Picker
@@ -37,7 +34,7 @@ function initials(project: string): string {
     {#if value === ""}
       <Text tone="di" size="sm" truncate>{t("newSession.projectChoose")}</Text>
     {:else}
-      <Monogram letter={initials(value)} size="sm" tone="project" />
+      <Monogram letter={wordInitials(value)} size="sm" tone="project" />
       <Text tone="fg" size="sm" truncate>{value}</Text>
     {/if}
   {/snippet}
@@ -55,7 +52,7 @@ function initials(project: string): string {
               close(true);
             }}
           >
-            <Monogram letter={initials(project)} />
+            <Monogram letter={wordInitials(project)} />
             <Text tone="fg" size="md" truncate>{project}</Text>
           </ListboxOption>
         {/each}
