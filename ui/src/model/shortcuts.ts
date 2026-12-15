@@ -19,7 +19,7 @@ const unshiftedKeys = new Map<string, string>([
   ["_", "-"],
 ]);
 
-const shiftFoldedKeys = new Set<string>([...unshiftedKeys.keys(), ...unshiftedKeys.values()]);
+const shiftFoldedKeys = new Set<string>(unshiftedKeys.values());
 
 export interface KeyPress {
   key: string;
