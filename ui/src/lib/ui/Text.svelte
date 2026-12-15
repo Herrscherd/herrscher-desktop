@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 import type { Tone } from "./tone";
 
-interface Props {
+interface Props extends Fidable {
   id?: string | undefined;
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
@@ -30,6 +31,7 @@ interface Props {
 
 let {
   id,
+  fid = undefined,
   as = "span",
   size = "base",
   tone = "tx",
@@ -58,6 +60,7 @@ let {
 <svelte:element
   this={as}
   {id}
+  data-fid={fid}
   {title}
   style:width={width}
   style:min-width={minWidth}
