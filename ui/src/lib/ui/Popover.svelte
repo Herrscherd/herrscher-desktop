@@ -2,6 +2,7 @@
 import { type Snippet, untrack } from "svelte";
 import { handleDialogKey } from "./dialogKeys";
 import Text from "./Text.svelte";
+import { useLayer } from "./useLayer.svelte";
 
 interface Props {
   open: boolean;
@@ -38,6 +39,7 @@ const anchorGap = 6;
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
 const dismissible = $derived(onclose !== undefined);
+const isTopLayer = useLayer(() => open && dismissible);
 
 function place() {
   if (wrapper === undefined) {
@@ -63,10 +65,15 @@ function returnFocusToTrigger() {
 function dismissOnKey(event: KeyboardEvent) {
   const dismiss = onclose;
   if (dismiss !== undefined) {
-    handleDialogKey(event, pop, () => {
-      returnFocusToTrigger();
-      dismiss();
-    });
+    handleDialogKey(
+      event,
+      pop,
+      () => {
+        returnFocusToTrigger();
+        dismiss();
+      },
+      isTopLayer,
+    );
   }
 }
 
