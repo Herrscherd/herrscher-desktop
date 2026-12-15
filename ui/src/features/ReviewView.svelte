@@ -650,7 +650,7 @@ function onkeydown(event: KeyboardEvent) {
               />
             </Stack>
             {#if discarding === current.path}
-              <Stack direction="column" paddingCss="8px 16px 0">
+              <Stack direction="column" padding={2} paddingX={4}>
                 <Text size="xs" tone="err" wrap="words">{t("review.discard.warning")}</Text>
               </Stack>
             {/if}
