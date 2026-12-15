@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { setContext } from "svelte";
-import { listboxKey } from "./listboxContext";
+import { type ListboxContext, listboxKey } from "./listboxContext";
 import { ListboxState } from "./listboxState.svelte";
 
 interface Props {
@@ -14,7 +14,13 @@ interface Props {
 
 let { id, label, list = new ListboxState(), tabbable = false, children }: Props = $props();
 
-setContext(listboxKey, list);
+const context: ListboxContext = {
+  get current() {
+    return list;
+  },
+};
+
+setContext(listboxKey, context);
 
 $effect(() => {
   list.reconcile();

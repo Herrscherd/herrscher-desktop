@@ -3,8 +3,7 @@ import type { Snippet } from "svelte";
 import { getContext } from "svelte";
 import Icon from "./Icon.svelte";
 import { Check } from "./icons";
-import { listboxKey } from "./listboxContext";
-import type { ListboxState } from "./listboxState.svelte";
+import { type ListboxContext, listboxKey } from "./listboxContext";
 
 interface Props {
   id: string;
@@ -28,8 +27,8 @@ let {
   children,
 }: Props = $props();
 
-const listbox = getContext<ListboxState | undefined>(listboxKey);
-const isActive = $derived(listbox?.activeId === id);
+const listbox = getContext<ListboxContext | undefined>(listboxKey);
+const isActive = $derived(listbox?.current.activeId === id);
 
 let element: HTMLButtonElement | undefined = $state();
 
@@ -46,7 +45,7 @@ $effect(() => {
 });
 
 $effect(() =>
-  listbox?.register({
+  listbox?.current.register({
     get id() {
       return id;
     },
@@ -77,7 +76,7 @@ $effect(() =>
   {disabled}
   aria-selected={selected}
   onclick={choose}
-  onpointermove={() => listbox?.activate(id)}
+  onpointermove={() => listbox?.current.activate(id)}
 >
   <span class="body">{@render children()}</span>
   {#if selected}
