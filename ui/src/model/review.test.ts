@@ -56,6 +56,7 @@ describe("parseChanges", () => {
           removed: 1,
           patch: "@@ -1 +1 @@\n-a\n+b",
           truncated: false,
+          fingerprint: null,
         },
         {
           path: "img/logo.png",
@@ -66,11 +67,25 @@ describe("parseChanges", () => {
           removed: 0,
           patch: "",
           truncated: false,
+          fingerprint: null,
         },
       ],
       totals: { files: 2, added: 4, removed: 1 },
       truncated: false,
     });
+  });
+
+  it("reads the fingerprint of a file and keeps it null when absent", () => {
+    const parsed = parseChanges(
+      JSON.stringify({
+        ...changes,
+        files: [
+          { path: "a.go", status: "modified", binary: false, fingerprint: "9f2c" },
+          { path: "b.go", status: "modified", binary: false, fingerprint: "" },
+        ],
+      }),
+    );
+    expect(parsed?.files.map((file) => file.fingerprint)).toEqual(["9f2c", null]);
   });
 
   it("keeps an old path only for a renamed file", () => {

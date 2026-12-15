@@ -68,6 +68,7 @@ import {
   threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
+import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -80,6 +81,8 @@ interface Review {
   pullRequest: PullRequest | null;
   details: PullRequestDetails | null;
   checks: PullRequestCheck[];
+  git: SessionGit | null;
+  gitFailure: Failure | null;
 }
 
 type Load =
@@ -105,6 +108,8 @@ let expanded = $state(false);
 const viewed = new SvelteSet<string>();
 let replying = $state<string | null>(null);
 let replyBody = $state("");
+let commitMessage = $state("");
+let discarding = $state<string | null>(null);
 let actionBusy = $state(false);
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
@@ -125,6 +130,8 @@ $effect(() => {
   tab = "files";
   viewed.clear();
   replying = null;
+  commitMessage = "";
+  discarding = null;
   actionFailure = null;
   let stale = false;
   const fetchReview = () => {
@@ -143,10 +150,11 @@ $effect(() => {
 });
 
 async function readReview(target: string): Promise<Load> {
-  const [changes, threads, show] = await Promise.all([
+  const [changes, threads, show, git] = await Promise.all([
     loadChanges(target, language),
     loadThreads(target, language),
     loadPullRequestShow(target, language),
+    loadSessionGit(target, language),
   ]);
   if (!changes.ok) {
     return { state: "failed", failure: changes.failure };
@@ -174,6 +182,8 @@ async function readReview(target: string): Promise<Load> {
       pullRequest,
       details: details.value,
       checks: checks.value,
+      git: git.ok ? git.value : null,
+      gitFailure: git.ok ? null : git.failure,
     },
   };
 }
@@ -213,6 +223,30 @@ function openRequest(target: string) {
   }
   void runAction(() => openPullRequest(target, title, language), target, () => {
     openTitle = "";
+  });
+}
+
+function commitChanges(target: string) {
+  const message = commitMessage.trim();
+  if (message === "") {
+    return;
+  }
+  void runAction(() => commitAll(target, message, language), target, () => {
+    commitMessage = "";
+  });
+}
+
+function pushChanges(target: string) {
+  void runAction(() => pushBranch(target, language), target);
+}
+
+function discardChange(target: string, file: ChangedFile) {
+  if (file.fingerprint === null) {
+    return;
+  }
+  const fingerprint = file.fingerprint;
+  void runAction(() => discardFile(target, file.path, fingerprint, language), target, () => {
+    discarding = null;
   });
 }
 
@@ -367,9 +401,9 @@ function onkeydown(event: KeyboardEvent) {
         <Card dense surface="raised">
           <Stack gap={2}>
             {#each thread.comments as comment, index (index)}
-              <Stack direction="row" gap={2} align="center">
-                <Text size="md" tone="fg" weight={500}>{comment.author}</Text>
-                <Text size="xs" tone="di" numeric title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
+              <Stack direction="row" gap={2} align="center" wrap>
+                <Text size="md" tone="fg" weight={500} truncate title={comment.author}>{comment.author}</Text>
+                <Text size="xs" tone="di" numeric wrap="nowrap" title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
                 {/if}
@@ -495,6 +529,38 @@ function onkeydown(event: KeyboardEvent) {
               <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
             </Stack>
           {/snippet}
+          {#if name !== null && review.git !== null}
+            <Stack direction="column" gap={2} padding={3}>
+              <Stack direction="row" gap={2} align="center">
+                <Text size="sm" tone="tx" mono truncate>{review.git.branch}</Text>
+                <Text size="xs" tone="di" truncate>{t("review.git.base", { base: review.git.base })}</Text>
+              </Stack>
+              {#if review.git.ahead > 0}
+                <Text size="xs" tone="warn">{t("review.git.ahead", { count: review.git.ahead })}</Text>
+                {#each review.git.unpushed as commit (commit.sha)}
+                  <Text size="xs" tone="di" mono truncate>{commit.sha} {commit.subject}</Text>
+                {/each}
+              {/if}
+              <TextField bind:value={commitMessage} label={t("review.git.message")} placeholder={t("review.git.messagePlaceholder")} />
+              <Stack direction="row" gap={2} align="end">
+                <Button variant="primary" disabled={actionBusy || commitMessage.trim() === "" || changes.files.length === 0} onclick={() => commitChanges(name)}>
+                  {t("review.git.commit")}
+                </Button>
+                <Button variant="outline" disabled={actionBusy || (review.git.pushed && review.git.ahead === 0)} onclick={() => pushChanges(name)}>
+                  {t("review.git.push")}
+                </Button>
+              </Stack>
+            </Stack>
+            <Separator />
+          {:else if name !== null && review.gitFailure !== null}
+            <Stack padding={3}>
+              <Notice
+                lead={t("review.git.unavailable")}
+                detail={review.gitFailure.detail === "" ? t("daemon.noDetail") : review.gitFailure.detail}
+              />
+            </Stack>
+            <Separator />
+          {/if}
           {#if changes.truncated}
             <Text size="xs" tone="warn">{t("review.truncated")}</Text>
           {/if}
@@ -512,7 +578,7 @@ function onkeydown(event: KeyboardEvent) {
             }}>
               <Stack direction="row" gap={2} align="center">
                 <Text size="xs" tone="di">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
-                <Text size="sm" tone="tx" mono truncate>{fileLabel(file)}</Text>
+                <Text size="sm" tone="tx" mono truncate title={fileLabel(file)}>{fileLabel(file)}</Text>
                 <Text size="xs" tone="ok" numeric>+{file.added}</Text>
                 <Text size="xs" tone="err" numeric>−{file.removed}</Text>
               </Stack>
@@ -537,13 +603,27 @@ function onkeydown(event: KeyboardEvent) {
           {#if current !== null}
             <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
-              <Text size="sm" tone="fg" mono truncate>{fileLabel(current)}</Text>
+              <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
               <Stack direction="row" gap={1} align="center">
                 <Text size="xs" tone="ok" numeric>+{current.added}</Text>
                 <Text size="xs" tone="err" numeric>−{current.removed}</Text>
               </Stack>
               <Text size="xs" tone="di" numeric wrap="nowrap">{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
               <Spacer />
+              {#if name !== null && current.status === "modified" && current.fingerprint !== null}
+                {#if discarding === current.path}
+                  <Button variant="danger" size="sm" disabled={actionBusy} onclick={() => discardChange(name, current)}>
+                    {t("review.discard.confirm")}
+                  </Button>
+                  <Button variant="ghost" size="sm" onclick={() => { discarding = null; }}>
+                    {t("review.discard.cancel")}
+                  </Button>
+                {:else}
+                  <Button variant="ghost" size="sm" disabled={actionBusy} onclick={() => { discarding = current.path; }}>
+                    {t("review.discard.start")}
+                  </Button>
+                {/if}
+              {/if}
               <Button variant="outline" size="sm" loose iconBleed icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
                 if (viewed.has(current.path)) {
                   viewed.delete(current.path);
@@ -569,6 +649,11 @@ function onkeydown(event: KeyboardEvent) {
                 }}
               />
             </Stack>
+            {#if discarding === current.path}
+              <Stack direction="column" padding={2} paddingX={4}>
+                <Text size="xs" tone="err" wrap="words">{t("review.discard.warning")}</Text>
+              </Stack>
+            {/if}
             <Separator />
           {/if}
           <Stack direction="column" gap={2} padding={3} grow>

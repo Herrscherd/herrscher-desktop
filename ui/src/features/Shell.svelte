@@ -3,6 +3,7 @@ import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn } from "../lib/ui";
 import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
+import { ignoreConsumed } from "../model/consumedKeys";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -251,13 +252,15 @@ function onkeydown(event: KeyboardEvent) {
   }
 }
 
+const onShortcutKeydown = ignoreConsumed(onkeydown);
+
 onMount(() => {
   void workspace.refresh();
   return () => workspace.dispose();
 });
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} {onkeydown} onfocus={() => void registry.refresh()} />
+<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} onkeydown={onShortcutKeydown} onfocus={() => void registry.refresh()} />
 
 <ShellColumn>
 {#snippet children()}
