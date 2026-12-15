@@ -174,6 +174,10 @@ function hasDefaultAccount(card: ProviderCard): boolean {
   return card.accounts.some((account) => account.isDefault);
 }
 
+const actionSlotPx = 24;
+const toggleSlotPx = 28;
+const addProviderSlotPx = 141;
+
 function remedyFor(card: ProviderCard): string | null {
   return card.remedy === null ? null : remedyCommand(card.remedy);
 }
@@ -185,6 +189,7 @@ function remedyFor(card: ProviderCard): string | null {
       <Text as="p" size="md" tone="mu" maxWidthCss="492.890625px" fid="provider-intro">{t("providers.intro")}</Text>
     </Stack>
     <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void load()}>{t("providers.detect")}</Button>
+    <Spacer width={addProviderSlotPx} />
   </Stack>
 
   <Stack direction="column" gapCss="0" marginCss="16px 0 0">
@@ -245,7 +250,7 @@ function remedyFor(card: ProviderCard): string | null {
                     <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
                     <Stack basisCss="110px"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
                     <Stack basisCss="120px"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
-                    <Spacer width={24} />
+                    <Spacer width={actionSlotPx} />
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
                     {@const weekly = weeklyOf(account)}
@@ -274,7 +279,7 @@ function remedyFor(card: ProviderCard): string | null {
                           <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
                         {/if}
                       </Stack>
-                      <Spacer width={24} />
+                      <Spacer width={actionSlotPx} />
                     </Stack>
                   {/each}
                 </Stack>
@@ -331,7 +336,7 @@ function remedyFor(card: ProviderCard): string | null {
                   <Monogram letter={providerInitial(card)} />
                   <Stack grow><Text size="md" weight={500} tone="fg">{card.name}</Text></Stack>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
-                  <Spacer width={28} />
+                  <Spacer width={toggleSlotPx} />
                 </Stack>
               {/each}
             </Card>
