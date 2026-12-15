@@ -1,7 +1,7 @@
 <script lang="ts">
+import type { Hue } from "./hue";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
-import type { Hue } from "./hue";
 
 interface Props {
   letter?: string;
