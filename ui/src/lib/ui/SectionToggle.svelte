@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { ChevronDown } from "./icons";
+import DisclosureChevron from "./DisclosureChevron.svelte";
 
 interface Props {
   title: string;
@@ -33,9 +33,7 @@ const id = $props.id();
     {#if count !== undefined}
       <span class="count">{count}</span>
     {/if}
-    <span class="chevron" data-open={open}>
-      <ChevronDown size={variant === "row" ? 13 : 12} aria-hidden="true" />
-    </span>
+    <DisclosureChevron {open} size={variant === "row" ? 13 : 12} />
   </button>
   {#if open}
     <div {id} class="content">{@render children()}</div>
@@ -101,15 +99,6 @@ const id = $props.id();
     flex-shrink: 0;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
-  }
-
-  .chevron {
-    display: inline-flex;
-    transition: transform var(--motion) ease-out;
-  }
-
-  .chevron[data-open="false"] {
-    transform: rotate(-90deg);
   }
 
   .content {
