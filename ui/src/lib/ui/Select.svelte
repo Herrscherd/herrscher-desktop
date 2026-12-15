@@ -34,6 +34,10 @@ let {
   leading = "default",
   chevron = false,
 }: Props = $props();
+
+const selectedLabel = $derived(
+  groups.flatMap((group) => group.options).find((option) => option.value === value)?.label,
+);
 </script>
 
 {#snippet control()}
@@ -44,6 +48,7 @@ let {
     style:width={chevron ? undefined : width}
     {disabled}
     aria-label={label}
+    title={selectedLabel}
     data-leading={leading === "body" ? leading : undefined}
     bind:value
   >
@@ -84,6 +89,7 @@ let {
     background: var(--secondary);
     color-scheme: dark;
     cursor: pointer;
+    text-overflow: ellipsis;
   }
 
   .select:disabled {
@@ -98,7 +104,8 @@ let {
   .select.framed {
     height: 28px;
     max-width: none;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     padding: 0 9px;
     border-radius: 7px;
     font: 400 12.5px / 1 var(--font);
