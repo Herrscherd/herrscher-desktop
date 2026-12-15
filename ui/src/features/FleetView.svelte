@@ -540,8 +540,23 @@ function gatewaysOf(session: string): readonly string[] {
       {#snippet header()}
         <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.sessionsTable")}</Text>
         <Spacer />
-        <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
-        <Button variant="ghost" size="sm" icon={ArrowUp} iconSize={12} tight onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          label={t("fleet.col.kind")}
+          pressed={sort.key === "kind"}
+          onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button
+        >
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={ArrowUp}
+          iconSize={12}
+          tight
+          label={t("fleet.sort.activity")}
+          pressed={sort.key === "activity"}
+          onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button
+        >
         <Segmented
           label={t("fleet.filter.label")}
           options={filterOptions}
