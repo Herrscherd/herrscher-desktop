@@ -367,9 +367,9 @@ function onkeydown(event: KeyboardEvent) {
         <Card dense surface="raised">
           <Stack gap={2}>
             {#each thread.comments as comment, index (index)}
-              <Stack direction="row" gap={2} align="center">
-                <Text size="md" tone="fg" weight={500}>{comment.author}</Text>
-                <Text size="xs" tone="di" numeric title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
+              <Stack direction="row" gap={2} align="center" wrap>
+                <Text size="md" tone="fg" weight={500} truncate title={comment.author}>{comment.author}</Text>
+                <Text size="xs" tone="di" numeric wrap="nowrap" title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
                 {/if}
@@ -512,7 +512,7 @@ function onkeydown(event: KeyboardEvent) {
             }}>
               <Stack direction="row" gap={2} align="center">
                 <Text size="xs" tone="di">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
-                <Text size="sm" tone="tx" mono truncate>{fileLabel(file)}</Text>
+                <Text size="sm" tone="tx" mono truncate title={fileLabel(file)}>{fileLabel(file)}</Text>
                 <Text size="xs" tone="ok" numeric>+{file.added}</Text>
                 <Text size="xs" tone="err" numeric>−{file.removed}</Text>
               </Stack>
@@ -537,7 +537,7 @@ function onkeydown(event: KeyboardEvent) {
           {#if current !== null}
             <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
-              <Text size="sm" tone="fg" mono truncate>{fileLabel(current)}</Text>
+              <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
               <Stack direction="row" gap={1} align="center">
                 <Text size="xs" tone="ok" numeric>+{current.added}</Text>
                 <Text size="xs" tone="err" numeric>−{current.removed}</Text>
