@@ -1,5 +1,5 @@
 import type { FlagStorage } from "./focus";
-import type { HealthCheck, HealthGroup, HealthSnapshot } from "./health";
+import { checkReady, type HealthCheck, type HealthGroup, type HealthSnapshot } from "./health";
 import { normalizeSearch } from "./models";
 
 export const firstRunSteps = ["daemon", "providers", "project"] as const;
@@ -86,7 +86,7 @@ export interface StateCounts {
 
 export function stateCounts(checks: readonly HealthCheck[]): StateCounts {
   return {
-    detected: checks.filter((check) => check.state === "ok").length,
+    detected: checks.filter((check) => checkReady(check.state)).length,
     pending: checks.filter((check) => check.state === "degraded" || check.state === "down").length,
     off: checks.filter((check) => check.state === "off").length,
   };

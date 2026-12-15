@@ -26,6 +26,7 @@ import {
   LiveStatus,
   LoaderCircle,
   Monogram,
+  Notice,
   Pane,
   Plus,
   Progress,
@@ -38,7 +39,7 @@ import {
   Text,
   type Tone,
 } from "../lib/ui";
-import { agentInitial, brandInitial } from "../model/agents";
+import { brandInitial } from "../model/agents";
 import { loadGatewayChecks } from "../model/creation";
 import {
   activityText,
@@ -66,7 +67,7 @@ import {
 import { formatDollars } from "../model/format";
 import type { GatewayCheck } from "../model/gateways";
 import type { BadgeKind } from "../model/groups";
-import { noticeLook, stateChipTone, stateLook } from "../model/health";
+import { checkReady, noticeLook, stateChipTone, stateLook } from "../model/health";
 import { hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
@@ -108,10 +109,11 @@ const rows = $derived(
   }),
 );
 const gatewayChecks = $derived(gateways?.ok ? gateways.value : []);
-const gatewayIssues = $derived(gatewayChecks.filter((gateway) => gateway.state !== "ok"));
+const gatewayIssues = $derived(gatewayChecks.filter((gateway) => !checkReady(gateway.state)));
+const gatewayFailure = $derived(gateways !== null && !gateways.ok ? gateways.failure : null);
 const surfaces = $derived(fleetSurfacesOf(rows, gatewayChecks.map((gateway) => gateway.name)));
 const surfaceGone = $derived(
-  gateways !== null && !surfaces.some((option) => surfaceKey(option) === surfaceKey(surface)),
+  gateways?.ok === true && !surfaces.some((option) => surfaceKey(option) === surfaceKey(surface)),
 );
 const visibleSurfaces = $derived(surfaceGone ? [...surfaces, surface] : surfaces);
 const totals = $derived(fleetTotals(rows));
@@ -365,15 +367,19 @@ function gatewaysOf(session: string): readonly string[] {
         />
       {/if}
     </Stack>
+    {#if gatewayFailure !== null}
+      <Notice
+        lead={t(`failure.${gatewayFailure.code}`)}
+        detail={gatewayFailure.detail === "" ? t("daemon.noDetail") : gatewayFailure.detail}
+      />
+    {/if}
     {#if gatewayIssues.length > 0}
       <Stack direction="row" gap={2} wrap>
         {#each gatewayIssues as gateway (gateway.name)}
           {@const look = stateLook(gateway.state)}
-          <Chip
-            tone={stateChipTone(look.tone)}
-            title={gateway.detail === null ? undefined : t(noticeLook(gateway.detail).key, noticeLook(gateway.detail).params)}
-          >
-            {gateway.name}: {t(look.key)}
+          {@const detailLook = gateway.detail === null ? null : noticeLook(gateway.detail)}
+          <Chip tone={stateChipTone(look.tone)} title={detailLook === null ? undefined : t(detailLook.key, detailLook.params)}>
+            {t("fleet.gateway.issue", { name: gateway.name, state: t(look.key) })}
           </Chip>
         {/each}
       </Stack>
@@ -390,7 +396,7 @@ function gatewaysOf(session: string): readonly string[] {
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
-                <Monogram letter={agentInitial(approval.session)} size="sm" />
+                {@render brandMark(approval.session, "sm")}
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
                   {@render brandMark(gateway, "xxs")}

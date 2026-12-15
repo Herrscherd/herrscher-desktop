@@ -56,6 +56,10 @@ export function oneOf<T extends string>(value: string, allowed: readonly T[]): T
   return (allowed as readonly string[]).includes(value) ? (value as T) : null;
 }
 
+export function checkReady(state: HealthState): boolean {
+  return state === "ok";
+}
+
 export function parseNotice(value: string): Notice | null {
   return value === "" ? null : noticeOfRow(decodeJson(value));
 }
@@ -106,18 +110,15 @@ export interface KindCheck {
 }
 
 export function parseKinds(json: string, group: HealthGroup): KindCheck[] | null {
-  const snapshot = parseHealth(json);
-  if (snapshot === null) {
-    return null;
-  }
-  return kindsOf(snapshot.checks.filter((check) => check.group === group));
+  const checks = parseGroupChecks(json, group);
+  return checks === null ? null : kindsOf(checks);
 }
 
 function kindsOf(checks: HealthCheck[]): KindCheck[] {
   const byName = new Map<string, KindCheck>();
   for (const check of checks) {
     const current = byName.get(check.name);
-    if (current === undefined || (current.state !== "ok" && check.state === "ok")) {
+    if (current === undefined || (!checkReady(current.state) && checkReady(check.state))) {
       byName.set(check.name, {
         name: check.name,
         state: check.state,
@@ -149,6 +150,11 @@ export function parseHealth(json: string): HealthSnapshot | null {
     },
     checks,
   };
+}
+
+export function parseGroupChecks(json: string, group: HealthGroup): HealthCheck[] | null {
+  const snapshot = parseHealth(json);
+  return snapshot === null ? null : snapshot.checks.filter((check) => check.group === group);
 }
 
 export interface NoticeLook {

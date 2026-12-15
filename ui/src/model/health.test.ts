@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkReady,
   checksByGroup,
   type HealthCheck,
   type HealthSnapshot,
@@ -286,6 +287,15 @@ describe("verdictLook", () => {
   it("maps each verdict to its label and tone", () => {
     expect(verdictLook("healthy")).toEqual({ key: "health.verdict.healthy", tone: "ok" });
     expect(verdictLook("degraded")).toEqual({ key: "health.verdict.degraded", tone: "warn" });
+  });
+});
+
+describe("checkReady", () => {
+  it("is true only when the check is ok", () => {
+    expect(checkReady("ok")).toBe(true);
+    expect(checkReady("degraded")).toBe(false);
+    expect(checkReady("down")).toBe(false);
+    expect(checkReady("off")).toBe(false);
   });
 });
 

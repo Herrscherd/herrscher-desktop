@@ -30,8 +30,8 @@ import {
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { loadGatewayChecks, loadSkills } from "../model/creation";
-import { type GatewayCheck, gatewayReady } from "../model/gateways";
-import { stateLook } from "../model/health";
+import type { GatewayCheck } from "../model/gateways";
+import { checkReady, stateLook } from "../model/health";
 import { overlaysPanel } from "../model/layout";
 import type { Listing } from "../model/listing";
 import { loadMCPRegistry, type MCPRegistryRow } from "../model/mcp";
@@ -272,7 +272,7 @@ function closeDuplicate(created: string | null) {
               {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
             </SectionLabel>
             {@const state = gatewayStates.get(gateway.kind)}
-            {#if state !== undefined && !gatewayReady(state)}
+            {#if state !== undefined && !checkReady(state)}
               <Text size="xs" tone="di">{t(stateLook(state).key)}</Text>
             {/if}
             {#if gateway.linked}

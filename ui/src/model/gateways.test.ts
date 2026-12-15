@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gatewayReady, parseGatewayChecks } from "./gateways";
+import { parseGatewayChecks } from "./gateways";
 
 const reply = JSON.stringify({
   checks: [
@@ -32,6 +32,19 @@ describe("parseGatewayChecks", () => {
     ]);
   });
 
+  it("keeps an ok gateway and an off gateway together, each with its state and account", () => {
+    const json = JSON.stringify({
+      checks: [
+        { group: "gateways", name: "discord", state: "ok", account: "VSK Studio" },
+        { group: "gateways", name: "telegram", state: "off", account: "" },
+      ],
+    });
+    expect(parseGatewayChecks(json)).toEqual([
+      { name: "discord", state: "ok", account: "VSK Studio", detail: null },
+      { name: "telegram", state: "off", account: "", detail: null },
+    ]);
+  });
+
   it("ignores checks outside the gateways group", () => {
     const json = JSON.stringify({
       checks: [
@@ -49,14 +62,5 @@ describe("parseGatewayChecks", () => {
 
   it("returns an empty list when no gateway is declared", () => {
     expect(parseGatewayChecks(JSON.stringify({ checks: [] }))).toEqual([]);
-  });
-});
-
-describe("gatewayReady", () => {
-  it("is true only when the gateway is ok", () => {
-    expect(gatewayReady("ok")).toBe(true);
-    expect(gatewayReady("degraded")).toBe(false);
-    expect(gatewayReady("down")).toBe(false);
-    expect(gatewayReady("off")).toBe(false);
   });
 });

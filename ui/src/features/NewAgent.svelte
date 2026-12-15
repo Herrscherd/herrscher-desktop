@@ -32,7 +32,7 @@ import {
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
 import { loadHosts, loadKinds } from "../model/creation";
-import { type KindCheck, noticeLook, stateLook } from "../model/health";
+import { checkReady, type KindCheck, noticeLook, stateLook } from "../model/health";
 import { shellQuote } from "../model/shellQuote";
 import ColorSwatches from "./ColorSwatches.svelte";
 
@@ -91,7 +91,7 @@ const nameNoteId = "agent-create-name-note";
 const listingFailed = $derived(hostFailure !== null || backendFailure !== null);
 const backendNotes = $derived(
   backendKinds.flatMap((kind) => {
-    const note = kind.state === "ok" ? null : (kind.remedy ?? kind.detail);
+    const note = checkReady(kind.state) ? null : (kind.remedy ?? kind.detail);
     return note === null ? [] : [{ name: kind.name, look: noticeLook(note) }];
   }),
 );
@@ -102,11 +102,10 @@ const backendGroups = $derived<SelectGroup[]>([
       { value: "", label: t("agents.create.backendDefault") },
       ...backendKinds.map((kind) => ({
         value: kind.name,
-        label:
-          kind.state === "ok"
-            ? kind.name
-            : t("agents.create.backendOption", { name: kind.name, state: t(stateLook(kind.state).key) }),
-        disabled: kind.state !== "ok",
+        label: checkReady(kind.state)
+          ? kind.name
+          : t("agents.create.backendOption", { name: kind.name, state: t(stateLook(kind.state).key) }),
+        disabled: !checkReady(kind.state),
       })),
     ],
   },
@@ -127,6 +126,8 @@ onMount(() => {
 
 async function loadChoices() {
   loadingChoices = true;
+  hostFailure = null;
+  backendFailure = null;
   const [hostListing, backendReading] = await Promise.all([
     loadHosts(language),
     loadKinds(language, "backends"),
@@ -229,7 +230,7 @@ async function create() {
     />
   {/if}
   {#each backendNotes as note (note.name)}
-    <Text size="xs" tone="warn">{note.name}: {t(note.look.key, note.look.params)}</Text>
+    <Text size="xs" tone="warn">{t("agents.create.backendNote", { name: note.name, note: t(note.look.key, note.look.params) })}</Text>
   {/each}
   {#snippet footer()}
     <Icon glyph={SquareTerminal} size={13} tone="di" />
