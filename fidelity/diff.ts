@@ -142,3 +142,10 @@ export function describeDivergence(divergence: Divergence): string {
       return `${divergence.fid}: ${divergence.property} maquette « ${divergence.maquette} » / app « ${divergence.app} »`;
   }
 }
+
+export function failsGate(
+  status: "conforme" | "en-cours",
+  outcome: { error: string | null; divergences: readonly Divergence[] },
+): boolean {
+  return status === "conforme" && (outcome.error !== null || outcome.divergences.length > 0);
+}

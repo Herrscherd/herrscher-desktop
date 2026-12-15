@@ -4,6 +4,7 @@ import {
   compareScreen,
   compareSnapshots,
   describeDivergence,
+  failsGate,
   normalizeStyle,
   type Snapshot,
 } from "./diff.ts";
@@ -91,5 +92,30 @@ describe("appariement", () => {
       delta: 2,
     });
     assert.equal(text, "header: y maquette 28 / app 30 (écart 2.00 px)");
+  });
+});
+
+describe("porte de la CI", () => {
+  const clean = { error: null, divergences: [] };
+  const drift = {
+    error: null,
+    divergences: [{ kind: "missing" as const, fid: "nav", side: "app" as const }],
+  };
+
+  it("fait échouer un écran conforme qui diverge", () => {
+    assert.equal(failsGate("conforme", drift), true);
+  });
+
+  it("fait échouer un écran conforme qui n'a pas pu être mesuré", () => {
+    assert.equal(failsGate("conforme", { error: "timeout", divergences: [] }), true);
+  });
+
+  it("laisse passer un écran conforme sans écart", () => {
+    assert.equal(failsGate("conforme", clean), false);
+  });
+
+  it("ne fait jamais échouer un écran en cours", () => {
+    assert.equal(failsGate("en-cours", drift), false);
+    assert.equal(failsGate("en-cours", { error: "timeout", divergences: [] }), false);
   });
 });

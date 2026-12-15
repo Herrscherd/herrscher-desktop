@@ -5,6 +5,7 @@ import {
   compareScreen,
   type Divergence,
   describeDivergence,
+  failsGate,
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
@@ -185,12 +186,6 @@ function markdownFor(result: ScreenResult): string {
   return [header, "", ...error, ...pixels, ...body, ""].join("\n");
 }
 
-function failsBuild(result: ScreenResult): boolean {
-  return (
-    result.screen.status === "conforme" && (result.error !== null || result.divergences.length > 0)
-  );
-}
-
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 const results: ScreenResult[] = [];
 try {
@@ -215,6 +210,6 @@ const summary = ["# Banc de fidélité", "", ...results.map(markdownFor)].join("
 await writeFile(resolve(reportDir, "summary.md"), summary);
 process.stdout.write(`${summary}\n`);
 
-if (results.some(failsBuild)) {
+if (results.some((result) => failsGate(result.screen.status, result))) {
   process.exitCode = 1;
 }
