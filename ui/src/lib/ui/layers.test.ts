@@ -84,6 +84,24 @@ describe("layer stack", () => {
     expect(restored[0]?.returnTo).toBe(trigger);
   });
 
+  it("hands focus back to the trigger exactly once when Escape closes a picker layer", () => {
+    const trigger = element("agent-trigger");
+    const { stack, restored } = stackWith(trigger);
+    let open = true;
+    const token = stack.push({
+      dismiss: () => {
+        open = false;
+        stack.release(token);
+        return true;
+      },
+    });
+    expect(stack.dismissTop({ key: "Escape" } as KeyboardEvent)).toBe(true);
+    expect(open).toBe(false);
+    expect(stack.isEmpty()).toBe(true);
+    expect(restored).toHaveLength(1);
+    expect(restored[0]?.returnTo).toBe(trigger);
+  });
+
   it("hands the fallback of a released layer to the restore", () => {
     const fallback = () => element("active-page");
     const { stack, restored } = stackWith(element("trigger"));

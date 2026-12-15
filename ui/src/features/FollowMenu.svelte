@@ -48,7 +48,6 @@ const namedLabel = $derived(
 
 let open = $state(false);
 let copyState = $state<CopyState>("idle");
-let triggerButton = $state<HTMLButtonElement | undefined>(undefined);
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
 const copyMessage = $derived(
@@ -65,17 +64,14 @@ function show() {
   void tick().then(() => firstAction()?.focus());
 }
 
-function hide(restoreFocus: boolean) {
+function hide() {
   open = false;
   copyState = "idle";
-  if (restoreFocus) {
-    triggerButton?.focus();
-  }
 }
 
 function toggle() {
   if (open) {
-    hide(true);
+    hide();
   } else {
     show();
   }
@@ -87,13 +83,13 @@ function within(target: EventTarget | null): boolean {
 
 function onwindowpointerdown(event: PointerEvent) {
   if (open && !within(event.target)) {
-    hide(false);
+    hide();
   }
 }
 
 function onwindowfocusout(event: FocusEvent) {
   if (open && within(event.target) && !within(event.relatedTarget)) {
-    hide(false);
+    hide();
   }
 }
 
@@ -109,7 +105,7 @@ async function copyCommand() {
 
 <svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")} onclose={() => hide(false)}>
+<Popover bind:wrapper open={open} label={t("follow.label")} onclose={hide}>
   {#snippet trigger()}
     <Button
       variant="strong"
@@ -118,7 +114,6 @@ async function copyCommand() {
       title={namedLabel ?? triggerLabel}
       expanded={open}
       popup="dialog"
-      bind:element={triggerButton}
       onclick={toggle}
       iconEnd={ChevronDown}
     >
