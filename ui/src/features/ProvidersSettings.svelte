@@ -65,6 +65,9 @@ const fallbackGroups = $derived<SelectGroup[]>([{ label: null, options: fallback
 const cards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "card") : []);
 const compactCards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "compact") : []);
 const accountTints = ["var(--account-tint-1)", "var(--account-tint-2)", "var(--account-tint-3)"] as const;
+const actionSlotPx = 24;
+const toggleSlotPx = 28;
+const addProviderSlotPx = 141;
 
 $effect(() => {
   if (daemonOnline) {
@@ -173,10 +176,6 @@ function isWarning(card: ProviderCard): boolean {
 function hasDefaultAccount(card: ProviderCard): boolean {
   return card.accounts.some((account) => account.isDefault);
 }
-
-const actionSlotPx = 24;
-const toggleSlotPx = 28;
-const addProviderSlotPx = 141;
 
 function remedyFor(card: ProviderCard): string | null {
   return card.remedy === null ? null : remedyCommand(card.remedy);
