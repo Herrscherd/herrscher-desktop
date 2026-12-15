@@ -1,14 +1,16 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   children: Snippet;
+  decorative?: boolean;
 }
 
-let { children }: Props = $props();
+let { fid = undefined, children, decorative = false }: Props = $props();
 </script>
 
-<kbd class="kbd">{@render children()}</kbd>
+<kbd class="kbd" data-fid={fid} aria-hidden={decorative ? "true" : undefined}>{@render children()}</kbd>
 
 <style>
   .kbd {

@@ -7,6 +7,7 @@ import {
   Card,
   Check,
   Chip,
+  Dialog,
   DiffView,
   FileCode,
   Footer,
@@ -33,12 +34,15 @@ import {
   Text,
   TextField,
   tabElementId,
+  Undo2,
   WandSparkles,
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
+import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
   loadPullRequestDetails,
@@ -55,9 +59,9 @@ import {
   loadChanges,
   patchLines,
   type ReviewChanges,
+  readoutBranch,
   renderedNewLines,
   selectedFile,
-  shortHead,
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../model/reviewActions";
 import { ageOf, reviewersOf } from "../model/reviewers";
@@ -112,6 +116,8 @@ let replying = $state<string | null>(null);
 let replyBody = $state("");
 let commitMessage = $state("");
 let discarding = $state<string | null>(null);
+let openingPr = $state(false);
+const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 let actionBusy = $state(false);
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
@@ -318,6 +324,12 @@ function openThreadsText(threads: ReviewThread[]): string {
   return open === 1 ? t("review.gate.openOne") : t("review.gate.openCount", { count: open });
 }
 
+function sendAgentLabel(threads: ReviewThread[]): string {
+  const open = openThreadCount(threads);
+  const count = open === 1 ? t("review.sendAgent.oneThread") : t("review.sendAgent.threads", { count: open });
+  return `${t("review.sendAgent")}, ${count}`;
+}
+
 function ageText(createdAt: string): string {
   const age = ageOf(Date.now(), createdAt);
   if (age === null) {
@@ -346,10 +358,20 @@ function moveFile(files: ChangedFile[], current: ChangedFile | null, step: numbe
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) {
+  if (event.defaultPrevented || event.altKey || isTyping(event.target)) {
     return;
   }
   if (load.state !== "ready" || tab !== "files") {
+    return;
+  }
+  if (isLaunchKey(event)) {
+    if (name !== null && load.review.pullRequest === null) {
+      event.preventDefault();
+      openingPr = true;
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey) {
     return;
   }
   const files = filterFiles(load.review.changes.files, query);
@@ -444,15 +466,14 @@ function onkeydown(event: KeyboardEvent) {
     {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, renderedLines)}
     {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
-      {#if review.pullRequest === null}
-        <Stack direction="row" gap={2} align="end">
-          <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
-          <Button variant="primary" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy || openTitle.trim() === ""} onclick={() => openRequest(name)}>
-            {t("review.openPr.send")}
-            <Kbd>Ctrl</Kbd>
-            <Kbd>↵</Kbd>
-          </Button>
-        </Stack>
+      {#if name !== null && review.pullRequest === null}
+        <Button variant="accent" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} keyshortcuts={launchShortcutKeys(modifier)} fid="review-open-pr" onclick={() => { openingPr = true; }}>
+          {t("review.openPr.send")}
+          <Stack direction="row" gapCss="8px" align="center">
+            <Kbd decorative fid="review-open-pr-ctrl">{t(shortcutModifierKeys[modifier])}</Kbd>
+            <Kbd decorative fid="review-open-pr-enter">{t("keys.enter")}</Kbd>
+          </Stack>
+        </Button>
       {/if}
     {/snippet}
     <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
@@ -481,10 +502,6 @@ function onkeydown(event: KeyboardEvent) {
         </Button>
       {/if}
       <Spacer />
-      <Icon glyph={GitBranch} size={12} tone="mu" />
-      <Text size="xs" tone="mu" mono truncate minWidth="24px">{shortHead(changes.head)}</Text>
-      <Text size="xs" tone="di">→</Text>
-      <Text size="xs" tone="di" mono truncate minWidth="24px">{changes.base}</Text>
       {#if tab === "files"}
         <Stack direction="row" gap={1} align="center">
           <Kbd>J</Kbd><Kbd>K</Kbd>
@@ -622,10 +639,6 @@ function onkeydown(event: KeyboardEvent) {
                   <Button variant="ghost" size="sm" onclick={() => { discarding = null; }}>
                     {t("review.discard.cancel")}
                   </Button>
-                {:else}
-                  <Button variant="ghost" size="sm" disabled={actionBusy} onclick={() => { discarding = current.path; }}>
-                    {t("review.discard.start")}
-                  </Button>
                 {/if}
               {/if}
               <Button variant="outline" size="sm" loose iconBleed icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
@@ -685,15 +698,41 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          <Footer>
-            <Stack direction="row" gap={2} align="center">
-              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
-                {t("review.sendAgent")}
-                <Chip tone="warn" size="xs">{openThreadCount(review.threads)}</Chip>
-              </Button>
+          <Footer height={52} paddingX={4} fid="review-footer">
+            <Stack direction="row" gap={2} align="center" grow minWidthCss="0">
+              <Stack direction="row" gap={1} align="center" minWidthCss="0" fid="review-branch">
+                <Icon glyph={GitBranch} size={13} tone="mu" />
+                <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
+              </Stack>
+              <Text tone="di" fid="review-arrow">→</Text>
+              <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
+              <Stack direction="row" gap={2} align="center" grow justify="end" minWidthCss="0" scrollX>
+                {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
+                  <Button variant="ghost" size="sm" icon={Undo2} iconSize={13} disabled={actionBusy} fid="review-discard" onclick={() => { discarding = current.path; }}>
+                    {t("review.discard.file")}
+                  </Button>
+                {/if}
+                <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={sendAgentLabel(review.threads)} fid="review-send-agent" onclick={() => askAgent(name, review.threads)}>
+                  {t("review.sendAgent")}
+                  <Stack direction="row" align="center" marginCss="0 0 0 2px">
+                    <Chip tone="warn" size="xs" fid="review-send-agent-count">{openThreadCount(review.threads)}</Chip>
+                  </Stack>
+                </Button>
+                {@render prFooter()}
+              </Stack>
             </Stack>
-            {@render prFooter()}
           </Footer>
+          {#if openingPr && name !== null && review.pullRequest === null}
+            <Dialog title={t("review.openPr.dialogTitle")} closeLabel={t("review.openPr.close")} onclose={() => { openingPr = false; }}>
+              <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
+              {#snippet footer()}
+                <Button variant="ghost" onclick={() => { openingPr = false; }}>{t("review.openPr.cancel")}</Button>
+                <Button variant="primary" disabled={actionBusy || openTitle.trim() === ""} onclick={() => { openingPr = false; openRequest(name); }}>
+                  {t("review.openPr.send")}
+                </Button>
+              {/snippet}
+            </Dialog>
+          {/if}
         </Stack>
         {#if !reviewersOverlay || reviewersShown}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>

@@ -17,6 +17,7 @@ interface Props extends Fidable {
   gapCss?: string | undefined;
   basisCss?: string | undefined;
   maxWidthCss?: string | undefined;
+  minWidthCss?: string | undefined;
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
@@ -45,6 +46,7 @@ let {
   gapCss = undefined,
   basisCss = undefined,
   maxWidthCss = undefined,
+  minWidthCss = undefined,
   gutter = false,
   height = undefined,
   sunk = false,
@@ -91,6 +93,7 @@ function revealFocused(event: FocusEvent) {
       ? "24px"
       : undefined
     : densitySpace(paddingX)}
+  style:min-width={minWidthCss}
   style:max-width={maxWidthCss}
   style:width={maxWidthCss === undefined ? undefined : "100%"}
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}

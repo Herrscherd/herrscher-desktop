@@ -6,8 +6,8 @@ import {
   foldUnchanged,
   parseChanges,
   patchLines,
+  readoutBranch,
   selectedFile,
-  shortHead,
   splitLines,
 } from "./review";
 
@@ -233,12 +233,6 @@ describe("selectedFile", () => {
   });
 });
 
-describe("shortHead", () => {
-  it("keeps the seven first characters of the head", () => {
-    expect(shortHead("9c1d2e3f4a5b")).toBe("9c1d2e3");
-  });
-});
-
 describe("fileCountKey", () => {
   it("picks the singular message for exactly one file", () => {
     expect(fileCountKey(1)).toBe("review.fileOne");
@@ -294,5 +288,15 @@ describe("foldUnchanged", () => {
     const items = foldUnchanged(patchLines("@@ -1,2 +1,2 @@\n a\n-b\n+c"));
     expect(items.every((item) => item.kind === "line")).toBe(true);
     expect(items).toHaveLength(4);
+  });
+});
+
+describe("readoutBranch", () => {
+  it("prend la branche de session git quand elle est disponible", () => {
+    expect(readoutBranch({ branch: "session/alpha" }, "abc1234")).toBe("session/alpha");
+  });
+
+  it("retombe sur le head quand session git a échoué", () => {
+    expect(readoutBranch(null, "abc1234")).toBe("abc1234");
   });
 });

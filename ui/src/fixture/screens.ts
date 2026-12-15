@@ -292,6 +292,51 @@ const reviewedGit = {
   unpushed: [],
 };
 
+const longReviewedBase =
+  "release/2026.12-refonte-de-la-liste-des-fichiers-et-des-commentaires-en-ligne";
+const longReviewedBranch =
+  "session/revue-desk-correction-de-la-troncature-des-noms-de-branche-longs";
+
+const footerBase = "master";
+const footerBranch = "feat/protocol-schema";
+const footerThread = {
+  id: "footer-thread",
+  path: "src/app.txt",
+  line: 1,
+  resolved: false,
+  comments: [{ author: "reviewer", body: "Relire ce bloc", createdAt: "2026-12-15T08:00:00Z" }],
+};
+
+function reviewReplies(
+  base: string,
+  branch: string,
+  gitAvailable = true,
+  threads: readonly unknown[] = [],
+): Record<string, string> {
+  return {
+    ...shellReplies,
+    "session list --json": JSON.stringify(reviewedSessions),
+    [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
+      ...reviewedChanges,
+      base,
+    }),
+    ...(gitAvailable
+      ? {
+          [`session git --name=${reviewedSession} --json`]: JSON.stringify({
+            ...reviewedGit,
+            base,
+            branch,
+          }),
+        }
+      : {}),
+    [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
+    [`session pr comments --name=${reviewedSession} --json`]: JSON.stringify(threads),
+    "approve list --json": "[]",
+    "host list --json": "[]",
+    "schedule list --json": "[]",
+  };
+}
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     kind: "section",
@@ -315,24 +360,29 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReviewDiscard: {
     kind: "section",
     section: "sessions",
-    replies: {
-      ...shellReplies,
-      "session list --json": JSON.stringify(reviewedSessions),
-      [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
-      [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
-      [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
-      [`session pr comments --name=${reviewedSession} --json`]: "[]",
-      "approve list --json": "[]",
-      "host list --json": "[]",
-      "schedule list --json": "[]",
-    },
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
+  },
+  ReviewLongBranch: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(longReviewedBase, longReviewedBranch),
+  },
+  ReviewFooter: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(footerBase, footerBranch, true, [footerThread]),
+  },
+  ReviewGitUnavailable: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
   },
   Flotte: {
     kind: "view",
     view: "fleet",
     replies: {
       ...shellReplies,
-      "session list --json": "[]",
+      "session list --json": JSON.stringify(sessionRows),
       "usage --range 24h --json": JSON.stringify(usageLimits),
       "host list --json": "[]",
       "schedule list --json": "[]",

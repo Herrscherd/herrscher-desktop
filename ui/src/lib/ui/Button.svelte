@@ -1,15 +1,15 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import DisclosureChevron from "./DisclosureChevron.svelte";
+import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
-interface Props {
+interface Props extends Fidable {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
-  tight?: boolean;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
@@ -29,16 +29,17 @@ interface Props {
   pressed?: boolean | undefined;
   pressedFill?: boolean;
   description?: string | undefined;
+  keyshortcuts?: string | undefined;
   element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
 
 let {
+  fid = undefined,
   variant = "outline",
   size = "md",
   icon,
   iconSize,
-  tight = false,
   loose = false,
   iconBleed = false,
   insetStart = false,
@@ -58,6 +59,7 @@ let {
   pressed,
   pressedFill = true,
   description,
+  keyshortcuts,
   element = $bindable(),
   children,
 }: Props = $props();
@@ -70,9 +72,9 @@ const descriptionId = `${uid}-description`;
 <button
   bind:this={element}
   class="button"
+  data-fid={fid}
   data-variant={variant}
   data-size={size}
-  class:tight={tight || size === "sm"}
   class:loose
   class:iconBleed
   class:insetStart
@@ -88,6 +90,7 @@ const descriptionId = `${uid}-description`;
   aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
+  aria-keyshortcuts={keyshortcuts}
   aria-describedby={description === undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
 >
@@ -115,7 +118,7 @@ const descriptionId = `${uid}-description`;
     align-items: center;
     gap: 6px;
     flex: none;
-    font: 500 12.5px / 1 var(--font);
+    font: 500 12.5px / 1.45 var(--font);
     white-space: nowrap;
     color: var(--tx);
     background: none;
@@ -166,12 +169,11 @@ const descriptionId = `${uid}-description`;
     line-height: 17.4px;
   }
 
-  .button.tight > :global(.icon:first-child),
-  .button.tight > :global(.monogram:first-child) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {
     margin-left: var(--tight-inset);
   }
 
-  .button.tight > :global(.icon:nth-last-child(1 of :not([hidden]))) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:nth-last-child(1 of :not([hidden]))) {
     margin-right: var(--tight-inset);
   }
 

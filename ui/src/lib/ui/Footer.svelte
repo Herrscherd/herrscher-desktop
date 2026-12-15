@@ -1,19 +1,22 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
+import { densitySpace } from "./density";
+import type { Gap } from "./tone";
 
-interface Props {
+interface Props extends Fidable {
   children: Snippet;
+  height?: number;
+  paddingX?: Gap;
 }
 
-let { children }: Props = $props();
+let { fid = undefined, children, height = 48, paddingX = 2 }: Props = $props();
 </script>
 
-<div class="footer">{@render children()}</div>
+<div class="footer" data-fid={fid} style:height={`${height}px`} style:padding={`0 ${densitySpace(paddingX)}`}>{@render children()}</div>
 
 <style>
   .footer {
-    height: 48px;
-    padding: 0 8px;
     border-top: 1px solid var(--line);
     background: var(--sb);
     display: flex;
