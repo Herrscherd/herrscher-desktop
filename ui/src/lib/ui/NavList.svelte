@@ -13,3 +13,10 @@ let { id = undefined, label, children }: Props = $props();
 <nav {id} aria-label={label}>
   {@render children()}
 </nav>
+
+<style>
+  nav {
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+  }
+</style>

@@ -5,7 +5,6 @@ import {
   Bot,
   BotMessageSquare,
   Button,
-  ChevronDown,
   CircleCheck,
   Column,
   Dot,
@@ -47,6 +46,7 @@ import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
 import SurfacesSettings from "./SurfacesSettings.svelte";
 import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
+import { type NavSnapshot, reconcileNav, toggledNavOpen } from "./settingsNav";
 import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
@@ -55,9 +55,10 @@ interface Props {
   version: string;
   daemonOnline: boolean;
   onclose: () => void;
+  navOpen?: boolean;
 }
 
-let { registry, version, daemonOnline, onclose }: Props = $props();
+let { registry, version, daemonOnline, onclose, navOpen = $bindable(false) }: Props = $props();
 
 const { language, label, t } = useLocale();
 const section = $derived(registry.route.params.section ?? "hosts");
@@ -65,8 +66,8 @@ const pluginPage = $derived(registry.settingsScreen(section));
 let query = $state("");
 let viewportWidth = $state(window.innerWidth);
 const stacked = $derived(stacksSettingsNav(viewportWidth));
-let navOpen = $state(false);
 let navToggle = $state<HTMLButtonElement>();
+let observedNav: NavSnapshot | undefined;
 
 const sectionIcons: Record<string, IconGlyph> = {
   providers: Bot,
@@ -99,6 +100,31 @@ const visibleGroups = $derived(
     .filter((group) => group.sections.length > 0),
 );
 const currentItem = $derived(registry.settings.flatMap((group) => group.sections).find((item) => item.id === section));
+
+$effect(() => {
+  if (stacked && !navOpen) {
+    query = "";
+  }
+});
+
+$effect(() => {
+  const current = { open: navOpen, stacked };
+  if (observedNav === undefined) {
+    observedNav = current;
+    return;
+  }
+  const focusLost = document.activeElement === null || document.activeElement === document.body;
+  const next = reconcileNav(observedNav, current, focusLost);
+  observedNav = { open: next.open, stacked };
+  if (next.open !== navOpen) {
+    navOpen = next.open;
+  }
+  if (next.focus === "toggle") {
+    navToggle?.focus();
+  } else if (next.focus === "activeItem") {
+    document.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+  }
+});
 </script>
 
 <svelte:window bind:innerWidth={viewportWidth} />
@@ -126,7 +152,6 @@ const currentItem = $derived(registry.settings.flatMap((group) => group.sections
             registry.open(item.route);
             if (stacked) {
               navOpen = false;
-              navToggle?.focus();
             }
           }}
         >
@@ -149,9 +174,8 @@ const currentItem = $derived(registry.settings.flatMap((group) => group.sections
   {/if}
 {/snippet}
 
-{#snippet page()}
-  <ScrollArea label={t("settings.label")}>
-    <Column width={layout.width} paddingCss={layout.padding}>
+{#snippet column()}
+  <Column width={layout.width} paddingCss={layout.padding}>
       {#if section === "providers"}
         <ProvidersSettings {registry} {daemonOnline} />
       {:else if section === "skills"}
@@ -192,27 +216,40 @@ const currentItem = $derived(registry.settings.flatMap((group) => group.sections
           {/key}
         {/if}
       {/if}
-    </Column>
+  </Column>
+{/snippet}
+
+{#snippet page()}
+  <ScrollArea label={t("settings.label")}>
+    {#if stacked}
+      <Stack padding={4}>
+        {@render column()}
+      </Stack>
+    {:else}
+      {@render column()}
+    {/if}
   </ScrollArea>
 {/snippet}
 
 {#if stacked}
   <Stack grow>
-    <Stack sunk paddingCss="8px" gap={2}>
+    <Stack sunk padding={2} gap={2}>
       {@render backButton()}
       <Button
         bind:element={navToggle}
         variant="ghost"
         size="sm"
         icon={sectionIcons[section]}
-        iconEnd={ChevronDown}
+        disclosureOpen={navOpen}
         expanded={navOpen}
         controls={navOpen ? "settings-nav" : undefined}
+        truncate
+        title={currentItem === undefined ? undefined : label(currentItem.text)}
         onclick={() => {
-          navOpen = !navOpen;
+          navOpen = toggledNavOpen(navOpen);
         }}
       >
-        {currentItem === undefined ? "" : label(currentItem.text)}
+        <Text size="base" tone="tx" truncate minWidth="0">{currentItem === undefined ? "" : label(currentItem.text)}</Text>
       </Button>
       {#if navOpen}
         <NavList id="settings-nav" label={t("settings.navLabel")}>

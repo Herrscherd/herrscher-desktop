@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import DisclosureChevron from "./DisclosureChevron.svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
@@ -14,6 +15,8 @@ interface Props {
   insetStart?: boolean;
   gap?: 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
+  disclosureOpen?: boolean | undefined;
+  truncate?: boolean;
   width?: number | undefined;
   disabled?: boolean;
   type?: "button" | "submit";
@@ -39,6 +42,8 @@ let {
   insetStart = false,
   gap = undefined,
   iconEnd,
+  disclosureOpen,
+  truncate = false,
   width,
   disabled = false,
   type = "button",
@@ -65,6 +70,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   class:loose
   class:iconBleed
   class:insetStart
+  class:truncate
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -81,7 +87,9 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     <Icon glyph={icon} size={glyphSize} />
   {/if}
   {@render children()}
-  {#if iconEnd}
+  {#if disclosureOpen !== undefined}
+    <DisclosureChevron open={disclosureOpen} size={glyphSize} />
+  {:else if iconEnd}
     <Icon glyph={iconEnd} size={glyphSize} />
   {/if}
 </button>
@@ -132,6 +140,13 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     gap: 8px;
     font-size: 12.5px;
     font-weight: 400;
+  }
+
+  .button.truncate {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-start;
   }
 
   .button.loose {
