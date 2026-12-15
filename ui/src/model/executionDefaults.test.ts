@@ -9,7 +9,8 @@ import {
   waitOptions,
 } from "./executionDefaults";
 
-const answer = '{"wait":"5m0s","wait_min":"1m0s","wait_max":"13m30s","mode":"ask","session_cost":12.5,"session_cost_max":1000}';
+const answer =
+  '{"wait":"5m0s","wait_min":"1m0s","wait_max":"13m30s","mode":"ask","session_cost":12.5,"session_cost_max":1000}';
 
 const defaults: ExecutionDefaults = {
   wait: "5m0s",
@@ -31,7 +32,9 @@ describe("parseExecutionDefaults", () => {
   });
 
   it("refuses a session cost that is negative or missing", () => {
-    expect(parseExecutionDefaults(answer.replace('"session_cost":12.5', '"session_cost":-1'))).toBeNull();
+    expect(
+      parseExecutionDefaults(answer.replace('"session_cost":12.5', '"session_cost":-1')),
+    ).toBeNull();
     expect(parseExecutionDefaults(answer.replace(',"session_cost":12.5', ""))).toBeNull();
   });
 
@@ -43,8 +46,16 @@ describe("parseExecutionDefaults", () => {
 
 describe("executionDefaultsWriteArgv", () => {
   it("writes only the field that changed", () => {
-    expect(executionDefaultsWriteArgv({ wait: "10m0s" })).toEqual(["approve", "defaults", "--wait=10m0s"]);
-    expect(executionDefaultsWriteArgv({ sessionCost: 0 })).toEqual(["approve", "defaults", "--session-cost=0"]);
+    expect(executionDefaultsWriteArgv({ wait: "10m0s" })).toEqual([
+      "approve",
+      "defaults",
+      "--wait=10m0s",
+    ]);
+    expect(executionDefaultsWriteArgv({ sessionCost: 0 })).toEqual([
+      "approve",
+      "defaults",
+      "--session-cost=0",
+    ]);
   });
 
   it("writes the default mode", () => {

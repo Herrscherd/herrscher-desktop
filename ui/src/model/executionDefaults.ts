@@ -1,8 +1,16 @@
 import type { Language } from "../i18n";
-import { reading, type Reading } from "./listing";
+import { type Reading, reading } from "./listing";
 import { decodeJson, isRow } from "./wire";
 
-export const approvalModeChoices = ["ask", "accept-edits", "plan", "auto", "bypass", "strict", "smart"] as const;
+export const approvalModeChoices = [
+  "ask",
+  "accept-edits",
+  "plan",
+  "auto",
+  "bypass",
+  "strict",
+  "smart",
+] as const;
 
 const approvalWaitPresets = ["1m0s", "2m0s", "5m0s", "10m0s", "15m0s", "30m0s", "1h0m0s"] as const;
 
@@ -54,7 +62,12 @@ export function parseExecutionDefaults(text: string): ExecutionDefaults | null {
 }
 
 export function loadExecutionDefaults(language: Language): Promise<Reading<ExecutionDefaults>> {
-  return reading(["approve", "defaults", "--json"], language, parseExecutionDefaults, "approve defaults");
+  return reading(
+    ["approve", "defaults", "--json"],
+    language,
+    parseExecutionDefaults,
+    "approve defaults",
+  );
 }
 
 export function executionDefaultsWriteArgv(change: ExecutionDefaultsChange): string[] {
@@ -85,7 +98,10 @@ export function waitOptions(defaults: ExecutionDefaults): string[] {
   const high = durationSeconds(defaults.waitMax);
   const candidates = [...new Set([...approvalWaitPresets, defaults.waitMax, defaults.wait])];
   return candidates
-    .filter((wait) => wait === defaults.wait || (durationSeconds(wait) >= low && durationSeconds(wait) <= high))
+    .filter(
+      (wait) =>
+        wait === defaults.wait || (durationSeconds(wait) >= low && durationSeconds(wait) <= high),
+    )
     .sort((left, right) => durationSeconds(left) - durationSeconds(right));
 }
 
