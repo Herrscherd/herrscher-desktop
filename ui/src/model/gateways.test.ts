@@ -19,6 +19,29 @@ describe("parseGatewayChecks", () => {
     ]);
   });
 
+  it("keeps a gateway that is off or degraded with its state", () => {
+    const json = JSON.stringify({
+      checks: [
+        { group: "gateways", name: "discord", state: "off", account: "VSK Studio" },
+        { group: "gateways", name: "slack", state: "degraded" },
+      ],
+    });
+    expect(parseGatewayChecks(json)).toEqual([
+      { name: "discord", state: "off", account: "VSK Studio", detail: null },
+      { name: "slack", state: "degraded", account: "", detail: null },
+    ]);
+  });
+
+  it("ignores checks outside the gateways group", () => {
+    const json = JSON.stringify({
+      checks: [
+        { group: "backends", name: "claude", state: "ok" },
+        { group: "plugins", name: "greeter", state: "down" },
+      ],
+    });
+    expect(parseGatewayChecks(json)).toEqual([]);
+  });
+
   it("refuses a reply without a checks list", () => {
     expect(parseGatewayChecks(JSON.stringify({ daemon: {} }))).toBeNull();
     expect(parseGatewayChecks("not json")).toBeNull();

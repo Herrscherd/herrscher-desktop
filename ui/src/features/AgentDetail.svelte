@@ -29,7 +29,9 @@ import {
   replyKey,
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
-import { loadGatewayKinds, loadSkills } from "../model/creation";
+import { loadGatewayChecks, loadSkills } from "../model/creation";
+import type { GatewayCheck } from "../model/gateways";
+import { stateLook } from "../model/health";
 import { overlaysPanel } from "../model/layout";
 import type { Listing } from "../model/listing";
 import { loadMCPRegistry, type MCPRegistryRow } from "../model/mcp";
@@ -68,7 +70,7 @@ const { language, t } = useLocale();
 let tab = $state<Tab>("profile");
 let load = $state<Load>({ state: "loading" });
 let revision = $state(0);
-let gatewayKinds = $state<string[]>([]);
+let gatewayChecks = $state<GatewayCheck[]>([]);
 let registry = $state<Listing<MCPRegistryRow> | null>(null);
 let skills = $state<Listing<SkillOption> | null>(null);
 let duplicating = $state(false);
@@ -89,9 +91,9 @@ const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
 ]);
 
 onMount(() => {
-  void loadGatewayKinds(language).then((reading) => {
+  void loadGatewayChecks(language).then((reading) => {
     if (reading.ok) {
-      gatewayKinds = reading.value;
+      gatewayChecks = reading.value;
     }
   });
   void loadMCPRegistry(language).then((listing) => {
@@ -121,7 +123,8 @@ $effect(() => {
 
 let viewportWidth = $state(window.innerWidth);
 const panelBelow = $derived(overlaysPanel(viewportWidth));
-const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile, gatewayKinds) : []);
+const gatewayStates = $derived(new Map(gatewayChecks.map((check) => [check.name, check.state])));
+const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile, gatewayChecks.map((check) => check.name)) : []);
 const linkedGateways = $derived(gateways.filter((gateway) => gateway.linked).length);
 const preview = $derived(load.state === "ready" ? profileDraft.valuesOr(valuesOf(load.profile)) : null);
 const previewName = $derived(preview?.name ?? "");
@@ -268,6 +271,10 @@ function closeDuplicate(created: string | null) {
               <Monogram letter={agentInitial(gateway.kind)} size="xxs" />
               {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
             </SectionLabel>
+            {@const state = gatewayStates.get(gateway.kind)}
+            {#if state !== undefined && state !== "ok"}
+              <Text size="xs" tone="di">{t(stateLook(state).key)}</Text>
+            {/if}
             {#if gateway.linked}
               <Stack direction="row" align="center" gap={2} paddingCss="8px 10px">
                 <Monogram letter={previewGlyph} size="sm" />

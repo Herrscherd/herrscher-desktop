@@ -25,6 +25,7 @@ import {
 } from "../lib/ui";
 import type { SelectGroup } from "../lib/ui/Select.svelte";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
+import { agentInitial, brandInitial } from "../model/agents";
 import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
 import { type Notice as HealthNotice, noticeLook, remedyCommand, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -124,14 +125,6 @@ function accountName(account: AccountCard): string {
   return account.name === "" ? t("providers.account.implicit") : account.name;
 }
 
-function accountInitial(account: AccountCard): string {
-  return account.name === "" ? "·" : account.name.charAt(0).toLocaleUpperCase(language);
-}
-
-function providerInitial(card: ProviderCard): string {
-  return card.name.charAt(0).toLocaleUpperCase(language);
-}
-
 function planOf(account: AccountCard): string {
   return account.limits === null || account.limits.plan === "" ? t("providers.planUnknown") : account.limits.plan;
 }
@@ -214,10 +207,15 @@ function remedyFor(card: ProviderCard): string | null {
         {#each cards as card, index (card.name)}
           {@const open = isOpen(card, index)}
           {@const summary = summaryOf(card)}
+          {@const initial = brandInitial(card.name)}
           <Stack marginCss="0 0 8px">
             <Card bare clip fid={`provider-${card.name}`}>
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
-                <Monogram letter={providerInitial(card)} size="lg" />
+                {#if initial === ""}
+                  <Spacer width={28} />
+                {:else}
+                  <Monogram letter={initial} size="lg" />
+                {/if}
                 <Stack direction="column" grow gapCss="1px">
                   <Stack direction="row" align="center" gapCss="8px">
                     <Text size="base" weight={500} tone="fg">{card.name}</Text>
@@ -254,8 +252,13 @@ function remedyFor(card: ProviderCard): string | null {
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
                     {@const weekly = weeklyOf(account)}
+                    {@const accountMark = agentInitial(account.name)}
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
-                      <Badge text={accountInitial(account)} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
+                      {#if accountMark === ""}
+                        <Spacer width={22} />
+                      {:else}
+                        <Badge text={accountMark} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
+                      {/if}
                       <Stack direction="column" grow gapCss="0">
                         <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
@@ -332,8 +335,13 @@ function remedyFor(card: ProviderCard): string | null {
           <Stack marginCss="0 0 8px">
             <Card bare clip>
               {#each compactCards as card, index (card.name)}
+                {@const initial = brandInitial(card.name)}
                 <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
-                  <Monogram letter={providerInitial(card)} />
+                  {#if initial === ""}
+                    <Spacer width={26} />
+                  {:else}
+                    <Monogram letter={initial} />
+                  {/if}
                   <Stack grow><Text size="md" weight={500} tone="fg">{card.name}</Text></Stack>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                   <Spacer width={toggleSlotPx} />
