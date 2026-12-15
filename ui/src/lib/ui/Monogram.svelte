@@ -7,7 +7,7 @@ import type { ColorToken } from "./token";
 interface BaseProps {
   letter?: string;
   glyph?: IconGlyph;
-  size?: "xxs" | "xs" | "sm" | "mini" | "mark" | "row" | "md" | "lg" | "xl";
+  size?: "xxs" | "xs" | "sm" | "mini" | "mark" | "logo" | "row" | "md" | "lg" | "xl";
   tone?: "tile" | "avatar" | "project" | "account" | "skill";
   tint?: ColorToken | undefined;
   ring?: boolean;
@@ -96,6 +96,12 @@ let {
     width: 13px;
     height: 13px;
     font-size: 7px;
+  }
+
+  .monogram[data-size="logo"] {
+    width: 12px;
+    height: 12px;
+    font-size: 6px;
   }
 
   .monogram[data-size="lg"] {

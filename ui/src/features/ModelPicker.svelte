@@ -174,7 +174,7 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    {#if chosen !== null}
+    {#if chosen !== null && initialOf(chosen.vendor) !== ""}
       <Monogram letter={initialOf(chosen.vendor)} size="mark" />
     {/if}
     <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>

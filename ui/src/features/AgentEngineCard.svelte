@@ -76,8 +76,8 @@ async function commit(field: EngineField) {
   {#each rows as row (row.field)}
     <Field termWidth="92px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
       <Stack direction="row" align="center" gapCss="8px" grow>
-        {#if monogramFields.includes(row.field)}
-          <Monogram letter={initialOf(row.field)} size="mini" />
+        {#if monogramFields.includes(row.field) && initialOf(row.field) !== ""}
+          <Monogram letter={initialOf(row.field)} size="logo" />
         {/if}
         <TextField
           bind:value={values[row.field]}
