@@ -7,13 +7,16 @@ import {
   Card,
   Check,
   Chip,
+  Dialog,
   DiffView,
   FileCode,
   Footer,
   GitBranch,
+  GitPullRequest,
   Icon,
   Kbd,
   ListItem,
+  MessageSquare,
   Monogram,
   Notice,
   Pane,
@@ -31,6 +34,7 @@ import {
   Text,
   TextField,
   tabElementId,
+  Undo2,
   WandSparkles,
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
@@ -110,6 +114,7 @@ let replying = $state<string | null>(null);
 let replyBody = $state("");
 let commitMessage = $state("");
 let discarding = $state<string | null>(null);
+let openingPr = $state(false);
 let actionBusy = $state(false);
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
@@ -344,7 +349,17 @@ function moveFile(files: ChangedFile[], current: ChangedFile | null, step: numbe
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) {
+  if (event.defaultPrevented || event.altKey || isTyping(event.target)) {
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    if (name !== null && load.state === "ready" && load.review.pullRequest === null) {
+      event.preventDefault();
+      openingPr = true;
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey) {
     return;
   }
   if (load.state !== "ready" || tab !== "files") {
@@ -442,13 +457,12 @@ function onkeydown(event: KeyboardEvent) {
     {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, renderedLines)}
     {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
-      {#if review.pullRequest === null}
-        <Stack direction="row" gap={2} align="end">
-          <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
-          <Button variant="primary" disabled={actionBusy || openTitle.trim() === ""} onclick={() => openRequest(name)}>
-            {t("review.openPr.send")}
-          </Button>
-        </Stack>
+      {#if name !== null && review.pullRequest === null}
+        <Button variant="primary" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} onclick={() => { openingPr = true; }}>
+          {t("review.openPr.send")}
+          <Kbd>Ctrl</Kbd>
+          <Kbd>↵</Kbd>
+        </Button>
       {/if}
     {/snippet}
     <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
@@ -614,10 +628,6 @@ function onkeydown(event: KeyboardEvent) {
                   <Button variant="ghost" size="sm" onclick={() => { discarding = null; }}>
                     {t("review.discard.cancel")}
                   </Button>
-                {:else}
-                  <Button variant="ghost" size="sm" disabled={actionBusy} onclick={() => { discarding = current.path; }}>
-                    {t("review.discard.start")}
-                  </Button>
                 {/if}
               {/if}
               <Button variant="outline" size="sm" loose iconBleed icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
@@ -688,16 +698,28 @@ function onkeydown(event: KeyboardEvent) {
             </Stack>
             <Stack direction="row" gap={2} align="center" paddingCss="4px" scrollX>
               {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
-                <Button variant="ghost" size="sm" disabled={actionBusy} onclick={() => { discarding = current.path; }}>
-                  {t("review.discard.start")}
+                <Button variant="ghost" size="sm" icon={Undo2} iconSize={13} disabled={actionBusy} onclick={() => { discarding = current.path; }}>
+                  {t("review.discard.file")}
                 </Button>
               {/if}
-              <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
+              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
+                <Chip tone="warn" size="xs">{openThreadCount(review.threads)}</Chip>
               </Button>
               {@render prFooter()}
             </Stack>
           </Footer>
+          {#if openingPr && name !== null && review.pullRequest === null}
+            <Dialog title={t("review.openPr.dialogTitle")} closeLabel={t("review.openPr.close")} onclose={() => { openingPr = false; }}>
+              <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
+              {#snippet footer()}
+                <Button variant="ghost" onclick={() => { openingPr = false; }}>{t("review.openPr.cancel")}</Button>
+                <Button variant="primary" disabled={actionBusy || openTitle.trim() === ""} onclick={() => { openingPr = false; openRequest(name); }}>
+                  {t("review.openPr.send")}
+                </Button>
+              {/snippet}
+            </Dialog>
+          {/if}
         </Stack>
         {#if !reviewersOverlay || reviewersShown}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
