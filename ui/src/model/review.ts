@@ -1,5 +1,6 @@
 import type { Language } from "../i18n";
 import { type Reading, reading } from "./listing";
+import type { SessionGit } from "./sessionGit";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
 export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "unknown";
@@ -171,6 +172,10 @@ export function filterFiles(files: ChangedFile[], query: string): ChangedFile[] 
 
 export function selectedFile(files: ChangedFile[], path: string | null): ChangedFile | null {
   return files.find((file) => file.path === path) ?? files[0] ?? null;
+}
+
+export function readoutBranch(git: Pick<SessionGit, "branch"> | null, head: string): string {
+  return git?.branch ?? head;
 }
 
 export function fileCountKey(files: number): "review.fileOne" | "review.fileCount" {

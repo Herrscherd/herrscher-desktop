@@ -297,7 +297,7 @@ const longReviewedBase =
 const longReviewedBranch =
   "session/revue-desk-correction-de-la-troncature-des-noms-de-branche-longs";
 
-function reviewReplies(base: string, branch: string): Record<string, string> {
+function reviewReplies(base: string, branch: string, gitAvailable = true): Record<string, string> {
   return {
     ...shellReplies,
     "session list --json": JSON.stringify(reviewedSessions),
@@ -305,11 +305,15 @@ function reviewReplies(base: string, branch: string): Record<string, string> {
       ...reviewedChanges,
       base,
     }),
-    [`session git --name=${reviewedSession} --json`]: JSON.stringify({
-      ...reviewedGit,
-      base,
-      branch,
-    }),
+    ...(gitAvailable
+      ? {
+          [`session git --name=${reviewedSession} --json`]: JSON.stringify({
+            ...reviewedGit,
+            base,
+            branch,
+          }),
+        }
+      : {}),
     [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
     [`session pr comments --name=${reviewedSession} --json`]: "[]",
     "approve list --json": "[]",
@@ -347,6 +351,11 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: reviewedSession,
     replies: reviewReplies(longReviewedBase, longReviewedBranch),
+  },
+  ReviewGitUnavailable: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
   },
   Flotte: {
     kind: "view",

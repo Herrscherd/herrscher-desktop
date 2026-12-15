@@ -53,6 +53,7 @@ import {
   loadChanges,
   patchLines,
   type ReviewChanges,
+  readoutBranch,
   renderedNewLines,
   selectedFile,
 } from "../model/review";
@@ -676,16 +677,21 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          <Footer height={52} paddingX={16}>
-            <Stack direction="row" gap={2} align="center" grow basisCss="120px">
+          <Footer height={52} paddingX={4}>
+            <Stack direction="row" gap={2} align="center" grow basisCss="120px" minWidthCss="140px">
               <Stack direction="row" gap={1} align="center" grow>
                 <Icon glyph={GitBranch} size={13} tone="mu" />
-                <Text size="caption" tone="mu" mono truncate>{review.git.branch}</Text>
+                <Text size="caption" tone="mu" mono truncate minWidth="12ch">{readoutBranch(review.git, changes.head)}</Text>
                 <Text size="caption" tone="di">→</Text>
                 <Text size="caption" tone="di" mono truncate>{changes.base}</Text>
               </Stack>
             </Stack>
             <Stack direction="row" gap={2} align="center" paddingCss="4px" scrollX>
+              {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
+                <Button variant="ghost" size="sm" disabled={actionBusy} onclick={() => { discarding = current.path; }}>
+                  {t("review.discard.start")}
+                </Button>
+              {/if}
               <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
               </Button>
