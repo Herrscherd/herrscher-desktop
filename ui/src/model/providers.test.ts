@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Language, translator } from "../i18n";
 import type { HealthCheck, HealthSnapshot } from "./health";
 import type { ModelOption } from "./models";
+import { modelOption } from "./modelOption.testing";
 import {
   type AccountLimits,
   addAccountCommand,
@@ -30,7 +31,7 @@ function snapshot(checks: HealthCheck[]): HealthSnapshot {
 }
 
 function model(vendor: string, label: string): ModelOption {
-  return { id: label.toLowerCase(), label, vendor, gateway: false, efforts: [], contextWindow: 0 };
+  return modelOption({ id: label.toLowerCase(), label, vendor });
 }
 
 function usageJson(accounts: unknown[]): string {

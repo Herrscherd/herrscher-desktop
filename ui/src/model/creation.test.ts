@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import { loadAgents, loadConnectionJournal, loadModels, loadScopedApprovalRules } from "./creation";
 import { journalReadWidth } from "./privacy";
+import { modelOption } from "./modelOption.testing";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
@@ -26,14 +27,7 @@ describe("loadModels", () => {
     expect(listing).toEqual({
       ok: true,
       items: [
-        {
-          id: "opus",
-          label: "opus",
-          vendor: "anthropic",
-          gateway: false,
-          efforts: [],
-          contextWindow: 0,
-        },
+        modelOption({ id: "opus", vendor: "anthropic" }),
       ],
     });
   });

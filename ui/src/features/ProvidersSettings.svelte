@@ -183,7 +183,7 @@ function isImplicit(card: ProviderCard): boolean {
 {/snippet}
 
 {#snippet modelChip(model: ModelOption)}
-  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11}>{model.gateway ? t("providers.model.viaGateway", { label: model.label }) : model.label}</Chip>
+  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
 {/snippet}
 
 {#snippet fallbackChoice()}

@@ -8,6 +8,7 @@ import {
   parseModelList,
   vendorsOf,
 } from "./models";
+import { modelOption } from "./modelOption.testing";
 
 const payload = JSON.stringify({
   models: [
@@ -28,23 +29,9 @@ const payload = JSON.stringify({
 describe("parseModelList", () => {
   it("drops hidden models and falls back to the id when the label is empty", () => {
     expect(parseModelList(payload)).toEqual([
-      {
-        id: "opus",
-        label: "Opus",
-        vendor: "anthropic",
-        gateway: false,
-        efforts: [],
-        contextWindow: 1000000,
-      },
-      {
-        id: "sonnet",
-        label: "sonnet",
-        vendor: "anthropic",
-        gateway: false,
-        efforts: [],
-        contextWindow: 0,
-      },
-      { id: "gpt", label: "GPT", vendor: "openai", gateway: false, efforts: [], contextWindow: 0 },
+      modelOption({ id: "opus", label: "Opus", vendor: "anthropic", contextWindow: 1000000 }),
+      modelOption({ id: "sonnet", vendor: "anthropic" }),
+      modelOption({ id: "gpt", label: "GPT", vendor: "openai" }),
     ]);
   });
 
@@ -53,14 +40,7 @@ describe("parseModelList", () => {
       models: [{ id: "m", vendor: "v", efforts: ["low", 1, "high"] }],
     });
     expect(parseModelList(json)).toEqual([
-      {
-        id: "m",
-        label: "m",
-        vendor: "v",
-        gateway: false,
-        efforts: ["low", "high"],
-        contextWindow: 0,
-      },
+      modelOption({ id: "m", vendor: "v", efforts: ["low", "high"] }),
     ]);
   });
 
@@ -69,7 +49,7 @@ describe("parseModelList", () => {
       models: [{ id: "m", vendor: "v", contextWindow: "200000" }],
     });
     expect(parseModelList(json)).toEqual([
-      { id: "m", label: "m", vendor: "v", gateway: false, efforts: [], contextWindow: 0 },
+      modelOption({ id: "m", vendor: "v" }),
     ]);
   });
 
@@ -114,30 +94,9 @@ describe("vendorsOf", () => {
 
 describe("filterModels", () => {
   const models = [
-    {
-      id: "claude-opus-5-5",
-      label: "Opus 5.5",
-      vendor: "anthropic",
-      gateway: false,
-      efforts: [],
-      contextWindow: 0,
-    },
-    {
-      id: "claude-haiku-5-5",
-      label: "Haiku 5.5",
-      vendor: "anthropic",
-      gateway: false,
-      efforts: [],
-      contextWindow: 0,
-    },
-    {
-      id: "gpt-résumé",
-      label: "Résumé",
-      vendor: "openai",
-      gateway: false,
-      efforts: [],
-      contextWindow: 0,
-    },
+    modelOption({ id: "claude-opus-5-5", label: "Opus 5.5", vendor: "anthropic" }),
+    modelOption({ id: "claude-haiku-5-5", label: "Haiku 5.5", vendor: "anthropic" }),
+    modelOption({ id: "gpt-résumé", label: "Résumé", vendor: "openai" }),
   ];
 
   it("keeps every model for an empty query and no vendor", () => {
@@ -195,16 +154,9 @@ describe("contextLabel", () => {
 
 describe("model keys", () => {
   it("identifies a model by vendor and id together", () => {
-    const sameIdOtherVendor = {
-      id: "m",
-      label: "m",
-      vendor: "b",
-      gateway: false,
-      efforts: [],
-      contextWindow: 0,
-    };
+    const sameIdOtherVendor = modelOption({ id: "m", vendor: "b" });
     const models = [
-      { id: "m", label: "m", vendor: "a", gateway: false, efforts: [], contextWindow: 0 },
+      modelOption({ id: "m", vendor: "a" }),
       sameIdOtherVendor,
     ];
     const key = modelKey(sameIdOtherVendor);
@@ -212,14 +164,7 @@ describe("model keys", () => {
     expect(
       modelByKey(
         models,
-        modelKey({
-          id: "z",
-          label: "z",
-          vendor: "a",
-          gateway: false,
-          efforts: [],
-          contextWindow: 0,
-        }),
+        modelKey(modelOption({ id: "z", vendor: "a" })),
       ),
     ).toBeNull();
   });
