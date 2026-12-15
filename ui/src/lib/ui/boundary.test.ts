@@ -177,7 +177,8 @@ interface StoredValueException {
 const storedValueExceptions: readonly StoredValueException[] = [
   {
     file: join("model", "agentFields.ts"),
-    declaration: /const presetHues = new Map<string, Hue>\(\[[^;]*\]\);/,
+    declaration:
+      /const presetHues = new Map<string, Hue>\(\[(?:\s*\["#[0-9a-f]{6}", "(?:rose|amber|teal|fuchsia)"\],)*\s*\]\);/,
   },
   {
     file: join("model", "profile.ts"),
@@ -260,16 +261,13 @@ function nativeName(node: SvelteNode): string {
   if (node.type === "RegularElement" && typeof node.name === "string") {
     return node.name;
   }
-  const tag = node.tag;
-  if (
-    node.type === "SvelteElement" &&
-    isNode(tag) &&
-    tag.type === "Literal" &&
-    typeof tag.value === "string"
-  ) {
-    return tag.value;
+  if (node.type !== "SvelteElement") {
+    return "";
   }
-  return "";
+  const tag = node.tag;
+  return isNode(tag) && tag.type === "Literal" && typeof tag.value === "string"
+    ? tag.value
+    : "svelte:element";
 }
 
 function regularElementNames(node: unknown): string[] {
@@ -478,12 +476,19 @@ describe("app code outside lib/ui", () => {
   });
 
   it("accepts the stored presets of the profile only in their own declaration", () => {
-    const presets = 'const presetHues = new Map<string, Hue>([["#5eead4", "teal"]]);';
+    const presets = 'const presetHues = new Map<string, Hue>([\n  ["#5eead4", "teal"],\n]);';
     expect(unexcepted(join("model", "agentFields.ts"), presets)).toEqual([]);
     expect(
       unexcepted(join("model", "agentFields.ts"), `${presets}\nconst other = "teal";`),
     ).toEqual(["teal"]);
     expect(unexcepted(join("features", "agentFields.ts"), presets)).toEqual(["#5eead4", "teal"]);
+    const widened = presets.replace("]);", '  ["#ffffff", "white"],\n]);');
+    expect(unexcepted(join("model", "agentFields.ts"), widened)).toEqual([
+      "#5eead4",
+      "teal",
+      "#ffffff",
+      "white",
+    ]);
   });
 
   it("accepts the accent constant of the profile and nothing else", () => {
@@ -565,6 +570,10 @@ describe("app code outside lib/ui", () => {
 
   it("finds a native tag given to svelte:element", () => {
     expect(nativeTags('<svelte:element this="div"></svelte:element>')).toEqual(["div"]);
+    expect(nativeTags("<svelte:element this={tag}></svelte:element>")).toEqual(["svelte:element"]);
+    expect(nativeTags('<svelte:element this={busy ? "div" : "span"}></svelte:element>')).toEqual([
+      "svelte:element",
+    ]);
   });
 
   it("finds a native tag and a style block when they are there", () => {
