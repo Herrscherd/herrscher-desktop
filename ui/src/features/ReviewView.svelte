@@ -604,7 +604,7 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
         <Stack direction="column" grow>
           {#if current !== null}
-            <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
+            <Stack direction="row" gap={1.5} align="center" paddingCss="0 16px" height={40} sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
               <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
               <Text size="xs" tone="ok" numeric>+{current.added}</Text>
