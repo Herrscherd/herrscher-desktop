@@ -237,9 +237,9 @@ function remedyFor(card: ProviderCard): string | null {
                 <Stack direction="column" grow gapCss="1px">
                   <Stack direction="row" align="center" gapCss="8px">
                     <Text size="base" weight={500} tone="fg">{providerTitle(card.name, t)}</Text>
-                    <Chip tone={chipTone(card)} size="xs">{chipLabel(card)}</Chip>
+                    <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
-                      <Chip outline size="xs">{t("health.default")}</Chip>
+                      <Chip outline>{t("health.default")}</Chip>
                     {/if}
                     {#if !open && summary !== null}
                       <Text size="xs" tone="di">{summary}</Text>
@@ -276,7 +276,7 @@ function remedyFor(card: ProviderCard): string | null {
                         <Stack direction="row" align="center" gapCss="8px">
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
                           {#if account.isDefault}
-                            <Chip outline size="xs">{t("health.default")}</Chip>
+                            <Chip outline>{t("health.default")}</Chip>
                           {/if}
                         </Stack>
                         {#if account.detail !== null}
@@ -330,7 +330,7 @@ function remedyFor(card: ProviderCard): string | null {
                     <Text size="base" tone="fg" weight={500}>{t("providers.models")}</Text>
                     <Stack direction="row" wrap gapCss="4px">
                       {#each card.models as model (model.id)}
-                        <Chip size="xs" outline height="22px" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
+                        <Chip outline height="22px" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
                       {/each}
                     </Stack>
                   </Stack>
@@ -364,7 +364,7 @@ function remedyFor(card: ProviderCard): string | null {
                 <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
                   <LogoTile svg={logoOf(card)} box={26} glyph={14} />
                   <Stack grow><Text size="md" weight={500} tone="fg">{providerTitle(card.name, t)}</Text></Stack>
-                  <Chip tone={chipTone(card)} size="xs">{chipLabel(card)}</Chip>
+                  <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                   {#if card.state === "ok"}
                     <Switch checked label={providerTitle(card.name, t)} disabled />
                   {:else if card.state === "off"}
