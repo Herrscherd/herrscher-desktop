@@ -103,7 +103,9 @@ let surface = $state<FleetSurface>({ kind: "all" });
 let gateways = $state<Reading<GatewayCheck[]> | null>(null);
 const startGatewayRead = latestRequests();
 let query = $state("");
-let sort = $state<FleetSort>({ key: "kind", direction: "ascending" });
+const defaultSort: FleetSort = { key: "kind", direction: "ascending" };
+let sort = $state<FleetSort | null>(null);
+const effectiveSort = $derived(sort ?? defaultSort);
 
 const rows = $derived(
   fleetRows(workspace.sessions, {
@@ -128,7 +130,7 @@ const scheduledSessions = $derived(
   new Set(linkedSchedules.flatMap((entry) => (entry.session === null ? [] : [entry.session]))),
 );
 const visible = $derived(
-  sortRows(filterRows(surfaceRows(rows, surface, scheduledSessions), filter, query), sort),
+  sortRows(filterRows(surfaceRows(rows, surface, scheduledSessions), filter, query), effectiveSort),
 );
 const quota = $derived(usageQuotaOf(workspace.usageLimits));
 const oldestWait = $derived(
@@ -248,18 +250,18 @@ function countOf(kind: FleetFilter): number {
 }
 
 function sortBy(key: FleetSortKey) {
-  sort = toggleSort(sort, key);
+  sort = toggleSort(effectiveSort, key);
 }
 
 function sortGlyph(key: FleetSortKey): IconGlyph | undefined {
-  if (sort.key !== key) {
+  if (sort === null || sort.key !== key) {
     return undefined;
   }
   return sort.direction === "ascending" ? ArrowUp : ArrowDown;
 }
 
 function sortDescription(key: FleetSortKey): string | undefined {
-  if (sort.key !== key) {
+  if (sort === null || sort.key !== key) {
     return undefined;
   }
   return t(sort.direction === "ascending" ? "fleet.sort.ascending" : "fleet.sort.descending");
@@ -557,7 +559,7 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={ListFilter}
             iconSize={12}
-            pressed={sort.key === "kind"}
+            pressed={effectiveSort.key === "kind"}
             pressedFill={false}
             description={sortDescription("kind")}
             iconEnd={sortGlyph("kind")}
@@ -568,7 +570,7 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={sortGlyph("activity") ?? ArrowUp}
             iconSize={12}
-            pressed={sort.key === "activity"}
+            pressed={effectiveSort.key === "activity"}
             pressedFill={false}
             description={sortDescription("activity")}
             onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button

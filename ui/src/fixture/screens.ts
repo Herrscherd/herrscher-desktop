@@ -362,7 +362,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "fleet",
     replies: {
       ...shellReplies,
-      "session list --json": "[]",
+      "session list --json": JSON.stringify(sessionRows),
       "usage --range 24h --json": JSON.stringify(usageLimits),
       "host list --json": "[]",
       "schedule list --json": "[]",
