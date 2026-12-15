@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { settingsLayoutFor } from "./settingsLayout";
+import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 
 const standard = { padding: "28px 40px 0", width: 840 };
 
@@ -24,5 +24,22 @@ describe("settingsLayoutFor", () => {
   it("keeps skills and mcp full width", () => {
     expect(settingsLayoutFor("skills")).toEqual({ padding: "28px 32px 0", width: "full" });
     expect(settingsLayoutFor("mcp")).toEqual({ padding: "28px 32px 0", width: "full" });
+  });
+});
+
+describe("stacksSettingsNav", () => {
+  it("stacks the settings nav below the settings width, and keeps the side nav at and above it", () => {
+    expect(stacksSettingsNav(360)).toBe(true);
+    expect(stacksSettingsNav(720)).toBe(true);
+    expect(stacksSettingsNav(899)).toBe(true);
+    expect(stacksSettingsNav(900)).toBe(false);
+    expect(stacksSettingsNav(1440)).toBe(false);
+  });
+
+  it("gives the stacked layout a 16px gutter and keeps the wide layout unchanged", () => {
+    expect(settingsLayoutFor("appearance", true)).toEqual({ padding: "20px 16px 0", width: 840 });
+    expect(settingsLayoutFor("skills", true)).toEqual({ padding: "20px 16px 0", width: "full" });
+    expect(settingsLayoutFor("providers", true)).toEqual({ padding: "0", width: "full" });
+    expect(settingsLayoutFor("appearance", false)).toEqual(standard);
   });
 });

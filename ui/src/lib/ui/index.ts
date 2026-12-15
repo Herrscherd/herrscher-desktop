@@ -48,6 +48,7 @@ export { ListboxState } from "./listboxState.svelte";
 export { default as MenuItem } from "./MenuItem.svelte";
 export { default as MenuList } from "./MenuList.svelte";
 export { default as Monogram } from "./Monogram.svelte";
+export { default as NavList } from "./NavList.svelte";
 export { default as Notice } from "./Notice.svelte";
 export { default as Palette } from "./Palette.svelte";
 export { default as PaletteHint } from "./PaletteHint.svelte";

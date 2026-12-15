@@ -6,7 +6,7 @@ import type { IconGlyph } from "./icons";
 interface Props {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
-  icon?: IconGlyph;
+  icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
   tight?: boolean;
   loose?: boolean;
@@ -21,6 +21,7 @@ interface Props {
   label?: string | undefined;
   title?: string | undefined;
   expanded?: boolean | undefined;
+  controls?: string | undefined;
   popup?: "dialog" | "listbox" | undefined;
   pressed?: boolean | undefined;
   element?: HTMLButtonElement | undefined;
@@ -45,6 +46,7 @@ let {
   label,
   title,
   expanded,
+  controls,
   popup,
   pressed,
   element = $bindable(),
@@ -71,6 +73,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   aria-label={label}
   {title}
   aria-expanded={expanded}
+  aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
 >

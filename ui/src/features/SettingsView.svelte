@@ -5,6 +5,7 @@ import {
   Bot,
   BotMessageSquare,
   Button,
+  ChevronDown,
   CircleCheck,
   Column,
   Dot,
@@ -16,6 +17,7 @@ import {
   LayoutGrid,
   ListItem,
   Lock,
+  NavList,
   nativeIcons,
   Plug,
   Radio,
@@ -44,7 +46,7 @@ import PrivacySettings from "./PrivacySettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
 import SurfacesSettings from "./SurfacesSettings.svelte";
-import { settingsLayoutFor } from "./settingsLayout";
+import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
@@ -61,6 +63,10 @@ const { language, label, t } = useLocale();
 const section = $derived(registry.route.params.section ?? "hosts");
 const pluginPage = $derived(registry.settingsScreen(section));
 let query = $state("");
+let viewportWidth = $state(window.innerWidth);
+const stacked = $derived(stacksSettingsNav(viewportWidth));
+let navOpen = $state(false);
+let navToggle = $state<HTMLButtonElement>();
 
 const sectionIcons: Record<string, IconGlyph> = {
   providers: Bot,
@@ -81,7 +87,7 @@ const sectionIcons: Record<string, IconGlyph> = {
   health: nativeIcons.shield,
 };
 
-const layout = $derived(settingsLayoutFor(section));
+const layout = $derived(settingsLayoutFor(section, stacked));
 
 const needle = $derived(query.trim().toLocaleLowerCase(language));
 const visibleGroups = $derived(
@@ -92,48 +98,58 @@ const visibleGroups = $derived(
     }))
     .filter((group) => group.sections.length > 0),
 );
+const currentItem = $derived(registry.settings.flatMap((group) => group.sections).find((item) => item.id === section));
 </script>
 
-<Stack direction="row" align="stretch" grow>
-  <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px" fill>
-    {#snippet header()}
-      <Stack direction="row" gap={2} align="center" justify="between" grow>
-        <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
-        <Kbd>{t("keys.escape")}</Kbd>
-      </Stack>
-    {/snippet}
-    <Stack paddingCss="0 8px 6px">
-      <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
-    </Stack>
-    <Stack paddingCss="0 8px" gapCss="normal" grow scrollY fid="nav">
-      {#each visibleGroups as group (group.key)}
-        <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
-        {#each group.sections as item (item.id)}
-          <ListItem
-            dense
-            size="md"
-            active={section === item.id}
-            onclick={() => {
-              registry.open(item.route);
-            }}
-          >
-            {#if sectionIcons[item.id] !== undefined}
-              <Icon glyph={sectionIcons[item.id]} size={15} tone={section === item.id ? "fg" : "mu"} />
-            {/if}
-            <Text size="md" tone="tx">{label(item.text)}</Text>
-          </ListItem>
-        {/each}
+<svelte:window bind:innerWidth={viewportWidth} />
+
+{#snippet backButton()}
+  <Stack direction="row" gap={2} align="center" justify="between" grow>
+    <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
+    <Kbd>{t("keys.escape")}</Kbd>
+  </Stack>
+{/snippet}
+
+{#snippet sectionList()}
+  <Stack paddingCss="0 8px 6px">
+    <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
+  </Stack>
+  <Stack paddingCss="0 8px" gapCss="normal" grow scrollY fid="nav">
+    {#each visibleGroups as group (group.key)}
+      <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
+      {#each group.sections as item (item.id)}
+        <ListItem
+          dense
+          size="md"
+          active={section === item.id}
+          onclick={() => {
+            registry.open(item.route);
+            if (stacked) {
+              navOpen = false;
+              navToggle?.focus();
+            }
+          }}
+        >
+          {#if sectionIcons[item.id] !== undefined}
+            <Icon glyph={sectionIcons[item.id]} size={15} tone={section === item.id ? "fg" : "mu"} />
+          {/if}
+          <Text size="md" tone="tx">{label(item.text)}</Text>
+        </ListItem>
       {/each}
+    {/each}
+  </Stack>
+{/snippet}
+
+{#snippet footerLine()}
+  {#if version !== ""}
+    <Stack direction="row" gap={2} align="center">
+      <Dot tone="ok" />
+      <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
     </Stack>
-    {#snippet footer()}
-      {#if version !== ""}
-        <Stack direction="row" gap={2} align="center">
-          <Dot tone="ok" />
-          <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
-        </Stack>
-      {/if}
-    {/snippet}
-  </Sidebar>
+  {/if}
+{/snippet}
+
+{#snippet page()}
   <ScrollArea label={t("settings.label")}>
     <Column width={layout.width} paddingCss={layout.padding}>
       {#if section === "providers"}
@@ -178,4 +194,50 @@ const visibleGroups = $derived(
       {/if}
     </Column>
   </ScrollArea>
-</Stack>
+{/snippet}
+
+{#if stacked}
+  <Stack grow>
+    <Stack sunk paddingCss="8px" gap={2}>
+      {@render backButton()}
+      <Button
+        bind:element={navToggle}
+        variant="ghost"
+        size="sm"
+        icon={sectionIcons[section]}
+        iconEnd={ChevronDown}
+        expanded={navOpen}
+        controls={navOpen ? "settings-nav" : undefined}
+        onclick={() => {
+          navOpen = !navOpen;
+        }}
+      >
+        {currentItem === undefined ? "" : label(currentItem.text)}
+      </Button>
+      {#if navOpen}
+        <NavList id="settings-nav" label={t("settings.navLabel")}>
+          <Stack gap={2}>
+            {@render sectionList()}
+            {@render footerLine()}
+          </Stack>
+        </NavList>
+      {/if}
+    </Stack>
+    <Stack grow divided>
+      {@render page()}
+    </Stack>
+  </Stack>
+{:else}
+  <Stack direction="row" align="stretch" grow>
+    <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px" fill>
+      {#snippet header()}
+        {@render backButton()}
+      {/snippet}
+      {@render sectionList()}
+      {#snippet footer()}
+        {@render footerLine()}
+      {/snippet}
+    </Sidebar>
+    {@render page()}
+  </Stack>
+{/if}
