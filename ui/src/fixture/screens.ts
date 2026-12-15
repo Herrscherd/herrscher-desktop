@@ -127,7 +127,6 @@ const buildHost = {
   memoryusedbytes: 16_492_674_416,
   maxsessions: 4,
   reachable: true,
-  reachableat: "2026-12-15T08:00:00Z",
 };
 
 export const fixtureScreens: Record<string, FixtureScreen> = {

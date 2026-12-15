@@ -2176,6 +2176,21 @@ describe("Workspace approval details and answers", () => {
 describe("Workspace granted approvals today", () => {
   const grantedCalls = () => callsTo("approve", "granted").length;
 
+  function holdGrantedRead(): (outcome: CommandOutcome) => void {
+    let release!: (outcome: CommandOutcome) => void;
+    scriptedReplies["approve granted"] = new Promise<CommandOutcome>((resolve) => {
+      release = resolve;
+    });
+    return release;
+  }
+
+  async function untilGrantedCalls(count: number) {
+    for (let step = 0; step < 50 && grantedCalls() < count; step += 1) {
+      await settle();
+    }
+    expect(grantedCalls()).toBe(count);
+  }
+
   it("reads the number of approvals granted today", async () => {
     scriptedReplies["approve granted"] = replyWith('{"granted":14}');
     await workspace.refresh();
@@ -2202,6 +2217,20 @@ describe("Workspace granted approvals today", () => {
     expect(workspace.grantedToday).toBe(2);
     await vi.advanceTimersByTimeAsync(55000);
     expect(grantedCalls()).toBe(2);
+  });
+
+  it("keeps the newest count when an older read answers last", async () => {
+    const releaseOlder = holdGrantedRead();
+    const older = workspace.refresh();
+    await untilGrantedCalls(1);
+    const releaseNewer = holdGrantedRead();
+    const newer = workspace.refresh();
+    await untilGrantedCalls(2);
+    releaseNewer(replyWith('{"granted":2}'));
+    await newer;
+    releaseOlder(replyWith('{"granted":1}'));
+    await older;
+    expect(workspace.grantedToday).toBe(2);
   });
 
   it("reads the count again right after an answer", async () => {

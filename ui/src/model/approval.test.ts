@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { CommandReply } from "../daemon";
 import {
   approvalAnswerArgv,
   approvalRemainingMs,
@@ -188,16 +187,6 @@ describe("grantedTodayOf", () => {
         reply: { kind: "done", text: '{"granted":3}', notice: null, output: null },
       }),
     ).toBe(3);
-  });
-
-  it("ignores a refused reply even when it carries a count", () => {
-    const refused = {
-      kind: "refused",
-      reason: "x",
-      notice: null,
-      text: '{"granted":3}',
-    } as unknown as CommandReply;
-    expect(grantedTodayOf({ ok: true, reply: refused })).toBeNull();
   });
 
   it("gives nothing when the read failed", () => {

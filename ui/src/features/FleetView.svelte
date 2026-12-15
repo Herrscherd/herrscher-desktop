@@ -399,154 +399,152 @@ function gatewaysOf(session: string): readonly string[] {
         {/each}
       </Stack>
     {/if}
-    {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null || workspace.grantedToday !== null}
-      <Grid wide gap={3}>
-        <Card tone={workspace.approvals.length > 0 ? "warn" : "neutral"}>
-          {#snippet header()}
-            <Icon glyph={CircleAlert} size={13} tone={workspace.approvals.length > 0 ? "warn" : "mu"} />
-            <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
-          {/snippet}
-          {#if workspace.approvals.length === 0}
-            <Text size="xs" tone="di">{t("fleet.approvals.none")}</Text>
-          {/if}
-          {#each workspace.approvals as approval (approval.id)}
-              {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
-              {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
-              <Stack direction="row" gap={2} align="center">
-                <Monogram letter={wordInitials(approval.session)} size="sm" />
-                <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
-                {#each gatewaysOf(approval.session) as gateway (gateway)}
-                  <BrandMark name={gateway} size="xxs" />
-                {/each}
-                <Spacer />
-                <Text size="xs" tone="di" numeric>
-                  {awaitingAgeText(approval.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)}
-                </Text>
-                <Text size="xs" tone="di">{approval.tool}</Text>
-              </Stack>
-              <Text size="xs" mono truncate>{approval.subject}</Text>
-              <Stack direction="row" gap={2} align="center" wrap>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={workspace.answeringApproval !== null || !workspace.online}
-                  onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button
-                >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={workspace.answeringApproval !== null || !workspace.online}
-                  onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button
-                >
-                {#if !workspace.online}
-                  <Chip>{t("daemon.offlineChip")}</Chip>
-                  <Text size="xs" tone="warn">{t("fleet.approvals.offline")}</Text>
-                {/if}
-              </Stack>
-              {#if noticeText}
-                <LiveStatus message={noticeText} glyph={CircleAlert} tone="err" />
-              {/if}
-            {/each}
-          {#if grantedLabel !== null}
-            <Text size="xs" tone="di" numeric>{grantedLabel}</Text>
-          {/if}
-        </Card>
-        {#if hostCards.length > 0}
-          <Card>
-            {#snippet header()}
-              <Icon glyph={Server} size={13} tone="mu" />
-              <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.hosts.title")}</Text>
-            {/snippet}
-            {#each hostCards as card (card.host.name)}
-              <Stack direction="column" gap={2}>
-                <Stack direction="row" gap={2} align="center">
-                  <Icon glyph={card.host.local ? Laptop : Server} size={14} tone="mu" />
-                  <Text size="md" weight={500} tone="fg" mono truncate>{card.host.name}</Text>
-                  <Dot tone={hostState(card.host, workspace.online) === "offline" ? "idle" : "ok"} />
-                  {#if card.reach !== null}
-                    <Text size="xs" tone={card.reach.tone}>{t(card.reach.key)}</Text>
-                  {/if}
-                  {#if card.host.local}
-                    <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
-                  {/if}
-                  <Spacer />
-                  {#if hostState(card.host, workspace.online) === "offline"}
-                    <Text size="xs" tone="mu">{t("fleet.hosts.offline")}</Text>
-                  {:else}
-                    <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
-                  {/if}
-                </Stack>
-                {#if card.host.load !== null}
-                  <Stack direction="row" gap={2} align="center">
-                    {#if loadRatio(card.host) !== null}
-                      <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
-                    {/if}
-                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
-                  </Stack>
-                {/if}
-                {#if card.ramPercent !== null}
-                  <Stack direction="row" gap={2} align="center">
-                    <Progress value={card.ramPercent / 100} label={t("fleet.hosts.ramMeter")} width={72} fill="mu" />
-                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.ramUsed", { percent: percentText(card.ramPercent, language) })}</Text>
-                  </Stack>
-                {/if}
-                <Stack direction="row" gap={3} wrap>
-                  {#if card.host.cores !== null}
-                    <Text size="xs" tone="di" numeric>{t(card.host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", { count: card.host.cores })}</Text>
-                  {/if}
-                  {#if card.host.memoryBytes !== null}
-                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.ram", { gib: gibText(card.host.memoryBytes) })}</Text>
-                  {/if}
-                </Stack>
-              </Stack>
-            {/each}
-          </Card>
+    <Grid wide gap={3}>
+      <Card tone={workspace.approvals.length > 0 ? "warn" : "neutral"}>
+        {#snippet header()}
+          <Icon glyph={CircleAlert} size={13} tone={workspace.approvals.length > 0 ? "warn" : "mu"} />
+          <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
+        {/snippet}
+        {#if workspace.approvals.length === 0}
+          <Text size="xs" tone="di">{t("fleet.approvals.none")}</Text>
         {/if}
-        {#if workspace.dailySpend !== null}
-          <Card>
-            {#snippet header()}
-              <Icon glyph={Coins} size={13} tone="mu" />
-              <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.spend.title")}</Text>
-            {/snippet}
-            <Stack direction="row" gap={2} align="baseline" wrap>
-              <Text size="xl" weight={600} tone="fg" numeric>{spendText(workspace.spend24h, language, t)}</Text>
-              <Text size="xs" tone="di">{t("fleet.spend.window")}</Text>
+        {#each workspace.approvals as approval (approval.id)}
+            {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
+            {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
+            <Stack direction="row" gap={2} align="center">
+              <Monogram letter={wordInitials(approval.session)} size="sm" />
+              <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
+              {#each gatewaysOf(approval.session) as gateway (gateway)}
+                <BrandMark name={gateway} size="xxs" />
+              {/each}
+              <Spacer />
+              <Text size="xs" tone="di" numeric>
+                {awaitingAgeText(approval.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)}
+              </Text>
+              <Text size="xs" tone="di">{approval.tool}</Text>
             </Stack>
-            {#each workspace.dailySpend?.gaps ?? [] as gap (gap.key)}
-              <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
-            {/each}
-            {#if spendBuckets.length === 0}
-              <Text size="xs" tone="di">{t("fleet.spend.empty")}</Text>
-            {:else}
-              <Bars
-                label={t("fleet.spend.title")}
-                height={76}
-                bars={spendBuckets.map((bucket) => ({
-                  height: barHeight(bucket.cost, spendBuckets),
-                  title: formatDollars(language, bucket.cost),
-                }))}
-              />
+            <Text size="xs" mono truncate>{approval.subject}</Text>
+            <Stack direction="row" gap={2} align="center" wrap>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={workspace.answeringApproval !== null || !workspace.online}
+                onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button
+              >
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={workspace.answeringApproval !== null || !workspace.online}
+                onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button
+              >
+              {#if !workspace.online}
+                <Chip>{t("daemon.offlineChip")}</Chip>
+                <Text size="xs" tone="warn">{t("fleet.approvals.offline")}</Text>
+              {/if}
+            </Stack>
+            {#if noticeText}
+              <LiveStatus message={noticeText} glyph={CircleAlert} tone="err" />
+            {/if}
+          {/each}
+        {#if grantedLabel !== null}
+          <Text size="xs" tone="di" numeric>{grantedLabel}</Text>
+        {/if}
+      </Card>
+      {#if hostCards.length > 0}
+        <Card>
+          {#snippet header()}
+            <Icon glyph={Server} size={13} tone="mu" />
+            <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.hosts.title")}</Text>
+          {/snippet}
+          {#each hostCards as card (card.host.name)}
+            <Stack direction="column" gap={2}>
               <Stack direction="row" gap={2} align="center">
-                {#if spendBuckets.length > 0}
-                  <Text size="xs" tone="di" numeric>{t("fleet.spend.hoursAgo", { count: spendBuckets.length })}</Text>
+                <Icon glyph={card.host.local ? Laptop : Server} size={14} tone="mu" />
+                <Text size="md" weight={500} tone="fg" mono truncate>{card.host.name}</Text>
+                <Dot tone={hostState(card.host, workspace.online) === "offline" ? "idle" : "ok"} />
+                {#if card.reach !== null}
+                  <Text size="xs" tone={card.reach.tone}>{t(card.reach.key)}</Text>
+                {/if}
+                {#if card.host.local}
+                  <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
                 {/if}
                 <Spacer />
-                <Text size="xs" tone="di">{t("fleet.spend.axisNow")}</Text>
+                {#if hostState(card.host, workspace.online) === "offline"}
+                  <Text size="xs" tone="mu">{t("fleet.hosts.offline")}</Text>
+                {:else}
+                  <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
+                {/if}
               </Stack>
-            {/if}
-            {#each spendVendors as vendor (vendor.vendor)}
-              <Stack direction="row" gap={2} align="center">
-                <BrandMark name={vendor.vendor} size="sm" />
-                <Text size="xs" tone="mu">{vendor.vendor}</Text>
-                <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
-                <Spacer />
-                <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>
+              {#if card.host.load !== null}
+                <Stack direction="row" gap={2} align="center">
+                  {#if loadRatio(card.host) !== null}
+                    <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
+                  {/if}
+                  <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
+                </Stack>
+              {/if}
+              {#if card.ramPercent !== null}
+                <Stack direction="row" gap={2} align="center">
+                  <Progress value={card.ramPercent / 100} label={t("fleet.hosts.ramMeter")} width={72} fill="mu" />
+                  <Text size="xs" tone="di" numeric>{t("fleet.hosts.ramUsed", { percent: percentText(card.ramPercent, language) })}</Text>
+                </Stack>
+              {/if}
+              <Stack direction="row" gap={3} wrap>
+                {#if card.host.cores !== null}
+                  <Text size="xs" tone="di" numeric>{t(card.host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", { count: card.host.cores })}</Text>
+                {/if}
+                {#if card.host.memoryBytes !== null}
+                  <Text size="xs" tone="di" numeric>{t("fleet.hosts.ram", { gib: gibText(card.host.memoryBytes) })}</Text>
+                {/if}
               </Stack>
-            {/each}
-          </Card>
-        {/if}
-      </Grid>
-    {/if}
+            </Stack>
+          {/each}
+        </Card>
+      {/if}
+      {#if workspace.dailySpend !== null}
+        <Card>
+          {#snippet header()}
+            <Icon glyph={Coins} size={13} tone="mu" />
+            <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.spend.title")}</Text>
+          {/snippet}
+          <Stack direction="row" gap={2} align="baseline" wrap>
+            <Text size="xl" weight={600} tone="fg" numeric>{spendText(workspace.spend24h, language, t)}</Text>
+            <Text size="xs" tone="di">{t("fleet.spend.window")}</Text>
+          </Stack>
+          {#each workspace.dailySpend?.gaps ?? [] as gap (gap.key)}
+            <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
+          {/each}
+          {#if spendBuckets.length === 0}
+            <Text size="xs" tone="di">{t("fleet.spend.empty")}</Text>
+          {:else}
+            <Bars
+              label={t("fleet.spend.title")}
+              height={76}
+              bars={spendBuckets.map((bucket) => ({
+                height: barHeight(bucket.cost, spendBuckets),
+                title: formatDollars(language, bucket.cost),
+              }))}
+            />
+            <Stack direction="row" gap={2} align="center">
+              {#if spendBuckets.length > 0}
+                <Text size="xs" tone="di" numeric>{t("fleet.spend.hoursAgo", { count: spendBuckets.length })}</Text>
+              {/if}
+              <Spacer />
+              <Text size="xs" tone="di">{t("fleet.spend.axisNow")}</Text>
+            </Stack>
+          {/if}
+          {#each spendVendors as vendor (vendor.vendor)}
+            <Stack direction="row" gap={2} align="center">
+              <BrandMark name={vendor.vendor} size="sm" />
+              <Text size="xs" tone="mu">{vendor.vendor}</Text>
+              <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
+              <Spacer />
+              <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>
+            </Stack>
+          {/each}
+        </Card>
+      {/if}
+    </Grid>
     {#if linkedSchedules.length > 0}
       <Stack direction="column" gap={2}>
         <Text as="h3" size="md" weight={600}>{t("fleet.schedules.title", { count: linkedSchedules.length })}</Text>

@@ -13,6 +13,7 @@ import {
   withoutApproval,
   withoutVanished,
 } from "./approval";
+import { isDue } from "./cadence";
 import { raisedCostCap } from "./cap";
 import { DaemonClock } from "./clock";
 import {
@@ -224,7 +225,7 @@ export class Workspace {
   #pullRequestPoll: ReturnType<typeof setInterval> | null = null;
   #sessionGeneration = 0;
   #signalGeneration = 0;
-  #projectsFetchedAt = 0;
+  #projectsFetchedAt: number | null = null;
   #grantedFetchedAt: number | null = null;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
@@ -693,11 +694,13 @@ export class Workspace {
       const reply = await runCommand(args, language);
       return { reply, sentAt, receivedAt: Date.now() };
     };
-    const projectsDue = Date.now() - this.#projectsFetchedAt >= projectListMilliseconds;
-    const projectCall = projectsDue ? runCommand(["project", "list", "--json"], language) : null;
-    const grantedDue =
-      this.#grantedFetchedAt === null || Date.now() - this.#grantedFetchedAt >= grantedMilliseconds;
-    const grantedCall = grantedDue ? runCommand(grantedArgv(), language) : null;
+    const now = Date.now();
+    const projectCall = isDue(this.#projectsFetchedAt, projectListMilliseconds, now)
+      ? runCommand(["project", "list", "--json"], language)
+      : null;
+    const grantedCall = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
+      ? runCommand(grantedArgv(), language)
+      : null;
     const [
       healthCall,
       overview,
