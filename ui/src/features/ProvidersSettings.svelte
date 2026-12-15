@@ -10,11 +10,13 @@ import {
   ChevronDown,
   ChevronRight,
   Chip,
+  Fold,
   Icon,
   IconButton,
   Notice,
   Preformatted,
   Progress,
+  Reflow,
   RotateCw,
   Select,
   Spacer,
@@ -240,21 +242,27 @@ function remedyFor(card: ProviderCard): string | null {
 
               {#if open}
                 <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
-                  <div class="account-list" style:--avatar-slot="{avatarSlotPx}px">
-                    <div class="account-row account-head">
+                  <Fold head indentCss={`calc(${avatarSlotPx}px + 12px)`}>
+                    {#snippet lead()}
                       <Stack grow basisCss="0"><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
-                      <div class="account-meta">
-                        <div class="account-plan"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></div>
-                        <div class="account-quota"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></div>
-                      </div>
+                    {/snippet}
+                    {#snippet plan()}
+                      <Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text>
+                    {/snippet}
+                    {#snippet quota()}
+                      <Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text>
+                    {/snippet}
+                    {#snippet trail()}
                       <Spacer width={actionSlotPx} />
-                    </div>
-                    {#each card.accounts as account, accountIndex (account.name)}
-                      {@const weekly = weeklyOf(account)}
-                      {#snippet accountBadge(letter: string)}
-                        <Badge text={letter} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
-                      {/snippet}
-                      <div class="account-row">
+                    {/snippet}
+                  </Fold>
+                  {#each card.accounts as account, accountIndex (account.name)}
+                    {@const weekly = weeklyOf(account)}
+                    {#snippet accountBadge(letter: string)}
+                      <Badge text={letter} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
+                    {/snippet}
+                    <Fold indentCss={`calc(${avatarSlotPx}px + 12px)`}>
+                      {#snippet lead()}
                         <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                         <Stack direction="column" grow basisCss="0" gapCss="0">
                           <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
@@ -268,27 +276,28 @@ function remedyFor(card: ProviderCard): string | null {
                           {/if}
                           <ObjectSurfaces {registry} object="account" row={account} />
                         </Stack>
-                        <div class="account-meta">
-                          <div class="account-plan"><Text size="md" tone="mu">{planOf(account)}</Text></div>
-                          <div class="account-quota">
-                            {#if weekly !== undefined}
-                              <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow />
-                              <Stack basisCss="30px" justify="end">
-                                <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
-                              </Stack>
-                            {:else}
-                              <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
-                            {/if}
-                          </div>
-                        </div>
+                      {/snippet}
+                      {#snippet plan()}
+                        <Text size="md" tone="mu">{planOf(account)}</Text>
+                      {/snippet}
+                      {#snippet quota()}
+                        {#if weekly !== undefined}
+                          <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow />
+                          <Stack basisCss="30px" justify="end">
+                            <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
+                          </Stack>
+                        {:else}
+                          <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
+                        {/if}
+                      {/snippet}
+                      {#snippet trail()}
                         <Spacer width={actionSlotPx} />
-                      </div>
-                    {/each}
-                  </div>
+                      {/snippet}
+                    </Fold>
+                  {/each}
                 </Stack>
                 {#if index === 0 && fallback !== null}
-                  <Stack direction="row" align="center" wrap gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
-                    <Spacer />
+                  <Reflow gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
                     <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
                     <Select
                       label={t("providers.fallback.label")}
@@ -297,7 +306,7 @@ function remedyFor(card: ProviderCard): string | null {
                       width="190px"
                       bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
                     />
-                  </Stack>
+                  </Reflow>
                 {/if}
               {/if}
               {#if open && card.models.length > 0}
@@ -366,66 +375,3 @@ function remedyFor(card: ProviderCard): string | null {
   </Stack>
 </Stack>
 
-<style>
-  .account-list {
-    container: account-list / inline-size;
-  }
-
-  .account-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 14px;
-    border-top: 1px solid var(--line);
-  }
-
-  .account-head {
-    gap: 0;
-    padding: 6px 14px;
-    background: var(--foot);
-  }
-
-  .account-meta {
-    display: contents;
-  }
-
-  .account-plan {
-    flex: 0 0 110px;
-    display: flex;
-  }
-
-  .account-quota {
-    flex: 0 0 120px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  @container account-list (max-width: 519px) {
-    .account-row {
-      flex-wrap: wrap;
-      row-gap: 2px;
-    }
-
-    .account-meta {
-      display: flex;
-      flex: 1 1 100%;
-      flex-wrap: wrap;
-      align-items: center;
-      box-sizing: border-box;
-      column-gap: 12px;
-      row-gap: 4px;
-      order: 1;
-      padding-inline-start: calc(var(--avatar-slot) + 12px);
-    }
-
-    .account-plan {
-      flex: 0 1 auto;
-    }
-
-    .account-quota {
-      flex: 0 1 120px;
-      min-width: 0;
-    }
-  }
-</style>
