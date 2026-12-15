@@ -163,15 +163,11 @@ const descriptionId = `${uid}-description`;
     line-height: 17.4px;
   }
 
-  .button > :global(.icon:first-child) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {
     margin-left: var(--tight-inset);
   }
 
-  .button[data-size="sm"] > :global(.monogram:first-child) {
-    margin-left: var(--tight-inset);
-  }
-
-  .button > :global(.icon:nth-last-child(1 of :not([hidden]))) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:nth-last-child(1 of :not([hidden]))) {
     margin-right: var(--tight-inset);
   }
 
