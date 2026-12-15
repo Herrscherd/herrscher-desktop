@@ -1,17 +1,24 @@
-import { describe, expect, it } from "vitest";
-import { startInterface } from "./start";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { startInterface, zoomWaitMs } from "./start";
+
+const target = {} as HTMLElement;
+const storage = { getItem: () => "175", setItem: () => {} };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("startInterface", () => {
   it("applies the kept zoom level before the interface is mounted", async () => {
     const steps: string[] = [];
-    const storage = { getItem: () => "175", setItem: () => {} };
     await startInterface(
-      {} as HTMLElement,
+      target,
       () => {
         steps.push("mounted");
       },
       async (level) => {
         steps.push(`zoom ${level}`);
+        return true;
       },
       storage,
     );
@@ -21,15 +28,47 @@ describe("startInterface", () => {
   it("applies 100 percent before mounting when no level is kept", async () => {
     const steps: string[] = [];
     await startInterface(
-      {} as HTMLElement,
+      target,
       () => {
         steps.push("mounted");
       },
       async (level) => {
         steps.push(`zoom ${level}`);
+        return true;
       },
       null,
     );
     expect(steps).toEqual(["zoom 100", "mounted"]);
+  });
+
+  it("does not mount before a zoom that resolves later has resolved", async () => {
+    vi.useFakeTimers();
+    let finishZoom: (applied: boolean) => void = () => {};
+    const mounted = vi.fn();
+    const starting = startInterface(
+      target,
+      mounted,
+      () =>
+        new Promise<boolean>((resolve) => {
+          finishZoom = resolve;
+        }),
+      storage,
+    );
+    await vi.advanceTimersByTimeAsync(zoomWaitMs - 1);
+    expect(mounted).not.toHaveBeenCalled();
+    finishZoom(true);
+    await starting;
+    expect(mounted).toHaveBeenCalledOnce();
+  });
+
+  it("mounts once the wait is over when a zoom never resolves", async () => {
+    vi.useFakeTimers();
+    const mounted = vi.fn();
+    const starting = startInterface(target, mounted, () => new Promise<boolean>(() => {}), storage);
+    await vi.advanceTimersByTimeAsync(zoomWaitMs - 1);
+    expect(mounted).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await starting;
+    expect(mounted).toHaveBeenCalledOnce();
   });
 });
