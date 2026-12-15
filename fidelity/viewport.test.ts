@@ -1,8 +1,32 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { parseViewport, viewportOf } from "./viewport.ts";
+import { loadConfig, parseViewport, viewportOf } from "./viewport.ts";
 
 const defaultViewport = { width: 1440, height: 900 };
+
+const validConfig = {
+  viewport: defaultViewport,
+  screens: [
+    {
+      name: "Principal",
+      maquette: "a.dc.html",
+      route: "/?fixture=A",
+      ready: "a",
+      status: "en-cours",
+      maxPixelsDiffering: 0,
+    },
+    {
+      name: "Etroit",
+      maquette: "a.dc.html",
+      route: "/?fixture=A",
+      ready: "a",
+      viewport: { width: 360, height: 900 },
+      status: "en-cours",
+      maxPixelsDiffering: 0,
+    },
+  ],
+};
 
 describe("viewportOf", () => {
   it("prend la fenêtre propre à l'écran quand elle est déclarée", () => {
@@ -43,5 +67,49 @@ describe("parseViewport", () => {
         message: /^écran ReglagesProvidersEtroit : /,
       });
     }
+  });
+});
+
+describe("loadConfig", () => {
+  it("charge la fenêtre par défaut et la fenêtre propre de chaque écran", () => {
+    const config = loadConfig(JSON.stringify(validConfig));
+    assert.deepEqual(config.viewport, defaultViewport);
+    assert.equal(config.screens.length, 2);
+    assert.equal(viewportOf(config.screens[0], config.viewport).width, 1440);
+    assert.equal(viewportOf(config.screens[1], config.viewport).width, 360);
+  });
+
+  it("refuse une fenêtre par défaut null au lieu de retomber en silence", () => {
+    const text = JSON.stringify({ ...validConfig, viewport: null });
+    assert.throws(() => loadConfig(text), {
+      message: /^viewport par défaut : /,
+    });
+  });
+
+  it("refuse une fenêtre propre null en nommant l'écran", () => {
+    const screens = [{ ...validConfig.screens[1], viewport: null }];
+    assert.throws(() => loadConfig(JSON.stringify({ ...validConfig, screens })), {
+      message: /^écran Etroit : /,
+    });
+  });
+
+  it("refuse une fenêtre propre invalide en nommant l'écran", () => {
+    const screens = [{ ...validConfig.screens[1], viewport: { width: 0, height: 900 } }];
+    assert.throws(() => loadConfig(JSON.stringify({ ...validConfig, screens })), {
+      message: /^écran Etroit : /,
+    });
+  });
+
+  it("refuse une liste d'écrans absente", () => {
+    assert.throws(() => loadConfig(JSON.stringify({ viewport: defaultViewport })), {
+      message: "screens doit être une liste",
+    });
+  });
+
+  it("charge le screens.json réel du banc", () => {
+    const text = readFileSync(new URL("./screens.json", import.meta.url), "utf8");
+    const config = loadConfig(text);
+    const narrow = config.screens.find((screen) => screen.name === "ReglagesProvidersEtroit");
+    assert.deepEqual(narrow?.viewport, { width: 360, height: 900 });
   });
 });

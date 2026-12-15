@@ -8,26 +8,11 @@ import {
   type Divergence,
   describeDivergence,
   failsGate,
-  type ScreenGate,
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
-import { parseViewport, type Viewport, viewportOf } from "./viewport.ts";
-
-interface Screen extends ScreenGate {
-  name: string;
-  maquette: string;
-  route: string;
-  ready: string;
-  viewport?: Viewport;
-  note?: string;
-}
-
-interface Config {
-  viewport: Viewport;
-  screens: Screen[];
-}
+import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Measured {
   fid: string;
@@ -70,13 +55,7 @@ const stillCss =
 const fontFaces = fontFacesOf(await readFile(resolve(repoDir, "ui/src/fonts.css"), "utf8"));
 const packagedMaquetteFontCss = maquetteFontCss(fontFaces, maquetteFontOrigin);
 
-const config: Config = JSON.parse(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
-config.viewport = parseViewport(config.viewport, "viewport par défaut");
-for (const screen of config.screens) {
-  if (screen.viewport !== undefined) {
-    screen.viewport = parseViewport(screen.viewport, `écran ${screen.name}`);
-  }
-}
+const config = loadConfig(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
 
 function measureFidBlocks(properties: string[]): Measured[] {
   return [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
@@ -250,6 +229,19 @@ function sameFonts(fonts: FontFiles): boolean {
   return hashes(fonts.maquette) === hashes(fonts.app);
 }
 
+async function assertWindowSize(page: Page, screen: Screen): Promise<void> {
+  const expected = viewportOf(screen, config.viewport);
+  const actual = await page.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  if (actual.width !== expected.width || actual.height !== expected.height) {
+    throw new Error(
+      `fenêtre inattendue pour ${screen.name} : ${actual.width}x${actual.height} au lieu de ${expected.width}x${expected.height}`,
+    );
+  }
+}
+
 async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
   const screenDir = resolve(reportDir, screen.name);
   await mkdir(screenDir, { recursive: true });
@@ -263,6 +255,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
       viewport,
     });
     opened.push(maquette);
+    await assertWindowSize(maquette.page, screen);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
       ready: screen.ready,
@@ -270,6 +263,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
       viewport,
     });
     opened.push(app);
+    await assertWindowSize(app.page, screen);
     const maquetteBlocks = await measure(maquette.page);
     const appBlocks = await measure(app.page);
     const maquetteShot = await maquette.page.screenshot();

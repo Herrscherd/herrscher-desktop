@@ -1,6 +1,22 @@
+import type { ScreenGate } from "./diff.ts";
+
 export interface Viewport {
   width: number;
   height: number;
+}
+
+export interface Screen extends ScreenGate {
+  name: string;
+  maquette: string;
+  route: string;
+  ready: string;
+  viewport?: Viewport;
+  note?: string;
+}
+
+export interface Config {
+  viewport: Viewport;
+  screens: Screen[];
 }
 
 const viewportKeys = ["width", "height"];
@@ -26,4 +42,19 @@ export function parseViewport(value: unknown, owner: string): Viewport {
 
 export function viewportOf(screen: { viewport?: Viewport }, fallback: Viewport): Viewport {
   return screen.viewport ?? fallback;
+}
+
+export function loadConfig(text: string): Config {
+  const raw = JSON.parse(text) as { viewport?: unknown; screens?: unknown };
+  const viewport = parseViewport(raw.viewport, "viewport par défaut");
+  if (!Array.isArray(raw.screens)) {
+    throw new Error("screens doit être une liste");
+  }
+  const screens = (raw.screens as Screen[]).map((screen) => {
+    if (screen.viewport === undefined) {
+      return screen;
+    }
+    return { ...screen, viewport: parseViewport(screen.viewport, `écran ${screen.name}`) };
+  });
+  return { viewport, screens };
 }
