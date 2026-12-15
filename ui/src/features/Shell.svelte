@@ -241,7 +241,6 @@ function onkeydown(event: KeyboardEvent) {
 }
 
 const onShortcutKeydown = ignoreConsumed(onkeydown);
-const onPaletteShortcutKeydown = ignoreConsumed(togglePaletteOnShortcut);
 
 onMount(() => {
   void workspace.refresh();
@@ -249,7 +248,7 @@ onMount(() => {
 });
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={onPaletteShortcutKeydown} onkeydown={onShortcutKeydown} onfocus={() => void registry.refresh()} />
+<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} onkeydown={onShortcutKeydown} onfocus={() => void registry.refresh()} />
 
 <ShellColumn>
 {#snippet children()}

@@ -20,7 +20,7 @@ describe("ignoreConsumed", () => {
     expect(handler).toHaveBeenCalledWith(event);
   });
 
-  it("skips a key already consumed by a focused control", () => {
+  it("skips an event whose default was already prevented", () => {
     const handler = vi.fn();
 
     ignoreConsumed(handler)(keyEvent(true));
