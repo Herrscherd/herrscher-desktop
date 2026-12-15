@@ -324,6 +324,12 @@ function openThreadsText(threads: ReviewThread[]): string {
   return open === 1 ? t("review.gate.openOne") : t("review.gate.openCount", { count: open });
 }
 
+function sendAgentLabel(threads: ReviewThread[]): string {
+  const open = openThreadCount(threads);
+  const count = open === 1 ? t("review.sendAgent.oneThread") : t("review.sendAgent.threads", { count: open });
+  return `${t("review.sendAgent")}, ${count}`;
+}
+
 function ageText(createdAt: string): string {
   const age = ageOf(Date.now(), createdAt);
   if (age === null) {
@@ -707,7 +713,7 @@ function onkeydown(event: KeyboardEvent) {
                   {t("review.discard.file")}
                 </Button>
               {/if}
-              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={`${t("review.sendAgent")}, ${t("review.sendAgent.threads", { count: openThreadCount(review.threads) })}`} onclick={() => askAgent(name, review.threads)}>
+              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={sendAgentLabel(review.threads)} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
                 <Chip tone="warn" size="xs">{openThreadCount(review.threads)}</Chip>
               </Button>

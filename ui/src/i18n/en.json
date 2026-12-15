@@ -941,6 +941,7 @@
   "review.reply.send": "Send",
   "review.reply.cancel": "Cancel",
   "review.sendAgent": "Send back to the agent",
+  "review.sendAgent.oneThread": "1 open thread",
   "review.sendAgent.threads": "{count} open threads",
   "review.agentRequest": "Address these open review comments:",
   "review.openPr.label": "PR title",
