@@ -31,6 +31,7 @@ import {
 } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
+import type { ModelOption } from "../model/models";
 import {
   type AccountCard,
   addAccountCommand,
@@ -39,7 +40,6 @@ import {
   percentText,
   providerPage,
 } from "../model/providers";
-import type { ModelOption } from "../model/models";
 import type { Registry } from "../model/registry.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
