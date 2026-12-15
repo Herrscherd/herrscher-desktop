@@ -58,3 +58,25 @@ export function moveActive(count: number, active: number, action: ListboxMoveAct
   }
   return stepActive(count, active, action);
 }
+
+export function moveEnabledActive(
+  enabled: readonly boolean[],
+  active: number,
+  action: ListboxMoveAction,
+): number {
+  const count = enabled.length;
+  if (action === "first") {
+    return enabled.indexOf(true);
+  }
+  if (action === "last") {
+    return enabled.lastIndexOf(true);
+  }
+  const origin = active >= 0 && active < count ? active : action === 1 ? -1 : count;
+  for (let distance = 1; distance <= count; distance++) {
+    const candidate = (((origin + action * distance) % count) + count) % count;
+    if (enabled[candidate]) {
+      return candidate;
+    }
+  }
+  return -1;
+}

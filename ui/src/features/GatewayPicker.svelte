@@ -48,7 +48,6 @@ function toggle(kind: string) {
         <ListboxOption
           id={`${listId}-${kind}`}
           selected={value.includes(kind)}
-          active={false}
           roomy
           onchoose={() => toggle(kind)}
         >

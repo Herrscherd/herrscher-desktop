@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { initialActive, isNativeChoice, listboxKeyAction, moveActive, stepActive } from "./listbox";
+import {
+  initialActive,
+  isNativeChoice,
+  listboxKeyAction,
+  moveActive,
+  moveEnabledActive,
+  stepActive,
+} from "./listbox";
 
 describe("stepActive", () => {
   it("has no active option in an empty list", () => {
@@ -103,5 +110,41 @@ describe("moveActive", () => {
   it("has no active option when jumping in an empty list", () => {
     expect(moveActive(0, -1, "first")).toBe(-1);
     expect(moveActive(0, -1, "last")).toBe(-1);
+  });
+});
+
+describe("moveEnabledActive", () => {
+  it("skips disabled options going down and going up", () => {
+    const enabled = [true, false, false, true];
+    expect(moveEnabledActive(enabled, 0, 1)).toBe(3);
+    expect(moveEnabledActive(enabled, 3, -1)).toBe(0);
+  });
+
+  it("wraps past disabled options at the ends of the list", () => {
+    const enabled = [true, false, true, false];
+    expect(moveEnabledActive(enabled, 2, 1)).toBe(0);
+    expect(moveEnabledActive(enabled, 0, -1)).toBe(2);
+  });
+
+  it("starts on the first enabled option going down and on the last going up when none is active", () => {
+    const enabled = [false, true, false, true];
+    expect(moveEnabledActive(enabled, -1, 1)).toBe(1);
+    expect(moveEnabledActive(enabled, -1, -1)).toBe(3);
+  });
+
+  it("jumps to the first and last enabled options", () => {
+    const enabled = [false, true, true, false];
+    expect(moveEnabledActive(enabled, 2, "first")).toBe(1);
+    expect(moveEnabledActive(enabled, 1, "last")).toBe(2);
+  });
+
+  it("keeps the only enabled option active", () => {
+    expect(moveEnabledActive([false, true, false], 1, 1)).toBe(1);
+  });
+
+  it("has no option to move to when every option is disabled or the list is empty", () => {
+    expect(moveEnabledActive([false, false], 0, 1)).toBe(-1);
+    expect(moveEnabledActive([], -1, "first")).toBe(-1);
+    expect(moveEnabledActive([], -1, 1)).toBe(-1);
   });
 });

@@ -1,12 +1,14 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { getContext } from "svelte";
 import Icon from "./Icon.svelte";
 import { Check } from "./icons";
+import { type ListboxContext, listboxKey } from "./listboxContext";
 
 interface Props {
   id: string;
   selected: boolean;
-  active: boolean;
+  active?: boolean;
   roomy?: boolean;
   compact?: boolean;
   onchoose: () => void;
@@ -25,13 +27,21 @@ let {
   children,
 }: Props = $props();
 
+const listbox = getContext<ListboxContext | undefined>(listboxKey);
+const isActive = $derived(active ?? listbox?.activeId === id);
+
 let element: HTMLButtonElement | undefined = $state();
 
 $effect(() => {
-  if (active) {
+  if (isActive) {
     element?.scrollIntoView({ block: "nearest" });
   }
 });
+
+function hover() {
+  listbox?.activate(id);
+  onhover?.();
+}
 </script>
 
 <button
@@ -39,14 +49,14 @@ $effect(() => {
   bind:this={element}
   type="button"
   class="option"
-  class:active
+  class:active={isActive}
   class:roomy
   class:compact
   role="option"
   tabindex="-1"
   aria-selected={selected}
   onclick={onchoose}
-  onpointerenter={() => onhover?.()}
+  onpointerenter={hover}
 >
   <span class="body">{@render children()}</span>
   {#if selected}

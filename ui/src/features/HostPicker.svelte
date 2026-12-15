@@ -42,7 +42,6 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
       <ListboxOption
         id={`${listId}-local`}
         selected={value === ""}
-        active={false}
         roomy
         onchoose={() => {
           value = "";
@@ -58,7 +57,6 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
         <ListboxOption
           id={`${listId}-${host.name}`}
           selected={host.name === value}
-          active={false}
           roomy
           onchoose={() => {
             value = host.name;

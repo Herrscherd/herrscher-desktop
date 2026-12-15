@@ -44,7 +44,6 @@ function initials(project: string): string {
           <ListboxOption
             id={`${listId}-${project}`}
             selected={project === value}
-            active={false}
             roomy
             onchoose={() => {
               value = project;
