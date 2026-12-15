@@ -247,10 +247,10 @@ function remedyFor(card: ProviderCard): string | null {
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
                     {@const weekly = weeklyOf(account)}
+                    {#snippet accountBadge(letter: string)}
+                      <Badge text={letter} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
+                    {/snippet}
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
-                      {#snippet accountBadge(letter: string)}
-                        <Badge text={letter} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
-                      {/snippet}
                       <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                       <Stack direction="column" grow gapCss="0">
                         <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
