@@ -42,7 +42,7 @@ describe("followSurfaces", () => {
 });
 
 describe("followedGateways", () => {
-  it("an inactive gateway is absent from the trigger", () => {
+  it("keeps the followed gateway of the session as the trigger's only gateway", () => {
     expect(followedGateways(["discord"])).toEqual(["discord"]);
   });
 
