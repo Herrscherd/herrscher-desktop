@@ -36,7 +36,7 @@ export function brandMarkOf(bundles: UIBundle[], kind: string): string | null {
   if (bundle === undefined || name === "") {
     return null;
   }
-  const svg = bundle.icons[name];
+  const svg = new Map(Object.entries(bundle.icons)).get(name);
   return svg !== undefined && isBrandMark(svg) ? svg : null;
 }
 

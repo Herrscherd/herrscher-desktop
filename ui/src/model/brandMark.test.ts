@@ -5,6 +5,14 @@ import { brandMarkOf, isBrandMark, maxBrandMarkLength } from "./brandMark";
 const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">`;
 const discord = `${open}<path d="M20.317 4.3698a19.79 19.79 0 00-4.885-1.515L8.02 15.3312z" fill="#5865f2"/></svg>`;
 
+function markOfLength(length: number): string {
+  const head = `${open}<path d="M0 0`;
+  const tail = `" fill="#000"/></svg>`;
+  const room = length - head.length - tail.length;
+  const segments = "L1 1".repeat(Math.floor(room / 4));
+  return `${head}${segments}${" ".repeat(room - segments.length)}${tail}`;
+}
+
 function bundleWith(brand: string | undefined, icons: Record<string, string>): UIBundle {
   return {
     kind: "discord",
@@ -58,9 +66,24 @@ describe("isBrandMark", () => {
     }
   });
 
-  it("refuses a mark over the size limit", () => {
-    const padding = "a".repeat(maxBrandMarkLength);
-    expect(isBrandMark(`${discord}${padding}`)).toBe(false);
+  it("refuses a path that repeats an attribute", () => {
+    expect(isBrandMark(`${open}<path d="M0 0" d="M1 1" fill="#000"/></svg>`)).toBe(false);
+  });
+
+  it("refuses a mark whose closing root is missing, even followed by spaces", () => {
+    expect(isBrandMark(`${open}<path d="M0 0" fill="#000"/>   `)).toBe(false);
+  });
+
+  it("accepts a mark of exactly the size limit", () => {
+    const mark = markOfLength(maxBrandMarkLength);
+    expect(mark).toHaveLength(maxBrandMarkLength);
+    expect(isBrandMark(mark)).toBe(true);
+  });
+
+  it("refuses a well-formed mark one character over the size limit", () => {
+    const mark = markOfLength(maxBrandMarkLength + 1);
+    expect(mark).toHaveLength(maxBrandMarkLength + 1);
+    expect(isBrandMark(mark)).toBe(false);
   });
 });
 
@@ -75,5 +98,10 @@ describe("brandMarkOf", () => {
     expect(brandMarkOf([bundleWith("", { "brand.svg": discord })], "discord")).toBeNull();
     expect(brandMarkOf([bundleWith("brand.svg", {})], "discord")).toBeNull();
     expect(brandMarkOf([bundleWith("brand.svg", { "brand.svg": `${open}<script>1</script></svg>` })], "discord")).toBeNull();
+  });
+
+  it("does not resolve inherited object properties as icons", () => {
+    expect(brandMarkOf([bundleWith("constructor", {})], "discord")).toBeNull();
+    expect(brandMarkOf([bundleWith("toString", {})], "discord")).toBeNull();
   });
 });
