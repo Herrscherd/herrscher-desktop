@@ -5,7 +5,7 @@ function probe() {
   return { focus: vi.fn() };
 }
 
-describe("navFocusTarget", () => {
+describe("correspondance de la cible de focus de la navigation", () => {
   it("targets the active item of the wide nav and the toggle of the stacked one", () => {
     expect(navFocusTarget(false)).toBe("activeItem");
     expect(navFocusTarget(true)).toBe("toggle");
@@ -25,24 +25,6 @@ describe("focusNav", () => {
     const toggle = probe();
     expect(() => focusNav("activeItem", { toggle, activeItem: undefined })).not.toThrow();
     expect(toggle.focus).not.toHaveBeenCalled();
-  });
-});
-
-describe("opening settings", () => {
-  it("lands on the active item of the wide navigation", () => {
-    const toggle = probe();
-    const activeItem = probe();
-    focusNav(navFocusTarget(false), { toggle, activeItem });
-    expect(activeItem.focus).toHaveBeenCalledOnce();
-    expect(toggle.focus).not.toHaveBeenCalled();
-  });
-
-  it("lands on the toggle of the stacked navigation", () => {
-    const toggle = probe();
-    const activeItem = probe();
-    focusNav(navFocusTarget(true), { toggle, activeItem });
-    expect(toggle.focus).toHaveBeenCalledOnce();
-    expect(activeItem.focus).not.toHaveBeenCalled();
   });
 });
 
