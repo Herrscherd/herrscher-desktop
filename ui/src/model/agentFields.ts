@@ -44,7 +44,6 @@ export interface AgentValues {
 }
 
 const fieldKeys: readonly AgentField[] = Object.keys(fieldVerbs) as AgentField[];
-const hexColor = /^#[0-9a-fA-F]{6}$/;
 const lineBreak = /[\r\n]/;
 const whitespace = /\s/;
 
@@ -160,7 +159,7 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   if (lineBreak.test(values.description)) {
     problems.push("agents.problem.description");
   }
-  if (values.color.trim() !== "" && !hexColor.test(values.color.trim())) {
+  if (values.color.trim() !== "" && agentHue(values.color.trim()) === undefined) {
     problems.push("agents.problem.color");
   }
   if (whitespace.test(values.avatar.trim())) {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type AgentEdit,
@@ -8,6 +9,7 @@ import {
   clearsFallbackModel,
   colorChoices,
   colorEdits,
+  colorPresets,
   copyEdits,
   editArgv,
   engineEdit,
@@ -201,11 +203,18 @@ describe("valueProblems", () => {
     ]);
   });
 
-  it("accepts an empty color and a six-digit hex color only", () => {
+  it("accepts an empty color and the presets only, whatever their letter case", () => {
     expect(valueProblems(changed({ color: "" }), [])).toEqual([]);
     expect(valueProblems(changed({ color: "#FCA5A5" }), [])).toEqual([]);
     expect(valueProblems(changed({ color: "#fca5a" }), [])).toEqual(["agents.problem.color"]);
+    expect(valueProblems(changed({ color: "#123456" }), [])).toEqual(["agents.problem.color"]);
     expect(valueProblems(changed({ color: "red" }), [])).toEqual(["agents.problem.color"]);
+  });
+
+  it("flags a stored colour outside the presets when the agent is edited", () => {
+    expect(valueProblems(changed({ color: "#123456" }), ["builder"])).toEqual([
+      "agents.problem.color",
+    ]);
   });
 
   it("flags an avatar with a space inside it", () => {
@@ -352,13 +361,41 @@ describe("takenColors", () => {
 });
 
 describe("agentHue", () => {
-  it("names the hue of every preset whatever the letter case", () => {
-    expect(agentHue("#fca5a5")).toBe("rose");
+  it.each([
+    ["#fca5a5", "rose"],
+    ["#fdba74", "amber"],
+    ["#5eead4", "teal"],
+    ["#f0abfc", "fuchsia"],
+  ])("names the hue of the preset %s as %s", (color, hue) => {
+    expect(agentHue(color)).toBe(hue);
+  });
+
+  it("names the hue whatever the letter case", () => {
     expect(agentHue("#5EEAD4")).toBe("teal");
   });
 
   it("gives no hue to a colour outside the presets", () => {
     expect(agentHue("#123456")).toBeUndefined();
+  });
+});
+
+describe("preset colours and theme tokens", () => {
+  const themeCss = readFileSync(new URL("../theme.css", import.meta.url), "utf8");
+  const darkBlock = themeCss.slice(
+    themeCss.indexOf(":root {"),
+    themeCss.indexOf("\n}", themeCss.indexOf(":root {")),
+  );
+  const darkHues = Object.fromEntries(
+    [...darkBlock.matchAll(/^\s*--(hue-[\w-]+):\s*(.+);$/gm)].map(([, name = "", value = ""]) => [
+      name,
+      value,
+    ]),
+  );
+
+  it("matches the dark theme token of the same hue for every preset", () => {
+    for (const color of colorPresets) {
+      expect(darkHues[`hue-${agentHue(color)}`], color).toBe(color);
+    }
   });
 });
 
