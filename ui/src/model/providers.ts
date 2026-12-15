@@ -232,6 +232,34 @@ export function percentText(value: number, language: Language): string {
   );
 }
 
+const providerTitles = new Map<string, MessageKey>([
+  ["claude", "providers.name.claude"],
+  ["codex", "providers.name.codex"],
+  ["cursor", "providers.name.cursor"],
+  ["ollama", "providers.name.ollama"],
+  ["antigravity", "providers.name.antigravity"],
+  ["grok", "providers.name.grok"],
+  ["gemini", "providers.name.gemini"],
+  ["openrouter", "providers.name.openrouter"],
+]);
+
+export function providerTitle(vendor: string, t: Translate): string {
+  const key = providerTitles.get(vendor);
+  return key === undefined ? vendor : t(key);
+}
+
+export type ProviderLayout = "card" | "compact";
+
+export function providerLayout(card: ProviderCard): ProviderLayout {
+  const implicit = card.accounts.length === 1 && card.accounts[0]?.name === "";
+  const settled = card.state === "ok" || card.state === "off";
+  return implicit && settled ? "compact" : "card";
+}
+
+export function joinedAccountNames(names: readonly string[], language: Language): string {
+  return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(names);
+}
+
 const accountVendors = ["claude", "codex", "grok"] as const;
 
 const vendorNames = new Map([
