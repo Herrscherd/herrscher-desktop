@@ -14,6 +14,10 @@ const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
 
+function optionId(index: number): string {
+  return `${uid}-option-${index}`;
+}
+
 const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : value);
 
 function initials(project: string): string {
@@ -40,11 +44,11 @@ function initials(project: string): string {
   {#snippet panel({ close })}
     <Stack direction="column" gap={2}>
       <Listbox id={listId} label={t("newSession.project")} tabbable>
-        {#each projects as project (project)}
+        {#each projects as project, index (project)}
           <ListboxOption
-            id={`${listId}-${project}`}
+            id={optionId(index)}
+            {index}
             selected={project === value}
-            active={false}
             roomy
             onchoose={() => {
               value = project;

@@ -7,6 +7,7 @@ import {
   Listbox,
   ListboxHeading,
   ListboxOption,
+  ListboxState,
   Picker,
   PickerSearch,
   Stack,
@@ -14,8 +15,7 @@ import {
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
-import { branchOnEnter, rankBranches, typedBranch } from "../model/branchSuggestions";
-import { listboxKeyAction, moveActive } from "../model/listbox";
+import { rankBranches, typedBranch } from "../model/branchSuggestions";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
 interface Props {
@@ -29,14 +29,13 @@ let { value = $bindable(""), branches, status }: Props = $props();
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
+const list = new ListboxState();
 let open = $state(false);
 let query = $state("");
-let active = $state(-1);
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const rows = $derived(rankBranches(options, query));
 const shownBase = $derived(value !== "" ? value : (branches?.default ?? t("newSession.basePlaceholder")));
-const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const statusMessage = $derived(
   status === "loading"
     ? t("newSession.branchLoading")
@@ -64,7 +63,7 @@ $effect(() => {
 
 function onopen() {
   query = "";
-  active = -1;
+  list.rest("none");
 }
 
 function choose(option: BranchOption, close: (restoreFocus: boolean) => void) {
@@ -73,19 +72,10 @@ function choose(option: BranchOption, close: (restoreFocus: boolean) => void) {
   close(true);
 }
 
-function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
-  const action = listboxKeyAction(event.key);
-  if (action === null || ((action === "first" || action === "last") && event.target instanceof HTMLInputElement)) {
-    return;
-  }
-  event.preventDefault();
-  if (action !== "choose") {
-    active = moveActive(rows.length, active, action);
-    return;
-  }
+function commitTyped(close: (restoreFocus: boolean) => void) {
   const typed = query.trim();
   query = "";
-  value = branchOnEnter(rows, typed, active);
+  value = typed;
   close(true);
 }
 </script>
@@ -99,7 +89,6 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   chevron={false}
   align="start"
   {onopen}
-  {onkey}
 >
   {#snippet content()}
     <Icon glyph={GitBranch} size={12} tone="di" />
@@ -113,25 +102,21 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
         label={t("newSession.base")}
         placeholder={t("newSession.basePlaceholder")}
         controls={listId}
-        {activeId}
-        oninput={() => {
-          active = -1;
-        }}
+        activeId={list.activeId}
+        oninput={() => list.rest("none")}
+        onkeydown={(event) => list.keydown(event, () => commitTyped(close))}
       />
       {#if statusMessage !== ""}
         <Text tone="di" size="xs">{statusMessage}</Text>
       {/if}
-      <Listbox id={listId} label={t("newSession.branchSuggestions")}>
+      <Listbox id={listId} label={t("newSession.branchSuggestions")} {list}>
         <ListboxHeading>{t("newSession.branchLocal")}</ListboxHeading>
         {#each rows as option, index (option.name)}
           <ListboxOption
             id={optionId(index)}
+            {index}
             selected={option.name === value}
-            active={index === active}
             onchoose={() => choose(option, close)}
-            onhover={() => {
-              active = index;
-            }}
           >
             <Text tone="fg" size="sm" mono truncate>{option.name}</Text>
             {#if option.current}

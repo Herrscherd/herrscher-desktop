@@ -12,7 +12,6 @@ import {
 } from "../lib/ui";
 import { MessageSquare } from "../lib/ui/icons";
 import { type AgentOption, agentDetail, agentInitial } from "../model/agents";
-import { initialActive, listboxKeyAction, moveActive } from "../model/listbox";
 
 interface Props {
   value?: string;
@@ -25,7 +24,6 @@ const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
-let active = $state(-1);
 
 interface Row {
   key: string;
@@ -37,8 +35,6 @@ const rows = $derived<Row[]>([
   ...agents.map((agent) => ({ key: agent.name, agent })),
 ]);
 const chosen = $derived(agents.find((agent) => agent.name === value) ?? null);
-const selectedIndex = $derived(rows.findIndex((row) => row.key === value));
-const activeId = $derived(active >= 0 && active < rows.length ? optionId(active) : undefined);
 const triggerLabel = $derived(
   t("newSession.agentNamed", { name: chosen?.name ?? t("session.noAgent") }),
 );
@@ -51,25 +47,6 @@ function choose(row: Row, close: (restoreFocus: boolean) => void) {
   value = row.key;
   close(true);
 }
-
-function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
-  if (event.target instanceof HTMLButtonElement) {
-    return;
-  }
-  const action = listboxKeyAction(event.key);
-  if (action === null) {
-    return;
-  }
-  event.preventDefault();
-  if (action === "choose") {
-    const row = rows[active];
-    if (row !== undefined) {
-      choose(row, close);
-    }
-    return;
-  }
-  active = moveActive(rows.length, active, action);
-}
 </script>
 
 <Picker
@@ -79,10 +56,6 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   bind:open
   width={380}
   align="start"
-  onopen={() => {
-    active = initialActive(rows.length, selectedIndex);
-  }}
-  onkey={onkey}
 >
   {#snippet content()}
     {#if chosen === null}
@@ -94,17 +67,14 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
     {/if}
   {/snippet}
   {#snippet panel({ close })}
-    <Listbox id={listId} label={t("newSession.agent")} tabbable {activeId}>
+    <Listbox id={listId} label={t("newSession.agent")} tabbable>
       {#each rows as row, index (row.key)}
         <ListboxOption
           id={optionId(index)}
+          {index}
           selected={row.key === value}
-          active={index === active}
           roomy
           onchoose={() => choose(row, close)}
-          onhover={() => {
-            active = index;
-          }}
         >
           {#if row.agent === null}
             <Icon glyph={CircleDashed} size={14} tone="mu" />

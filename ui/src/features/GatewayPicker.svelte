@@ -46,12 +46,12 @@ function toggle(kind: string) {
       {#if gateways.length === 0}
         <Text tone="mu" size="sm">{t("newSession.gatewayNone")}</Text>
       {/if}
-      {#each gateways as gateway (gateway.name)}
+      {#each gateways as gateway, index (gateway.name)}
         {@const ready = gatewayReady(gateway.state)}
         <ListboxOption
-          id={`${listId}-${gateway.name}`}
+          id={`${listId}-option-${index}`}
+          {index}
           selected={value.includes(gateway.name)}
-          active={false}
           roomy
           disabled={!ready && !value.includes(gateway.name)}
           onchoose={() => toggle(gateway.name)}

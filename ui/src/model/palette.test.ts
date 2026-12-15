@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import type { DaemonVerb } from "./commands";
 import { terminalCommand } from "./follow";
-import {
-  buildPaletteEntries,
-  filterPaletteEntries,
-  type PaletteEntry,
-  paletteKeyAction,
-} from "./palette";
+import { buildPaletteEntries, filterPaletteEntries, type PaletteEntry } from "./palette";
 import type { AccountLimits } from "./providers";
 import { buildSettings, type SettingsGroup, settingsRoute, type Text } from "./registry";
 import type { Session } from "./sessions";
@@ -284,31 +279,6 @@ describe("settings group", () => {
   it("is found by a query on its section name", () => {
     const labels = filterPaletteEntries(settingsEntries(), "mcp").map((entry) => entry.label);
     expect(labels).toEqual(["MCP servers"]);
-  });
-});
-
-describe("paletteKeyAction", () => {
-  it("moves the active option with the arrows", () => {
-    expect(paletteKeyAction({ key: "ArrowDown", isComposing: false })).toBe(1);
-    expect(paletteKeyAction({ key: "ArrowUp", isComposing: false })).toBe(-1);
-  });
-
-  it("jumps to the first and last option on Home and End", () => {
-    expect(paletteKeyAction({ key: "Home", isComposing: false })).toBe("first");
-    expect(paletteKeyAction({ key: "End", isComposing: false })).toBe("last");
-  });
-
-  it("chooses the active option on Enter", () => {
-    expect(paletteKeyAction({ key: "Enter", isComposing: false })).toBe("choose");
-  });
-
-  it("ignores Enter while an IME composition is open", () => {
-    expect(paletteKeyAction({ key: "Enter", isComposing: true })).toBeNull();
-  });
-
-  it("ignores other keys", () => {
-    expect(paletteKeyAction({ key: "a", isComposing: false })).toBeNull();
-    expect(paletteKeyAction({ key: "Tab", isComposing: false })).toBeNull();
   });
 });
 
