@@ -9,6 +9,21 @@ export function rankBranches(options: readonly BranchOption[], query: string): B
   return [...exact, ...partial];
 }
 
+export function resolveTypedBranch(
+  typed: string,
+  branches: readonly BranchOption[],
+): string | null {
+  const trimmed = typed.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  const needle = normalizeSearch(trimmed);
+  const [onlyMatch, ...others] = branches.filter(
+    (branch) => normalizeSearch(branch.name) === needle,
+  );
+  return onlyMatch !== undefined && others.length === 0 ? onlyMatch.name : trimmed;
+}
+
 export function keepHighlight(
   previous: readonly string[],
   next: readonly string[],
