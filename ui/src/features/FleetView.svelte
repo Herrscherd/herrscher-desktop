@@ -24,6 +24,7 @@ import {
   Kpi,
   Laptop,
   LayoutGrid,
+  ListFilter,
   LiveStatus,
   LoaderCircle,
   Monogram,
@@ -551,6 +552,8 @@ function gatewaysOf(session: string): readonly string[] {
         <Button
           variant="ghost"
           size="sm"
+          icon={ListFilter}
+          iconSize={12}
           pressed={sort.key === "kind"}
           pressedFill={false}
           description={sortDescription("kind")}
@@ -560,13 +563,12 @@ function gatewaysOf(session: string): readonly string[] {
         <Button
           variant="ghost"
           size="sm"
-          icon={ArrowUp}
+          icon={sortGlyph("activity") ?? ArrowUp}
           iconSize={12}
           tight
           pressed={sort.key === "activity"}
           pressedFill={false}
           description={sortDescription("activity")}
-          iconEnd={sortGlyph("activity")}
           onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
         >
         <Segmented
