@@ -97,13 +97,6 @@ function onwindowfocusout(event: FocusEvent) {
   }
 }
 
-function onwindowkeydown(event: KeyboardEvent) {
-  if (open && event.key === "Escape") {
-    event.preventDefault();
-    hide(true);
-  }
-}
-
 async function copyCommand() {
   try {
     await navigator.clipboard.writeText(terminalCommand);
@@ -114,9 +107,9 @@ async function copyCommand() {
 }
 </script>
 
-<svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} onkeydown={onwindowkeydown} />
+<svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")}>
+<Popover bind:wrapper open={open} label={t("follow.label")} onclose={() => hide(false)}>
   {#snippet trigger()}
     <Button
       variant="strong"

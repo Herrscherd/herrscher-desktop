@@ -15,7 +15,11 @@ export function handleDialogKey(
   event: KeyboardEvent,
   panel: HTMLElement | undefined,
   onclose: () => void,
+  isTopLayer: () => boolean,
 ): void {
+  if (!isTopLayer()) {
+    return;
+  }
   if (dismissesOnKey(event)) {
     event.preventDefault();
     onclose();

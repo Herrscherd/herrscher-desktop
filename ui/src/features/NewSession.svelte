@@ -21,6 +21,7 @@ import {
   Text,
   TextArea,
   TextField,
+  useLayer,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
 import {
@@ -216,8 +217,10 @@ async function launch() {
   }
 }
 
+const isTopLayer = useLayer();
+
 function onWindowKeydown(event: KeyboardEvent) {
-  if (event.key === "Escape" && !event.defaultPrevented) {
+  if (event.key === "Escape" && !event.defaultPrevented && isTopLayer()) {
     onclose();
   }
 }
