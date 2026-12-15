@@ -169,7 +169,7 @@ const descriptionId = `${uid}-description`;
     margin-left: -2px;
   }
 
-  .button.tight > :global(.icon:last-child) {
+  .button.tight > :global(.icon:nth-last-child(1 of :not([hidden]))) {
     margin-right: -2px;
   }
 
