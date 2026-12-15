@@ -253,7 +253,7 @@ function remedyFor(card: ProviderCard): string | null {
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
                       <Badge text={accountInitial(account)} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
                       <Stack direction="column" grow gapCss="0">
-                        <Stack direction="row" align="center" gapCss="8px">
+                        <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
                           {#if account.isDefault}
                             <Chip outline>{t("health.default")}</Chip>
