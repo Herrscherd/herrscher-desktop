@@ -133,6 +133,11 @@ describe("wordInitials", () => {
   it("gives nothing for an empty label", () => {
     expect(wordInitials("")).toBe("");
   });
+
+  it("skips leading separators", () => {
+    expect(wordInitials(" vsk")).toBe("VS");
+    expect(wordInitials("-my-app")).toBe("MA");
+  });
 });
 
 describe("agentInitial", () => {

@@ -3,6 +3,7 @@ import { untrack } from "svelte";
 import { type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
+import { agentInitial } from "../model/agents";
 import { loadApprovalRequests, loadConnectionJournal, loadConnectionShares, loadDeviceListing } from "../model/creation";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -184,7 +185,7 @@ async function removeShare(share: ConnectionShare) {
     </Stack>
   {:else if key === "target"}
     <Stack direction="row" gap={2} align="center">
-      <Monogram letter={share.target.slice(0, 1).toLocaleUpperCase()} size="xxs" tone="avatar" tint="var(--title)" ring={false} />
+      <Monogram letter={agentInitial(share.target)} size="xxs" tone="avatar" tint="var(--title)" ring={false} />
       <Text size="md" tone="fg">{share.target}</Text>
     </Stack>
   {:else if key === "since"}
