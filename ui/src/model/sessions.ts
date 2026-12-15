@@ -144,10 +144,3 @@ const statusTones: Record<SessionStatus, StatusTone> = {
 export function statusTone(status: SessionStatus): StatusTone {
   return statusTones[status];
 }
-
-export function initials(label: string): string {
-  const words = label.split(/[\s_\-./]+/).filter((word) => word !== "");
-  const [first = "", second = ""] = words;
-  const letters = second === "" ? first.slice(0, 2) : `${first.charAt(0)}${second.charAt(0)}`;
-  return letters.toUpperCase();
-}

@@ -20,10 +20,11 @@ import {
   Text,
 } from "../lib/ui";
 import { activityLabel, activityReading } from "../model/activity";
+import { wordInitials } from "../model/agents";
 import { isCapPause } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { activityInstant, sessionBadge } from "../model/groups";
-import { initials, type Session } from "../model/sessions";
+import type { Session } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import { elapsedText as formatElapsed } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
@@ -65,7 +66,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
   {#snippet main()}
     <ListItem {active} onclick={() => onselect(session.name)}>
       <Stack direction="row" gap={2} align="center">
-        <Badge text={initials(project)} />
+        <Badge text={wordInitials(project)} />
         <Text size="xs" tone="di" truncate>{project}</Text>
         <Spacer />
         {#if busy}

@@ -3,13 +3,14 @@ import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
+import { wordInitials } from "../model/agents";
 import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { failureOf } from "../model/reviewActions";
-import { initials, type Session } from "../model/sessions";
+import type { Session } from "../model/sessions";
 import {
   cleanupKey,
   groupByRepo,
@@ -266,7 +267,7 @@ async function loadList() {
           <Card label={repo.repo} bare>
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
-                <Badge text={initials(repoShortName(repo.repo))} size={14} fontSize={8} />
+                <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize={8} />
                 <Stack grow>
                   <Text size="md" weight={500} tone="fg" truncate>{repoShortName(repo.repo)}</Text>
                 </Stack>

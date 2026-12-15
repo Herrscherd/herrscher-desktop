@@ -76,18 +76,6 @@ export function skillTint(name: string): ColorToken {
   return skillTints[hash % skillTints.length] ?? skillTints[0];
 }
 
-export function skillInitials(name: string): string {
-  const words = name.split(/[-_\s.]+/).filter((word) => word !== "");
-  const initials =
-    words.length >= 2
-      ? words
-          .slice(0, 2)
-          .map((word) => word.charAt(0))
-          .join("")
-      : words.join("").slice(0, 2);
-  return initials.toLocaleUpperCase();
-}
-
 export function filterSkills(
   skills: SkillOption[],
   filter: SkillFilter,

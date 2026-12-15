@@ -7,6 +7,7 @@ import {
   currentAgent,
   filterAgents,
   parseAgentList,
+  wordInitials,
 } from "./agents";
 
 describe("parseAgentList", () => {
@@ -112,6 +113,25 @@ describe("brandInitials", () => {
   it("gives no mark when the name has no letter", () => {
     expect(brandInitials("")).toBe("");
     expect(brandInitials("123")).toBe("");
+  });
+});
+
+describe("wordInitials", () => {
+  it("takes the first letters of the first two words", () => {
+    expect(wordInitials("vsk studio")).toBe("VS");
+    expect(wordInitials("herrscher-desktop")).toBe("HD");
+    expect(wordInitials("rust-book")).toBe("RB");
+    expect(wordInitials("ui_polish.v2")).toBe("UP");
+  });
+
+  it("takes the first two letters of a single word", () => {
+    expect(wordInitials("vogt")).toBe("VO");
+    expect(wordInitials("ui")).toBe("UI");
+    expect(wordInitials("a")).toBe("A");
+  });
+
+  it("gives nothing for an empty label", () => {
+    expect(wordInitials("")).toBe("");
   });
 });
 

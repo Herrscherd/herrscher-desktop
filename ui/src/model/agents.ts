@@ -61,6 +61,13 @@ export function brandInitials(name: string): string {
   return brandLetters(name, 2);
 }
 
+export function wordInitials(label: string): string {
+  const words = label.split(/[\s_\-./]+/).filter((word) => word !== "");
+  const [first = "", second = ""] = words;
+  const letters = second === "" ? first.slice(0, 2) : `${first.charAt(0)}${second.charAt(0)}`;
+  return letters.toLocaleUpperCase();
+}
+
 export function currentAgent(visible: AgentOption[], picked: string | null): AgentOption | null {
   return visible.find((agent) => agent.name === picked) ?? visible[0] ?? null;
 }

@@ -4,7 +4,6 @@ import {
   learnedSkillsAwaitingApproval,
   parseSkillList,
   type SkillOption,
-  skillInitials,
   skillStateKey,
   skillTint,
 } from "./skills";
@@ -169,18 +168,6 @@ describe("skillTint", () => {
       "ui-polish",
     ];
     expect(new Set(names.map(skillTint)).size).toBeGreaterThan(1);
-  });
-});
-
-describe("skillInitials", () => {
-  it("takes the first letters of the first two words", () => {
-    expect(skillInitials("rust-book")).toBe("RB");
-    expect(skillInitials("ui_polish.v2")).toBe("UP");
-  });
-
-  it("takes the first two letters of a single word", () => {
-    expect(skillInitials("ui")).toBe("UI");
-    expect(skillInitials("a")).toBe("A");
   });
 });
 
