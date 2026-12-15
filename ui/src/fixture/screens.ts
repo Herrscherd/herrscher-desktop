@@ -292,6 +292,36 @@ const reviewedGit = {
   unpushed: [],
 };
 
+const longReviewedBase =
+  "release/2026.12-refonte-de-la-liste-des-fichiers-et-des-commentaires-en-ligne";
+const longReviewedBranch =
+  "session/revue-desk-correction-de-la-troncature-des-noms-de-branche-longs";
+
+function reviewReplies(base: string, branch: string, gitAvailable = true): Record<string, string> {
+  return {
+    ...shellReplies,
+    "session list --json": JSON.stringify(reviewedSessions),
+    [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
+      ...reviewedChanges,
+      base,
+    }),
+    ...(gitAvailable
+      ? {
+          [`session git --name=${reviewedSession} --json`]: JSON.stringify({
+            ...reviewedGit,
+            base,
+            branch,
+          }),
+        }
+      : {}),
+    [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
+    [`session pr comments --name=${reviewedSession} --json`]: "[]",
+    "approve list --json": "[]",
+    "host list --json": "[]",
+    "schedule list --json": "[]",
+  };
+}
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     kind: "section",
@@ -315,17 +345,17 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReviewDiscard: {
     kind: "section",
     section: "sessions",
-    replies: {
-      ...shellReplies,
-      "session list --json": JSON.stringify(reviewedSessions),
-      [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
-      [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
-      [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
-      [`session pr comments --name=${reviewedSession} --json`]: "[]",
-      "approve list --json": "[]",
-      "host list --json": "[]",
-      "schedule list --json": "[]",
-    },
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
+  },
+  ReviewLongBranch: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(longReviewedBase, longReviewedBranch),
+  },
+  ReviewGitUnavailable: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
   },
   Flotte: {
     kind: "view",
