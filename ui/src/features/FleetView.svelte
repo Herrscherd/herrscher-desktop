@@ -337,7 +337,7 @@ function gatewaysOf(session: string): readonly string[] {
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
-    <Grid gap={3} minColumn={140}>
+    <Grid gap={3} minColumn={140} scaledGap>
       <Kpi
         dense
         label={t("fleet.kpi.working")}
