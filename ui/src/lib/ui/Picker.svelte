@@ -10,6 +10,7 @@ type Close = () => void;
 interface Props {
   label: string;
   triggerLabel: string;
+  fid?: string | undefined;
   open?: boolean;
   width?: number;
   flush?: boolean;
@@ -26,6 +27,7 @@ interface Props {
 let {
   label,
   triggerLabel,
+  fid = undefined,
   open = $bindable(false),
   width,
   flush = false,
@@ -98,7 +100,7 @@ function onwindowkeydown(event: KeyboardEvent) {
 />
 
 <div class="picker" data-keyboard={keyboardMode || undefined} bind:this={root}>
-  <Popover {label} {open} {width} {align} {flush} fixed onclose={close}>
+  <Popover {label} {fid} {open} {width} {align} {flush} fixed onclose={close}>
     {#snippet trigger()}
       <Button
         {variant}

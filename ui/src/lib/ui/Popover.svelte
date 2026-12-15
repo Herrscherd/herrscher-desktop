@@ -8,6 +8,7 @@ interface Props {
   open: boolean;
   label: string;
   id?: string | undefined;
+  fid?: string | undefined;
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
@@ -23,6 +24,7 @@ let {
   open,
   label,
   id,
+  fid = undefined,
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
@@ -104,6 +106,7 @@ $effect(() => {
     <div
       bind:this={pop}
       {id}
+      data-fid={fid}
       class="pop"
       class:start={align === "start"}
       class:fixed

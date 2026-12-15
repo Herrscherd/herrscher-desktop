@@ -2,6 +2,7 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn, useLayer } from "../lib/ui";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
 import { ignoreConsumed } from "../model/consumedKeys";
 import {
@@ -56,7 +57,7 @@ let layout = $state<FocusState>({
   sidebarOpen: true,
   panelOpen: true,
 });
-let newSessionOpen = $state(false);
+let newSessionOpen = $state(fixtureOverlay()?.newSession ?? false);
 let newSessionAgent = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);

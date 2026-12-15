@@ -14,6 +14,7 @@ import {
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
@@ -29,7 +30,7 @@ const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 const list = new ListboxState();
-let open = $state(false);
+let open = $state(fixtureOverlay()?.branch ?? false);
 let query = $state("");
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
@@ -72,6 +73,7 @@ function commitTyped(close: () => void) {
   chevronSize={12}
   label={t("newSession.base")}
   triggerLabel={shownBase}
+  fid="branch-popover"
   bind:open
   width={460}
   chevron={false}

@@ -7,6 +7,7 @@ import { provideLocale } from "./i18n/context";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
 import { nativeRoute, sessionsRoute, settingsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
+import { provideFixtureOverlay } from "./model/fixtureOverlay";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
 import { type ZoomLevel, zoomStorage } from "./model/zoom";
@@ -35,6 +36,7 @@ const registry = new Registry(
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
+  provideFixtureOverlay(initialFixture.overlay ?? {});
   switch (initialFixture.kind) {
     case "session":
       registry.open(sessionsRoute);

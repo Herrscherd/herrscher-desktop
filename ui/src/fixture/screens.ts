@@ -1,7 +1,9 @@
+import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  overlay?: FixtureOverlay;
 }
 
 export type FixtureNavigation =
@@ -292,7 +294,56 @@ const reviewedGit = {
   unpushed: [],
 };
 
+const followedSession = {
+  ...sessionRow("inventaire-protocole", "", "running", 0.38, "Inventaire du protocole client"),
+  gateways: ["discord", "telegram"],
+};
+
+const followedSessionReplies = {
+  ...sessionReplies(maquetteProfile),
+  "session list --json": JSON.stringify([followedSession]),
+};
+
+const branchChoices = {
+  project: "herrscher",
+  current: "master",
+  default: "master",
+  checkedOut: ["master", "feat/protocol-schema"],
+};
+
+const agentChoices = [
+  { name: "Companion", tags: [], backend: "claude", color: "#8b5cf6" },
+  { name: "Rin", tags: [], backend: "claude", color: "#f59e0b" },
+  { name: "Neublox", tags: [], backend: "codex", color: "#10b981" },
+  { name: "Pixel", tags: [], backend: "claude", color: "#ef4444" },
+  { name: "Veille", tags: [], backend: "claude", color: "#3b82f6" },
+];
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
+  SessionSuivre: {
+    kind: "session",
+    session: "inventaire-protocole",
+    overlay: { follow: true },
+    replies: followedSessionReplies,
+  },
+  NouvelleSessionBranche: {
+    kind: "session",
+    session: "inventaire-protocole",
+    overlay: { newSession: true, branch: true },
+    replies: {
+      ...followedSessionReplies,
+      "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
+    },
+  },
+  AgentProfil: {
+    kind: "view",
+    view: "agents",
+    overlay: { agent: "Rin" },
+    replies: {
+      ...shellReplies,
+      "agent list --json": JSON.stringify(agentChoices),
+    },
+  },
   ReglagesProviders: {
     kind: "section",
     section: "providers",

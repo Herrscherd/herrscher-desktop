@@ -21,6 +21,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
 import type { Session } from "../model/sessions";
 
@@ -46,7 +47,7 @@ const namedLabel = $derived(
   gatewayNames.length === 0 ? undefined : t("follow.buttonNamed", { gateways: gatewayNames.join(", ") }),
 );
 
-let open = $state(false);
+let open = $state(fixtureOverlay()?.follow ?? false);
 let copyState = $state<CopyState>("idle");
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
@@ -105,9 +106,10 @@ async function copyCommand() {
 
 <svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")} onclose={hide}>
+<Popover bind:wrapper open={open} label={t("follow.label")} fid="follow-popover" onclose={hide}>
   {#snippet trigger()}
     <Button
+      fid="follow-trigger"
       variant="strong"
       size="sm"
       label={namedLabel ?? triggerLabel}

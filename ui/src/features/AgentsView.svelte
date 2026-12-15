@@ -17,6 +17,7 @@ import { applyAgentListing, emptyAgentList } from "../model/agentList";
 import { agentSessions } from "../model/agentProfile";
 import { agentInitial, currentAgent, filterAgents } from "../model/agents";
 import { loadAgents } from "../model/creation";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
@@ -33,7 +34,7 @@ let { workspace, onopen, onnewsession }: Props = $props();
 const { language, t } = useLocale();
 let list = $state(emptyAgentList);
 let query = $state("");
-let picked = $state<string | null>(null);
+let picked = $state<string | null>(fixtureOverlay()?.agent ?? null);
 let creating = $state(false);
 
 const visible = $derived(filterAgents(list.agents, query));
