@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Field, SectionLabel, Stack, Text, TextField } from "../lib/ui";
+import { Field, Monogram, SectionLabel, Stack, Text, TextField } from "../lib/ui";
 import {
   clearsFallbackModel,
   type EngineField,
@@ -29,6 +29,8 @@ const rows: readonly { field: EngineField; label: MessageKey }[] = [
   { field: "budget", label: "agents.field.budget" },
 ];
 
+const monogramFields: readonly EngineField[] = ["model", "fallbackModel"];
+
 let values = $state<Record<EngineField, string>>({ model: "", fallbackModel: "", host: "", budget: "" });
 let refusal = $state<string | null>(null);
 let fallbackCleared = $state(false);
@@ -46,6 +48,10 @@ const fallbackHint = $derived(
     ? null
     : t("agents.engine.fallbackHint", { fallback: values.fallbackModel.trim(), model: values.model.trim() }),
 );
+
+function initialOf(field: EngineField): string {
+  return values[field].trim().slice(0, 1).toLocaleUpperCase();
+}
 
 async function commit(field: EngineField) {
   const edit = engineEdit(profile, field, values[field]);
@@ -70,6 +76,9 @@ async function commit(field: EngineField) {
   {#each rows as row (row.field)}
     <Field termWidth="92px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
       <Stack direction="row" align="center" gapCss="8px" grow>
+        {#if monogramFields.includes(row.field)}
+          <Monogram letter={initialOf(row.field)} size="mini" />
+        {/if}
         <TextField
           bind:value={values[row.field]}
           label={t(row.label)}

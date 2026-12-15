@@ -174,6 +174,9 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
+    {#if chosen !== null}
+      <Monogram letter={initialOf(chosen.vendor)} size="mark" />
+    {/if}
     <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>
     {#if triggerEffort !== ""}
       <Text size="sm" tone="di">{triggerEffort}</Text>
