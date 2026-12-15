@@ -189,7 +189,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
   },
   ReviewDiscard: {
-    section: "sessions",
+    open: settingsRoute("sessions"),
     replies: {
       ...shellReplies,
       "session list --json": JSON.stringify(reviewedSessions),
@@ -205,12 +205,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   Flotte: {
     open: nativeRoute("fleet"),
     replies: {
-      "ui prefs get --revision --json": JSON.stringify({
-        revision: profileRevision,
-        profile: maquetteProfile,
-      }),
+      ...shellReplies,
       "session list --json": "[]",
-      "health --json": JSON.stringify(health),
       "usage --range 24h --json": JSON.stringify(usageLimits),
       "host list --json": "[]",
       "schedule list --json": "[]",

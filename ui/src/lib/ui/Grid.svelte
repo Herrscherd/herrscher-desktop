@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { densitySpace } from "./density";
 import type { Gap } from "./tone";
 
 interface Props {
@@ -16,7 +17,7 @@ let { gap = 4, wide = false, minColumn = undefined, children }: Props = $props()
   <div
     class="grid"
     class:wide
-    style:gap={`calc(${gap * 4}px * var(--density-scale, 1))`}
+    style:gap={densitySpace(gap)}
     style:grid-template-columns={minColumn === undefined
       ? undefined
       : `repeat(auto-fit, minmax(min(${minColumn}px, 100%), 1fr))`}
