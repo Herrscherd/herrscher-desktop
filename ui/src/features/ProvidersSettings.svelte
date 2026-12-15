@@ -243,8 +243,8 @@ function remedyFor(card: ProviderCard): string | null {
                 <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
                   <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px" divided wash="foot">
                     <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
-                    <Stack basisCss="110px" fid="provider-col-offre"><Text size="xs" tone="di" weight={500}>{t("providers.plan")}</Text></Stack>
-                    <Stack basisCss="120px" fid="provider-col-quota"><Text size="xs" tone="di" weight={500}>{t("providers.quotaWeek")}</Text></Stack>
+                    <Stack basisCss="110px"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
+                    <Stack basisCss="120px"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
                     <Spacer width={24} />
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
@@ -281,7 +281,7 @@ function remedyFor(card: ProviderCard): string | null {
                 {#if index === 0 && fallback !== null}
                   <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
                     <Spacer />
-                    <Text size="sm" tone="di" width="115px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
+                    <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
                     <Select
                       label={t("providers.fallback.label")}
                       groups={fallbackGroups}
