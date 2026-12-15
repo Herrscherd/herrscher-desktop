@@ -126,7 +126,10 @@ function closeSettingsOnEscape(): boolean {
   return true;
 }
 
-useLayer(() => settingsOpen, { dismiss: closeSettingsOnEscape });
+useLayer(() => settingsOpen, {
+  dismiss: closeSettingsOnEscape,
+  fallback: () => document.getElementById("rail-native.sessions"),
+});
 
 $effect(() => {
   if (sidebarOverlay) {
