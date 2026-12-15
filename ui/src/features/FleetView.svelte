@@ -547,7 +547,7 @@ function gatewaysOf(session: string): readonly string[] {
     {/if}
     <Card>
       {#snippet header()}
-        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
+        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content" fid="fleet-sessions-title">{t("fleet.sessionsTable")}</Text>
         <Spacer />
         <Stack direction="row" gap={2} align="center" scrollX paddingCss="4px" marginCss="-4px">
           <Button
@@ -559,6 +559,7 @@ function gatewaysOf(session: string): readonly string[] {
             pressedFill={false}
             description={sortDescription("kind")}
             iconEnd={sortGlyph("kind")}
+            fid="fleet-sort-kind"
             onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
           >
           <Button
@@ -570,6 +571,7 @@ function gatewaysOf(session: string): readonly string[] {
             pressed={sort.key === "activity"}
             pressedFill={false}
             description={sortDescription("activity")}
+            fid="fleet-sort-activity"
             onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
           >
           <Segmented

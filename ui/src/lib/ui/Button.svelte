@@ -30,6 +30,7 @@ interface Props {
   pressedFill?: boolean;
   description?: string | undefined;
   element?: HTMLButtonElement | undefined;
+  fid?: string | undefined;
   children: Snippet;
 }
 
@@ -59,6 +60,7 @@ let {
   pressedFill = true,
   description,
   element = $bindable(),
+  fid = undefined,
   children,
 }: Props = $props();
 
@@ -90,6 +92,7 @@ const descriptionId = `${uid}-description`;
   aria-pressed={pressed}
   aria-describedby={description === undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
+  data-fid={fid}
 >
   {#if icon}
     <Icon glyph={icon} size={glyphSize} />
