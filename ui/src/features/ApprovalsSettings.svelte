@@ -34,6 +34,7 @@ import {
   type ExecutionDefaultsChange,
   executionDefaultsWriteArgv,
   loadExecutionDefaults,
+  sessionCostFromDraft,
   waitLabel,
   waitOptions,
 } from "../model/executionDefaults";
@@ -59,9 +60,11 @@ const startSpendLoad = latestRequests();
 const startExecutionLoad = latestRequests();
 
 const current = $derived(execution?.ok ? execution.value : null);
-const modeOptions = $derived<SelectOption[]>(approvalModeChoices.map((mode) => ({ value: mode, label: mode })));
+const modeOptions = $derived<SelectOption[]>(
+  approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
+);
 const waitChoices = $derived<SelectOption[]>(
-  current === null ? [] : waitOptions(current.wait).map((wait) => ({ value: wait, label: waitLabel(wait) })),
+  current === null ? [] : waitOptions(current).map((wait) => ({ value: wait, label: waitLabel(wait) })),
 );
 
 const rows = $derived<ApprovalRow[]>(
@@ -104,10 +107,12 @@ async function changeExecution(change: ExecutionDefaultsChange) {
 }
 
 function commitSessionCost() {
-  const draft = sessionCostDraft.trim();
-  const cost = Number(draft);
-  if (draft === "" || !Number.isFinite(cost) || cost < 0) {
-    sessionCostDraft = current === null ? "" : String(current.sessionCost);
+  if (current === null) {
+    return;
+  }
+  const cost = sessionCostFromDraft(sessionCostDraft, current.sessionCostMax);
+  if (cost === null || cost === current.sessionCost) {
+    sessionCostDraft = String(current.sessionCost);
     return;
   }
   void changeExecution({ sessionCost: cost });

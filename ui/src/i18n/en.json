@@ -194,6 +194,8 @@
   "newSession.approval.plan": "Plan",
   "newSession.approval.auto": "Automatic",
   "newSession.approval.bypass": "No guardrails",
+  "newSession.approval.strict": "Strict",
+  "newSession.approval.smart": "Smart",
   "newSession.costCap": "Cost cap in dollars",
   "newSession.costCapPlaceholder": "Cap $",
   "newSession.costCapInvalid": "The cap must be a positive amount.",

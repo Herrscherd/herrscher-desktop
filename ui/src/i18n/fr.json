@@ -194,6 +194,8 @@
   "newSession.approval.plan": "Plan",
   "newSession.approval.auto": "Automatique",
   "newSession.approval.bypass": "Sans garde-fou",
+  "newSession.approval.strict": "Strict",
+  "newSession.approval.smart": "Intelligent",
   "newSession.costCap": "Plafond en dollars",
   "newSession.costCapPlaceholder": "Plafond $",
   "newSession.costCapInvalid": "Le plafond doit être un montant positif.",
