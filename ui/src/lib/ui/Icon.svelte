@@ -9,11 +9,10 @@ interface Props {
   size?: 10 | 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
   tone?: Tone;
   spin?: boolean;
-  tight?: "start" | "both" | undefined;
   label?: string;
 }
 
-let { glyph: Glyph, svg, size = 16, tone, spin = false, tight = undefined, label }: Props = $props();
+let { glyph: Glyph, svg, size = 16, tone, spin = false, label }: Props = $props();
 
 const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`);
 </script>
@@ -27,11 +26,11 @@ const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`)
 {/snippet}
 
 {#if label === undefined}
-  <span class="icon" class:spin data-tight={tight} data-tone={tone} aria-hidden="true">
+  <span class="icon" class:spin data-tone={tone} aria-hidden="true">
     {@render mark()}
   </span>
 {:else}
-  <span class="icon" class:spin data-tight={tight} data-tone={tone} role="img" aria-label={label}>
+  <span class="icon" class:spin data-tone={tone} role="img" aria-label={label}>
     {@render mark()}
   </span>
 {/if}
@@ -52,14 +51,6 @@ const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`)
 
   .spin {
     animation: spin 1s linear infinite;
-  }
-
-  .icon[data-tight="start"] {
-    margin-left: -2px;
-  }
-
-  .icon[data-tight="both"] {
-    margin-inline: -2px;
   }
 
   @keyframes spin {

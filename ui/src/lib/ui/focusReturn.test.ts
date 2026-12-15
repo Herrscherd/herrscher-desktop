@@ -1,5 +1,59 @@
 import { describe, expect, it, vi } from "vitest";
-import { firstConnected, focusOnOpen } from "./focusReturn";
+import { firstConnected, focusOnOpen, returnCandidates } from "./focusReturn";
+
+function element(id: string): HTMLElement {
+  return { id, isConnected: true } as unknown as HTMLElement;
+}
+
+function detached(id: string): HTMLElement {
+  return { id, isConnected: false } as unknown as HTMLElement;
+}
+
+function lookupWith(
+  mounted: HTMLElement[] = [],
+  railItem: HTMLElement | null = null,
+): Parameters<typeof returnCandidates>[1] {
+  return {
+    byId: (id) => mounted.find((candidate) => candidate.id === id) ?? null,
+    activeRailItem: () => railItem,
+  };
+}
+
+describe("returnCandidates", () => {
+  it("offers the captured trigger first", () => {
+    const trigger = element("agent-trigger");
+    const [first] = returnCandidates({ returnTo: trigger, fallback: undefined }, lookupWith());
+    expect(first).toBe(trigger);
+  });
+
+  it("finds a trigger that was re-mounted under the same id", () => {
+    const remounted = element("rail-native.settings");
+    const candidates = returnCandidates(
+      { returnTo: detached("rail-native.settings"), fallback: undefined },
+      lookupWith([remounted]),
+    );
+    expect(firstConnected(candidates)).toBe(remounted);
+  });
+
+  it("offers the layer's own fallback before the active rail item", () => {
+    const own = element("own");
+    const rail = element("rail");
+    const candidates = returnCandidates(
+      { returnTo: null, fallback: () => own },
+      lookupWith([], rail),
+    );
+    expect(candidates.indexOf(own)).toBeLessThan(candidates.indexOf(rail));
+  });
+
+  it("offers the active rail item when the trigger is gone and the layer has no fallback", () => {
+    const rail = element("rail");
+    const candidates = returnCandidates(
+      { returnTo: detached("palette-field"), fallback: undefined },
+      lookupWith([], rail),
+    );
+    expect(firstConnected(candidates)).toBe(rail);
+  });
+});
 
 describe("firstConnected", () => {
   it("returns the first candidate still in the document", () => {
