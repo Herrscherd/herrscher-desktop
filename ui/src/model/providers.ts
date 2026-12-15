@@ -1,5 +1,5 @@
 import type { Failure } from "../daemon";
-import type { Language, MessageKey, Translate } from "../i18n";
+import type { Language, MessageKey } from "../i18n";
 import { formatDateTime } from "./format";
 import { type HealthSnapshot, type HealthState, type Notice, oneOf } from "./health";
 import type { Listing, Reading } from "./listing";
@@ -232,20 +232,15 @@ export function percentText(value: number, language: Language): string {
   );
 }
 
-const providerTitles = new Map<string, MessageKey>([
-  ["claude", "providers.name.claude"],
-  ["codex", "providers.name.codex"],
-  ["cursor", "providers.name.cursor"],
-  ["ollama", "providers.name.ollama"],
-  ["antigravity", "providers.name.antigravity"],
-  ["grok", "providers.name.grok"],
-  ["gemini", "providers.name.gemini"],
-  ["openrouter", "providers.name.openrouter"],
-]);
+const providerStateKeys: Record<HealthState, MessageKey> = {
+  ok: "providers.state.ok",
+  degraded: "providers.state.degraded",
+  down: "providers.state.down",
+  off: "providers.state.off",
+};
 
-export function providerTitle(vendor: string, t: Translate): string {
-  const key = providerTitles.get(vendor);
-  return key === undefined ? vendor : t(key);
+export function providerStateKey(state: HealthState): MessageKey {
+  return providerStateKeys[state];
 }
 
 export type ProviderLayout = "card" | "compact";
@@ -258,23 +253,4 @@ export function providerLayout(card: ProviderCard): ProviderLayout {
 
 export function joinedAccountNames(names: readonly string[], language: Language): string {
   return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(names);
-}
-
-const accountVendors = ["claude", "codex", "grok"] as const;
-
-const vendorNames = new Map([
-  ["claude", "Claude"],
-  ["codex", "Codex"],
-  ["grok", "Grok"],
-]);
-
-export function vendorName(vendor: string): string {
-  return vendorNames.get(vendor.toLowerCase()) ?? vendor;
-}
-
-export function addAccountCommand(vendor: string, t: Translate): string | null {
-  if (oneOf(vendor, accountVendors) === null) {
-    return null;
-  }
-  return `herrscher account add ${vendor} ${t("command.token.name")}`;
 }

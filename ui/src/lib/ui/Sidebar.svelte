@@ -35,13 +35,6 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     flex-direction: column;
   }
 
-  .sidebar.fill .body {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding-bottom: 0;
-  }
-
   .sidebar.overlay {
     position: absolute;
     top: 0;
@@ -65,6 +58,13 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     min-height: 0;
     overflow-y: auto;
     padding-bottom: 8px;
+  }
+
+  .sidebar.fill .body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
   }
 
   .foot {

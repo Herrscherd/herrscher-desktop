@@ -4,14 +4,14 @@ interface Props {
   size?: 14 | 16 | 20 | 22 | 28;
   shape?: "square" | "round";
   fontSize?: number | undefined;
-  tint?: string | undefined;
+  fill?: string | undefined;
   ink?: string | undefined;
 }
 
-let { text, size = 16, shape = "square", fontSize = undefined, tint = undefined, ink = undefined }: Props = $props();
+let { text, size = 16, shape = "square", fontSize = undefined, fill = undefined, ink = undefined }: Props = $props();
 </script>
 
-<span class="badge" data-shape={shape} style:width="{size}px" style:height="{size}px" style:font-size="{fontSize ?? Math.round(size * 0.5)}px" style:background={tint} style:color={ink} aria-hidden="true">{text}</span>
+<span class="badge" data-shape={shape} style:width="{size}px" style:height="{size}px" style:font-size="{fontSize ?? Math.round(size * 0.5)}px" style:background={fill} style:color={ink} aria-hidden="true">{text}</span>
 
 <style>
   .badge {

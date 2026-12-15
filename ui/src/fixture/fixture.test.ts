@@ -7,8 +7,9 @@ import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
+import type { ZoomLevel } from "../model/zoom";
 import { loadFixture } from "./gate";
-import { currentFixture, fixtureOf } from "./mode";
+import { acceptZoom, currentFixture, fixtureOf } from "./mode";
 import { fixtureScreens } from "./screens";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -50,6 +51,16 @@ describe("sélection de la fixture", () => {
   it("choisit l'écran ReglagesProviders et ses réglages", () => {
     expect(fixtureOf("?fixture=ReglagesProviders")).toBe(providers);
     expect(providers?.section).toBe("providers");
+  });
+});
+
+describe("zoom de la fixture", () => {
+  it("accepte un niveau de zoom valide", async () => {
+    expect(await acceptZoom(100)).toBe(true);
+  });
+
+  it("refuse un niveau nul, même si l'appelant l'envoie", async () => {
+    expect(await acceptZoom(0 as ZoomLevel)).toBe(false);
   });
 });
 

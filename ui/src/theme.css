@@ -107,6 +107,11 @@
   --info-line: rgba(96, 165, 250, 0.2);
   --info-wash: rgba(96, 165, 250, 0.06);
   --err-line: rgba(248, 113, 113, 0.2);
+  --warn-faint: rgba(251, 191, 36, 0.04);
+  --account-tint-1: #e5e5e5;
+  --account-tint-2: #d4d4d4;
+  --account-tint-3: #a3a3a3;
+  --account-ink: #0a0a0a;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -191,6 +196,11 @@
     --info-line: rgba(29, 111, 209, 0.2);
     --info-wash: rgba(29, 111, 209, 0.06);
     --err-line: rgba(194, 54, 43, 0.2);
+    --warn-faint: rgba(180, 83, 9, 0.04);
+    --account-tint-1: #262626;
+    --account-tint-2: #3d3d3d;
+    --account-tint-3: #5c5c5c;
+    --account-ink: #ffffff;
     --sunk: #efefec;
     --source-bg: #f2f2ef;
     --diff-tx: #1f1f1f;
@@ -286,6 +296,11 @@
   --info-line: rgba(29, 111, 209, 0.2);
   --info-wash: rgba(29, 111, 209, 0.06);
   --err-line: rgba(194, 54, 43, 0.2);
+  --warn-faint: rgba(180, 83, 9, 0.04);
+  --account-tint-1: #262626;
+  --account-tint-2: #3d3d3d;
+  --account-tint-3: #5c5c5c;
+  --account-ink: #ffffff;
   --sunk: #efefec;
   --source-bg: #f2f2ef;
   --diff-tx: #1f1f1f;

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { Fidable } from "./fid";
-import type { Gap } from "./tone";
+import { type Gap, type Wash, washTokens } from "./tone";
 
 interface Props extends Fidable {
   direction?: "row" | "column";
@@ -25,7 +25,7 @@ interface Props extends Fidable {
   scrollY?: boolean;
   marginCss?: string | undefined;
   divided?: boolean;
-  backgroundCss?: string | undefined;
+  wash?: Wash | undefined;
   minHeight?: number | undefined;
   children: Snippet;
 }
@@ -53,7 +53,7 @@ let {
   scrollY = false,
   marginCss = undefined,
   divided = false,
-  backgroundCss = undefined,
+  wash = undefined,
   minHeight = undefined,
   children,
 }: Props = $props();
@@ -72,7 +72,7 @@ let {
   class:divided
   style:flex-direction={direction}
   style:margin={marginCss}
-  style:background={backgroundCss}
+  style:background={wash === undefined ? undefined : washTokens[wash]}
   style:height={height === undefined ? undefined : `${height}px`}
   style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
   style:gap={gapCss ?? `calc(${gap * 4}px * var(--density-scale, 1))`}

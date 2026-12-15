@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { translator } from "../i18n";
 import type { ProviderCard } from "./providers";
-import { joinedAccountNames, providerLayout, providerTitle } from "./providers";
+import { joinedAccountNames, providerLayout } from "./providers";
 
 function card(overrides: Partial<ProviderCard>): ProviderCard {
   return {
@@ -44,13 +43,9 @@ describe("providerLayout", () => {
   it("has no account at all and still shows as a card", () => {
     expect(providerLayout(card({ accounts: [] }))).toBe("card");
   });
-});
 
-describe("providerTitle", () => {
-  it("names a known CLI in the catalog language and keeps an unknown identifier", () => {
-    const fr = translator("fr");
-    expect(providerTitle("claude", fr)).toBe("Claude Code");
-    expect(providerTitle("inconnu", fr)).toBe("inconnu");
+  it("deux comptes, le premier sans nom, reste une carte", () => {
+    expect(providerLayout(card({ accounts: [...card({}).accounts, namedAccount] }))).toBe("card");
   });
 });
 

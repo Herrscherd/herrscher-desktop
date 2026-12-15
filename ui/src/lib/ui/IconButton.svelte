@@ -11,7 +11,6 @@ interface Props {
   expanded?: boolean | undefined;
   controls?: string | undefined;
   disabled?: boolean;
-  keepLook?: boolean;
   variant?: "plain" | "send" | "stop";
   type?: "button" | "submit";
   onclick?: () => void;
@@ -26,7 +25,6 @@ let {
   expanded,
   controls,
   disabled = false,
-  keepLook = false,
   variant = "plain",
   type = "button",
   onclick,
@@ -37,7 +35,6 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
 <button
   class="icon-button"
   class:active
-  class:keep-look={keepLook}
   data-size={size}
   data-variant={variant}
   aria-label={label}
@@ -70,10 +67,6 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
       background-color var(--motion) ease-out,
       color var(--motion) ease-out;
   }
-  .icon-button.keep-look:disabled {
-    opacity: 1;
-  }
-
   .icon-button:disabled {
     opacity: 0.45;
     cursor: default;

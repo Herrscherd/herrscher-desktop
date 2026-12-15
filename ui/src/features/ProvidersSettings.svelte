@@ -10,21 +10,16 @@ import {
   ChevronDown,
   ChevronRight,
   Chip,
-  Download,
-  Ellipsis,
   Icon,
   IconButton,
-  LogoTile,
+  Monogram,
   Notice,
-  Plus,
   Preformatted,
   Progress,
   RotateCw,
-  Segmented,
   Select,
   Spacer,
   Stack,
-  Switch,
   Text,
   TriangleAlert,
 } from "../lib/ui";
@@ -36,18 +31,16 @@ import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import {
   type AccountCard,
-  addAccountCommand,
   joinedAccountNames,
   type ProviderCard,
   type ProviderPage,
   percentText,
   providerLayout,
   providerPage,
-  providerTitle,
+  providerStateKey,
 } from "../model/providers";
 import type { Registry } from "../model/registry.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
-import { providerLogo } from "./providerLogos";
 
 interface Props {
   registry: Registry;
@@ -58,7 +51,6 @@ let { registry, daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
-let addingTo = $state<string | null>(null);
 let reconnecting = $state<string | null>(null);
 let toggled = $state<string[]>([]);
 let fallback = $state<Reading<boolean> | null>(null);
@@ -72,12 +64,7 @@ const fallbackValue = $derived(fallback?.ok && fallback.value ? "next" : "planne
 const fallbackGroups = $derived<SelectGroup[]>([{ label: null, options: fallbackOptions }]);
 const cards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "card") : []);
 const compactCards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "compact") : []);
-const effortLevels = ["low", "medium", "high", "max"] as const;
-type Effort = (typeof effortLevels)[number];
-let effort = $state<Effort>("high");
-const effortOptions = $derived(effortLevels.map((level) => ({ value: level, label: t(`providers.effort.${level}`) })));
-const avatarTints = ["#e5e5e5", "#d4d4d4", "#a3a3a3"] as const;
-const avatarInk = "#0a0a0a";
+const accountTints = ["var(--account-tint-1)", "var(--account-tint-2)", "var(--account-tint-3)"] as const;
 
 $effect(() => {
   if (daemonOnline) {
@@ -113,10 +100,6 @@ async function changeFallback(next: boolean) {
   }
 }
 
-function toggleAdding(name: string) {
-  addingTo = addingTo === name ? null : name;
-}
-
 function toggleReconnect(name: string) {
   reconnecting = reconnecting === name ? null : name;
 }
@@ -139,6 +122,10 @@ function accountName(account: AccountCard): string {
 
 function accountInitial(account: AccountCard): string {
   return account.name === "" ? "·" : account.name.charAt(0).toLocaleUpperCase(language);
+}
+
+function providerInitial(card: ProviderCard): string {
+  return card.name.charAt(0).toLocaleUpperCase(language);
 }
 
 function planOf(account: AccountCard): string {
@@ -167,7 +154,7 @@ function noticeText(notice: HealthNotice): string {
 }
 
 function chipLabel(card: ProviderCard): string {
-  return t(stateLook(card.state).key);
+  return t(providerStateKey(card.state));
 }
 
 function chipTone(card: ProviderCard): "neutral" | "ok" | "warn" {
@@ -175,12 +162,8 @@ function chipTone(card: ProviderCard): "neutral" | "ok" | "warn" {
   return tone === "ok" ? "ok" : tone === "warn" || tone === "err" ? "warn" : "neutral";
 }
 
-function logoOf(card: ProviderCard): string | undefined {
-  return providerLogo(card.name) ?? undefined;
-}
-
 function avatarTint(index: number): string {
-  return avatarTints[index % avatarTints.length] ?? avatarTints[0];
+  return accountTints[index % accountTints.length] ?? accountTints[0];
 }
 
 function isWarning(card: ProviderCard): boolean {
@@ -203,8 +186,7 @@ function remedyFor(card: ProviderCard): string | null {
         <Text as="p" size="md" tone="mu">{t("providers.intro")}</Text>
       </Stack>
     </Stack>
-    <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} keepLook onclick={() => void load()}>{t("providers.detect")}</Button>
-    <Button variant="primary" size="sm" icon={Plus} iconSize={13} disabled keepLook>{t("providers.addProvider")}</Button>
+    <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void load()}>{t("providers.detect")}</Button>
   </Stack>
 
   <Stack direction="column" gapCss="0" marginCss="16px 0 0">
@@ -228,15 +210,14 @@ function remedyFor(card: ProviderCard): string | null {
         {/if}
         {#each cards as card, index (card.name)}
           {@const open = isOpen(card, index)}
-          {@const addCommand = addAccountCommand(card.name, t)}
           {@const summary = summaryOf(card)}
           <Stack marginCss="0 0 8px">
             <Card bare clip fid={`provider-${card.name}`}>
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
-                <LogoTile svg={logoOf(card)} box={30} glyph={16} />
+                <Monogram letter={providerInitial(card)} size="lg" />
                 <Stack direction="column" grow gapCss="1px">
                   <Stack direction="row" align="center" gapCss="8px">
-                    <Text size="base" weight={500} tone="fg">{providerTitle(card.name, t)}</Text>
+                    <Text size="base" weight={500} tone="fg">{card.name}</Text>
                     <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
                       <Chip outline>{t("health.default")}</Chip>
@@ -262,16 +243,15 @@ function remedyFor(card: ProviderCard): string | null {
 
               {#if open}
                 <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
-                  <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px" divided backgroundCss="rgba(255, 255, 255, 0.015)">
+                  <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px" divided wash="foot">
                     <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
                     <Stack basisCss="110px"><Text size="xs" tone="di" weight={500}>{t("providers.plan")}</Text></Stack>
                     <Stack basisCss="120px"><Text size="xs" tone="di" weight={500}>{t("providers.quotaWeek")}</Text></Stack>
-                    <Stack basisCss="24px"><Spacer /></Stack>
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
                     {@const weekly = weeklyOf(account)}
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
-                      <Badge text={accountInitial(account)} size={22} shape="round" fontSize={10} tint={avatarTint(accountIndex)} ink={avatarInk} />
+                      <Badge text={accountInitial(account)} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
                       <Stack direction="column" grow gapCss="0">
                         <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
@@ -295,19 +275,12 @@ function remedyFor(card: ProviderCard): string | null {
                           <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
                         {/if}
                       </Stack>
-                      <IconButton glyph={Ellipsis} label={t("providers.account.actions")} size="sm" disabled keepLook />
                     </Stack>
                   {/each}
                 </Stack>
-                <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided>
-                  {#if addCommand === null}
-                    <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
-                  {:else}
-                    <Button variant="ghostText" size="sm" icon={Plus} iconSize={13} pressed={addingTo === card.name} onclick={() => toggleAdding(card.name)}>{t("providers.addAccount")}</Button>
-                  {/if}
-                  <Text size="sm" tone="di">{t("providers.sharing")} <Text size="sm" tone="tx" as="span">{t("providers.connections")}</Text></Text>
-                  <Spacer />
-                  {#if index === 0 && fallback !== null}
+                {#if index === 0 && fallback !== null}
+                  <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided>
+                    <Spacer />
                     <Text size="sm" tone="di">{t("providers.fallback.label")}</Text>
                     <Select
                       label={t("providers.fallback.label")}
@@ -315,12 +288,6 @@ function remedyFor(card: ProviderCard): string | null {
                       width="200px"
                       bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
                     />
-                  {/if}
-                </Stack>
-                {#if addCommand !== null && addingTo === card.name}
-                  <Stack direction="column" gapCss="8px" paddingCss="8px 14px">
-                    <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
-                    <Preformatted text={addCommand} />
                   </Stack>
                 {/if}
               {/if}
@@ -334,13 +301,11 @@ function remedyFor(card: ProviderCard): string | null {
                       {/each}
                     </Stack>
                   </Stack>
-                  <Text size="sm" tone="di">{t("providers.effort")}</Text>
-                  <Segmented label={t("providers.effort")} options={effortOptions} value={effort} onselect={(next) => (effort = next)} />
                 </Stack>
               {/if}
 
               {#if card.remedy !== null}
-                <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided backgroundCss="rgba(251, 191, 36, 0.04)">
+                <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided wash="warn-faint">
                   <Icon glyph={TriangleAlert} size={13} tone="warn" />
                   <Stack grow>
                     <Text size="sm" tone="warn">{isWarning(card) ? t("providers.reconnect") : noticeText(card.remedy)}</Text>
@@ -362,16 +327,9 @@ function remedyFor(card: ProviderCard): string | null {
             <Card bare clip>
               {#each compactCards as card, index (card.name)}
                 <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
-                  <LogoTile svg={logoOf(card)} box={26} glyph={14} />
-                  <Stack grow><Text size="md" weight={500} tone="fg">{providerTitle(card.name, t)}</Text></Stack>
+                  <Monogram letter={providerInitial(card)} />
+                  <Stack grow><Text size="md" weight={500} tone="fg">{card.name}</Text></Stack>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
-                  {#if card.state === "ok"}
-                    <Switch checked label={providerTitle(card.name, t)} disabled />
-                  {:else if card.state === "off"}
-                    <Button variant="outline" size="sm" icon={Download} iconSize={13} disabled keepLook>{t("providers.install")}</Button>
-                  {:else}
-                    <Button variant="outline" size="sm" disabled keepLook>{t("providers.configure")}</Button>
-                  {/if}
                 </Stack>
               {/each}
             </Card>
