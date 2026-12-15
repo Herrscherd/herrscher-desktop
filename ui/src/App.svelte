@@ -1,14 +1,31 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import Shell from "./features/Shell.svelte";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
+import { zoomStorage } from "./model/zoom";
+import { ZoomPreference } from "./model/zoomPreference.svelte";
+import { setWebviewZoom } from "./zoom";
+
+interface Props {
+  zoomStartup?: Promise<boolean>;
+}
+
+let { zoomStartup }: Props = $props();
 
 const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
-const registry = new Registry(locale);
+const registry = new Registry(
+  locale,
+  new ZoomPreference(
+    zoomStorage(),
+    setWebviewZoom,
+    untrack(() => zoomStartup),
+  ),
+);
 
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;

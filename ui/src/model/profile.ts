@@ -59,6 +59,7 @@ export interface ProfileRead {
   profile: UIProfile;
   writable: boolean;
   issue: ProfileIssue | null;
+  ignoredShortcuts: string[];
 }
 
 const emptyWidgets: WidgetPrefs = { order: [], hidden: [] };
@@ -82,7 +83,7 @@ export function readProfile(text: string): ProfileRead {
     return readOnlyWith("tooLarge");
   }
   if (text.trim() === "") {
-    return { profile: defaultProfile, writable: true, issue: null };
+    return { profile: defaultProfile, writable: true, issue: null, ignoredShortcuts: [] };
   }
   const decoded = decodeJson(text);
   if (!isRow(decoded)) {
@@ -91,12 +92,19 @@ export function readProfile(text: string): ProfileRead {
   if (typeof decoded.version === "number" && decoded.version > profileVersion) {
     return readOnlyWith("future");
   }
-  const profile = decoded.version === profileVersion ? profileOf(decoded) : null;
-  return profile === null ? readOnlyWith("corrupt") : { profile, writable: true, issue: null };
+  const read = decoded.version === profileVersion ? profileOf(decoded) : null;
+  return read === null
+    ? readOnlyWith("corrupt")
+    : {
+        profile: read.profile,
+        writable: true,
+        issue: null,
+        ignoredShortcuts: read.ignoredShortcuts,
+      };
 }
 
 function readOnlyWith(issue: ProfileIssue): ProfileRead {
-  return { profile: defaultProfile, writable: false, issue };
+  return { profile: defaultProfile, writable: false, issue, ignoredShortcuts: [] };
 }
 
 export function fitsProfile(profile: UIProfile): boolean {
@@ -238,7 +246,12 @@ export function recallLayout(profile: UIProfile, name: string): UIProfile {
   };
 }
 
-function profileOf(row: Row): UIProfile | null {
+interface ProfileOf {
+  profile: UIProfile;
+  ignoredShortcuts: string[];
+}
+
+function profileOf(row: Row): ProfileOf | null {
   const rail = row.rail;
   if (!isThemeChoice(row.theme) || !isRow(rail)) {
     return null;
@@ -246,7 +259,8 @@ function profileOf(row: Row): UIProfile | null {
   if (!isStringList(rail.order) || !isStringList(rail.hidden) || !isIconMap(rail.icons)) {
     return null;
   }
-  const shortcuts = row.shortcuts === undefined ? {} : shortcutsOf(row.shortcuts);
+  const shortcuts: ShortcutsOf | null =
+    row.shortcuts === undefined ? { kept: {}, ignored: [] } : shortcutsOf(row.shortcuts);
   const mutedNotices = row.mutedNotices === undefined ? [] : stringListOf(row.mutedNotices);
   const turnsOnlyWhenAway = row.turnsOnlyWhenAway === undefined ? true : row.turnsOnlyWhenAway;
   const quietHours = row.quietHours === undefined ? false : row.quietHours;
@@ -266,28 +280,40 @@ function profileOf(row: Row): UIProfile | null {
     return null;
   }
   return {
-    theme: row.theme,
-    appearance,
-    rail: { order: rail.order, hidden: rail.hidden, icons: rail.icons },
-    shortcuts,
-    mutedNotices,
-    turnsOnlyWhenAway,
-    quietHours,
-    widgets,
-    layouts,
+    profile: {
+      theme: row.theme,
+      appearance,
+      rail: { order: rail.order, hidden: rail.hidden, icons: rail.icons },
+      shortcuts: shortcuts.kept,
+      mutedNotices,
+      turnsOnlyWhenAway,
+      quietHours,
+      widgets,
+      layouts,
+    },
+    ignoredShortcuts: shortcuts.ignored,
   };
 }
 
-function shortcutsOf(value: unknown): Record<string, string> | null {
+interface ShortcutsOf {
+  kept: Record<string, string>;
+  ignored: string[];
+}
+
+function shortcutsOf(value: unknown): ShortcutsOf | null {
   if (!isRow(value) || Object.keys(value).length > maxProfileEntries) {
     return null;
   }
   const entries = Object.entries(value);
-  const valid = entries.every(
-    ([id, shortcut]) =>
-      isBounded(id) && typeof shortcut === "string" && (shortcut === "" || isShortcut(shortcut)),
-  );
-  return valid ? Object.fromEntries(entries as [string, string][]) : null;
+  if (!entries.every(([id, shortcut]) => isBounded(id) && typeof shortcut === "string")) {
+    return null;
+  }
+  const texts = entries as [string, string][];
+  const valid = texts.filter(([, shortcut]) => shortcut === "" || isShortcut(shortcut));
+  const ignored = texts
+    .filter(([, shortcut]) => shortcut !== "" && !isShortcut(shortcut))
+    .map(([id]) => id);
+  return { kept: Object.fromEntries(valid), ignored };
 }
 
 export function isDensity(value: unknown): value is Density {

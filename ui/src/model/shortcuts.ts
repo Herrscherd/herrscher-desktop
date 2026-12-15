@@ -14,6 +14,13 @@ const modifierAliases: Record<string, ShortcutModifier> = {
 
 const modifierKeys = new Set<string>(shortcutModifiers);
 
+const unshiftedKeys = new Map<string, string>([
+  ["+", "="],
+  ["_", "-"],
+]);
+
+const shiftFoldedKeys = new Set<string>(unshiftedKeys.values());
+
 export interface KeyPress {
   key: string;
   ctrlKey: boolean;
@@ -52,6 +59,9 @@ export function canonicalShortcut(text: string): string | null {
   if (!hasBase) {
     return null;
   }
+  if (given.has("Shift") && shiftFoldedKeys.has(key)) {
+    return null;
+  }
   const ordered = shortcutModifiers.filter((modifier) => given.has(modifier));
   return [...ordered, key].join("+");
 }
@@ -64,6 +74,7 @@ export function shortcutOfPress(press: KeyPress): string | null {
   if (modifierKeys.has(press.key)) {
     return null;
   }
+  const key = unshiftedKeys.get(press.key) ?? press.key;
   const modifiers: string[] = [];
   if (press.ctrlKey) {
     modifiers.push("Control");
@@ -74,10 +85,10 @@ export function shortcutOfPress(press: KeyPress): string | null {
   if (press.altKey) {
     modifiers.push("Alt");
   }
-  if (press.shiftKey) {
+  if (press.shiftKey && !shiftFoldedKeys.has(key)) {
     modifiers.push("Shift");
   }
-  return canonicalShortcut([...modifiers, press.key].join("+"));
+  return canonicalShortcut([...modifiers, key].join("+"));
 }
 
 export function effectiveShortcut(

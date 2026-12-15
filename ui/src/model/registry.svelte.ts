@@ -71,6 +71,8 @@ import {
 } from "./surfaces";
 import type { ThemeChoice } from "./theme";
 import { listUserApps, markUserBundles, servedUserKinds } from "./userApps";
+import type { ZoomAction, ZoomLevel } from "./zoom";
+import { ZoomPreference } from "./zoomPreference.svelte";
 
 function isResettable(snapshot: Snapshot): boolean {
   return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
@@ -78,12 +80,14 @@ function isResettable(snapshot: Snapshot): boolean {
 
 export class Registry {
   readonly #locale: Locale;
+  readonly #zoom: ZoomPreference;
   #queue: Promise<void> = Promise.resolve();
   #bundles = $state<UIBundle[]>([]);
   #profile = $state<UIProfile>(defaultProfile);
   #read = $state<PrefsRead>({ kind: "pending" });
   #loaded = $state(false);
   #issue = $state<ProfileIssue | null>(null);
+  #ignoredShortcuts = $state<string[]>([]);
   #refused = $state(false);
   #conflict = $state(false);
   #route = $state<Route>(sessionsRoute);
@@ -94,8 +98,12 @@ export class Registry {
   readonly rail = $derived(buildRail(this.#bundles, this.#profile));
   readonly settings = $derived(buildSettings(this.#bundles));
 
-  constructor(locale: Locale) {
+  constructor(
+    locale: Locale,
+    zoom: ZoomPreference = new ZoomPreference(null, () => Promise.resolve(true)),
+  ) {
     this.#locale = locale;
+    this.#zoom = zoom;
   }
 
   get route(): Route {
@@ -166,6 +174,10 @@ export class Registry {
     return this.#issue;
   }
 
+  get ignoredShortcuts(): string[] {
+    return this.#ignoredShortcuts;
+  }
+
   get profileRefused(): boolean {
     return this.#refused;
   }
@@ -203,6 +215,7 @@ export class Registry {
     }
     if (prefs === null) {
       this.#issue = null;
+      this.#ignoredShortcuts = [];
       this.#read = { kind: "failed" };
     } else {
       this.#adopt(prefs);
@@ -238,6 +251,18 @@ export class Registry {
 
   setAccent(accent: Accent): Promise<void> {
     return this.#update((profile) => withAccent(profile, accent));
+  }
+
+  get zoom(): ZoomLevel {
+    return this.#zoom.level;
+  }
+
+  get zoomRefused(): boolean {
+    return this.#zoom.refused;
+  }
+
+  changeZoom(action: ZoomAction): Promise<void> {
+    return this.#zoom.change(action);
   }
 
   get profileConflict(): boolean {
@@ -366,12 +391,19 @@ export class Registry {
   }
 
   #snapshot(revision: string): Snapshot {
-    return { revision, profile: this.#profile, writable: this.persistent, issue: this.#issue };
+    return {
+      revision,
+      profile: this.#profile,
+      writable: this.persistent,
+      issue: this.#issue,
+      ignoredShortcuts: this.#ignoredShortcuts,
+    };
   }
 
   #adopt(state: Snapshot): void {
     this.#profile = state.profile;
     this.#issue = state.issue;
+    this.#ignoredShortcuts = state.ignoredShortcuts;
     this.#read = { kind: "read", writable: state.writable, revision: state.revision };
   }
 
@@ -400,7 +432,13 @@ export class Registry {
     }
     const { revision, profileText } = revisioned.value;
     if (profileText === null) {
-      return { revision, profile: defaultProfile, writable: false, issue: "corrupt" };
+      return {
+        revision,
+        profile: defaultProfile,
+        writable: false,
+        issue: "corrupt",
+        ignoredShortcuts: [],
+      };
     }
     return { revision, ...readProfile(profileText) };
   }

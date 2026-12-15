@@ -34,10 +34,19 @@ const platform = globalThis.navigator?.platform ?? "";
 const shortcutLabels: Record<BuiltinShortcutId, MessageKey> = {
   palette: "shortcuts.palette",
   focus: "shortcuts.focus",
+  zoomIn: "appearance.zoomIn",
+  zoomOut: "appearance.zoomOut",
+  zoomReset: "appearance.zoomReset",
 };
 const targets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const conflicting = $derived(shortcutConflicts(targets));
-let drafts = $state<Record<BuiltinShortcutId, string>>({ palette: "", focus: "" });
+let drafts = $state<Record<BuiltinShortcutId, string>>({
+  palette: "",
+  focus: "",
+  zoomIn: "",
+  zoomOut: "",
+  zoomReset: "",
+});
 let problem = $state<{ id: string; kind: "invalid" | "conflict" } | null>(null);
 const issueLabels: Record<ProfileIssue, MessageKey> = {
   corrupt: "profile.issue.corrupt",
@@ -88,6 +97,9 @@ function saveLayout() {
     {#if registry.profileIssue !== "future"}
       <Button variant="secondary" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
     {/if}
+  {/if}
+  {#if registry.ignoredShortcuts.length > 0}
+    <Notice lead={t("profile.shortcutsIgnored", { ids: registry.ignoredShortcuts.join(", ") })} />
   {/if}
   {#if registry.profileRefused}
     <Notice lead={t("profile.refused")} />

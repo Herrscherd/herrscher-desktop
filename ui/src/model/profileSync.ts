@@ -47,6 +47,7 @@ export interface Snapshot {
   profile: UIProfile;
   writable: boolean;
   issue: ProfileIssue | null;
+  ignoredShortcuts: string[];
 }
 
 export type WriteResult =
@@ -78,7 +79,13 @@ export async function applyWithRevision(
     if (result.kind === "saved") {
       return {
         kind: "saved",
-        snapshot: { revision: result.revision, profile: next, writable: true, issue: null },
+        snapshot: {
+          revision: result.revision,
+          profile: next,
+          writable: true,
+          issue: null,
+          ignoredShortcuts: [],
+        },
       };
     }
     if (result.kind === "failed") {

@@ -95,7 +95,7 @@ const visibleGroups = $derived(
 </script>
 
 <Stack direction="row" align="stretch" grow>
-  <Sidebar label={t("settings.navLabel")} width={236} footPadding="0 14px">
+  <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px">
     {#snippet header()}
       <Stack direction="row" gap={2} align="center" justify="between" grow>
         <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>

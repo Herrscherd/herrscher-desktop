@@ -4,6 +4,7 @@ import {
   builtinShortcutTargets,
   commandForPress,
   defaultShortcutOf,
+  zoomActionOf,
 } from "./commandShortcuts";
 import { canonicalShortcut } from "./shortcuts";
 
@@ -28,11 +29,23 @@ describe("built-in shortcuts", () => {
     expect(defaultShortcutOf("focus", "MacIntel")).toBe("Meta+.");
   });
 
+  it("binds the zoom steps to the platform modifier with =, - and 0", () => {
+    expect(defaultShortcutOf("zoomIn", "Linux x86_64")).toBe("Control+=");
+    expect(defaultShortcutOf("zoomOut", "Linux x86_64")).toBe("Control+-");
+    expect(defaultShortcutOf("zoomReset", "Linux x86_64")).toBe("Control+0");
+    expect(defaultShortcutOf("zoomIn", "MacIntel")).toBe("Meta+=");
+    expect(defaultShortcutOf("zoomOut", "MacIntel")).toBe("Meta+-");
+    expect(defaultShortcutOf("zoomReset", "MacIntel")).toBe("Meta+0");
+  });
+
   it("applies overrides and disables an empty one", () => {
     const targets = builtinShortcutTargets("Linux", { palette: "Control+J", focus: "" });
     expect(targets).toEqual([
       { id: "palette", shortcut: "Control+J" },
       { id: "focus", shortcut: null },
+      { id: "zoomIn", shortcut: "Control+=" },
+      { id: "zoomOut", shortcut: "Control+-" },
+      { id: "zoomReset", shortcut: "Control+0" },
     ]);
   });
 });
@@ -41,7 +54,7 @@ describe("built-in shortcut presses", () => {
   const targets = builtinShortcutTargets("Linux", {});
 
   it("runs the command bound to a press and ignores the other keys", () => {
-    expect(builtinShortcutIds).toEqual(["palette", "focus"]);
+    expect(builtinShortcutIds).toEqual(["palette", "focus", "zoomIn", "zoomOut", "zoomReset"]);
     expect(commandForPress(targets, press("k", { ctrlKey: true }))).toBe("palette");
     expect(commandForPress(targets, press(".", { ctrlKey: true }))).toBe("focus");
     expect(commandForPress(targets, press("k"))).toBeUndefined();
@@ -50,6 +63,12 @@ describe("built-in shortcut presses", () => {
   it("ignores a held key so one press runs one command", () => {
     expect(commandForPress(targets, press("k", { ctrlKey: true }, true))).toBeUndefined();
     expect(commandForPress(targets, press(".", { ctrlKey: true }, true))).toBeUndefined();
+  });
+
+  it("repeats a zoom step while its key is held", () => {
+    expect(commandForPress(targets, press("=", { ctrlKey: true }, true))).toBe("zoomIn");
+    expect(commandForPress(targets, press("-", { ctrlKey: true }, true))).toBe("zoomOut");
+    expect(commandForPress(targets, press("0", { ctrlKey: true }, true))).toBe("zoomReset");
   });
 
   it("does not run a command on Escape, which closes overlays instead", () => {
@@ -66,5 +85,56 @@ describe("built-in shortcut presses", () => {
     const rebound = builtinShortcutTargets("Linux", { palette: "Control+J" });
     expect(commandForPress(rebound, press("j", { ctrlKey: true }))).toBe("palette");
     expect(commandForPress(rebound, press("k", { ctrlKey: true }))).toBeUndefined();
+  });
+});
+
+describe("zoom presses", () => {
+  const linux = builtinShortcutTargets("Linux x86_64", {});
+  const mac = builtinShortcutTargets("MacIntel", {});
+
+  it("zooms in on Control with = or the + typed with Shift, on Linux and Windows", () => {
+    expect(commandForPress(linux, press("=", { ctrlKey: true }))).toBe("zoomIn");
+    expect(commandForPress(linux, press("+", { ctrlKey: true, shiftKey: true }))).toBe("zoomIn");
+  });
+
+  it("zooms out on Control with - or the _ typed with Shift, and resets on Control with 0", () => {
+    expect(commandForPress(linux, press("-", { ctrlKey: true }))).toBe("zoomOut");
+    expect(commandForPress(linux, press("_", { ctrlKey: true, shiftKey: true }))).toBe("zoomOut");
+    expect(commandForPress(linux, press("0", { ctrlKey: true }))).toBe("zoomReset");
+  });
+
+  it("uses Command on macOS and ignores Control there", () => {
+    expect(commandForPress(mac, press("=", { metaKey: true }))).toBe("zoomIn");
+    expect(commandForPress(mac, press("0", { metaKey: true }))).toBe("zoomReset");
+    expect(commandForPress(mac, press("=", { ctrlKey: true }))).toBeUndefined();
+  });
+
+  it("ignores Control with Command on macOS", () => {
+    expect(commandForPress(mac, press("=", { ctrlKey: true, metaKey: true }))).toBeUndefined();
+    expect(commandForPress(mac, press("0", { ctrlKey: true, metaKey: true }))).toBeUndefined();
+  });
+
+  it("ignores Command alone on Linux and Windows", () => {
+    expect(commandForPress(linux, press("=", { metaKey: true }))).toBeUndefined();
+    expect(commandForPress(linux, press("-", { metaKey: true }))).toBeUndefined();
+  });
+
+  it("ignores the zoom keys without a modifier", () => {
+    expect(commandForPress(linux, press("="))).toBeUndefined();
+    expect(commandForPress(mac, press("0"))).toBeUndefined();
+  });
+
+  it("maps each zoom command to its action and ignores the other commands", () => {
+    expect(zoomActionOf("zoomIn")).toBe("in");
+    expect(zoomActionOf("zoomOut")).toBe("out");
+    expect(zoomActionOf("zoomReset")).toBe("reset");
+    expect(zoomActionOf("palette")).toBeUndefined();
+    expect(zoomActionOf(undefined)).toBeUndefined();
+  });
+
+  it("frees the default zoom key when the zoom step is rebound", () => {
+    const rebound = builtinShortcutTargets("Linux", { zoomIn: "Control+J" });
+    expect(commandForPress(rebound, press("=", { ctrlKey: true }))).toBeUndefined();
+    expect(commandForPress(rebound, press("j", { ctrlKey: true }))).toBe("zoomIn");
   });
 });

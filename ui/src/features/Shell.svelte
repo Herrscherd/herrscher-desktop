@@ -2,7 +2,7 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn } from "../lib/ui";
-import { builtinShortcutTargets, commandForPress } from "../model/commandShortcuts";
+import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -224,7 +224,12 @@ function togglePaletteOnShortcut(event: KeyboardEvent) {
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (!paletteOpen && shortcutAction(event) === "focus") {
+  const command = shortcutAction(event);
+  const zoom = zoomActionOf(command);
+  if (zoom !== undefined) {
+    event.preventDefault();
+    void registry.changeZoom(zoom);
+  } else if (!paletteOpen && command === "focus") {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
   } else if (settingsOpen && !paletteOpen && event.key === "Escape") {
@@ -357,7 +362,7 @@ onMount(() => {
       />
     {/if}
   {/if}
-  <ToastStack {workspace} />
+  <ToastStack {workspace} {registry} />
   {#if paletteOpen}
     <CommandPalette
       sessions={workspace.sessions}

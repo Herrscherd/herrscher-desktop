@@ -27,9 +27,29 @@ describe("canonicalShortcut", () => {
     expect(isShortcut("Control+Shift+K")).toBe(true);
     expect(isShortcut("shift+ctrl+k")).toBe(false);
   });
+
+  it("refuses Shift with a key the press reads as = or -, since the press drops Shift", () => {
+    expect(canonicalShortcut("Control+Shift+=")).toBeNull();
+    expect(canonicalShortcut("Control+Shift+-")).toBeNull();
+    expect(canonicalShortcut("Control+Shift+_")).toBeNull();
+    expect(isShortcut("Control+Shift+=")).toBe(false);
+    expect(canonicalShortcut("Control+=")).toBe("Control+=");
+  });
 });
 
 describe("shortcutOfPress", () => {
+  it("reads the shifted plus and underscore as the unshifted key", () => {
+    expect(shortcutOfPress({ ...noKeys, key: "+", ctrlKey: true, shiftKey: true })).toBe(
+      "Control+=",
+    );
+    expect(shortcutOfPress({ ...noKeys, key: "_", ctrlKey: true, shiftKey: true })).toBe(
+      "Control+-",
+    );
+    expect(shortcutOfPress({ ...noKeys, key: "=", ctrlKey: true, shiftKey: true })).toBe(
+      "Control+=",
+    );
+  });
+
   it("reads the shortcut of a key press", () => {
     expect(shortcutOfPress({ ...noKeys, key: "k", ctrlKey: true, shiftKey: true })).toBe(
       "Control+Shift+K",
