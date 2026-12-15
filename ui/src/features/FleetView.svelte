@@ -555,8 +555,6 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={ListFilter}
             iconSize={12}
-            pressed={sort.key === "kind"}
-            pressedFill={false}
             description={sortDescription("kind")}
             iconEnd={sortGlyph("kind")}
             onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
@@ -566,8 +564,6 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={sortGlyph("activity") ?? ArrowUp}
             iconSize={12}
-            pressed={sort.key === "activity"}
-            pressedFill={false}
             description={sortDescription("activity")}
             onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
           >
