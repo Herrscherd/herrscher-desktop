@@ -106,7 +106,22 @@ describe("loadConfig", () => {
 
   it("refuse une liste d'écrans absente", () => {
     assert.throws(() => loadConfig(JSON.stringify({ viewport: defaultViewport })), {
-      message: "screens doit être une liste",
+      message: "screens.json : screens doit être une liste",
+    });
+  });
+
+  it("refuse une racine qui n'est pas un objet", () => {
+    for (const text of ["null", "[]", "42"]) {
+      assert.throws(() => loadConfig(text), {
+        message: "screens.json : la racine doit être un objet",
+      });
+    }
+  });
+
+  it("refuse un écran qui n'est pas un objet en nommant son indice", () => {
+    const text = JSON.stringify({ viewport: defaultViewport, screens: [null] });
+    assert.throws(() => loadConfig(text), {
+      message: "screens.json : l'écran à l'indice 0 doit être un objet",
     });
   });
 

@@ -44,17 +44,30 @@ export function viewportOf(screen: { viewport?: Viewport }, fallback: Viewport):
   return screen.viewport ?? fallback;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function loadConfig(text: string): Config {
-  const raw = JSON.parse(text) as { viewport?: unknown; screens?: unknown };
+  const raw: unknown = JSON.parse(text);
+  if (!isRecord(raw)) {
+    throw new Error("screens.json : la racine doit être un objet");
+  }
   const viewport = parseViewport(raw.viewport, "viewport par défaut");
   if (!Array.isArray(raw.screens)) {
-    throw new Error("screens doit être une liste");
+    throw new Error("screens.json : screens doit être une liste");
   }
-  const screens = (raw.screens as Screen[]).map((screen) => {
-    if (screen.viewport === undefined) {
-      return screen;
+  const screens = raw.screens.map((screen: unknown, index: number) => {
+    if (!isRecord(screen)) {
+      throw new Error(`screens.json : l'écran à l'indice ${index} doit être un objet`);
     }
-    return { ...screen, viewport: parseViewport(screen.viewport, `écran ${screen.name}`) };
+    if (screen.viewport === undefined) {
+      return screen as Screen;
+    }
+    return {
+      ...screen,
+      viewport: parseViewport(screen.viewport, `écran ${String(screen.name)}`),
+    } as Screen;
   });
   return { viewport, screens };
 }
