@@ -7,6 +7,7 @@ import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
+import { loadFixture } from "./gate";
 import { currentFixture, fixtureOf } from "./mode";
 import { fixtureScreens } from "./screens";
 
@@ -62,6 +63,12 @@ describe("garde du mode fidelity", () => {
   it("choisit la fixture en mode fidelity", () => {
     enterFidelityFixture();
     expect(currentFixture()).toBe(providers);
+  });
+
+  it("ne charge le module de fixture que hors production, jamais par défaut", async () => {
+    vi.stubEnv("MODE", "production");
+    vi.stubGlobal("location", { search: "?fixture=ReglagesProviders" });
+    expect(await loadFixture()).toBeNull();
   });
 });
 

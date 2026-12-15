@@ -1,6 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { currentFixture } from "./fixture/mode";
-import type { FixtureScreen } from "./fixture/screens";
+import { fixtureRequested, loadFixture } from "./fixture/gate";
 import type { Language } from "./i18n";
 
 export type FailureCode =
@@ -40,19 +39,10 @@ function asFailure(error: unknown): Failure {
   return { code: "pipe_broken", detail: String(error) };
 }
 
-function fixtureOutcome(fixture: FixtureScreen, argv: string[]): CommandOutcome {
-  const key = argv.join(" ");
-  const text = fixture.replies[key];
-  if (text === undefined) {
-    return { ok: true, reply: { kind: "refused", reason: `fixture: ${key}`, notice: null } };
-  }
-  return { ok: true, reply: { kind: "done", text, notice: null, output: null } };
-}
-
 export async function runCommand(argv: string[], lang: Language): Promise<CommandOutcome> {
-  const fixture = currentFixture();
-  if (fixture !== null) {
-    return fixtureOutcome(fixture, argv);
+  const fixtureOutcome = (await loadFixture())?.fixtureCommand(argv) ?? null;
+  if (fixtureOutcome !== null) {
+    return fixtureOutcome;
   }
   try {
     const reply = await invoke<CommandReply>("daemon_command", { argv, lang });
@@ -76,7 +66,7 @@ export async function runCommandFailure(argv: string[], lang: Language): Promise
 export type StartOutcome = { ok: true } | { ok: false; failure: Failure };
 
 export async function startDaemon(): Promise<StartOutcome> {
-  if (currentFixture() !== null) {
+  if (fixtureRequested()) {
     return { ok: true };
   }
   try {
@@ -96,7 +86,7 @@ export function followEvents(
   cursor: EventCursor | null,
   onEvent: (line: string) => void,
 ): EventFollow {
-  if (currentFixture() !== null) {
+  if (fixtureRequested()) {
     return { ended: new Promise<FollowEnd>(() => undefined), stop: () => Promise.resolve(true) };
   }
   const events = new Channel<string>(onEvent);

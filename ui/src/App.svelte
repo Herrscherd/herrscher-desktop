@@ -1,6 +1,7 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import Shell from "./features/Shell.svelte";
-import { currentFixture } from "./fixture/mode";
+import type { FixtureScreen } from "./fixture/screens";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
@@ -10,13 +11,14 @@ import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
 
 const locale = provideLocale(detectLanguage(navigator.languages));
+const { fixture = null }: { fixture?: FixtureScreen | null } = $props();
 const workspace = new Workspace(locale.language);
 const registry = new Registry(locale);
 
-const fixture = currentFixture();
-if (fixture !== null) {
+const initialFixture = untrack(() => fixture);
+if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
-  registry.open(settingsRoute(fixture.section));
+  registry.open(settingsRoute(initialFixture.section));
 }
 
 $effect(() => {
