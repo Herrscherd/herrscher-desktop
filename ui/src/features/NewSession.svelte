@@ -29,6 +29,7 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
+import { ignoreConsumed } from "../model/consumedKeys";
 import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
 import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import type { GatewayCheck } from "../model/gateways";
@@ -219,11 +220,13 @@ async function launch() {
 
 const isTopLayer = useLayer();
 
-function onWindowKeydown(event: KeyboardEvent) {
-  if (event.key === "Escape" && !event.defaultPrevented && isTopLayer()) {
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key === "Escape" && isTopLayer()) {
     onclose();
   }
 }
+
+const onWindowKeydown = ignoreConsumed(closeOnEscape);
 
 function onPromptKeydown(event: KeyboardEvent) {
   if (isLaunchKey(event)) {

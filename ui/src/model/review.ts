@@ -13,6 +13,7 @@ export interface ChangedFile {
   removed: number;
   patch: string;
   truncated: boolean;
+  fingerprint: string | null;
 }
 
 export interface ReviewTotals {
@@ -44,6 +45,11 @@ function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: 
   return known.find((candidate) => candidate === value) ?? fallback;
 }
 
+function optionalText(row: Row, key: string): string | null {
+  const value = text(row, key);
+  return value === "" ? null : value;
+}
+
 function changedFile(row: Row): ChangedFile | null {
   const path = text(row, "path");
   if (path === "") {
@@ -60,6 +66,7 @@ function changedFile(row: Row): ChangedFile | null {
     removed: positiveNumber(row, "removed"),
     patch: text(row, "patch"),
     truncated: row.truncated === true,
+    fingerprint: optionalText(row, "fingerprint"),
   };
 }
 
