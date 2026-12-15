@@ -6,12 +6,14 @@ export type HealthState = (typeof healthStates)[number];
 
 export const healthGroups = [
   "core",
+  "gateways",
   "backends",
   "compaction",
   "memory",
   "keys",
-  "plugins",
   "interfaces",
+  "forge",
+  "plugins",
 ] as const;
 export type HealthGroup = (typeof healthGroups)[number];
 
@@ -52,6 +54,10 @@ export interface HealthSnapshot {
 
 export function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null {
   return (allowed as readonly string[]).includes(value) ? (value as T) : null;
+}
+
+export function checkReady(state: HealthState): boolean {
+  return state === "ok";
 }
 
 export function parseNotice(value: string): Notice | null {
@@ -96,6 +102,34 @@ function parseCheck(value: unknown): HealthCheck | null {
   };
 }
 
+export interface KindCheck {
+  name: string;
+  state: HealthState;
+  detail: Notice | null;
+  remedy: Notice | null;
+}
+
+export function parseKinds(json: string, group: HealthGroup): KindCheck[] | null {
+  const checks = parseGroupChecks(json, group);
+  return checks === null ? null : kindsOf(checks);
+}
+
+function kindsOf(checks: HealthCheck[]): KindCheck[] {
+  const byName = new Map<string, KindCheck>();
+  for (const check of checks) {
+    const current = byName.get(check.name);
+    if (current === undefined || (!checkReady(current.state) && checkReady(check.state))) {
+      byName.set(check.name, {
+        name: check.name,
+        state: check.state,
+        detail: check.detail,
+        remedy: check.remedy,
+      });
+    }
+  }
+  return [...byName.values()];
+}
+
 export function parseHealth(json: string): HealthSnapshot | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !Array.isArray(decoded.checks)) {
@@ -116,6 +150,11 @@ export function parseHealth(json: string): HealthSnapshot | null {
     },
     checks,
   };
+}
+
+export function parseGroupChecks(json: string, group: HealthGroup): HealthCheck[] | null {
+  const snapshot = parseHealth(json);
+  return snapshot === null ? null : snapshot.checks.filter((check) => check.group === group);
 }
 
 export interface NoticeLook {
@@ -190,14 +229,20 @@ export function stateLook(state: HealthState): StateLook {
   return stateLooks[state];
 }
 
+export function stateChipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err" {
+  return tone === "idle" ? "neutral" : tone;
+}
+
 export const healthGroupLooks = {
   core: "health.group.core",
+  gateways: "health.group.gateways",
   backends: "health.group.backends",
   compaction: "health.group.compaction",
   memory: "health.group.memory",
   keys: "health.group.keys",
   plugins: "health.group.plugins",
   interfaces: "health.group.interfaces",
+  forge: "health.group.forge",
 } as const satisfies Record<HealthGroup, MessageKey>;
 
 export interface GroupChecks {

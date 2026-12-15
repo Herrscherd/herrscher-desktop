@@ -2,8 +2,8 @@
 import { useLocale } from "../i18n/context";
 import { Icon, Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
 import { Share2 } from "../lib/ui/icons";
-import { type GatewayCheck, gatewayReady } from "../model/gateways";
-import { stateLook } from "../model/health";
+import type { GatewayCheck } from "../model/gateways";
+import { checkReady, stateLook } from "../model/health";
 
 interface Props {
   value?: string[];
@@ -47,7 +47,7 @@ function toggle(kind: string) {
         <Text tone="mu" size="sm">{t("newSession.gatewayNone")}</Text>
       {/if}
       {#each gateways as gateway, index (gateway.name)}
-        {@const ready = gatewayReady(gateway.state)}
+        {@const ready = checkReady(gateway.state)}
         <ListboxOption
           id={`${listId}-option-${index}`}
           {index}

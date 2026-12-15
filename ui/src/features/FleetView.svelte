@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
@@ -24,7 +25,7 @@ import {
   LayoutGrid,
   LiveStatus,
   LoaderCircle,
-  Monogram,
+  Notice,
   Pane,
   Plus,
   Progress,
@@ -37,6 +38,7 @@ import {
   Text,
   type Tone,
 } from "../lib/ui";
+import { loadGatewayChecks } from "../model/creation";
 import {
   activityText,
   awaitingAgeText,
@@ -49,24 +51,30 @@ import {
   filterRows,
   fleetFilters,
   fleetRows,
-  fleetSurfaces,
+  fleetSurfacesOf,
   fleetTotals,
   gatewayStrip,
   oldestWaitText,
   sortRows,
   spendText,
+  surfaceKey,
   surfaceRows,
   toggleSort,
   usageQuotaOf,
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
+import type { GatewayCheck } from "../model/gateways";
 import type { BadgeKind } from "../model/groups";
+import { checkReady, noticeLook, stateChipTone, stateLook } from "../model/health";
 import { hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
+import { applyLatest, latestRequests } from "../model/latestRequests";
+import type { Reading } from "../model/listing";
 import { sessionsAwaitingApproval } from "../model/overview";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
 import type { Workspace } from "../model/workspace.svelte";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -86,7 +94,9 @@ let { workspace, onopen, onnew }: Props = $props();
 
 const { language, t } = useLocale();
 let filter = $state<FleetFilter>("all");
-let surface = $state<FleetSurface>("all");
+let surface = $state<FleetSurface>({ kind: "all" });
+let gateways = $state<Reading<GatewayCheck[]> | null>(null);
+const startGatewayRead = latestRequests();
 let query = $state("");
 let sort = $state<FleetSort>({ key: "kind", direction: "ascending" });
 
@@ -97,6 +107,14 @@ const rows = $derived(
     awaiting: sessionsAwaitingApproval(workspace.approvals),
   }),
 );
+const gatewayChecks = $derived(gateways?.ok ? gateways.value : []);
+const gatewayIssues = $derived(gatewayChecks.filter((gateway) => !checkReady(gateway.state)));
+const gatewayFailure = $derived(gateways !== null && !gateways.ok ? gateways.failure : null);
+const surfaces = $derived(fleetSurfacesOf(rows, gatewayChecks.map((gateway) => gateway.name)));
+const surfaceGone = $derived(
+  gateways?.ok === true && !surfaces.some((option) => surfaceKey(option) === surfaceKey(surface)),
+);
+const visibleSurfaces = $derived(surfaceGone ? [...surfaces, surface] : surfaces);
 const totals = $derived(fleetTotals(rows));
 const linkedSchedules = $derived(
   linkSchedules(workspace.schedules, new Set(rows.map((row) => row.name))),
@@ -122,10 +140,6 @@ const hostCards = $derived(
 const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 12));
 const spendVendors = $derived(vendorTotals(workspace.dailySpend?.accounts ?? []));
 
-function initialOf(name: string): string {
-  return name.charAt(0).toLocaleUpperCase(language);
-}
-
 function gibText(bytes: number): string {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(bytes / 1024 ** 3);
 }
@@ -140,22 +154,49 @@ const filterLabel: Record<FleetFilter, MessageKey> = {
 };
 
 const surfaceOptions = $derived(
-  fleetSurfaces.map((option) => ({
-    value: option,
+  visibleSurfaces.map((option) => ({
+    value: surfaceKey(option),
     label:
-      option === "all"
-        ? `${t(surfaceLabel[option])} ${surfaceRows(rows, option, scheduledSessions).length}`
-        : t(surfaceLabel[option]),
+      option.kind === "all"
+        ? `${surfaceText(option)} ${surfaceRows(rows, option, scheduledSessions).length}`
+        : surfaceText(option),
   })),
 );
 
-const surfaceLabel: Record<FleetSurface, MessageKey> = {
-  all: "fleet.filter.all",
-  app: "fleet.surface.app",
-  discord: "fleet.surface.discord",
-  telegram: "fleet.surface.telegram",
-  schedules: "fleet.surface.schedules",
-};
+function surfaceText(option: FleetSurface): string {
+  switch (option.kind) {
+    case "all":
+      return t("fleet.filter.all");
+    case "app":
+      return t("fleet.surface.app");
+    case "schedules":
+      return t("fleet.surface.schedules");
+    case "gateway":
+      return option.name;
+  }
+}
+
+function chooseSurface(key: string) {
+  surface = visibleSurfaces.find((option) => surfaceKey(option) === key) ?? surface;
+}
+
+$effect(() => {
+  if (workspace.online) {
+    untrack(() => {
+      void loadGateways();
+    });
+  }
+});
+
+async function loadGateways() {
+  await applyLatest(
+    startGatewayRead,
+    () => loadGatewayChecks(language),
+    (next) => {
+      gateways = next;
+    },
+  );
+}
 
 const filterOptions = $derived(
   fleetFilters.map((option) => ({ value: option, label: `${t(filterLabel[option])} ${countOf(option)}` })),
@@ -261,7 +302,7 @@ function gatewaysOf(session: string): readonly string[] {
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
     <IconGroup label={list}>
       {#each strip.shown as gateway (gateway)}
-        <Monogram letter={initialOf(gateway)} size="xxs" />
+        <BrandMark name={gateway} size="xxs" />
       {/each}
       {#if strip.hidden > 0}
         <Text size="xs" tone="di" numeric>+{strip.hidden}</Text>
@@ -279,10 +320,8 @@ function gatewaysOf(session: string): readonly string[] {
         <Segmented
           label={t("fleet.surface.label")}
           options={surfaceOptions}
-          value={surface}
-          onselect={(option) => {
-            surface = option;
-          }}
+          value={surfaceKey(surface)}
+          onselect={chooseSurface}
         />
       </Stack>
       <Spacer />
@@ -321,6 +360,23 @@ function gatewaysOf(session: string): readonly string[] {
         />
       {/if}
     </Stack>
+    {#if gatewayFailure !== null}
+      <Notice
+        lead={t(`failure.${gatewayFailure.code}`)}
+        detail={gatewayFailure.detail === "" ? t("daemon.noDetail") : gatewayFailure.detail}
+      />
+    {/if}
+    {#if gatewayIssues.length > 0}
+      <Stack direction="row" gap={2} wrap>
+        {#each gatewayIssues as gateway (gateway.name)}
+          {@const look = stateLook(gateway.state)}
+          {@const detailLook = gateway.detail === null ? null : noticeLook(gateway.detail)}
+          <Chip tone={stateChipTone(look.tone)} title={detailLook === null ? undefined : t(detailLook.key, detailLook.params)}>
+            {t("fleet.gateway.issue", { name: gateway.name, state: t(look.key) })}
+          </Chip>
+        {/each}
+      </Stack>
+    {/if}
     {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null}
       <Grid wide gap={3}>
         {#if workspace.approvals.length > 0}
@@ -333,10 +389,10 @@ function gatewaysOf(session: string): readonly string[] {
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
               {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
               <Stack direction="row" gap={2} align="center">
-                <Monogram letter={approval.session.charAt(0).toUpperCase()} size="sm" />
+                <BrandMark name={approval.session} size="sm" />
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
-                  <Monogram letter={initialOf(gateway)} size="xxs" />
+                  <BrandMark name={gateway} size="xxs" />
                 {/each}
                 <Spacer />
                 <Text size="xs" tone="di" numeric>
@@ -445,7 +501,7 @@ function gatewaysOf(session: string): readonly string[] {
             {/if}
             {#each spendVendors as vendor (vendor.vendor)}
               <Stack direction="row" gap={2} align="center">
-                <Monogram letter={initialOf(vendor.vendor)} size="sm" />
+                <BrandMark name={vendor.vendor} size="sm" />
                 <Text size="xs" tone="mu">{vendor.vendor}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
                 <Spacer />
@@ -494,7 +550,13 @@ function gatewaysOf(session: string): readonly string[] {
         />
       {/snippet}
       {#if visible.length === 0}
-        <Text tone="di">{rows.length === 0 ? t("fleet.none") : t("fleet.empty")}</Text>
+        <Text tone="di">
+          {surfaceGone
+            ? t("fleet.surface.gone", { name: surfaceText(surface) })
+            : rows.length === 0
+              ? t("fleet.none")
+              : t("fleet.empty")}
+        </Text>
       {:else}
         <DataTable
           label={t("fleet.sessionsTable")}

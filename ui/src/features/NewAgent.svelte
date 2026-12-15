@@ -18,12 +18,7 @@ import {
   TextArea,
   TextField,
 } from "../lib/ui";
-import {
-  type AgentDraft,
-  agentBackends,
-  agentCreateArgv,
-  canCreateAgent,
-} from "../model/agentCreation";
+import { type AgentDraft, agentCreateArgv, canCreateAgent } from "../model/agentCreation";
 import {
   type AgentEdit,
   colorChoices,
@@ -36,7 +31,8 @@ import {
 } from "../model/agentFields";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
-import { loadHosts } from "../model/creation";
+import { loadHosts, loadKinds } from "../model/creation";
+import { checkReady, type KindCheck, noticeLook, stateLook } from "../model/health";
 import { shellQuote } from "../model/shellQuote";
 import ColorSwatches from "./ColorSwatches.svelte";
 
@@ -53,7 +49,10 @@ let soul = $state("");
 let backend = $state("");
 let host = $state("");
 let hosts = $state<string[]>([]);
-let listingFailure = $state<Failure | null>(null);
+let backendKinds = $state<KindCheck[]>([]);
+let hostFailure = $state<Failure | null>(null);
+let backendFailure = $state<Failure | null>(null);
+let loadingChoices = $state(true);
 let creating = $state(false);
 let createFailure = $state<Failure | null>(null);
 let color = $state("");
@@ -89,16 +88,28 @@ const nameNote = $derived(
       : null,
 );
 const nameNoteId = "agent-create-name-note";
-const notice = $derived(createFailure ?? listingFailure);
-const backendGroups: SelectGroup[] = [
+const listingFailed = $derived(hostFailure !== null || backendFailure !== null);
+const backendNotes = $derived(
+  backendKinds.flatMap((kind) => {
+    const note = checkReady(kind.state) ? null : (kind.remedy ?? kind.detail);
+    return note === null ? [] : [{ name: kind.name, look: noticeLook(note) }];
+  }),
+);
+const backendGroups = $derived<SelectGroup[]>([
   {
     label: null,
     options: [
       { value: "", label: t("agents.create.backendDefault") },
-      ...agentBackends.map((backendName) => ({ value: backendName, label: backendName })),
+      ...backendKinds.map((kind) => ({
+        value: kind.name,
+        label: checkReady(kind.state)
+          ? kind.name
+          : t("agents.create.backendOption", { name: kind.name, state: t(stateLook(kind.state).key) }),
+        disabled: !checkReady(kind.state),
+      })),
     ],
   },
-];
+]);
 const hostGroups = $derived<SelectGroup[]>([
   {
     label: null,
@@ -114,12 +125,18 @@ onMount(() => {
 });
 
 async function loadChoices() {
-  const listing = await loadHosts(language);
-  if (listing.ok) {
-    hosts = listing.items;
-  } else {
-    listingFailure = listing.failure;
-  }
+  loadingChoices = true;
+  hostFailure = null;
+  backendFailure = null;
+  const [hostListing, backendReading] = await Promise.all([
+    loadHosts(language),
+    loadKinds(language, "backends"),
+  ]);
+  hosts = hostListing.ok ? hostListing.items : [];
+  hostFailure = hostListing.ok ? null : hostListing.failure;
+  backendKinds = backendReading.ok ? backendReading.value : [];
+  backendFailure = backendReading.ok ? null : backendReading.failure;
+  loadingChoices = false;
 }
 
 async function create() {
@@ -194,17 +211,39 @@ async function create() {
   {#if refusal !== null}
     <Notice lead={t("agents.create.notCreated")} detail={refusal} />
   {/if}
-  {#if notice !== null}
+  {#if createFailure !== null}
     <Notice
-      lead={t(`failure.${notice.code}`)}
-      detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
+      lead={t(`failure.${createFailure.code}`)}
+      detail={createFailure.detail === "" ? t("daemon.noDetail") : createFailure.detail}
     />
   {/if}
+  {#if hostFailure !== null}
+    <Notice
+      lead={t(`failure.${hostFailure.code}`)}
+      detail={hostFailure.detail === "" ? t("daemon.noDetail") : hostFailure.detail}
+    />
+  {/if}
+  {#if backendFailure !== null}
+    <Notice
+      lead={t(`failure.${backendFailure.code}`)}
+      detail={backendFailure.detail === "" ? t("daemon.noDetail") : backendFailure.detail}
+    />
+  {/if}
+  {#each backendNotes as note (note.name)}
+    <Text size="xs" tone="warn">{t("agents.create.backendNote", { name: note.name, note: t(note.look.key, note.look.params) })}</Text>
+  {/each}
   {#snippet footer()}
     <Icon glyph={SquareTerminal} size={13} tone="di" />
     <Text size="xs" tone="di" mono truncate width="100%" minWidth="0">{command}</Text>
     {#if creating}
       <Text size="xs" tone="di">{t("agents.create.creating")}</Text>
+    {:else if loadingChoices}
+      <Text size="xs" tone="di">{t("agents.create.loadingChoices")}</Text>
+    {/if}
+    {#if listingFailed}
+      <Button variant="ghost" size="sm" loose disabled={loadingChoices} onclick={() => void loadChoices()}>
+        {t("agents.create.retry")}
+      </Button>
     {/if}
     <Button variant="ghost" size="sm" loose onclick={() => onclose(createdName)}>{t("agents.create.cancel")}</Button>
     <Button variant="primary" size="sm" loose disabled={!ready} onclick={() => void create()}>

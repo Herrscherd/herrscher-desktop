@@ -1,5 +1,4 @@
-import { type HealthState, healthStates, type Notice, oneOf, parseNotice } from "./health";
-import { decodeJson, isRow, text } from "./wire";
+import { type HealthCheck, type HealthState, type Notice, parseGroupChecks } from "./health";
 
 export interface GatewayCheck {
   name: string;
@@ -8,32 +7,16 @@ export interface GatewayCheck {
   detail: Notice | null;
 }
 
-const gatewayGroup = "gateways";
-
-export function gatewayReady(state: HealthState): boolean {
-  return state === "ok";
+export function parseGatewayChecks(json: string): GatewayCheck[] | null {
+  const checks = parseGroupChecks(json, "gateways");
+  return checks === null ? null : checks.map(gatewayOf);
 }
 
-export function parseGatewayChecks(json: string): GatewayCheck[] | null {
-  const decoded = decodeJson(json);
-  if (!isRow(decoded) || !Array.isArray(decoded.checks)) {
-    return null;
-  }
-  const gateways: GatewayCheck[] = [];
-  for (const row of decoded.checks) {
-    if (!isRow(row) || text(row, "group") !== gatewayGroup) {
-      continue;
-    }
-    const name = text(row, "name");
-    const state = oneOf(text(row, "state"), healthStates);
-    if (name !== "" && state !== null) {
-      gateways.push({
-        name,
-        state,
-        account: text(row, "account"),
-        detail: parseNotice(text(row, "detail")),
-      });
-    }
-  }
-  return gateways;
+function gatewayOf(check: HealthCheck): GatewayCheck {
+  return {
+    name: check.name,
+    state: check.state,
+    account: check.account,
+    detail: check.detail,
+  };
 }

@@ -4,7 +4,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, Monogram, Notice, Stack, Text } from "../lib/ui";
 import { loadGatewayChecks } from "../model/creation";
 import type { GatewayCheck } from "../model/gateways";
-import { noticeLook, stateLook } from "../model/health";
+import { noticeLook, stateChipTone, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import type { Registry } from "../model/registry.svelte";
@@ -46,9 +46,6 @@ async function load() {
   );
 }
 
-function chipTone(tone: "ok" | "warn" | "err" | "idle"): "ok" | "warn" | "err" | "neutral" {
-  return tone === "idle" ? "neutral" : tone;
-}
 </script>
 
 <Stack direction="column" gap={4}>
@@ -81,7 +78,7 @@ function chipTone(tone: "ok" | "warn" | "err" | "idle"): "ok" | "warn" | "err" |
               <Stack direction="column" gap={0} grow>
                 <Stack direction="row" gap={2} align="center">
                   <Text weight={500} tone="fg">{gateway.name}</Text>
-                  <Chip tone={chipTone(look.tone)}>{t(look.key)}</Chip>
+                  <Chip tone={stateChipTone(look.tone)}>{t(look.key)}</Chip>
                 </Stack>
                 {#if gateway.detail !== null}
                   {@const detail = noticeLook(gateway.detail)}

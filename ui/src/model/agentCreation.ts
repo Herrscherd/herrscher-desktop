@@ -5,8 +5,6 @@ import { decodeJson, isRow, text } from "./wire";
 
 const noHostsReply = "null";
 
-export const agentBackends = ["claude", "codex", "cursor", "grok", "antigravity"] as const;
-
 export interface AgentDraft {
   name: string;
   soul: string;
