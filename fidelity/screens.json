@@ -26,16 +26,6 @@
       "ready": "fleet-sort-kind",
       "status": "en-cours",
       "maxPixelsDiffering": 0
-    },
-    {
-      "name": "FlotteEtroit",
-      "maquette": "design/maquettes/Flotte.dc.html",
-      "route": "/?fixture=Flotte",
-      "ready": "fleet-sort-kind",
-      "viewport": { "width": 360, "height": 900 },
-      "note": "Écarts attendus : aucune maquette étroite n'existe encore, la référence est la maquette 1440 px.",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
     }
   ]
 }

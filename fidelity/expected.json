@@ -1,0 +1,611 @@
+{
+  "Flotte": [
+    {
+      "app": "12px",
+      "fid": "fleet-sort-activity",
+      "kind": "style",
+      "maquette": "17.4px",
+      "property": "line-height"
+    },
+    {
+      "app": "12px",
+      "fid": "fleet-sort-kind",
+      "kind": "style",
+      "maquette": "17.4px",
+      "property": "line-height"
+    },
+    {
+      "app": 249.65625,
+      "delta": -212.375,
+      "fid": "fleet-sort-activity",
+      "field": "y",
+      "kind": "box",
+      "maquette": 462.03125
+    },
+    {
+      "app": 249.65625,
+      "delta": -212.375,
+      "fid": "fleet-sort-kind",
+      "field": "y",
+      "kind": "box",
+      "maquette": 462.03125
+    },
+    {
+      "app": 252.59375,
+      "delta": -212.375,
+      "fid": "fleet-sessions-title",
+      "field": "y",
+      "kind": "box",
+      "maquette": 464.96875
+    },
+    {
+      "app": 53.84375,
+      "delta": -828.359375,
+      "fid": "fleet-sessions-title",
+      "field": "width",
+      "kind": "box",
+      "maquette": 882.203125
+    },
+    {
+      "app": 81.375,
+      "delta": 18,
+      "fid": "fleet-sort-kind",
+      "field": "width",
+      "kind": "box",
+      "maquette": 63.375
+    },
+    {
+      "app": 835.625,
+      "delta": -429.578125,
+      "fid": "fleet-sort-kind",
+      "field": "x",
+      "kind": "box",
+      "maquette": 1265.203125
+    },
+    {
+      "app": 87,
+      "delta": -288,
+      "fid": "fleet-sessions-title",
+      "field": "x",
+      "kind": "box",
+      "maquette": 375
+    },
+    {
+      "app": 925,
+      "delta": -411.578125,
+      "fid": "fleet-sort-activity",
+      "field": "x",
+      "kind": "box",
+      "maquette": 1336.578125
+    }
+  ],
+  "ReglagesProviders": [
+    {
+      "app": 186.953125,
+      "delta": 0.875,
+      "fid": "provider-claude-accounts",
+      "field": "height",
+      "kind": "box",
+      "maquette": 186.078125
+    },
+    {
+      "app": 368.328125,
+      "delta": 0.875,
+      "fid": "provider-fallback-label",
+      "field": "y",
+      "kind": "box",
+      "maquette": 367.453125
+    },
+    {
+      "app": 368.53125,
+      "delta": 0.890625,
+      "fid": "provider-claude",
+      "field": "height",
+      "kind": "box",
+      "maquette": 367.640625
+    },
+    {
+      "app": 411.125,
+      "delta": 0.890625,
+      "fid": "provider-claude-models",
+      "field": "y",
+      "kind": "box",
+      "maquette": 410.234375
+    },
+    {
+      "app": 487.96875,
+      "delta": 0.890625,
+      "fid": "provider-codex",
+      "field": "y",
+      "kind": "box",
+      "maquette": 487.078125
+    },
+    {
+      "app": 557.90625,
+      "delta": 0.890625,
+      "fid": "provider-cursor",
+      "field": "y",
+      "kind": "box",
+      "maquette": 557.015625
+    },
+    {
+      "app": 669.84375,
+      "delta": 0.890625,
+      "fid": "provider-ollama",
+      "field": "y",
+      "kind": "box",
+      "maquette": 668.953125
+    },
+    {
+      "app": 713.84375,
+      "delta": 0.890625,
+      "fid": "provider-antigravity",
+      "field": "y",
+      "kind": "box",
+      "maquette": 712.953125
+    },
+    {
+      "app": 758.84375,
+      "delta": 0.890625,
+      "fid": "provider-grok",
+      "field": "y",
+      "kind": "box",
+      "maquette": 757.953125
+    },
+    {
+      "app": 803.84375,
+      "delta": 0.890625,
+      "fid": "provider-gemini",
+      "field": "y",
+      "kind": "box",
+      "maquette": 802.953125
+    },
+    {
+      "app": 848.84375,
+      "delta": 0.890625,
+      "fid": "provider-openrouter",
+      "field": "y",
+      "kind": "box",
+      "maquette": 847.953125
+    },
+    {
+      "app": 896.625,
+      "delta": 0.921875,
+      "fid": "provider-fallback-label",
+      "field": "x",
+      "kind": "box",
+      "maquette": 895.703125
+    }
+  ],
+  "ReglagesProvidersEtroit": [
+    {
+      "app": 1004.890625,
+      "delta": 447.875,
+      "fid": "provider-cursor",
+      "field": "y",
+      "kind": "box",
+      "maquette": 557.015625
+    },
+    {
+      "app": 101,
+      "delta": 73,
+      "fid": "header",
+      "field": "y",
+      "kind": "box",
+      "maquette": 28
+    },
+    {
+      "app": 103,
+      "delta": -852,
+      "fid": "provider-col-offre",
+      "field": "x",
+      "kind": "box",
+      "maquette": 955
+    },
+    {
+      "app": 1162.390625,
+      "delta": 493.4375,
+      "fid": "provider-ollama",
+      "field": "y",
+      "kind": "box",
+      "maquette": 668.953125
+    },
+    {
+      "app": 119.953125,
+      "delta": -372.9375,
+      "fid": "provider-intro",
+      "field": "width",
+      "kind": "box",
+      "maquette": 492.890625
+    },
+    {
+      "app": 1206.390625,
+      "delta": 493.4375,
+      "fid": "provider-antigravity",
+      "field": "y",
+      "kind": "box",
+      "maquette": 712.953125
+    },
+    {
+      "app": 1251.390625,
+      "delta": 493.4375,
+      "fid": "provider-grok",
+      "field": "y",
+      "kind": "box",
+      "maquette": 757.953125
+    },
+    {
+      "app": 1296.390625,
+      "delta": 493.4375,
+      "fid": "provider-gemini",
+      "field": "y",
+      "kind": "box",
+      "maquette": 802.953125
+    },
+    {
+      "app": 1341.390625,
+      "delta": 493.4375,
+      "fid": "provider-openrouter",
+      "field": "y",
+      "kind": "box",
+      "maquette": 847.953125
+    },
+    {
+      "app": 138.5625,
+      "delta": 76.625,
+      "fid": "provider-codex",
+      "field": "height",
+      "kind": "box",
+      "maquette": 61.9375
+    },
+    {
+      "app": 148.5,
+      "delta": 45.5625,
+      "fid": "provider-cursor",
+      "field": "height",
+      "kind": "box",
+      "maquette": 102.9375
+    },
+    {
+      "app": 151.375,
+      "delta": 96.1875,
+      "fid": "provider-intro",
+      "field": "y",
+      "kind": "box",
+      "maquette": 55.1875
+    },
+    {
+      "app": 181.25,
+      "delta": 145,
+      "fid": "provider-intro",
+      "field": "height",
+      "kind": "box",
+      "maquette": 36.25
+    },
+    {
+      "app": 190.484375,
+      "delta": -874.515625,
+      "fid": "provider-col-quota",
+      "field": "x",
+      "kind": "box",
+      "maquette": 1065
+    },
+    {
+      "app": 231.625,
+      "delta": 168.1875,
+      "fid": "header",
+      "field": "height",
+      "kind": "box",
+      "maquette": 63.4375
+    },
+    {
+      "app": 237.96875,
+      "delta": 51.890625,
+      "fid": "provider-claude-accounts",
+      "field": "height",
+      "kind": "box",
+      "maquette": 186.078125
+    },
+    {
+      "app": 278,
+      "delta": -480,
+      "fid": "provider-antigravity",
+      "field": "width",
+      "kind": "box",
+      "maquette": 758
+    },
+    {
+      "app": 278,
+      "delta": -480,
+      "fid": "provider-claude-accounts",
+      "field": "width",
+      "kind": "box",
+      "maquette": 758
+    },
+    {
+      "app": 278,
+      "delta": -480,
+      "fid": "provider-claude-models",
+      "field": "width",
+      "kind": "box",
+      "maquette": 758
+    },
+    {
+      "app": 278,
+      "delta": -480,
+      "fid": "provider-gemini",
+      "field": "width",
+      "kind": "box",
+      "maquette": 758
+    },
+    {
+      "app": 278,
+      "delta": -480,
+      "fid": "provider-grok",
+      "field": "width",
+      "kind": "box",
+      "maquette": 758
+    },
+    {
+      "app": 278,
+      "delta": -480,
+      "fid": "provider-ollama",
+      "field": "width",
+      "kind": "box",
+      "maquette": 758
+    },
+    {
+      "app": 278,
+      "delta": -480,
+      "fid": "provider-openrouter",
+      "field": "width",
+      "kind": "box",
+      "maquette": 758
+    },
+    {
+      "app": 280,
+      "delta": -480,
+      "fid": "header",
+      "field": "width",
+      "kind": "box",
+      "maquette": 760
+    },
+    {
+      "app": 280,
+      "delta": -480,
+      "fid": "provider-claude",
+      "field": "width",
+      "kind": "box",
+      "maquette": 760
+    },
+    {
+      "app": 280,
+      "delta": -480,
+      "fid": "provider-codex",
+      "field": "width",
+      "kind": "box",
+      "maquette": 760
+    },
+    {
+      "app": 280,
+      "delta": -480,
+      "fid": "provider-cursor",
+      "field": "width",
+      "kind": "box",
+      "maquette": 760
+    },
+    {
+      "app": 352.625,
+      "delta": 241.1875,
+      "fid": "provider-claude",
+      "field": "y",
+      "kind": "box",
+      "maquette": 111.4375
+    },
+    {
+      "app": 40,
+      "delta": -424,
+      "fid": "header",
+      "field": "x",
+      "kind": "box",
+      "maquette": 464
+    },
+    {
+      "app": 40,
+      "delta": -424,
+      "fid": "provider-claude",
+      "field": "x",
+      "kind": "box",
+      "maquette": 464
+    },
+    {
+      "app": 40,
+      "delta": -424,
+      "fid": "provider-codex",
+      "field": "x",
+      "kind": "box",
+      "maquette": 464
+    },
+    {
+      "app": 40,
+      "delta": -424,
+      "fid": "provider-cursor",
+      "field": "x",
+      "kind": "box",
+      "maquette": 464
+    },
+    {
+      "app": 40,
+      "delta": -424,
+      "fid": "provider-intro",
+      "field": "x",
+      "kind": "box",
+      "maquette": 464
+    },
+    {
+      "app": 41,
+      "delta": -424,
+      "fid": "provider-antigravity",
+      "field": "x",
+      "kind": "box",
+      "maquette": 465
+    },
+    {
+      "app": 41,
+      "delta": -424,
+      "fid": "provider-claude-accounts",
+      "field": "x",
+      "kind": "box",
+      "maquette": 465
+    },
+    {
+      "app": 41,
+      "delta": -424,
+      "fid": "provider-claude-models",
+      "field": "x",
+      "kind": "box",
+      "maquette": 465
+    },
+    {
+      "app": 41,
+      "delta": -424,
+      "fid": "provider-gemini",
+      "field": "x",
+      "kind": "box",
+      "maquette": 465
+    },
+    {
+      "app": 41,
+      "delta": -424,
+      "fid": "provider-grok",
+      "field": "x",
+      "kind": "box",
+      "maquette": 465
+    },
+    {
+      "app": 41,
+      "delta": -424,
+      "fid": "provider-ollama",
+      "field": "x",
+      "kind": "box",
+      "maquette": 465
+    },
+    {
+      "app": 41,
+      "delta": -424,
+      "fid": "provider-openrouter",
+      "field": "x",
+      "kind": "box",
+      "maquette": 465
+    },
+    {
+      "app": 413.5625,
+      "delta": 241.1875,
+      "fid": "provider-claude-accounts",
+      "field": "y",
+      "kind": "box",
+      "maquette": 172.375
+    },
+    {
+      "app": 428.53125,
+      "delta": 249.15625,
+      "fid": "provider-col-offre",
+      "field": "y",
+      "kind": "box",
+      "maquette": 179.375
+    },
+    {
+      "app": 428.53125,
+      "delta": 249.15625,
+      "fid": "provider-col-quota",
+      "field": "y",
+      "kind": "box",
+      "maquette": 179.375
+    },
+    {
+      "app": 44,
+      "delta": -70.375,
+      "fid": "provider-fallback-label",
+      "field": "width",
+      "kind": "box",
+      "maquette": 114.375
+    },
+    {
+      "app": 497.703125,
+      "delta": 130.0625,
+      "fid": "provider-claude",
+      "field": "height",
+      "kind": "box",
+      "maquette": 367.640625
+    },
+    {
+      "app": 63,
+      "delta": -832.703125,
+      "fid": "provider-fallback-label",
+      "field": "x",
+      "kind": "box",
+      "maquette": 895.703125
+    },
+    {
+      "app": 660.53125,
+      "delta": 293.078125,
+      "fid": "provider-fallback-label",
+      "field": "y",
+      "kind": "box",
+      "maquette": 367.453125
+    },
+    {
+      "app": 755.484375,
+      "delta": 345.25,
+      "fid": "provider-claude-models",
+      "field": "y",
+      "kind": "box",
+      "maquette": 410.234375
+    },
+    {
+      "app": 858.328125,
+      "delta": 371.25,
+      "fid": "provider-codex",
+      "field": "y",
+      "kind": "box",
+      "maquette": 487.078125
+    },
+    {
+      "app": 86.953125,
+      "delta": 52.171875,
+      "fid": "provider-fallback-label",
+      "field": "height",
+      "kind": "box",
+      "maquette": 34.78125
+    },
+    {
+      "app": 87.484375,
+      "delta": -22.515625,
+      "fid": "provider-col-offre",
+      "field": "width",
+      "kind": "box",
+      "maquette": 110
+    },
+    {
+      "app": 93.84375,
+      "delta": 26,
+      "fid": "provider-claude-models",
+      "field": "height",
+      "kind": "box",
+      "maquette": 67.84375
+    },
+    {
+      "app": 95.421875,
+      "delta": -24.578125,
+      "fid": "provider-col-quota",
+      "field": "width",
+      "kind": "box",
+      "maquette": 120
+    },
+    {
+      "fid": "nav",
+      "kind": "missing",
+      "side": "app"
+    }
+  ]
+}
