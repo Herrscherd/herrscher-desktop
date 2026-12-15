@@ -16,7 +16,7 @@ export { default as Composer } from "./Composer.svelte";
 export { default as Crumb } from "./Crumb.svelte";
 export { default as DashedNote } from "./DashedNote.svelte";
 export type { DataColumn } from "./DataTable.svelte";
-export { default as DataTable } from "./DataTable.svelte";
+export { ariaSortOf, default as DataTable } from "./DataTable.svelte";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as DiffView } from "./DiffView.svelte";
 export { default as DisclosureChevron } from "./DisclosureChevron.svelte";

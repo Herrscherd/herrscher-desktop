@@ -2,11 +2,20 @@
 export interface DataColumn {
   key: string;
   label: string;
-  sort?: "ascending" | "descending" | "none";
+  sort?: "ascending" | "descending" | "none" | undefined;
   width?: string | undefined;
   align?: "start" | "end" | undefined;
   compactWidth?: string | undefined;
   hideWhenCompact?: boolean | undefined;
+}
+
+export interface SortState<Key extends string> {
+  key: Key;
+  direction: "ascending" | "descending";
+}
+
+export function ariaSortOf<Key extends string>(state: SortState<Key>, key: Key): DataColumn["sort"] {
+  return state.key === key ? state.direction : undefined;
 }
 </script>
 
