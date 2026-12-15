@@ -66,7 +66,6 @@ let {
 <div
   class="stack ui-stack"
   data-fid={fid}
-  data-narrow-start={narrowStart ? "" : undefined}
   class:grow
   class:wrap
   class:sunk
@@ -74,7 +73,7 @@ let {
   class:relative
   class:scrollX
   class:scrollY
-  class:divided
+  class:ui-divided={divided}
   style:flex-direction={direction}
   style:margin={marginCss}
   style:background={wash === undefined ? undefined : washTokens[wash]}
@@ -93,7 +92,7 @@ let {
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
   style:box-sizing={maxWidthCss === undefined ? undefined : "border-box"}
   data-align={align}
-  data-justify={justify}
+  data-justify={narrowStart && justify === "end" ? "narrow-end" : justify}
 >
   {@render children()}
 </div>
@@ -119,10 +118,6 @@ let {
 
   .wrap {
     flex-wrap: wrap;
-  }
-
-  .divided {
-    border-top: 1px solid var(--line);
   }
 
   .sunk {

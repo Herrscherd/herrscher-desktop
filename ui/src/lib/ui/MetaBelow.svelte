@@ -3,24 +3,16 @@ import type { Snippet } from "svelte";
 import "./layout.css";
 
 interface Props {
-  gapCss?: string;
-  paddingCss?: string;
-  metaIndentCss?: string;
+  gapCss: string;
+  paddingCss: string;
+  metaIndentCss: string;
   divided?: boolean;
   lead: Snippet;
   meta: Snippet;
   trail: Snippet;
 }
 
-let {
-  gapCss = "12px",
-  paddingCss = "8px 14px",
-  metaIndentCss = "0px",
-  divided = false,
-  lead,
-  meta,
-  trail,
-}: Props = $props();
+let { gapCss, paddingCss, metaIndentCss, divided = false, lead, meta, trail }: Props = $props();
 </script>
 
 <div class="ui-narrow">
