@@ -24,7 +24,6 @@ import {
 } from "../lib/ui";
 import type { SelectGroup } from "../lib/ui/Select.svelte";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
-import { brandInitial } from "../model/agents";
 import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
 import { type Notice as HealthNotice, noticeLook, remedyCommand, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -248,13 +247,11 @@ function remedyFor(card: ProviderCard): string | null {
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
                     {@const weekly = weeklyOf(account)}
-                    {@const accountMark = brandInitial(account.name)}
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
-                      {#if accountMark === ""}
-                        <Spacer width={22} />
-                      {:else}
-                        <Badge text={accountMark} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
-                      {/if}
+                      {#snippet accountBadge(letter: string)}
+                        <Badge text={letter} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
+                      {/snippet}
+                      <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                       <Stack direction="column" grow gapCss="0">
                         <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
