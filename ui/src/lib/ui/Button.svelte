@@ -63,7 +63,8 @@ let {
 }: Props = $props();
 
 const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
-const descriptionId = `${$props.id()}-description`;
+const uid = $props.id();
+const descriptionId = `${uid}-description`;
 </script>
 
 <button
