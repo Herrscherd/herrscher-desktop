@@ -113,6 +113,17 @@ export function parseGatewayKinds(json: string): string[] | null {
   return kinds;
 }
 
+export function parseBackendKinds(json: string): string[] | null {
+  const snapshot = parseHealth(json);
+  if (snapshot === null) {
+    return null;
+  }
+  const kinds = new Set(
+    snapshot.checks.filter((check) => check.group === "backends").map((check) => check.name),
+  );
+  return [...kinds];
+}
+
 export function parseHealth(json: string): HealthSnapshot | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !Array.isArray(decoded.checks)) {

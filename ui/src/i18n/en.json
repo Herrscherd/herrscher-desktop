@@ -678,8 +678,6 @@
   "fleet.host.local": "local",
   "fleet.surface.label": "Filter by surface",
   "fleet.surface.app": "App",
-  "fleet.surface.discord": "Discord",
-  "fleet.surface.telegram": "Telegram",
   "fleet.window.five-hour": "5 h",
   "fleet.window.weekly": "week",
   "fleet.window.monthly": "month",

@@ -110,15 +110,12 @@ export function fleetRows(sessions: readonly Session[], signals: FleetSignals): 
   return topLevel([...sessions]).map((session) => rowOf(session, signals));
 }
 
-export type FleetSurface = "all" | "app" | "discord" | "telegram" | "schedules";
+export type FleetSurface = string;
 
-export const fleetSurfaces: readonly FleetSurface[] = [
-  "all",
-  "app",
-  "discord",
-  "telegram",
-  "schedules",
-];
+export function fleetSurfacesOf(rows: readonly FleetRow[]): FleetSurface[] {
+  const gateways = [...new Set(rows.flatMap((row) => row.gateways))].sort();
+  return ["all", "app", ...gateways, "schedules"];
+}
 
 export function surfaceRows(
   rows: readonly FleetRow[],

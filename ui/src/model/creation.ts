@@ -13,7 +13,7 @@ import {
 } from "./approvals";
 import { settleLimited } from "./concurrency";
 import { type GatewayCheck, parseGatewayChecks } from "./gateways";
-import { type HealthSnapshot, parseGatewayKinds, parseHealth } from "./health";
+import { type HealthSnapshot, parseBackendKinds, parseGatewayKinds, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { learnReadArgv, learnReadingOutcome } from "./learn";
 import { type Listing, listing, type Reading, reading } from "./listing";
@@ -100,6 +100,10 @@ export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {
 
 export function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {
   return reading(["health", "--json"], language, parseGatewayKinds, "health");
+}
+
+export function loadBackendKinds(language: Language): Promise<Reading<string[]>> {
+  return reading(["health", "--json"], language, parseBackendKinds, "health");
 }
 
 export function loadGatewayChecks(language: Language): Promise<Reading<GatewayCheck[]>> {

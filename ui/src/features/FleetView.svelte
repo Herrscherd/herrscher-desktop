@@ -37,6 +37,7 @@ import {
   Text,
   type Tone,
 } from "../lib/ui";
+import { brandInitial } from "../model/agents";
 import {
   activityText,
   awaitingAgeText,
@@ -49,7 +50,7 @@ import {
   filterRows,
   fleetFilters,
   fleetRows,
-  fleetSurfaces,
+  fleetSurfacesOf,
   fleetTotals,
   gatewayStrip,
   oldestWaitText,
@@ -122,10 +123,6 @@ const hostCards = $derived(
 const spendBuckets = $derived(lastBuckets(workspace.dailySpend?.buckets ?? [], 12));
 const spendVendors = $derived(vendorTotals(workspace.dailySpend?.accounts ?? []));
 
-function initialOf(name: string): string {
-  return name.charAt(0).toLocaleUpperCase(language);
-}
-
 function gibText(bytes: number): string {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(bytes / 1024 ** 3);
 }
@@ -140,22 +137,25 @@ const filterLabel: Record<FleetFilter, MessageKey> = {
 };
 
 const surfaceOptions = $derived(
-  fleetSurfaces.map((option) => ({
+  fleetSurfacesOf(rows).map((option) => ({
     value: option,
     label:
       option === "all"
-        ? `${t(surfaceLabel[option])} ${surfaceRows(rows, option, scheduledSessions).length}`
-        : t(surfaceLabel[option]),
+        ? `${surfaceText(option)} ${surfaceRows(rows, option, scheduledSessions).length}`
+        : surfaceText(option),
   })),
 );
 
-const surfaceLabel: Record<FleetSurface, MessageKey> = {
+const surfaceLabel: Partial<Record<FleetSurface, MessageKey>> = {
   all: "fleet.filter.all",
   app: "fleet.surface.app",
-  discord: "fleet.surface.discord",
-  telegram: "fleet.surface.telegram",
   schedules: "fleet.surface.schedules",
 };
+
+function surfaceText(surface: FleetSurface): string {
+  const key = surfaceLabel[surface];
+  return key === undefined ? surface : t(key);
+}
 
 const filterOptions = $derived(
   fleetFilters.map((option) => ({ value: option, label: `${t(filterLabel[option])} ${countOf(option)}` })),
@@ -216,6 +216,12 @@ function gatewaysOf(session: string): readonly string[] {
 }
 </script>
 
+{#snippet brandMark(name: string, size: "xxs" | "sm")}
+  {#if brandInitial(name) !== ""}
+    <Monogram letter={brandInitial(name)} {size} />
+  {/if}
+{/snippet}
+
 {#snippet cell(row: FleetRow, key: string, compact: boolean)}
   {#if key === "title"}
     <Button variant="plain" title={row.title} onclick={() => onopen(row.name)}>
@@ -261,7 +267,7 @@ function gatewaysOf(session: string): readonly string[] {
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
     <IconGroup label={list}>
       {#each strip.shown as gateway (gateway)}
-        <Monogram letter={initialOf(gateway)} size="xxs" />
+        {@render brandMark(gateway, "xxs")}
       {/each}
       {#if strip.hidden > 0}
         <Text size="xs" tone="di" numeric>+{strip.hidden}</Text>
@@ -336,7 +342,7 @@ function gatewaysOf(session: string): readonly string[] {
                 <Monogram letter={approval.session.charAt(0).toUpperCase()} size="sm" />
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
                 {#each gatewaysOf(approval.session) as gateway (gateway)}
-                  <Monogram letter={initialOf(gateway)} size="xxs" />
+                  {@render brandMark(gateway, "xxs")}
                 {/each}
                 <Spacer />
                 <Text size="xs" tone="di" numeric>
@@ -445,7 +451,7 @@ function gatewaysOf(session: string): readonly string[] {
             {/if}
             {#each spendVendors as vendor (vendor.vendor)}
               <Stack direction="row" gap={2} align="center">
-                <Monogram letter={initialOf(vendor.vendor)} size="sm" />
+                {@render brandMark(vendor.vendor, "sm")}
                 <Text size="xs" tone="mu">{vendor.vendor}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
                 <Spacer />

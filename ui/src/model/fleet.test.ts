@@ -9,6 +9,7 @@ import {
   type FleetSignals,
   filterRows,
   fleetRows,
+  fleetSurfacesOf,
   fleetTotals,
   gatewayStrip,
   oldestWaitText,
@@ -197,6 +198,15 @@ describe("surfaceRows", () => {
   it("keeps the sessions that follow the named gateway", () => {
     expect(surfaceRows(rows, "discord").map((item) => item.name)).toEqual(["beta"]);
     expect(surfaceRows(rows, "telegram").map((item) => item.name)).toEqual(["gamma"]);
+  });
+
+  it("lists the gateways the sessions run in, between the app and schedules segments", () => {
+    expect(fleetSurfacesOf(rows)).toEqual(["all", "app", "discord", "telegram", "schedules"]);
+    expect(fleetSurfacesOf(fleetRows([session("alpha")], signals()))).toEqual([
+      "all",
+      "app",
+      "schedules",
+    ]);
   });
 });
 

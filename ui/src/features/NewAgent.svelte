@@ -18,12 +18,7 @@ import {
   TextArea,
   TextField,
 } from "../lib/ui";
-import {
-  type AgentDraft,
-  agentBackends,
-  agentCreateArgv,
-  canCreateAgent,
-} from "../model/agentCreation";
+import { type AgentDraft, agentCreateArgv, canCreateAgent } from "../model/agentCreation";
 import {
   type AgentEdit,
   colorChoices,
@@ -36,7 +31,7 @@ import {
 } from "../model/agentFields";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
-import { loadHosts } from "../model/creation";
+import { loadBackendKinds, loadHosts } from "../model/creation";
 import { shellQuote } from "../model/shellQuote";
 import ColorSwatches from "./ColorSwatches.svelte";
 
@@ -53,6 +48,7 @@ let soul = $state("");
 let backend = $state("");
 let host = $state("");
 let hosts = $state<string[]>([]);
+let backendKinds = $state<string[]>([]);
 let listingFailure = $state<Failure | null>(null);
 let creating = $state(false);
 let createFailure = $state<Failure | null>(null);
@@ -90,15 +86,15 @@ const nameNote = $derived(
 );
 const nameNoteId = "agent-create-name-note";
 const notice = $derived(createFailure ?? listingFailure);
-const backendGroups: SelectGroup[] = [
+const backendGroups = $derived<SelectGroup[]>([
   {
     label: null,
     options: [
       { value: "", label: t("agents.create.backendDefault") },
-      ...agentBackends.map((backendName) => ({ value: backendName, label: backendName })),
+      ...backendKinds.map((backendName) => ({ value: backendName, label: backendName })),
     ],
   },
-];
+]);
 const hostGroups = $derived<SelectGroup[]>([
   {
     label: null,
@@ -114,11 +110,19 @@ onMount(() => {
 });
 
 async function loadChoices() {
-  const listing = await loadHosts(language);
-  if (listing.ok) {
-    hosts = listing.items;
+  const [hostListing, backendReading] = await Promise.all([
+    loadHosts(language),
+    loadBackendKinds(language),
+  ]);
+  if (hostListing.ok) {
+    hosts = hostListing.items;
   } else {
-    listingFailure = listing.failure;
+    listingFailure = hostListing.failure;
+  }
+  if (backendReading.ok) {
+    backendKinds = backendReading.value;
+  } else {
+    listingFailure = backendReading.failure;
   }
 }
 
