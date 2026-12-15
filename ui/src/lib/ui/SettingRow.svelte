@@ -8,12 +8,13 @@ interface Props {
   control?: Snippet;
   divided?: boolean;
   titleCode?: boolean;
+  wrap?: boolean;
 }
 
-let { title, description, control, divided = false, titleCode = false }: Props = $props();
+let { title, description, control, divided = false, titleCode = false, wrap = false }: Props = $props();
 </script>
 
-<div class="row" class:divided>
+<div class="row" class:divided class:wrap>
   <div class="text">
     {#if titleCode}
       <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
@@ -34,17 +35,29 @@ let { title, description, control, divided = false, titleCode = false }: Props =
     min-height: 50px;
     padding: 10px 14px;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px 24px;
+    gap: 24px;
   }
 
   .row.divided {
     border-top: 1px solid var(--line);
   }
 
+  .row.wrap {
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+
+  .row.wrap .text {
+    flex-basis: 220px;
+  }
+
+  .row.wrap .control {
+    max-width: 100%;
+  }
+
   .text {
-    flex: 1 1 220px;
+    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -59,7 +72,6 @@ let { title, description, control, divided = false, titleCode = false }: Props =
 
   .control {
     flex: none;
-    max-width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;

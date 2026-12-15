@@ -230,8 +230,8 @@ function scopeLabel(row: ApprovalRow): string {
           />
         </div>
       {:else}
-        <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
-        <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
+        <SettingRow wrap title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
+        <SettingRow wrap title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
       {/if}
     </div>
 
@@ -285,7 +285,7 @@ function scopeLabel(row: ApprovalRow): string {
     <h2 class="section-title">{t("approvals.section.budgets")}</h2>
     <div class="card">
       {#if current !== null}
-        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
+        <SettingRow wrap title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
       {/if}
       <div class="spend" class:divided={current !== null}>
         <Text size="md" weight={500} tone="fg">{t("approvals.spend.title")}</Text>
