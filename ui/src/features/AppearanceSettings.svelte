@@ -7,7 +7,9 @@ import {
   Button,
   Frozen,
   IconButton,
+  Minus,
   Notice,
+  Plus,
   Segmented,
   SettingRow,
   Stack,
@@ -122,6 +124,19 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
       />
     {/snippet}
   </SettingRow>
+  <SettingRow title={t("appearance.zoom")} description={t("appearance.zoomDescription")}>
+    {#snippet control()}
+      <Stack direction="row" gap={2} align="center">
+        <IconButton glyph={Minus} label={t("appearance.zoomOut")} onclick={() => void registry.changeZoom("out")} />
+        <Text size="sm" tone="fg" weight={500}>{t("appearance.zoomLevel", { level: registry.zoom })}</Text>
+        <IconButton glyph={Plus} label={t("appearance.zoomIn")} onclick={() => void registry.changeZoom("in")} />
+        <Button variant="secondary" size="sm" onclick={() => void registry.changeZoom("reset")}>{t("appearance.zoomReset")}</Button>
+      </Stack>
+    {/snippet}
+  </SettingRow>
+  {#if registry.zoomRefused}
+    <Notice lead={t("appearance.zoomRefused")} />
+  {/if}
   </Frozen>
   <ProfileSettings {registry} />
   {#if registry.saveFailure !== null}

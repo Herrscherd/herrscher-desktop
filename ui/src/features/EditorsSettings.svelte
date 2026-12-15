@@ -17,7 +17,7 @@ async function copyMcpCommand() {
 }
 </script>
 
-<SettingsPageHead title={t("settings.nav.editors")} description={t("editors.description")} />
+<SettingsPageHead title={t("settings.nav.editors")} description={t("editors.description")} descriptionWidth="560px" />
 
 <Stack gap={2} marginCss="16px 0 0">
   <Card bare>

@@ -1,15 +1,39 @@
 import { focusShortcutKeys, shortcutModifier } from "./focus";
 import { effectiveShortcut, type KeyPress, type ShortcutTarget, targetForPress } from "./shortcuts";
+import type { ZoomAction } from "./zoom";
 
-export const builtinShortcutIds = ["palette", "focus"] as const;
+export const builtinShortcutIds = ["palette", "focus", "zoomIn", "zoomOut", "zoomReset"] as const;
 
 export type BuiltinShortcutId = (typeof builtinShortcutIds)[number];
 
 export function defaultShortcutOf(id: BuiltinShortcutId, platform: string): string {
   const modifier = shortcutModifier(platform);
-  return id === "palette"
-    ? `${modifier === "meta" ? "Meta" : "Control"}+K`
-    : focusShortcutKeys(modifier);
+  const primary = modifier === "meta" ? "Meta" : "Control";
+  switch (id) {
+    case "palette":
+      return `${primary}+K`;
+    case "focus":
+      return focusShortcutKeys(modifier);
+    case "zoomIn":
+      return `${primary}+=`;
+    case "zoomOut":
+      return `${primary}+-`;
+    case "zoomReset":
+      return `${primary}+0`;
+  }
+}
+
+export function zoomActionOf(id: string | undefined): ZoomAction | undefined {
+  switch (id) {
+    case "zoomIn":
+      return "in";
+    case "zoomOut":
+      return "out";
+    case "zoomReset":
+      return "reset";
+    default:
+      return undefined;
+  }
 }
 
 export function builtinShortcutTargets(
@@ -27,8 +51,9 @@ export interface PressedKey extends KeyPress {
 }
 
 export function commandForPress(targets: ShortcutTarget[], press: PressedKey): string | undefined {
-  if (press.repeat) {
+  const id = targetForPress(targets, press)?.id;
+  if (id === undefined || (press.repeat && zoomActionOf(id) === undefined)) {
     return undefined;
   }
-  return targetForPress(targets, press)?.id;
+  return id;
 }

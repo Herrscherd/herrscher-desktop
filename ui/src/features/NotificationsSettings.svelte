@@ -44,7 +44,7 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
 };
 </script>
 
-<SettingsPageHead title={t("settings.nav.notifications")} description={t("notices.description")} />
+<SettingsPageHead title={t("settings.nav.notifications")} description={t("notices.description")} descriptionWidth="560px" />
 
 <Stack direction="row" align="center" gap={2} marginCss="22px 0 8px">
   <Text as="h2" size="md" weight={500} tone="mu" leading="body">{t("notifications.byEvent")}</Text>

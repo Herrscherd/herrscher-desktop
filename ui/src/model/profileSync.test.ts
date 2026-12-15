@@ -12,7 +12,13 @@ import {
 
 const rev = (n: number) => n.toString(16).padStart(64, "0");
 
-const start: Snapshot = { revision: rev(1), profile: defaultProfile, writable: true, issue: null };
+const start: Snapshot = {
+  revision: rev(1),
+  profile: defaultProfile,
+  writable: true,
+  issue: null,
+  ignoredShortcuts: [],
+};
 const compact = (profile: UIProfile): UIProfile => ({
   ...profile,
   appearance: { ...profile.appearance, density: "compact" },
@@ -66,7 +72,13 @@ describe("applyWithRevision", () => {
     expect(read).not.toHaveBeenCalled();
     expect(result).toEqual({
       kind: "saved",
-      snapshot: { revision: rev(2), profile: compact(defaultProfile), writable: true, issue: null },
+      snapshot: {
+        revision: rev(2),
+        profile: compact(defaultProfile),
+        writable: true,
+        issue: null,
+        ignoredShortcuts: [],
+      },
     });
   });
 
@@ -82,13 +94,20 @@ describe("applyWithRevision", () => {
         profile: other,
         writable: true,
         issue: null,
+        ignoredShortcuts: [],
       }),
     );
     const result = await applyWithRevision(start, compact, write, read);
     expect(write).toHaveBeenNthCalledWith(2, compact(other), rev(2));
     expect(result).toEqual({
       kind: "saved",
-      snapshot: { revision: rev(3), profile: compact(other), writable: true, issue: null },
+      snapshot: {
+        revision: rev(3),
+        profile: compact(other),
+        writable: true,
+        issue: null,
+        ignoredShortcuts: [],
+      },
     });
   });
 
@@ -98,7 +117,13 @@ describe("applyWithRevision", () => {
     let revision = 1;
     const read = vi.fn(async (): Promise<Snapshot> => {
       revision += 1;
-      return { revision: rev(revision), profile: other, writable: true, issue: null };
+      return {
+        revision: rev(revision),
+        profile: other,
+        writable: true,
+        issue: null,
+        ignoredShortcuts: [],
+      };
     });
     const result = await applyWithRevision(start, compact, write, read);
     expect(write).toHaveBeenCalledTimes(maxRevisionAttempts);
@@ -109,6 +134,7 @@ describe("applyWithRevision", () => {
         profile: other,
         writable: true,
         issue: null,
+        ignoredShortcuts: [],
       },
     });
   });
@@ -144,6 +170,7 @@ describe("applyWithRevision", () => {
       profile: defaultProfile,
       writable: false,
       issue: "corrupt",
+      ignoredShortcuts: [],
     };
     const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "saved", revision: rev(2) }));
     const result = await applyWithRevision(
@@ -163,6 +190,7 @@ describe("applyWithRevision", () => {
       profile: defaultProfile,
       writable: false,
       issue: "future",
+      ignoredShortcuts: [],
     };
     const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "saved", revision: rev(2) }));
     const result = await applyWithRevision(
@@ -178,12 +206,24 @@ describe("applyWithRevision", () => {
 
   it("never writes a profile that is not writable, and hands back the state it read", async () => {
     const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "failed" }));
-    const read = vi.fn(async (): Promise<Snapshot> => ({ ...start, writable: false, issue: null }));
+    const read = vi.fn(
+      async (): Promise<Snapshot> => ({
+        ...start,
+        writable: false,
+        issue: null,
+        ignoredShortcuts: [],
+      }),
+    );
     expect(
-      await applyWithRevision({ ...start, writable: false, issue: null }, compact, write, read),
+      await applyWithRevision(
+        { ...start, writable: false, issue: null, ignoredShortcuts: [] },
+        compact,
+        write,
+        read,
+      ),
     ).toEqual({
       kind: "readonly",
-      snapshot: { ...start, writable: false, issue: null },
+      snapshot: { ...start, writable: false, issue: null, ignoredShortcuts: [] },
     });
     expect(write).not.toHaveBeenCalled();
   });
@@ -194,6 +234,7 @@ describe("applyWithRevision", () => {
       profile: defaultProfile,
       writable: false,
       issue: null,
+      ignoredShortcuts: [],
     };
     const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "refused", reason: "stale" }));
     const read = vi.fn(async (): Promise<Snapshot> => frozen);
