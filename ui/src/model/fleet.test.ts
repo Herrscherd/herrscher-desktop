@@ -15,6 +15,7 @@ import {
   oldestWaitText,
   sortRows,
   spendText,
+  surfaceKey,
   surfaceRows,
   toggleSort,
   usageQuotaOf,
@@ -181,32 +182,89 @@ describe("surfaceRows", () => {
   );
 
   it("keeps every session for the all segment", () => {
-    expect(surfaceRows(rows, "all").map((item) => item.name)).toEqual(["alpha", "beta", "gamma"]);
+    expect(surfaceRows(rows, { kind: "all" }).map((item) => item.name)).toEqual([
+      "alpha",
+      "beta",
+      "gamma",
+    ]);
   });
 
   it("keeps the sessions with no gateway for the app segment", () => {
-    expect(surfaceRows(rows, "app").map((item) => item.name)).toEqual(["alpha"]);
+    expect(surfaceRows(rows, { kind: "app" }).map((item) => item.name)).toEqual(["alpha"]);
   });
 
   it("keeps the sessions a schedule runs in for the schedules segment", () => {
     expect(
-      surfaceRows(rows, "schedules", new Set(["beta", "gamma"])).map((item) => item.name),
+      surfaceRows(rows, { kind: "schedules" }, new Set(["beta", "gamma"])).map((item) => item.name),
     ).toEqual(["beta", "gamma"]);
-    expect(surfaceRows(rows, "schedules").map((item) => item.name)).toEqual([]);
+    expect(surfaceRows(rows, { kind: "schedules" }).map((item) => item.name)).toEqual([]);
   });
 
   it("keeps the sessions that follow the named gateway", () => {
-    expect(surfaceRows(rows, "discord").map((item) => item.name)).toEqual(["beta"]);
-    expect(surfaceRows(rows, "telegram").map((item) => item.name)).toEqual(["gamma"]);
+    expect(
+      surfaceRows(rows, { kind: "gateway", name: "discord" }).map((item) => item.name),
+    ).toEqual(["beta"]);
+    expect(
+      surfaceRows(rows, { kind: "gateway", name: "telegram" }).map((item) => item.name),
+    ).toEqual(["gamma"]);
   });
 
-  it("lists the gateways the sessions run in, between the app and schedules segments", () => {
-    expect(fleetSurfacesOf(rows)).toEqual(["all", "app", "discord", "telegram", "schedules"]);
-    expect(fleetSurfacesOf(fleetRows([session("alpha")], signals()))).toEqual([
+  it("keeps no session for a gateway no session runs in", () => {
+    expect(surfaceRows(rows, { kind: "gateway", name: "slack" })).toEqual([]);
+  });
+});
+
+describe("fleetSurfacesOf", () => {
+  const surfaceNames = (surfaces: ReturnType<typeof fleetSurfacesOf>) =>
+    surfaces.map((surface) => (surface.kind === "gateway" ? surface.name : surface.kind));
+
+  it("lists the app and schedules segments around the gateways, sorted and without duplicates", () => {
+    const rows = fleetRows(
+      [
+        session("alpha", { gateways: ["telegram", "discord"] }),
+        session("beta", { gateways: ["discord"] }),
+        session("gamma", { gateways: ["telegram"] }),
+      ],
+      signals(),
+    );
+    expect(surfaceNames(fleetSurfacesOf(rows, []))).toEqual([
       "all",
       "app",
+      "discord",
+      "telegram",
       "schedules",
     ]);
+  });
+
+  it("lists a configured gateway that no session runs in yet", () => {
+    const rows = fleetRows([session("alpha")], signals());
+    expect(surfaceNames(fleetSurfacesOf(rows, ["telegram", "discord"]))).toEqual([
+      "all",
+      "app",
+      "discord",
+      "telegram",
+      "schedules",
+    ]);
+  });
+
+  it("keeps a gateway named app apart from the app segment", () => {
+    const rows = fleetRows([session("alpha", { gateways: ["app"] })], signals());
+    const surfaces = fleetSurfacesOf(rows, []);
+    expect(surfaces).toEqual([
+      { kind: "all" },
+      { kind: "app" },
+      { kind: "gateway", name: "app" },
+      { kind: "schedules" },
+    ]);
+    expect(surfaceRows(rows, { kind: "app" })).toEqual([]);
+    expect(surfaceRows(rows, { kind: "gateway", name: "app" }).map((row) => row.name)).toEqual([
+      "alpha",
+    ]);
+  });
+
+  it("gives each surface a key no other surface shares", () => {
+    const keys = fleetSurfacesOf([], ["app"]).map(surfaceKey);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
 

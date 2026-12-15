@@ -5,6 +5,7 @@ import { ChevronsUpDown } from "./icons";
 export interface SelectOption {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 export interface SelectGroup {
@@ -49,12 +50,12 @@ let {
     {#each groups as group, index (index)}
       {#if group.label === null}
         {#each group.options as option (option.value)}
-          <option value={option.value}>{option.label}</option>
+          <option value={option.value} disabled={option.disabled}>{option.label}</option>
         {/each}
       {:else}
         <optgroup label={group.label}>
           {#each group.options as option (option.value)}
-            <option value={option.value}>{option.label}</option>
+            <option value={option.value} disabled={option.disabled}>{option.label}</option>
           {/each}
         </optgroup>
       {/if}

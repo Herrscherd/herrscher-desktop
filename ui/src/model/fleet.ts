@@ -110,11 +110,25 @@ export function fleetRows(sessions: readonly Session[], signals: FleetSignals): 
   return topLevel([...sessions]).map((session) => rowOf(session, signals));
 }
 
-export type FleetSurface = string;
+export type FleetSurface =
+  | { kind: "all" }
+  | { kind: "app" }
+  | { kind: "schedules" }
+  | { kind: "gateway"; name: string };
 
-export function fleetSurfacesOf(rows: readonly FleetRow[]): FleetSurface[] {
-  const gateways = [...new Set(rows.flatMap((row) => row.gateways))].sort();
-  return ["all", "app", ...gateways, "schedules"];
+export function surfaceKey(surface: FleetSurface): string {
+  return surface.kind === "gateway" ? `gateway:${surface.name}` : surface.kind;
+}
+
+export function fleetSurfacesOf(
+  rows: readonly FleetRow[],
+  configuredGateways: readonly string[],
+): FleetSurface[] {
+  const names = new Set([...configuredGateways, ...rows.flatMap((row) => row.gateways)]);
+  const gateways = [...names]
+    .sort((left, right) => left.localeCompare(right))
+    .map((name): FleetSurface => ({ kind: "gateway", name }));
+  return [{ kind: "all" }, { kind: "app" }, ...gateways, { kind: "schedules" }];
 }
 
 export function surfaceRows(
@@ -122,16 +136,16 @@ export function surfaceRows(
   surface: FleetSurface,
   scheduled: ReadonlySet<string> = new Set(),
 ): FleetRow[] {
-  if (surface === "all") {
-    return [...rows];
+  switch (surface.kind) {
+    case "all":
+      return [...rows];
+    case "schedules":
+      return rows.filter((row) => scheduled.has(row.name));
+    case "app":
+      return rows.filter((row) => row.gateways.length === 0);
+    case "gateway":
+      return rows.filter((row) => row.gateways.includes(surface.name));
   }
-  if (surface === "schedules") {
-    return rows.filter((row) => scheduled.has(row.name));
-  }
-  if (surface === "app") {
-    return rows.filter((row) => row.gateways.length === 0);
-  }
-  return rows.filter((row) => row.gateways.includes(surface));
 }
 
 function compareUsageQuota(left: UsageQuota, right: UsageQuota): number {

@@ -13,7 +13,13 @@ import {
 } from "./approvals";
 import { settleLimited } from "./concurrency";
 import { type GatewayCheck, parseGatewayChecks } from "./gateways";
-import { type HealthSnapshot, parseBackendKinds, parseGatewayKinds, parseHealth } from "./health";
+import {
+  type HealthGroup,
+  type HealthSnapshot,
+  type KindCheck,
+  parseHealth,
+  parseKinds,
+} from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { learnReadArgv, learnReadingOutcome } from "./learn";
 import { type Listing, listing, type Reading, reading } from "./listing";
@@ -98,12 +104,19 @@ export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {
   return listing(["project", "list", "--json"], language, parseProjectList, "project list");
 }
 
-export function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {
-  return reading(["health", "--json"], language, parseGatewayKinds, "health");
+export function loadKinds(language: Language, group: HealthGroup): Promise<Reading<KindCheck[]>> {
+  return reading(["health", "--json"], language, (json) => parseKinds(json, group), "health");
 }
 
-export function loadBackendKinds(language: Language): Promise<Reading<string[]>> {
-  return reading(["health", "--json"], language, parseBackendKinds, "health");
+export async function loadGatewayKinds(language: Language): Promise<Reading<string[]>> {
+  const kinds = await loadKinds(language, "gateways");
+  if (!kinds.ok) {
+    return kinds;
+  }
+  return {
+    ok: true,
+    value: kinds.value.filter((kind) => kind.state === "ok").map((kind) => kind.name),
+  };
 }
 
 export function loadGatewayChecks(language: Language): Promise<Reading<GatewayCheck[]>> {

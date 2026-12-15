@@ -96,32 +96,35 @@ function parseCheck(value: unknown): HealthCheck | null {
   };
 }
 
-export function parseGatewayKinds(json: string): string[] | null {
-  const decoded = decodeJson(json);
-  if (!isRow(decoded) || !Array.isArray(decoded.checks)) {
-    return null;
-  }
-  const kinds: string[] = [];
-  for (const row of decoded.checks) {
-    if (isRow(row) && text(row, "group") === "gateways" && text(row, "state") === "ok") {
-      const name = text(row, "name");
-      if (name !== "") {
-        kinds.push(name);
-      }
-    }
-  }
-  return kinds;
+export interface KindCheck {
+  name: string;
+  state: HealthState;
+  detail: Notice | null;
+  remedy: Notice | null;
 }
 
-export function parseBackendKinds(json: string): string[] | null {
+export function parseKinds(json: string, group: HealthGroup): KindCheck[] | null {
   const snapshot = parseHealth(json);
   if (snapshot === null) {
     return null;
   }
-  const kinds = new Set(
-    snapshot.checks.filter((check) => check.group === "backends").map((check) => check.name),
-  );
-  return [...kinds];
+  return kindsOf(snapshot.checks.filter((check) => check.group === group));
+}
+
+function kindsOf(checks: HealthCheck[]): KindCheck[] {
+  const byName = new Map<string, KindCheck>();
+  for (const check of checks) {
+    const current = byName.get(check.name);
+    if (current === undefined || (current.state !== "ok" && check.state === "ok")) {
+      byName.set(check.name, {
+        name: check.name,
+        state: check.state,
+        detail: check.detail,
+        remedy: check.remedy,
+      });
+    }
+  }
+  return [...byName.values()];
 }
 
 export function parseHealth(json: string): HealthSnapshot | null {
@@ -216,6 +219,10 @@ const stateLooks: Record<HealthState, StateLook> = {
 
 export function stateLook(state: HealthState): StateLook {
   return stateLooks[state];
+}
+
+export function stateChipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err" {
+  return tone === "idle" ? "neutral" : tone;
 }
 
 export const healthGroupLooks = {

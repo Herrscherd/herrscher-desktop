@@ -7,12 +7,14 @@ import {
   noticeLook,
   noticeOfRow,
   parseHealth,
+  parseKinds,
   parseNotice,
   remedyCommand,
   snapshotVerdict,
   stateLook,
   verdictLook,
 } from "./health";
+import { readingOutcome } from "./listing";
 
 const daemonRow = '{"group":"core","name":"daemon","state":"ok","socket":"/run/x.sock"}';
 
@@ -281,5 +283,100 @@ describe("verdictLook", () => {
   it("maps each verdict to its label and tone", () => {
     expect(verdictLook("healthy")).toEqual({ key: "health.verdict.healthy", tone: "ok" });
     expect(verdictLook("degraded")).toEqual({ key: "health.verdict.degraded", tone: "warn" });
+  });
+});
+
+describe("parseKinds", () => {
+  const backend = (name: string, state: string, extra = "") =>
+    `{"group":"backends","name":"${name}","state":"${state}"${extra}}`;
+
+  it("keeps every backend with its state, so the engine list can show the ones that cannot run", () => {
+    const kinds = parseKinds(
+      snapshotJson(
+        [
+          daemonRow,
+          backend("claude", "ok"),
+          backend("codex", "off"),
+          backend("cursor", "down"),
+        ].join(","),
+      ),
+      "backends",
+    );
+    expect(kinds).toEqual([
+      { name: "claude", state: "ok", detail: null, remedy: null },
+      { name: "codex", state: "off", detail: null, remedy: null },
+      { name: "cursor", state: "down", detail: null, remedy: null },
+    ]);
+  });
+
+  it("lists a backend once when several accounts check it, ready as soon as one account is ok", () => {
+    const kinds = parseKinds(
+      snapshotJson(
+        [
+          backend("claude", "down", ',"account":"work"'),
+          backend("claude", "ok", ',"account":"personal"'),
+          backend("codex", "down", ',"account":"work"'),
+          backend("codex", "degraded", ',"account":"other"'),
+        ].join(","),
+      ),
+      "backends",
+    );
+    expect(kinds?.map((kind) => [kind.name, kind.state])).toEqual([
+      ["claude", "ok"],
+      ["codex", "down"],
+    ]);
+  });
+
+  it("keeps the remedy the daemon gives for a backend that cannot run", () => {
+    const remedy =
+      '{\\"code\\":43,\\"args\\":[{\\"name\\":\\"Command\\",\\"kind\\":1,\\"value\\":\\"claude login\\"}]}';
+    const kinds = parseKinds(
+      snapshotJson(backend("claude", "off", `,"remedy":"${remedy}"`)),
+      "backends",
+    );
+    expect(kinds?.[0]?.remedy).toEqual({
+      code: 43,
+      args: [{ name: "Command", value: "claude login" }],
+    });
+  });
+
+  it("reads only the checks of the group it is asked for", () => {
+    const kinds = parseKinds(
+      snapshotJson(
+        [
+          daemonRow,
+          '{"group":"gateways","name":"discord","state":"ok"}',
+          backend("claude", "ok"),
+        ].join(","),
+      ),
+      "backends",
+    );
+    expect(kinds?.map((kind) => kind.name)).toEqual(["claude"]);
+  });
+
+  it("refuses an answer that is not a health snapshot", () => {
+    expect(parseKinds("not json", "backends")).toBeNull();
+    expect(parseKinds('{"pid":1}', "backends")).toBeNull();
+  });
+
+  it("turns a health reply into the kinds, and a refused reply into a failure", () => {
+    const reply = snapshotJson(backend("claude", "ok"));
+    expect(
+      readingOutcome(
+        { ok: true, reply: { kind: "done", text: reply, notice: null, output: null } },
+        (json) => parseKinds(json, "backends"),
+        "health",
+      ),
+    ).toEqual({
+      ok: true,
+      value: [{ name: "claude", state: "ok", detail: null, remedy: null }],
+    });
+    expect(
+      readingOutcome(
+        { ok: true, reply: { kind: "refused", reason: "daemon busy", notice: null } },
+        (json) => parseKinds(json, "backends"),
+        "health",
+      ),
+    ).toEqual({ ok: false, failure: { code: "command_refused", detail: "daemon busy" } });
   });
 });
