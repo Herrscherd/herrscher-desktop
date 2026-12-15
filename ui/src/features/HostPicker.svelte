@@ -35,7 +35,7 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
   align="start"
 >
   {#snippet content()}
-    <Icon glyph={Server} size={13} tight="start" />
+    <Icon glyph={Server} size={13} />
     <Text tone={missing ? "err" : "mu"} size="sm" truncate>{triggerLabel}</Text>
     {#if missing}
       <Text tone="err" size="xs">{t("newSession.hostUnavailable")}</Text>
