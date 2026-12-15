@@ -1,4 +1,5 @@
 import type { Language, MessageKey, Translate } from "../i18n";
+import type { Hue } from "../lib/ui/hue";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
 import { setReplyArgv } from "./agentReply";
@@ -171,9 +172,7 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   return problems;
 }
 
-export type AgentHue = "rose" | "amber" | "teal" | "fuchsia";
-
-const presetHues = new Map<string, AgentHue>([
+const presetHues = new Map<string, Hue>([
   ["#fca5a5", "rose"],
   ["#fdba74", "amber"],
   ["#5eead4", "teal"],
@@ -182,7 +181,7 @@ const presetHues = new Map<string, AgentHue>([
 
 export const colorPresets: readonly string[] = [...presetHues.keys()];
 
-export function agentHue(color: string): AgentHue | undefined {
+export function agentHue(color: string): Hue | undefined {
   return presetHues.get(color.toLowerCase());
 }
 

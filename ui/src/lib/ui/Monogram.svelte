@@ -3,17 +3,17 @@ import type { Hue } from "./hue";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
-interface Props {
+interface BaseProps {
   letter?: string;
   glyph?: IconGlyph;
   size?: "xxs" | "xs" | "sm" | "mini" | "row" | "md" | "lg" | "xl";
   tone?: "tile" | "avatar" | "project" | "account" | "skill";
-  fill?: string | undefined;
-  hue?: Hue | undefined;
   tint?: string | undefined;
   ring?: boolean;
   leading?: string | undefined;
 }
+
+type Props = BaseProps & ({ fill?: string | undefined; hue?: never } | { hue?: Hue | undefined; fill?: never });
 
 let {
   letter = "",
