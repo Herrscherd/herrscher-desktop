@@ -82,6 +82,7 @@ interface Review {
   details: PullRequestDetails | null;
   checks: PullRequestCheck[];
   git: SessionGit | null;
+  gitFailure: Failure | null;
 }
 
 type Load =
@@ -182,6 +183,7 @@ async function readReview(target: string): Promise<Load> {
       details: details.value,
       checks: checks.value,
       git: git.ok ? git.value : null,
+      gitFailure: git.ok ? null : git.failure,
     },
   };
 }
@@ -550,6 +552,14 @@ function onkeydown(event: KeyboardEvent) {
               </Stack>
             </Stack>
             <Separator />
+          {:else if name !== null && review.gitFailure !== null}
+            <Stack padding={3}>
+              <Notice
+                lead={t("review.git.unavailable")}
+                detail={review.gitFailure.detail === "" ? t("daemon.noDetail") : review.gitFailure.detail}
+              />
+            </Stack>
+            <Separator />
           {/if}
           {#if changes.truncated}
             <Text size="xs" tone="warn">{t("review.truncated")}</Text>
@@ -602,6 +612,7 @@ function onkeydown(event: KeyboardEvent) {
               <Spacer />
               {#if name !== null && current.status === "modified" && current.fingerprint !== null}
                 {#if discarding === current.path}
+                  <Text size="xs" tone="err">{t("review.discard.warning")}</Text>
                   <Button variant="danger" size="sm" disabled={actionBusy} onclick={() => discardChange(name, current)}>
                     {t("review.discard.confirm")}
                   </Button>
