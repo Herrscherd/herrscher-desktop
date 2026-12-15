@@ -75,8 +75,12 @@ describe("loadConfig", () => {
     const config = loadConfig(JSON.stringify(validConfig));
     assert.deepEqual(config.viewport, defaultViewport);
     assert.equal(config.screens.length, 2);
-    assert.equal(viewportOf(config.screens[0], config.viewport).width, 1440);
-    assert.equal(viewportOf(config.screens[1], config.viewport).width, 360);
+    const principal = config.screens.find((screen) => screen.name === "Principal");
+    const etroit = config.screens.find((screen) => screen.name === "Etroit");
+    assert.ok(principal);
+    assert.ok(etroit);
+    assert.equal(viewportOf(principal, config.viewport).width, 1440);
+    assert.equal(viewportOf(etroit, config.viewport).width, 360);
   });
 
   it("refuse une fenêtre par défaut null au lieu de retomber en silence", () => {
