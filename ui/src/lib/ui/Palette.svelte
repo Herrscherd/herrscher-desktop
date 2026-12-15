@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import { onMount } from "svelte";
 import { keepsFocusOnPress } from "../../model/dialogFocus";
 import { handleDialogKey, isOnControl } from "./dialogKeys";
+import { useLayer } from "./useLayer.svelte";
 
 interface Props {
   label: string;
@@ -30,8 +31,10 @@ function keepFocusOnPress(event: MouseEvent) {
   }
 }
 
+const isTopLayer = useLayer();
+
 function keepFocusInside(event: KeyboardEvent) {
-  handleDialogKey(event, panel, onclose);
+  handleDialogKey(event, panel, onclose, isTopLayer);
 }
 
 $effect(() => {

@@ -191,7 +191,10 @@ const reviewedGit = {
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     section: "providers",
-    replies: { ...shellReplies },
+    replies: {
+      ...shellReplies,
+      "session list --json": "[]",
+    },
   },
   ReglagesExecution: {
     section: "approvals",
