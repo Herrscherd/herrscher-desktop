@@ -9,28 +9,39 @@ interface Props {
   control?: Snippet;
   divided?: boolean;
   titleCode?: boolean;
+  wrap?: boolean;
 }
 
-let { title, description, control, divided = false, titleCode = false }: Props = $props();
+let { title, description, control, divided = false, titleCode = false, wrap = false }: Props = $props();
 </script>
 
-<Stack direction="row" align="center" gapCss="24px" paddingCss="10px 14px" minHeight={50} {divided}>
-  {#snippet children()}
-    <div class="text">
-      {#if titleCode}
-        <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
-      {:else}
-        <Text weight={500} tone="fg">{title}</Text>
+<div class="host" class:wrap>
+  <Stack
+    direction="row"
+    align="center"
+    {wrap}
+    gapCss={wrap ? "8px 24px" : "24px"}
+    paddingCss={wrap ? "10px 0" : "10px 14px"}
+    minHeight={50}
+    {divided}
+  >
+    {#snippet children()}
+      <div class="text">
+        {#if titleCode}
+          <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
+        {:else}
+          <Text weight={500} tone="fg">{title}</Text>
+        {/if}
+        {#if description}
+          <span class="description">{description}</span>
+        {/if}
+      </div>
+      {#if control}
+        <div class="control">{@render control()}</div>
       {/if}
-      {#if description}
-        <span class="description">{description}</span>
-      {/if}
-    </div>
-    {#if control}
-      <div class="control">{@render control()}</div>
-    {/if}
-  {/snippet}
-</Stack>
+    {/snippet}
+  </Stack>
+</div>
 
 <style>
   .text {
@@ -52,5 +63,24 @@ let { title, description, control, divided = false, titleCode = false }: Props =
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .host.wrap {
+    container-type: inline-size;
+  }
+
+  .host.wrap .text {
+    flex-basis: 220px;
+  }
+
+  .host.wrap .control {
+    max-width: 100%;
+  }
+
+  @container (max-width: 520px) {
+    .host.wrap .text,
+    .host.wrap .control {
+      flex-basis: 100%;
+    }
   }
 </style>
