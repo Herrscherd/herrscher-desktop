@@ -35,6 +35,10 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
       tokenCap: 0,
       startedAt: Date.parse("2026-12-07T14:03:00Z"),
       pausedReason: "",
+      toolCalls: 0,
+      messages: 0,
+      lastTurnMs: 0,
+      lastReply: "",
     },
     ...overrides,
   };
@@ -50,6 +54,10 @@ function startedAt(instant: string): Session["usage"] {
     tokenCap: 0,
     startedAt: Date.parse(instant),
     pausedReason: "",
+    toolCalls: 0,
+    messages: 0,
+    lastTurnMs: 0,
+    lastReply: "",
   };
 }
 
@@ -71,6 +79,27 @@ describe("subagentThread", () => {
       ["sous-sous", 2],
       ["schema-draft", 1],
     ]);
+  });
+
+  it("carries the summary of each sub-agent: calls, messages, last turn and last reply", () => {
+    const sessions = [
+      session("lead", ""),
+      session("inventaire-tui", "lead", {
+        usage: {
+          ...startedAt("2026-12-07T14:03:00Z"),
+          toolCalls: 3,
+          messages: 5,
+          lastTurnMs: 8000,
+          lastReply: "six dans le TUI, huit dans le web",
+        },
+      }),
+    ];
+    expect(subagentThread(sessions, "lead", now)[0]).toMatchObject({
+      toolCalls: 3,
+      messages: 5,
+      lastTurnMilliseconds: 8000,
+      lastReply: "six dans le TUI, huit dans le web",
+    });
   });
 
   it("orders siblings by launch time, oldest first, then by name", () => {

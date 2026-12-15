@@ -21,8 +21,20 @@ const { language, t } = useLocale();
       <Indent depth={entry.depth}>
         <SubagentLine name={entry.name} task={entry.task} status={entry.status}>
           {#snippet trailing()}
+            {#if entry.messages > 0}
+              <Text size="xs" tone="di" numeric>
+                {entry.messages === 1 ? t("subagents.messages.one", { count: 1 }) : t("subagents.messages.many", { count: entry.messages })}
+              </Text>
+            {/if}
+            {#if entry.toolCalls > 0}
+              <Text size="xs" tone="di" numeric>
+                {entry.toolCalls === 1 ? t("subagents.calls.one", { count: 1 }) : t("subagents.calls.many", { count: entry.toolCalls })}
+              </Text>
+            {/if}
             {#if entry.elapsedMilliseconds !== null}
               <Text size="xs" tone="di" numeric>{durationText(entry.elapsedMilliseconds, t)}</Text>
+            {:else if entry.lastTurnMilliseconds > 0}
+              <Text size="xs" tone="di" numeric>{durationText(entry.lastTurnMilliseconds, t)}</Text>
             {/if}
             <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
             <Button
@@ -35,6 +47,9 @@ const { language, t } = useLocale();
             </Button>
           {/snippet}
         </SubagentLine>
+        {#if entry.lastReply !== ""}
+          <Text size="xs" tone="di" truncate>{entry.lastReply}</Text>
+        {/if}
       </Indent>
     {/each}
   </Card>

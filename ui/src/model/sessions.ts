@@ -11,6 +11,10 @@ export interface SessionUsage {
   tokenCap: number;
   startedAt: number | null;
   pausedReason: string;
+  toolCalls: number;
+  messages: number;
+  lastTurnMs: number;
+  lastReply: string;
 }
 
 export interface Session {
@@ -61,6 +65,10 @@ function parseUsage(value: unknown): SessionUsage | null {
     tokenCap: count(value, "token_cap"),
     startedAt: instant(value, "started_at"),
     pausedReason: text(value, "paused_reason"),
+    toolCalls: count(value, "tool_calls"),
+    messages: count(value, "messages"),
+    lastTurnMs: count(value, "last_turn_ms"),
+    lastReply: text(value, "last_reply"),
   };
 }
 

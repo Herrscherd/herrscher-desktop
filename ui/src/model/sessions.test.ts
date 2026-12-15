@@ -66,9 +66,39 @@ describe("parseSessionList", () => {
           tokenCap: 200000,
           startedAt: Date.parse("2026-12-06T09:00:00Z"),
           pausedReason: "",
+          toolCalls: 0,
+          messages: 0,
+          lastTurnMs: 0,
+          lastReply: "",
         },
       },
     ]);
+  });
+
+  it("reads the sub-agent summary of the usage block", () => {
+    const [session] =
+      parseSessionList(
+        JSON.stringify([
+          {
+            ...row,
+            usage: {
+              cost: 0.31,
+              turns: 2,
+              started_at: "2026-12-06T09:00:00Z",
+              tool_calls: 3,
+              messages: 5,
+              last_turn_ms: 161000,
+              last_reply: "six dans le TUI, huit dans le web",
+            },
+          },
+        ]),
+      ) ?? [];
+    expect(session?.usage).toMatchObject({
+      toolCalls: 3,
+      messages: 5,
+      lastTurnMs: 161000,
+      lastReply: "six dans le TUI, huit dans le web",
+    });
   });
 
   it("keeps a session without agent or usage", () => {
