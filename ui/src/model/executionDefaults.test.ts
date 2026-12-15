@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  costFromDraft,
   durationSeconds,
   type ExecutionDefaults,
   executionDefaultsWriteArgv,
   parseExecutionDefaults,
-  costFromDraft,
   waitLabel,
   waitOptions,
 } from "./executionDefaults";
@@ -51,7 +51,9 @@ describe("parseExecutionDefaults", () => {
   });
 
   it("refuses a switch that is not a boolean", () => {
-    expect(parseExecutionDefaults(answer.replace('"subagents":true', '"subagents":"on"'))).toBeNull();
+    expect(
+      parseExecutionDefaults(answer.replace('"subagents":true', '"subagents":"on"')),
+    ).toBeNull();
   });
 });
 

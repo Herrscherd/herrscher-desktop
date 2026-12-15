@@ -6,8 +6,8 @@ import {
   parseMonthSpend,
   parseSpendReport,
   projectShares,
-  ruleOriginKey,
   ruleDecisionLook,
+  ruleOriginKey,
   ruleRemovalArgv,
   ruleTarget,
   ruleTargetSegments,
@@ -167,7 +167,13 @@ describe("projectShares", () => {
 
   it("leaves out the projects that cost nothing", () => {
     expect(
-      projectShares({ cost: 5, projects: [{ project: "vogt", cost: 5 }, { project: "x", cost: 0 }] }),
+      projectShares({
+        cost: 5,
+        projects: [
+          { project: "vogt", cost: 5 },
+          { project: "x", cost: 0 },
+        ],
+      }),
     ).toEqual([{ project: "vogt", cost: 5, percent: 100 }]);
     expect(projectShares({ cost: 0, projects: [] })).toEqual([]);
   });
