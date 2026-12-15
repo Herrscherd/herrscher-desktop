@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mode revue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>:root{--bg:#000;--sb:#0a0a0a;--card:#0f0f0f;--pop:#141414;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.12);--input:rgba(255,255,255,.11);--hover:rgba(255,255,255,.05);--active:rgba(255,255,255,.085);--fg:#f5f5f5;--tx:#e5e5e5;--mu:#a3a3a3;--di:#8f8f8f;--pri:#4d65f2}
+*{box-sizing:border-box}
+body{margin:0;background:#000}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+h1,h2,h3,p{margin:0}
+.app{position:relative;width:1440px;display:flex;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11"}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.tnum{font-variant-numeric:tabular-nums}
+.grow{flex:1 1 auto;min-width:0}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}
+.mu{color:var(--mu)}.di{color:var(--di)}.fg{color:var(--fg)}
+.xs{font-size:11px}.sm{font-size:12px}
+.w5{font-weight:500}.w6{font-weight:600}
+.rail{flex:0 0 52px;height:100%;background:#050505;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px}
+.ra{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--di);position:relative;flex-shrink:0;transition:background-color 150ms ease-out,color 150ms ease-out}
+.ra:hover{background:var(--hover);color:var(--tx)}
+.ra.on{background:var(--active);color:var(--fg)}
+.ra.on::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:2px;border-radius:0 2px 2px 0;background:var(--fg)}
+.rb{position:absolute;top:2px;right:1px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--pri);color:#fff;font-size:9.5px;font-weight:600;line-height:15px;text-align:center;box-shadow:0 0 0 2px #050505}
+.rb.dot-b{min-width:0;width:8px;height:8px;padding:0;top:6px;right:6px;background:#fbbf24}
+.rail-sep{width:20px;height:1px;background:var(--line);margin:4px 0}
+.sb{flex:0 0 288px;min-width:0;overflow:hidden;height:100%;background:var(--sb);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.sb-head{height:44px;padding:0 8px 0 8px;display:flex;align-items:center;gap:4px;flex-shrink:0}
+.sb-sec{padding:8px 14px 3px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--di);font-weight:500}
+.sb-foot{height:48px;padding:0 8px;border-top:1px solid var(--line);display:flex;align-items:center;gap:2px;flex-shrink:0}
+.acct{height:36px;padding:0 6px;border-radius:8px;display:flex;align-items:center;gap:8px}
+.acct:hover{background:var(--hover)}
+.search{height:28px;padding:0 4px 0 8px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--di);font-size:12.5px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+.th{display:block;margin:0 6px;padding:8px;border-radius:8px}
+.th.on:hover{background:rgba(255,255,255,.1)}
+.th:hover{background:var(--hover)}
+.th.on{background:var(--active)}
+.th-l1{display:flex;align-items:center;gap:6px;height:16px;font-size:11.5px;color:var(--di)}
+.th-t{font-size:13px;color:#d4d4d4;line-height:19px}
+.th.on .th-t{color:#fff;font-weight:500}
+.th-l3{display:flex;align-items:center;gap:7px;height:17px;font-size:11px;color:var(--di)}
+.th-l3 .mono{font-size:10.5px}
+.pb{border-radius:4px;font-size:8px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;letter-spacing:.02em}
+.ib{width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--di);flex-shrink:0}
+.ib:hover{background:var(--hover);color:var(--tx)}
+.ib.sm{width:24px;height:24px;border-radius:5px}
+.ib.on{background:var(--active);color:var(--fg)}
+.btn{height:28px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;white-space:nowrap;flex-shrink:0;color:var(--tx)}
+.btn.pri{background:#f5f5f5;color:#0a0a0a}
+.btn.blue{background:var(--pri);color:#fff}
+.btn.out{box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.out:hover,.btn.gh:hover{background:var(--hover)}
+.btn.gh{color:var(--mu);font-weight:400}
+.btn.sec{background:rgba(255,255,255,.07)}
+.btn.sm{height:24px;padding:0 8px;font-size:12px;border-radius:6px}
+.btn.pri:hover{background:#fff}
+.btn.blue:hover{background:#5b72ff}
+.btn.sec:hover{background:rgba(255,255,255,.1)}
+.btn.out.strong{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
+.btn.out.strong:hover{background:rgba(255,255,255,.08)}
+.btn>svg:first-child{margin-left:-3px}
+.btn.sm>svg:first-child{margin-left:-2px}
+.btn>svg:last-child{margin-right:-3px}
+.btn.sm>svg:last-child{margin-right:-2px}
+.btn.danger:hover{background:rgba(248,113,113,.08)}
+.btn.danger{color:#fca5a5;box-shadow:inset 0 0 0 1px rgba(248,113,113,.3)}
+.send{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.kbd{height:17px;min-width:17px;padding:0 4px;border-radius:4px;background:rgba(255,255,255,.06);box-shadow:inset 0 -1px 0 rgba(255,255,255,.06);font:500 10px 'JetBrains Mono',monospace;color:var(--mu);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.kbd+.kbd{margin-left:2px}
+.chip{height:19px;padding:0 6px;border-radius:5px;display:inline-flex;align-items:center;gap:4px;font-size:11px;background:rgba(255,255,255,.06);color:var(--mu);white-space:nowrap;flex-shrink:0;font-weight:500}
+.chip.ok{background:rgba(52,211,153,.1);color:#6ee7b7}
+.chip.warn{background:rgba(251,191,36,.1);color:#fcd34d}
+.chip.err{background:rgba(248,113,113,.1);color:#fca5a5}
+.chip.info{background:rgba(96,165,250,.1);color:#93c5fd}
+.chip.agent{background:rgba(167,139,250,.12);color:#c4b5fd}
+.chip.out{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.hx{height:16px;padding:0 5px;border-radius:4px;background:rgba(167,139,250,.12);color:#c4b5fd;font:500 10px 'JetBrains Mono',monospace;display:inline-flex;align-items:center;flex-shrink:0}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;display:inline-block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.card-h{height:38px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:var(--fg)}
+.pop{background:var(--pop);border:1px solid var(--line2);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+.mi{height:30px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx)}
+.mi:hover,.mi.on{background:var(--active)}
+.sep{height:1px;background:var(--line);margin:4px 0}
+.ml{padding:6px 8px 3px;font-size:11px;color:var(--di);font-weight:500}
+.top{height:44px;padding:0 8px 0 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.main{flex:1 1 auto;min-width:0;height:100%;display:flex;flex-direction:column;position:relative}
+.input{height:28px;padding:0 9px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--input);background:rgba(255,255,255,.02);display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx)}
+.switch{vertical-align:middle;width:28px;height:16px;border-radius:8px;background:rgba(255,255,255,.14);position:relative;flex-shrink:0;display:inline-block}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#d4d4d4}
+.switch{cursor:pointer}
+.cb{vertical-align:middle;width:16px;height:16px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;flex-shrink:0}
+.cb:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.36)}
+.cb.on{background:var(--pri);box-shadow:none}
+.cb.on:hover{background:#5b72ff}
+.switch:hover{background:rgba(255,255,255,.2)}
+.switch.on{background:var(--pri)}
+.switch.on:hover{background:#5b72ff}
+.switch.on::after{left:14px;background:#fff}
+.seg{height:26px;padding:2px;border-radius:7px;background:rgba(255,255,255,.05);display:inline-flex;gap:2px;flex-shrink:0}
+.seg>span{height:22px;padding:0 8px;border-radius:5px;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mu)}
+.seg>span.on{background:rgba(255,255,255,.11);color:var(--fg)}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden;flex-shrink:0;display:block}
+.bar>i{display:block;height:100%;border-radius:2px}
+.av{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:600;flex-shrink:0}
+.logo{border-radius:7px;box-shadow:inset 0 0 0 1px var(--line);background:#0c0c0c;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.srow{display:flex;align-items:center;gap:24px;padding:10px 14px;min-height:50px}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow-t{font-size:13px;color:var(--fg);font-weight:500}
+.srow-d{font-size:12px;color:var(--di);margin-top:1px;line-height:1.45}
+.ref{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:5px;background:rgba(255,255,255,.07);font-size:12.5px;font-weight:500;color:#f5f5f5;vertical-align:-4px;font-variant-numeric:tabular-nums}
+.code{font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06);color:var(--tx)}
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+.tbl th{height:30px;padding:0 10px;text-align:left;font-weight:400;font-size:11.5px;color:var(--di)}
+.tbl td{height:38px;padding:0 10px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl th:first-child,.tbl td:first-child{padding-left:14px}
+.tbl th:last-child,.tbl td:last-child{padding-right:10px}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.th,.mi,.ib,.btn,.acct,.switch,.cb,.send,.seg>span,.input{transition:background-color 150ms ease-out,color 150ms ease-out,box-shadow 150ms ease-out}
+.send:hover{background:#5b72ff}
+:where(a,button,[role=switch],[tabindex]):focus-visible{outline:2px solid #7b8fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.lbl{font-size:11px;color:var(--di);font-weight:500}
+.sb.nav{flex-basis:248px}
+.side{flex:0 0 344px;min-width:0;border-left:1px solid var(--line);background:#050505;display:flex;flex-direction:column;overflow:hidden}
+.side-h{height:44px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.side-sec{padding:12px 14px}
+.side-foot{min-height:48px;padding:8px 10px 8px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0;margin-top:auto}
+.pop-h{height:44px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pop-foot{min-height:34px;padding:6px 10px 6px 14px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);display:flex;align-items:center;gap:12px;font-size:11px;color:var(--di);flex-shrink:0}
+.dlg-h{height:48px;padding:0 12px 0 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.dlg-foot{min-height:52px;padding:8px 12px 8px 18px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.chip.xs{height:17px;padding:0 5px;font-size:10px}</style>
+</helmet>
+<div class="app" style="height:900px">
+<style>
+.dl{display:flex;font:12px/20px 'JetBrains Mono',monospace;color:#d4d4d4;white-space:pre;tab-size:4;font-variant-ligatures:none}
+.dn{width:44px;flex-shrink:0;text-align:right;padding-right:10px;color:#6e6e6e;user-select:none}
+.ds{width:16px;flex-shrink:0;text-align:center}
+.dc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dh{background:rgba(96,165,250,.06);color:#93c5fd}
+.dh .dc{color:#93c5fd}
+.dcm{margin:6px 16px 8px 104px;padding:10px 12px;border-radius:8px;background:#121212;box-shadow:inset 0 0 0 1px var(--line2);white-space:normal}
+</style><nav class="rail" aria-label="Modes">
+<a href="Main.dc.html" class="ra" aria-label="Sessions"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /> <path d="M7 11h10" /> <path d="M7 15h6" /> <path d="M7 7h8" /></svg></a>
+<a href="ModeRevue.dc.html" class="ra on" aria-label="Revue" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="18" cy="18" r="3" /> <circle cx="6" cy="6" r="3" /> <path d="M13 6h3a2 2 0 0 1 2 2v7" /> <line x1="6" x2="6" y1="9" y2="21" /></svg><span class="rb">3</span></a>
+<a href="ModeEditeur.dc.html" class="ra" aria-label="Éditeur"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m18 16 4-4-4-4" /> <path d="m6 8-4 4 4 4" /> <path d="m14.5 4-5 16" /></svg></a>
+<a href="Flotte.dc.html" class="ra" aria-label="Flotte"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /></svg><span class="rb dot-b"></span></a>
+<a href="ModeAgents.dc.html" class="ra" aria-label="Agents"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></svg></a>
+<span class="rail-sep"></span>
+<a href="ModeMails.dc.html" class="ra" aria-label="Mails"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></svg><span class="rb">4</span></a>
+<a href="ModeArtefacts.dc.html" class="ra" aria-label="Artefacts"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z" /> <rect x="3" y="14" width="7" height="7" rx="1" /> <circle cx="17.5" cy="17.5" r="3.5" /></svg></a>
+<a href="ModeImages.dc.html" class="ra" aria-label="Images"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" /> <path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" /> <circle cx="13" cy="7" r="1" fill="currentColor" /> <rect x="8" y="2" width="14" height="14" rx="2" /></svg></a>
+<a href="ModeFichiers.dc.html" class="ra" aria-label="Fichiers"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10 16h.01" /> <path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /> <path d="M21.946 12.013H2.054" /> <path d="M6 16h.01" /></svg></a>
+<a href="#" class="ra" aria-label="Agenda"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M8 2v4" /> <path d="M16 2v4" /> <rect width="18" height="18" x="3" y="4" rx="2" /> <path d="M3 10h18" /></svg></a>
+<a href="MainApps.dc.html" class="ra" aria-label="Ajouter une app" aria-haspopup="dialog" aria-expanded="false" style="color:#6e6e6e"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M5 12h14" /> <path d="M12 5v14" /></svg></a>
+<span class="grow"></span>
+<a href="Systeme.dc.html" class="ra" aria-label="Composants"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2" /> <rect x="14" y="2" width="8" height="8" rx="1" /></svg></a>
+<a href="ReglagesProviders.dc.html" class="ra" aria-label="Réglages"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg></a>
+</nav>
+<aside class="sb">
+<div class="sb-head" style="padding:0 8px 0 14px"><span class="w6 fg grow" style="font-size:13.5px">Revue</span><button class="ib sm" aria-label="Filtrer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2 5h20" /> <path d="M6 12h12" /> <path d="M9 19h6" /></svg></button><button class="ib sm" aria-label="Actualiser"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></svg></button></div>
+<div class="grow col" style="overflow:hidden">
+<div style="padding:0 8px 8px"><span class="seg"><span class="on">À relire 3</span><span class="">Les miennes 2</span><span class="">Toutes</span></span></div>
+<div class="sb-sec">Te demande une revue</div>
+<a href="#" class="th on" aria-current="page">
+<div class="th-l1"><span class="pb" style="width:16px;height:16px;background:rgba(255,255,255,.08);color:#d4d4d4">HR</span><span class="grow trunc">herrscher</span><span class="tnum">#286</span></div>
+<div class="th-t trunc">Schéma neutre du protocole client</div>
+<div class="th-l3"><span class="f grow trunc" style="gap:4px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></svg><span class="trunc">Inventaire du protocole</span></span><span class="tnum" style="color:#34d399">+312</span><span class="tnum" style="color:#f87171">−48</span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg></div>
+</a>
+<a href="#" class="th">
+<div class="th-l1"><span class="pb" style="width:16px;height:16px;background:rgba(255,255,255,.08);color:#d4d4d4">NB</span><span class="grow trunc">neublox</span><span class="tnum">#41</span></div>
+<div class="th-t trunc">Synchro du studio Roblox</div>
+<div class="th-l3"><span class="f grow trunc" style="gap:4px"><span class="trunc">un contributeur</span></span><span class="tnum" style="color:#34d399">+88</span><span class="tnum" style="color:#f87171">−12</span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.1 2.182a10 10 0 0 1 3.8 0" /> <path d="M13.9 21.818a10 10 0 0 1-3.8 0" /> <path d="M17.609 3.721a10 10 0 0 1 2.69 2.7" /> <path d="M2.182 13.9a10 10 0 0 1 0-3.8" /> <path d="M20.279 17.609a10 10 0 0 1-2.7 2.69" /> <path d="M21.818 10.1a10 10 0 0 1 0 3.8" /> <path d="M3.721 6.391a10 10 0 0 1 2.7-2.69" /> <path d="M6.391 20.279a10 10 0 0 1-2.69-2.7" /></svg></div>
+</a>
+<a href="#" class="th">
+<div class="th-l1"><span class="pb" style="width:16px;height:16px;background:rgba(255,255,255,.08);color:#d4d4d4">VG</span><span class="grow trunc">vogt</span><span class="tnum">#1042</span></div>
+<div class="th-t trunc">Clippy sur vogt-interface</div>
+<div class="th-l3"><span class="f grow trunc" style="gap:4px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></svg><span class="trunc">Clippy sur vogt</span></span><span class="tnum" style="color:#34d399">+9</span><span class="tnum" style="color:#f87171">−4</span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" /></svg></div>
+</a>
+<div class="sb-sec" style="padding-top:12px">Relues par un agent</div>
+<a href="#" class="th">
+<div class="th-l1"><span class="pb" style="width:16px;height:16px;background:rgba(255,255,255,.08);color:#d4d4d4">HR</span><span class="grow trunc">herrscher</span><span class="tnum">#284</span></div>
+<div class="th-t trunc">Passerelle Telegram compilée</div>
+<div class="th-l3"><span class="f grow trunc" style="gap:4px"><svg role="img" aria-label="Grok" width="11" height="11" viewBox="0 0 24 24" fill="#f5f5f5" style="flex-shrink:0"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" fill-rule="evenodd" clip-rule="evenodd"></path></svg><span class="trunc">2 remarques de Grok</span></span><span class="chip warn xs">à corriger</span></div>
+</a>
+<a href="#" class="th">
+<div class="th-l1"><span class="pb" style="width:16px;height:16px;background:rgba(255,255,255,.08);color:#d4d4d4">KM</span><span class="grow trunc">karamon</span><span class="tnum">#17</span></div>
+<div class="th-t trunc">Modèles 3D des chapeaux</div>
+<div class="th-l3"><span class="f grow trunc" style="gap:4px"><svg role="img" aria-label="Grok" width="11" height="11" viewBox="0 0 24 24" fill="#f5f5f5" style="flex-shrink:0"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" fill-rule="evenodd" clip-rule="evenodd"></path></svg><span class="trunc">rien à signaler</span></span><span class="chip ok xs">relue</span></div>
+</a>
+</div>
+<div class="sb-foot" style="padding:0 14px;gap:8px"><svg role="img" aria-label="Grok" width="13" height="13" viewBox="0 0 24 24" fill="#f5f5f5" style="flex-shrink:0"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" fill-rule="evenodd" clip-rule="evenodd"></path></svg><span class="mu sm grow trunc">Relecteur par défaut : Grok 4</span><a href="ReglagesBots.dc.html" class="ib sm" aria-label="Régler le relecteur"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M14 17H5" /> <path d="M19 7h-9" /> <circle cx="17" cy="17" r="3" /> <circle cx="7" cy="7" r="3" /></svg></a></div>
+</aside>
+<div class="main">
+<div class="top"><span class="pb" style="width:18px;height:18px;background:rgba(255,255,255,.08);color:#d4d4d4">HR</span><span class="di sm">herrscher</span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6e6e6e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m9 18 6-6-6-6" /></svg><span class="fg w5 trunc" style="font-size:13px">#286 Schéma neutre du protocole client</span><span class="chip ok"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg>checks verts</span>
+<span class="grow"></span>
+<button class="btn gh sm"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></svg>Relecture d’agent</button>
+<button class="btn out sm"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg>Demander des changements</button>
+<button class="btn blue sm"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 6 9 17l-5-5" /></svg>Approuver</button>
+</div>
+<div class="f g2" style="height:40px;padding:0 16px;border-bottom:1px solid var(--line);flex-shrink:0"><span class="seg"><span class="on">Fichiers 4</span><span class="">Conversation 6</span><span class="">Checks 3</span><span class="">Commits 7</span></span><span class="grow"></span><span class="f g1 sm mu"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></svg><span class="mono" style="font-size:11.5px">feat/protocol-schema</span></span><span class="di">→</span><span class="mono di" style="font-size:11.5px">master</span><span class="di xs f g1" style="margin-left:10px"><span class="kbd">J</span><span class="kbd">K</span>fichier suivant</span></div>
+<div class="grow f" style="align-items:stretch;min-height:0">
+<div class="grow col" style="min-width:0;overflow:hidden">
+<div class="f g2" style="height:40px;padding:0 16px;border-bottom:1px solid var(--line);background:#0a0a0a;flex-shrink:0"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 12.5 8 15l2 2.5" /> <path d="m14 12.5 2 2.5-2 2.5" /></svg><span class="mono fg" style="font-size:12px">core/contracts/schema.go</span><span class="xs f g1"><span class="tnum" style="color:#34d399">+96</span><span class="tnum" style="color:#f87171">−31</span></span><span class="di xs">1 sur 4</span><span class="grow"></span><button class="btn gh sm"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m16 18 6-6-6-6" /> <path d="m8 6-6 6 6 6" /></svg>Ouvrir dans l’éditeur</button><button class="btn out sm"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 6 9 17l-5-5" /></svg>Vu</button></div>
+<div style="padding:4px 0 12px">
+<div class="dl dh"><span class="dn"></span><span class="dn"></span><span class="ds"></span><span class="dc">@@ -41,18 +41,27 @@ func (s *Schema) Validate(msg Message) error {</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">41</span><span class="dn" style="background:transparent">41</span><span class="ds" style="color:"></span><span class="dc">	<span style="color:#c4b5fd">if</span> msg.Kind == <span style="color:#6ee7b7">""</span> {</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">42</span><span class="dn" style="background:transparent">42</span><span class="ds" style="color:"></span><span class="dc">		<span style="color:#c4b5fd">return</span> ErrMissingKind</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">43</span><span class="dn" style="background:transparent">43</span><span class="ds" style="color:"></span><span class="dc">	}</span></div>
+<div class="dl" style="background:rgba(248,113,113,.08)"><span class="dn" style="background:rgba(248,113,113,.14)">44</span><span class="dn" style="background:rgba(248,113,113,.14)"></span><span class="ds" style="color:#f87171">−</span><span class="dc">	<span style="color:#c4b5fd">if</span> s.legacy &amp;&amp; msg.Kind == <span style="color:#6ee7b7">"status_v1"</span> {</span></div>
+<div class="dl" style="background:rgba(248,113,113,.08)"><span class="dn" style="background:rgba(248,113,113,.14)">45</span><span class="dn" style="background:rgba(248,113,113,.14)"></span><span class="ds" style="color:#f87171">−</span><span class="dc">		<span style="color:#c4b5fd">return</span> s.validateLegacy(msg)</span></div>
+<div class="dl" style="background:rgba(248,113,113,.08)"><span class="dn" style="background:rgba(248,113,113,.14)">46</span><span class="dn" style="background:rgba(248,113,113,.14)"></span><span class="ds" style="color:#f87171">−</span><span class="dc">	}</span></div>
+<div class="dl" style="background:rgba(52,211,153,.08)"><span class="dn" style="background:rgba(52,211,153,.14)"></span><span class="dn" style="background:rgba(52,211,153,.14)">44</span><span class="ds" style="color:#34d399">+</span><span class="dc">	spec, ok := s.kinds[msg.Kind]</span></div>
+<div class="dl" style="background:rgba(52,211,153,.08)"><span class="dn" style="background:rgba(52,211,153,.14)"></span><span class="dn" style="background:rgba(52,211,153,.14)">45</span><span class="ds" style="color:#34d399">+</span><span class="dc">	<span style="color:#c4b5fd">if</span> !ok {</span></div>
+<div class="dl" style="background:rgba(52,211,153,.08)"><span class="dn" style="background:rgba(52,211,153,.14)"></span><span class="dn" style="background:rgba(52,211,153,.14)">46</span><span class="ds" style="color:#34d399">+</span><span class="dc">		<span style="color:#c4b5fd">return</span> fmt.Errorf(<span style="color:#6ee7b7">"%w: %s"</span>, ErrUnknownKind, msg.Kind)</span></div>
+<div class="dl" style="background:rgba(52,211,153,.08)"><span class="dn" style="background:rgba(52,211,153,.14)"></span><span class="dn" style="background:rgba(52,211,153,.14)">47</span><span class="ds" style="color:#34d399">+</span><span class="dc">	}</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">47</span><span class="dn" style="background:transparent">48</span><span class="ds" style="color:"></span><span class="dc">	<span style="color:#c4b5fd">for</span> _, field := <span style="color:#c4b5fd">range</span> spec.Required {</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">48</span><span class="dn" style="background:transparent">49</span><span class="ds" style="color:"></span><span class="dc">		<span style="color:#c4b5fd">if</span> _, ok := msg.Fields[field]; !ok {</span></div>
+<div class="dl" style="background:rgba(248,113,113,.08)"><span class="dn" style="background:rgba(248,113,113,.14)">49</span><span class="dn" style="background:rgba(248,113,113,.14)"></span><span class="ds" style="color:#f87171">−</span><span class="dc">			<span style="color:#c4b5fd">return</span> ErrMissingField</span></div>
+<div class="dl" style="background:rgba(52,211,153,.08)"><span class="dn" style="background:rgba(52,211,153,.14)"></span><span class="dn" style="background:rgba(52,211,153,.14)">50</span><span class="ds" style="color:#34d399">+</span><span class="dc">			<span style="color:#c4b5fd">return</span> &amp;FieldError{Kind: msg.Kind, Field: field}</span></div>
+<div class="dcm"><div class="f g2"><svg role="img" aria-label="Grok" width="13" height="13" viewBox="0 0 24 24" fill="#f5f5f5" style="flex-shrink:0"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" fill-rule="evenodd" clip-rule="evenodd"></path></svg><span class="fg w5" style="font-size:12.5px">Grok 4</span><span class="chip agent">relecteur</span><span class="chip warn">bugs</span><span class="di xs">il y a 4 min</span><span class="grow"></span><button class="btn gh sm"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 18v-2a4 4 0 0 0-4-4H4" /> <path d="m9 17-5-5 5-5" /></svg>Répondre</button><button class="btn out sm"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72" /> <path d="m14 7 3 3" /> <path d="M5 6v4" /> <path d="M19 14v4" /> <path d="M10 2v2" /> <path d="M7 8H3" /> <path d="M21 16h-4" /> <path d="M11 3H9" /></svg>Faire corriger</button></div><div style="font-size:12.5px;line-height:1.55;color:#e5e5e5;margin-top:4px"><span class="code">errors.Is(err, ErrMissingField)</span> ne marche plus côté passerelles : <span class="code">FieldError</span> n’a pas de <span class="code">Unwrap</span>.</div></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">50</span><span class="dn" style="background:transparent">51</span><span class="ds" style="color:"></span><span class="dc">		}</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">51</span><span class="dn" style="background:transparent">52</span><span class="ds" style="color:"></span><span class="dc">	}</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">52</span><span class="dn" style="background:transparent">53</span><span class="ds" style="color:"></span><span class="dc">	<span style="color:#c4b5fd">return</span> <span style="color:#c4b5fd">nil</span></span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">53</span><span class="dn" style="background:transparent">54</span><span class="ds" style="color:"></span><span class="dc">}</span></div>
+<div class="dl dh"><span class="dn"></span><span class="dn"></span><span class="ds"></span><span class="dc">@@ -88,9 +97,6 @@ func Load(path string) (*Schema, error) {</span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">88</span><span class="dn" style="background:transparent">97</span><span class="ds" style="color:"></span><span class="dc">	s := &amp;Schema{kinds: <span style="color:#c4b5fd">map</span>[<span style="color:#c4b5fd">string</span>]Spec{}}</span></div>
+<div class="dl" style="background:rgba(248,113,113,.08)"><span class="dn" style="background:rgba(248,113,113,.14)">89</span><span class="dn" style="background:rgba(248,113,113,.14)"></span><span class="ds" style="color:#f87171">−</span><span class="dc">	s.legacy = os.Getenv(<span style="color:#6ee7b7">"HERRSCHER_LEGACY"</span>) != <span style="color:#6ee7b7">""</span></span></div>
+<div class="dl" style="background:transparent"><span class="dn" style="background:transparent">90</span><span class="dn" style="background:transparent">98</span><span class="ds" style="color:"></span><span class="dc">	<span style="color:#c4b5fd">return</span> s, s.load(path)</span></div>
+</div>
+</div>
+<aside class="side side-sec" style="gap:16px">
+<div><div class="lbl" style="margin-bottom:6px">Relecteurs</div>
+<div class="f g2" style="height:34px"><svg role="img" aria-label="Grok" width="18" height="18" viewBox="0 0 24 24" fill="#f5f5f5" style="flex-shrink:0"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" fill-rule="evenodd" clip-rule="evenodd"></path></svg><span class="col grow" style="line-height:1.25;min-width:0"><span class="f g2"><span class="fg w5" style="font-size:12.5px">Grok 4</span><span class="chip agent xs">agent</span></span><span class="di trunc" style="font-size:11px">2 remarques, il y a 4 min</span></span></div>
+<div class="f g2" style="height:34px"><span class="av" style="width:18px;height:18px;background:#e5e5e5;color:#0a0a0a">S</span><span class="col grow" style="line-height:1.25;min-width:0"><span class="f g2"><span class="fg w5" style="font-size:12.5px">Toi</span><span class="chip warn xs">attendu</span></span><span class="di trunc" style="font-size:11px">ton accord fusionne la PR</span></span></div>
+<div class="f g2" style="height:34px"><svg role="img" aria-label="Claude" width="18" height="18" viewBox="0 0 256 257" fill="#d97757" style="flex-shrink:0"><path d="m50.228 170.321 50.357-28.257.843-2.463-.843-1.361h-2.462l-8.426-.518-28.775-.778-24.952-1.037-24.175-1.296-6.092-1.297L0 125.796l.583-3.759 5.12-3.434 7.324.648 16.202 1.101 24.304 1.685 17.629 1.037 26.118 2.722h4.148l.583-1.685-1.426-1.037-1.101-1.037-25.147-17.045-27.22-18.017-14.258-10.37-7.713-5.25-3.888-4.925-1.685-10.758 7-7.713 9.397.649 2.398.648 9.527 7.323 20.35 15.75L94.817 91.9l3.889 3.24 1.555-1.102.195-.777-1.75-2.917-14.453-26.118-15.425-26.572-6.87-11.018-1.814-6.61c-.648-2.723-1.102-4.991-1.102-7.778l7.972-10.823L71.42 0 82.05 1.426l4.472 3.888 6.61 15.101 10.694 23.786 16.591 32.34 4.861 9.592 2.592 8.879.973 2.722h1.685v-1.556l1.36-18.211 2.528-22.36 2.463-28.776.843-8.1 4.018-9.722 7.971-5.25 6.222 2.981 5.12 7.324-.713 4.73-3.046 19.768-5.962 30.98-3.889 20.739h2.268l2.593-2.593 10.499-13.934 17.628-22.036 7.778-8.749 9.073-9.657 5.833-4.601h11.018l8.1 12.055-3.628 12.443-11.342 14.388-9.398 12.184-13.48 18.147-8.426 14.518.778 1.166 2.01-.194 30.46-6.481 16.462-2.982 19.637-3.37 8.88 4.148.971 4.213-3.5 8.62-20.998 5.184-24.628 4.926-36.682 8.685-.454.324.519.648 16.526 1.555 7.065.389h17.304l32.21 2.398 8.426 5.574 5.055 6.805-.843 5.184-12.962 6.611-17.498-4.148-40.83-9.721-14-3.5h-1.944v1.167l11.666 11.406 21.387 19.314 26.767 24.887 1.36 6.157-3.434 4.86-3.63-.518-23.526-17.693-9.073-7.972-20.545-17.304h-1.36v1.814l4.73 6.935 25.017 37.59 1.296 11.536-1.814 3.76-6.481 2.268-7.13-1.297-14.647-20.544-15.1-23.138-12.185-20.739-1.49.843-7.194 77.448-3.37 3.953-7.778 2.981-6.48-4.925-3.436-7.972 3.435-15.749 4.148-20.544 3.37-16.333 3.046-20.285 1.815-6.74-.13-.454-1.49.194-15.295 20.999-23.267 31.433-18.406 19.702-4.407 1.75-7.648-3.954.713-7.064 4.277-6.286 25.47-32.405 15.36-20.092 9.917-11.6-.065-1.686h-.583L44.07 198.125l-12.055 1.555-5.185-4.86.648-7.972 2.463-2.593 20.35-13.999-.064.065Z"></path></svg><span class="col grow" style="line-height:1.25;min-width:0"><span class="f g2"><span class="fg w5" style="font-size:12.5px">Inventaire du protocole</span><span class="chip xs">auteur</span></span><span class="di trunc" style="font-size:11px">session en pause, reprend sur demande</span></span></div>
+</div>
+<div><div class="lbl f" style="margin-bottom:6px"><span class="grow">Huit axes, relus par Grok</span><span style="font-weight:400">il y a 4 min</span></div>
+<div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">CI</span><span class="di xs">vert</span></div><div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">Architecture</span><span class="di xs"></span></div><div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">Performance</span><span class="di xs"></span></div><div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" /></svg><span class="grow">Qualité</span><span class="di xs">1 remarque</span></div><div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">Sécurité</span><span class="di xs"></span></div><div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" /></svg><span class="grow">Bugs</span><span class="di xs">1 remarque</span></div><div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">Commentaires</span><span class="di xs">aucun</span></div><div class="f g2 sm" style="height:24px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">Docs</span><span class="di xs">à jour</span></div>
+</div>
+<div class="card" style="padding:12px">
+<div class="f g2"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="18" cy="18" r="3" /> <circle cx="6" cy="6" r="3" /> <path d="M6 21V9a9 9 0 0 0 9 9" /></svg><span class="fg w5 grow" style="font-size:12.5px">Fusion</span><span class="di xs">commit de merge</span></div>
+<div class="di" style="font-size:11.5px;margin-top:4px;line-height:1.5">Tous les commits de la branche sont gardés. Le tag et la release suivent si tu les as activés.</div>
+<button class="btn sec sm" style="width:100%;justify-content:center;margin-top:10px;color:var(--di)" aria-disabled="true"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>Fusionner après ton accord</button>
+</div>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

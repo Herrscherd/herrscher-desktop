@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages, éditeurs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>:root{--bg:#000;--sb:#0a0a0a;--card:#0f0f0f;--pop:#141414;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.12);--input:rgba(255,255,255,.11);--hover:rgba(255,255,255,.05);--active:rgba(255,255,255,.085);--fg:#f5f5f5;--tx:#e5e5e5;--mu:#a3a3a3;--di:#8f8f8f;--pri:#4d65f2}
+*{box-sizing:border-box}
+body{margin:0;background:#000}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+h1,h2,h3,p{margin:0}
+.app{position:relative;width:1440px;display:flex;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11"}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.tnum{font-variant-numeric:tabular-nums}
+.grow{flex:1 1 auto;min-width:0}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}
+.mu{color:var(--mu)}.di{color:var(--di)}.fg{color:var(--fg)}
+.xs{font-size:11px}.sm{font-size:12px}
+.w5{font-weight:500}.w6{font-weight:600}
+.rail{flex:0 0 52px;height:100%;background:#050505;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px}
+.ra{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--di);position:relative;flex-shrink:0;transition:background-color 150ms ease-out,color 150ms ease-out}
+.ra:hover{background:var(--hover);color:var(--tx)}
+.ra.on{background:var(--active);color:var(--fg)}
+.ra.on::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:2px;border-radius:0 2px 2px 0;background:var(--fg)}
+.rb{position:absolute;top:2px;right:1px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--pri);color:#fff;font-size:9.5px;font-weight:600;line-height:15px;text-align:center;box-shadow:0 0 0 2px #050505}
+.rb.dot-b{min-width:0;width:8px;height:8px;padding:0;top:6px;right:6px;background:#fbbf24}
+.rail-sep{width:20px;height:1px;background:var(--line);margin:4px 0}
+.sb{flex:0 0 288px;min-width:0;overflow:hidden;height:100%;background:var(--sb);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.sb-head{height:44px;padding:0 8px 0 8px;display:flex;align-items:center;gap:4px;flex-shrink:0}
+.sb-sec{padding:8px 14px 3px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--di);font-weight:500}
+.sb-foot{height:48px;padding:0 8px;border-top:1px solid var(--line);display:flex;align-items:center;gap:2px;flex-shrink:0}
+.acct{height:36px;padding:0 6px;border-radius:8px;display:flex;align-items:center;gap:8px}
+.acct:hover{background:var(--hover)}
+.search{height:28px;padding:0 4px 0 8px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--di);font-size:12.5px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+.th{display:block;margin:0 6px;padding:8px;border-radius:8px}
+.th.on:hover{background:rgba(255,255,255,.1)}
+.th:hover{background:var(--hover)}
+.th.on{background:var(--active)}
+.th-l1{display:flex;align-items:center;gap:6px;height:16px;font-size:11.5px;color:var(--di)}
+.th-t{font-size:13px;color:#d4d4d4;line-height:19px}
+.th.on .th-t{color:#fff;font-weight:500}
+.th-l3{display:flex;align-items:center;gap:7px;height:17px;font-size:11px;color:var(--di)}
+.th-l3 .mono{font-size:10.5px}
+.pb{border-radius:4px;font-size:8px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;letter-spacing:.02em}
+.ib{width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--di);flex-shrink:0}
+.ib:hover{background:var(--hover);color:var(--tx)}
+.ib.sm{width:24px;height:24px;border-radius:5px}
+.ib.on{background:var(--active);color:var(--fg)}
+.btn{height:28px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;white-space:nowrap;flex-shrink:0;color:var(--tx)}
+.btn.pri{background:#f5f5f5;color:#0a0a0a}
+.btn.blue{background:var(--pri);color:#fff}
+.btn.out{box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.out:hover,.btn.gh:hover{background:var(--hover)}
+.btn.gh{color:var(--mu);font-weight:400}
+.btn.sec{background:rgba(255,255,255,.07)}
+.btn.sm{height:24px;padding:0 8px;font-size:12px;border-radius:6px}
+.btn.pri:hover{background:#fff}
+.btn.blue:hover{background:#5b72ff}
+.btn.sec:hover{background:rgba(255,255,255,.1)}
+.btn.out.strong{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
+.btn.out.strong:hover{background:rgba(255,255,255,.08)}
+.btn>svg:first-child{margin-left:-3px}
+.btn.sm>svg:first-child{margin-left:-2px}
+.btn>svg:last-child{margin-right:-3px}
+.btn.sm>svg:last-child{margin-right:-2px}
+.btn.danger:hover{background:rgba(248,113,113,.08)}
+.btn.danger{color:#fca5a5;box-shadow:inset 0 0 0 1px rgba(248,113,113,.3)}
+.send{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.kbd{height:17px;min-width:17px;padding:0 4px;border-radius:4px;background:rgba(255,255,255,.06);box-shadow:inset 0 -1px 0 rgba(255,255,255,.06);font:500 10px 'JetBrains Mono',monospace;color:var(--mu);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.kbd+.kbd{margin-left:2px}
+.chip{height:19px;padding:0 6px;border-radius:5px;display:inline-flex;align-items:center;gap:4px;font-size:11px;background:rgba(255,255,255,.06);color:var(--mu);white-space:nowrap;flex-shrink:0;font-weight:500}
+.chip.ok{background:rgba(52,211,153,.1);color:#6ee7b7}
+.chip.warn{background:rgba(251,191,36,.1);color:#fcd34d}
+.chip.err{background:rgba(248,113,113,.1);color:#fca5a5}
+.chip.info{background:rgba(96,165,250,.1);color:#93c5fd}
+.chip.agent{background:rgba(167,139,250,.12);color:#c4b5fd}
+
+
+.chip.out{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.hx{height:16px;padding:0 5px;border-radius:4px;background:rgba(167,139,250,.12);color:#c4b5fd;font:500 10px 'JetBrains Mono',monospace;display:inline-flex;align-items:center;flex-shrink:0}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;display:inline-block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.card-h{height:38px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:var(--fg)}
+.pop{background:var(--pop);border:1px solid var(--line2);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+.mi{height:30px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx)}
+.mi:hover,.mi.on{background:var(--active)}
+.sep{height:1px;background:var(--line);margin:4px 0}
+.ml{padding:6px 8px 3px;font-size:11px;color:var(--di);font-weight:500}
+.top{height:44px;padding:0 8px 0 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.main{flex:1 1 auto;min-width:0;height:100%;display:flex;flex-direction:column;position:relative}
+.input{height:28px;padding:0 9px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--input);background:rgba(255,255,255,.02);display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx)}
+.switch{vertical-align:middle;width:28px;height:16px;border-radius:8px;background:rgba(255,255,255,.14);position:relative;flex-shrink:0;display:inline-block}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#d4d4d4}
+.switch{cursor:pointer}
+.cb{vertical-align:middle;width:16px;height:16px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;flex-shrink:0}
+.cb:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.36)}
+.cb.on{background:var(--pri);box-shadow:none}
+.cb.on:hover{background:#5b72ff}
+.switch:hover{background:rgba(255,255,255,.2)}
+.switch.on{background:var(--pri)}
+.switch.on:hover{background:#5b72ff}
+.switch.on::after{left:14px;background:#fff}
+.seg{height:26px;padding:2px;border-radius:7px;background:rgba(255,255,255,.05);display:inline-flex;gap:2px;flex-shrink:0}
+.seg>span{height:22px;padding:0 8px;border-radius:5px;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mu)}
+.seg>span.on{background:rgba(255,255,255,.11);color:var(--fg)}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden;flex-shrink:0;display:block}
+.bar>i{display:block;height:100%;border-radius:2px}
+.av{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:600;flex-shrink:0}
+.logo{border-radius:7px;box-shadow:inset 0 0 0 1px var(--line);background:#0c0c0c;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.srow{display:flex;align-items:center;gap:24px;padding:10px 14px;min-height:50px}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow-t{font-size:13px;color:var(--fg);font-weight:500}
+.srow-d{font-size:12px;color:var(--di);margin-top:1px;line-height:1.45}
+.ref{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:5px;background:rgba(255,255,255,.07);font-size:12.5px;font-weight:500;color:#f5f5f5;vertical-align:-4px;font-variant-numeric:tabular-nums}
+.code{font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06);color:var(--tx)}
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+.tbl th{height:30px;padding:0 10px;text-align:left;font-weight:400;font-size:11.5px;color:var(--di)}
+.tbl td{height:38px;padding:0 10px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl th:first-child,.tbl td:first-child{padding-left:14px}
+.tbl th:last-child,.tbl td:last-child{padding-right:10px}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.th,.mi,.ib,.btn,.acct,.switch,.cb,.send,.seg>span,.input{transition:background-color 150ms ease-out,color 150ms ease-out,box-shadow 150ms ease-out}
+.send:hover{background:#5b72ff}
+:where(a,button,[role=switch],[tabindex]):focus-visible{outline:2px solid #7b8fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.lbl{font-size:11px;color:var(--di);font-weight:500}
+.sb.nav{flex-basis:248px}
+.side{flex:0 0 344px;min-width:0;border-left:1px solid var(--line);background:#050505;display:flex;flex-direction:column;overflow:hidden}
+.side-h{height:44px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.side-sec{padding:12px 14px}
+.side-foot{min-height:48px;padding:8px 10px 8px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0;margin-top:auto}
+.pop-h{height:44px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pop-foot{min-height:34px;padding:6px 10px 6px 14px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);display:flex;align-items:center;gap:12px;font-size:11px;color:var(--di);flex-shrink:0}
+.dlg-h{height:48px;padding:0 12px 0 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.dlg-foot{min-height:52px;padding:8px 12px 8px 18px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.chip.xs{height:17px;padding:0 5px;font-size:10px}</style>
+</helmet>
+<div class="app" style="height:900px">
+<aside class="sb nav">
+<div class="sb-head"><a href="Main.dc.html" class="btn gh sm" style="padding-left:6px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Retour aux sessions</a><span class="grow"></span><span class="kbd">Échap</span></div>
+<div style="padding:0 8px 6px"><div class="search"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg><span class="grow">Chercher un réglage</span></div></div>
+<nav class="grow" style="overflow:hidden;padding:0 8px">
+<div class="sb-sec" style="padding-left:8px">Application</div>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M14 17H5" /> <path d="M19 7h-9" /> <circle cx="17" cy="17" r="3" /> <circle cx="7" cy="7" r="3" /></svg><span class="grow">Général</span></a>
+<a href="ReglagesNotifications.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg><span class="grow">Notifications</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg><span class="grow">Apparence</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /> <path d="M7 11h10" /> <path d="M7 15h6" /> <path d="M7 7h8" /></svg><span class="grow">Conversation</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10 8h.01" /> <path d="M12 12h.01" /> <path d="M14 8h.01" /> <path d="M16 12h.01" /> <path d="M18 8h.01" /> <path d="M6 8h.01" /> <path d="M7 16h10" /> <path d="M8 12h.01" /> <rect width="20" height="16" x="2" y="4" rx="2" /></svg><span class="grow">Raccourcis</span></a>
+<div class="sb-sec" style="padding-left:8px">Agents</div>
+<a href="ModeAgents.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /></svg><span class="grow">Agents et âmes</span></a>
+<a href="ReglagesProviders.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></svg><span class="grow">Providers et comptes</span><span class="dot" style="background:#fbbf24"></span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></svg><span class="grow">Modèles</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg><span class="grow">Skills</span></a>
+<a href="ReglagesMCP.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg><span class="grow">Serveurs MCP</span></a>
+<a href="ReglagesMemoire.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 18V5" /> <path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /> <path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5" /> <path d="M17.997 5.125a4 4 0 0 1 2.526 5.77" /> <path d="M18 18a4 4 0 0 0 2-7.464" /> <path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517" /> <path d="M6 18a4 4 0 0 1-2-7.464" /> <path d="M6.003 5.125a4 4 0 0 0-2.526 5.77" /></svg><span class="grow">Mémoire</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2" /> <rect x="14" y="2" width="8" height="8" rx="1" /></svg><span class="grow">Composants hx</span></a>
+<div class="sb-sec" style="padding-left:8px">Exécution</div>
+<a href="ReglagesExecution.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">Approbations et budgets</span></a>
+<a href="ReglagesHotes.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /> <rect width="20" height="8" x="2" y="14" rx="2" ry="2" /> <line x1="6" x2="6.01" y1="6" y2="6" /> <line x1="6" x2="6.01" y1="18" y2="18" /></svg><span class="grow">Hôtes</span></a>
+<a href="ReglagesWorktrees.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M18 19a5 5 0 0 1-5-5v8" /> <path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5" /> <circle cx="13" cy="12" r="2" /> <circle cx="20" cy="19" r="2" /></svg><span class="grow">Branches et worktrees</span></a>
+<a href="ReglagesSurfaces.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></svg><span class="grow">Navigateur et terminal</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M16 14v2.2l1.6 1" /> <path d="M16 2v4" /> <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" /> <path d="M3 10h5" /> <path d="M8 2v4" /> <circle cx="16" cy="16" r="6" /></svg><span class="grow">Tâches planifiées</span></a>
+<div class="sb-sec" style="padding-left:8px">Connexions</div>
+<a href="ReglagesPasserelles.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg><span class="grow">Passerelles</span><span class="di sm tnum">4</span></a>
+<a href="ReglagesBots.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 6V2H8" /> <path d="M15 11v2" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="M20 16a2 2 0 0 1-2 2H8.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 4 20.286V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" /> <path d="M9 11v2" /></svg><span class="grow">Bots</span></a>
+<a href="ReglagesEditeurs.dc.html" class="mi on" aria-current="page" style="height:26px" aria-current="page"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5f5f5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m18 16 4-4-4-4" /> <path d="m6 8-4 4 4 4" /> <path d="m14.5 4-5 16" /></svg><span class="grow">Éditeurs</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="18" r="3" /> <circle cx="6" cy="6" r="3" /> <circle cx="18" cy="6" r="3" /> <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" /> <path d="M12 12v3" /></svg><span class="grow">Forges</span></a>
+<a href="ModeFichiers.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10 16h.01" /> <path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /> <path d="M21.946 12.013H2.054" /> <path d="M6 16h.01" /></svg><span class="grow">Drives</span></a>
+<a href="ReglagesMails.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="20" height="16" x="2" y="4" rx="2" /> <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg><span class="grow">Mails</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg><span class="grow">Secrets</span></a>
+<div class="sb-sec" style="padding-left:8px">Comptes et partage</div>
+<a href="ReglagesConnexions.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg><span class="grow">Mes connexions</span></a>
+<a href="Organisation.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /></svg><span class="grow">Organisation</span></a>
+<a href="Projet.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M18 19a5 5 0 0 1-5-5v8" /> <path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5" /> <circle cx="13" cy="12" r="2" /> <circle cx="20" cy="19" r="2" /></svg><span class="grow">Partage par projet</span></a>
+<a href="ReglagesConfidentialite.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 18V5" /> <path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /> <path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5" /> <path d="M17.997 5.125a4 4 0 0 1 2.526 5.77" /> <path d="M18 18a4 4 0 0 0 2-7.464" /> <path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517" /> <path d="M6 18a4 4 0 0 1-2-7.464" /> <path d="M6.003 5.125a4 4 0 0 0-2.526 5.77" /></svg><span class="grow">Confidentialité</span></a>
+<a href="Forfaits.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg><span class="grow">Forfaits</span></a>
+<a href="AccesPCDemande.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /> <rect width="20" height="8" x="2" y="14" rx="2" ry="2" /> <line x1="6" x2="6.01" y1="6" y2="6" /> <line x1="6" x2="6.01" y1="18" y2="18" /></svg><span class="grow">Accès PC</span></a>
+<div class="sb-sec" style="padding-left:8px">Administration</div>
+<a href="SuperAdmin.dc.html" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg><span class="grow">Super admin</span></a>
+<div class="sb-sec" style="padding-left:8px">Système</div>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg><span class="grow">Daemon</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></svg><span class="grow">Diagnostic</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10 16h.01" /> <path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /> <path d="M21.946 12.013H2.054" /> <path d="M6 16h.01" /></svg><span class="grow">Stockage</span></a>
+<a href="#" class="mi" style="height:26px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></svg><span class="grow">À propos</span></a>
+</nav>
+<div class="sb-foot" style="padding:0 14px;gap:8px"><span class="dot" style="background:#34d399"></span><span class="mu sm grow trunc">Daemon 0.23.0 en route, local</span></div>
+</aside>
+<div class="main" style="overflow:hidden">
+<div style="padding:28px 40px 0;max-width:840px;width:100%;margin:0 auto">
+
+<div class="f" style="align-items:flex-start;gap:16px;margin-bottom:4px">
+<div class="grow"><h1 style="margin:0;font-size:16px;font-weight:600;color:#f5f5f5;letter-spacing:-.01em">Éditeurs</h1><p style="margin:4px 0 0;font-size:12.5px;color:#a3a3a3;max-width:560px">Ouvrir un fichier cité à la bonne ligne, envoyer une sélection à une session et relire les diffs sans quitter l’éditeur.</p></div><button class="btn out sm"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></svg>Redétecter</button></div>
+<div class="card" style="overflow:hidden;margin-top:16px">
+<div class="f g3" style="height:32px;padding:0 10px 0 14px;background:rgba(255,255,255,.015)"><span class="lbl grow" style="padding-left:40px">Éditeur</span><span class="lbl">Extension</span></div>
+<div class="f g3" style="min-height:52px;padding:8px 10px 8px 14px;border-top:1px solid var(--line);background:rgba(255,255,255,.025)"><span class="logo" style="width:28px;height:28px"><svg role="img" aria-label="VS Code" width="15" height="15" viewBox="0 0 24 24" fill="#3ea6f0" style="flex-shrink:0"><path d="M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z"></path></svg></span><div class="grow" style="min-width:0"><div class="f g2"><span class="fg w5" style="font-size:13px">VS Code</span><span class="chip ok">installée</span><span class="chip out">par défaut</span></div><div class="di trunc" style="font-size:11.5px;margin-top:1px">extension herrscher 0.4.2, panneau, diffs et accords</div></div><button class="ib sm" aria-label="Actions de VS Code"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button></div>
+<div class="f g3" style="min-height:52px;padding:8px 10px 8px 14px;border-top:1px solid var(--line)"><span class="logo" style="width:28px;height:28px"><svg role="img" aria-label="Cursor" width="15" height="15" viewBox="0 0 466.73 532.09" fill="#edecec" style="flex-shrink:0"><path d="M457.43,125.94L244.42,2.96c-6.84-3.95-15.28-3.95-22.12,0L9.3,125.94c-5.75,3.32-9.3,9.46-9.3,16.11v247.99c0,6.65,3.55,12.79,9.3,16.11l213.01,122.98c6.84,3.95,15.28,3.95,22.12,0l213.01-122.98c5.75-3.32,9.3-9.46,9.3-16.11v-247.99c0-6.65-3.55-12.79-9.3-16.11h-.01ZM444.05,151.99l-205.63,356.16c-1.39,2.4-5.06,1.42-5.06-1.36v-233.21c0-4.66-2.49-8.97-6.53-11.31L24.87,145.67c-2.4-1.39-1.42-5.06,1.36-5.06h411.26c5.84,0,9.49,6.33,6.57,11.39h-.01Z"></path></svg></span><div class="grow" style="min-width:0"><div class="f g2"><span class="fg w5" style="font-size:13px">Cursor</span><span class="chip ok">installée</span></div><div class="di trunc" style="font-size:11.5px;margin-top:1px">même extension, détectée dans ~/.cursor</div></div><button class="ib sm" aria-label="Actions de Cursor"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button></div>
+<div class="f g3" style="min-height:52px;padding:8px 10px 8px 14px;border-top:1px solid var(--line)"><span class="logo" style="width:28px;height:28px"><svg role="img" aria-label="Zed" width="15" height="15" viewBox="0 0 96 96" fill="#f5f5f5" style="flex-shrink:0"><path d="M9 6a3 3 0 0 0-3 3v66H0V9a9 9 0 0 1 9-9h80.379c4.009 0 6.016 4.847 3.182 7.682L43.055 57.187H57V51h6v7.688a4.5 4.5 0 0 1-4.5 4.5H37.055L26.743 73.5H73.5V36h6v37.5a6 6 0 0 1-6 6H20.743L10.243 90H87a3 3 0 0 0 3-3V21h6v66a9 9 0 0 1-9 9H6.621c-4.009 0-6.016-4.847-3.182-7.682L52.757 39H39v6h-6v-7.5a4.5 4.5 0 0 1 4.5-4.5h21.257l10.5-10.5H22.5V60h-6V22.5a6 6 0 0 1 6-6h52.757L85.757 6H9Z"></path></svg></span><div class="grow" style="min-width:0"><div class="f g2"><span class="fg w5" style="font-size:13px">Zed</span><span class="chip ok">branché</span></div><div class="di trunc" style="font-size:11.5px;margin-top:1px">herrscher comme agent externe, par le protocole ACP</div></div><button class="ib sm" aria-label="Actions de Zed"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button></div>
+<div class="f g3" style="min-height:52px;padding:8px 10px 8px 14px;border-top:1px solid var(--line)"><span class="logo" style="width:28px;height:28px"><svg role="img" aria-label="JetBrains" width="15" height="15" viewBox="0 0 24 24" fill="#f5f5f5" style="flex-shrink:0"><path d="M7.529 8.753h-.705v.941h.706c.376 0 .565-.188.565-.471-.001-.329-.236-.47-.566-.47zm-3.2.282c0-.235-.188-.329-.471-.329h-.705v.706h.659c.329-.047.517-.141.517-.377zm6.212 1.13h.847l-.423-1.083zm-6.588 0h-.847v.706h.847c.329 0 .518-.141.518-.376s-.189-.33-.518-.33zM0 0v24h24V0H0zm8.424 3.012h3.435v.941h-1.176v2.965H9.6V3.953H8.424v-.941zm-.236 0v.894h-2.07v.612H8v.847H6.118v.612h2.118v.941H5.082l-.047-3.906h3.153zm-2.635 7.623c0 .659-.565 1.082-1.459 1.082H2.071V7.812h2.023c.471 0 .847.141 1.082.329.142.141.236.377.236.659 0 .471-.235.706-.612.894.471.141.753.424.753.941zM2.682 5.647c.188.235.376.376.612.376.282 0 .424-.188.424-.565V2.965H4.8v2.494c0 .471-.141.847-.376 1.082s-.612.377-1.083.377c-.706.047-1.082-.236-1.364-.612l.705-.659zm8.377 15.341H2.071v-1.506h8.988v1.506zm.894-9.223l-.282-.706h-1.506l-.282.706h-1.13l.02-.047h-.679l-.8-1.176h-.47v1.176H5.741V7.812h1.835c.612 0 .988.141 1.271.424.235.235.329.518.329.894 0 .612-.329.988-.8 1.224l.605.878 1.465-3.419h1.035l1.647 3.953h-1.175zm2.4-.047h-1.082V7.812h1.082v3.906zm3.953 0h-.941L15.718 9.6v2.165h-1.082V7.812h.988l1.6 2.071V7.812h1.082v3.906zm1.929.047a2.488 2.488 0 0 1-1.835-.612l.612-.706c.376.329.8.471 1.271.471.282 0 .471-.094.471-.282s-.141-.235-.659-.376c-.847-.188-1.459-.424-1.459-1.224 0-.706.565-1.271 1.506-1.271.659 0 1.176.188 1.6.518l-.565.753c-.377-.236-.753-.377-1.083-.377-.282 0-.376.094-.376.235 0 .188.141.235.659.376.894.188 1.459.471 1.459 1.224-.001.8-.612 1.271-1.601 1.271z"></path></svg></span><div class="grow" style="min-width:0"><div class="f g2"><span class="fg w5" style="font-size:13px">JetBrains</span></div><div class="di trunc" style="font-size:11.5px;margin-top:1px">GoLand et RustRover trouvés, plugin absent</div></div><button class="btn out sm"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg>Installer</button></div>
+<div class="f g3" style="min-height:52px;padding:8px 10px 8px 14px;border-top:1px solid var(--line)"><span class="logo" style="width:28px;height:28px"><svg role="img" aria-label="Neovim" width="15" height="15" viewBox="0 0 24 24" fill="#57a143" style="flex-shrink:0"><path d="M2.214 4.954v13.615L7.655 24V10.314L3.312 3.845 2.214 4.954zm4.999 17.98l-4.557-4.548V5.136l.59-.596 3.967 5.908v12.485zm14.573-4.457l-.862.937-4.24-6.376V0l5.068 5.092.034 13.385zM7.431.001l12.998 19.835-3.637 3.637L3.787 3.683 7.43 0z"></path></svg></span><div class="grow" style="min-width:0"><div class="f g2"><span class="fg w5" style="font-size:13px">Neovim</span></div><div class="di trunc" style="font-size:11.5px;margin-top:1px"><span class="mono" style="font-size:11px">herrscher.nvim</span>, à ajouter à ta config</div></div><button class="btn out sm"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>Copier</button></div>
+</div>
+<div class="f" style="margin:22px 0 8px;gap:8px"><h2 style="margin:0;font-size:12.5px;font-weight:500;color:#a3a3a3" class="grow">Depuis l’app</h2></div>
+<div class="card">
+<div class="srow"><div class="grow"><div class="srow-t f g2">Ouvrir avec</div><div class="srow-d"><span class="mono" style="font-size:11.5px">session.go:142</span> cité dans une session ouvre la ligne 142.</div></div><div class="f g2" style="flex-shrink:0"><span class="input select" style="width:180px"><span class="grow trunc f g2"><svg role="img" aria-label="VS Code" width="12" height="12" viewBox="0 0 24 24" fill="#3ea6f0" style="flex-shrink:0"><path d="M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z"></path></svg>VS Code</span><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m7 15 5 5 5-5" /> <path d="m7 9 5-5 5 5" /></svg></span></div></div>
+<div class="srow"><div class="grow"><div class="srow-t f g2">Ouvrir le worktree de la session</div><div class="srow-d">Une fenêtre par worktree, jamais ton dossier en cours.</div></div><div class="f g2" style="flex-shrink:0"><span class="switch on" role="switch" tabindex="0" aria-checked="true" aria-label="Ouvrir le worktree de la session"></span></div></div>
+</div>
+<div class="f" style="margin:22px 0 8px;gap:8px"><h2 style="margin:0;font-size:12.5px;font-weight:500;color:#a3a3a3" class="grow">Depuis l’éditeur</h2></div>
+<div class="card">
+<div class="srow"><div class="grow"><div class="srow-t f g2">Envoyer la sélection</div><div class="srow-d">Ajoutée au message en cours avec fichier et lignes.</div></div><div class="f g2" style="flex-shrink:0"><span class="kbd">Ctrl</span><span class="kbd">Maj</span><span class="kbd">H</span></div></div>
+<div class="srow"><div class="grow"><div class="srow-t f g2">Diffs en ligne</div><div class="srow-d">Les changements de l’agent s’affichent dans la marge, acceptés bloc par bloc.</div></div><div class="f g2" style="flex-shrink:0"><span class="switch on" role="switch" tabindex="0" aria-checked="true" aria-label="Diffs en ligne"></span></div></div>
+<div class="srow"><div class="grow"><div class="srow-t f g2">Accords dans l’éditeur</div><div class="srow-d">Une notification avec Autoriser et Refuser, comme sur Telegram.</div></div><div class="f g2" style="flex-shrink:0"><span class="switch on" role="switch" tabindex="0" aria-checked="true" aria-label="Accords dans l’éditeur"></span></div></div>
+<div class="srow"><div class="grow"><div class="srow-t f g2">Serveur MCP herrscher</div><div class="srow-d">L’agent de ton éditeur voit les sessions, la mémoire et les accords.</div></div><div class="f g2" style="flex-shrink:0"><span class="code">herrscher mcp</span><span class="switch" role="switch" tabindex="0" aria-checked="false" aria-label="Serveur MCP herrscher"></span></div></div>
+</div>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Éditeur, panneau herrscher</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>:root{--bg:#000;--sb:#0a0a0a;--card:#0f0f0f;--pop:#141414;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.12);--input:rgba(255,255,255,.11);--hover:rgba(255,255,255,.05);--active:rgba(255,255,255,.085);--fg:#f5f5f5;--tx:#e5e5e5;--mu:#a3a3a3;--di:#8f8f8f;--pri:#4d65f2}
+*{box-sizing:border-box}
+body{margin:0;background:#000}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+h1,h2,h3,p{margin:0}
+.app{position:relative;width:1440px;display:flex;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11"}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.tnum{font-variant-numeric:tabular-nums}
+.grow{flex:1 1 auto;min-width:0}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}
+.mu{color:var(--mu)}.di{color:var(--di)}.fg{color:var(--fg)}
+.xs{font-size:11px}.sm{font-size:12px}
+.w5{font-weight:500}.w6{font-weight:600}
+.rail{flex:0 0 52px;height:100%;background:#050505;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px}
+.ra{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--di);position:relative;flex-shrink:0;transition:background-color 150ms ease-out,color 150ms ease-out}
+.ra:hover{background:var(--hover);color:var(--tx)}
+.ra.on{background:var(--active);color:var(--fg)}
+.ra.on::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:2px;border-radius:0 2px 2px 0;background:var(--fg)}
+.rb{position:absolute;top:2px;right:1px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--pri);color:#fff;font-size:9.5px;font-weight:600;line-height:15px;text-align:center;box-shadow:0 0 0 2px #050505}
+.rb.dot-b{min-width:0;width:8px;height:8px;padding:0;top:6px;right:6px;background:#fbbf24}
+.rail-sep{width:20px;height:1px;background:var(--line);margin:4px 0}
+.sb{flex:0 0 288px;min-width:0;overflow:hidden;height:100%;background:var(--sb);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.sb-head{height:44px;padding:0 8px 0 8px;display:flex;align-items:center;gap:4px;flex-shrink:0}
+.sb-sec{padding:8px 14px 3px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--di);font-weight:500}
+.sb-foot{height:48px;padding:0 8px;border-top:1px solid var(--line);display:flex;align-items:center;gap:2px;flex-shrink:0}
+.acct{height:36px;padding:0 6px;border-radius:8px;display:flex;align-items:center;gap:8px}
+.acct:hover{background:var(--hover)}
+.search{height:28px;padding:0 4px 0 8px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--di);font-size:12.5px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+.th{display:block;margin:0 6px;padding:8px;border-radius:8px}
+.th.on:hover{background:rgba(255,255,255,.1)}
+.th:hover{background:var(--hover)}
+.th.on{background:var(--active)}
+.th-l1{display:flex;align-items:center;gap:6px;height:16px;font-size:11.5px;color:var(--di)}
+.th-t{font-size:13px;color:#d4d4d4;line-height:19px}
+.th.on .th-t{color:#fff;font-weight:500}
+.th-l3{display:flex;align-items:center;gap:7px;height:17px;font-size:11px;color:var(--di)}
+.th-l3 .mono{font-size:10.5px}
+.pb{border-radius:4px;font-size:8px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;letter-spacing:.02em}
+.ib{width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--di);flex-shrink:0}
+.ib:hover{background:var(--hover);color:var(--tx)}
+.ib.sm{width:24px;height:24px;border-radius:5px}
+.ib.on{background:var(--active);color:var(--fg)}
+.btn{height:28px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;white-space:nowrap;flex-shrink:0;color:var(--tx)}
+.btn.pri{background:#f5f5f5;color:#0a0a0a}
+.btn.blue{background:var(--pri);color:#fff}
+.btn.out{box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.out:hover,.btn.gh:hover{background:var(--hover)}
+.btn.gh{color:var(--mu);font-weight:400}
+.btn.sec{background:rgba(255,255,255,.07)}
+.btn.sm{height:24px;padding:0 8px;font-size:12px;border-radius:6px}
+.btn.pri:hover{background:#fff}
+.btn.blue:hover{background:#5b72ff}
+.btn.sec:hover{background:rgba(255,255,255,.1)}
+.btn.out.strong{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
+.btn.out.strong:hover{background:rgba(255,255,255,.08)}
+.btn>svg:first-child{margin-left:-3px}
+.btn.sm>svg:first-child{margin-left:-2px}
+.btn>svg:last-child{margin-right:-3px}
+.btn.sm>svg:last-child{margin-right:-2px}
+.btn.danger:hover{background:rgba(248,113,113,.08)}
+.btn.danger{color:#fca5a5;box-shadow:inset 0 0 0 1px rgba(248,113,113,.3)}
+.send{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.kbd{height:17px;min-width:17px;padding:0 4px;border-radius:4px;background:rgba(255,255,255,.06);box-shadow:inset 0 -1px 0 rgba(255,255,255,.06);font:500 10px 'JetBrains Mono',monospace;color:var(--mu);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.kbd+.kbd{margin-left:2px}
+.chip{height:19px;padding:0 6px;border-radius:5px;display:inline-flex;align-items:center;gap:4px;font-size:11px;background:rgba(255,255,255,.06);color:var(--mu);white-space:nowrap;flex-shrink:0;font-weight:500}
+.chip.ok{background:rgba(52,211,153,.1);color:#6ee7b7}
+.chip.warn{background:rgba(251,191,36,.1);color:#fcd34d}
+.chip.err{background:rgba(248,113,113,.1);color:#fca5a5}
+.chip.info{background:rgba(96,165,250,.1);color:#93c5fd}
+.chip.agent{background:rgba(167,139,250,.12);color:#c4b5fd}
+.chip.out{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.hx{height:16px;padding:0 5px;border-radius:4px;background:rgba(167,139,250,.12);color:#c4b5fd;font:500 10px 'JetBrains Mono',monospace;display:inline-flex;align-items:center;flex-shrink:0}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;display:inline-block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.card-h{height:38px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:var(--fg)}
+.pop{background:var(--pop);border:1px solid var(--line2);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+.mi{height:30px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx)}
+.mi:hover,.mi.on{background:var(--active)}
+.sep{height:1px;background:var(--line);margin:4px 0}
+.ml{padding:6px 8px 3px;font-size:11px;color:var(--di);font-weight:500}
+.top{height:44px;padding:0 8px 0 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.main{flex:1 1 auto;min-width:0;height:100%;display:flex;flex-direction:column;position:relative}
+.input{height:28px;padding:0 9px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--input);background:rgba(255,255,255,.02);display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx)}
+.switch{vertical-align:middle;width:28px;height:16px;border-radius:8px;background:rgba(255,255,255,.14);position:relative;flex-shrink:0;display:inline-block}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#d4d4d4}
+.switch{cursor:pointer}
+.cb{vertical-align:middle;width:16px;height:16px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;flex-shrink:0}
+.cb:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.36)}
+.cb.on{background:var(--pri);box-shadow:none}
+.cb.on:hover{background:#5b72ff}
+.switch:hover{background:rgba(255,255,255,.2)}
+.switch.on{background:var(--pri)}
+.switch.on:hover{background:#5b72ff}
+.switch.on::after{left:14px;background:#fff}
+.seg{height:26px;padding:2px;border-radius:7px;background:rgba(255,255,255,.05);display:inline-flex;gap:2px;flex-shrink:0}
+.seg>span{height:22px;padding:0 8px;border-radius:5px;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mu)}
+.seg>span.on{background:rgba(255,255,255,.11);color:var(--fg)}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden;flex-shrink:0;display:block}
+.bar>i{display:block;height:100%;border-radius:2px}
+.av{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:600;flex-shrink:0}
+.logo{border-radius:7px;box-shadow:inset 0 0 0 1px var(--line);background:#0c0c0c;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.srow{display:flex;align-items:center;gap:24px;padding:10px 14px;min-height:50px}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow-t{font-size:13px;color:var(--fg);font-weight:500}
+.srow-d{font-size:12px;color:var(--di);margin-top:1px;line-height:1.45}
+.ref{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:5px;background:rgba(255,255,255,.07);font-size:12.5px;font-weight:500;color:#f5f5f5;vertical-align:-4px;font-variant-numeric:tabular-nums}
+.code{font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06);color:var(--tx)}
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+.tbl th{height:30px;padding:0 10px;text-align:left;font-weight:400;font-size:11.5px;color:var(--di)}
+.tbl td{height:38px;padding:0 10px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl th:first-child,.tbl td:first-child{padding-left:14px}
+.tbl th:last-child,.tbl td:last-child{padding-right:10px}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.th,.mi,.ib,.btn,.acct,.switch,.cb,.send,.seg>span,.input{transition:background-color 150ms ease-out,color 150ms ease-out,box-shadow 150ms ease-out}
+.send:hover{background:#5b72ff}
+:where(a,button,[role=switch],[tabindex]):focus-visible{outline:2px solid #7b8fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.lbl{font-size:11px;color:var(--di);font-weight:500}
+.sb.nav{flex-basis:248px}
+.side{flex:0 0 344px;min-width:0;border-left:1px solid var(--line);background:#050505;display:flex;flex-direction:column;overflow:hidden}
+.side-h{height:44px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.side-sec{padding:12px 14px}
+.side-foot{min-height:48px;padding:8px 10px 8px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0;margin-top:auto}
+.pop-h{height:44px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pop-foot{min-height:34px;padding:6px 10px 6px 14px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);display:flex;align-items:center;gap:12px;font-size:11px;color:var(--di);flex-shrink:0}
+.dlg-h{height:48px;padding:0 12px 0 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.dlg-foot{min-height:52px;padding:8px 12px 8px 18px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.chip.xs{height:17px;padding:0 5px;font-size:10px}</style>
+</helmet>
+<div class="app" style="height:900px">
+
+<div class="f" style="position:absolute;inset:0 0 24px 0;align-items:stretch">
+<div class="col" style="width:48px;background:#0a0a0a;border-right:1px solid var(--line);align-items:center;padding-top:10px;gap:6px">
+<span class="f" style="width:36px;height:36px;justify-content:center;border-radius:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e5e5e5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /> <path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /> <path d="M3 5a2 2 0 0 0 2 2h3" /> <path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg></span><span class="f" style="width:36px;height:36px;justify-content:center;border-radius:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6e6e6e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg></span><span class="f" style="width:36px;height:36px;justify-content:center;border-radius:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6e6e6e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></svg></span><span class="f" style="width:36px;height:36px;justify-content:center;border-radius:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6e6e6e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg></span>
+<span class="f" style="width:36px;height:36px;justify-content:center;border-radius:8px;background:rgba(77,101,242,.16);position:relative"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#93a5ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 6V2H8" /> <path d="M15 11v2" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="M20 16a2 2 0 0 1-2 2H8.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 4 20.286V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" /> <path d="M9 11v2" /></svg><span style="position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#fbbf24"></span></span>
+</div>
+<div class="col" style="width:240px;background:#0a0a0a;border-right:1px solid var(--line)">
+<div class="lbl" style="height:36px;display:flex;align-items:center;padding:0 12px">feat/protocol-schema</div>
+<div class="f g2" style="height:24px;padding-left:10px;font-size:12px;color:#a3a3a3"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg><span class="trunc">core</span></div><div class="f g2" style="height:24px;padding-left:22px;font-size:12px;color:#a3a3a3"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg><span class="trunc">contracts</span></div><div class="f g2" style="height:24px;padding-left:34px;font-size:12px;color:#a3a3a3"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m5 16-3 3 3 3" /> <path d="m9 22 3-3-3-3" /></svg><span class="trunc">schema.go</span></div><div class="f g2" style="height:24px;padding-left:34px;font-size:12px;background:rgba(255,255,255,.06);color:#f5f5f5"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m5 16-3 3 3 3" /> <path d="m9 22 3-3-3-3" /></svg><span class="trunc">session.go</span></div><div class="f g2" style="height:24px;padding-left:22px;font-size:12px;color:#a3a3a3"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg><span class="trunc">internal</span></div><div class="f g2" style="height:24px;padding-left:10px;font-size:12px;color:#a3a3a3"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg><span class="trunc">desktop</span></div><div class="f g2" style="height:24px;padding-left:10px;font-size:12px;color:#a3a3a3"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg><span class="trunc">gateways</span></div><div class="f g2" style="height:24px;padding-left:10px;font-size:12px;color:#a3a3a3"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg><span class="trunc">go.mod</span></div>
+</div>
+<div class="grow col" style="min-width:0;background:#050505">
+<div class="f" style="height:36px;border-bottom:1px solid var(--line);background:#0a0a0a"><span class="f g2" style="height:100%;padding:0 14px;background:#050505;border-right:1px solid var(--line);font-size:12.5px;color:#f5f5f5"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m5 16-3 3 3 3" /> <path d="m9 22 3-3-3-3" /></svg>session.go<span class="chip warn xs">1 changement</span></span><span class="f g2" style="height:100%;padding:0 14px;font-size:12.5px;color:#8f8f8f"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m5 16-3 3 3 3" /> <path d="m9 22 3-3-3-3" /></svg>schema.go</span></div>
+<div class="f di xs" style="height:26px;padding:0 14px;gap:4px">core<svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m9 18 6-6-6-6" /></svg>contracts<svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m9 18 6-6-6-6" /></svg><span class="mu">session.go</span><span class="grow"></span><span class="f g1" style="color:#93a5ff"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></svg>proposé par Inventaire du protocole</span></div>
+<div style="padding-top:6px;position:relative">
+<div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">138</span><span style="white-space:pre;color:#d4d4d4"><span style="color:#c4b5fd">func</span> (s *<span style="color:#93c5fd">Session</span>) <span style="color:#fcd34d">Announce</span>(ctx context.Context) <span style="color:#93c5fd">error</span> {</span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">139</span><span style="white-space:pre;color:#d4d4d4">  gw, ok := s.host.<span style="color:#fcd34d">Gateway</span>(s.origin)</span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">140</span><span style="white-space:pre;color:#d4d4d4">  <span style="color:#c4b5fd">if</span> !ok {</span></div><div class="f mono" style="height:20px;font-size:12px;background:rgba(248,113,113,.1)"><span style="width:3px;align-self:stretch;background:#f87171"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">141</span><span style="white-space:pre;color:#d4d4d4">    <span style="color:#c4b5fd">return</span> s.home.<span style="color:#fcd34d">Announce</span>(ctx, s)</span></div><div class="f mono" style="height:20px;font-size:12px;background:rgba(52,211,153,.1)"><span style="width:3px;align-self:stretch;background:#34d399"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">141</span><span style="white-space:pre;color:#d4d4d4">    <span style="color:#c4b5fd">return</span> <span style="color:#93c5fd">ErrNoGateway</span></span></div><div class="f mono" style="height:20px;font-size:12px;background:rgba(77,101,242,.16)"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">142</span><span style="white-space:pre;color:#d4d4d4">  }</span></div><div class="f mono" style="height:20px;font-size:12px;background:rgba(77,101,242,.16)"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">143</span><span style="white-space:pre;color:#d4d4d4">  <span style="color:#c4b5fd">if</span> !s.<span style="color:#fcd34d">ModelReadable</span>() {</span></div><div class="f mono" style="height:20px;font-size:12px;background:rgba(77,101,242,.16)"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">144</span><span style="white-space:pre;color:#d4d4d4">    <span style="color:#c4b5fd">return</span> <span style="color:#93c5fd">nil</span></span></div><div class="f mono" style="height:20px;font-size:12px;background:rgba(77,101,242,.16)"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">145</span><span style="white-space:pre;color:#d4d4d4">  }</span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">146</span><span style="white-space:pre;color:#d4d4d4">  <span style="color:#c4b5fd">return</span> gw.<span style="color:#fcd34d">Announce</span>(ctx, s.<span style="color:#fcd34d">Summary</span>())</span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">147</span><span style="white-space:pre;color:#d4d4d4">}</span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">148</span><span style="white-space:pre;color:#d4d4d4"></span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">149</span><span style="white-space:pre;color:#d4d4d4"><span style="color:#c4b5fd">func</span> (s *<span style="color:#93c5fd">Session</span>) <span style="color:#fcd34d">ModelReadable</span>() <span style="color:#93c5fd">bool</span> {</span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">150</span><span style="white-space:pre;color:#d4d4d4">  <span style="color:#c4b5fd">return</span> s.state != <span style="color:#93c5fd">StateLegacy</span></span></div><div class="f mono" style="height:20px;font-size:12px;background:transparent"><span style="width:3px;align-self:stretch;background:transparent"></span><span class="tnum" style="width:44px;text-align:right;padding-right:16px;color:#6e6e6e">151</span><span style="white-space:pre;color:#d4d4d4">}</span></div>
+<div class="f g1" style="position:absolute;top:92px;left:320px;padding:2px;border-radius:7px;background:#141414;box-shadow:0 0 0 1px var(--line2),0 6px 20px rgba(0,0,0,.5)"><button class="btn sm" style="background:#f5f5f5;color:#0a0a0a"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 6 9 17l-5-5" /></svg>Garder</button><button class="btn gh sm">Rejeter</button></div>
+<div class="f g1" style="position:absolute;top:126px;left:300px;padding:2px 2px 2px 8px;border-radius:7px;background:#141414;box-shadow:0 0 0 1px var(--line2),0 6px 20px rgba(0,0,0,.5);font-size:11.5px"><span class="mu">4 lignes</span><button class="btn gh sm" style="color:var(--fg)"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /> <path d="M12 8v6" /> <path d="M9 11h6" /></svg>Envoyer à la session</button><span class="kbd">Ctrl</span><span class="kbd">Maj</span><span class="kbd">H</span></div>
+</div>
+</div>
+<div class="col" style="width:380px;background:#0a0a0a;border-left:1px solid var(--line)">
+<div class="f g2" style="height:36px;padding:0 10px 0 14px;border-bottom:1px solid var(--line)"><span class="lbl grow">herrscher</span><button class="ib sm" aria-label="Nouvelle session"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M5 12h14" /> <path d="M12 5v14" /></svg></button><button class="ib sm" aria-label="Ouvrir dans l’app"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></button></div>
+<div class="f g2" style="height:44px;padding:0 14px;border-bottom:1px solid var(--line)"><span class="pb" style="width:16px;height:16px;background:rgba(255,255,255,.08);color:#d4d4d4">HR</span><span class="fg w5 grow trunc" style="font-size:12.5px">Inventaire du protocole client</span><span class="chip warn"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg>accord</span></div>
+<div class="grow col" style="padding:14px;gap:12px;overflow:hidden">
+<div style="font-size:12.5px;line-height:1.55;color:#e5e5e5">Une passerelle absente ne passe plus par la maison : <span class="code">Announce</span> rend <span class="code">ErrNoGateway</span>. J’ai gardé le test de <span class="code">ModelReadable</span>.</div>
+<div class="card" style="padding:10px 12px;border-color:rgba(251,191,36,.3)"><div class="f g2"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg><span class="fg w5 grow" style="font-size:12.5px">Lancer la commande</span><span class="di xs tnum">3:58</span></div><div class="mono" style="font-size:11.5px;color:#d4d4d4;margin-top:6px">go test ./core/contracts/...</div><div class="f g2" style="margin-top:10px"><button class="btn pri sm grow" style="justify-content:center">Autoriser</button><button class="btn out sm grow" style="justify-content:center">Toujours</button><button class="btn gh sm">Refuser</button></div></div>
+</div>
+<div style="padding:10px;border-top:1px solid var(--line)">
+<div style="border-radius:12px;background:#0f0f0f;box-shadow:inset 0 0 0 1px var(--line2)">
+<div style="padding:8px 10px 0"><span class="chip" style="height:22px;background:rgba(77,101,242,.14);color:#93a5ff"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 20h-1a2 2 0 0 1-2-2 2 2 0 0 1-2 2H6" /> <path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7" /> <path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1" /> <path d="M6 4h1a2 2 0 0 1 2 2 2 2 0 0 1 2-2h1" /> <path d="M9 6v12" /></svg><span class="mono" style="font-size:11px">session.go:142-145</span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></span></div>
+<div style="padding:8px 12px 4px;font-size:13px;color:#f5f5f5">Ce test ne sert plus si l’état legacy disparaît ?<span style="display:inline-block;width:1px;height:15px;background:#f5f5f5;vertical-align:-3px;margin-left:1px"></span></div>
+<div class="f" style="padding:4px 6px 6px;gap:2px"><button class="btn gh sm" style="color:var(--tx)"><svg role="img" aria-label="Claude" width="12" height="12" viewBox="0 0 256 257" fill="#d97757" style="flex-shrink:0"><path d="m50.228 170.321 50.357-28.257.843-2.463-.843-1.361h-2.462l-8.426-.518-28.775-.778-24.952-1.037-24.175-1.296-6.092-1.297L0 125.796l.583-3.759 5.12-3.434 7.324.648 16.202 1.101 24.304 1.685 17.629 1.037 26.118 2.722h4.148l.583-1.685-1.426-1.037-1.101-1.037-25.147-17.045-27.22-18.017-14.258-10.37-7.713-5.25-3.888-4.925-1.685-10.758 7-7.713 9.397.649 2.398.648 9.527 7.323 20.35 15.75L94.817 91.9l3.889 3.24 1.555-1.102.195-.777-1.75-2.917-14.453-26.118-15.425-26.572-6.87-11.018-1.814-6.61c-.648-2.723-1.102-4.991-1.102-7.778l7.972-10.823L71.42 0 82.05 1.426l4.472 3.888 6.61 15.101 10.694 23.786 16.591 32.34 4.861 9.592 2.592 8.879.973 2.722h1.685v-1.556l1.36-18.211 2.528-22.36 2.463-28.776.843-8.1 4.018-9.722 7.971-5.25 6.222 2.981 5.12 7.324-.713 4.73-3.046 19.768-5.962 30.98-3.889 20.739h2.268l2.593-2.593 10.499-13.934 17.628-22.036 7.778-8.749 9.073-9.657 5.833-4.601h11.018l8.1 12.055-3.628 12.443-11.342 14.388-9.398 12.184-13.48 18.147-8.426 14.518.778 1.166 2.01-.194 30.46-6.481 16.462-2.982 19.637-3.37 8.88 4.148.971 4.213-3.5 8.62-20.998 5.184-24.628 4.926-36.682 8.685-.454.324.519.648 16.526 1.555 7.065.389h17.304l32.21 2.398 8.426 5.574 5.055 6.805-.843 5.184-12.962 6.611-17.498-4.148-40.83-9.721-14-3.5h-1.944v1.167l11.666 11.406 21.387 19.314 26.767 24.887 1.36 6.157-3.434 4.86-3.63-.518-23.526-17.693-9.073-7.972-20.545-17.304h-1.36v1.814l4.73 6.935 25.017 37.59 1.296 11.536-1.814 3.76-6.481 2.268-7.13-1.297-14.647-20.544-15.1-23.138-12.185-20.739-1.49.843-7.194 77.448-3.37 3.953-7.778 2.981-6.48-4.925-3.436-7.972 3.435-15.749 4.148-20.544 3.37-16.333 3.046-20.285 1.815-6.74-.13-.454-1.49.194-15.295 20.999-23.267 31.433-18.406 19.702-4.407 1.75-7.648-3.954.713-7.064 4.277-6.286 25.47-32.405 15.36-20.092 9.917-11.6-.065-1.686h-.583L44.07 198.125l-12.055 1.555-5.185-4.86.648-7.972 2.463-2.593 20.35-13.999-.064.065Z"></path></svg>Opus 5.5</button><button class="btn gh sm"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /> <rect width="20" height="8" x="2" y="14" rx="2" ry="2" /> <line x1="6" x2="6.01" y1="6" y2="6" /> <line x1="6" x2="6.01" y1="18" y2="18" /></svg>local</button><span class="grow"></span><button class="send" aria-label="Envoyer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></button></div>
+</div></div>
+</div>
+</div>
+<div class="f di xs" style="position:absolute;left:0;right:0;bottom:0;height:24px;padding:0 12px;gap:14px;background:#0a0a0a;border-top:1px solid var(--line)"><span class="f g1"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></svg>feat/protocol-schema</span><span class="grow"></span><span class="f g1" style="color:#93a5ff"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 6V2H8" /> <path d="M15 11v2" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="M20 16a2 2 0 0 1-2 2H8.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 4 20.286V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" /> <path d="M9 11v2" /></svg>herrscher, 2 sessions, 1 accord</span><span>Go</span><span class="tnum">Ln 142, Col 3</span></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

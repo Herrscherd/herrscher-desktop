@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/target", "!**/gen", "!**/icons", "!schema"]
+    "includes": ["**", "!**/target", "!**/gen", "!**/icons", "!schema", "!design/maquettes"]
   },
   "formatter": {
     "indentStyle": "space",
