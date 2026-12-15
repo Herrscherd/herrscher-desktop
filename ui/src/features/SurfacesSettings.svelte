@@ -6,7 +6,7 @@ import SettingsPageHead from "./SettingsPageHead.svelte";
 const { t } = useLocale();
 </script>
 
-<SettingsPageHead title={t("settings.nav.surfaces")} description={t("surfaces.description")} />
+<SettingsPageHead title={t("settings.nav.surfaces")} description={t("surfaces.description")} descriptionWidth="560px" />
 
 <Stack gap={2} marginCss="16px 0 0">
   <Text as="h2" size="md" weight={500} tone="mu" leading="body">{t("surfaces.terminal.title")}</Text>

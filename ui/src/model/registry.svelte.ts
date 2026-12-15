@@ -33,7 +33,6 @@ import {
   withTurnsOnlyWhenAway,
   withWidgetHidden,
   withWidgetOrder,
-  withZoom,
 } from "./profile";
 import {
   type ApplyResult,
@@ -72,7 +71,8 @@ import {
 } from "./surfaces";
 import type { ThemeChoice } from "./theme";
 import { listUserApps, markUserBundles, servedUserKinds } from "./userApps";
-import { type ZoomAction, type ZoomLevel, zoomAfter } from "./zoom";
+import type { ZoomAction, ZoomLevel } from "./zoom";
+import { ZoomPreference } from "./zoomPreference.svelte";
 
 function isResettable(snapshot: Snapshot): boolean {
   return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
@@ -80,6 +80,7 @@ function isResettable(snapshot: Snapshot): boolean {
 
 export class Registry {
   readonly #locale: Locale;
+  readonly #zoom: ZoomPreference;
   #queue: Promise<void> = Promise.resolve();
   #bundles = $state<UIBundle[]>([]);
   #profile = $state<UIProfile>(defaultProfile);
@@ -96,8 +97,12 @@ export class Registry {
   readonly rail = $derived(buildRail(this.#bundles, this.#profile));
   readonly settings = $derived(buildSettings(this.#bundles));
 
-  constructor(locale: Locale) {
+  constructor(
+    locale: Locale,
+    zoom: ZoomPreference = new ZoomPreference(null, () => Promise.resolve()),
+  ) {
     this.#locale = locale;
+    this.#zoom = zoom;
   }
 
   get route(): Route {
@@ -243,11 +248,11 @@ export class Registry {
   }
 
   get zoom(): ZoomLevel {
-    return this.#profile.appearance.zoom;
+    return this.#zoom.level;
   }
 
   changeZoom(action: ZoomAction): Promise<void> {
-    return this.#update((profile) => withZoom(profile, zoomAfter(profile.appearance.zoom, action)));
+    return this.#zoom.change(action);
   }
 
   get profileConflict(): boolean {

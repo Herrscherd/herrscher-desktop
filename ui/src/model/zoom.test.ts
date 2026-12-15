@@ -1,12 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { defaultZoom, isZoomLevel, zoomActionOfPress, zoomAfter, zoomLevels } from "./zoom";
+import {
+  defaultZoom,
+  isZoomLevel,
+  readZoomLevel,
+  writeZoomLevel,
+  zoomAfter,
+  zoomLevels,
+} from "./zoom";
 
-const press = (key: string, modifiers: { ctrl?: boolean; meta?: boolean; alt?: boolean } = {}) => ({
-  key,
-  ctrlKey: modifiers.ctrl ?? false,
-  metaKey: modifiers.meta ?? false,
-  altKey: modifiers.alt ?? false,
-});
+const storageHolding = (value: string | null) => {
+  const written: string[] = [];
+  return {
+    written,
+    storage: {
+      getItem: () => value,
+      setItem: (_key: string, text: string) => {
+        written.push(text);
+      },
+    },
+  };
+};
+
+const failingStorage = {
+  getItem: (): string | null => {
+    throw new Error("denied");
+  },
+  setItem: (): void => {
+    throw new Error("denied");
+  },
+};
 
 describe("zoom steps", () => {
   it("offers the steps of the interface zoom, from 50 to 200 percent", () => {
@@ -32,23 +54,26 @@ describe("zoom steps", () => {
   });
 });
 
-describe("zoom shortcuts", () => {
-  it("uses Control on Linux and Windows", () => {
-    expect(zoomActionOfPress(press("=", { ctrl: true }), false)).toBe("in");
-    expect(zoomActionOfPress(press("+", { ctrl: true }), false)).toBe("in");
-    expect(zoomActionOfPress(press("-", { ctrl: true }), false)).toBe("out");
-    expect(zoomActionOfPress(press("0", { ctrl: true }), false)).toBe("reset");
+describe("local zoom level", () => {
+  it("reads the stored level back as it was saved", () => {
+    expect(readZoomLevel(storageHolding("150").storage)).toBe(150);
   });
 
-  it("uses Command on macOS and ignores Control there", () => {
-    expect(zoomActionOfPress(press("=", { meta: true }), true)).toBe("in");
-    expect(zoomActionOfPress(press("0", { meta: true }), true)).toBe("reset");
-    expect(zoomActionOfPress(press("=", { ctrl: true }), true)).toBeNull();
+  it("reads 100 percent when nothing or an unoffered value is stored", () => {
+    expect(readZoomLevel(storageHolding(null).storage)).toBe(100);
+    expect(readZoomLevel(storageHolding("133").storage)).toBe(100);
+    expect(readZoomLevel(storageHolding("").storage)).toBe(100);
   });
 
-  it("ignores the keys without the primary modifier or with Alt", () => {
-    expect(zoomActionOfPress(press("="), false)).toBeNull();
-    expect(zoomActionOfPress(press("=", { ctrl: true, alt: true }), false)).toBeNull();
-    expect(zoomActionOfPress(press("a", { ctrl: true }), false)).toBeNull();
+  it("reads 100 percent when the storage cannot be read or is missing", () => {
+    expect(readZoomLevel(failingStorage)).toBe(100);
+    expect(readZoomLevel(null)).toBe(100);
+  });
+
+  it("writes the level and survives a storage that refuses the write", () => {
+    const { storage, written } = storageHolding(null);
+    writeZoomLevel(storage, 125);
+    expect(written).toEqual(["125"]);
+    expect(() => writeZoomLevel(failingStorage, 125)).not.toThrow();
   });
 });

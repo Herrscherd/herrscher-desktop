@@ -208,9 +208,8 @@ describe("profile writes", () => {
     expect(JSON.parse(sent[1]?.[sent[1].indexOf("--profile") + 1] ?? "{}").appearance).toEqual({
       density: "compact",
       accent: "teal",
-      zoom: 100,
     });
-    expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal", zoom: 100 });
+    expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal" });
     expect(fake.version).toBe(3);
   });
 
@@ -303,11 +302,7 @@ describe("profile writes", () => {
     expect(registry.profileConflict).toBe(true);
     await registry.setAccent("teal");
     expect(registry.profileConflict).toBe(false);
-    expect(registry.profile.appearance).toEqual({
-      density: "comfortable",
-      accent: "teal",
-      zoom: 100,
-    });
+    expect(registry.profile.appearance).toEqual({ density: "comfortable", accent: "teal" });
   });
 
   it("does not retry a refusal whose revision did not change, and reports it", async () => {
@@ -385,7 +380,7 @@ describe("profile writes", () => {
     release();
     await Promise.all([first, second]);
     expect(fake.log).toEqual(["set:start", "set:end", "set:start", "set:end"]);
-    expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal", zoom: 100 });
+    expect(registry.profile.appearance).toEqual({ density: "compact", accent: "teal" });
     expect(registry.saveFailure).toBeNull();
     expect(sentWith("set").map(revisionSent)).toEqual([hex(1), hex(2)]);
   });

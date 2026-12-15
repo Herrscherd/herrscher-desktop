@@ -30,6 +30,15 @@ describe("canonicalShortcut", () => {
 });
 
 describe("shortcutOfPress", () => {
+  it("reads the shifted plus and underscore as the unshifted key", () => {
+    expect(shortcutOfPress({ ...noKeys, key: "+", ctrlKey: true, shiftKey: true })).toBe(
+      "Control+=",
+    );
+    expect(shortcutOfPress({ ...noKeys, key: "_", ctrlKey: true, shiftKey: true })).toBe(
+      "Control+-",
+    );
+  });
+
   it("reads the shortcut of a key press", () => {
     expect(shortcutOfPress({ ...noKeys, key: "k", ctrlKey: true, shiftKey: true })).toBe(
       "Control+Shift+K",

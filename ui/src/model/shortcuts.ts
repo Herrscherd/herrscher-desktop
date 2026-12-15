@@ -60,10 +60,16 @@ export function isShortcut(value: string): boolean {
   return canonicalShortcut(value) === value;
 }
 
+const unshiftedKeys = new Map<string, string>([
+  ["+", "="],
+  ["_", "-"],
+]);
+
 export function shortcutOfPress(press: KeyPress): string | null {
   if (modifierKeys.has(press.key)) {
     return null;
   }
+  const unshiftedKey = unshiftedKeys.get(press.key);
   const modifiers: string[] = [];
   if (press.ctrlKey) {
     modifiers.push("Control");
@@ -74,10 +80,10 @@ export function shortcutOfPress(press: KeyPress): string | null {
   if (press.altKey) {
     modifiers.push("Alt");
   }
-  if (press.shiftKey) {
+  if (press.shiftKey && unshiftedKey === undefined) {
     modifiers.push("Shift");
   }
-  return canonicalShortcut([...modifiers, press.key].join("+"));
+  return canonicalShortcut([...modifiers, unshiftedKey ?? press.key].join("+"));
 }
 
 export function effectiveShortcut(

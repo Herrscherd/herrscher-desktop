@@ -34,10 +34,19 @@ const platform = globalThis.navigator?.platform ?? "";
 const shortcutLabels: Record<BuiltinShortcutId, MessageKey> = {
   palette: "shortcuts.palette",
   focus: "shortcuts.focus",
+  zoomIn: "appearance.zoomIn",
+  zoomOut: "appearance.zoomOut",
+  zoomReset: "appearance.zoomReset",
 };
 const targets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const conflicting = $derived(shortcutConflicts(targets));
-let drafts = $state<Record<BuiltinShortcutId, string>>({ palette: "", focus: "" });
+let drafts = $state<Record<BuiltinShortcutId, string>>({
+  palette: "",
+  focus: "",
+  zoomIn: "",
+  zoomOut: "",
+  zoomReset: "",
+});
 let problem = $state<{ id: string; kind: "invalid" | "conflict" } | null>(null);
 const issueLabels: Record<ProfileIssue, MessageKey> = {
   corrupt: "profile.issue.corrupt",

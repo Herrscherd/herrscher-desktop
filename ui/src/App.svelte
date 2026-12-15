@@ -5,12 +5,13 @@ import { provideLocale } from "./i18n/context";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
-import { zoomActionOfPress } from "./model/zoom";
+import { zoomStorage } from "./model/zoom";
+import { ZoomPreference } from "./model/zoomPreference.svelte";
 import { setWebviewZoom } from "./zoom";
 
 const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
-const registry = new Registry(locale);
+const registry = new Registry(locale, new ZoomPreference(zoomStorage(), setWebviewZoom));
 
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;
@@ -44,23 +45,6 @@ $effect(() => {
   const { density, accent } = registry.profile.appearance;
   document.documentElement.dataset.density = density;
   document.documentElement.dataset.accent = accent;
-});
-
-$effect(() => {
-  const mac = /Mac/.test(navigator.platform);
-  const zoomOnKey = (event: KeyboardEvent) => {
-    const action = zoomActionOfPress(event, mac);
-    if (action !== null) {
-      event.preventDefault();
-      void registry.changeZoom(action);
-    }
-  };
-  window.addEventListener("keydown", zoomOnKey, { capture: true });
-  return () => window.removeEventListener("keydown", zoomOnKey, { capture: true });
-});
-
-$effect(() => {
-  void setWebviewZoom(registry.zoom);
 });
 
 $effect(() => {

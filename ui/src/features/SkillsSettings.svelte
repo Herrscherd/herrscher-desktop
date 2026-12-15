@@ -110,7 +110,7 @@ function sharingLabel(approved: boolean): string {
 <Stack direction="column" gap={6}>
   <Stack direction="column" gap={1}>
     <Text as="h2" size="lg" weight={600} tone="fg">{t("skills.title")}</Text>
-    <Text size="md" tone="mu">{t("skills.intro")}</Text>
+    <Text size="md" tone="mu" maxWidthCss="640px">{t("skills.intro")}</Text>
   </Stack>
 
   {#if stale}
