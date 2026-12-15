@@ -5,9 +5,11 @@ export interface SettingsLayout {
 
 const standardLayout: SettingsLayout = { padding: "28px 40px 0", width: 840 };
 
+const fullWidthLayout: SettingsLayout = { padding: "28px 32px 0", width: "full" };
+
 const fullWidthLayouts = new Map<string, SettingsLayout>([
-  ["skills", { padding: "28px 32px 0", width: "full" }],
-  ["mcp", { padding: "28px 32px 0", width: "full" }],
+  ["skills", fullWidthLayout],
+  ["mcp", fullWidthLayout],
 ]);
 
 export function settingsLayoutFor(section: string): SettingsLayout {
