@@ -56,6 +56,7 @@ let {
 }: Props = $props();
 
 const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
+const descriptionId = `${$props.id()}-description`;
 </script>
 
 <button
@@ -77,7 +78,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   aria-expanded={expanded}
   aria-haspopup={popup}
   aria-pressed={pressed}
-  aria-description={description}
+  aria-describedby={description === undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
 >
   {#if icon}
@@ -86,6 +87,9 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   {@render children()}
   {#if iconEnd}
     <Icon glyph={iconEnd} size={glyphSize} />
+  {/if}
+  {#if description !== undefined}
+    <span id={descriptionId} hidden>{description}</span>
   {/if}
 </button>
 
