@@ -643,14 +643,6 @@
       "field": "height",
       "kind": "box",
       "maquette": 388.59375
-    },
-    {
-      "app": 590.328125,
-      "delta": -337.671875,
-      "fid": "follow-popover",
-      "field": "x",
-      "kind": "box",
-      "maquette": 928
     }
   ]
 }

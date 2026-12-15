@@ -39,6 +39,7 @@
   "conversation.label": "Conversation",
   "conversation.pick": "Pick a session",
   "conversation.pickHint": "Its conversation shows here and follows live.",
+  "conversation.moreActions": "More actions",
   "conversation.empty": "Nothing in the journal",
   "conversation.emptyHint": "The daemon keeps the latest exchanges in memory. Write to start a turn.",
   "conversation.working": "Working…",

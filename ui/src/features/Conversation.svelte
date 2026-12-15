@@ -11,6 +11,7 @@ import {
   Crumb,
   DashedNote,
   Dock,
+  Ellipsis,
   EmptyState,
   IconButton,
   Kbd,
@@ -22,20 +23,18 @@ import {
   Pill,
   QueuedLine,
   ScrollArea,
+  Separator,
   Spacer,
+  SquareTerminal,
+  Stack,
   Step,
   Text,
-  ToggleChip,
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
 import { isTurnRunning } from "../model/events";
-import {
-  focusShortcutKeys,
-  focusSummary,
-  shortcutModifier,
-  shortcutModifierKeys,
-} from "../model/focus";
+import { terminalCommand } from "../model/follow";
+import { focusSummary, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
@@ -67,7 +66,7 @@ interface Props {
   sidebarOverlay: boolean;
   onshowsidebar: () => void;
   ontogglepanel: () => void;
-  ontogglefocus: () => void;
+  onopenpalette: () => void;
 }
 
 let {
@@ -79,8 +78,16 @@ let {
   sidebarOverlay,
   onshowsidebar,
   ontogglepanel,
-  ontogglefocus,
+  onopenpalette,
 }: Props = $props();
+
+async function copyTerminal() {
+  try {
+    await navigator.clipboard.writeText(terminalCommand);
+  } catch {
+    return;
+  }
+}
 
 const { language, t } = useLocale();
 const session = $derived(workspace.selected);
@@ -164,16 +171,13 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           {t("salon.tab")}
         </Button>
       {/if}
-      <FollowMenu {session} />
-      <ToggleChip
-        label={t("focus.label")}
-        pressed={focused}
-        keys={[t(shortcutModifierKeys[modifier]), t("focus.shortcutKey")]}
-        keyshortcuts={focusShortcutKeys(modifier)}
-        onclick={ontogglefocus}
-      >
-        {t("focus.chip")}
-      </ToggleChip>
+      {#if focused}
+        <Stack direction="row" align="center" gap={1}>
+          <Text size="xs" tone="di">{t("focus.chip")}</Text>
+          <Kbd>{t(shortcutModifierKeys[modifier])}</Kbd>
+          <Kbd>{t("focus.shortcutKey")}</Kbd>
+        </Stack>
+      {/if}
       {#if focused && summary !== null}
         <Pill label={t("focus.costLabel", { cost: costText })}>
           {#if contextPercent !== null}
@@ -183,6 +187,10 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Text size="xs" tone="mu" numeric>{costText}</Text>
         </Pill>
       {/if}
+      <FollowMenu {session} />
+      <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
+      <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
+      <Separator orientation="vertical" length={18} />
       <IconButton
         glyph={PanelRight}
         label={panelOpen ? t("panel.hide") : t("panel.show")}
