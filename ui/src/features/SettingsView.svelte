@@ -95,7 +95,7 @@ const visibleGroups = $derived(
 </script>
 
 <Stack direction="row" align="stretch" grow>
-  <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px">
+  <Sidebar label={t("settings.navLabel")} width={248} footPadding="0 14px" fill>
     {#snippet header()}
       <Stack direction="row" gap={2} align="center" justify="between" grow>
         <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
@@ -105,7 +105,7 @@ const visibleGroups = $derived(
     <Stack paddingCss="0 8px 6px">
       <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
     </Stack>
-    <Stack paddingCss="0 8px" fid="nav">
+    <Stack paddingCss="0 8px" gapCss="normal" grow scrollY fid="nav">
       {#each visibleGroups as group (group.key)}
         <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
         {#each group.sections as item (item.id)}

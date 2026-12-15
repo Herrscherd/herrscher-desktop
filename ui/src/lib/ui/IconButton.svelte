@@ -6,6 +6,7 @@ interface Props {
   glyph: IconGlyph;
   label: string;
   size?: "sm" | "md";
+  glyphSize?: 14 | 16 | undefined;
   active?: boolean;
   expanded?: boolean | undefined;
   controls?: string | undefined;
@@ -19,6 +20,7 @@ let {
   glyph,
   label,
   size = "md",
+  glyphSize = undefined,
   active = false,
   expanded,
   controls,
@@ -27,7 +29,7 @@ let {
   type = "button",
   onclick,
 }: Props = $props();
-const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 : 15);
+const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 : 15);
 </script>
 
 <button
@@ -44,7 +46,7 @@ const iconSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 : 15);
   {disabled}
   {onclick}
 >
-  <Icon {glyph} size={iconSize} />
+  <Icon {glyph} size={glyphSize ?? defaultGlyphSize} />
 </button>
 
 <style>

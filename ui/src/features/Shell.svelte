@@ -250,7 +250,9 @@ onMount(() => {
 <ShellColumn>
 {#snippet children()}
 <Frame>
-  <AppRail {registry} {running} firstRunEnabled={workspace.online} />
+  {#if !settingsOpen}
+    <AppRail {registry} {running} firstRunEnabled={workspace.online} />
+  {/if}
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
       {#snippet header()}{/snippet}

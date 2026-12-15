@@ -5,9 +5,10 @@ interface Props {
   width?: number;
   fill?: "auto" | "info" | "mu";
   decorative?: boolean;
+  grow?: boolean;
 }
 
-let { value, label, width = 56, fill = "auto", decorative = false }: Props = $props();
+let { value, label, width = 56, fill = "auto", decorative = false, grow = false }: Props = $props();
 
 const clamped = $derived(Math.min(1, Math.max(0, value)));
 const autoTone = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : "pri");
@@ -15,18 +16,19 @@ const tone = $derived(fill === "auto" ? autoTone : fill);
 </script>
 
 {#if decorative}
-  <span class="progress" aria-hidden="true" style:width="{width}px">
+  <span class="progress" class:grow aria-hidden="true" style:width={grow ? undefined : `${width}px`}>
     <span class="fill" data-variant={tone} style:width="{clamped * 100}%"></span>
   </span>
 {:else}
   <span
     class="progress"
+    class:grow
     role="progressbar"
     aria-label={label}
     aria-valuemin={0}
     aria-valuemax={100}
     aria-valuenow={Math.round(clamped * 100)}
-    style:width="{width}px"
+    style:width={grow ? undefined : `${width}px`}
   >
     <span class="fill" data-variant={tone} style:width="{clamped * 100}%"></span>
   </span>
@@ -40,6 +42,11 @@ const tone = $derived(fill === "auto" ? autoTone : fill);
     border-radius: 2px;
     background: var(--track);
     overflow: hidden;
+  }
+
+  .progress.grow {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .fill {

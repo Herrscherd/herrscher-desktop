@@ -9,12 +9,13 @@ interface Props {
   overlay?: boolean;
   width?: number;
   footPadding?: string | undefined;
+  fill?: boolean;
 }
 
-let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined }: Props = $props();
+let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, fill = false }: Props = $props();
 </script>
 
-<aside class="sidebar" class:overlay style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label}>
+<aside class="sidebar" class:overlay class:fill style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label}>
   <div class="head">{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
@@ -57,6 +58,13 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     min-height: 0;
     overflow-y: auto;
     padding-bottom: 8px;
+  }
+
+  .sidebar.fill .body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
   }
 
   .foot {

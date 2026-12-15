@@ -3,15 +3,17 @@ import { untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
+  Badge,
   Button,
   Card,
   Check,
+  ChevronDown,
+  ChevronRight,
   Chip,
-  type DataColumn,
-  DataTable,
+  Icon,
+  IconButton,
   Monogram,
   Notice,
-  Plus,
   Preformatted,
   Progress,
   RotateCw,
@@ -19,26 +21,23 @@ import {
   Spacer,
   Stack,
   Text,
+  TriangleAlert,
 } from "../lib/ui";
+import type { SelectGroup } from "../lib/ui/Select.svelte";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
 import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
-import {
-  type Notice as HealthNotice,
-  noticeLook,
-  remedyCommand,
-  type StateTone,
-  stateLook,
-} from "../model/health";
+import { type Notice as HealthNotice, noticeLook, remedyCommand, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
-import type { ModelOption } from "../model/models";
 import {
   type AccountCard,
-  addAccountCommand,
+  joinedAccountNames,
   type ProviderCard,
   type ProviderPage,
   percentText,
+  providerLayout,
   providerPage,
+  providerStateKey,
 } from "../model/providers";
 import type { Registry } from "../model/registry.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
@@ -52,7 +51,8 @@ let { registry, daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
-let addingTo = $state<string | null>(null);
+let reconnecting = $state<string | null>(null);
+let toggled = $state<string[]>([]);
 let fallback = $state<Reading<boolean> | null>(null);
 let fallbackFailure = $state<Failure | null>(null);
 const startLoad = latestRequests();
@@ -61,18 +61,13 @@ const fallbackOptions = $derived([
   { value: "planned", label: t("providers.fallback.planned") },
 ]);
 const fallbackValue = $derived(fallback?.ok && fallback.value ? "next" : "planned");
-
-function accountColumns(count: number): DataColumn[] {
-  return [
-    { key: "account", label: t("providers.accountCount", { count }) },
-    { key: "plan", label: t("providers.plan"), width: "110px", hideWhenCompact: true },
-    { key: "quota", label: t("providers.quotaWeek"), width: "160px", compactWidth: "120px" },
-  ];
-}
-
-function chipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err" | "info" | "agent" {
-  return tone === "idle" ? "neutral" : tone;
-}
+const fallbackGroups = $derived<SelectGroup[]>([{ label: null, options: fallbackOptions }]);
+const cards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "card") : []);
+const compactCards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "compact") : []);
+const accountTints = ["var(--account-tint-1)", "var(--account-tint-2)", "var(--account-tint-3)"] as const;
+const actionSlotPx = 24;
+const toggleSlotPx = 28;
+const addProviderSlotPx = 141;
 
 $effect(() => {
   if (daemonOnline) {
@@ -108,242 +103,249 @@ async function changeFallback(next: boolean) {
   }
 }
 
-function toggleAdding(name: string) {
-  addingTo = addingTo === name ? null : name;
+function toggleReconnect(name: string) {
+  reconnecting = reconnecting === name ? null : name;
 }
 
-function isImplicit(card: ProviderCard): boolean {
-  return card.accounts.length === 1 && card.accounts[0]?.name === "";
+function openByDefault(index: number): boolean {
+  return index === 0;
+}
+
+function isOpen(card: ProviderCard, index: number): boolean {
+  return toggled.includes(card.name) !== openByDefault(index);
+}
+
+function toggleCard(card: ProviderCard) {
+  toggled = toggled.includes(card.name) ? toggled.filter((name) => name !== card.name) : [...toggled, card.name];
+}
+
+function accountName(account: AccountCard): string {
+  return account.name === "" ? t("providers.account.implicit") : account.name;
+}
+
+function accountInitial(account: AccountCard): string {
+  return account.name === "" ? "·" : account.name.charAt(0).toLocaleUpperCase(language);
+}
+
+function providerInitial(card: ProviderCard): string {
+  return card.name.charAt(0).toLocaleUpperCase(language);
+}
+
+function planOf(account: AccountCard): string {
+  return account.limits === null || account.limits.plan === "" ? t("providers.planUnknown") : account.limits.plan;
+}
+
+function weeklyOf(account: AccountCard) {
+  return account.limits?.limits.find((row) => row.window === "weekly");
+}
+
+function summaryOf(card: ProviderCard): string | null {
+  const named = card.accounts.filter((account) => account.name !== "");
+  if (named.length === 0) {
+    return null;
+  }
+  const names = joinedAccountNames(
+    named.map((account) => account.name),
+    language,
+  );
+  return named.length === 1 ? t("providers.summary.one", { names }) : t("providers.summary.many", { count: named.length, names });
+}
+
+function noticeText(notice: HealthNotice): string {
+  const look = noticeLook(notice);
+  return t(look.key, look.params);
+}
+
+function chipLabel(card: ProviderCard): string {
+  return t(providerStateKey(card.state));
+}
+
+function chipTone(card: ProviderCard): "neutral" | "ok" | "warn" {
+  const tone = stateLook(card.state).tone;
+  return tone === "ok" ? "ok" : tone === "warn" || tone === "err" ? "warn" : "neutral";
+}
+
+function avatarTint(index: number): string {
+  return accountTints[index % accountTints.length] ?? accountTints[0];
+}
+
+function isWarning(card: ProviderCard): boolean {
+  return card.state === "degraded" || card.state === "down";
+}
+
+function hasDefaultAccount(card: ProviderCard): boolean {
+  return card.accounts.some((account) => account.isDefault);
+}
+
+function remedyFor(card: ProviderCard): string | null {
+  return card.remedy === null ? null : remedyCommand(card.remedy);
 }
 </script>
-
-{#snippet remedy(notice: HealthNotice)}
-  {@const look = noticeLook(notice)}
-  {@const command = remedyCommand(notice)}
-  <Text size="sm" tone="mu">{t(look.key, look.params)}</Text>
-  {#if command !== null}
-    <Preformatted text={command} />
-  {/if}
-{/snippet}
-
-{#snippet accountCell(account: AccountCard, key: string)}
-  {#if key === "account"}
-    <Stack direction="row" gap={3} align="center">
-      <Monogram letter={account.name === "" ? "·" : account.name.charAt(0).toLocaleUpperCase(language)} size="xs" tone="account" />
-      <Stack direction="column" gap={0}>
-        <Stack direction="row" gap={2} align="center">
-          <Text size="base" tone="fg" weight={500}>
-            {account.name === "" ? t("providers.account.implicit") : account.name}
-          </Text>
-          {#if account.isDefault}
-            <Chip outline>{t("health.default")}</Chip>
-          {/if}
-        </Stack>
-        {#if account.detail !== null}
-          {@const detail = noticeLook(account.detail)}
-          <Text size="xs" tone="di">{t(detail.key, detail.params)}</Text>
-        {/if}
-        <ObjectSurfaces {registry} object="account" row={account} />
-      </Stack>
+<Stack direction="column" gapCss="0" maxWidthCss="840px" marginCss="0 auto" paddingCss="28px 40px 0">
+  <Stack direction="row" align="start" gapCss="16px" marginCss="0 0 4px" fid="header">
+    <Stack direction="column" grow gapCss="4px">
+      <Text as="h1" fontSize="16px" weight={600} tone="fg">{t("providers.title")}</Text>
+      <Text as="p" size="md" tone="mu" maxWidthCss="492.890625px" fid="provider-intro">{t("providers.intro")}</Text>
     </Stack>
-  {:else if key === "plan"}
-    <Text size="sm" tone="mu">
-      {account.limits === null || account.limits.plan === "" ? t("providers.planUnknown") : account.limits.plan}
-    </Text>
-  {:else}
-    {@const weekly = account.limits?.limits.find((row) => row.window === "weekly")}
-    {#if weekly !== undefined}
-      <Stack direction="row" gap={2} align="center">
-        <Progress value={weekly.usedPercent / 100} label={t("providers.quotaWeek")} width={56} />
-        <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
-      </Stack>
-    {:else}
-      <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
-    {/if}
-  {/if}
-{/snippet}
-
-{#snippet providerHead(card: ProviderCard)}
-  {@const look = stateLook(card.state)}
-  <Stack direction="row" gap={3} align="center">
-    <Monogram letter={card.name.charAt(0).toLocaleUpperCase(language)} size="md" tone="tile" />
-    <Stack direction="column" gap={0} grow>
-      <Stack direction="row" gap={2} align="center">
-        <Text weight={500} tone="fg">{card.name}</Text>
-        <Chip tone={chipTone(look.tone)}>{t(look.key)}</Chip>
-      </Stack>
-      {#if card.detail !== null}
-        {@const detail = noticeLook(card.detail)}
-        {#if t(detail.key, detail.params) !== t(look.key)}
-          <Text size="xs" tone="di" mono>{t(detail.key, detail.params)}</Text>
-        {/if}
-      {/if}
-    </Stack>
+    <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void load()}>{t("providers.detect")}</Button>
+    <Spacer width={addProviderSlotPx} />
   </Stack>
-{/snippet}
 
-{#snippet modelChip(model: ModelOption)}
-  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
-{/snippet}
-
-{#snippet fallbackChoice()}
-  <Text size="sm" tone="di" width="114px">{t("providers.fallback.label")}</Text>
-  <Select
-    label={t("providers.fallback.label")}
-    groups={[{ label: null, options: fallbackOptions }]}
-    framed
-    chevron
-    leading="body"
-    width="200px"
-    bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
-  />
-{/snippet}
-
-{#snippet providerCard(card: ProviderCard, first: boolean)}
-  <Card fid={`provider-${card.name}`}>
-    <Stack direction="column" gap={0}>
-      <Stack direction="column" gap={3}>
-        {@render providerHead(card)}
-        {#if card.remedy !== null}
-          {@render remedy(card.remedy)}
-        {/if}
-      </Stack>
-      <DataTable
-        fid={`provider-${card.name}-accounts`}
-        label={t("providers.accountCount", { count: card.accounts.length })}
-        columns={accountColumns(card.accounts.length)}
-        rows={card.accounts}
-        rowKey={(account) => account.name}
-        rowHeight={36}
-        headerVariant="label"
-      >
-        {#snippet cell(account, key)}
-          {@render accountCell(account, key)}
-        {/snippet}
-      </DataTable>
-      {#if card.models.length > 0}
-        <Stack direction="column" gap={2} fid={`provider-${card.name}-models`}>
-          <Text tone="fg" weight={500}>{t("providers.models")}</Text>
-          <Stack direction="row" gap={1} wrap>
-            {#each card.models as model (model.id)}
-              {@render modelChip(model)}
-            {/each}
-          </Stack>
-        </Stack>
-      {/if}
-      {@const addCommand = addAccountCommand(card.name, t)}
-      <Stack direction="column" gap={2}>
-        <Stack direction="row" gap={2} align="center">
-          {#if addCommand === null}
-            <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
-          {:else}
-            <Button
-              size="sm"
-              variant="ghostText"
-              icon={Plus}
-              iconSize={13}
-              tight
-              loose
-              pressed={addingTo === card.name}
-              onclick={() => {
-                toggleAdding(card.name);
-              }}>{t("providers.addAccount")}</Button
-            >
-          {/if}
-          {#if first && fallback !== null}
-            <Spacer />
-            {@render fallbackChoice()}
-          {/if}
-        </Stack>
-        {#if addCommand !== null && addingTo === card.name}
-          <Stack direction="column" gap={2}>
-            <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
-            <Preformatted text={addCommand} />
-          </Stack>
-        {/if}
-      </Stack>
-    </Stack>
-  </Card>
-{/snippet}
-
-{#snippet implicitCard(card: ProviderCard, first: boolean)}
-  {@const look = stateLook(card.state)}
-  <Card fid={`provider-${card.name}`}>
-    <Stack direction="column" gap={3}>
-      <Stack direction="row" gap={3} align="center">
-        <Monogram letter={card.name.charAt(0).toLocaleUpperCase(language)} size="sm" tone="tile" />
-        <Text weight={500} tone="fg">{card.name}</Text>
-        {#if card.detail !== null}
-          {@const detail = noticeLook(card.detail)}
-          {#if t(detail.key, detail.params) !== t(look.key)}
-            <Text size="sm" tone="di">{t(detail.key, detail.params)}</Text>
-          {/if}
-        {/if}
-        <Spacer />
-        <Chip tone={chipTone(look.tone)}>{t(look.key)}</Chip>
-      </Stack>
-      {#if card.remedy !== null}
-        {@render remedy(card.remedy)}
-      {/if}
-      {#if card.models.length > 0}
-        <Stack direction="row" gap={1} wrap fid={`provider-${card.name}-models`}>
-          {#each card.models as model (model.id)}
-            {@render modelChip(model)}
-          {/each}
-        </Stack>
-      {/if}
-      {#if first && fallback !== null}
-        <Stack direction="row" gap={2} align="center">
-          <Spacer />
-          {@render fallbackChoice()}
-        </Stack>
-      {/if}
-    </Stack>
-  </Card>
-{/snippet}
-
-<Stack direction="column" gap={4}>
-  <Stack direction="row" gap={4} align="start" fid="header">
-    <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("providers.title")}</Text>
-      <Text size="md" tone="mu">{t("providers.intro")}</Text>
-    </Stack>
-    <Button size="sm" variant="outline" icon={RotateCw} iconSize={13} tight loose disabled={!daemonOnline} onclick={() => void load()}>
-      {t("providers.detect")}
-    </Button>
-  </Stack>
-  {#if page === null}
-    <Text tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
-  {:else}
-    {#if !daemonOnline}
-      <Notice lead={t("providers.stale")} />
-    {/if}
-    {#if !page.ok}
-      <Notice
-        lead={t(`failure.${page.failure.code}`)}
-        detail={page.failure.detail === "" ? t("daemon.noDetail") : page.failure.detail}
-      />
+  <Stack direction="column" gapCss="0" marginCss="16px 0 0">
+    {#if page === null}
+      <Text as="p" size="sm" tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
     {:else}
-      {#if page.limitsFailure !== null}
+      {#if !daemonOnline}
+        <Notice lead={t("providers.stale")} />
+      {/if}
+      {#if !page.ok}
         <Notice
-          lead={t("providers.limits.failed")}
-          detail={page.limitsFailure.detail === "" ? t("daemon.noDetail") : page.limitsFailure.detail}
+          lead={t(`failure.${page.failure.code}`)}
+          detail={page.failure.detail === "" ? t("daemon.noDetail") : page.failure.detail}
         />
-      {/if}
-      <Stack direction="column" gap={2}>
-        {#each page.cards as card, index (card.name)}
-          {#if isImplicit(card)}
-            {@render implicitCard(card, index === 0)}
-          {:else}
-            {@render providerCard(card, index === 0)}
-          {/if}
+      {:else}
+        {#if page.limitsFailure !== null}
+          <Notice
+            lead={t("providers.limits.failed")}
+            detail={page.limitsFailure.detail === "" ? t("daemon.noDetail") : page.limitsFailure.detail}
+          />
+        {/if}
+        {#each cards as card, index (card.name)}
+          {@const open = isOpen(card, index)}
+          {@const summary = summaryOf(card)}
+          <Stack marginCss="0 0 8px">
+            <Card bare clip fid={`provider-${card.name}`}>
+              <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
+                <Monogram letter={providerInitial(card)} size="lg" />
+                <Stack direction="column" grow gapCss="1px">
+                  <Stack direction="row" align="center" gapCss="8px">
+                    <Text size="base" weight={500} tone="fg">{card.name}</Text>
+                    <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
+                    {#if hasDefaultAccount(card)}
+                      <Chip outline>{t("health.default")}</Chip>
+                    {/if}
+                    {#if !open && summary !== null}
+                      <Text size="xs" tone="di">{summary}</Text>
+                    {/if}
+                  </Stack>
+                  <Text size="xs" mono tone="di">{card.detail !== null ? noticeText(card.detail) : ""}</Text>
+                </Stack>
+                {#if !open}
+                  <Button variant="outline" size="sm" onclick={() => toggleCard(card)}>{t("providers.configure")}</Button>
+                {/if}
+                <IconButton
+                  glyph={open ? ChevronDown : ChevronRight}
+                  glyphSize={14}
+                  size="sm"
+                  label={open ? t("providers.collapse") : t("providers.expand")}
+                  expanded={open}
+                  onclick={() => toggleCard(card)}
+                />
+              </Stack>
+
+              {#if open}
+                <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
+                  <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px" divided wash="foot">
+                    <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
+                    <Stack basisCss="110px"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
+                    <Stack basisCss="120px"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
+                    <Spacer width={actionSlotPx} />
+                  </Stack>
+                  {#each card.accounts as account, accountIndex (account.name)}
+                    {@const weekly = weeklyOf(account)}
+                    <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
+                      <Badge text={accountInitial(account)} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
+                      <Stack direction="column" grow gapCss="0">
+                        <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
+                          <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
+                          {#if account.isDefault}
+                            <Chip outline>{t("health.default")}</Chip>
+                          {/if}
+                        </Stack>
+                        {#if account.detail !== null}
+                          <Text size="caption" tone="di">{noticeText(account.detail)}</Text>
+                        {/if}
+                        <ObjectSurfaces {registry} object="account" row={account} />
+                      </Stack>
+                      <Stack basisCss="110px"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
+                      <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
+                        {#if weekly !== undefined}
+                          <Progress value={weekly.usedPercent} label={t("providers.quotaWeek")} fill="mu" grow />
+                          <Stack basisCss="30px" justify="end">
+                            <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
+                          </Stack>
+                        {:else}
+                          <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
+                        {/if}
+                      </Stack>
+                      <Spacer width={actionSlotPx} />
+                    </Stack>
+                  {/each}
+                </Stack>
+                {#if index === 0 && fallback !== null}
+                  <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
+                    <Spacer />
+                    <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
+                    <Select
+                      label={t("providers.fallback.label")}
+                      groups={fallbackGroups}
+                      framed
+                      width="190px"
+                      bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
+                    />
+                  </Stack>
+                {/if}
+              {/if}
+              {#if open && card.models.length > 0}
+                <Stack direction="row" align="center" gapCss="24px" paddingCss="10px 14px" divided fid={`provider-${card.name}-models`}>
+                  <Stack direction="column" grow gapCss="6px">
+                    <Text size="base" tone="fg" weight={500}>{t("providers.models")}</Text>
+                    <Stack direction="row" wrap gapCss="4px">
+                      {#each card.models as model (model.id)}
+                        <Chip outline height="22px" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
+                      {/each}
+                    </Stack>
+                  </Stack>
+                </Stack>
+              {/if}
+
+              {#if card.remedy !== null}
+                <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided wash="warn-faint">
+                  <Icon glyph={TriangleAlert} size={13} tone="warn" />
+                  <Stack grow>
+                    <Text size="sm" tone="warn">{isWarning(card) ? t("providers.reconnect") : noticeText(card.remedy)}</Text>
+                  </Stack>
+                  <Button variant="primary" size="sm" onclick={() => toggleReconnect(card.name)}>{t("providers.reconnect.action")}</Button>
+                </Stack>
+                {#if reconnecting === card.name && remedyFor(card) !== null}
+                  <Stack direction="column" gapCss="8px" paddingCss="8px 14px">
+                    <Preformatted text={remedyFor(card) ?? ""} />
+                  </Stack>
+                {/if}
+              {/if}
+            </Card>
+          </Stack>
         {/each}
-      </Stack>
-      {#if page.cards.length === 0}
-        <Text tone="di">{t("providers.none")}</Text>
-      {/if}
-      {#if fallback !== null}
-        {#if !fallback.ok}
+
+        {#if compactCards.length > 0}
+          <Stack marginCss="0 0 8px">
+            <Card bare clip>
+              {#each compactCards as card, index (card.name)}
+                <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
+                  <Monogram letter={providerInitial(card)} />
+                  <Stack grow><Text size="md" weight={500} tone="fg">{card.name}</Text></Stack>
+                  <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
+                  <Spacer width={toggleSlotPx} />
+                </Stack>
+              {/each}
+            </Card>
+          </Stack>
+        {/if}
+
+        {#if page.cards.length === 0}
+          <Text as="p" size="sm" tone="di">{t("providers.none")}</Text>
+        {/if}
+        {#if fallback !== null && !fallback.ok}
           <Notice
             lead={t(`failure.${fallback.failure.code}`)}
             detail={fallback.failure.detail === "" ? t("daemon.noDetail") : fallback.failure.detail}
@@ -357,5 +359,5 @@ function isImplicit(card: ProviderCard): boolean {
         {/if}
       {/if}
     {/if}
-  {/if}
+  </Stack>
 </Stack>

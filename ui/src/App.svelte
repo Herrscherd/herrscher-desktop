@@ -9,16 +9,17 @@ import { settingsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
-import { zoomStorage } from "./model/zoom";
+import { type ZoomLevel, zoomStorage } from "./model/zoom";
 import { ZoomPreference } from "./model/zoomPreference.svelte";
 import { setWebviewZoom } from "./zoom";
 
 interface Props {
   zoomStartup?: Promise<boolean>;
   fixture?: FixtureScreen | null;
+  applyZoom?: (level: ZoomLevel) => Promise<boolean>;
 }
 
-const { zoomStartup, fixture = null }: Props = $props();
+const { zoomStartup, fixture = null, applyZoom = setWebviewZoom }: Props = $props();
 
 const locale = provideLocale(detectLanguage(navigator.languages));
 const workspace = new Workspace(locale.language);
@@ -26,7 +27,7 @@ const registry = new Registry(
   locale,
   new ZoomPreference(
     zoomStorage(),
-    setWebviewZoom,
+    untrack(() => applyZoom),
     untrack(() => zoomStartup),
   ),
 );

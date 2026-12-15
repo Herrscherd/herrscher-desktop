@@ -67,7 +67,7 @@ import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
 import { hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
 import { sessionsAwaitingApproval } from "../model/overview";
-import { percentText, vendorName } from "../model/providers";
+import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
 import type { Workspace } from "../model/workspace.svelte";
@@ -251,7 +251,7 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "model"}
     <Stack direction="row" gap={2} align="center">
       {#if row.vendor !== null}
-        <Text size="md" tone="mu" title={vendorName(row.vendor)}>{vendorName(row.vendor)}</Text>
+        <Text size="md" tone="mu" title={row.vendor}>{row.vendor}</Text>
         <Text size="md" tone="mu">·</Text>
       {/if}
       <Text size="md" tone="mu" title={row.model}>{row.model}</Text>
@@ -469,7 +469,7 @@ function gatewaysOf(session: string): readonly string[] {
                 {#if mark !== undefined}
                   <BrandMark {mark} size={12} decorative />
                 {/if}
-                <Text size="xs" tone="mu">{vendorName(vendor.vendor)}</Text>
+                <Text size="xs" tone="mu">{vendor.vendor}</Text>
                 <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
                 <Spacer />
                 <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>
