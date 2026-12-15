@@ -7,7 +7,6 @@ import {
   parseChanges,
   patchLines,
   selectedFile,
-  shortHead,
   splitLines,
 } from "./review";
 
@@ -230,12 +229,6 @@ describe("selectedFile", () => {
 
   it("returns nothing when there are no files", () => {
     expect(selectedFile([], null)).toBeNull();
-  });
-});
-
-describe("shortHead", () => {
-  it("keeps the seven first characters of the head", () => {
-    expect(shortHead("9c1d2e3f4a5b")).toBe("9c1d2e3");
   });
 });
 

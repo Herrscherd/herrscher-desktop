@@ -55,7 +55,6 @@ import {
   type ReviewChanges,
   renderedNewLines,
   selectedFile,
-  shortHead,
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../model/reviewActions";
 import { ageOf, reviewersOf } from "../model/reviewers";
@@ -677,16 +676,16 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          <Footer>
-            <Stack direction="row" gap={2} align="center" grow>
+          <Footer height={52} paddingX={16}>
+            <Stack direction="row" gap={2} align="center" grow basisCss="120px">
               <Stack direction="row" gap={1} align="center" grow>
                 <Icon glyph={GitBranch} size={13} tone="mu" />
-                <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
-                <Text size="xs" tone="di">→</Text>
-                <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
+                <Text size="caption" tone="mu" mono truncate>{review.git.branch}</Text>
+                <Text size="caption" tone="di">→</Text>
+                <Text size="caption" tone="di" mono truncate>{changes.base}</Text>
               </Stack>
             </Stack>
-            <Stack direction="row" gap={2} align="center" scrollX>
+            <Stack direction="row" gap={2} align="center" paddingCss="4px" scrollX>
               <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
               </Button>
