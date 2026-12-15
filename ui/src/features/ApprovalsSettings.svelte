@@ -82,9 +82,9 @@ const rows = $derived<ApprovalRow[]>(
 );
 const columns = $derived<DataColumn[]>([
   { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "auto" },
-  { key: "motif", label: t("approvals.col.motif"), width: "59%", compactWidth: "auto" },
+  { key: "motif", label: t("approvals.col.motif"), width: "55%", compactWidth: "auto" },
   { key: "scope", label: t("approvals.col.scope"), width: "20%", compactWidth: "auto", hideWhenCompact: true },
-  { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "72px" },
+  { key: "actions", label: t("approvals.rules.actions"), width: "10%", compactWidth: "72px" },
 ]);
 
 onMount(() => {

@@ -109,19 +109,39 @@ const maquetteProfile = {
   rail: { order: [], hidden: [], icons: {} },
 };
 
+const shellReplies: Record<string, string> = {
+  "ui prefs get --revision --json": JSON.stringify({
+    revision: profileRevision,
+    profile: maquetteProfile,
+  }),
+  "session list --json": "[]",
+  "config get --key=accounts.fallback": "true",
+  "health --json": JSON.stringify(health),
+  "usage --json": JSON.stringify(usageLimits),
+  "models list --json": JSON.stringify(modelList),
+};
+
+const executionDefaults = {
+  wait: "5m0s",
+  wait_min: "1m0s",
+  wait_max: "13m30s",
+  mode: "ask",
+  session_cost: 0,
+  session_cost_max: 1000,
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     section: "providers",
+    replies: { ...shellReplies },
+  },
+  ReglagesExecution: {
+    section: "approvals",
     replies: {
-      "ui prefs get --revision --json": JSON.stringify({
-        revision: profileRevision,
-        profile: maquetteProfile,
-      }),
-      "session list --json": "[]",
-      "config get --key=accounts.fallback": "true",
-      "health --json": JSON.stringify(health),
-      "usage --json": JSON.stringify(usageLimits),
-      "models list --json": JSON.stringify(modelList),
+      ...shellReplies,
+      "approve defaults --json": JSON.stringify(executionDefaults),
+      "approve rules --json": "[]",
+      "usage --range=24h": JSON.stringify({ spend: { cost: 0, unpriced: [] } }),
     },
   },
 };
