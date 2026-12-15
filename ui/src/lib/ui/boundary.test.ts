@@ -218,8 +218,11 @@ function nativeTags(markup: string): string[] {
   return [...markup.matchAll(/<([a-z][a-z0-9-]*)[\s/>]/g)].map((match) => match[1] ?? "");
 }
 
+const cssValueShape =
+  /var\(|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)\b|\b(?:solid|dashed|dotted|double|inset|outset)\b/;
+
 function isStyleLiteral(text: string): boolean {
-  return wholeColour.test(text) || /[\w-]+\s*:/.test(text);
+  return wholeColour.test(text) || /[\w-]+\s*:/.test(text) || cssValueShape.test(text);
 }
 
 function styleValues(source: string): string[] {
@@ -257,7 +260,6 @@ function unexcepted(relativePath: string, source: string): string[] {
 }
 
 const svelteSources = filesUnder(sourceRoot, [".svelte"]);
-const colourSources = [...svelteSources, ...scriptFiles(), ...styleSheets()];
 
 describe("app code outside lib/ui", () => {
   it("has screens, scripts and style sheets to check", () => {
@@ -274,17 +276,21 @@ describe("app code outside lib/ui", () => {
     },
   );
 
-  it.each(colourSources.map((file) => [relative(sourceRoot, file), file]))(
-    "%s uses no raw colour, only tokens or Hue",
-    (relativePath, file) => {
-      expect(unexcepted(relativePath, readFileSync(file, "utf8"))).toEqual([]);
-    },
-  );
+  it.each(
+    [svelteSources, scriptFiles(), styleSheets()]
+      .flat()
+      .map((file) => [relative(sourceRoot, file), file]),
+  )("%s uses no raw colour, only tokens or Hue", (relativePath, file) => {
+    expect(unexcepted(relativePath, readFileSync(file, "utf8"))).toEqual([]);
+  });
 
-  it("scans every script and style sheet, not only the svelte screens", () => {
-    expect(
-      [...scriptFiles(), ...styleSheets()].filter((file) => !colourSources.includes(file)),
-    ).toEqual([]);
+  it("finds a named colour in a style value held by a script literal", () => {
+    expect(rawColours('const border = "1px solid white";')).toEqual(["white"]);
+    expect(rawColours('const fallback = "var(--x, white)";')).toEqual(["white"]);
+  });
+
+  it("ignores a colour word in prose held by a script literal", () => {
+    expect(rawColours('const label = "the white cat";')).toEqual([]);
   });
 
   it("finds a raw colour when there is one", () => {

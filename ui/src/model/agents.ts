@@ -40,6 +40,11 @@ export function agentInitial(name: string): string {
   return Array.from(name)[0]?.toLocaleUpperCase() ?? "";
 }
 
+export function brandInitial(name: string): string {
+  const initial = agentInitial(name.trim());
+  return /^\p{L}/u.test(initial) ? initial : "";
+}
+
 export function currentAgent(visible: AgentOption[], picked: string | null): AgentOption | null {
   return visible.find((agent) => agent.name === picked) ?? visible[0] ?? null;
 }

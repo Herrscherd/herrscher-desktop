@@ -12,6 +12,7 @@ import {
   sessionCostOf,
 } from "../model/agentFields";
 import type { AgentProfile } from "../model/agentProfile";
+import { brandInitial } from "../model/agents";
 
 interface Props {
   profile: AgentProfile;
@@ -49,9 +50,6 @@ const fallbackHint = $derived(
     : t("agents.engine.fallbackHint", { fallback: values.fallbackModel.trim(), model: values.model.trim() }),
 );
 
-function initialOf(field: EngineField): string {
-  return values[field].trim().slice(0, 1).toLocaleUpperCase();
-}
 
 async function commit(field: EngineField) {
   const edit = engineEdit(profile, field, values[field]);
@@ -76,8 +74,8 @@ async function commit(field: EngineField) {
   {#each rows as row (row.field)}
     <Field termWidth="92px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
       <Stack direction="row" align="center" gapCss="8px" grow>
-        {#if monogramFields.includes(row.field) && initialOf(row.field) !== ""}
-          <Monogram letter={initialOf(row.field)} size="logo" />
+        {#if monogramFields.includes(row.field) && brandInitial(values[row.field]) !== ""}
+          <Monogram letter={brandInitial(values[row.field])} size="logo" />
         {/if}
         <TextField
           bind:value={values[row.field]}

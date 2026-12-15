@@ -18,6 +18,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { brandInitial } from "../model/agents";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
 import {
   initialActive,
@@ -174,8 +175,8 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    {#if chosen !== null && initialOf(chosen.vendor) !== ""}
-      <Monogram letter={initialOf(chosen.vendor)} size="mark" />
+    {#if chosen !== null && brandInitial(chosen.vendor) !== ""}
+      <Monogram letter={brandInitial(chosen.vendor)} size="mark" />
     {/if}
     <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>
     {#if triggerEffort !== ""}
