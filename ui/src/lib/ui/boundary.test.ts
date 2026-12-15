@@ -178,7 +178,7 @@ const storedValueExceptions: readonly StoredValueException[] = [
   {
     file: join("model", "agentFields.ts"),
     declaration:
-      /const presetHues = new Map<string, Hue>\(\[(?:\s*\["#[0-9a-f]{6}", "(?:rose|amber|teal|fuchsia)"\],)*\s*\]\);/,
+      /const presetHues = new Map<string, Hue>\(\[\s*(?:\["#[0-9a-f]{6}", "(?:rose|amber|teal|fuchsia)"\],?\s*)*\]\);/,
   },
   {
     file: join("model", "profile.ts"),
@@ -482,6 +482,8 @@ describe("app code outside lib/ui", () => {
       unexcepted(join("model", "agentFields.ts"), `${presets}\nconst other = "teal";`),
     ).toEqual(["teal"]);
     expect(unexcepted(join("features", "agentFields.ts"), presets)).toEqual(["#5eead4", "teal"]);
+    const oneLine = 'const presetHues = new Map<string, Hue>([["#5eead4", "teal"]]);';
+    expect(unexcepted(join("model", "agentFields.ts"), oneLine)).toEqual([]);
     const widened = presets.replace("]);", '  ["#ffffff", "white"],\n]);');
     expect(unexcepted(join("model", "agentFields.ts"), widened)).toEqual([
       "#5eead4",
