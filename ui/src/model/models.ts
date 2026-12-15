@@ -1,9 +1,12 @@
 import { decodeJson, isRow, positiveNumber, text, textList } from "./wire";
 
+const gatewayRoute = "gateway";
+
 export interface ModelOption {
   id: string;
   label: string;
   vendor: string;
+  gateway: boolean;
   contextWindow: number;
   efforts: string[];
 }
@@ -30,6 +33,7 @@ export function parseModelList(json: string): ModelOption[] | null {
       id,
       vendor,
       label: text(row, "label") || id,
+      gateway: text(row, "route") === gatewayRoute,
       contextWindow: positiveNumber(row, "contextWindow"),
       efforts: textList(row, "efforts"),
     });
