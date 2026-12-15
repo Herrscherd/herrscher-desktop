@@ -39,8 +39,10 @@ import {
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
+import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
   loadPullRequestDetails,
@@ -115,6 +117,7 @@ let replyBody = $state("");
 let commitMessage = $state("");
 let discarding = $state<string | null>(null);
 let openingPr = $state(false);
+const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 let actionBusy = $state(false);
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
@@ -352,17 +355,17 @@ function onkeydown(event: KeyboardEvent) {
   if (event.defaultPrevented || event.altKey || isTyping(event.target)) {
     return;
   }
-  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-    if (name !== null && load.state === "ready" && load.review.pullRequest === null) {
+  if (load.state !== "ready" || tab !== "files") {
+    return;
+  }
+  if (isLaunchKey(event)) {
+    if (name !== null && load.review.pullRequest === null) {
       event.preventDefault();
       openingPr = true;
     }
     return;
   }
   if (event.ctrlKey || event.metaKey) {
-    return;
-  }
-  if (load.state !== "ready" || tab !== "files") {
     return;
   }
   const files = filterFiles(load.review.changes.files, query);
@@ -458,10 +461,12 @@ function onkeydown(event: KeyboardEvent) {
     {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
       {#if name !== null && review.pullRequest === null}
-        <Button variant="primary" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} onclick={() => { openingPr = true; }}>
+        <Button variant="accent" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} keyshortcuts={launchShortcutKeys(modifier)} onclick={() => { openingPr = true; }}>
           {t("review.openPr.send")}
-          <Kbd>Ctrl</Kbd>
-          <Kbd>↵</Kbd>
+          <Stack direction="row" gapCss="2px" align="center">
+            <Kbd decorative>{t(shortcutModifierKeys[modifier])}</Kbd>
+            <Kbd decorative>{t("keys.enter")}</Kbd>
+          </Stack>
         </Button>
       {/if}
     {/snippet}
@@ -702,7 +707,7 @@ function onkeydown(event: KeyboardEvent) {
                   {t("review.discard.file")}
                 </Button>
               {/if}
-              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
+              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={`${t("review.sendAgent")}, ${t("review.sendAgent.threads", { count: openThreadCount(review.threads) })}`} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
                 <Chip tone="warn" size="xs">{openThreadCount(review.threads)}</Chip>
               </Button>

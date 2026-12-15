@@ -941,6 +941,7 @@
   "review.reply.send": "Envoyer",
   "review.reply.cancel": "Annuler",
   "review.sendAgent": "Renvoyer à l’agent",
+  "review.sendAgent.threads": "{count} fils ouverts",
   "review.agentRequest": "Traite ces commentaires de revue ouverts :",
   "review.openPr.label": "Titre de la PR",
   "review.openPr.placeholder": "Titre de la pull request",
