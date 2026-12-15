@@ -169,10 +169,10 @@ describe("loadScopedApprovalRules", () => {
   it("trie les règles chargées par décision : autorisées, demandées, refusées, à ordre reçu égal", async () => {
     const record = (rule: string) => ({ rule, origin: "manual", date: "2026-11-20" });
     const globalRules = [
-      record("deny Bash(rm -rf ~ /)"),
+      record("deny Bash(git push --force origin master)"),
       record("ask Bash(git push *)"),
       record("allow Bash(go test ./...)"),
-      record("deny Bash(git push --force origin master)"),
+      record("deny Bash(rm -rf ~ /)"),
       record("allow Bash(scripts/check.sh)"),
     ];
     daemon.runCommand.mockImplementation(async (argv: string[]) =>
