@@ -25,6 +25,7 @@ interface Props extends Fidable {
   scrollY?: boolean;
   marginCss?: string | undefined;
   divided?: boolean;
+  backgroundCss?: string | undefined;
   minHeight?: number | undefined;
   children: Snippet;
 }
@@ -52,6 +53,7 @@ let {
   scrollY = false,
   marginCss = undefined,
   divided = false,
+  backgroundCss = undefined,
   minHeight = undefined,
   children,
 }: Props = $props();
@@ -70,6 +72,7 @@ let {
   class:divided
   style:flex-direction={direction}
   style:margin={marginCss}
+  style:background={backgroundCss}
   style:height={height === undefined ? undefined : `${height}px`}
   style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
   style:gap={gapCss ?? `calc(${gap * 4}px * var(--density-scale, 1))`}

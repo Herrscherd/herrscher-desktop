@@ -16,6 +16,7 @@ interface Props {
   iconEnd?: IconGlyph | undefined;
   width?: number | undefined;
   disabled?: boolean;
+  keepLook?: boolean;
   type?: "button" | "submit";
   onclick?: () => void;
   label?: string | undefined;
@@ -40,6 +41,7 @@ let {
   iconEnd,
   width,
   disabled = false,
+  keepLook = false,
   type = "button",
   onclick,
   label,
@@ -63,6 +65,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   class:loose
   class:iconBleed
   class:insetStart
+  class:keep-look={keepLook}
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -149,6 +152,10 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
 
   .button.iconBleed > :global(.icon) {
     margin: 0 -2px;
+  }
+
+  .button.keep-look:disabled {
+    opacity: 1;
   }
 
   .button:disabled {

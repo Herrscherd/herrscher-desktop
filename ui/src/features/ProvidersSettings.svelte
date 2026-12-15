@@ -14,11 +14,13 @@ import {
   Ellipsis,
   Icon,
   IconButton,
+  LogoTile,
   Notice,
   Plus,
   Preformatted,
   Progress,
   RotateCw,
+  Segmented,
   Select,
   Spacer,
   Stack,
@@ -71,6 +73,11 @@ const fallbackGroups = $derived<SelectGroup[]>([{ label: null, options: fallback
 const cards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "card") : []);
 const compactCards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "compact") : []);
 const effortLevels = ["low", "medium", "high", "max"] as const;
+type Effort = (typeof effortLevels)[number];
+let effort = $state<Effort>("high");
+const effortOptions = $derived(effortLevels.map((level) => ({ value: level, label: t(`providers.effort.${level}`) })));
+const avatarTints = ["#e5e5e5", "#d4d4d4", "#a3a3a3"] as const;
+const avatarInk = "#0a0a0a";
 
 $effect(() => {
   if (daemonOnline) {
@@ -172,6 +179,10 @@ function logoOf(card: ProviderCard): string | undefined {
   return providerLogo(card.name) ?? undefined;
 }
 
+function avatarTint(index: number): string {
+  return avatarTints[index % avatarTints.length] ?? avatarTints[0];
+}
+
 function isWarning(card: ProviderCard): boolean {
   return card.state === "degraded" || card.state === "down";
 }
@@ -184,18 +195,19 @@ function remedyFor(card: ProviderCard): string | null {
   return card.remedy === null ? null : remedyCommand(card.remedy);
 }
 </script>
-
-<Stack direction="column" marginCss="0" gapCss="0">
-  <Stack direction="row" align="start" gapCss="16px" fid="header">
+<Stack direction="column" gapCss="0" maxWidthCss="840px" marginCss="0 auto" paddingCss="28px 40px 0">
+  <Stack direction="row" align="start" gapCss="16px" marginCss="0 0 4px" fid="header">
     <Stack direction="column" grow gapCss="4px">
-      <Text as="h1" size="title" weight={600} tone="fg">{t("providers.title")}</Text>
-      <Text as="p" size="sm" tone="mu">{t("providers.intro")}</Text>
+      <Text as="h1" fontSize="16px" weight={600} tone="fg">{t("providers.title")}</Text>
+      <Stack maxWidthCss="560px">
+        <Text as="p" size="md" tone="mu">{t("providers.intro")}</Text>
+      </Stack>
     </Stack>
-    <Button variant="outline" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void load()}>{t("providers.detect")}</Button>
-    <Button variant="primary" icon={Plus} iconSize={13} disabled>{t("providers.addProvider")}</Button>
+    <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} keepLook onclick={() => void load()}>{t("providers.detect")}</Button>
+    <Button variant="primary" size="sm" icon={Plus} iconSize={13} disabled keepLook>{t("providers.addProvider")}</Button>
   </Stack>
 
-  <Stack direction="column" marginCss="16px 0 0" gapCss="0">
+  <Stack direction="column" gapCss="0" marginCss="16px 0 0">
     {#if page === null}
       <Text as="p" size="sm" tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
     {:else}
@@ -218,149 +230,152 @@ function remedyFor(card: ProviderCard): string | null {
           {@const open = isOpen(card, index)}
           {@const addCommand = addAccountCommand(card.name, t)}
           {@const summary = summaryOf(card)}
-          <Card flush fid={`provider-${card.name}`}>
-            <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
-              <Icon svg={logoOf(card)} size={16} />
-              <Stack direction="column" grow gapCss="2px">
-                <Stack direction="row" align="center" gapCss="8px">
-                  <Text size="md" weight={500} tone="fg">{providerTitle(card.name, t)}</Text>
-                  <Chip tone={chipTone(card)} size="xs">{chipLabel(card)}</Chip>
-                  {#if hasDefaultAccount(card)}
-                    <Chip outline size="xs">{t("health.default")}</Chip>
-                  {/if}
-                  {#if !open && summary !== null}
-                    <Text size="xs" tone="di">{summary}</Text>
-                  {/if}
+          <Stack marginCss="0 0 8px">
+            <Card bare clip fid={`provider-${card.name}`}>
+              <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
+                <LogoTile svg={logoOf(card)} box={30} glyph={16} />
+                <Stack direction="column" grow gapCss="1px">
+                  <Stack direction="row" align="center" gapCss="8px">
+                    <Text size="base" weight={500} tone="fg">{providerTitle(card.name, t)}</Text>
+                    <Chip tone={chipTone(card)} size="xs">{chipLabel(card)}</Chip>
+                    {#if hasDefaultAccount(card)}
+                      <Chip outline size="xs">{t("health.default")}</Chip>
+                    {/if}
+                    {#if !open && summary !== null}
+                      <Text size="xs" tone="di">{summary}</Text>
+                    {/if}
+                  </Stack>
+                  <Text size="xs" mono tone="di">{card.detail !== null ? noticeText(card.detail) : ""}</Text>
                 </Stack>
-                <Text size="xs" mono tone="di">{card.detail !== null ? noticeText(card.detail) : ""}</Text>
+                {#if !open}
+                  <Button variant="outline" size="sm" onclick={() => toggleCard(card)}>{t("providers.configure")}</Button>
+                {/if}
+                <IconButton
+                  glyph={open ? ChevronDown : ChevronRight}
+                  glyphSize={14}
+                  size="sm"
+                  label={open ? t("providers.collapse") : t("providers.expand")}
+                  expanded={open}
+                  onclick={() => toggleCard(card)}
+                />
               </Stack>
-              {#if !open}
-                <Button variant="outline" size="sm" onclick={() => toggleCard(card)}>{t("providers.configure")}</Button>
-              {/if}
-              <IconButton
-                glyph={open ? ChevronDown : ChevronRight}
-                label={open ? t("providers.collapse") : t("providers.expand")}
-                expanded={open}
-                onclick={() => toggleCard(card)}
-              />
-            </Stack>
 
-            {#if open}
-              <Stack direction="column" gapCss="0" fid={`provider-${card.name}-accounts`}>
-                <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px">
-                  <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
-                  <Stack basisCss="110px"><Text size="xs" tone="di" weight={500}>{t("providers.plan")}</Text></Stack>
-                  <Stack basisCss="120px"><Text size="xs" tone="di" weight={500}>{t("providers.quotaWeek")}</Text></Stack>
-                </Stack>
-                {#each card.accounts as account (account.name)}
-                  {@const weekly = weeklyOf(account)}
-                  <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px">
-                    <Badge text={accountInitial(account)} size={20} shape="round" />
-                    <Stack direction="column" grow gapCss="2px">
-                      <Stack direction="row" align="center" gapCss="8px">
-                        <Text size="sm" weight={500} tone="fg">{accountName(account)}</Text>
-                        {#if account.isDefault}
-                          <Chip outline size="xs">{t("health.default")}</Chip>
+              {#if open}
+                <Stack direction="column" gapCss="0" fid={`provider-${card.name}-accounts`}>
+                  <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px" divided backgroundCss="rgba(255, 255, 255, 0.015)">
+                    <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
+                    <Stack basisCss="110px"><Text size="xs" tone="di" weight={500}>{t("providers.plan")}</Text></Stack>
+                    <Stack basisCss="120px"><Text size="xs" tone="di" weight={500}>{t("providers.quotaWeek")}</Text></Stack>
+                    <Stack basisCss="24px"><Spacer /></Stack>
+                  </Stack>
+                  {#each card.accounts as account, accountIndex (account.name)}
+                    {@const weekly = weeklyOf(account)}
+                    <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
+                      <Badge text={accountInitial(account)} size={22} shape="round" fontSize={10} tint={avatarTint(accountIndex)} ink={avatarInk} />
+                      <Stack direction="column" grow gapCss="2px">
+                        <Stack direction="row" align="center" gapCss="8px">
+                          <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
+                          {#if account.isDefault}
+                            <Chip outline size="xs">{t("health.default")}</Chip>
+                          {/if}
+                        </Stack>
+                        {#if account.detail !== null}
+                          <Text size="caption" tone="di">{noticeText(account.detail)}</Text>
+                        {/if}
+                        <ObjectSurfaces {registry} object="account" row={account} />
+                      </Stack>
+                      <Stack basisCss="110px"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
+                      <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
+                        {#if weekly !== undefined}
+                          <Progress value={weekly.usedPercent} label={t("providers.quotaWeek")} fill="mu" grow />
+                          <Stack basisCss="30px" justify="end">
+                            <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
+                          </Stack>
+                        {:else}
+                          <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
                         {/if}
                       </Stack>
-                      {#if account.detail !== null}
-                        <Text size="xs" tone="di">{noticeText(account.detail)}</Text>
-                      {/if}
-                      <ObjectSurfaces {registry} object="account" row={account} />
+                      <IconButton glyph={Ellipsis} label={t("providers.account.actions")} size="sm" disabled keepLook />
                     </Stack>
-                    <Stack basisCss="110px"><Text size="sm" tone="mu">{planOf(account)}</Text></Stack>
-                    <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
-                      {#if weekly !== undefined}
-                        <Progress value={weekly.usedPercent} label={t("providers.quotaWeek")} />
-                        <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
-                      {:else}
-                        <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
-                      {/if}
-                    </Stack>
-                    <IconButton glyph={Ellipsis} label={t("providers.account.actions")} size="sm" disabled />
-                  </Stack>
-                {/each}
-              </Stack>
-              <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px">
-                {#if addCommand === null}
-                  <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
-                {:else}
-                  <Button variant="ghostText" size="sm" icon={Plus} iconSize={13} pressed={addingTo === card.name} onclick={() => toggleAdding(card.name)}>{t("providers.addAccount")}</Button>
-                {/if}
-                <Text size="sm" tone="di">{t("providers.sharing")} <Text size="sm" tone="tx" as="span">{t("providers.connections")}</Text></Text>
-                <Spacer />
-                {#if index === 0 && fallback !== null}
-                  <Text size="sm" tone="di">{t("providers.fallback.label")}</Text>
-                  <Select
-                    label={t("providers.fallback.label")}
-                    groups={fallbackGroups}
-                    width="200px"
-                    bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
-                  />
-                {/if}
-              </Stack>
-              {#if addCommand !== null && addingTo === card.name}
-                <Stack direction="column" gapCss="8px" paddingCss="8px 14px">
-                  <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
-                  <Preformatted text={addCommand} />
-                </Stack>
-              {/if}
-            {/if}
-            {#if open && card.models.length > 0}
-              <Stack direction="row" align="center" gapCss="24px" paddingCss="10px 14px" fid={`provider-${card.name}-models`}>
-                <Stack direction="column" grow gapCss="6px">
-                  <Text size="sm" tone="fg" weight={500}>{t("providers.models")}</Text>
-                  <Stack direction="row" wrap gapCss="4px">
-                    {#each card.models as model (model.id)}
-                      <Chip size="xs" outline icon={Check} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
-                    {/each}
-                  </Stack>
-                </Stack>
-                <Text size="sm" tone="di">{t("providers.effort")}</Text>
-                <Stack direction="row" gapCss="2px">
-                  {#each effortLevels as level (level)}
-                    <Chip size="xs" outline>{t(`providers.effort.${level}`)}</Chip>
                   {/each}
                 </Stack>
-              </Stack>
-            {/if}
-
-            {#if card.remedy !== null}
-              <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px">
-                <Icon glyph={TriangleAlert} size={13} tone="warn" />
-                <Stack grow>
-                  <Text size="sm" tone="warn">{isWarning(card) ? t("providers.reconnect") : noticeText(card.remedy)}</Text>
+                <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided>
+                  {#if addCommand === null}
+                    <Text size="xs" tone="di">{t("providers.account.unsupported")}</Text>
+                  {:else}
+                    <Button variant="ghostText" size="sm" icon={Plus} iconSize={13} pressed={addingTo === card.name} onclick={() => toggleAdding(card.name)}>{t("providers.addAccount")}</Button>
+                  {/if}
+                  <Text size="sm" tone="di">{t("providers.sharing")} <Text size="sm" tone="tx" as="span">{t("providers.connections")}</Text></Text>
+                  <Spacer />
+                  {#if index === 0 && fallback !== null}
+                    <Text size="sm" tone="di">{t("providers.fallback.label")}</Text>
+                    <Select
+                      label={t("providers.fallback.label")}
+                      groups={fallbackGroups}
+                      width="200px"
+                      bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
+                    />
+                  {/if}
                 </Stack>
-                <Button variant="primary" size="sm" onclick={() => toggleReconnect(card.name)}>{t("providers.reconnect.action")}</Button>
-              </Stack>
-              {#if reconnecting === card.name && remedyFor(card) !== null}
-                <Stack direction="column" gapCss="8px" paddingCss="8px 14px">
-                  <Preformatted text={remedyFor(card) ?? ""} />
+                {#if addCommand !== null && addingTo === card.name}
+                  <Stack direction="column" gapCss="8px" paddingCss="8px 14px">
+                    <Text size="xs" tone="di">{t("providers.terminal.hint")}</Text>
+                    <Preformatted text={addCommand} />
+                  </Stack>
+                {/if}
+              {/if}
+              {#if open && card.models.length > 0}
+                <Stack direction="row" align="center" gapCss="24px" paddingCss="10px 14px" divided fid={`provider-${card.name}-models`}>
+                  <Stack direction="column" grow gapCss="6px">
+                    <Text size="base" tone="fg" weight={500}>{t("providers.models")}</Text>
+                    <Stack direction="row" wrap gapCss="4px">
+                      {#each card.models as model (model.id)}
+                        <Chip size="xs" outline height="22px" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
+                      {/each}
+                    </Stack>
+                  </Stack>
+                  <Text size="sm" tone="di">{t("providers.effort")}</Text>
+                  <Segmented label={t("providers.effort")} options={effortOptions} value={effort} onselect={(next) => (effort = next)} />
                 </Stack>
               {/if}
-            {/if}
-          </Card>
+
+              {#if card.remedy !== null}
+                <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided backgroundCss="rgba(251, 191, 36, 0.04)">
+                  <Icon glyph={TriangleAlert} size={13} tone="warn" />
+                  <Stack grow>
+                    <Text size="sm" tone="warn">{isWarning(card) ? t("providers.reconnect") : noticeText(card.remedy)}</Text>
+                  </Stack>
+                  <Button variant="primary" size="sm" onclick={() => toggleReconnect(card.name)}>{t("providers.reconnect.action")}</Button>
+                </Stack>
+                {#if reconnecting === card.name && remedyFor(card) !== null}
+                  <Stack direction="column" gapCss="8px" paddingCss="8px 14px">
+                    <Preformatted text={remedyFor(card) ?? ""} />
+                  </Stack>
+                {/if}
+              {/if}
+            </Card>
+          </Stack>
         {/each}
 
         {#if compactCards.length > 0}
-          <Card flush>
-            {#each compactCards as card (card.name)}
-              <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" fid={`provider-${card.name}`}>
-                <Icon svg={logoOf(card)} size={14} />
-                <Stack grow><Text size="md" weight={500} tone="fg">{providerTitle(card.name, t)}</Text></Stack>
-                <Chip tone={chipTone(card)} size="xs">{chipLabel(card)}</Chip>
-                {#if card.state === "ok"}
-                  <Switch checked label={providerTitle(card.name, t)} disabled />
-                {:else}
-                  {#if card.state === "off"}
-                    <Button variant="outline" size="sm" icon={Download} iconSize={13} disabled>{t("providers.install")}</Button>
+          <Stack marginCss="0 0 8px">
+            <Card bare clip>
+              {#each compactCards as card, index (card.name)}
+                <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
+                  <LogoTile svg={logoOf(card)} box={26} glyph={14} />
+                  <Stack grow><Text size="md" weight={500} tone="fg">{providerTitle(card.name, t)}</Text></Stack>
+                  <Chip tone={chipTone(card)} size="xs">{chipLabel(card)}</Chip>
+                  {#if card.state === "ok"}
+                    <Switch checked label={providerTitle(card.name, t)} disabled />
+                  {:else if card.state === "off"}
+                    <Button variant="outline" size="sm" icon={Download} iconSize={13} disabled keepLook>{t("providers.install")}</Button>
                   {:else}
-                    <Button variant="outline" size="sm" disabled>{t("providers.configure")}</Button>
+                    <Button variant="outline" size="sm" disabled keepLook>{t("providers.configure")}</Button>
                   {/if}
-                {/if}
-              </Stack>
-            {/each}
-          </Card>
+                </Stack>
+              {/each}
+            </Card>
+          </Stack>
         {/if}
 
         {#if page.cards.length === 0}
