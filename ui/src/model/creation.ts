@@ -5,13 +5,13 @@ import { type AgentOption, parseAgentList } from "./agents";
 import {
   type ApprovalRecord,
   type MonthSpend,
+  orderRulesByDecision,
   parseApprovalRules,
   parseMonthSpend,
   parseSpendReport,
   type ScopedRule,
   type SpendReport,
   scopeGlobalRules,
-  orderRulesByDecision,
   scopeSessionRules,
 } from "./approvals";
 import { settleLimited } from "./concurrency";

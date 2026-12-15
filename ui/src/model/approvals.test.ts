@@ -154,7 +154,7 @@ describe("orderRulesByDecision", () => {
     date: "2026-11-20",
   });
 
-  it("mutant « tri inversé » : place les autorisations, puis les demandes, puis les refus, à ordre reçu égal", () => {
+  it("range les autorisations, puis les demandes, puis les refus, à ordre reçu égal", () => {
     const ordered = orderRulesByDecision([
       rule("allow", "go test ./..."),
       rule("ask", "git push *"),

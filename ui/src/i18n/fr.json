@@ -1191,7 +1191,7 @@
   "approvals.execution.subagentsHint": "Un sous-agent hérite du mode de sa session, jamais au-delà.",
   "approvals.execution.dayCost": "Plafond par jour",
   "approvals.execution.dayCostHint": "Dépense totale de toutes les sessions sur les 24 dernières heures, 0 pour aucun.",
-  "approvals.execution.dayProgress": "{spent} dépensés sur {cap} sur les dernières 24 h.",
+  "approvals.execution.dayProgress": "{spent} dépensés sur les dernières 24 h, plafond {cap}.",
   "approvals.execution.subscriptions": "Les abonnements comptent",
   "approvals.execution.subscriptionsHint": "Les comptes Max et Plus n’ont pas de coût à l’usage : on les compte à leur tarif API en dollars dans les plafonds par session et par jour.",
   "approvals.execution.noCap": "Aucun plafond",

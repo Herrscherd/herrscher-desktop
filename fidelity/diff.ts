@@ -185,10 +185,7 @@ export function failsGate(screen: ScreenGate, outcome: GateOutcome): boolean {
 
 export type MeasuredStatus = "conforme" | "en-cours" | "erreur";
 
-export function measuredStatus(
-  maxPixelsDiffering: number,
-  outcome: GateOutcome,
-): MeasuredStatus {
+export function measuredStatus(maxPixelsDiffering: number, outcome: GateOutcome): MeasuredStatus {
   if (outcome.error !== null) {
     return "erreur";
   }

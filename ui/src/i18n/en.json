@@ -1191,7 +1191,7 @@
   "approvals.execution.subagentsHint": "A sub-agent inherits its session's mode, never beyond it.",
   "approvals.execution.dayCost": "Daily cap",
   "approvals.execution.dayCostHint": "Total spending of all sessions over the last 24 hours, 0 for none.",
-  "approvals.execution.dayProgress": "{spent} spent of {cap} over the last 24 hours.",
+  "approvals.execution.dayProgress": "{spent} spent in the last 24 hours, cap {cap}.",
   "approvals.execution.subscriptions": "Subscriptions count",
   "approvals.execution.subscriptionsHint": "Max and Plus accounts have no per-use cost: they count at their API price, in dollars, in the session and daily caps.",
   "approvals.execution.noCap": "No cap",
