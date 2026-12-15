@@ -177,46 +177,46 @@ $effect(() => {
 
 {#snippet column()}
   <Column width={layout.width} paddingCss={layout.padding}>
-      {#if section === "providers"}
-        <ProvidersSettings {registry} {daemonOnline} />
-      {:else if section === "skills"}
-        <SkillsSettings {daemonOnline} />
-      {:else if section === "memory"}
-        <MemorySettings {daemonOnline} />
-      {:else if section === "mcp"}
-        <McpSettings {daemonOnline} />
-      {:else if section === "approvals"}
-        <ApprovalsSettings />
-      {:else if section === "hosts"}
-        <HostsSettings {daemonOnline} />
-      {:else if section === "worktrees"}
-        <WorktreesSettings {daemonOnline} />
-      {:else if section === "passerelles"}
-        <PasserellesSettings {registry} {daemonOnline} />
-      {:else if section === "bots"}
-        <BotsSettings {daemonOnline} />
-      {:else if section === "privacy"}
-        <PrivacySettings {daemonOnline} />
-      {:else if section === "health"}
-        <HealthSettings {daemonOnline} />
-      {:else if section === "appearance"}
-        <AppearanceSettings {registry} />
-      {:else if section === "notifications"}
-        <NotificationsSettings {registry} />
-      {:else if section === "editors"}
-        <EditorsSettings />
-      {:else if section === "surfaces"}
-        <SurfacesSettings />
-      {:else if section === "apps"}
-        <UserAppsSettings {registry} {daemonOnline} />
-      {:else}
-        <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
-        {#if pluginPage !== null}
-          {#key section}
-            <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} />
-          {/key}
-        {/if}
+    {#if section === "providers"}
+      <ProvidersSettings {registry} {daemonOnline} />
+    {:else if section === "skills"}
+      <SkillsSettings {daemonOnline} />
+    {:else if section === "memory"}
+      <MemorySettings {daemonOnline} />
+    {:else if section === "mcp"}
+      <McpSettings {daemonOnline} />
+    {:else if section === "approvals"}
+      <ApprovalsSettings />
+    {:else if section === "hosts"}
+      <HostsSettings {daemonOnline} />
+    {:else if section === "worktrees"}
+      <WorktreesSettings {daemonOnline} />
+    {:else if section === "passerelles"}
+      <PasserellesSettings {registry} {daemonOnline} />
+    {:else if section === "bots"}
+      <BotsSettings {daemonOnline} />
+    {:else if section === "privacy"}
+      <PrivacySettings {daemonOnline} />
+    {:else if section === "health"}
+      <HealthSettings {daemonOnline} />
+    {:else if section === "appearance"}
+      <AppearanceSettings {registry} />
+    {:else if section === "notifications"}
+      <NotificationsSettings {registry} />
+    {:else if section === "editors"}
+      <EditorsSettings />
+    {:else if section === "surfaces"}
+      <SurfacesSettings />
+    {:else if section === "apps"}
+      <UserAppsSettings {registry} {daemonOnline} />
+    {:else}
+      <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
+      {#if pluginPage !== null}
+        {#key section}
+          <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} />
+        {/key}
       {/if}
+    {/if}
   </Column>
 {/snippet}
 
