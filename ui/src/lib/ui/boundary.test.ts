@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { parse } from "svelte/compiler";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const sourceRoot = join(import.meta.dirname, "..", "..");
@@ -168,11 +170,6 @@ const colourToken = new RegExp(
   String.raw`(?<=^|[\s,(;"'\x60=:])${colourName}(?=$|[\s,);"'\x60}])`,
   "gi",
 );
-const attributeValue = String.raw`(?<=<[A-Za-z][^<>]*\s)[\w:-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'{}<>]+))`;
-const markupValue = new RegExp(String.raw`${attributeValue}|<style[^>]*>([\s\S]*?)<\/style>`, "g");
-const scriptBlock = /<script[^>]*>([\s\S]*?)<\/script>/g;
-const stringLiteral = /"([^"\n]*)"|'([^'\n]*)'|\x60([^\x60]*)\x60/g;
-
 type SourceKind = "markup" | "script" | "sheet";
 
 interface StoredValueException {
@@ -210,57 +207,97 @@ function styleSheets(): string[] {
   return filesUnder(sourceRoot, [".css"]).filter((file) => file !== join(sourceRoot, "theme.css"));
 }
 
-function markupOf(source: string): string {
-  return source.replace(/<script[\s\S]*?<\/script>/g, "");
+type SvelteNode = Record<string, unknown>;
+
+function isNode(value: unknown): value is SvelteNode {
+  return typeof value === "object" && value !== null;
 }
 
-function nativeTags(markup: string): string[] {
-  return [...markup.matchAll(/<([a-z][a-z0-9-]*)[\s/>]/g)].map((match) => match[1] ?? "");
+function svelteStrings(node: unknown, strings: string[]): void {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      svelteStrings(child, strings);
+    }
+    return;
+  }
+  if (!isNode(node)) {
+    return;
+  }
+  if (node.type === "Literal" && typeof node.value === "string") {
+    strings.push(node.value);
+    return;
+  }
+  if (
+    node.type === "TemplateElement" &&
+    isNode(node.value) &&
+    typeof node.value.cooked === "string"
+  ) {
+    strings.push(node.value.cooked);
+    return;
+  }
+  for (const [key, child] of Object.entries(node)) {
+    if (key === "value" && Array.isArray(child)) {
+      for (const part of child) {
+        if (isNode(part) && part.type === "Text" && typeof part.data === "string") {
+          strings.push(part.data);
+        } else {
+          svelteStrings(part, strings);
+        }
+      }
+    } else {
+      svelteStrings(child, strings);
+    }
+  }
 }
 
-function capturedGroups(source: string, pattern: RegExp): string[] {
-  return [...source.matchAll(pattern)].map(
-    (match) => match.slice(1).find((group) => group !== undefined) ?? "",
-  );
+function svelteValues(source: string): string[] {
+  const root = parse(source, { modern: true });
+  const strings: string[] = [];
+  svelteStrings([root.instance, root.module, root.fragment], strings);
+  if (root.css !== null) {
+    strings.push(source.slice(root.css.content.start, root.css.content.end));
+  }
+  return strings;
+}
+
+function regularElementNames(node: unknown): string[] {
+  if (Array.isArray(node)) {
+    return node.flatMap(regularElementNames);
+  }
+  if (!isNode(node)) {
+    return [];
+  }
+  const own = node.type === "RegularElement" && typeof node.name === "string" ? [node.name] : [];
+  return [...own, ...Object.values(node).flatMap(regularElementNames)];
+}
+
+function nativeTags(source: string): string[] {
+  return regularElementNames(parse(source, { modern: true }).fragment);
 }
 
 function scriptValues(code: string): string[] {
-  return capturedGroups(code, stringLiteral);
-}
-
-function topLevelExpressions(markup: string): string[] {
-  const expressions: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let index = 0; index < markup.length; index += 1) {
-    const character = markup[index];
-    if (character === "{") {
-      start = depth === 0 ? index + 1 : start;
-      depth += 1;
-    } else if (character === "}" && depth > 0) {
-      depth -= 1;
-      if (depth === 0) {
-        expressions.push(markup.slice(start, index));
-      }
+  const strings: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    ) {
+      strings.push(node.text);
     }
-  }
-  return expressions;
-}
-
-function markupValues(source: string): string[] {
-  const markup = markupOf(source);
-  const code = [
-    ...capturedGroups(source, scriptBlock),
-    ...topLevelExpressions(markup.replace(markupValue, "")),
-  ];
-  return [...capturedGroups(markup, markupValue), ...code.flatMap(scriptValues)];
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile("value.ts", code, ts.ScriptTarget.Latest));
+  return strings;
 }
 
 function styleValues(source: string, kind: SourceKind): string[] {
   if (kind === "sheet") {
     return [source];
   }
-  return kind === "script" ? scriptValues(source) : markupValues(source);
+  return kind === "script" ? scriptValues(source) : svelteValues(source);
 }
 
 function kindOf(relativePath: string): SourceKind {
@@ -305,8 +342,7 @@ describe("app code outside lib/ui", () => {
   it.each(svelteSources.map((file) => [relative(sourceRoot, file), file]))(
     "%s uses only library components",
     (_, file) => {
-      const markup = markupOf(readFileSync(file, "utf8"));
-      expect(nativeTags(markup)).toEqual([]);
+      expect(nativeTags(readFileSync(file, "utf8"))).toEqual([]);
     },
   );
 
@@ -454,11 +490,40 @@ describe("app code outside lib/ui", () => {
     ).toEqual(["#fff"]);
   });
 
+  it("finds a named colour in an attribute that follows an arrow function or a greater-than sign", () => {
+    expect(
+      rawColours('<Button onclick={() => go()} style="color: white">x</Button>', "markup"),
+    ).toEqual(["white"]);
+    expect(rawColours('<Badge title="a > b" bg="white">x</Badge>', "markup")).toEqual(["white"]);
+    expect(rawColours('<Badge onclick={() => x} bg="white">x</Badge>', "markup")).toEqual([
+      "white",
+    ]);
+  });
+
+  it("finds a named colour after an expression whose string holds a brace", () => {
+    expect(rawColours('<Text tone={b ? "}" : "white"}>x</Text>', "markup")).toEqual(["white"]);
+    expect(rawColours('<Text tone={b ? "{" : "white"}>x</Text>', "markup")).toEqual(["white"]);
+  });
+
+  it("finds a named colour after an escaped quote in a script string", () => {
+    expect(rawColours('const tint = "a\\"b"; const other = "white";', "script")).toEqual(["white"]);
+  });
+
+  it("finds a named colour in each piece of a template literal with a substitution", () => {
+    expect(rawColours(`const fill = \`white \${size} black\`;`, "script")).toEqual([
+      "white",
+      "black",
+    ]);
+  });
+
+  it("ignores prose that holds a colour name and a quote", () => {
+    expect(rawColours("<p>l'orange est là, c'est \"white\" fini</p>", "markup")).toEqual([]);
+    expect(rawColours('<p>a = "white", voir #445 et rgb(</p>', "markup")).toEqual([]);
+  });
+
   it("finds a native tag and a style block when they are there", () => {
     expect(
-      nativeTags(
-        markupOf('<script>let a = "<div>";</script><Stack><div></div><style></style></Stack>'),
-      ),
+      nativeTags('<script>let a = "<div>";</script><Stack><div></div><style></style></Stack>'),
     ).toEqual(["div", "style"]);
   });
 });
