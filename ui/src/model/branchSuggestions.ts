@@ -21,8 +21,10 @@ export function resolveTypedBranch(
     return trimmed;
   }
   const needle = normalizeSearch(trimmed);
-  const sameSpelling = branches.filter((branch) => normalizeSearch(branch.name) === needle);
-  return sameSpelling.length === 1 ? sameSpelling[0].name : trimmed;
+  const [onlyMatch, ...others] = branches.filter(
+    (branch) => normalizeSearch(branch.name) === needle,
+  );
+  return onlyMatch !== undefined && others.length === 0 ? onlyMatch.name : trimmed;
 }
 
 export function keepHighlight(
