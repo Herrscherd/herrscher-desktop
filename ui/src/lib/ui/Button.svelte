@@ -59,7 +59,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   class="button"
   data-variant={variant}
   data-size={size}
-  class:tight
+  class:tight={tight || size === "sm"}
   class:loose
   class:iconBleed
   class:insetStart
