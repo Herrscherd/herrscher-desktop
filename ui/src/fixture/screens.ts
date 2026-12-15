@@ -2,6 +2,8 @@ import { defaultAppearance } from "../model/profile";
 
 export interface FixtureScreen {
   section: string;
+  view?: string;
+  selected?: string;
   replies: Record<string, string>;
 }
 
@@ -179,6 +181,21 @@ const reviewedGit = {
   unpushed: [],
 };
 
+const reviewDiscard: FixtureScreen = {
+  section: "sessions",
+  replies: {
+    ...shellReplies,
+    "session list --json": JSON.stringify(reviewedSessions),
+    [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
+    [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
+    [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
+    [`session pr comments --name=${reviewedSession} --json`]: "[]",
+    "approve list --json": "[]",
+    "host list --json": "[]",
+    "schedule list --json": "[]",
+  },
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     section: "providers",
@@ -187,18 +204,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "session list --json": "[]",
     },
   },
-  ReviewDiscard: {
-    section: "sessions",
-    replies: {
-      ...shellReplies,
-      "session list --json": JSON.stringify(reviewedSessions),
-      [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
-      [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
-      [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
-      [`session pr comments --name=${reviewedSession} --json`]: "[]",
-      "approve list --json": "[]",
-      "host list --json": "[]",
-      "schedule list --json": "[]",
-    },
-  },
+  ReviewDiscard: reviewDiscard,
+  ReviewOpen: { ...reviewDiscard, view: "review", selected: reviewedSession },
 };
