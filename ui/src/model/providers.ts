@@ -110,6 +110,7 @@ export interface AccountCard {
 
 export interface ProviderCard {
   name: string;
+  displayName: string;
   state: HealthState;
   detail: Notice | null;
   remedy: Notice | null;
@@ -132,6 +133,7 @@ export function buildProviderCards(
       const checks = named.length > 0 ? named : [provider];
       return {
         name: provider.name,
+        displayName: provider.displayName,
         state: provider.state,
         detail: provider.detail,
         remedy: provider.remedy,

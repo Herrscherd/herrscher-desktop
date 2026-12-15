@@ -4,7 +4,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, Notice, Stack, Text } from "../lib/ui";
 import { loadGatewayChecks } from "../model/creation";
 import type { GatewayCheck } from "../model/gateways";
-import { noticeLook, stateChipTone, stateLook } from "../model/health";
+import { identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import type { Registry } from "../model/registry.svelte";
@@ -78,7 +78,7 @@ async function load() {
               <BrandMark name={gateway.name} size="md" letters={2} />
               <Stack direction="column" gap={0} grow>
                 <Stack direction="row" gap={2} align="center">
-                  <Text weight={500} tone="fg">{gateway.name}</Text>
+                  <Text weight={500} tone="fg">{identityLabel(gateway)}</Text>
                   <Chip tone={stateChipTone(look.tone)}>{t(look.key)}</Chip>
                 </Stack>
                 {#if gateway.detail !== null}
@@ -94,7 +94,7 @@ async function load() {
               {/if}
             </Stack>
             {#if screen !== null}
-              <Card label={t("gateways.settingsOf", { name: gateway.name })} bare>
+              <Card label={t("gateways.settingsOf", { name: identityLabel(gateway) })} bare>
                 <BlockScreen kind={screen.kind} root={screen.root} params={{}} {registry} />
                 <PluginSettingsForm kind={screen.kind} keys={screen.settings} />
               </Card>

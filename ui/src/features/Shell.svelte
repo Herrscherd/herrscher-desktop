@@ -269,7 +269,7 @@ onMount(() => {
       <Connecting starting={workspace.connection.state === "starting"} />
     </Pane>
   {:else if firstRunOpen}
-    <FirstRun onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
+    <FirstRun {workspace} onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
   {:else if fleetOpen}
     <FleetView
       {workspace}
@@ -368,6 +368,7 @@ onMount(() => {
   {#if paletteOpen}
     <CommandPalette
       sessions={workspace.sessions}
+      projects={workspace.projects}
       current={workspace.selected}
       accounts={workspace.usageLimits}
       contributed={registry.contributedActions}

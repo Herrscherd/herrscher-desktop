@@ -17,6 +17,7 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
   return {
     group: "backends",
     name: "claude",
+    displayName: "",
     account: "",
     isDefault: false,
     state: "ok",

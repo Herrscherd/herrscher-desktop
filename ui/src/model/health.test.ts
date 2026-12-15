@@ -5,6 +5,7 @@ import {
   type HealthCheck,
   type HealthSnapshot,
   type HealthState,
+  identityLabel,
   noticeLook,
   noticeOfRow,
   parseHealth,
@@ -32,6 +33,7 @@ describe("parseHealth", () => {
         {
           group: "core",
           name: "daemon",
+          displayName: "",
           account: "",
           isDefault: false,
           state: "ok",
@@ -40,6 +42,20 @@ describe("parseHealth", () => {
         },
       ],
     });
+  });
+
+  it("reads the display name a plugin declares for its check", () => {
+    const snapshot = parseHealth(
+      snapshotJson('{"group":"gateways","name":"discord","display_name":"Discord","state":"ok"}'),
+    );
+    expect(snapshot?.checks[0]).toMatchObject({ displayName: "Discord" });
+  });
+
+  it("gives an empty display name to a check that declares none", () => {
+    const snapshot = parseHealth(
+      snapshotJson('{"group":"gateways","name":"discord","state":"ok"}'),
+    );
+    expect(snapshot?.checks[0]).toMatchObject({ displayName: "" });
   });
 
   it("skips a check whose state is not one the daemon sends and keeps the others", () => {
@@ -101,6 +117,16 @@ describe("parseHealth", () => {
       snapshotJson('{"group":"backends","name":"claude","default":"yes","state":"ok"}'),
     );
     expect(snapshot?.checks[0]).toMatchObject({ isDefault: false });
+  });
+});
+
+describe("identityLabel", () => {
+  it("shows the display name the plugin declares", () => {
+    expect(identityLabel({ name: "claude", displayName: "Claude Code" })).toBe("Claude Code");
+  });
+
+  it("falls back to the check name when no display name is declared", () => {
+    expect(identityLabel({ name: "claude", displayName: "" })).toBe("claude");
   });
 });
 
@@ -227,6 +253,7 @@ describe("checksByGroup", () => {
   const check = (group: HealthCheck["group"], name: string): HealthCheck => ({
     group,
     name,
+    displayName: "",
     account: "",
     isDefault: false,
     state: "ok",
@@ -264,6 +291,7 @@ describe("snapshotVerdict", () => {
     checks: states.map((state, index) => ({
       group: "core",
       name: `check${index}`,
+      displayName: "",
       account: "",
       isDefault: false,
       state,
@@ -316,9 +344,9 @@ describe("parseKinds", () => {
       "backends",
     );
     expect(kinds).toEqual([
-      { name: "claude", state: "ok", detail: null, remedy: null },
-      { name: "codex", state: "off", detail: null, remedy: null },
-      { name: "cursor", state: "down", detail: null, remedy: null },
+      { name: "claude", displayName: "", state: "ok", detail: null, remedy: null },
+      { name: "codex", displayName: "", state: "off", detail: null, remedy: null },
+      { name: "cursor", displayName: "", state: "down", detail: null, remedy: null },
     ]);
   });
 
@@ -382,7 +410,7 @@ describe("parseKinds", () => {
       ),
     ).toEqual({
       ok: true,
-      value: [{ name: "claude", state: "ok", detail: null, remedy: null }],
+      value: [{ name: "claude", displayName: "", state: "ok", detail: null, remedy: null }],
     });
     expect(
       readingOutcome(

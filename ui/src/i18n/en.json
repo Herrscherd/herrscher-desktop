@@ -864,6 +864,7 @@
   "fleet.schedules.open": "Open session",
   "fleet.schedules.unlinked": "no live session",
   "signal.schedules": "Schedules",
+  "signal.projects": "Projects",
   "fleet.spend.hoursAgo": "{count} h",
   "fleet.spend.axisNow": "now",
   "fleet.surface.schedules": "Scheduled",

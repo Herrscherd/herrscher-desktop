@@ -2,6 +2,7 @@ import { type HealthCheck, type HealthState, type Notice, parseGroupChecks } fro
 
 export interface GatewayCheck {
   name: string;
+  displayName: string;
   state: HealthState;
   account: string;
   detail: Notice | null;
@@ -15,8 +16,18 @@ export function parseGatewayChecks(json: string): GatewayCheck[] | null {
 function gatewayOf(check: HealthCheck): GatewayCheck {
   return {
     name: check.name,
+    displayName: check.displayName,
     state: check.state,
     account: check.account,
     detail: check.detail,
   };
+}
+
+export function gatewayTitle(
+  checks: readonly GatewayCheck[],
+  kind: string,
+  fallback: string,
+): string {
+  const displayName = checks.find((candidate) => candidate.name === kind)?.displayName ?? "";
+  return displayName !== "" ? displayName : fallback;
 }

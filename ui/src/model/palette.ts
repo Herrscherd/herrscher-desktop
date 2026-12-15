@@ -1,9 +1,10 @@
 import type { Translate } from "../i18n";
-import { brandInitial, wordInitials } from "./agents";
+import { brandInitial } from "./agents";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
 import { accountDetailOf } from "./newSession";
+import { type ProjectMark, projectMarkOf, projectMonogram } from "./projects";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
 import type { Session } from "./sessions";
@@ -60,6 +61,7 @@ export interface PaletteSource {
   settings: SettingsGroup[];
   contributed?: ContributedAction[];
   layouts?: string[];
+  projects: ProjectMark[];
 }
 
 const actionLabels = {
@@ -185,13 +187,13 @@ function actionEntries({ translate }: PaletteSource): PaletteEntry[] {
   }));
 }
 
-function sessionEntries({ sessions, translate }: PaletteSource): PaletteEntry[] {
+function sessionEntries({ sessions, projects, translate }: PaletteSource): PaletteEntry[] {
   return sessions.map((session) => ({
     key: `session:${session.name}`,
     group: "sessions",
     label: session.name,
     detail: session.task,
-    badge: wordInitials(session.project),
+    badge: projectMonogram(projectMarkOf(session.project, projects)),
     statusLabel: session.status === "running" ? translate("status.running") : null,
     note: null,
     command: { kind: "select", name: session.name },

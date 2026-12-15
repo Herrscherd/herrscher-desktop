@@ -1,11 +1,11 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Listbox, ListboxOption, Monogram, Picker, Stack, Text, TextField } from "../lib/ui";
-import { wordInitials } from "../model/agents";
+import { type ProjectMark, projectMarkOf, projectMonogram } from "../model/projects";
 
 interface Props {
   value?: string;
-  projects: string[];
+  projects: ProjectMark[];
 }
 
 let { value = $bindable(""), projects }: Props = $props();
@@ -20,6 +20,7 @@ function optionId(index: number): string {
 }
 
 const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : value);
+const chosenMark = $derived(projectMarkOf(value, projects));
 </script>
 
 <Picker
@@ -34,26 +35,26 @@ const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : val
     {#if value === ""}
       <Text tone="di" size="sm" truncate>{t("newSession.projectChoose")}</Text>
     {:else}
-      <Monogram letter={wordInitials(value)} size="sm" tone="project" />
+      <Monogram letter={projectMonogram(chosenMark)} size="sm" tone="project" />
       <Text tone="fg" size="sm" truncate>{value}</Text>
     {/if}
   {/snippet}
   {#snippet panel({ close })}
     <Stack direction="column" gap={2}>
       <Listbox id={listId} label={t("newSession.project")} tabbable>
-        {#each projects as project, index (project)}
+        {#each projects as project, index (project.name)}
           <ListboxOption
             id={optionId(index)}
             {index}
-            selected={project === value}
+            selected={project.name === value}
             roomy
             onchoose={() => {
-              value = project;
+              value = project.name;
               close(true);
             }}
           >
-            <Monogram letter={wordInitials(project)} />
-            <Text tone="fg" size="md" truncate>{project}</Text>
+            <Monogram letter={projectMonogram(project)} />
+            <Text tone="fg" size="md" truncate>{project.name}</Text>
           </ListboxOption>
         {/each}
       </Listbox>

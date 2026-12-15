@@ -45,6 +45,7 @@ import {
   type SessionDraft,
   withProject,
 } from "../model/newSession";
+import { projectMarkOf } from "../model/projects";
 import type { SkillOption } from "../model/skills";
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
@@ -113,7 +114,9 @@ const draft = $derived<SessionDraft>({
 const hostMissing = $derived(isHostMissing(host, workspace.hostRows));
 const ready = $derived(canLaunch(draft) && !launching && !hostMissing);
 const projectMissing = $derived(project.trim() === "");
-const projects = $derived(projectsOf(workspace.sessions));
+const projects = $derived(
+  projectsOf(workspace.sessions).map((name) => projectMarkOf(name, workspace.projects)),
+);
 const branchProject = $derived(branchProjectOf(project));
 const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));

@@ -7,6 +7,7 @@ function check(group: HealthCheck["group"], name: string): HealthCheck {
   return {
     group,
     name,
+    displayName: "",
     account: "",
     isDefault: false,
     state: "ok",

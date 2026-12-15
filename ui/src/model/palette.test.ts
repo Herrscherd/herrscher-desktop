@@ -55,7 +55,16 @@ function entriesFor(
   accounts: AccountLimits[] = [],
   settings: SettingsGroup[] = buildSettings([]),
 ) {
-  return buildPaletteEntries({ sessions, current, accounts, verbs, translate, label, settings });
+  return buildPaletteEntries({
+    sessions,
+    projects: [],
+    current,
+    accounts,
+    verbs,
+    translate,
+    label,
+    settings,
+  });
 }
 
 function entryNamed(entries: PaletteEntry[], label: string) {
@@ -286,6 +295,7 @@ describe("saved layouts in the palette", () => {
   it("offers one entry per saved layout that recalls it", () => {
     const entries = buildPaletteEntries({
       sessions: [],
+      projects: [],
       current: null,
       accounts: [],
       verbs: [],

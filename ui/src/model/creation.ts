@@ -45,7 +45,6 @@ import {
   parseDeviceListing,
   parseShares,
 } from "./privacy";
-import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { isOpen, parseSessionList, type Session } from "./sessions";
 import { parseSkillList, type SkillOption } from "./skills";
@@ -98,10 +97,6 @@ export function sessionHostsOf(sessions: Listing<Session>): Listing<string> {
       .filter((session) => session.status !== "archived")
       .map((session) => session.host),
   };
-}
-
-export function loadProjects(language: Language): Promise<Listing<ProjectRow>> {
-  return listing(["project", "list", "--json"], language, parseProjectList, "project list");
 }
 
 export function loadKinds(language: Language, group: HealthGroup): Promise<Reading<KindCheck[]>> {

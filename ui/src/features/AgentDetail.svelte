@@ -30,7 +30,7 @@ import {
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { loadGatewayChecks, loadSkills } from "../model/creation";
-import type { GatewayCheck } from "../model/gateways";
+import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import { checkReady, stateLook } from "../model/health";
 import { overlaysPanel } from "../model/layout";
 import type { Listing } from "../model/listing";
@@ -225,7 +225,7 @@ function closeDuplicate(created: string | null) {
       {:else if tab === "profile"}
         <AgentProfileTab profile={load.profile} others={agents} draft={profileDraft} onsaved={reload} />
       {:else if tab === "bots"}
-        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} />
+        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} checks={gatewayChecks} />
       {:else}
         <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
       {/if}
@@ -270,7 +270,7 @@ function closeDuplicate(created: string | null) {
           <Stack direction="column" gap={2} paddingCss="12px 14px">
             <SectionLabel>
               <BrandMark name={gateway.kind} size="xxs" />
-              {t("agents.side.onGateway", { gateway: gatewayLabel(gateway.kind) })}
+              {t("agents.side.onGateway", { gateway: gatewayTitle(gatewayChecks, gateway.kind, gatewayLabel(gateway.kind)) })}
             </SectionLabel>
             {@const state = gatewayStates.get(gateway.kind)}
             {#if state !== undefined && !checkReady(state)}

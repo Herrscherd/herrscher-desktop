@@ -24,8 +24,7 @@ import { groupSessions } from "../model/groups";
 import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
 import { filterSessions } from "../model/search";
 import type { Session } from "../model/sessions";
-import type { SignalFault } from "../model/signals";
-import { signalNames } from "../model/signals";
+import { faultReason, signalNames } from "../model/signals";
 import { lineageRows, topLevel } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
@@ -76,9 +75,6 @@ function pausedReasonOf(session: Session): string {
   return session.usage?.pausedReason ?? "";
 }
 
-function faultReason(fault: SignalFault): string {
-  return fault.kind === "refused" ? fault.reason : t(`failure.${fault.failure.code}`);
-}
 let showPinned = $state(true);
 let showRecent = $state(true);
 let showArchived = $state(false);
@@ -178,7 +174,7 @@ let showLineage = $state(true);
   {#if faults.length > 0}
     <Card tone="warn">
       {#each faults as { name, fault } (name)}
-        <Text size="xs" tone="warn">{t("signals.line", { signal: t(`signal.${name}`), reason: faultReason(fault) })}</Text>
+        <Text size="xs" tone="warn">{t("signals.line", { signal: t(`signal.${name}`), reason: faultReason(fault, t) })}</Text>
       {/each}
     </Card>
   {/if}

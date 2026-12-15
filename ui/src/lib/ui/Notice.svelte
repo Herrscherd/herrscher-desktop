@@ -3,7 +3,7 @@ import Preformatted from "./Preformatted.svelte";
 
 interface Props {
   lead: string;
-  detail?: string;
+  detail?: string | undefined;
 }
 
 let { lead, detail }: Props = $props();
