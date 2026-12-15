@@ -29,6 +29,10 @@
   --err: #f85149;
   --info: #60a5fa;
   --agent: #a78bfa;
+  --hue-rose: #fca5a5;
+  --hue-amber: #fdba74;
+  --hue-teal: #5eead4;
+  --hue-fuchsia: #f0abfc;
   --rail: #050505;
   --rail-width: 52px;
   --side: #050505;
@@ -138,6 +142,10 @@
     --err: #c2362b;
     --info: #1d6fd1;
     --agent: #7c3aed;
+    --hue-rose: #be4d4d;
+    --hue-amber: #b45309;
+    --hue-teal: #0f766e;
+    --hue-fuchsia: #a21caf;
     --rail: #ebebe8;
     --side: #ebebe8;
     --bubble: #ecece9;
@@ -238,6 +246,10 @@
   --err: #c2362b;
   --info: #1d6fd1;
   --agent: #7c3aed;
+  --hue-rose: #be4d4d;
+  --hue-amber: #b45309;
+  --hue-teal: #0f766e;
+  --hue-fuchsia: #a21caf;
   --rail: #ebebe8;
   --side: #ebebe8;
   --bubble: #ecece9;

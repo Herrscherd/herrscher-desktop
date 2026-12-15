@@ -172,7 +172,20 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   return problems;
 }
 
-export const colorPresets: readonly string[] = ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc"];
+export type AgentHue = "rose" | "amber" | "teal" | "fuchsia";
+
+const presetHues = new Map<string, AgentHue>([
+  ["#fca5a5", "rose"],
+  ["#fdba74", "amber"],
+  ["#5eead4", "teal"],
+  ["#f0abfc", "fuchsia"],
+]);
+
+export const colorPresets: readonly string[] = [...presetHues.keys()];
+
+export function agentHue(color: string): AgentHue | undefined {
+  return presetHues.get(color.toLowerCase());
+}
 
 export interface TakenColor {
   color: string;

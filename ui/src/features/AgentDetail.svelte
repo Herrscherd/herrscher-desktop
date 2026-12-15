@@ -20,6 +20,7 @@ import {
   Text,
 } from "../lib/ui";
 import {
+  agentHue,
   valuesOf,
 } from "../model/agentFields";
 import {
@@ -163,7 +164,7 @@ function closeDuplicate(created: string | null) {
       <Stack direction="row" align="center" gap={2} grow scrollX basisCss={panelBelow ? "100%" : undefined}>
         {#if load.state === "ready"}
           {#each load.profile.tags as tag (tag)}
-            <Chip tone="agent" accent={load.profile.color}>{tag}</Chip>
+            <Chip tone="agent" hue={agentHue(load.profile.color)}>{tag}</Chip>
           {/each}
         {/if}
       </Stack>
@@ -257,7 +258,7 @@ function closeDuplicate(created: string | null) {
             <Monogram letter={previewGlyph} size="xs" />
             <Text size="sm" tone="fg">{previewName}</Text>
             {#each load.profile.tags as tag (tag)}
-              <Chip tone="agent" size="xs" accent={load.profile.color}>{tag}</Chip>
+              <Chip tone="agent" size="xs" hue={agentHue(load.profile.color)}>{tag}</Chip>
             {/each}
             <Text size="xs" tone="di">{t("agents.side.sessionHeader")}</Text>
           </Stack>

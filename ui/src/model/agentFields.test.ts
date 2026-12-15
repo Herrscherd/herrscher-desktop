@@ -3,6 +3,7 @@ import {
   type AgentEdit,
   type AgentValues,
   agentEdits,
+  agentHue,
   budgetInput,
   clearsFallbackModel,
   colorChoices,
@@ -347,6 +348,17 @@ describe("takenColors", () => {
       { name: "veille", color: "#5eead4" },
     ];
     expect(takenColors(shared, "veille")).toEqual([{ color: "#fca5a5", owner: "rin" }]);
+  });
+});
+
+describe("agentHue", () => {
+  it("names the hue of every preset whatever the letter case", () => {
+    expect(agentHue("#fca5a5")).toBe("rose");
+    expect(agentHue("#5EEAD4")).toBe("teal");
+  });
+
+  it("gives no hue to a colour outside the presets", () => {
+    expect(agentHue("#123456")).toBeUndefined();
   });
 });
 
