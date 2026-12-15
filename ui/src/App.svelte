@@ -46,6 +46,10 @@ if (initialFixture !== null) {
     case "section":
       registry.open(settingsRoute(initialFixture.section));
       break;
+    default: {
+      const unhandled: never = initialFixture;
+      void unhandled;
+    }
   }
 }
 
