@@ -17,7 +17,17 @@ describe("ariaSortOf", () => {
   });
 
   it("returns undefined for every column when no sort state is set", () => {
-    expect(columns.map((key) => ariaSortOf(null, key))).toEqual([undefined, undefined, undefined, undefined]);
-    expect(columns.map((key) => ariaSortOf(undefined, key))).toEqual([undefined, undefined, undefined, undefined]);
+    expect(columns.map((key) => ariaSortOf(null, key))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(columns.map((key) => ariaSortOf(undefined, key))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
