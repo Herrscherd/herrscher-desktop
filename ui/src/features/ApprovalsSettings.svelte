@@ -11,6 +11,7 @@ import {
   DataTable,
   Notice,
   Preformatted,
+  Segmented,
   Select,
   type SelectOption,
   SettingRow,
@@ -60,7 +61,7 @@ const startSpendLoad = latestRequests();
 const startExecutionLoad = latestRequests();
 
 const current = $derived(execution?.ok ? execution.value : null);
-const modeOptions = $derived<SelectOption[]>(
+const modeOptions = $derived(
   approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
 );
 const waitChoices = $derived<SelectOption[]>(
@@ -144,19 +145,20 @@ function scopeLabel(row: ApprovalRow): string {
 </script>
 
 {#snippet modeControl()}
-  <Select
-    framed
-    width="180px"
+  <Segmented
+    wrap
     label={t("approvals.execution.mode")}
-    groups={[{ label: null, options: modeOptions }]}
-    bind:value={() => current?.mode ?? "", (next) => void changeExecution({ mode: next })}
+    options={modeOptions}
+    value={current?.mode}
+    onselect={(next) => void changeExecution({ mode: next })}
   />
 {/snippet}
 
 {#snippet waitControl()}
   <Select
     framed
-    width="180px"
+    chevron
+    width="140px"
     label={t("approvals.execution.wait")}
     groups={[{ label: null, options: waitChoices }]}
     bind:value={() => current?.wait ?? "", (next) => void changeExecution({ wait: next })}
@@ -166,7 +168,7 @@ function scopeLabel(row: ApprovalRow): string {
 {#snippet costControl()}
   <TextField
     bind:value={sessionCostDraft}
-    width="120px"
+    width="90px"
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
@@ -207,90 +209,86 @@ function scopeLabel(row: ApprovalRow): string {
     <Text size="md" tone="mu">{t("approvals.intro")}</Text>
   </Stack>
 
-  <Stack direction="column" gap={2}>
-    <Text size="md" weight={500} tone="mu">{t("approvals.section.approvals")}</Text>
-    <Card flush>
-      {#snippet header()}
-        <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
-        <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
-      {/snippet}
-      {#if adding}
-        <Stack direction="column" gap={2} paddingCss="12px 14px">
-          <Text weight={600}>{t("approvals.rules.terminal.title")}</Text>
-          <Text size="xs" tone="di">{t("approvals.rules.terminal.hint")}</Text>
-          <Preformatted text={approvalRuleCommand} />
-        </Stack>
-      {/if}
-      {#if removal !== null}
-        <Stack paddingCss="12px 14px">
-          <Notice lead={t(`failure.${removal.code}`)} detail={removal.detail === "" ? t("daemon.noDetail") : removal.detail} />
-        </Stack>
-      {/if}
-      {#if rules === null}
-        <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
-      {:else if !rules.ok}
-        <Stack paddingCss="12px 14px">
-          <Notice
-            lead={t(`failure.${rules.failure.code}`)}
-            detail={rules.failure.detail === "" ? t("daemon.noDetail") : rules.failure.detail}
-          />
-        </Stack>
-      {:else}
-        <Stack marginCss="-4px 0">
-          <DataTable
-            label={t("approvals.rules.tableLabel")}
-            {columns}
-            {rows}
-            rowKey={(row) => row.id}
-            compactMaxWidth={640}
-            {cell}
-          />
-        </Stack>
-        {#if rows.length === 0}
-          <Stack paddingCss="12px 14px"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
-        {/if}
-      {/if}
-    </Card>
-  </Stack>
-
-  <Stack direction="column" gap={2}>
-    <Text size="md" weight={500} tone="mu">{t("approvals.section.execution")}</Text>
-    <Card flush>
-      {#snippet header()}
-        <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.execution.title")}</Text></Stack>
-      {/snippet}
+  <section class="section">
+    <h2 class="section-title">{t("approvals.section.approvals")}</h2>
+    <div class="card">
       {#if executionFailure !== null}
-        <Stack paddingCss="12px 14px">
+        <div class="notice-row">
           <Notice
             lead={t(`failure.${executionFailure.code}`)}
             detail={executionFailure.detail === "" ? t("daemon.noDetail") : executionFailure.detail}
           />
-        </Stack>
+        </div>
       {/if}
       {#if execution === null}
-        <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+        <div class="notice-row"><Text tone="di">{t("approvals.loading")}</Text></div>
       {:else if !execution.ok}
-        <Stack paddingCss="12px 14px">
+        <div class="notice-row">
           <Notice
             lead={t(`failure.${execution.failure.code}`)}
             detail={execution.failure.detail === "" ? t("daemon.noDetail") : execution.failure.detail}
           />
-        </Stack>
+        </div>
       {:else}
         <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
         <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
-        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} divided />
       {/if}
-    </Card>
-  </Stack>
+    </div>
 
-  <Stack direction="column" gap={2}>
-    <Text size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text>
-    <Card flush>
-      {#snippet header()}
-        <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.spend.title")}</Text></Stack>
-      {/snippet}
-      <Stack paddingCss="12px 14px">
+    <div class="rules">
+      <Card flush>
+        {#snippet header()}
+          <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
+          <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
+        {/snippet}
+        {#if adding}
+          <Stack direction="column" gap={2} paddingCss="12px 14px">
+            <Text weight={600}>{t("approvals.rules.terminal.title")}</Text>
+            <Text size="xs" tone="di">{t("approvals.rules.terminal.hint")}</Text>
+            <Preformatted text={approvalRuleCommand} />
+          </Stack>
+        {/if}
+        {#if removal !== null}
+          <Stack paddingCss="12px 14px">
+            <Notice lead={t(`failure.${removal.code}`)} detail={removal.detail === "" ? t("daemon.noDetail") : removal.detail} />
+          </Stack>
+        {/if}
+        {#if rules === null}
+          <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+        {:else if !rules.ok}
+          <Stack paddingCss="12px 14px">
+            <Notice
+              lead={t(`failure.${rules.failure.code}`)}
+              detail={rules.failure.detail === "" ? t("daemon.noDetail") : rules.failure.detail}
+            />
+          </Stack>
+        {:else}
+          <Stack marginCss="-4px 0">
+            <DataTable
+              label={t("approvals.rules.tableLabel")}
+              {columns}
+              {rows}
+              rowKey={(row) => row.id}
+              compactMaxWidth={640}
+              {cell}
+            />
+          </Stack>
+          {#if rows.length === 0}
+            <Stack paddingCss="12px 14px"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+          {/if}
+        {/if}
+      </Card>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">{t("approvals.section.budgets")}</h2>
+    <div class="card">
+      {#if current !== null}
+        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
+      {/if}
+      <div class="spend" class:divided={current !== null}>
+        <Text size="md" weight={500} tone="fg">{t("approvals.spend.title")}</Text>
         {#if spend === null}
           <Text tone="di">{t("approvals.loading")}</Text>
         {:else if !spend.ok}
@@ -306,8 +304,46 @@ function scopeLabel(row: ApprovalRow): string {
             {/each}
           </Stack>
         {/if}
-      </Stack>
-    </Card>
-  </Stack>
+      </div>
+    </div>
+  </section>
 </Stack>
 
+<style>
+  .section {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section-title {
+    margin: 22px 0 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--mu);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .rules {
+    margin-top: 8px;
+  }
+
+  .notice-row {
+    padding: 12px 14px;
+  }
+
+  .spend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .spend.divided {
+    border-top: 1px solid var(--line);
+  }
+</style>

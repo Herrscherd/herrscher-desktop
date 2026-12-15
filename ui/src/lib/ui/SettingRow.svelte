@@ -34,8 +34,9 @@ let { title, description, control, divided = false, titleCode = false }: Props =
     min-height: 50px;
     padding: 10px 14px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 24px;
+    gap: 8px 24px;
   }
 
   .row.divided {
@@ -43,7 +44,7 @@ let { title, description, control, divided = false, titleCode = false }: Props =
   }
 
   .text {
-    flex: 1 1 auto;
+    flex: 1 1 220px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -58,6 +59,7 @@ let { title, description, control, divided = false, titleCode = false }: Props =
 
   .control {
     flex: none;
+    max-width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;

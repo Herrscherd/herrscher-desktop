@@ -1134,8 +1134,6 @@
   "command.token.id": "<id>",
   "approvals.section.approvals": "Approbations",
   "approvals.section.budgets": "Budgets",
-  "approvals.section.execution": "Exécution",
-  "approvals.execution.title": "Réglages d'exécution par défaut",
   "approvals.execution.mode": "Mode par défaut",
   "approvals.execution.modeHint": "Mode d'approbation des sessions créées sans mode.",
   "approvals.execution.wait": "Délai d'un accord",
