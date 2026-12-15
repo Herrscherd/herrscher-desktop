@@ -191,6 +191,18 @@ describe("duplicateAgentPlan", () => {
     ]);
   });
 
+  it("copies a preset colour and never a colour outside the presets", () => {
+    expect(duplicateAgentPlan({ ...source, color: "#fca5a5" }, "copie").followUps).toContainEqual([
+      "agent",
+      "set-color",
+      "--name=copie",
+      "--value=#fca5a5",
+    ]);
+    expect(duplicateAgentPlan({ ...source, color: "#123456" }, "copie").followUps).toEqual([
+      ["agent", "set-reply", "--name=copie", "--rule=mention"],
+    ]);
+  });
+
   it("never makes the copy the default agent", () => {
     expect(
       duplicateAgentPlan({ ...source, isDefault: true }, "copie").followUps,

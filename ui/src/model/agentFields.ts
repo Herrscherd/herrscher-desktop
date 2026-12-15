@@ -262,7 +262,7 @@ export function copyEdits(source: AgentProfile): AgentEdit[] {
   ];
   for (const field of copied) {
     const value = valuesOf(source)[field];
-    if (value !== "") {
+    if (value !== "" && (field !== "color" || agentHue(value) !== undefined)) {
       copies.push({ kind: "field", field, value });
     }
   }

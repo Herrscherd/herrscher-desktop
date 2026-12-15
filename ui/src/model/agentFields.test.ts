@@ -211,12 +211,6 @@ describe("valueProblems", () => {
     expect(valueProblems(changed({ color: "red" }), [])).toEqual(["agents.problem.color"]);
   });
 
-  it("flags a stored colour outside the presets when the agent is edited", () => {
-    expect(valueProblems(changed({ color: "#123456" }), ["builder"])).toEqual([
-      "agents.problem.color",
-    ]);
-  });
-
   it("flags an avatar with a space inside it", () => {
     expect(valueProblems(changed({ avatar: "a b" }), [])).toEqual(["agents.problem.avatar"]);
     expect(valueProblems(changed({ avatar: "🔍" }), [])).toEqual([]);

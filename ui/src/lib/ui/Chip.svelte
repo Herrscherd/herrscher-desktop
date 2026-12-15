@@ -2,6 +2,7 @@
 import type { Snippet } from "svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import type { Hue } from "./hue";
 
 interface Props {
   tone?: "neutral" | "ok" | "warn" | "err" | "info" | "agent";
@@ -13,7 +14,7 @@ interface Props {
   title?: string | undefined;
   height?: string | undefined;
   padding?: string | undefined;
-  hue?: "rose" | "amber" | "teal" | "fuchsia" | undefined;
+  hue?: Hue | undefined;
   leading?: "default" | "tight";
   children: Snippet;
 }

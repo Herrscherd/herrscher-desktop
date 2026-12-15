@@ -1,6 +1,7 @@
 <script lang="ts">
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import type { Hue } from "./hue";
 
 interface Props {
   letter?: string;
@@ -8,6 +9,7 @@ interface Props {
   size?: "xxs" | "xs" | "sm" | "mini" | "row" | "md" | "lg" | "xl";
   tone?: "tile" | "avatar" | "project" | "account" | "skill";
   fill?: string | undefined;
+  hue?: Hue | undefined;
   tint?: string | undefined;
   ring?: boolean;
   leading?: string | undefined;
@@ -19,6 +21,7 @@ let {
   size = "md",
   tone = "tile",
   fill = undefined,
+  hue = undefined,
   tint = undefined,
   ring = true,
   leading = undefined,
@@ -29,7 +32,7 @@ let {
   class="monogram"
   data-size={size}
   data-tone={tone}
-  style:background={fill}
+  style:background={hue === undefined ? fill : `var(--hue-${hue})`}
   style:color={tint}
   style:line-height={leading}
   style:box-shadow={ring ? undefined : "none"}
