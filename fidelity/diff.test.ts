@@ -54,8 +54,12 @@ describe("styles", () => {
     assert.equal(normalizeStyle("  12px   solid  "), "12px solid");
   });
 
-  it("ignore les propriétés absentes des deux côtés", () => {
-    assert.deepEqual(compareSnapshots("a", base, base), []);
+  it("ignore une propriété absente des deux côtés et compare les autres", () => {
+    const maquette: Snapshot = { box: base.box, styles: { "font-size": "12px" } };
+    const app: Snapshot = { box: base.box, styles: { "font-size": "13px" } };
+    assert.deepEqual(compareSnapshots("a", maquette, app), [
+      { kind: "style", fid: "a", property: "font-size", maquette: "12px", app: "13px" },
+    ]);
   });
 });
 
@@ -82,6 +86,17 @@ describe("appariement", () => {
     assert.deepEqual(divergences, [{ kind: "duplicate", fid: "accounts", side: "app", count: 2 }]);
   });
 
+  it("signale un bloc de largeur nulle, des deux côtés", () => {
+    const collapsed = withBox({ width: 0 });
+    assert.deepEqual(
+      compareScreen([{ fid: "nav", snapshot: collapsed }], [{ fid: "nav", snapshot: collapsed }]),
+      [
+        { kind: "empty", fid: "nav", side: "maquette" },
+        { kind: "empty", fid: "nav", side: "app" },
+      ],
+    );
+  });
+
   it("décrit chaque écart en français", () => {
     const text = describeDivergence({
       kind: "box",
@@ -96,26 +111,39 @@ describe("appariement", () => {
 });
 
 describe("porte de la CI", () => {
-  const clean = { error: null, divergences: [] };
+  const conforme = { status: "conforme", maxPixelsDiffering: 5 } as const;
+  const enCours = { status: "en-cours", maxPixelsDiffering: 5 } as const;
+  const clean = { error: null, divergences: [], pixelsDiffering: 0 };
   const drift = {
     error: null,
     divergences: [{ kind: "missing" as const, fid: "nav", side: "app" as const }],
+    pixelsDiffering: 0,
   };
+  const unmeasured = { error: "timeout", divergences: [], pixelsDiffering: null };
 
   it("fait échouer un écran conforme qui diverge", () => {
-    assert.equal(failsGate("conforme", drift), true);
+    assert.equal(failsGate(conforme, drift), true);
   });
 
-  it("fait échouer un écran conforme qui n'a pas pu être mesuré", () => {
-    assert.equal(failsGate("conforme", { error: "timeout", divergences: [] }), true);
+  it("fait échouer un écran conforme dont les pixels divergent au-delà de son seuil", () => {
+    assert.equal(failsGate(conforme, { ...clean, pixelsDiffering: 6 }), true);
+  });
+
+  it("laisse passer un écran conforme dont les pixels divergent sous son seuil", () => {
+    assert.equal(failsGate(conforme, { ...clean, pixelsDiffering: 5 }), false);
+  });
+
+  it("fait échouer un écran qui n'a pas pu être mesuré, quel que soit son statut", () => {
+    assert.equal(failsGate(conforme, unmeasured), true);
+    assert.equal(failsGate(enCours, unmeasured), true);
   });
 
   it("laisse passer un écran conforme sans écart", () => {
-    assert.equal(failsGate("conforme", clean), false);
+    assert.equal(failsGate(conforme, clean), false);
   });
 
-  it("ne fait jamais échouer un écran en cours", () => {
-    assert.equal(failsGate("en-cours", drift), false);
-    assert.equal(failsGate("en-cours", { error: "timeout", divergences: [] }), false);
+  it("ne fait jamais échouer un écran en cours pour un écart de rendu", () => {
+    assert.equal(failsGate(enCours, drift), false);
+    assert.equal(failsGate(enCours, { ...clean, pixelsDiffering: 9999 }), false);
   });
 });

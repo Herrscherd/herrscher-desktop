@@ -13,8 +13,20 @@ export interface Snapshot {
 export type Divergence =
   | { kind: "missing"; fid: string; side: "maquette" | "app" }
   | { kind: "duplicate"; fid: string; side: "maquette" | "app"; count: number }
+  | { kind: "empty"; fid: string; side: "maquette" | "app" }
   | { kind: "box"; fid: string; field: keyof Box; maquette: number; app: number; delta: number }
   | { kind: "style"; fid: string; property: string; maquette: string; app: string };
+
+export interface ScreenGate {
+  status: "conforme" | "en-cours";
+  maxPixelsDiffering: number;
+}
+
+export interface GateOutcome {
+  error: string | null;
+  divergences: readonly Divergence[];
+  pixelsDiffering: number | null;
+}
 
 export const boxTolerancePx = 0.5;
 
@@ -102,6 +114,11 @@ export function compareSnapshots(fid: string, maquette: Snapshot, app: Snapshot)
   return [...boxes, ...styles];
 }
 
+function emptyDivergences(fid: string, snapshot: Snapshot, side: "maquette" | "app"): Divergence[] {
+  const { width, height } = snapshot.box;
+  return width === 0 || height === 0 ? [{ kind: "empty", fid, side }] : [];
+}
+
 export function compareScreen(
   maquette: readonly { fid: string; snapshot: Snapshot }[],
   app: readonly { fid: string; snapshot: Snapshot }[],
@@ -118,7 +135,11 @@ export function compareScreen(
     } else if (actual === undefined) {
       divergences.push({ kind: "missing", fid, side: "app" });
     } else {
-      divergences.push(...compareSnapshots(fid, expected, actual));
+      divergences.push(
+        ...emptyDivergences(fid, expected, "maquette"),
+        ...emptyDivergences(fid, actual, "app"),
+        ...compareSnapshots(fid, expected, actual),
+      );
     }
   }
   for (const [fid, count] of left.duplicates) {
@@ -136,6 +157,8 @@ export function describeDivergence(divergence: Divergence): string {
       return `${divergence.fid}: absent côté ${divergence.side}`;
     case "duplicate":
       return `${divergence.fid}: ${divergence.count} occurrences côté ${divergence.side}, appariée à la première`;
+    case "empty":
+      return `${divergence.fid}: boîte de largeur ou de hauteur nulle côté ${divergence.side}`;
     case "box":
       return `${divergence.fid}: ${divergence.field} maquette ${divergence.maquette} / app ${divergence.app} (écart ${divergence.delta.toFixed(2)} px)`;
     case "style":
@@ -143,9 +166,16 @@ export function describeDivergence(divergence: Divergence): string {
   }
 }
 
-export function failsGate(
-  status: "conforme" | "en-cours",
-  outcome: { error: string | null; divergences: readonly Divergence[] },
-): boolean {
-  return status === "conforme" && (outcome.error !== null || outcome.divergences.length > 0);
+export function failsGate(screen: ScreenGate, outcome: GateOutcome): boolean {
+  if (outcome.error !== null) {
+    return true;
+  }
+  if (screen.status !== "conforme") {
+    return false;
+  }
+  return (
+    outcome.divergences.length > 0 ||
+    outcome.pixelsDiffering === null ||
+    outcome.pixelsDiffering > screen.maxPixelsDiffering
+  );
 }
