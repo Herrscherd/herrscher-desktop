@@ -162,22 +162,35 @@ const allowedColourKeywords = new Set(["transparent", "currentcolor"]);
 const forbiddenColourNames = cssColourKeywords.filter((name) => !allowedColourKeywords.has(name));
 const colourName = `(?:${forbiddenColourNames.join("|")})`;
 
-const rawColourPattern = new RegExp(
-  String.raw`#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch|color-mix|color)\(|(?<=:\s{0,3})${colourName}(?![\w-])|(["'\x60])\s*${colourName}\s*\1`,
+const functionalColourPattern =
+  /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch|color-mix|color)\(/gi;
+const colourToken = new RegExp(
+  String.raw`(?<=^|[\s,(;"'\x60=:])${colourName}(?=$|[\s,);"'\x60}])`,
   "gi",
 );
+const wholeColour = new RegExp(String.raw`^\s*${colourName}\s*$`, "i");
+const styleAttribute = String.raw`(?:style(?::[\w-]+)?|fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\}|([^\s"'{}<>]+))`;
+const styleSpan = new RegExp(
+  String.raw`${styleAttribute}|<style[^>]*>([\s\S]*?)<\/style>|"([^"\n]*)"|'([^'\n]*)'|\x60([^\x60]*)\x60`,
+  "g",
+);
 
-const agentColourPresets = {
-  file: join("model", "agentFields.ts"),
-  values: ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc", "teal", "fuchsia"],
-};
+interface StoredValueException {
+  file: string;
+  values?: readonly string[];
+  declaration?: RegExp;
+}
 
-const accentIdentifiers = {
-  file: join("model", "profile.ts"),
-  values: ["indigo", "teal"],
-};
-
-const storedValueExceptions = [agentColourPresets, accentIdentifiers];
+const storedValueExceptions: readonly StoredValueException[] = [
+  {
+    file: join("model", "agentFields.ts"),
+    values: ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc", "teal", "fuchsia"],
+  },
+  {
+    file: join("model", "profile.ts"),
+    declaration: /export const accents = \[[^\]]*\] as const;/,
+  },
+];
 
 function filesUnder(directory: string, extensions: readonly string[]): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -190,9 +203,11 @@ function filesUnder(directory: string, extensions: readonly string[]): string[] 
 }
 
 function scriptFiles(): string[] {
-  return ["model", "features"]
-    .flatMap((folder) => filesUnder(join(sourceRoot, folder), [".ts"]))
-    .filter((file) => !file.endsWith(".test.ts"));
+  return filesUnder(sourceRoot, [".ts"]).filter((file) => !file.endsWith(".test.ts"));
+}
+
+function styleSheets(): string[] {
+  return filesUnder(sourceRoot, [".css"]).filter((file) => file !== join(sourceRoot, "theme.css"));
 }
 
 function markupOf(source: string): string {
@@ -203,24 +218,52 @@ function nativeTags(markup: string): string[] {
   return [...markup.matchAll(/<([a-z][a-z0-9-]*)[\s/>]/g)].map((match) => match[1] ?? "");
 }
 
-function rawColours(source: string): string[] {
-  return [...source.matchAll(rawColourPattern)].map((match) =>
-    match[0].replaceAll(/["'`]/g, "").trim(),
-  );
+function isStyleLiteral(text: string): boolean {
+  return wholeColour.test(text) || /[\w-]+\s*:/.test(text);
+}
+
+function styleValues(source: string): string[] {
+  return [...source.matchAll(styleSpan)].flatMap((match) => {
+    const attribute = match[1] ?? match[2] ?? match[3] ?? match[4];
+    if (attribute !== undefined) {
+      return [attribute];
+    }
+    if (match[5] !== undefined) {
+      return [match[5]];
+    }
+    const literal = match[6] ?? match[7] ?? match[8] ?? "";
+    return isStyleLiteral(literal) ? [literal] : [];
+  });
+}
+
+function namedColours(text: string): string[] {
+  return [...text.matchAll(colourToken)].map((match) => match[0]);
+}
+
+function rawColours(source: string, wholeIsStyle = false): string[] {
+  const functional = [...source.matchAll(functionalColourPattern)].map((match) => match[0]);
+  const styled = wholeIsStyle ? [source] : styleValues(source);
+  return [...functional, ...styled.flatMap(namedColours)];
 }
 
 function unexcepted(relativePath: string, source: string): string[] {
-  const excepted = storedValueExceptions.find((entry) => entry.file === relativePath)?.values ?? [];
-  return rawColours(source).filter((colour) => !excepted.includes(colour));
+  const exception = storedValueExceptions.find((entry) => entry.file === relativePath);
+  const declaration = exception?.declaration;
+  const scanned = declaration === undefined ? source : source.replace(declaration, "");
+  const excepted = exception?.values ?? [];
+  return rawColours(scanned, relativePath.endsWith(".css")).filter(
+    (colour) => !excepted.includes(colour),
+  );
 }
 
 const svelteSources = filesUnder(sourceRoot, [".svelte"]);
-const colourSources = [...svelteSources, ...scriptFiles()];
+const colourSources = [...svelteSources, ...scriptFiles(), ...styleSheets()];
 
 describe("app code outside lib/ui", () => {
-  it("has screens to check", () => {
+  it("has screens, scripts and style sheets to check", () => {
     expect(svelteSources.length).toBeGreaterThan(0);
     expect(scriptFiles().length).toBeGreaterThan(0);
+    expect(styleSheets().length).toBeGreaterThan(0);
   });
 
   it.each(svelteSources.map((file) => [relative(sourceRoot, file), file]))(
@@ -238,6 +281,12 @@ describe("app code outside lib/ui", () => {
     },
   );
 
+  it("scans every script and style sheet, not only the svelte screens", () => {
+    expect(
+      [...scriptFiles(), ...styleSheets()].filter((file) => !colourSources.includes(file)),
+    ).toEqual([]);
+  });
+
   it("finds a raw colour when there is one", () => {
     expect(rawColours('<span style="color: #fff; background: rgba(0, 0, 0, 0.5)"></span>')).toEqual(
       ["#fff", "rgba("],
@@ -252,6 +301,25 @@ describe("app code outside lib/ui", () => {
     expect(rawColours('<span style:color="white"></span>')).toEqual(["white"]);
   });
 
+  it("finds a named colour as a whole token in a style value", () => {
+    expect(rawColours('<span style="border: 1px solid white"></span>')).toEqual(["white"]);
+    expect(rawColours('<span style="box-shadow: 0 0 0 1px black"></span>')).toEqual(["black"]);
+    expect(rawColours('<span style="background: var(--x, white)"></span>')).toEqual(["white"]);
+  });
+
+  it("finds a named colour in an svg presentation attribute", () => {
+    expect(rawColours("<svg fill=white></svg>")).toEqual(["white"]);
+    expect(rawColours('<svg fill="white"></svg>')).toEqual(["white"]);
+  });
+
+  it("finds a named colour in a style sheet", () => {
+    expect(rawColours("body { border: 1px solid white; }", true)).toEqual(["white"]);
+  });
+
+  it("finds a named colour that is a whole script string", () => {
+    expect(rawColours('const tint = "white";')).toEqual(["white"]);
+  });
+
   it("finds a hex colour exported from a script module", () => {
     expect(rawColours('export const tint = "#fff";')).toEqual(["#fff"]);
   });
@@ -262,10 +330,18 @@ describe("app code outside lib/ui", () => {
 
   it("ignores identifiers that merely contain a colour name", () => {
     expect(rawColours('const whiteList = ["white-list"]; whiteList.push(whiteList);')).toEqual([]);
+    expect(rawColours('<span style="color: whiteList"></span>')).toEqual([]);
+  });
+
+  it("ignores words and keys that merely contain or name a colour", () => {
+    expect(rawColours('<span style="status: greenhouse"></span>')).toEqual([]);
+    expect(rawColours('<span style="red: 1"></span>')).toEqual([]);
+    expect(rawColours('t("fleet.surface.telegram");')).toEqual([]);
+    expect(rawColours("<p>Gold status</p>")).toEqual([]);
   });
 
   it("allows the keywords transparent and currentColor", () => {
-    expect(rawColours("color: transparent; fill: currentColor;")).toEqual([]);
+    expect(rawColours('<span style="color: transparent; fill: currentColor"></span>')).toEqual([]);
   });
 
   it("accepts the stored presets of the profile only in their own file", () => {
@@ -274,6 +350,21 @@ describe("app code outside lib/ui", () => {
       "#5eead4",
       "teal",
     ]);
+  });
+
+  it("accepts the accent constant of the profile and nothing else", () => {
+    expect(
+      unexcepted(
+        join("model", "profile.ts"),
+        'export const accents = ["indigo", "teal", "amber"] as const;',
+      ),
+    ).toEqual([]);
+    expect(
+      unexcepted(
+        join("model", "profile.ts"),
+        'export const accents = ["indigo"] as const;\nconst surface = "#fff";',
+      ),
+    ).toEqual(["#fff"]);
   });
 
   it("finds a native tag and a style block when they are there", () => {

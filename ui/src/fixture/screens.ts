@@ -1,3 +1,5 @@
+import { defaultAppearance } from "../model/profile";
+
 export interface FixtureScreen {
   section: string;
   replies: Record<string, string>;
@@ -103,7 +105,7 @@ const profileRevision = "0".repeat(64);
 const maquetteProfile = {
   version: 1,
   theme: "dark",
-  appearance: { density: "comfortable", accent: "indigo" },
+  appearance: defaultAppearance,
   rail: { order: [], hidden: [], icons: {} },
 };
 
