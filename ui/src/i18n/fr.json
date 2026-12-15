@@ -878,6 +878,8 @@
   "fleet.hosts.offline": "éteint",
   "fleet.hosts.loadMeter": "Charge",
   "fleet.sort.activity": "Activité",
+  "fleet.sort.ascending": "Tri croissant",
+  "fleet.sort.descending": "Tri décroissant",
   "newSession.branchLocal": "Branches locales",
   "newSession.newWorktree": "nouveau worktree",
   "newSession.isolation": "isolation",

@@ -27,6 +27,8 @@ interface Props {
   controls?: string | undefined;
   popup?: "dialog" | "listbox" | undefined;
   pressed?: boolean | undefined;
+  pressedFill?: boolean;
+  description?: string | undefined;
   element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
@@ -54,11 +56,15 @@ let {
   controls,
   popup,
   pressed,
+  pressedFill = true,
+  description,
   element = $bindable(),
   children,
 }: Props = $props();
 
 const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
+const uid = $props.id();
+const descriptionId = `${uid}-description`;
 </script>
 
 <button
@@ -82,6 +88,8 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
+  aria-describedby={description === undefined ? undefined : descriptionId}
+  data-pressed-fill={pressedFill}
 >
   {#if icon}
     <Icon glyph={icon} size={glyphSize} />
@@ -91,6 +99,9 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     <DisclosureChevron open={disclosureOpen} size={glyphSize} />
   {:else if iconEnd}
     <Icon glyph={iconEnd} size={glyphSize} />
+  {/if}
+  {#if description !== undefined}
+    <span id={descriptionId} hidden>{description}</span>
   {/if}
 </button>
 
@@ -222,7 +233,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     background: var(--hover);
   }
 
-  .button[aria-pressed="true"] {
+  .button[aria-pressed="true"][data-pressed-fill="true"] {
     color: var(--fg);
     background: var(--active);
   }
