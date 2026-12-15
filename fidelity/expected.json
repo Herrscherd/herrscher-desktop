@@ -651,22 +651,6 @@
       "field": "x",
       "kind": "box",
       "maquette": 928
-    },
-    {
-      "app": 154.875,
-      "delta": 13,
-      "fid": "follow-trigger",
-      "field": "width",
-      "kind": "box",
-      "maquette": 141.875
-    },
-    {
-      "app": 787.453125,
-      "delta": -309.671875,
-      "fid": "follow-trigger",
-      "field": "x",
-      "kind": "box",
-      "maquette": 1097.125
     }
   ]
 }
