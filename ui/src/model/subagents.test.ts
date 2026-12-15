@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DaemonClock } from "./clock";
-import type { Session } from "./sessions";
+import type { Session, SessionUsage } from "./sessions";
 import {
   lineageOf,
   lineageRows,
@@ -35,12 +35,16 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
       tokenCap: 0,
       startedAt: Date.parse("2026-12-07T14:03:00Z"),
       pausedReason: "",
+      toolCalls: 0,
+      messages: 0,
+      lastTurnMs: 0,
+      lastReply: "",
     },
     ...overrides,
   };
 }
 
-function startedAt(instant: string): Session["usage"] {
+function usageAt(instant: string, overrides: Partial<SessionUsage> = {}): SessionUsage {
   return {
     cost: 0,
     tokensIn: 0,
@@ -50,6 +54,11 @@ function startedAt(instant: string): Session["usage"] {
     tokenCap: 0,
     startedAt: Date.parse(instant),
     pausedReason: "",
+    toolCalls: 0,
+    messages: 0,
+    lastTurnMs: 0,
+    lastReply: "",
+    ...overrides,
   };
 }
 
@@ -73,12 +82,32 @@ describe("subagentThread", () => {
     ]);
   });
 
+  it("carries the summary of each sub-agent: calls, messages, last turn and last reply", () => {
+    const sessions = [
+      session("lead", ""),
+      session("inventaire-tui", "lead", {
+        usage: usageAt("2026-12-07T14:03:00Z", {
+          toolCalls: 3,
+          messages: 5,
+          lastTurnMs: 8000,
+          lastReply: "six dans le TUI, huit dans le web",
+        }),
+      }),
+    ];
+    expect(subagentThread(sessions, "lead", now)[0]).toMatchObject({
+      toolCalls: 3,
+      messages: 5,
+      lastTurnMilliseconds: 8000,
+      lastReply: "six dans le TUI, huit dans le web",
+    });
+  });
+
   it("orders siblings by launch time, oldest first, then by name", () => {
     const sessions = [
       session("lead", ""),
-      session("alpha", "lead", { usage: startedAt("2026-12-07T14:08:00Z") }),
-      session("gamma", "lead", { usage: startedAt("2026-12-07T14:03:00Z") }),
-      session("beta", "lead", { usage: startedAt("2026-12-07T14:03:00Z") }),
+      session("alpha", "lead", { usage: usageAt("2026-12-07T14:08:00Z") }),
+      session("gamma", "lead", { usage: usageAt("2026-12-07T14:03:00Z") }),
+      session("beta", "lead", { usage: usageAt("2026-12-07T14:03:00Z") }),
     ];
     expect(subagentThread(sessions, "lead", now).map((entry) => entry.name)).toEqual([
       "beta",
@@ -120,7 +149,7 @@ describe("subagentThread", () => {
   it("never reports a negative elapsed time", () => {
     const sessions = [
       session("lead", ""),
-      session("futur", "lead", { usage: startedAt("2026-12-07T14:30:00Z") }),
+      session("futur", "lead", { usage: usageAt("2026-12-07T14:30:00Z") }),
     ];
     expect(subagentThread(sessions, "lead", now)[0]?.elapsedMilliseconds).toBe(0);
   });
@@ -136,6 +165,10 @@ describe("subagentThread", () => {
         agent: "claude",
         cost: 0.31,
         turns: 3,
+        toolCalls: 0,
+        messages: 0,
+        lastTurnMilliseconds: 0,
+        lastReply: "",
         elapsedMilliseconds: 7 * 60_000,
       },
     ]);
@@ -170,9 +203,9 @@ describe("lineageRows", () => {
   it("lists siblings oldest launch first, then by name", () => {
     const sessions = [
       session("lead", ""),
-      session("alpha", "lead", { usage: startedAt("2026-12-07T14:08:00Z") }),
-      session("gamma", "lead", { usage: startedAt("2026-12-07T14:03:00Z") }),
-      session("beta", "lead", { usage: startedAt("2026-12-07T14:03:00Z") }),
+      session("alpha", "lead", { usage: usageAt("2026-12-07T14:08:00Z") }),
+      session("gamma", "lead", { usage: usageAt("2026-12-07T14:03:00Z") }),
+      session("beta", "lead", { usage: usageAt("2026-12-07T14:03:00Z") }),
     ];
     expect(lineageRows(sessions).map((row) => row.session.name)).toEqual([
       "beta",
@@ -183,8 +216,8 @@ describe("lineageRows", () => {
 
   it("lists the sub-agents of every top-level session, one root after the other", () => {
     const sessions = [
-      session("premier", "", { usage: startedAt("2026-12-07T14:01:00Z") }),
-      session("second", "", { usage: startedAt("2026-12-07T14:02:00Z") }),
+      session("premier", "", { usage: usageAt("2026-12-07T14:01:00Z") }),
+      session("second", "", { usage: usageAt("2026-12-07T14:02:00Z") }),
       session("fils-premier", "premier"),
       session("fils-second", "second"),
     ];
@@ -342,7 +375,7 @@ describe("subagentThread on the daemon clock", () => {
     clock.observe(realStart, realStart - hour, true);
     const sessions = [
       session("lead", ""),
-      session("inventaire", "lead", { usage: startedAt(new Date(realStart - hour).toISOString()) }),
+      session("inventaire", "lead", { usage: usageAt(new Date(realStart - hour).toISOString()) }),
     ];
     const [entry] = subagentThread(sessions, "lead", clock.at(realStart + 5_000));
     expect(entry?.elapsedMilliseconds).toBe(5_000);
@@ -354,7 +387,7 @@ describe("subagentThread on the daemon clock", () => {
     const sessions = [
       session("lead", ""),
       session("inventaire", "lead", {
-        usage: startedAt(new Date(realStart + 30_000).toISOString()),
+        usage: usageAt(new Date(realStart + 30_000).toISOString()),
       }),
     ];
     const [entry] = subagentThread(sessions, "lead", clock.at(realStart + 1_000));

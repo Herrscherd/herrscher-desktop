@@ -38,6 +38,10 @@ function usage(overrides: Partial<SessionUsage> = {}): SessionUsage {
     tokenCap: 0,
     startedAt: noon,
     pausedReason: "",
+    toolCalls: 0,
+    messages: 0,
+    lastTurnMs: 0,
+    lastReply: "",
     ...overrides,
   };
 }
