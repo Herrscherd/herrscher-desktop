@@ -55,6 +55,21 @@ describe("resolveTypedBranch", () => {
   it("keeps an unknown branch trimmed", () => {
     expect(resolveTypedBranch("  feat/new  ", options)).toBe("feat/new");
   });
+
+  it("keeps the typed text when two branches differ only by case", () => {
+    const twins = branchOptions({ project: "p", current: "Main", default: "main", checkedOut: [] });
+    expect(resolveTypedBranch("MAIN", twins)).toBe("MAIN");
+  });
+
+  it("keeps the typed text when two branches differ only by accents", () => {
+    const twins = branchOptions({
+      project: "p",
+      current: "fix/État",
+      default: "fix/etat",
+      checkedOut: [],
+    });
+    expect(resolveTypedBranch("FIX/ETAT", twins)).toBe("FIX/ETAT");
+  });
 });
 
 describe("keepHighlight", () => {

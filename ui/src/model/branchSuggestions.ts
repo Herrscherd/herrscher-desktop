@@ -17,9 +17,6 @@ export function resolveTypedBranch(
   if (trimmed === "") {
     return null;
   }
-  if (branches.some((branch) => branch.name === trimmed)) {
-    return trimmed;
-  }
   const needle = normalizeSearch(trimmed);
   const [onlyMatch, ...others] = branches.filter(
     (branch) => normalizeSearch(branch.name) === needle,
