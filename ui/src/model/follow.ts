@@ -5,6 +5,8 @@ import type { DeviceRow } from "./privacy";
 import { shellQuote } from "./shellQuote";
 import { decodeJson, isRow, text } from "./wire";
 
+export const terminalCommand = "herrscher";
+
 export const followModes = ["mirror", "transfer"] as const;
 export type FollowMode = (typeof followModes)[number];
 
@@ -31,7 +33,7 @@ export function unfollowArgv(name: string, gateway: string): string[] {
 }
 
 export function attachCommand(name: string): string {
-  return `herrscher attach ${shellQuote(name)}`;
+  return `${terminalCommand} attach ${shellQuote(name)}`;
 }
 
 export const followLevels = ["all", "agreements"] as const;
