@@ -1,8 +1,21 @@
+import { wordInitials } from "./agents";
 import { decodeJson, isRow, text } from "./wire";
 
-export interface ProjectRow {
+export interface ProjectMark {
   name: string;
+  abbrev: string;
+}
+
+export interface ProjectRow extends ProjectMark {
   repos: number;
+}
+
+export function projectMonogram(mark: ProjectMark): string {
+  return mark.abbrev !== "" ? mark.abbrev : wordInitials(mark.name);
+}
+
+export function projectMarkOf(name: string, listed: readonly ProjectMark[]): ProjectMark {
+  return listed.find((project) => project.name === name) ?? { name, abbrev: "" };
 }
 
 export function parseProjectList(json: string): ProjectRow[] | null {
@@ -17,7 +30,11 @@ export function parseProjectList(json: string): ProjectRow[] | null {
     }
     const name = text(item, "name");
     if (name !== "") {
-      rows.push({ name, repos: Array.isArray(item.repos) ? item.repos.length : 0 });
+      rows.push({
+        name,
+        abbrev: text(item, "abbrev"),
+        repos: Array.isArray(item.repos) ? item.repos.length : 0,
+      });
     }
   }
   return rows;

@@ -14,8 +14,15 @@ const reply = JSON.stringify({
 describe("parseGatewayChecks", () => {
   it("keeps the gateway checks with a known name and state", () => {
     expect(parseGatewayChecks(reply)).toEqual([
-      { name: "discord", state: "ok", account: "VSK Studio", detail: null },
-      { name: "telegram", state: "down", account: "", detail: null },
+      {
+        name: "discord",
+        displayName: "",
+        logo: "",
+        state: "ok",
+        account: "VSK Studio",
+        detail: null,
+      },
+      { name: "telegram", displayName: "", logo: "", state: "down", account: "", detail: null },
     ]);
   });
 
@@ -27,8 +34,15 @@ describe("parseGatewayChecks", () => {
       ],
     });
     expect(parseGatewayChecks(json)).toEqual([
-      { name: "discord", state: "off", account: "VSK Studio", detail: null },
-      { name: "slack", state: "degraded", account: "", detail: null },
+      {
+        name: "discord",
+        displayName: "",
+        logo: "",
+        state: "off",
+        account: "VSK Studio",
+        detail: null,
+      },
+      { name: "slack", displayName: "", logo: "", state: "degraded", account: "", detail: null },
     ]);
   });
 
@@ -40,8 +54,15 @@ describe("parseGatewayChecks", () => {
       ],
     });
     expect(parseGatewayChecks(json)).toEqual([
-      { name: "discord", state: "ok", account: "VSK Studio", detail: null },
-      { name: "telegram", state: "off", account: "", detail: null },
+      {
+        name: "discord",
+        displayName: "",
+        logo: "",
+        state: "ok",
+        account: "VSK Studio",
+        detail: null,
+      },
+      { name: "telegram", displayName: "", logo: "", state: "off", account: "", detail: null },
     ]);
   });
 

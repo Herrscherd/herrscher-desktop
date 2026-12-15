@@ -7,7 +7,8 @@ export type SignalName =
   | "sessionInfo"
   | "usage"
   | "hosts"
-  | "schedules";
+  | "schedules"
+  | "projects";
 
 export type SignalFault =
   | { kind: "refused"; reason: string }
@@ -44,4 +45,5 @@ export const signalNames: readonly SignalName[] = [
   "usage",
   "hosts",
   "schedules",
+  "projects",
 ];

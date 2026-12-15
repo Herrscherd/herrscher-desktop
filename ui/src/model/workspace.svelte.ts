@@ -68,6 +68,7 @@ import {
   parsePullRequestDetails,
   parsePullRequestShow,
 } from "./pr";
+import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./reconnect";
@@ -168,6 +169,7 @@ export class Workspace {
   version = $state("");
   dailySpend = $state.raw<DailySpend | null>(null);
   schedules = $state.raw<ScheduleRow[]>([]);
+  projects = $state.raw<ProjectRow[]>([]);
 
   get spend24h(): number | null {
     return this.dailySpend?.cost ?? null;
@@ -682,8 +684,8 @@ export class Workspace {
       const reply = await runCommand(args, language);
       return { reply, sentAt, receivedAt: Date.now() };
     };
-    const [healthCall, overview, approvals, infos, usageCall, hosts, schedules] = await Promise.all(
-      [
+    const [healthCall, overview, approvals, infos, usageCall, hosts, schedules, projectList] =
+      await Promise.all([
         timed(["health", "--json"]),
         runCommand(["session", "overview"], language),
         runCommand(["approve", "list", "--json"], language),
@@ -691,8 +693,8 @@ export class Workspace {
         timed(["usage", "--range", "24h", "--json"]),
         runCommand(["host", "list", "--json"], language),
         runCommand(["schedule", "list", "--json"], language),
-      ],
-    );
+        runCommand(["project", "list", "--json"], language),
+      ]);
     const health = healthCall.reply;
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
@@ -721,6 +723,9 @@ export class Workspace {
     });
     this.#settle("schedules", readSignal(schedules, parseSchedules, "schedules"), (list) => {
       this.schedules = list;
+    });
+    this.#settle("projects", readSignal(projectList, parseProjectList, "projects"), (list) => {
+      this.projects = list;
     });
     const usageLimits = readSignal(usage, parseUsageLimits, "usage");
     if (usageLimits.ok) {

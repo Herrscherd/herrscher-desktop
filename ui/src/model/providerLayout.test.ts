@@ -5,6 +5,7 @@ import { joinedAccountNames, providerLayout } from "./providers";
 function card(overrides: Partial<ProviderCard>): ProviderCard {
   return {
     name: "ollama",
+    displayName: "ollama",
     state: "ok",
     detail: null,
     remedy: null,

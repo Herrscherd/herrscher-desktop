@@ -38,6 +38,8 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
   return {
     group: "backends",
     name: "claude",
+    displayName: "",
+    logo: "",
     account: "",
     isDefault: false,
     state: "ok",
@@ -135,6 +137,8 @@ describe("steps", () => {
     const left: HealthCheck = {
       group: "interfaces",
       name: "album",
+      displayName: "",
+      logo: "",
       account: "",
       isDefault: false,
       state: "degraded",

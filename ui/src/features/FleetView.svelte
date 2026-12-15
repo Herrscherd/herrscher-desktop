@@ -65,9 +65,9 @@ import {
   usageQuotaOf,
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
-import type { GatewayCheck } from "../model/gateways";
+import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import type { BadgeKind } from "../model/groups";
-import { checkReady, noticeLook, stateChipTone, stateLook } from "../model/health";
+import { checkReady, identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
 import { hostState, hostTable, loadRatio, loadText, sessionsOnHost } from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
@@ -174,7 +174,7 @@ function surfaceText(option: FleetSurface): string {
     case "schedules":
       return t("fleet.surface.schedules");
     case "gateway":
-      return option.name;
+      return gatewayTitle(gatewayChecks, option.name, option.name);
   }
 }
 
@@ -374,7 +374,7 @@ function gatewaysOf(session: string): readonly string[] {
           {@const look = stateLook(gateway.state)}
           {@const detailLook = gateway.detail === null ? null : noticeLook(gateway.detail)}
           <Chip tone={stateChipTone(look.tone)} title={detailLook === null ? undefined : t(detailLook.key, detailLook.params)}>
-            {t("fleet.gateway.issue", { name: gateway.name, state: t(look.key) })}
+            {t("fleet.gateway.issue", { name: identityLabel(gateway), state: t(look.key) })}
           </Chip>
         {/each}
       </Stack>
