@@ -68,16 +68,26 @@ describe("agentDetail", () => {
 });
 
 describe("brandInitial", () => {
-  it("gives the first letter of a trimmed name", () => {
+  it("gives the uppercased first letter of a name", () => {
     expect(brandInitial("  opus")).toBe("O");
+  });
+
+  it("skips what comes before the first letter", () => {
+    expect(brandInitial("2fa")).toBe("F");
+    expect(brandInitial("(perso)")).toBe("P");
+    expect(brandInitial("3.5-haiku")).toBe("H");
+  });
+
+  it("keeps an accented letter", () => {
+    expect(brandInitial("élan")).toBe("É");
   });
 
   it("keeps a single letter when its capital would be two", () => {
     expect(brandInitial("ßtrasse")).toBe("ß");
   });
 
-  it("gives no mark when the name does not start with a letter", () => {
-    expect(brandInitial("3.5-haiku")).toBe("");
+  it("gives no mark when the name has no letter", () => {
+    expect(brandInitial("#")).toBe("");
     expect(brandInitial("")).toBe("");
   });
 });

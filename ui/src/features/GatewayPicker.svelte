@@ -2,10 +2,12 @@
 import { useLocale } from "../i18n/context";
 import { Icon, Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
 import { Share2 } from "../lib/ui/icons";
+import { type GatewayCheck, gatewayReady } from "../model/gateways";
+import { stateLook } from "../model/health";
 
 interface Props {
   value?: string[];
-  gateways: string[];
+  gateways: GatewayCheck[];
 }
 
 let { value = $bindable([]), gateways }: Props = $props();
@@ -44,15 +46,20 @@ function toggle(kind: string) {
       {#if gateways.length === 0}
         <Text tone="mu" size="sm">{t("newSession.gatewayNone")}</Text>
       {/if}
-      {#each gateways as kind (kind)}
+      {#each gateways as gateway (gateway.name)}
+        {@const ready = gatewayReady(gateway.state)}
         <ListboxOption
-          id={`${listId}-${kind}`}
-          selected={value.includes(kind)}
+          id={`${listId}-${gateway.name}`}
+          selected={value.includes(gateway.name)}
           roomy
-          onchoose={() => toggle(kind)}
+          disabled={!ready && !value.includes(gateway.name)}
+          onchoose={() => toggle(gateway.name)}
         >
           <Stack direction="column">
-            <Text tone="fg" size="md" truncate>{kind}</Text>
+            <Text tone="fg" size="md" truncate>{gateway.name}</Text>
+            {#if !ready}
+              <Text tone="mu" size="xs">{t(stateLook(gateway.state).key)}</Text>
+            {/if}
           </Stack>
         </ListboxOption>
       {/each}

@@ -28,8 +28,9 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
-import { loadAgents, loadBranches, loadGatewayKinds, loadModels, loadSkills } from "../model/creation";
+import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
 import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
+import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
@@ -76,7 +77,7 @@ let approvals = $state("ask");
 let isolation = $state("worktree");
 let host = $state("");
 let gateways = $state<string[]>([]);
-let gatewayChoices = $state<string[]>([]);
+let gatewayChoices = $state<GatewayCheck[]>([]);
 let skills = $state<SkillOption[]>([]);
 let costCap = $state("");
 let models = $state<ModelOption[]>([]);
@@ -174,7 +175,7 @@ async function loadChoices() {
     loadModels(language),
     loadAgents(language),
     loadSkills(language),
-    loadGatewayKinds(language),
+    loadGatewayChecks(language),
   ]);
   if (gatewayReading.ok) {
     gatewayChoices = gatewayReading.value;
