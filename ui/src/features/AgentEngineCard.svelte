@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Field, Monogram, SectionLabel, Stack, Text, TextField } from "../lib/ui";
+import { Field, SectionLabel, Stack, Text, TextField } from "../lib/ui";
 import {
   clearsFallbackModel,
   type EngineField,
@@ -12,7 +12,7 @@ import {
   sessionCostOf,
 } from "../model/agentFields";
 import type { AgentProfile } from "../model/agentProfile";
-import { brandInitial } from "../model/agents";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   profile: AgentProfile;
@@ -73,8 +73,8 @@ async function commit(field: EngineField) {
   {#each rows as row (row.field)}
     <Field termWidth="92px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
       <Stack direction="row" align="center" gapCss="8px" grow>
-        {#if monogramFields.includes(row.field) && brandInitial(values[row.field]) !== ""}
-          <Monogram letter={brandInitial(values[row.field])} size="logo" />
+        {#if monogramFields.includes(row.field)}
+          <BrandMark name={values[row.field]} size="logo" />
         {/if}
         <TextField
           bind:value={values[row.field]}
