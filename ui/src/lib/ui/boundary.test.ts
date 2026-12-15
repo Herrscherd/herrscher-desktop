@@ -168,10 +168,9 @@ const colourToken = new RegExp(
   String.raw`(?<=^|[\s,(;"'\x60=:])${colourName}(?=$|[\s,);"'\x60}])`,
   "gi",
 );
-const styleAttribute = String.raw`(?:style(?::[\w-]+)?|fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\}|([^\s"'{}<>]+))`;
-const markupStyle = new RegExp(String.raw`${styleAttribute}|<style[^>]*>([\s\S]*?)<\/style>`, "g");
+const attributeValue = String.raw`(?<=<[A-Za-z][^<>]*\s)[\w:-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'{}<>]+))`;
+const markupValue = new RegExp(String.raw`${attributeValue}|<style[^>]*>([\s\S]*?)<\/style>`, "g");
 const scriptBlock = /<script[^>]*>([\s\S]*?)<\/script>/g;
-const markupExpression = /\{([^{}]*)\}/g;
 const stringLiteral = /"([^"\n]*)"|'([^'\n]*)'|\x60([^\x60]*)\x60/g;
 
 type SourceKind = "markup" | "script" | "sheet";
@@ -229,13 +228,32 @@ function scriptValues(code: string): string[] {
   return capturedGroups(code, stringLiteral);
 }
 
+function topLevelExpressions(markup: string): string[] {
+  const expressions: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < markup.length; index += 1) {
+    const character = markup[index];
+    if (character === "{") {
+      start = depth === 0 ? index + 1 : start;
+      depth += 1;
+    } else if (character === "}" && depth > 0) {
+      depth -= 1;
+      if (depth === 0) {
+        expressions.push(markup.slice(start, index));
+      }
+    }
+  }
+  return expressions;
+}
+
 function markupValues(source: string): string[] {
   const markup = markupOf(source);
   const code = [
     ...capturedGroups(source, scriptBlock),
-    ...capturedGroups(markup.replace(markupStyle, ""), markupExpression),
+    ...topLevelExpressions(markup.replace(markupValue, "")),
   ];
-  return [...capturedGroups(markup, markupStyle), ...code.flatMap(scriptValues)];
+  return [...capturedGroups(markup, markupValue), ...code.flatMap(scriptValues)];
 }
 
 function styleValues(source: string, kind: SourceKind): string[] {
@@ -256,10 +274,15 @@ function namedColours(text: string): string[] {
   return [...text.matchAll(colourToken)].map((match) => match[0]);
 }
 
+function functionalColours(text: string): string[] {
+  return [...text.matchAll(functionalColourPattern)].map((match) => match[0]);
+}
+
 function rawColours(source: string, kind: SourceKind): string[] {
-  const functional = [...source.matchAll(functionalColourPattern)].map((match) => match[0]);
-  const styled = styleValues(source, kind);
-  return [...functional, ...styled.flatMap(namedColours)];
+  return styleValues(source, kind).flatMap((value) => [
+    ...functionalColours(value),
+    ...namedColours(value),
+  ]);
 }
 
 function unexcepted(relativePath: string, source: string): string[] {
@@ -314,6 +337,29 @@ describe("app code outside lib/ui", () => {
     ]);
     expect(rawColours('<Text tone={busy ? "white" : "mu"}>x</Text>', "markup")).toEqual(["white"]);
     expect(rawColours("<style>p { color: white; }</style>", "markup")).toEqual(["white"]);
+  });
+
+  it("finds a named colour in an expression that holds nested braces", () => {
+    expect(
+      rawColours('<Text tone={busy ? "white" : t("k", { count: 1 })}>x</Text>', "markup"),
+    ).toEqual(["white"]);
+    expect(
+      rawColours('<span style={{ ...theme({ a: 1 }), color: "white" }}></span>', "markup"),
+    ).toEqual(["white"]);
+  });
+
+  it("finds a named colour in any attribute of a component", () => {
+    expect(rawColours('<Badge bg="white">x</Badge>', "markup")).toEqual(["white"]);
+    expect(rawColours("<Badge bg='white'>x</Badge>", "markup")).toEqual(["white"]);
+  });
+
+  it("scans each file by its kind", () => {
+    expect(unexcepted(join("features", "fonts.css"), "body { border: 1px solid white; }")).toEqual([
+      "white",
+    ]);
+    expect(
+      unexcepted(join("features", "Probe.svelte"), "<p>l'orange est là, c'est \"white\" fini</p>"),
+    ).toEqual([]);
   });
 
   it("finds a raw colour when there is one", () => {
@@ -376,6 +422,7 @@ describe("app code outside lib/ui", () => {
     expect(rawColours('t("fleet.surface.telegram");', "script")).toEqual([]);
     expect(rawColours("<p>Gold status</p>", "markup")).toEqual([]);
     expect(rawColours("<p>l'orange est là, c'est \"white\" fini</p>", "markup")).toEqual([]);
+    expect(rawColours('<p>a = "white", voir #445 et rgb(</p>', "markup")).toEqual([]);
   });
 
   it("allows the keywords transparent and currentColor", () => {
