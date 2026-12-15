@@ -9,7 +9,7 @@ interface Props {
   size?: 10 | 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
   tone?: Tone;
   spin?: boolean;
-  tight?: "start" | "both" | undefined;
+  tight?: "start" | "end" | "both" | undefined;
   label?: string;
 }
 
@@ -56,6 +56,10 @@ const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`)
 
   .icon[data-tight="start"] {
     margin-left: -2px;
+  }
+
+  .icon[data-tight="end"] {
+    margin-right: -2px;
   }
 
   .icon[data-tight="both"] {
