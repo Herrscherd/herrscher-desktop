@@ -5,31 +5,16 @@ export type FollowSurface =
   | { kind: "gateway"; name: string }
   | { kind: "terminal"; command: string };
 
-export interface FollowButton {
-  gateways: string[];
-  surfaces: FollowSurface[];
-}
-
-export function followButton(
-  configured: readonly string[],
-  followed: readonly string[],
-): FollowButton {
-  return {
-    gateways: uniqueNames(followed),
-    surfaces: followSurfaces([...configured, ...followed]),
-  };
+export function followedGateways(gateways: readonly string[]): string[] {
+  return [...new Set(gateways.filter((name) => name !== ""))];
 }
 
 export function followSurfaces(gateways: readonly string[]): FollowSurface[] {
   return [
     { kind: "here" },
-    ...uniqueNames(gateways).map((name): FollowSurface => ({ kind: "gateway", name })),
+    ...followedGateways(gateways).map((name): FollowSurface => ({ kind: "gateway", name })),
     { kind: "terminal", command: terminalCommand },
   ];
-}
-
-function uniqueNames(names: readonly string[]): string[] {
-  return [...new Set(names.filter((name) => name !== ""))];
 }
 
 export function surfaceKey(surface: FollowSurface): string {

@@ -295,36 +295,14 @@ const reviewedGit = {
   unpushed: [],
 };
 
-function gatewayCheck(name: string, account: string, state: CheckRow["state"]): CheckRow {
-  return {
-    group: "gateways",
-    name,
-    account,
-    default: false,
-    state,
-    detail: noDetail,
-    remedy: noDetail,
-  };
-}
-
 const followedSession = {
   ...sessionRow("inventaire-protocole", "", "running", 0.38, "Inventaire du protocole client"),
   gateways: ["discord"],
 };
 
-const followedHealth = {
-  ...health,
-  checks: [
-    ...healthChecks,
-    gatewayCheck("discord", "VSK Studio", "ok"),
-    gatewayCheck("telegram", "", "off"),
-  ],
-};
-
 const followedSessionReplies = {
   ...sessionReplies(maquetteProfile),
   "session list --json": JSON.stringify([followedSession]),
-  "health --json": JSON.stringify(followedHealth),
 };
 
 const branchChoices = {

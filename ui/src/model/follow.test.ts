@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { followButton, followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "./follow";
+import {
+  followedGateways,
+  followSurfaces,
+  gatewayTitle,
+  surfaceKey,
+  terminalCommand,
+} from "./follow";
 
 describe("followSurfaces", () => {
   it("lists this app first, then each gateway in order, then the terminal", () => {
@@ -35,30 +41,17 @@ describe("followSurfaces", () => {
   });
 });
 
-describe("followButton", () => {
-  it("an inactive gateway is absent from the trigger but kept in the menu rows", () => {
-    const button = followButton(["discord", "telegram"], ["discord"]);
-    expect(button.gateways).toEqual(["discord"]);
-    expect(button.surfaces.map(surfaceKey)).toEqual([
-      "here",
-      "gateway:discord",
-      "gateway:telegram",
-      "terminal",
-    ]);
+describe("followedGateways", () => {
+  it("an inactive gateway is absent from the trigger", () => {
+    expect(followedGateways(["discord"])).toEqual(["discord"]);
   });
 
-  it("shows no gateway in the trigger when none follows, while the menu keeps the configured ones", () => {
-    const button = followButton(["discord"], []);
-    expect(button.gateways).toEqual([]);
-    expect(button.surfaces.map(surfaceKey)).toEqual(["here", "gateway:discord", "terminal"]);
+  it("is empty when no gateway follows", () => {
+    expect(followedGateways([])).toEqual([]);
   });
 
-  it("keeps a following gateway in the menu even when it is not configured", () => {
-    expect(followButton([], ["discord"]).surfaces.map(surfaceKey)).toEqual([
-      "here",
-      "gateway:discord",
-      "terminal",
-    ]);
+  it("lists a repeated gateway once and drops a blank name", () => {
+    expect(followedGateways(["discord", "", "discord"])).toEqual(["discord"]);
   });
 });
 

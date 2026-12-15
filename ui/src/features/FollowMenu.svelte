@@ -22,8 +22,13 @@ import {
   Text,
 } from "../lib/ui";
 import { fixtureOverlay } from "../model/fixtureOverlay";
-import { loadGatewayChecks } from "../model/creation";
-import { followButton, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
+import {
+  followedGateways,
+  followSurfaces,
+  gatewayTitle,
+  surfaceKey,
+  terminalCommand,
+} from "../model/follow";
 import type { Session } from "../model/sessions";
 
 interface Props {
@@ -34,17 +39,9 @@ let { session }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
-const { language, t } = useLocale();
-let configured = $state<string[]>([]);
-const button = $derived(followButton(configured, session.gateways));
-const surfaces = $derived(button.surfaces);
-const gatewayNames = $derived(button.gateways);
-
-$effect(() => {
-  void loadGatewayChecks(language).then((reading) => {
-    configured = reading.ok ? reading.value.map((check) => check.name) : [];
-  });
-});
+const { t } = useLocale();
+const surfaces = $derived(followSurfaces(session.gateways));
+const gatewayNames = $derived(followedGateways(session.gateways));
 const triggerLabel = $derived(
   gatewayNames.length === 0
     ? t("follow.button")
