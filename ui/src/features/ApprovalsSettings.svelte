@@ -2,7 +2,22 @@
 import { onMount } from "svelte";
 import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Break, Button, Card, Chip, type DataColumn, DataTable, Notice, Preformatted, Stack, Text } from "../lib/ui";
+import {
+  Break,
+  Button,
+  Card,
+  Chip,
+  type DataColumn,
+  DataTable,
+  Notice,
+  Preformatted,
+  Select,
+  type SelectOption,
+  SettingRow,
+  Stack,
+  Text,
+  TextField,
+} from "../lib/ui";
 import {
   approvalRuleCommand,
   ruleDecisionLook,
@@ -13,6 +28,15 @@ import {
   spendGaps,
 } from "../model/approvals";
 import { loadScopedApprovalRules, loadSpendLastDay, type ScopedApprovalRules, type UnreadableSession } from "../model/creation";
+import {
+  approvalModeChoices,
+  type ExecutionDefaults,
+  type ExecutionDefaultsChange,
+  executionDefaultsWriteArgv,
+  loadExecutionDefaults,
+  waitLabel,
+  waitOptions,
+} from "../model/executionDefaults";
 import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
@@ -25,10 +49,20 @@ type ApprovalRow =
 const { language, t } = useLocale();
 let rules = $state<Reading<ScopedApprovalRules> | null>(null);
 let spend = $state<Reading<SpendReport> | null>(null);
+let execution = $state<Reading<ExecutionDefaults> | null>(null);
+let executionFailure = $state<Failure | null>(null);
+let sessionCostDraft = $state("");
 let removal = $state<Failure | null>(null);
 let adding = $state(false);
 const startRulesLoad = latestRequests();
 const startSpendLoad = latestRequests();
+const startExecutionLoad = latestRequests();
+
+const current = $derived(execution?.ok ? execution.value : null);
+const modeOptions = $derived<SelectOption[]>(approvalModeChoices.map((mode) => ({ value: mode, label: mode })));
+const waitChoices = $derived<SelectOption[]>(
+  current === null ? [] : waitOptions(current.wait).map((wait) => ({ value: wait, label: waitLabel(wait) })),
+);
 
 const rows = $derived<ApprovalRow[]>(
   rules?.ok
@@ -52,7 +86,32 @@ const columns = $derived<DataColumn[]>([
 onMount(() => {
   void loadRules();
   void loadSpend();
+  void loadExecution();
 });
+
+async function loadExecution() {
+  await applyLatest(startExecutionLoad, () => loadExecutionDefaults(language), (next) => {
+    execution = next;
+    if (next.ok) {
+      sessionCostDraft = String(next.value.sessionCost);
+    }
+  });
+}
+
+async function changeExecution(change: ExecutionDefaultsChange) {
+  executionFailure = await runCommandFailure(executionDefaultsWriteArgv(change), language);
+  await loadExecution();
+}
+
+function commitSessionCost() {
+  const draft = sessionCostDraft.trim();
+  const cost = Number(draft);
+  if (draft === "" || !Number.isFinite(cost) || cost < 0) {
+    sessionCostDraft = current === null ? "" : String(current.sessionCost);
+    return;
+  }
+  void changeExecution({ sessionCost: cost });
+}
 
 async function loadRules() {
   await applyLatest(startRulesLoad, () => loadScopedApprovalRules(language), (next) => {
@@ -78,6 +137,37 @@ function scopeLabel(row: ApprovalRow): string {
   return row.scoped.scope.kind === "all" ? t("approvals.scope.all") : row.scoped.scope.name;
 }
 </script>
+
+{#snippet modeControl()}
+  <Select
+    framed
+    width="180px"
+    label={t("approvals.execution.mode")}
+    groups={[{ label: null, options: modeOptions }]}
+    bind:value={() => current?.mode ?? "", (next) => void changeExecution({ mode: next })}
+  />
+{/snippet}
+
+{#snippet waitControl()}
+  <Select
+    framed
+    width="180px"
+    label={t("approvals.execution.wait")}
+    groups={[{ label: null, options: waitChoices }]}
+    bind:value={() => current?.wait ?? "", (next) => void changeExecution({ wait: next })}
+  />
+{/snippet}
+
+{#snippet costControl()}
+  <TextField
+    bind:value={sessionCostDraft}
+    width="120px"
+    inputmode="decimal"
+    label={t("approvals.execution.sessionCost")}
+    placeholder={t("approvals.execution.noCap")}
+    onblur={commitSessionCost}
+  />
+{/snippet}
 
 {#snippet cell(row: ApprovalRow, key: string, compact: boolean)}
   {#if key === "action"}
@@ -154,6 +244,37 @@ function scopeLabel(row: ApprovalRow): string {
         {#if rows.length === 0}
           <Stack paddingCss="12px 14px"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
         {/if}
+      {/if}
+    </Card>
+  </Stack>
+
+  <Stack direction="column" gap={2}>
+    <Text size="md" weight={500} tone="mu">{t("approvals.section.execution")}</Text>
+    <Card flush>
+      {#snippet header()}
+        <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.execution.title")}</Text></Stack>
+      {/snippet}
+      {#if executionFailure !== null}
+        <Stack paddingCss="12px 14px">
+          <Notice
+            lead={t(`failure.${executionFailure.code}`)}
+            detail={executionFailure.detail === "" ? t("daemon.noDetail") : executionFailure.detail}
+          />
+        </Stack>
+      {/if}
+      {#if execution === null}
+        <Stack paddingCss="12px 14px"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+      {:else if !execution.ok}
+        <Stack paddingCss="12px 14px">
+          <Notice
+            lead={t(`failure.${execution.failure.code}`)}
+            detail={execution.failure.detail === "" ? t("daemon.noDetail") : execution.failure.detail}
+          />
+        </Stack>
+      {:else}
+        <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
+        <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
+        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} divided />
       {/if}
     </Card>
   </Stack>
