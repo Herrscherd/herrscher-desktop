@@ -22,7 +22,8 @@ import {
   Text,
 } from "../lib/ui";
 import { fixtureOverlay } from "../model/fixtureOverlay";
-import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
+import { loadGatewayChecks } from "../model/creation";
+import { followButton, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
 import type { Session } from "../model/sessions";
 
 interface Props {
@@ -33,11 +34,17 @@ let { session }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
-const { t } = useLocale();
-const surfaces = $derived(followSurfaces(session.gateways));
-const gatewayNames = $derived(
-  surfaces.flatMap((surface) => (surface.kind === "gateway" ? [surface.name] : [])),
-);
+const { language, t } = useLocale();
+let configured = $state<string[]>([]);
+const button = $derived(followButton(configured, session.gateways));
+const surfaces = $derived(button.surfaces);
+const gatewayNames = $derived(button.gateways);
+
+$effect(() => {
+  void loadGatewayChecks(language).then((reading) => {
+    configured = reading.ok ? reading.value.map((check) => check.name) : [];
+  });
+});
 const triggerLabel = $derived(
   gatewayNames.length === 0
     ? t("follow.button")
@@ -123,7 +130,7 @@ async function copyCommand() {
     >
       <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />
-      <Stack direction="row" align="center" gapCss="3px">
+      <Stack direction="row" align="center" gapCss="3px" marginCss="0 0 0 2px">
         {#each gatewayNames as name (name)}
           <Icon glyph={Radio} size={12} tone="di" />
         {/each}
