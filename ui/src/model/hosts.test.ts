@@ -52,7 +52,6 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     memoryBytes: null,
     memoryUsedBytes: null,
     reachable: null,
-    reachableAt: null,
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
@@ -82,7 +81,6 @@ describe("parseHostRows", () => {
         memoryBytes: null,
         memoryUsedBytes: null,
         reachable: null,
-        reachableAt: null,
         keyChanged: true,
         maxSessions: 4,
         whenFull: "refuse",
@@ -127,7 +125,6 @@ describe("parseHostRows", () => {
         memoryBytes: null,
         memoryUsedBytes: null,
         reachable: null,
-        reachableAt: null,
         keyChanged: false,
         maxSessions: 0,
         whenFull: "refuse",
@@ -293,6 +290,14 @@ describe("reachLookOf", () => {
   it("shows nothing for the local machine", () => {
     expect(reachLookOf(localHost())).toBeNull();
   });
+
+  it("shows nothing for the local machine even when it reports reachable", () => {
+    expect(reachLookOf({ ...localHost(), reachable: true })).toBeNull();
+  });
+
+  it("shows nothing for the local machine even when it reports unreachable", () => {
+    expect(reachLookOf({ ...localHost(), reachable: false })).toBeNull();
+  });
 });
 
 describe("parseHostRows reachability and memory use", () => {
@@ -303,23 +308,19 @@ describe("parseHostRows reachability and memory use", () => {
           memorybytes: 8_589_934_592,
           memoryusedbytes: 4_294_967_296,
           reachable: false,
-          reachableat: "2026-12-15T08:00:00Z",
         }),
       ) ?? [];
     expect(host).toEqual(
       expect.objectContaining({
         memoryUsedBytes: 4_294_967_296,
         reachable: false,
-        reachableAt: Date.parse("2026-12-15T08:00:00Z"),
       }),
     );
   });
 
   it("leaves the probe outcome unknown when the daemon omits it", () => {
     const [host] = parseHostRows(remoteJson({})) ?? [];
-    expect(host).toEqual(
-      expect.objectContaining({ memoryUsedBytes: null, reachable: null, reachableAt: null }),
-    );
+    expect(host).toEqual(expect.objectContaining({ memoryUsedBytes: null, reachable: null }));
   });
 });
 

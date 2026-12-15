@@ -16,7 +16,6 @@ export interface HostRow {
   memoryBytes: number | null;
   memoryUsedBytes: number | null;
   reachable: boolean | null;
-  reachableAt: number | null;
   keyChanged: boolean;
   maxSessions: number;
   whenFull: FullPolicy;
@@ -75,7 +74,6 @@ function parseHost(value: unknown): HostRow | null {
     memoryBytes: finiteNumber(value, "memorybytes"),
     memoryUsedBytes: finiteNumber(value, "memoryusedbytes"),
     reachable: optionalBoolean(value, "reachable"),
-    reachableAt: instant(value, "reachableat"),
     keyChanged: text(value, "keychanged") !== "",
     maxSessions: sessionCap(value),
     whenFull: fullPolicy(value),
@@ -115,7 +113,6 @@ export function localHost(): HostRow {
     memoryBytes: null,
     memoryUsedBytes: null,
     reachable: null,
-    reachableAt: null,
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",

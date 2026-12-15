@@ -399,7 +399,7 @@ function gatewaysOf(session: string): readonly string[] {
         {/each}
       </Stack>
     {/if}
-    {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null}
+    {#if workspace.approvals.length > 0 || hostCards.length > 0 || workspace.dailySpend !== null || workspace.grantedToday !== null}
       <Grid wide gap={3}>
         <Card tone={workspace.approvals.length > 0 ? "warn" : "neutral"}>
           {#snippet header()}

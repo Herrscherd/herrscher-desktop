@@ -62,6 +62,9 @@ function scriptKeys(argv: string[]): string[] {
 }
 
 function scriptKey(argv: string[]): string {
+  if (argv[0] === "approve" && argv[1] === "granted") {
+    return "approve granted";
+  }
   if (argv[0] !== "session") {
     return argv[0] ?? "";
   }
@@ -76,8 +79,10 @@ function refusedWith(reason: string): CommandOutcome {
   return { ok: true, reply: { kind: "refused", reason, notice: null } };
 }
 
-function callsTo(prefix: string): unknown[][] {
-  return daemon.runCommand.mock.calls.filter(([argv]) => argv[0] === prefix);
+function callsTo(...words: string[]): unknown[][] {
+  return daemon.runCommand.mock.calls.filter(([argv]) =>
+    words.every((word, index) => argv[index] === word),
+  );
 }
 
 const approvalJson = JSON.stringify([
@@ -1819,11 +1824,11 @@ describe("Workspace events from the daemon", () => {
 
   it("refreshes the approvals as soon as an approval frame arrives, not on the next poll", async () => {
     await selectFollowed();
-    const before = callsTo("approve").length;
+    const before = callsTo("approve", "list").length;
     scriptedReplies.approve = replyWith(approvalJson);
     follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
     await settle();
-    expect(callsTo("approve").length).toBe(before + 1);
+    expect(callsTo("approve", "list").length).toBe(before + 1);
     expect(workspace.awaitingApproval(sessionName)).toBe(true);
   });
 
@@ -1831,11 +1836,11 @@ describe("Workspace events from the daemon", () => {
     scriptedReplies.approve = replyWith(approvalJson);
     await selectFollowed();
     expect(workspace.awaitingApproval(sessionName)).toBe(true);
-    const before = callsTo("approve").length;
+    const before = callsTo("approve", "list").length;
     follows[0]?.emit({ t: "approval_answered", value: "a1", text: "allow", seq: 1 });
     scriptedReplies.approve = replyWith("[]");
     await settle();
-    expect(callsTo("approve").length).toBe(before + 1);
+    expect(callsTo("approve", "list").length).toBe(before + 1);
     expect(workspace.awaitingApproval(sessionName)).toBe(false);
   });
 
@@ -1916,7 +1921,7 @@ describe("Workspace events from the daemon", () => {
 
   it("ignores an approval frame that names another session", async () => {
     await selectFollowed();
-    const before = callsTo("approve").length;
+    const before = callsTo("approve", "list").length;
     follows[0]?.emit({ t: "approval", value: "a2", seq: 1, session: "autre" });
     follows[0]?.emit({
       t: "approval_answered",
@@ -1926,7 +1931,7 @@ describe("Workspace events from the daemon", () => {
       session: "autre",
     });
     await settle();
-    expect(callsTo("approve").length).toBe(before);
+    expect(callsTo("approve", "list").length).toBe(before);
   });
 
   it("drops the follow-up refresh requested before dispose", async () => {
@@ -1949,14 +1954,14 @@ describe("Workspace events from the daemon", () => {
   it("coalesces a burst of approval frames into at most two refreshes", async () => {
     await selectFollowed();
     scriptedReplies.approve = replyWith(approvalJson);
-    const approvesBefore = callsTo("approve").length;
+    const approvesBefore = callsTo("approve", "list").length;
     const listsBefore = listCalls();
     for (let seq = 1; seq <= 20; seq += 1) {
       follows[0]?.emit({ t: "approval", value: `a${seq}`, seq });
     }
     await settle();
-    expect(callsTo("approve").length - approvesBefore).toBeGreaterThanOrEqual(1);
-    expect(callsTo("approve").length - approvesBefore).toBeLessThanOrEqual(2);
+    expect(callsTo("approve", "list").length - approvesBefore).toBeGreaterThanOrEqual(1);
+    expect(callsTo("approve", "list").length - approvesBefore).toBeLessThanOrEqual(2);
     expect(listCalls() - listsBefore).toBeLessThanOrEqual(2);
   });
 
@@ -1977,7 +1982,7 @@ describe("Workspace events from the daemon", () => {
     scriptedReplies.approve = new Promise<CommandOutcome>((resolve) => {
       release = resolve;
     });
-    const before = callsTo("approve").length;
+    const before = callsTo("approve", "list").length;
     follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
     await settle();
     follows[0]?.emit({ t: "approval", value: "a1", seq: 2 });
@@ -1985,26 +1990,26 @@ describe("Workspace events from the daemon", () => {
     scriptedReplies.approve = replyWith("[]");
     release(replyWith(approvalJson));
     await settle();
-    expect(callsTo("approve").length - before).toBe(2);
+    expect(callsTo("approve", "list").length - before).toBe(2);
     expect(workspace.awaitingApproval(sessionName)).toBe(false);
   });
 
   it("does not refresh the approvals for a frame that is not about approval", async () => {
     await selectFollowed();
-    const before = callsTo("approve").length;
+    const before = callsTo("approve", "list").length;
     follows[0]?.emit({ t: "chunk", text: "Hi", seq: 1 });
     await settle();
-    expect(callsTo("approve").length).toBe(before);
+    expect(callsTo("approve", "list").length).toBe(before);
   });
 
   it("does not refresh the approvals again for a replayed approval", async () => {
     await selectFollowed();
     follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
     await settle();
-    const before = callsTo("approve").length;
+    const before = callsTo("approve", "list").length;
     follows[0]?.emit({ t: "approval", value: "a1", seq: 1 });
     await settle();
-    expect(callsTo("approve").length).toBe(before);
+    expect(callsTo("approve", "list").length).toBe(before);
   });
 
   it("flags a daemon protocol newer than the app", async () => {
@@ -2165,6 +2170,52 @@ describe("Workspace approval details and answers", () => {
     await settle();
     expect(workspace.approvalRisk(approval)).toBeNull();
     expect(workspace.unknownEventTypes).toEqual([]);
+  });
+});
+
+describe("Workspace granted approvals today", () => {
+  const grantedCalls = () => callsTo("approve", "granted").length;
+
+  it("reads the number of approvals granted today", async () => {
+    scriptedReplies["approve granted"] = replyWith('{"granted":14}');
+    await workspace.refresh();
+    expect(workspace.grantedToday).toBe(14);
+  });
+
+  it("keeps the count unknown when the daemon refuses the read", async () => {
+    scriptedReplies["approve granted"] = refusedWith("refusé");
+    await workspace.refresh();
+    expect(workspace.grantedToday).toBeNull();
+  });
+
+  it("keeps the count unknown when the read fails", async () => {
+    scriptedReplies["approve granted"] = unreachable;
+    await workspace.refresh();
+    expect(workspace.grantedToday).toBeNull();
+  });
+
+  it("reads the count at most once a minute and keeps it between reads", async () => {
+    scriptedReplies["approve granted"] = replyWith('{"granted":2}');
+    await workspace.refresh();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(grantedCalls()).toBe(1);
+    expect(workspace.grantedToday).toBe(2);
+    await vi.advanceTimersByTimeAsync(55000);
+    expect(grantedCalls()).toBe(2);
+  });
+
+  it("reads the count again right after an answer", async () => {
+    scriptedReplies.approve = replyWith(approvalJson);
+    scriptedReplies["approve granted"] = replyWith('{"granted":1}');
+    await workspace.refresh();
+    const approval = workspace.approvalFor(sessionName);
+    if (approval === null) {
+      throw new Error("the approval is not listed");
+    }
+    scriptedReplies.approve = replyWith("[]");
+    scriptedReplies["approve granted"] = replyWith('{"granted":2}');
+    await workspace.answerApproval(approval, "session");
+    expect(workspace.grantedToday).toBe(2);
   });
 });
 

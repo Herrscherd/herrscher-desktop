@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { CommandReply } from "../daemon";
 import {
   approvalAnswerArgv,
   approvalRemainingMs,
   grantedArgv,
+  grantedTodayOf,
   parseGrantedToday,
   withApprovalDeadline,
   withApprovalRisk,
@@ -175,5 +177,32 @@ describe("approve granted", () => {
     expect(parseGrantedToday('{"granted":-1}')).toBeNull();
     expect(parseGrantedToday('{"granted":1.5}')).toBeNull();
     expect(parseGrantedToday("not json")).toBeNull();
+  });
+});
+
+describe("grantedTodayOf", () => {
+  it("reads the count from a successful reply", () => {
+    expect(
+      grantedTodayOf({
+        ok: true,
+        reply: { kind: "done", text: '{"granted":3}', notice: null, output: null },
+      }),
+    ).toBe(3);
+  });
+
+  it("ignores a refused reply even when it carries a count", () => {
+    const refused = {
+      kind: "refused",
+      reason: "x",
+      notice: null,
+      text: '{"granted":3}',
+    } as unknown as CommandReply;
+    expect(grantedTodayOf({ ok: true, reply: refused })).toBeNull();
+  });
+
+  it("gives nothing when the read failed", () => {
+    expect(
+      grantedTodayOf({ ok: false, failure: { code: "daemon_unreachable", detail: "" } }),
+    ).toBeNull();
   });
 });

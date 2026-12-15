@@ -7,7 +7,7 @@ import {
   approvalAnswerArgv,
   approvalRemainingMs,
   grantedArgv,
-  parseGrantedToday,
+  grantedTodayOf,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -129,6 +129,7 @@ export type PullRequestView =
 
 const signalPollMilliseconds = 5000;
 const projectListMilliseconds = 60000;
+const grantedMilliseconds = 60000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
@@ -224,6 +225,7 @@ export class Workspace {
   #sessionGeneration = 0;
   #signalGeneration = 0;
   #projectsFetchedAt = 0;
+  #grantedFetchedAt: number | null = null;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
   #watchedPullRequest: string | null = null;
@@ -353,6 +355,7 @@ export class Workspace {
       if (this.#outlived(lifetime)) {
         return;
       }
+      this.#grantedFetchedAt = null;
       await this.refresh();
     } finally {
       this.answeringApproval = null;
@@ -692,6 +695,9 @@ export class Workspace {
     };
     const projectsDue = Date.now() - this.#projectsFetchedAt >= projectListMilliseconds;
     const projectCall = projectsDue ? runCommand(["project", "list", "--json"], language) : null;
+    const grantedDue =
+      this.#grantedFetchedAt === null || Date.now() - this.#grantedFetchedAt >= grantedMilliseconds;
+    const grantedCall = grantedDue ? runCommand(grantedArgv(), language) : null;
     const [
       healthCall,
       overview,
@@ -706,7 +712,7 @@ export class Workspace {
       timed(["health", "--json"]),
       runCommand(["session", "overview"], language),
       runCommand(["approve", "list", "--json"], language),
-      runCommand(grantedArgv(), language),
+      grantedCall,
       runCommand(["session", "info"], language),
       timed(["usage", "--range", "24h", "--json"]),
       runCommand(["host", "list", "--json"], language),
@@ -733,8 +739,10 @@ export class Workspace {
       this.approvalsReadAt = Date.now();
       this.#announceApprovals();
     });
-    this.grantedToday =
-      granted.ok && granted.reply.kind !== "refused" ? parseGrantedToday(granted.reply.text) : null;
+    if (granted !== null) {
+      this.grantedToday = grantedTodayOf(granted);
+      this.#grantedFetchedAt = Date.now();
+    }
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
     });
