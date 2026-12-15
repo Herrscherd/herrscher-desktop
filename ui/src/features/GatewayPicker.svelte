@@ -37,7 +37,7 @@ function toggle(kind: string) {
   align="start"
 >
   {#snippet content()}
-    <Icon glyph={Share2} size={13} tight="start" />
+    <Icon glyph={Share2} size={13} />
     <Text tone="di" size="sm">{t("newSession.followOn")}</Text>
     <Text tone="title" size="sm" truncate>{valueLabel}</Text>
   {/snippet}

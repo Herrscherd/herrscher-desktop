@@ -148,7 +148,7 @@ onMount(() => {
 
 {#snippet backButton()}
   <Stack direction="row" gap={2} align="center" justify="between" grow>
-    <Button variant="ghost" size="sm" icon={ArrowLeft} tight loose insetStart onclick={onclose}>{t("settings.back")}</Button>
+    <Button variant="ghost" size="sm" icon={ArrowLeft} loose insetStart onclick={onclose}>{t("settings.back")}</Button>
     <Kbd>{t("keys.escape")}</Kbd>
   </Stack>
 {/snippet}
