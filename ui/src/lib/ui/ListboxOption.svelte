@@ -75,7 +75,6 @@ $effect(() =>
   role="option"
   tabindex="-1"
   {disabled}
-  aria-disabled={disabled}
   aria-selected={selected}
   onclick={choose}
   onpointermove={() => listbox?.activate(id)}

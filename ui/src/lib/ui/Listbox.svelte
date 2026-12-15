@@ -39,7 +39,7 @@ function onkeydown(event: KeyboardEvent) {
   class="list"
   role="listbox"
   aria-label={label}
-  aria-activedescendant={list.activeId}
+  aria-activedescendant={tabbable ? list.activeId : undefined}
   tabindex={tabbable ? 0 : -1}
   data-autofocus={tabbable ? "" : undefined}
   onmousedown={keepFocusInPlace}

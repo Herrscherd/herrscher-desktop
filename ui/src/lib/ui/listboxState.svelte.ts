@@ -1,5 +1,6 @@
 import { untrack } from "svelte";
 import {
+  activateId,
   type ListboxKeyAction,
   type ListboxOptionState,
   type ListboxStart,
@@ -34,10 +35,7 @@ export class ListboxState {
   }
 
   activate(id: string) {
-    const registration = this.#registrations.find((entry) => entry.id === id);
-    if (registration !== undefined && !registration.disabled) {
-      this.activeId = id;
-    }
+    this.activeId = activateId(this.#registrations, this.activeId, id);
   }
 
   keydown(event: KeyboardEvent, onnone?: () => void) {

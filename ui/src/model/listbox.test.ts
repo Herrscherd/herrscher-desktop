@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activateId,
   type ListboxOptionState,
   listboxKeyAction,
   moveEnabledActive,
@@ -80,6 +81,22 @@ describe("moveEnabledActive", () => {
     expect(moveEnabledActive([false, false], 0, 1)).toBe(-1);
     expect(moveEnabledActive([], -1, "first")).toBe(-1);
     expect(moveEnabledActive([], -1, 1)).toBe(-1);
+  });
+});
+
+describe("activateId", () => {
+  const list = options([["a"], ["b", true], ["c"]]);
+
+  it("activates an enabled option", () => {
+    expect(activateId(list, "a", "c")).toBe("c");
+  });
+
+  it("keeps the active option when the target is disabled", () => {
+    expect(activateId(list, "a", "b")).toBe("a");
+  });
+
+  it("keeps the active option when the target is unknown", () => {
+    expect(activateId(list, "a", "z")).toBe("a");
   });
 });
 

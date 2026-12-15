@@ -89,6 +89,15 @@ export function stepActiveId(
   return optionIdAt(options, moveEnabledActive(enabled, activeIndex, action));
 }
 
+export function activateId(
+  options: readonly ListboxOptionState[],
+  activeId: string | undefined,
+  id: string,
+): string | undefined {
+  const target = options.find((option) => option.id === id);
+  return target === undefined || target.disabled ? activeId : id;
+}
+
 function optionIdAt(options: readonly ListboxOptionState[], index: number): string | undefined {
   return index === -1 ? undefined : options[index]?.id;
 }
