@@ -119,6 +119,7 @@ describe("parseSessionList", () => {
                 cost: 0.31,
               },
               { name: "sans-date", status: "open" },
+              { name: "fin-vide", status: "interrupted", ended_at: "" },
               { name: "", status: "replied" },
               { name: "statut-inconnu", status: "vide" },
             ],
@@ -135,6 +136,7 @@ describe("parseSessionList", () => {
         cost: 0.31,
       },
       { name: "sans-date", status: "open", endedAt: null, durationMilliseconds: 0, cost: 0 },
+      { name: "fin-vide", status: "interrupted", endedAt: null, durationMilliseconds: 0, cost: 0 },
     ]);
   });
 

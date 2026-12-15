@@ -4,6 +4,8 @@ export type SessionStatus = "running" | "paused" | "archived";
 
 export type PreviousAgentStatus = "replied" | "interrupted" | "open";
 
+export const previousAgentsLimit = 20;
+
 export interface PreviousAgent {
   name: string;
   status: PreviousAgentStatus;

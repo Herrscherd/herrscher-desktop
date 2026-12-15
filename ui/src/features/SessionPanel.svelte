@@ -15,6 +15,7 @@ import {
   Spacer,
   Stack,
   Text,
+  UsersGlyph,
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
@@ -29,7 +30,7 @@ import {
   pullRequestWatchTarget,
 } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
-import type { Session } from "../model/sessions";
+import { previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
@@ -271,11 +272,21 @@ function dateTimeText(instant: number): string {
       </Fields>
     {/if}
     {#if session.previousAgents.length > 0}
-      <SectionToggle title={t("subagents.previousTitle", { count: session.previousAgents.length })} bind:open={showPrevious}>
+      <SectionToggle
+        variant="row"
+        title={t("subagents.previousTitle")}
+        count={session.previousAgents.length >= previousAgentsLimit
+          ? t("subagents.previousCapped", { count: previousAgentsLimit })
+          : String(session.previousAgents.length)}
+        bind:open={showPrevious}
+      >
+        {#snippet icon()}
+          <UsersGlyph size={14} strokeWidth={1.75} aria-hidden="true" />
+        {/snippet}
         {#each session.previousAgents as previous, index (index)}
           <Stack direction="column" gap={0}>
             <Stack direction="row" align="center" gap={2}>
-              <Text size="md" truncate fid="previous-agent">{previous.name}</Text>
+              <Text size="md" truncate title={previous.name} fid="previous-agent">{previous.name}</Text>
               <Spacer />
               <Text size="xs" tone="di">{t(previousStatusLabel[previous.status])}</Text>
             </Stack>
