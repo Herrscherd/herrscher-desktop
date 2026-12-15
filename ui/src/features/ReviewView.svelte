@@ -477,10 +477,6 @@ function onkeydown(event: KeyboardEvent) {
         </Button>
       {/if}
       <Spacer />
-      <Icon glyph={GitBranch} size={12} tone="mu" />
-      <Text size="xs" tone="mu" mono truncate minWidth="24px">{shortHead(changes.head)}</Text>
-      <Text size="xs" tone="di">→</Text>
-      <Text size="xs" tone="di" mono truncate minWidth="24px">{changes.base}</Text>
       {#if tab === "files"}
         <Stack direction="row" gap={1} align="center">
           <Kbd>J</Kbd><Kbd>K</Kbd>
@@ -682,12 +678,20 @@ function onkeydown(event: KeyboardEvent) {
             {/if}
           </Stack>
           <Footer>
-            <Stack direction="row" gap={2} align="center">
+            <Stack direction="row" gap={2} align="center" grow>
+              <Stack direction="row" gap={1} align="center" grow>
+                <Icon glyph={GitBranch} size={13} tone="mu" />
+                <Text size="xs" tone="mu" mono truncate>{shortHead(changes.head)}</Text>
+                <Text size="xs" tone="di">→</Text>
+                <Text size="xs" tone="di" mono truncate>{changes.base}</Text>
+              </Stack>
+            </Stack>
+            <Stack direction="row" gap={2} align="center" scrollX>
               <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
               </Button>
+              {@render prFooter()}
             </Stack>
-            {@render prFooter()}
           </Footer>
         </Stack>
         {#if !reviewersOverlay || reviewersShown}
