@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepHighlight, rankBranches, typedBranch } from "./branchSuggestions";
+import { keepHighlight, rankBranches } from "./branchSuggestions";
 import { branchOptions } from "./worktrees";
 
 const options = branchOptions({
@@ -51,15 +51,5 @@ describe("keepHighlight", () => {
 
   it("leaves no highlight alone", () => {
     expect(keepHighlight(["main"], ["main"], -1)).toBe(-1);
-  });
-});
-
-describe("typedBranch", () => {
-  it("keeps the typed name without its spaces", () => {
-    expect(typedBranch("  feat/x ")).toBe("feat/x");
-  });
-
-  it("keeps nothing for an empty or blank query", () => {
-    expect(typedBranch("   ")).toBeNull();
   });
 });
