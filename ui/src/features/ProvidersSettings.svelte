@@ -182,7 +182,7 @@ function remedyFor(card: ProviderCard): string | null {
   <Stack direction="row" align="start" gapCss="16px" marginCss="0 0 4px" fid="header">
     <Stack direction="column" grow gapCss="4px">
       <Text as="h1" fontSize="16px" weight={600} tone="fg">{t("providers.title")}</Text>
-      <Text as="p" size="md" tone="mu" maxWidthCss="560px" fid="provider-intro">{t("providers.intro")}</Text>
+      <Text as="p" size="md" tone="mu" maxWidthCss="492.890625px" fid="provider-intro">{t("providers.intro")}</Text>
     </Stack>
     <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void load()}>{t("providers.detect")}</Button>
   </Stack>
