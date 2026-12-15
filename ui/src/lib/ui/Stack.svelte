@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 import type { Gap } from "./tone";
 
-interface Props {
+interface Props extends Fidable {
   direction?: "row" | "column";
   gap?: Gap;
   align?: "start" | "center" | "end" | "stretch" | "baseline";
@@ -29,6 +30,7 @@ interface Props {
 }
 
 let {
+  fid = undefined,
   direction = "column",
   gap = 0,
   align = "stretch",
@@ -57,6 +59,7 @@ let {
 
 <div
   class="stack"
+  data-fid={fid}
   class:grow
   class:wrap
   class:sunk

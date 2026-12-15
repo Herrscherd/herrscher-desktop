@@ -98,10 +98,23 @@ const modelList = {
   ],
 };
 
+const profileRevision = "0".repeat(64);
+
+const maquetteProfile = {
+  version: 1,
+  theme: "dark",
+  appearance: { density: "comfortable", accent: "indigo" },
+  rail: { order: [], hidden: [], icons: {} },
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     section: "providers",
     replies: {
+      "ui prefs get --revision --json": JSON.stringify({
+        revision: profileRevision,
+        profile: maquetteProfile,
+      }),
       "session list --json": "[]",
       "config get --key=accounts.fallback": "true",
       "health --json": JSON.stringify(health),

@@ -31,6 +31,7 @@ import {
 } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
+import type { ModelOption } from "../model/models";
 import {
   type AccountCard,
   addAccountCommand,
@@ -181,8 +182,8 @@ function isImplicit(card: ProviderCard): boolean {
   </Stack>
 {/snippet}
 
-{#snippet modelChip(model: string)}
-  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11}>{model}</Chip>
+{#snippet modelChip(model: ModelOption)}
+  <Chip height="22px" padding="0 8px" fill="rgba(255, 255, 255, 0.08)" ink="#e5e5e5" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
 {/snippet}
 
 {#snippet fallbackChoice()}
@@ -199,7 +200,7 @@ function isImplicit(card: ProviderCard): boolean {
 {/snippet}
 
 {#snippet providerCard(card: ProviderCard, first: boolean)}
-  <Card>
+  <Card fid={`provider-${card.name}`}>
     <Stack direction="column" gap={0}>
       <Stack direction="column" gap={3}>
         {@render providerHead(card)}
@@ -207,31 +208,28 @@ function isImplicit(card: ProviderCard): boolean {
           {@render remedy(card.remedy)}
         {/if}
       </Stack>
-      <div data-fid="accounts">
-        <DataTable
-          label={t("providers.accountCount", { count: card.accounts.length })}
-          columns={accountColumns(card.accounts.length)}
-          rows={card.accounts}
-          rowKey={(account) => account.name}
-          rowHeight={36}
-          headerVariant="label"
-        >
-          {#snippet cell(account, key)}
-            {@render accountCell(account, key)}
-          {/snippet}
-        </DataTable>
-      </div>
+      <DataTable
+        fid="accounts"
+        label={t("providers.accountCount", { count: card.accounts.length })}
+        columns={accountColumns(card.accounts.length)}
+        rows={card.accounts}
+        rowKey={(account) => account.name}
+        rowHeight={36}
+        headerVariant="label"
+      >
+        {#snippet cell(account, key)}
+          {@render accountCell(account, key)}
+        {/snippet}
+      </DataTable>
       {#if card.models.length > 0}
-        <div data-fid="models">
-          <Stack direction="column" gap={2}>
-            <Text tone="fg" weight={500}>{t("providers.models")}</Text>
-            <Stack direction="row" gap={1} wrap>
-              {#each card.models as model (model)}
-                {@render modelChip(model)}
-              {/each}
-            </Stack>
+        <Stack direction="column" gap={2} fid="models">
+          <Text tone="fg" weight={500}>{t("providers.models")}</Text>
+          <Stack direction="row" gap={1} wrap>
+            {#each card.models as model (model.id)}
+              {@render modelChip(model)}
+            {/each}
           </Stack>
-        </div>
+        </Stack>
       {/if}
       {@const addCommand = addAccountCommand(card.name, t)}
       <Stack direction="column" gap={2}>
@@ -270,7 +268,7 @@ function isImplicit(card: ProviderCard): boolean {
 
 {#snippet implicitCard(card: ProviderCard, first: boolean)}
   {@const look = stateLook(card.state)}
-  <Card>
+  <Card fid={`provider-${card.name}`}>
     <Stack direction="column" gap={3}>
       <Stack direction="row" gap={3} align="center">
         <Monogram letter={card.name.charAt(0).toLocaleUpperCase(language)} size="sm" tone="tile" />
@@ -288,13 +286,11 @@ function isImplicit(card: ProviderCard): boolean {
         {@render remedy(card.remedy)}
       {/if}
       {#if card.models.length > 0}
-        <div data-fid="models">
-          <Stack direction="row" gap={1} wrap>
-            {#each card.models as model (model)}
-              {@render modelChip(model)}
-            {/each}
-          </Stack>
-        </div>
+        <Stack direction="row" gap={1} wrap fid="models">
+          {#each card.models as model (model.id)}
+            {@render modelChip(model)}
+          {/each}
+        </Stack>
       {/if}
       {#if first && fallback !== null}
         <Stack direction="row" gap={2} align="center">
@@ -307,17 +303,15 @@ function isImplicit(card: ProviderCard): boolean {
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  <div data-fid="header">
-    <Stack direction="row" gap={4} align="start">
-      <Stack direction="column" gap={1} grow>
-        <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("providers.title")}</Text>
-        <Text size="md" tone="mu">{t("providers.intro")}</Text>
-      </Stack>
-      <Button size="sm" variant="outline" icon={RotateCw} iconSize={13} tight loose disabled={!daemonOnline} onclick={() => void load()}>
-        {t("providers.detect")}
-      </Button>
+  <Stack direction="row" gap={4} align="start" fid="header">
+    <Stack direction="column" gap={1} grow>
+      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("providers.title")}</Text>
+      <Text size="md" tone="mu">{t("providers.intro")}</Text>
     </Stack>
-  </div>
+    <Button size="sm" variant="outline" icon={RotateCw} iconSize={13} tight loose disabled={!daemonOnline} onclick={() => void load()}>
+      {t("providers.detect")}
+    </Button>
+  </Stack>
   {#if page === null}
     <Text tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
   {:else}
@@ -338,13 +332,11 @@ function isImplicit(card: ProviderCard): boolean {
       {/if}
       <Stack direction="column" gap={2}>
         {#each page.cards as card, index (card.name)}
-          <div data-fid={`provider-${card.name}`}>
-            {#if isImplicit(card)}
-              {@render implicitCard(card, index === 0)}
-            {:else}
-              {@render providerCard(card, index === 0)}
-            {/if}
-          </div>
+          {#if isImplicit(card)}
+            {@render implicitCard(card, index === 0)}
+          {:else}
+            {@render providerCard(card, index === 0)}
+          {/if}
         {/each}
       </Stack>
       {#if page.cards.length === 0}

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import { loadAgents, loadConnectionJournal, loadModels, loadScopedApprovalRules } from "./creation";
+import { modelOption } from "./modelOption.testing";
 import { journalReadWidth } from "./privacy";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
@@ -25,7 +26,7 @@ describe("loadModels", () => {
     expect(daemon.runCommand).toHaveBeenCalledWith(["models", "list", "--json"], "fr");
     expect(listing).toEqual({
       ok: true,
-      items: [{ id: "opus", label: "opus", vendor: "anthropic", efforts: [], contextWindow: 0 }],
+      items: [modelOption({ id: "opus", vendor: "anthropic" })],
     });
   });
 

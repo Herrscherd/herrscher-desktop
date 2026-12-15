@@ -4,6 +4,8 @@ import { runCommand } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
 import { parseHealth } from "../model/health";
 import { parseModelList } from "../model/models";
+import { readProfile } from "../model/profile";
+import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { fixtureOf } from "./mode";
 import { fixtureScreens } from "./screens";
@@ -49,6 +51,13 @@ describe("réponses de la fixture ReglagesProviders", () => {
     const health = parseHealth(replyOf("health --json"));
     expect(health?.checks.map((check) => check.name)).toContain("cursor");
     expect(health?.checks).toHaveLength(13);
+  });
+
+  it("donne le profil de la maquette : thème sombre, accent indigo, densité confortable", () => {
+    const profileText = parseRevisionRead(replyOf("ui prefs get --revision --json"))?.profileText;
+    const { profile } = readProfile(profileText ?? "");
+    expect(profile.theme).toBe("dark");
+    expect(profile.appearance).toEqual({ density: "comfortable", accent: "indigo" });
   });
 
   it("donne deux comptes Claude avec leur quota", () => {

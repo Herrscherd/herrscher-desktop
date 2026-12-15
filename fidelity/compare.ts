@@ -28,10 +28,16 @@ interface Measured {
   snapshot: Snapshot;
 }
 
+interface FontFiles {
+  maquette: string[];
+  app: string[];
+}
+
 interface ScreenResult {
   screen: Screen;
   divergences: Divergence[];
   pixelsDiffering: number | null;
+  fonts: FontFiles | null;
   error: string | null;
 }
 
@@ -39,6 +45,7 @@ const fidelityDir = import.meta.dirname;
 const repoDir = resolve(fidelityDir, "..");
 const reportDir = resolve(fidelityDir, "report");
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
+const maquetteLocale = "fr-FR";
 const stillCss =
   "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
 
@@ -65,6 +72,7 @@ async function openPage(browser: Browser, url: string, ready: string) {
   const page = await browser.newPage({
     viewport: config.viewport,
     deviceScaleFactor: 1,
+    locale: maquetteLocale,
   });
   await page.goto(url, { waitUntil: "load" });
   await page.addStyleTag({ content: stillCss });
@@ -75,6 +83,15 @@ async function openPage(browser: Browser, url: string, ready: string) {
 
 async function measure(page: Page): Promise<Measured[]> {
   return page.evaluate(measureFidBlocks, [...styleProperties]);
+}
+
+async function fontFilesOf(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .map((entry) => entry.name)
+      .filter((name) => name.endsWith(".woff2")),
+  );
 }
 
 function pngDataUrl(png: Buffer): string {
@@ -167,7 +184,9 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await writeFile(resolve(screenDir, "diff.png"), pixels.diff);
     const divergences = compareScreen(maquetteBlocks, appBlocks);
     await writeFile(resolve(screenDir, "divergences.json"), JSON.stringify(divergences, null, 2));
-    return { screen, divergences, pixelsDiffering: pixels.differing, error: null };
+    const fonts = { maquette: await fontFilesOf(maquettePage), app: await fontFilesOf(appPage) };
+    await writeFile(resolve(screenDir, "fonts.json"), JSON.stringify(fonts, null, 2));
+    return { screen, divergences, pixelsDiffering: pixels.differing, fonts, error: null };
   } finally {
     await maquettePage.context().close();
     await appPage.context().close();
@@ -179,11 +198,18 @@ function markdownFor(result: ScreenResult): string {
   const error = result.error === null ? [] : [`Erreur : ${result.error}`];
   const pixels =
     result.pixelsDiffering === null ? [] : [`Pixels différents : ${result.pixelsDiffering}`];
+  const fonts =
+    result.fonts === null
+      ? []
+      : [
+          `Polices maquette : ${result.fonts.maquette.join(", ") || "aucune"}`,
+          `Polices app : ${result.fonts.app.join(", ") || "aucune"}`,
+        ];
   const body =
     result.divergences.length === 0
       ? ["Aucun écart structurel."]
       : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
-  return [header, "", ...error, ...pixels, ...body, ""].join("\n");
+  return [header, "", ...error, ...pixels, ...fonts, ...body, ""].join("\n");
 }
 
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
@@ -197,6 +223,7 @@ try {
         screen,
         divergences: [],
         pixelsDiffering: null,
+        fonts: null,
         error: error instanceof Error ? error.message : String(error),
       });
     }
