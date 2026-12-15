@@ -28,6 +28,7 @@ interface Props {
   pressed?: boolean | undefined;
   pressedFill?: boolean;
   description?: string | undefined;
+  keyshortcuts?: string | undefined;
   element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
@@ -56,6 +57,7 @@ let {
   pressed,
   pressedFill = true,
   description,
+  keyshortcuts,
   element = $bindable(),
   children,
 }: Props = $props();
@@ -85,6 +87,7 @@ const descriptionId = `${uid}-description`;
   aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
+  aria-keyshortcuts={keyshortcuts}
   aria-describedby={description === undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
 >
@@ -112,7 +115,7 @@ const descriptionId = `${uid}-description`;
     align-items: center;
     gap: 6px;
     flex: none;
-    font: 500 12.5px / 1 var(--font);
+    font: 500 12.5px / 1.45 var(--font);
     white-space: nowrap;
     color: var(--tx);
     background: none;

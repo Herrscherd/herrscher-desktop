@@ -93,6 +93,7 @@ export {
   SquareTerminal,
   Terminal,
   TriangleAlert,
+  Undo2,
   Unplug,
   User,
   UserPlus,
