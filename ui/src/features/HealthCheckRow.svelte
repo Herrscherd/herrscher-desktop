@@ -33,7 +33,7 @@ async function copyCommand(value: string) {
 <Stack gap={0}>
   <Separator />
   <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
-    <BrandMark name={check.name} size="md" />
+    <BrandMark name={check.name} size="md" letters={2} />
     <Stack gap={0}>
       <Text tone="fg" size="md" weight={500}>{check.name}</Text>
       {#if check.account !== ""}

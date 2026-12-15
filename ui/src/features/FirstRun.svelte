@@ -216,7 +216,7 @@ onMount(() => {
               <Separator />
             {/if}
             <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
-              <BrandMark name={project.name} size="md" />
+              <BrandMark name={project.name} size="md" letters={2} />
               <Text tone="fg" size="md" weight={500} truncate>{project.name}</Text>
               <Spacer />
               <Text size="sm" tone="di" numeric>
