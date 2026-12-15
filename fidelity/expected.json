@@ -1,20 +1,5 @@
 {
-  "AgentProfil": [
-    {
-      "app": "0px",
-      "fid": "agent-detail",
-      "kind": "style",
-      "maquette": "normal",
-      "property": "column-gap"
-    },
-    {
-      "app": "0px",
-      "fid": "agent-detail",
-      "kind": "style",
-      "maquette": "normal",
-      "property": "row-gap"
-    }
-  ],
+  "AgentProfil": [],
   "Flotte": [
     {
       "app": "12px",
@@ -678,13 +663,6 @@
       "kind": "style",
       "maquette": "4px",
       "property": "padding-top"
-    },
-    {
-      "app": "12px",
-      "fid": "follow-trigger",
-      "kind": "style",
-      "maquette": "17.4px",
-      "property": "line-height"
     },
     {
       "app": 159.875,

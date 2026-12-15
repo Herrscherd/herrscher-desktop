@@ -1,4 +1,4 @@
-import type { Divergence } from "./diff.ts";
+import { boxTolerancePx, type Divergence } from "./diff.ts";
 
 export type ExpectedDivergences = Record<string, Divergence[]>;
 
@@ -15,12 +15,33 @@ export function divergenceKey(divergence: Divergence): string {
   return JSON.stringify(Object.fromEntries(sortedEntries(divergence)));
 }
 
+function sameBoxWithinTolerance(
+  left: Extract<Divergence, { kind: "box" }>,
+  right: Extract<Divergence, { kind: "box" }>,
+): boolean {
+  return (
+    left.fid === right.fid &&
+    left.field === right.field &&
+    Math.abs(left.app - right.app) <= boxTolerancePx &&
+    Math.abs(left.maquette - right.maquette) <= boxTolerancePx
+  );
+}
+
+function sameDivergence(left: Divergence, right: Divergence): boolean {
+  if (left.kind === "box" && right.kind === "box") {
+    return sameBoxWithinTolerance(left, right);
+  }
+  return divergenceKey(left) === divergenceKey(right);
+}
+
 export function driftOf(expected: readonly Divergence[], measured: readonly Divergence[]): Drift {
-  const expectedKeys = new Set(expected.map(divergenceKey));
-  const measuredKeys = new Set(measured.map(divergenceKey));
   return {
-    unexpected: measured.filter((divergence) => !expectedKeys.has(divergenceKey(divergence))),
-    resolved: expected.filter((divergence) => !measuredKeys.has(divergenceKey(divergence))),
+    unexpected: measured.filter(
+      (divergence) => !expected.some((frozen) => sameDivergence(frozen, divergence)),
+    ),
+    resolved: expected.filter(
+      (frozen) => !measured.some((divergence) => sameDivergence(frozen, divergence)),
+    ),
   };
 }
 

@@ -112,6 +112,7 @@ async function copyCommand() {
       fid="follow-trigger"
       variant="strong"
       size="sm"
+      loose
       label={namedLabel ?? triggerLabel}
       title={namedLabel ?? triggerLabel}
       expanded={open}

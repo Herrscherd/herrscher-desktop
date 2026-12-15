@@ -32,6 +32,46 @@ describe("driftOf", () => {
     assert.deepEqual(drift, { unexpected: [added], resolved: [] });
   });
 
+  it("ignores a sub-pixel move of a frozen box divergence", () => {
+    const frozen: Divergence = {
+      kind: "box",
+      fid: "branch-popover",
+      field: "x",
+      maquette: 736,
+      app: 514.25,
+      delta: -221.75,
+    };
+    const measured: Divergence = {
+      kind: "box",
+      fid: "branch-popover",
+      field: "x",
+      maquette: 736,
+      app: 514.3125,
+      delta: -221.6875,
+    };
+    assert.deepEqual(driftOf([frozen], [measured]), { unexpected: [], resolved: [] });
+  });
+
+  it("reports a box move beyond the tolerance as drift", () => {
+    const frozen: Divergence = {
+      kind: "box",
+      fid: "branch-popover",
+      field: "x",
+      maquette: 736,
+      app: 514.25,
+      delta: -221.75,
+    };
+    const moved: Divergence = {
+      kind: "box",
+      fid: "branch-popover",
+      field: "x",
+      maquette: 736,
+      app: 520,
+      delta: -216,
+    };
+    assert.deepEqual(driftOf([frozen], [moved]), { unexpected: [moved], resolved: [frozen] });
+  });
+
   it("reports a frozen divergence that is no longer measured as resolved", () => {
     const drift = driftOf([widthDrift, lineHeightDrift], [widthDrift]);
     assert.deepEqual(drift, { unexpected: [], resolved: [lineHeightDrift] });
