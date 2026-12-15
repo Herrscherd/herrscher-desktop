@@ -165,6 +165,30 @@ describe("projectShares", () => {
     ]);
   });
 
+  it("gives the largest remainders the leftover points, so 40.2/39.9/19.9 gives 40/40/20", () => {
+    const shares = projectShares({
+      cost: 100,
+      projects: [
+        { project: "a", cost: 40.2 },
+        { project: "b", cost: 39.9 },
+        { project: "c", cost: 19.9 },
+      ],
+    });
+    expect(shares.map((share) => share.percent)).toEqual([40, 40, 20]);
+  });
+
+  it("keeps a real share visible at 1 % and still totals 100", () => {
+    const shares = projectShares({
+      cost: 1000,
+      projects: [
+        { project: "big", cost: 999 },
+        { project: "tiny", cost: 0.1 },
+      ],
+    });
+    expect(shares.map((share) => share.percent)).toEqual([99, 1]);
+    expect(shares.reduce((sum, share) => sum + share.percent, 0)).toBe(100);
+  });
+
   it("leaves out the projects that cost nothing", () => {
     expect(
       projectShares({

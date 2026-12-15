@@ -240,8 +240,9 @@ export function projectShares(spend: MonthSpend): ProjectShare[] {
     return [];
   }
   const exact = projects.map((project) => (project.cost / total) * 100);
-  const percents = exact.map((share) => Math.max(1, Math.floor(share)));
+  const percents = exact.map((share) => Math.floor(share));
   settleToHundred(percents, exact);
+  liftToOnePoint(percents, exact);
   return projects.map((project, index) => ({
     project: project.project,
     cost: project.cost,
@@ -259,11 +260,20 @@ function settleToHundred(percents: number[], exact: number[]): void {
     percents[index] = (percents[index] ?? 0) + 1;
     surplus -= 1;
   }
-  while (surplus < 0) {
-    const largest = percents.indexOf(Math.max(...percents));
-    percents[largest] = (percents[largest] ?? 0) - 1;
-    surplus += 1;
-  }
+}
+
+function liftToOnePoint(percents: number[], exact: number[]): void {
+  exact.forEach((share, index) => {
+    if (share <= 0 || (percents[index] ?? 0) > 0) {
+      return;
+    }
+    const donor = percents.indexOf(Math.max(...percents));
+    if ((percents[donor] ?? 0) <= 1) {
+      return;
+    }
+    percents[donor] = (percents[donor] ?? 0) - 1;
+    percents[index] = 1;
+  });
 }
 
 function fraction(value: number): number {

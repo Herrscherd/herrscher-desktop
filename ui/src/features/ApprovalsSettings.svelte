@@ -186,7 +186,10 @@ function scopeLabel(row: ApprovalRow): string {
   if (row.kind === "unreadable") {
     return row.unreadable.session;
   }
-  return row.scoped.scope.kind === "all" ? t("approvals.scope.all") : row.scoped.scope.name;
+  if (row.scoped.origin === "locked") {
+    return t("approvals.scope.everywhere");
+  }
+  return row.scoped.scope.kind === "all" ? t("approvals.scope.allProjects") : row.scoped.scope.name;
 }
 
 function originLabel(scoped: ScopedRule): string {
@@ -282,14 +285,16 @@ const projectsDescription = $derived(
 {/snippet}
 
 {#snippet projectsControl()}
-  <Stack align="center" gap={2}>
-    <span class="stack" role="img" aria-label={t("approvals.spend.projects")} data-fid="approvals-projects">
-      {#each monthShares as share, index (share.project)}
-        <i style:width="{share.percent}%" style:background={stackTones[index % stackTones.length]}></i>
-      {/each}
-    </span>
-    <Button variant="outline" size="sm" pressed={projectDetail} onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
-  </Stack>
+  {#if monthShares.length > 0}
+    <Stack align="center" gap={2}>
+      <span class="stack" role="img" aria-label={t("approvals.spend.projects")} data-fid="approvals-projects">
+        {#each monthShares as share, index (share.project)}
+          <i style:width="{share.percent}%" style:background={stackTones[index % stackTones.length]}></i>
+        {/each}
+      </span>
+      <Button variant="outline" size="sm" expanded={projectDetail} controls="approvals-projects-detail" onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
+    </Stack>
+  {/if}
 {/snippet}
 
 {#snippet subscriptionsControl()}
@@ -432,8 +437,8 @@ const projectsDescription = $derived(
           />
         </Stack>
       {:else}
-        <SettingRow wrap title={t("approvals.spend.projects")} description={projectsDescription} control={monthShares.length > 0 ? projectsControl : undefined} divided={current !== null} />
-        {#if projectDetail}
+        <SettingRow wrap title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
+        <div id="approvals-projects-detail" hidden={!projectDetail}>
           <Stack direction="column" gap={2} paddingCss="0 14px 12px">
             {#each monthShares as share (share.project)}
               <Stack direction="row" gap={3} align="center">
@@ -442,7 +447,7 @@ const projectsDescription = $derived(
               </Stack>
             {/each}
           </Stack>
-        {/if}
+        </div>
       {/if}
       {#if current !== null}
         <SettingRow wrap title={t("approvals.execution.subscriptions")} description={t("approvals.execution.subscriptionsHint")} control={subscriptionsControl} divided />

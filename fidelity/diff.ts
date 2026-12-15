@@ -182,3 +182,19 @@ export function failsGate(screen: ScreenGate, outcome: GateOutcome): boolean {
     outcome.pixelsDiffering > screen.maxPixelsDiffering
   );
 }
+
+export type MeasuredStatus = "conforme" | "en-cours" | "erreur";
+
+export function measuredStatus(
+  maxPixelsDiffering: number,
+  outcome: GateOutcome,
+): MeasuredStatus {
+  if (outcome.error !== null) {
+    return "erreur";
+  }
+  const matches =
+    outcome.divergences.length === 0 &&
+    outcome.pixelsDiffering !== null &&
+    outcome.pixelsDiffering <= maxPixelsDiffering;
+  return matches ? "conforme" : "en-cours";
+}
