@@ -84,7 +84,7 @@ describe("layer stack", () => {
     expect(restored[0]?.returnTo).toBe(trigger);
   });
 
-  it("hands focus back to the trigger exactly once when Escape closes a picker layer", () => {
+  it("restores focus to the trigger exactly once when a dismissed layer is released", () => {
     const trigger = element("agent-trigger");
     const { stack, restored } = stackWith(trigger);
     let open = true;
