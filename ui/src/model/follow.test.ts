@@ -3,6 +3,7 @@ import {
   attachCommand,
   followArgv,
   followReplyOf,
+  followSubLine,
   gatewayRows,
   phoneNames,
   unfollowArgv,
@@ -84,6 +85,51 @@ describe("followReplyOf", () => {
   it("returns null when the reply is not a JSON object", () => {
     expect(followReplyOf("suivi")).toBeNull();
     expect(followReplyOf("5")).toBeNull();
+  });
+});
+
+describe("followSubLine", () => {
+  const translate = (key: string, params?: Record<string, string | number>) =>
+    params === undefined ? key : `${key}(${Object.values(params).join("|")})`;
+  const bothReply = { appliesAt: "next-start", level: "agreements" as const };
+
+  it("joins the level and the next start when both are known, whether the gateway is followed or not", () => {
+    expect(followSubLine({ reply: bothReply, bound: false, ready: true }, translate)).toBe(
+      "follow.levelAndNextStart(follow.level.agreements|follow.appliesNextStart)",
+    );
+    expect(followSubLine({ reply: bothReply, bound: true, ready: true }, translate)).toBe(
+      "follow.levelAndNextStart(follow.level.agreements|follow.appliesNextStart)",
+    );
+  });
+
+  it("shows the level alone when the reply carries no next start", () => {
+    expect(
+      followSubLine(
+        { reply: { appliesAt: "now", level: "all" }, bound: false, ready: false },
+        translate,
+      ),
+    ).toBe("follow.level.all");
+  });
+
+  it("shows the next start alone when the reply carries no level", () => {
+    expect(
+      followSubLine(
+        { reply: { appliesAt: "next-start", level: null }, bound: true, ready: true },
+        translate,
+      ),
+    ).toBe("follow.appliesNextStart");
+  });
+
+  it("falls back on the state of the gateway without a reply", () => {
+    expect(followSubLine({ reply: null, bound: true, ready: true }, translate)).toBe(
+      "follow.gatewayOn",
+    );
+    expect(followSubLine({ reply: null, bound: false, ready: true }, translate)).toBe(
+      "follow.gatewayOff",
+    );
+    expect(followSubLine({ reply: null, bound: false, ready: false }, translate)).toBe(
+      "follow.gatewayNotReady",
+    );
   });
 });
 

@@ -44,6 +44,7 @@
   "follow.gatewayOff": "Not following",
   "follow.gatewayNotReady": "Gateway not ready",
   "follow.appliesNextStart": "will follow at the next start",
+  "follow.levelAndNextStart": "{level}, {applies}",
   "follow.level.all": "All messages",
   "follow.level.agreements": "Agreements and end of turn only",
   "follow.loading": "Loading…",

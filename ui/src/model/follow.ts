@@ -1,3 +1,4 @@
+import type { Translate } from "../i18n";
 import type { GatewayCheck } from "./gateways";
 import { checkReady, oneOf } from "./health";
 import type { DeviceRow } from "./privacy";
@@ -50,6 +51,35 @@ export function followReplyOf(json: string): FollowReply | null {
     appliesAt: text(decoded, "appliesAt"),
     level: oneOf(text(decoded, "level"), followLevels),
   };
+}
+
+export interface SubLineState {
+  reply: FollowReply | null;
+  bound: boolean;
+  ready: boolean;
+}
+
+const nextStart = "next-start";
+
+export function followSubLine(state: SubLineState, translate: Translate): string {
+  const level = state.reply?.level ?? null;
+  const startsNextTime = state.reply?.appliesAt === nextStart;
+  if (level !== null && startsNextTime) {
+    return translate("follow.levelAndNextStart", {
+      level: translate(`follow.level.${level}`),
+      applies: translate("follow.appliesNextStart"),
+    });
+  }
+  if (level !== null) {
+    return translate(`follow.level.${level}`);
+  }
+  if (startsNextTime) {
+    return translate("follow.appliesNextStart");
+  }
+  if (state.bound) {
+    return translate("follow.gatewayOn");
+  }
+  return translate(state.ready ? "follow.gatewayOff" : "follow.gatewayNotReady");
 }
 
 export function gatewayRows(

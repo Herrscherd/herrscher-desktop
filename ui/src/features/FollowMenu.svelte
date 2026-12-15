@@ -26,11 +26,12 @@ import {
 import { loadDeviceListing, loadGatewayChecks } from "../model/creation";
 import {
   attachCommand,
-  type FollowLevel,
   type FollowMode,
+  type FollowReply,
   followArgv,
   followModes,
   followReplyOf,
+  followSubLine,
   type GatewayRow,
   gatewayRows,
   phoneNames,
@@ -54,11 +55,8 @@ type CopyState = "idle" | "copied" | "failed";
 
 interface FollowNotice {
   gateway: string;
-  appliesAt: string;
-  level: FollowLevel | null;
+  reply: FollowReply;
 }
-
-const nextStart = "next-start";
 
 const { t, language } = useLocale();
 const gatewayNames = $derived(session.gateways.filter((name) => name !== ""));
@@ -154,16 +152,14 @@ function checkedOf(row: GatewayRow): boolean {
 }
 
 function subOf(row: GatewayRow): string {
-  if (followNotice?.gateway === row.name && followNotice.appliesAt === nextStart) {
-    return t("follow.appliesNextStart");
-  }
-  if (followNotice?.gateway === row.name && followNotice.level !== null) {
-    return t(`follow.level.${followNotice.level}`);
-  }
-  if (row.bound) {
-    return t("follow.gatewayOn");
-  }
-  return row.ready ? t("follow.gatewayOff") : t("follow.gatewayNotReady");
+  return followSubLine(
+    {
+      reply: followNotice?.gateway === row.name ? followNotice.reply : null,
+      bound: row.bound,
+      ready: row.ready,
+    },
+    t,
+  );
 }
 
 async function setGateway(row: GatewayRow, on: boolean) {
@@ -178,7 +174,7 @@ async function setGateway(row: GatewayRow, on: boolean) {
   actionFailure = outcomeFailure(outcome);
   if (actionFailure === null && on) {
     const read = readingOutcome(outcome, followReplyOf, "session follow");
-    followNotice = read.ok ? { gateway: row.name, ...read.value } : null;
+    followNotice = read.ok ? { gateway: row.name, reply: read.value } : null;
   }
   if (actionFailure === null) {
     await onchanged();

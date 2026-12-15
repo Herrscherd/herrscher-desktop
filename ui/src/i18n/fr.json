@@ -44,6 +44,7 @@
   "follow.gatewayOff": "Ne suit pas",
   "follow.gatewayNotReady": "Passerelle non prête",
   "follow.appliesNextStart": "suivra au prochain démarrage",
+  "follow.levelAndNextStart": "{level}, {applies}",
   "follow.level.all": "Tous les messages",
   "follow.level.agreements": "Accords et fin de tour seulement",
   "follow.loading": "Chargement…",
