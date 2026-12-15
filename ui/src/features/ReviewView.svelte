@@ -11,9 +11,11 @@ import {
   FileCode,
   Footer,
   GitBranch,
+  GitPullRequest,
   Icon,
   Kbd,
   ListItem,
+  MessageSquare,
   Monogram,
   Notice,
   Pane,
@@ -445,8 +447,10 @@ function onkeydown(event: KeyboardEvent) {
       {#if review.pullRequest === null}
         <Stack direction="row" gap={2} align="end">
           <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
-          <Button variant="primary" disabled={actionBusy || openTitle.trim() === ""} onclick={() => openRequest(name)}>
+          <Button variant="primary" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy || openTitle.trim() === ""} onclick={() => openRequest(name)}>
             {t("review.openPr.send")}
+            <Kbd>Ctrl</Kbd>
+            <Kbd>↵</Kbd>
           </Button>
         </Stack>
       {/if}
@@ -683,8 +687,9 @@ function onkeydown(event: KeyboardEvent) {
           </Stack>
           <Footer>
             <Stack direction="row" gap={2} align="center">
-              <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
+              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
                 {t("review.sendAgent")}
+                <Chip tone="warn" size="xs">{openThreadCount(review.threads)}</Chip>
               </Button>
             </Stack>
             {@render prFooter()}
