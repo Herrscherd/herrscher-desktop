@@ -1,10 +1,4 @@
-import {
-  type HealthCheck,
-  type HealthState,
-  identityLabel,
-  type Notice,
-  parseGroupChecks,
-} from "./health";
+import { type HealthCheck, type HealthState, type Notice, parseGroupChecks } from "./health";
 
 export interface GatewayCheck {
   name: string;
@@ -34,6 +28,6 @@ export function gatewayTitle(
   kind: string,
   fallback: string,
 ): string {
-  const check = checks.find((candidate) => candidate.name === kind);
-  return check === undefined ? fallback : identityLabel(check);
+  const displayName = checks.find((candidate) => candidate.name === kind)?.displayName ?? "";
+  return displayName !== "" ? displayName : fallback;
 }

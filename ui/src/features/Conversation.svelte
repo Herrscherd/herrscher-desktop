@@ -139,7 +139,11 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />
     {/if}
     {#if session}
-      <Crumb initials={projectMonogram(projectMarkOf(session.project, workspace.projects))} {project} title={taskTitle} />
+      <Crumb
+        initials={session.project === "" ? undefined : projectMonogram(projectMarkOf(session.project, workspace.projects))}
+        {project}
+        title={taskTitle}
+      />
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
       {:else}

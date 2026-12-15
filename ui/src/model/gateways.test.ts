@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGatewayChecks } from "./gateways";
+import { type GatewayCheck, gatewayTitle, parseGatewayChecks } from "./gateways";
 
 const reply = JSON.stringify({
   checks: [
@@ -80,5 +80,30 @@ describe("parseGatewayChecks", () => {
 
   it("returns an empty list when no gateway is declared", () => {
     expect(parseGatewayChecks(JSON.stringify({ checks: [] }))).toEqual([]);
+  });
+});
+
+describe("gatewayTitle", () => {
+  const check = (overrides: Partial<GatewayCheck>): GatewayCheck => ({
+    name: "discord",
+    displayName: "",
+    state: "ok",
+    account: "",
+    detail: null,
+    ...overrides,
+  });
+
+  it("gives the display name of the check when it declares one", () => {
+    expect(gatewayTitle([check({ displayName: "Discord" })], "discord", "fallback")).toBe(
+      "Discord",
+    );
+  });
+
+  it("falls back when the check declares no display name", () => {
+    expect(gatewayTitle([check({})], "discord", "fallback")).toBe("fallback");
+  });
+
+  it("falls back when no check matches the kind", () => {
+    expect(gatewayTitle([check({ displayName: "Discord" })], "slack", "fallback")).toBe("fallback");
   });
 });

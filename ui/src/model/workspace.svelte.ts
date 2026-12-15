@@ -730,10 +730,10 @@ export class Workspace {
       this.schedules = list;
     });
     if (projectList !== null) {
-      this.#projectsFetchedAt = Date.now();
       this.#settle("projects", readSignal(projectList, parseProjectList, "projects"), (list) => {
         this.projects = list;
         this.projectsReadAt = Date.now();
+        this.#projectsFetchedAt = Date.now();
       });
     }
     const usageLimits = readSignal(usage, parseUsageLimits, "usage");

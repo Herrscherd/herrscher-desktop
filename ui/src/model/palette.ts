@@ -61,7 +61,7 @@ export interface PaletteSource {
   settings: SettingsGroup[];
   contributed?: ContributedAction[];
   layouts?: string[];
-  projects?: ProjectMark[];
+  projects: ProjectMark[];
 }
 
 const actionLabels = {
@@ -187,7 +187,7 @@ function actionEntries({ translate }: PaletteSource): PaletteEntry[] {
   }));
 }
 
-function sessionEntries({ sessions, projects = [], translate }: PaletteSource): PaletteEntry[] {
+function sessionEntries({ sessions, projects, translate }: PaletteSource): PaletteEntry[] {
   return sessions.map((session) => ({
     key: `session:${session.name}`,
     group: "sessions",

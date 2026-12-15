@@ -5,7 +5,7 @@ import { ChevronRight } from "./icons";
 import Text from "./Text.svelte";
 
 interface Props {
-  initials: string;
+  initials?: string;
   project: string;
   title: string;
 }
@@ -15,7 +15,9 @@ let { initials, project, title }: Props = $props();
 
 <div class="crumb">
   <span class="project" data-collapse-at="3">
-    <Badge text={initials} />
+    {#if initials !== undefined}
+      <Badge text={initials} />
+    {/if}
     <Text tone="mu" truncate title={project}>{project}</Text>
   </span>
   <span class="chevron" data-collapse-at="3">
