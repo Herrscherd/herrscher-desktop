@@ -1,7 +1,6 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/jetbrains-mono";
+import "./fonts.css";
 import "./theme.css";
 
 const target = document.getElementById("root");

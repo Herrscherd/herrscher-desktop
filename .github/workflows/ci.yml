@@ -25,6 +25,7 @@ jobs:
       - run: pnpm exec svelte-check
       - run: pnpm vitest run
       - run: pnpm vite build
+      - run: test -d ui/dist && ! grep -rqE "ReglagesProviders|fixture=" ui/dist
 
   fidelity:
     runs-on: ubuntu-latest
@@ -39,7 +40,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: node --test fidelity/diff.test.ts
-      - run: pnpm vite build
+      - run: pnpm vite build --mode fidelity
       - run: nohup pnpm vite preview --port 4173 --strictPort > fidelity-preview.log 2>&1 &
       - run: |
           for attempt in $(seq 1 60); do

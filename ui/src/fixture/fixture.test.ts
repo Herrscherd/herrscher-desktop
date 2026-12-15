@@ -1,13 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { runCommand } from "../daemon";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
 import { parseHealth } from "../model/health";
 import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
-import { fixtureOf } from "./mode";
+import { currentFixture, fixtureOf } from "./mode";
 import { fixtureScreens } from "./screens";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -27,8 +27,14 @@ function replyOf(key: string): string {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.mocked(invoke).mockClear();
 });
+
+function enterFidelityFixture(): void {
+  vi.stubEnv("MODE", "fidelity");
+  vi.stubGlobal("location", { search: "?fixture=ReglagesProviders" });
+}
 
 describe("sélection de la fixture", () => {
   it("ne choisit aucune fixture sans paramètre", () => {
@@ -43,6 +49,19 @@ describe("sélection de la fixture", () => {
   it("choisit l'écran ReglagesProviders et ses réglages", () => {
     expect(fixtureOf("?fixture=ReglagesProviders")).toBe(providers);
     expect(providers?.section).toBe("providers");
+  });
+});
+
+describe("garde du mode fidelity", () => {
+  it("ignore la fixture hors mode fidelity, même dans l'URL", () => {
+    vi.stubEnv("MODE", "production");
+    vi.stubGlobal("location", { search: "?fixture=ReglagesProviders" });
+    expect(currentFixture()).toBeNull();
+  });
+
+  it("choisit la fixture en mode fidelity", () => {
+    enterFidelityFixture();
+    expect(currentFixture()).toBe(providers);
   });
 });
 
@@ -82,7 +101,7 @@ describe("réponses de la fixture ReglagesProviders", () => {
 
 describe("runCommand en mode fixture", () => {
   it("répond depuis la fixture sans appeler le daemon", async () => {
-    vi.stubGlobal("location", { search: "?fixture=ReglagesProviders" });
+    enterFidelityFixture();
     const outcome = await runCommand(["usage", "--json"], "fr");
     expect(outcome).toEqual({
       ok: true,
@@ -92,7 +111,7 @@ describe("runCommand en mode fixture", () => {
   });
 
   it("refuse une commande absente de la fixture, en la nommant", async () => {
-    vi.stubGlobal("location", { search: "?fixture=ReglagesProviders" });
+    enterFidelityFixture();
     const outcome = await runCommand(["daemon", "stop"], "fr");
     expect(outcome).toEqual({
       ok: true,
@@ -108,5 +127,22 @@ describe("runCommand en mode fixture", () => {
       argv: ["usage", "--json"],
       lang: "fr",
     });
+  });
+});
+
+describe("startDaemon et followEvents en mode fixture", () => {
+  beforeEach(() => {
+    enterFidelityFixture();
+  });
+
+  it("startDaemon répond ok sans appeler le daemon", async () => {
+    expect(await startDaemon()).toEqual({ ok: true });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("followEvents n'appelle pas le daemon et stop() résout true", async () => {
+    const follow = followEvents(null, () => undefined);
+    await expect(follow.stop()).resolves.toBe(true);
+    expect(invoke).not.toHaveBeenCalled();
   });
 });

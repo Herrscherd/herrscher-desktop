@@ -9,5 +9,8 @@ export function fixtureOf(search: string): FixtureScreen | null {
 }
 
 export function currentFixture(): FixtureScreen | null {
+  if (import.meta.env.MODE !== "fidelity") {
+    return null;
+  }
   return fixtureOf(globalThis.location?.search ?? "");
 }
