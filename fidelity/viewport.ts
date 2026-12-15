@@ -1,0 +1,128 @@
+import type { ScreenGate } from "./diff.ts";
+
+export interface Viewport {
+  width: number;
+  height: number;
+}
+
+export interface Screen extends ScreenGate {
+  name: string;
+  maquette: string;
+  route: string;
+  ready: string;
+  viewport?: Viewport;
+  note?: string;
+}
+
+export interface Config {
+  viewport: Viewport;
+  screens: Screen[];
+}
+
+const viewportKeys = ["width", "height"];
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+export function parseViewport(value: unknown, owner: string): Viewport {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`${owner} : viewport doit être un objet { width, height }`);
+  }
+  const unknownKeys = Object.keys(value).filter((key) => !viewportKeys.includes(key));
+  if (unknownKeys.length > 0) {
+    throw new Error(`${owner} : clé inconnue dans viewport : ${unknownKeys.join(", ")}`);
+  }
+  const { width, height } = value as Record<string, unknown>;
+  if (!isPositiveInteger(width) || !isPositiveInteger(height)) {
+    throw new Error(`${owner} : width et height doivent être des entiers strictement positifs`);
+  }
+  return { width, height };
+}
+
+export function viewportOf(screen: { viewport?: Viewport }, fallback: Viewport): Viewport {
+  return screen.viewport ?? fallback;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const screenStatuses: readonly string[] = ["conforme", "en-cours"];
+
+function isText(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isNonEmptyText(value: unknown): value is string {
+  return isText(value) && value.trim() !== "";
+}
+
+function isScreenStatus(value: unknown): value is Screen["status"] {
+  return typeof value === "string" && screenStatuses.includes(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function fieldOf<T>(
+  screen: Record<string, unknown>,
+  owner: string,
+  field: string,
+  accepts: (value: unknown) => value is T,
+  expectation: string,
+): T {
+  const value = screen[field];
+  if (!accepts(value)) {
+    throw new Error(`${owner} : ${field} ${expectation}`);
+  }
+  return value;
+}
+
+function parseScreen(screen: Record<string, unknown>, index: number): Screen {
+  const label = isNonEmptyText(screen.name) ? screen.name : `à l'indice ${index}`;
+  const owner = `screens.json : écran ${label}`;
+  return {
+    name: fieldOf(screen, owner, "name", isNonEmptyText, "doit être une chaîne non vide"),
+    maquette: fieldOf(screen, owner, "maquette", isNonEmptyText, "doit être une chaîne non vide"),
+    route: fieldOf(screen, owner, "route", isNonEmptyText, "doit être une chaîne non vide"),
+    ready: fieldOf(screen, owner, "ready", isNonEmptyText, "doit être une chaîne non vide"),
+    status: fieldOf(
+      screen,
+      owner,
+      "status",
+      isScreenStatus,
+      `doit valoir ${screenStatuses.join(" ou ")}`,
+    ),
+    maxPixelsDiffering: fieldOf(
+      screen,
+      owner,
+      "maxPixelsDiffering",
+      isCount,
+      "doit être un entier positif ou nul",
+    ),
+    ...(screen.viewport === undefined ? {} : { viewport: parseViewport(screen.viewport, owner) }),
+    ...(screen.note === undefined
+      ? {}
+      : { note: fieldOf(screen, owner, "note", isText, "doit être une chaîne") }),
+  };
+}
+
+export function loadConfig(text: string): Config {
+  const raw: unknown = JSON.parse(text);
+  if (!isRecord(raw)) {
+    throw new Error("screens.json : la racine doit être un objet");
+  }
+  const viewport = parseViewport(raw.viewport, "viewport par défaut");
+  if (!Array.isArray(raw.screens)) {
+    throw new Error("screens.json : screens doit être une liste");
+  }
+  const screens = raw.screens.map((screen: unknown, index: number) => {
+    if (!isRecord(screen)) {
+      throw new Error(`screens.json : l'écran à l'indice ${index} doit être un objet`);
+    }
+    return parseScreen(screen, index);
+  });
+  return { viewport, screens };
+}

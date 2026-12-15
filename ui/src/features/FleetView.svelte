@@ -3,6 +3,7 @@ import { untrack } from "svelte";
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
+  ArrowDown,
   ArrowUp,
   Bars,
   Button,
@@ -247,11 +248,18 @@ function sortBy(key: FleetSortKey) {
   sort = toggleSort(sort, key);
 }
 
-function sortMarker(key: FleetSortKey): string {
+function sortGlyph(key: FleetSortKey): IconGlyph | undefined {
   if (sort.key !== key) {
-    return "";
+    return undefined;
   }
-  return sort.direction === "ascending" ? " ↑" : " ↓";
+  return sort.direction === "ascending" ? ArrowUp : ArrowDown;
+}
+
+function sortDescription(key: FleetSortKey): string | undefined {
+  if (sort.key !== key) {
+    return undefined;
+  }
+  return t(sort.direction === "ascending" ? "fleet.sort.ascending" : "fleet.sort.descending");
 }
 
 function gatewaysOf(session: string): readonly string[] {
@@ -541,8 +549,27 @@ function gatewaysOf(session: string): readonly string[] {
         <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
         <Spacer />
         <Stack direction="row" gap={2} align="center" scrollX paddingCss="4px" marginCss="-4px">
-          <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
-          <Button variant="ghost" size="sm" icon={ArrowUp} iconSize={12} tight onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            pressed={sort.key === "kind"}
+            pressedFill={false}
+            description={sortDescription("kind")}
+            iconEnd={sortGlyph("kind")}
+            onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
+          >
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={ArrowUp}
+            iconSize={12}
+            tight
+            pressed={sort.key === "activity"}
+            pressedFill={false}
+            description={sortDescription("activity")}
+            iconEnd={sortGlyph("activity")}
+            onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
+          >
           <Segmented
             label={t("fleet.filter.label")}
             options={filterOptions}

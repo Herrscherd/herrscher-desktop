@@ -95,6 +95,7 @@ export {
   Unplug,
   User,
   UserPlus,
+  Users as UsersGlyph,
   WandSparkles,
   Wrench,
   X,

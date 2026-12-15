@@ -20,6 +20,7 @@
   --tx: #e5e5e5;
   --mu: #a3a3a3;
   --di: #8f8f8f;
+  --lbl: #d4d4d4;
   --pri: #4d65f2;
   --pri-hover: #5b72ff;
   --focus: #7b8fff;
@@ -134,6 +135,7 @@
     --tx: #262626;
     --mu: #5c5c5c;
     --di: #6b6b6b;
+    --lbl: #262626;
     --pri: #3b52d9;
     --pri-hover: #2f45c4;
     --focus: #3b52d9;
@@ -239,6 +241,7 @@
   --tx: #262626;
   --mu: #5c5c5c;
   --di: #6b6b6b;
+  --lbl: #262626;
   --pri: #3b52d9;
   --pri-hover: #2f45c4;
   --focus: #3b52d9;
