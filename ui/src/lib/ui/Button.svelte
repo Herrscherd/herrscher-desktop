@@ -135,7 +135,8 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     line-height: 17.4px;
   }
 
-  .button.tight > :global(.icon:first-child) {
+  .button.tight > :global(.icon:first-child),
+  .button.tight > :global(.monogram:first-child) {
     margin-left: -2px;
   }
 

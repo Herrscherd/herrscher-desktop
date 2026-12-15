@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { agentDetail, agentInitial, currentAgent, filterAgents, parseAgentList } from "./agents";
+import {
+  agentDetail,
+  agentInitial,
+  brandInitial,
+  currentAgent,
+  filterAgents,
+  parseAgentList,
+} from "./agents";
 
 describe("parseAgentList", () => {
   it("reads name, tags, backend and color of each agent", () => {
@@ -57,6 +64,21 @@ describe("agentDetail", () => {
 
   it("ignores empty tags", () => {
     expect(agentDetail({ name: "a", tags: ["", "review"], backend: "", color: "" })).toBe("review");
+  });
+});
+
+describe("brandInitial", () => {
+  it("gives the first letter of a trimmed name", () => {
+    expect(brandInitial("  opus")).toBe("O");
+  });
+
+  it("keeps a single letter when its capital would be two", () => {
+    expect(brandInitial("ßtrasse")).toBe("ß");
+  });
+
+  it("gives no mark when the name does not start with a letter", () => {
+    expect(brandInitial("3.5-haiku")).toBe("");
+    expect(brandInitial("")).toBe("");
   });
 });
 

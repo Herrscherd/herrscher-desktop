@@ -40,7 +40,6 @@ import {
 import {
   activityText,
   awaitingAgeText,
-  claudeQuotaOf,
   costText,
   type FleetFilter,
   type FleetRow,
@@ -58,6 +57,7 @@ import {
   spendText,
   surfaceRows,
   toggleSort,
+  usageQuotaOf,
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
 import type { BadgeKind } from "../model/groups";
@@ -107,7 +107,7 @@ const scheduledSessions = $derived(
 const visible = $derived(
   sortRows(filterRows(surfaceRows(rows, surface, scheduledSessions), filter, query), sort),
 );
-const quota = $derived(claudeQuotaOf(workspace.usageLimits));
+const quota = $derived(usageQuotaOf(workspace.usageLimits));
 const oldestWait = $derived(
   oldestWaitText(workspace.approvals, rows, workspace.approvalsReadAt, workspace.now, t),
 );
@@ -317,7 +317,7 @@ function gatewaysOf(session: string): readonly string[] {
           dense
           label={t("fleet.kpi.quota")}
           value={percentText(quota.usedPercent, language)}
-          hint={`${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
+          hint={`${quota.vendor}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
         />
       {/if}
     </Stack>

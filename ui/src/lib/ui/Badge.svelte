@@ -1,11 +1,13 @@
 <script lang="ts">
+import type { ColorToken } from "./token";
+
 interface Props {
   text: string;
   size?: 14 | 16 | 20 | 22 | 28;
   shape?: "square" | "round";
   fontSize?: number | undefined;
-  fill?: string | undefined;
-  ink?: string | undefined;
+  fill?: ColorToken | undefined;
+  ink?: ColorToken | undefined;
 }
 
 let { text, size = 16, shape = "square", fontSize = undefined, fill = undefined, ink = undefined }: Props = $props();

@@ -143,7 +143,14 @@ describe("skillStateKey", () => {
 });
 
 describe("skillTint", () => {
-  const palette = ["#fdba74", "#93c5fd", "#6ee7b7", "#c4b5fd", "#d4d4d4", "#f0abfc"];
+  const palette = [
+    "var(--hue-amber)",
+    "var(--info)",
+    "var(--ok)",
+    "var(--agent)",
+    "var(--skill-neutral)",
+    "var(--hue-fuchsia)",
+  ];
 
   it("returns the same colour from the palette for the same name", () => {
     expect(skillTint("rust-book")).toBe(skillTint("rust-book"));

@@ -2,7 +2,6 @@
 import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
-  BrandMark,
   IconButton,
   ListItem,
   Monogram,
@@ -15,7 +14,6 @@ import {
   UserPlus,
 } from "../lib/ui";
 import { applyAgentListing, emptyAgentList } from "../model/agentList";
-import { brandOf } from "../model/agentPresentation";
 import { agentSessions } from "../model/agentProfile";
 import { agentInitial, currentAgent, filterAgents } from "../model/agents";
 import { loadAgents } from "../model/creation";
@@ -102,16 +100,12 @@ function closeCreation(created: string | null) {
       {/if}
       {#each visible as agent (agent.name)}
         {@const sessionCount = agentSessions(workspace.sessions, agent.name).length}
-        {@const brand = brandOf(agent.backend)}
         <ListItem active={current?.name === agent.name} onclick={() => { picked = agent.name; }}>
           <Stack direction="row" gap={2} align="center">
             <Monogram letter={agentInitial(agent.name)} />
             <Stack direction="column">
               <Stack direction="row" gap={1} align="center">
                 <Text tone="fg" fontSize="12.5px" lineHeight="16.25px" weight={500} truncate>{agent.name}</Text>
-                {#if brand !== null}
-                  <BrandMark mark={brand} size={11} />
-                {/if}
               </Stack>
               {#if agent.tags.length > 0}
                 <Text size="xs" tone="di" lineHeight="14.3px" truncate>{agent.tags.join(", ")}</Text>

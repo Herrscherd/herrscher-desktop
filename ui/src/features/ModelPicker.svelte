@@ -1,7 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  BrandMark,
   Button,
   Check,
   Chip,
@@ -19,6 +18,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import { agentInitial, brandInitial } from "../model/agents";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
 import {
   initialActive,
@@ -60,7 +60,7 @@ interface Row {
   model: ModelOption | null;
 }
 
-const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"];
+const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
@@ -82,7 +82,6 @@ const vendors = $derived(vendorsOf(models));
 const chosen = $derived(modelByKey(models, value));
 const efforts = $derived(knownEfforts(chosen?.efforts ?? []));
 const chosenEffort = $derived(efforts.find((level) => level === effort));
-const claudeMark = $derived(chosen?.vendor === "claude");
 const effortOptions = $derived(
   efforts.map((level) => ({ value: level, label: effortName(level) })),
 );
@@ -123,10 +122,6 @@ function toggleAccount(name: string) {
 function usedPercentOf(entry: AccountLimits): string {
   const percent = maxUsedPercent(entry);
   return percent === null ? "" : `${percent} %`;
-}
-
-function initialOf(name: string): string {
-  return name.slice(0, 1).toLocaleUpperCase();
 }
 
 function pickVendor(name: string) {
@@ -176,8 +171,8 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
   onkey={onkey}
 >
   {#snippet content()}
-    {#if claudeMark}
-      <BrandMark mark="claude" size={13} decorative tight />
+    {#if chosen !== null && brandInitial(chosen.vendor) !== ""}
+      <Monogram letter={brandInitial(chosen.vendor)} size="mark" />
     {/if}
     <Text size="sm">{chosen?.label ?? t("newSession.modelDefault")}</Text>
     {#if triggerEffort !== ""}
@@ -270,10 +265,10 @@ function onkey(event: KeyboardEvent, close: (restoreFocus: boolean) => void) {
                   onclick={() => toggleAccount(entry.account)}
                 >
                   <Monogram
-                    letter={initialOf(entry.account)}
+                    letter={agentInitial(entry.account)}
                     size="xs"
                     tone="account"
-                    fill={accountFills[index % accountFills.length]}
+                    fill={accountFills[index % accountFills.length] ?? accountFills[0]}
                   />
                   <Stack direction="column" gap={0} grow>
                     <Text tone="tx" size="md" dense truncate>{entry.account}</Text>

@@ -1,4 +1,5 @@
 import type { MessageKey } from "../i18n";
+import type { ColorToken } from "../lib/ui/token";
 import { decodeJson, isRow, text } from "./wire";
 
 const learnedOrigin = "learned";
@@ -58,9 +59,16 @@ export function skillStateKey(state: string): MessageKey {
   return skillStateKeys.get(state) ?? "skills.state.unknown";
 }
 
-const skillTints = ["#fdba74", "#93c5fd", "#6ee7b7", "#c4b5fd", "#d4d4d4", "#f0abfc"] as const;
+const skillTints = [
+  "var(--hue-amber)",
+  "var(--info)",
+  "var(--ok)",
+  "var(--agent)",
+  "var(--skill-neutral)",
+  "var(--hue-fuchsia)",
+] as const;
 
-export function skillTint(name: string): string {
+export function skillTint(name: string): ColorToken {
   let hash = 0;
   for (const char of name) {
     hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 2147483647;

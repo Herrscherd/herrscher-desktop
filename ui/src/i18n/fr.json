@@ -672,7 +672,7 @@
   "fleet.col.kind": "Statut",
   "fleet.col.model": "Modèle",
   "fleet.col.gateways": "Surfaces",
-  "fleet.kpi.quota": "Quota Claude",
+  "fleet.kpi.quota": "Quota",
   "fleet.col.host": "Hôte",
   "fleet.col.branch": "Branche",
   "fleet.host.local": "local",

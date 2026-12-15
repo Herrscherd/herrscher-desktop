@@ -1,18 +1,18 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  BrandMark,
   Card,
   type DataColumn,
   DataTable,
   Dot,
-  isBrandMarkName,
+  Monogram,
   Separator,
   Stack,
   Tabs,
   Text,
 } from "../lib/ui";
 import { type Gateway, gatewayLabel } from "../model/agentProfile";
+import { agentInitial } from "../model/agents";
 
 interface Props {
   reply: string;
@@ -33,9 +33,7 @@ const columns = $derived<DataColumn[]>([
 </script>
 
 {#snippet lead(kind: string)}
-  {#if isBrandMarkName(kind)}
-    <BrandMark mark={kind} size={14} decorative />
-  {/if}
+  <Monogram letter={agentInitial(kind)} size="xs" />
 {/snippet}
 
 {#snippet trail(kind: string)}

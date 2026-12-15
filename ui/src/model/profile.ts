@@ -64,7 +64,7 @@ export interface ProfileRead {
 
 const emptyWidgets: WidgetPrefs = { order: [], hidden: [] };
 
-export const defaultAppearance: Appearance = { density: "comfortable", accent: "indigo" };
+export const defaultAppearance: Appearance = { density: "comfortable", accent: accents[0] };
 
 export const defaultProfile: UIProfile = {
   theme: "system",

@@ -2,18 +2,19 @@
 import type { Hue } from "./hue";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import type { ColorToken } from "./token";
 
 interface BaseProps {
   letter?: string;
   glyph?: IconGlyph;
-  size?: "xxs" | "xs" | "sm" | "mini" | "row" | "md" | "lg" | "xl";
+  size?: "xxs" | "xs" | "sm" | "mini" | "mark" | "logo" | "row" | "md" | "lg" | "xl";
   tone?: "tile" | "avatar" | "project" | "account" | "skill";
-  tint?: string | undefined;
+  tint?: ColorToken | undefined;
   ring?: boolean;
   leading?: string | undefined;
 }
 
-type Props = BaseProps & ({ fill?: string | undefined; hue?: never } | { hue?: Hue | undefined; fill?: never });
+type Props = BaseProps & ({ fill?: ColorToken | undefined; hue?: never } | { hue?: Hue | undefined; fill?: never });
 
 let {
   letter = "",
@@ -88,6 +89,18 @@ let {
   .monogram[data-size="mini"] {
     width: 14px;
     height: 14px;
+    font-size: 6px;
+  }
+
+  .monogram[data-size="mark"] {
+    width: 13px;
+    height: 13px;
+    font-size: 7px;
+  }
+
+  .monogram[data-size="logo"] {
+    width: 12px;
+    height: 12px;
     font-size: 6px;
   }
 
