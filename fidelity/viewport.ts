@@ -11,6 +11,7 @@ export interface Screen extends ScreenGate {
   route: string;
   ready: string;
   viewport?: Viewport;
+  clip?: string;
   note?: string;
 }
 
@@ -103,6 +104,9 @@ function parseScreen(screen: Record<string, unknown>, index: number): Screen {
       "doit être un entier positif ou nul",
     ),
     ...(screen.viewport === undefined ? {} : { viewport: parseViewport(screen.viewport, owner) }),
+    ...(screen.clip === undefined
+      ? {}
+      : { clip: fieldOf(screen, owner, "clip", isNonEmptyText, "doit être une chaîne non vide") }),
     ...(screen.note === undefined
       ? {}
       : { note: fieldOf(screen, owner, "note", isText, "doit être une chaîne") }),

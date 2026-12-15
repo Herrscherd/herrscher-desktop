@@ -24,6 +24,7 @@
       "maquette": "design/maquettes/MainSuivre.dc.html",
       "route": "/?fixture=MainSuivre",
       "ready": "follow-foot",
+      "clip": "follow-menu",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     }

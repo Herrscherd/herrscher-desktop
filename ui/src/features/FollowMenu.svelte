@@ -170,7 +170,14 @@ async function copyCommand() {
 
 <svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")} fid="follow-menu" onclose={hide}>
+<Popover
+  bind:wrapper
+  open={open}
+  label={t("follow.label")}
+  fid="follow-menu"
+  compactHead
+  onclose={hide}
+>
   {#snippet trigger()}
     <Button
       variant="strong"
@@ -193,7 +200,7 @@ async function copyCommand() {
     </Button>
   {/snippet}
   {#snippet head()}
-    <div class="head" data-fid="follow-head">
+    <div class="head-row" data-fid="follow-head">
       <span class="title">{t("follow.label")}</span>
       <Segmented
         label={t("follow.modeLabel")}
@@ -266,10 +273,8 @@ async function copyCommand() {
 </Popover>
 
 <style>
-  .head {
+  .head-row {
     width: 100%;
-    height: 40px;
-    padding: 0 6px 0 10px;
     display: flex;
     align-items: center;
     gap: 8px;

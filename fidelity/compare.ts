@@ -242,6 +242,13 @@ async function assertWindowSize(page: Page, screen: Screen): Promise<void> {
   }
 }
 
+async function captureScreen(page: Page, screen: Screen): Promise<Buffer> {
+  if (screen.clip === undefined) {
+    return page.screenshot();
+  }
+  return page.locator(`[data-fid="${screen.clip}"]`).screenshot();
+}
+
 async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
   const screenDir = resolve(reportDir, screen.name);
   await mkdir(screenDir, { recursive: true });
@@ -266,8 +273,8 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await assertWindowSize(app.page, screen);
     const maquetteBlocks = await measure(maquette.page);
     const appBlocks = await measure(app.page);
-    const maquetteShot = await maquette.page.screenshot();
-    const appShot = await app.page.screenshot();
+    const maquetteShot = await captureScreen(maquette.page, screen);
+    const appShot = await captureScreen(app.page, screen);
     await writeFile(resolve(screenDir, "maquette.png"), maquetteShot);
     await writeFile(resolve(screenDir, "app.png"), appShot);
     const pixels = await comparePixels(browser, maquetteShot, appShot);

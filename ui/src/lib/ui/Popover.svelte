@@ -13,6 +13,7 @@ interface Props {
   align?: "start" | "end" | undefined;
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
+  compactHead?: boolean | undefined;
   onclose?: (() => void) | undefined;
   fid?: string | undefined;
   trigger: Snippet;
@@ -30,6 +31,7 @@ let {
   align = "end",
   fixed = false,
   flush = false,
+  compactHead = false,
   onclose,
   fid,
   trigger,
@@ -119,13 +121,13 @@ $effect(() => {
       aria-label={label}
       tabindex="-1"
     >
-      {#if head}
-        {@render head()}
-      {:else}
-        <div class="head">
+      <div class="head" class:compact={compactHead}>
+        {#if head}
+          {@render head()}
+        {:else}
           <Text weight={500} tone="fg">{label}</Text>
-        </div>
-      {/if}
+        {/if}
+      </div>
       <div class="content" class:flush>
         {@render children()}
       </div>
@@ -184,6 +186,11 @@ $effect(() => {
     display: flex;
     align-items: center;
     border-bottom: 1px solid var(--line);
+  }
+
+  .head.compact {
+    height: 40px;
+    padding: 0 6px 0 10px;
   }
 
   .content {
