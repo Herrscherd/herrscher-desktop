@@ -40,7 +40,9 @@ function sessionWith(status: Session["status"], pausedReason: string, costCap = 
     branch: "",
     account: "",
     task: "",
+    brief: "",
     parent: "",
+    previousAgents: [],
     usage,
   };
 }

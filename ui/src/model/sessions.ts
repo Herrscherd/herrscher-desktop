@@ -2,6 +2,16 @@ import { isRow, type Row, text } from "./wire";
 
 export type SessionStatus = "running" | "paused" | "archived";
 
+export type PreviousAgentStatus = "replied" | "interrupted" | "open";
+
+export interface PreviousAgent {
+  name: string;
+  status: PreviousAgentStatus;
+  endedAt: number | null;
+  durationMilliseconds: number;
+  cost: number;
+}
+
 export interface SessionUsage {
   cost: number;
   tokensIn: number;
@@ -28,8 +38,10 @@ export interface Session {
   account: string;
   gateways: string[];
   task: string;
+  brief: string;
   parent: string;
   usage: SessionUsage | null;
+  previousAgents: PreviousAgent[];
 }
 
 function instant(row: Row, key: string): number | null {
@@ -43,6 +55,8 @@ function instant(row: Row, key: string): number | null {
 
 const statuses: readonly SessionStatus[] = ["running", "paused", "archived"];
 
+const previousStatuses: readonly PreviousAgentStatus[] = ["replied", "interrupted", "open"];
+
 function count(row: Row, key: string): number {
   const value = row[key];
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
@@ -50,6 +64,35 @@ function count(row: Row, key: string): number {
 
 function parseStatus(value: unknown): SessionStatus | null {
   return statuses.find((status) => status === value) ?? null;
+}
+
+function parsePreviousStatus(value: unknown): PreviousAgentStatus | null {
+  return previousStatuses.find((status) => status === value) ?? null;
+}
+
+function parsePreviousAgent(value: unknown): PreviousAgent | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const name = text(value, "name");
+  const status = parsePreviousStatus(value.status);
+  if (name === "" || status === null) {
+    return null;
+  }
+  return {
+    name,
+    status,
+    endedAt: instant(value, "ended_at"),
+    durationMilliseconds: count(value, "duration_ms"),
+    cost: count(value, "cost"),
+  };
+}
+
+function parsePreviousAgents(value: unknown): PreviousAgent[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map(parsePreviousAgent).filter((agent): agent is PreviousAgent => agent !== null);
 }
 
 function parseUsage(value: unknown): SessionUsage | null {
@@ -95,8 +138,10 @@ function parseSession(value: unknown): Session | null {
     account: text(value, "account"),
     gateways,
     task: text(value, "task"),
+    brief: text(value, "brief"),
     parent: text(value, "parent"),
     usage: parseUsage(value.usage),
+    previousAgents: parsePreviousAgents(value.previousAgents),
   };
 }
 

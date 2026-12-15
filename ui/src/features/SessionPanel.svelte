@@ -10,6 +10,7 @@ import {
   Indent,
   Link,
   Progress,
+  SectionToggle,
   SidePanel,
   Spacer,
   Stack,
@@ -30,10 +31,11 @@ import {
 import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
-import { clockOfDay } from "../model/time";
+import { clockOfDay, durationText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import SubagentLine from "./SubagentLine.svelte";
+import { previousStatusLabel } from "./status";
 
 interface Props {
   registry: Registry;
@@ -50,10 +52,11 @@ const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
 const lineage = $derived(lineageOf(workspace.sessions, session.name));
-const hasAgents = $derived(subagents.length > 0 || lineage !== null);
+const hasAgents = $derived(subagents.length > 0 || lineage !== null || session.previousAgents.length > 0);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 let requestedTab = $state<PanelTab>("session");
+let showPrevious = $state(false);
 const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);
 const launchedAt = $derived(usage?.startedAt ?? null);
 
@@ -82,8 +85,8 @@ function checkText(check: PullRequestCheck): string {
   return check.conclusion === "" ? check.status : check.conclusion;
 }
 
-function startedText(startedAt: number): string {
-  return new Date(startedAt).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
+function dateTimeText(instant: number): string {
+  return new Date(instant).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 }
 
 </script>
@@ -139,7 +142,7 @@ function startedText(startedAt: number): string {
         </Field>
         <Field term={t("panel.turns")}><Text size="md" numeric>{usage.turns.toLocaleString(language)}</Text></Field>
         {#if usage.startedAt !== null}
-          <Field term={t("panel.started")}><Text size="md" numeric>{startedText(usage.startedAt)}</Text></Field>
+          <Field term={t("panel.started")}><Text size="md" numeric>{dateTimeText(usage.startedAt)}</Text></Field>
         {/if}
       {/if}
       {#if info && info.contextWindow > 0}
@@ -242,6 +245,9 @@ function startedText(startedAt: number): string {
         {#if launchedAt !== null}
           <Field term={t("lineage.launchedBy")}><Text size="md" numeric>{launchedText(lineage.parent, launchedAt)}</Text></Field>
         {/if}
+        {#if session.brief !== ""}
+          <Field term={t("lineage.brief")}><Text size="md" tone="tx">{session.brief}</Text></Field>
+        {/if}
         {#if usage}
           <Field term={t("panel.cost")}><Text size="md" numeric>{formatDollars(language, usage.cost)}</Text></Field>
         {/if}
@@ -254,7 +260,7 @@ function startedText(startedAt: number): string {
           </Button>
         </Stack>
       </Fields>
-    {:else}
+    {:else if subagents.length > 0}
       <Fields title={t("panel.tabAgents")}>
         {#each subagents as subagent (subagent.name)}
           <Indent depth={subagent.depth}>
@@ -262,6 +268,21 @@ function startedText(startedAt: number): string {
           </Indent>
         {/each}
       </Fields>
+    {/if}
+    {#if session.previousAgents.length > 0}
+      <SectionToggle title={t("subagents.previousTitle", { count: session.previousAgents.length })} bind:open={showPrevious}>
+        {#each session.previousAgents as previous, index (index)}
+          <Stack direction="row" align="center" gap={2}>
+            <Text size="md" truncate>{previous.name}</Text>
+            <Spacer />
+            <Text size="xs" tone="di">{t(previousStatusLabel[previous.status])}</Text>
+            {#if previous.durationMilliseconds > 0}
+              <Text size="xs" tone="di" numeric>{durationText(previous.durationMilliseconds, t)}</Text>
+            {/if}
+            <Text size="xs" tone="di" numeric>{formatDollars(language, previous.cost)}</Text>
+          </Stack>
+        {/each}
+      </SectionToggle>
     {/if}
   {/if}
 </SidePanel>
