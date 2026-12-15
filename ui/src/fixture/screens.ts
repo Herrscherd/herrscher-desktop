@@ -244,7 +244,9 @@ const executionRules = [
   { rule: "deny rm -rf ~ /", origin: "locked", date: "" },
 ];
 
-const herrscherRules = [{ rule: "allow scripts/check.sh", origin: "manual", date: "2026-11-20T18:02:00Z" }];
+const herrscherRules = [
+  { rule: "allow scripts/check.sh", origin: "manual", date: "2026-11-20T18:02:00Z" },
+];
 
 const executionMonthSpend = {
   spend: {
@@ -337,7 +339,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=24h": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
       "usage --range=month": JSON.stringify(executionMonthSpend),
-      "session list --json": JSON.stringify([{ ...reviewedSessions[0], name: "herrscher", project: "herrscher", task: "" }]),
+      "session list --json": JSON.stringify([
+        { ...reviewedSessions[0], name: "herrscher", project: "herrscher", task: "" },
+      ]),
     },
   },
   ReviewDiscard: {

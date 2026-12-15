@@ -42,15 +42,14 @@ onMount(() => {
 });
 </script>
 
-{#snippet control()}
+{#if prefix === undefined}
   <input
     bind:this={input}
     class="text-field"
-    class:compact={compact && prefix === undefined}
-    class:fixed={width !== undefined && prefix === undefined}
-    class:airy={airy && prefix === undefined}
-    class:bare={prefix !== undefined}
-    style:width={prefix === undefined ? width : undefined}
+    class:compact
+    class:fixed={width !== undefined}
+    class:airy
+    style:width
     style:--field-inset={inset}
     type={secret ? "password" : "text"}
     autocomplete={secret ? "new-password" : "off"}
@@ -62,21 +61,22 @@ onMount(() => {
     bind:value
     onblur={() => onblur?.()}
   />
-{/snippet}
-
-{#if prefix === undefined}
-  {@render control()}
 {:else}
-  <span
-    class="text-field-group"
-    class:compact
-    class:fixed={width !== undefined}
-    class:airy
-    style:width
-    style:--field-inset={inset}
-  >
+  <span class="text-field-group" class:fixed={width !== undefined} style:width style:--field-inset={inset}>
     <span class="text-field-prefix" aria-hidden="true">{prefix}</span>
-    {@render control()}
+    <input
+      bind:this={input}
+      class="text-field-bare"
+      type={secret ? "password" : "text"}
+      autocomplete={secret ? "new-password" : "off"}
+      spellcheck="false"
+      aria-label={label}
+      aria-describedby={describedby}
+      {placeholder}
+      {inputmode}
+      bind:value
+      onblur={() => onblur?.()}
+    />
   </span>
 {/if}
 
@@ -101,17 +101,6 @@ onMount(() => {
     line-height: 18.125px;
   }
 
-  .text-field.bare {
-    flex: 1 1 auto;
-    height: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    font-variant-numeric: tabular-nums;
-  }
-
   .text-field-group {
     display: inline-flex;
     flex: 1 1 auto;
@@ -126,13 +115,6 @@ onMount(() => {
     box-shadow: inset 0 0 0 1px var(--input);
     font: 12.5px / 1 var(--font);
     color: var(--tx);
-    transition:
-      background-color 150ms ease-out,
-      box-shadow 150ms ease-out;
-  }
-
-  .text-field-group.compact {
-    flex: 0 0 96px;
   }
 
   .text-field-group.fixed {
@@ -140,12 +122,26 @@ onMount(() => {
   }
 
   .text-field-group:focus-within {
-    box-shadow: inset 0 0 0 1px var(--input), 0 0 0 2px var(--focus);
+    box-shadow:
+      inset 0 0 0 1px var(--input),
+      0 0 0 2px var(--focus);
   }
 
   .text-field-prefix {
     flex: 0 0 auto;
     color: var(--mu);
     font-variant-numeric: tabular-nums;
+  }
+
+  .text-field-bare {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+    outline: none;
   }
 </style>
