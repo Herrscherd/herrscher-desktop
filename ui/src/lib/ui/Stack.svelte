@@ -136,6 +136,7 @@ function revealFocused(event: FocusEvent) {
 
   .scrollX {
     overflow-x: auto;
+    scroll-padding: 4px;
     scrollbar-width: thin;
   }
 

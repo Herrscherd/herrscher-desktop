@@ -7,18 +7,17 @@ interface Props {
   gap?: Gap;
   wide?: boolean;
   minColumn?: number | undefined;
-  scaledGap?: boolean;
   children: Snippet;
 }
 
-let { gap = 4, wide = false, minColumn = undefined, scaledGap = false, children }: Props = $props();
+let { gap = 4, wide = false, minColumn = undefined, children }: Props = $props();
 </script>
 
 <div class="frame">
   <div
     class="grid"
     class:wide
-    style:gap={scaledGap ? densitySpace(gap) : `${gap * 4}px`}
+    style:gap={densitySpace(gap)}
     style:grid-template-columns={minColumn === undefined
       ? undefined
       : `repeat(auto-fit, minmax(min(${minColumn}px, 100%), 1fr))`}

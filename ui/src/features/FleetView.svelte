@@ -337,7 +337,7 @@ function gatewaysOf(session: string): readonly string[] {
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
-    <Grid gap={3} minColumn={140} scaledGap>
+    <Grid gap={3} minColumn={140}>
       <Kpi
         dense
         label={t("fleet.kpi.working")}
@@ -540,7 +540,7 @@ function gatewaysOf(session: string): readonly string[] {
       {#snippet header()}
         <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
         <Spacer />
-        <Stack direction="row" gap={2} align="center" scrollX>
+        <Stack direction="row" gap={2} align="center" scrollX paddingCss="4px" marginCss="-4px">
           <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
           <Button variant="ghost" size="sm" icon={ArrowUp} iconSize={12} tight onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
           <Segmented
