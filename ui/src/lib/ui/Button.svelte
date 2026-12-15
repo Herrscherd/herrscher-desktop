@@ -120,6 +120,7 @@ const descriptionId = `${uid}-description`;
     color: var(--tx);
     background: none;
     cursor: pointer;
+    --tight-inset: -3px;
     transition:
       background-color var(--motion) ease-out,
       color var(--motion) ease-out,
@@ -131,6 +132,7 @@ const descriptionId = `${uid}-description`;
     padding: 0 8px;
     border-radius: 6px;
     font-size: 12px;
+    --tight-inset: -2px;
   }
 
   .button[data-size="row"] {
@@ -166,11 +168,11 @@ const descriptionId = `${uid}-description`;
 
   .button.tight > :global(.icon:first-child),
   .button.tight > :global(.monogram:first-child) {
-    margin-left: -2px;
+    margin-left: var(--tight-inset);
   }
 
   .button.tight > :global(.icon:nth-last-child(1 of :not([hidden]))) {
-    margin-right: -2px;
+    margin-right: var(--tight-inset);
   }
 
   .button.insetStart {
