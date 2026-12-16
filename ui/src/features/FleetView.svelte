@@ -317,29 +317,30 @@ function gatewaysOf(session: string): readonly string[] {
     {@const statusTone = row.kind === "awaiting" ? "warn" : look.tone === "info" ? "info" : "tx"}
     {@const failing = pullRequestMarkOf(row.session)?.failing ?? false}
     <Stack direction="row" gap={2} align="center">
-      {#if failing}
+      {#if failing && row.kind !== "awaiting"}
         <Stack direction="row" gapCss="var(--space-4)" align="center">
           <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
           <Text size="md" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
         </Stack>
-      {/if}
-      <StatusMark
-        glyph={look.glyph}
-        tone={look.tone}
-        textTone={statusTone}
-        textSize="md"
-        spin={look.spin ?? false}
-        label={t(look.label)}
-        {compact}
-      />
-      {#if !compact}
-        <Text size="md" tone={statusTone} numeric>
-          {row.kind === "awaiting"
-            ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
-            : row.kind === "unknown"
-              ? t("fleet.readIncomplete")
-              : activityText(row, workspace.daemonNow, language, t)}
-        </Text>
+      {:else}
+        <StatusMark
+          glyph={look.glyph}
+          tone={look.tone}
+          textTone={statusTone}
+          textSize="md"
+          spin={look.spin ?? false}
+          label={t(look.label)}
+          {compact}
+        />
+        {#if !compact}
+          <Text size="md" tone={statusTone} numeric>
+            {row.kind === "awaiting"
+              ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
+              : row.kind === "unknown"
+                ? t("fleet.readIncomplete")
+                : activityText(row, workspace.daemonNow, language, t)}
+          </Text>
+        {/if}
       {/if}
     </Stack>
   {:else if key === "model"}

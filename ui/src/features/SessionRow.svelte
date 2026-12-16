@@ -82,17 +82,16 @@ const agentMark = $derived(registry.brandMark(session.agent));
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
         <Text size="caption" tone="di" truncate>{project}</Text>
         <Spacer />
-        {#if pullRequest?.failing}
-          <Stack direction="row" gapCss="var(--space-4)" align="center">
-            <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
-            <Text size="caption" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
-          </Stack>
-        {/if}
         {#if badge.kind === "awaiting"}
           <Icon glyph={Shield} size={12} tone="warn" />
           <Text size="caption" tone="warn" numeric truncate>
             {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
           </Text>
+        {:else if pullRequest?.failing}
+          <Stack direction="row" gapCss="var(--space-4)" align="center">
+            <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
+            <Text size="caption" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
+          </Stack>
         {:else if working}
           <Icon glyph={CircleDashed} size={12} tone="info" />
           {#if elapsedText !== ""}
