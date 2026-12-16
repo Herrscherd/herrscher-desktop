@@ -77,11 +77,11 @@ describe("feedStateOf", () => {
     });
   });
 
-  it("reports a reply that is not JSON as unreadable", () => {
+  it("gives the fallback text to a reply that is not JSON", () => {
     expect(feedStateOf(done("pas du json"), "", translate)).toEqual({
       kind: "failed",
       cause: "unreadable",
-      detail: "",
+      detail: translate("daemon.noDetail"),
     });
   });
 });
@@ -271,7 +271,9 @@ describe("Feed", () => {
     });
     feed.start();
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(published).toEqual([{ kind: "failed", cause: "timeout", detail: "" }]);
+    expect(published).toEqual([
+      { kind: "failed", cause: "timeout", detail: translate("daemon.noDetail") },
+    ]);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(published.at(-1)).toEqual({ kind: "ready", value: [1] });
     expect(read).toHaveBeenCalledTimes(2);

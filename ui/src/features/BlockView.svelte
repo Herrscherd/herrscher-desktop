@@ -30,7 +30,6 @@ import { readPointer, resolveParams, type Scope, textOfValue } from "../model/bl
 import { pluginText } from "../model/blockText";
 import { actionOutcome, type ToastTone } from "../model/blockToasts";
 import { type ActionNode, type BlockNode, type FieldNode, isKnownBlockType } from "../model/blockTree";
-import { detailOrNoDetail } from "../model/failure";
 import type { Registry } from "../model/registry.svelte";
 import { patchLines } from "../model/review";
 import { isRow, type Row } from "../model/wire";
@@ -223,7 +222,7 @@ function headingTag(level: 1 | 2 | 3): "h1" | "h2" | "h3" {
 {:else if node.bind !== null && feedState.kind === "loading"}
   <Text size="sm" tone="mu">{t("blocks.loading")}</Text>
 {:else if node.bind !== null && feedState.kind === "failed"}
-  <Notice lead={t(failureKeys[feedState.cause])} detail={detailOrNoDetail(feedState.detail, t)} />
+  <Notice lead={t(failureKeys[feedState.cause])} detail={feedState.detail} />
 {:else if node.bind !== null && feedState.kind === "empty"}
   <DashedNote>{emptyMessage}</DashedNote>
 {:else if node.type === "stack"}
