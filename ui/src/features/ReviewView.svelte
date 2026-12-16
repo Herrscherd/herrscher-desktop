@@ -59,8 +59,8 @@ import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { ReviewTab } from "../model/registry";
 import {
   baseNameOf,
-  commentCountKey,
   type ChangedFile,
+  commentCountKey,
   type FileStatus,
   fileCountKey,
   filterFiles,

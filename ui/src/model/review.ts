@@ -112,7 +112,10 @@ export function loadChanges(name: string, language: Language): Promise<Reading<R
   );
 }
 
-export function loadChangesSummary(name: string, language: Language): Promise<Reading<ReviewChanges>> {
+export function loadChangesSummary(
+  name: string,
+  language: Language,
+): Promise<Reading<ReviewChanges>> {
   return reading(
     ["session", "changes", `--name=${name}`, "--json", "--summary"],
     language,
