@@ -92,6 +92,7 @@ export {
   Server,
   Settings,
   Share2,
+  Shield,
   ShieldUser,
   Square,
   SquarePen,

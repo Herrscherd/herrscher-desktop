@@ -46,6 +46,7 @@
   --side: light-dark(#ebebe8, #050505);
   --bubble: light-dark(#ecece9, #1a1a1a);
   --title: light-dark(#1f1f1f, #d4d4d4);
+  --title-active: light-dark(#111111, #ffffff);
   --search: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03));
   --search-line: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.05));
   --tile: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
@@ -189,6 +190,7 @@
   --space-44: 44px;
   --space-56: 56px;
   --space-120: 120px;
+  --size-16: 16px;
   --size-16-67: 16.67px;
   --size-17: 17px;
   --size-22: 22px;
@@ -310,6 +312,10 @@ body {
 
 [data-tone="pri"] {
   color: var(--pri);
+}
+
+[data-tone="title-active"] {
+  color: var(--title-active);
 }
 
 [data-tone="title"] {

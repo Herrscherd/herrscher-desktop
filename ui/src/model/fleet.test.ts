@@ -62,9 +62,11 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
     branch: "",
     account: "",
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],
+    pullRequest: null,
     usage: null,
     ...overrides,
   };
@@ -78,6 +80,7 @@ function overview(name: string, overrides: Partial<Overview> = {}): Overview {
     lastTs: null,
     vendor: null,
     incomplete: false,
+    title: "",
     ...overrides,
   };
 }
@@ -91,6 +94,7 @@ function info(name: string, overrides: Partial<SessionInfo> = {}): SessionInfo {
     dir: "",
     contextTokens: 0,
     contextWindow: 0,
+    title: "",
     ...overrides,
   };
 }
@@ -156,6 +160,14 @@ describe("fleetRows", () => {
       signals({ infos: new Map([["alpha", info("alpha", { model: "claude-sonnet-5-5" })]]) }),
     );
     expect(rows[0]).toMatchObject({ title: "Refactor the parser", model: "claude-sonnet-5-5" });
+  });
+
+  it("titles the row with the daemon title ahead of the task", () => {
+    const rows = fleetRows(
+      [session("alpha", { task: "Refactor the parser", title: "Parser refactor" })],
+      signals(),
+    );
+    expect(rows[0]?.title).toBe("Parser refactor");
   });
 
   it("falls back to the session name when there is no task", () => {

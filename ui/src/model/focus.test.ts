@@ -24,9 +24,11 @@ function session(usage: Session["usage"]): Session {
     branch: "",
     account: "",
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],
+    pullRequest: null,
     usage,
   };
 }

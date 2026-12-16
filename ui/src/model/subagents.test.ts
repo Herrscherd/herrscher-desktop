@@ -28,9 +28,11 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
     branch: "",
     account: "",
     task: `tâche ${name}`,
+    title: "",
     brief: "",
     parent,
     previousAgents: [],
+    pullRequest: null,
     usage: {
       cost: 0.31,
       tokensIn: 1200,

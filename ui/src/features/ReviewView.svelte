@@ -90,6 +90,7 @@ import {
   threadsAt,
 } from "../model/reviewThreads";
 import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
+import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -130,7 +131,7 @@ const listId = `${uid}-list`;
 const name = $derived(workspace.selectedName);
 const session = $derived(workspace.selected);
 const sessionProject = $derived(session === null ? "" : session.project === "" ? t("session.noProject") : session.project);
-const sessionTaskTitle = $derived(session === null ? "" : session.task === "" ? session.name : session.task);
+const sessionTaskTitle = $derived(session === null ? "" : titleOf(session));
 let load = $state<Load>({ state: "loading" });
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const openThreads = $derived(load.state === "ready" ? openThreadCount(load.review.threads) : 0);
