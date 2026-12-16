@@ -21,6 +21,10 @@ describe("theme tokens", () => {
     expect(root.pri).toBe("light-dark(#3b52d9, #4d65f2)");
   });
 
+  it("garde le fond des champs identique dans les deux thèmes", () => {
+    expect(root["field-tint"]).toBe("rgba(255, 255, 255, 0.02)");
+  });
+
   it("ne redéclare en bloc de thème que les ombres, que light-dark() ne sait pas porter", () => {
     expect(declarationsOf(':root[data-theme="light"]')).toEqual({
       shadow: "0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.06)",

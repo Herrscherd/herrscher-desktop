@@ -119,7 +119,7 @@
   --frame-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.16));
   --frame-ring: rgba(77, 101, 242, 0.12);
   --field-fill: light-dark(#ffffff, rgba(255, 255, 255, 0.02));
-  --field-tint: light-dark(transparent, rgba(255, 255, 255, 0.02));
+  --field-tint: rgba(255, 255, 255, 0.02);
   --warn-line: light-dark(rgba(180, 83, 9, 0.22), rgba(251, 191, 36, 0.2));
   --info-line: light-dark(rgba(29, 111, 209, 0.2), rgba(96, 165, 250, 0.2));
   --info-wash: light-dark(rgba(29, 111, 209, 0.06), rgba(96, 165, 250, 0.06));
