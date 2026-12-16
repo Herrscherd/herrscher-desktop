@@ -1,5 +1,5 @@
-import { reviewRoute } from "../model/registry";
 import { defaultAppearance } from "../model/profile";
+import { reviewRoute } from "../model/registry";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
