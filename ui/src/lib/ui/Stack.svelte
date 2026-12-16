@@ -152,7 +152,8 @@ function revealFocused(event: FocusEvent) {
 
   .reflow {
     container: stack-reflow / inline-size;
-    flex: none;
+    width: 100%;
+    flex: 0 1 auto;
     min-width: 0;
   }
 
