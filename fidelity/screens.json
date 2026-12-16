@@ -20,6 +20,33 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "SubagentsSalon",
+      "maquette": "design/maquettes/SousAgentsSalon.dc.html",
+      "route": "/?fixture=SubagentsSalon",
+      "ready": "sous-agents-top",
+      "note": "En cours : le panneau « Dans la session », l'en-tête et le fil des messages sont rendus à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et du compositeur. Les heures ne viennent pas des trames (horodatage local de réception) : la maquette affiche l'heure de l'événement, non fournie par la fixture.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SubagentsFil",
+      "maquette": "design/maquettes/SousAgentsFil.dc.html",
+      "route": "/?fixture=SubagentsFil",
+      "ready": "sous-agents-top",
+      "note": "En cours : le fil du sous-agent, avec la conversation parente et le panneau, est rendu à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et de l'en-tête. Les heures ne viennent pas des trames (horodatage local de réception) : la maquette affiche l'heure de l'événement, non fournie par la fixture.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SubagentsLignee",
+      "maquette": "design/maquettes/SousAgentsLignee.dc.html",
+      "route": "/?fixture=SubagentsLignee",
+      "ready": "sous-agents-top",
+      "note": "La vue Lignée est construite et routée ; les écarts pixel restent à réaliser, l'entrée reste en-cours jusqu'à un rapport vert. La carte « Changements depuis master » de la maquette manque : le daemon ne fournit pas les ajouts et suppressions par session, donc la carte n'est pas inventée.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "Flotte",
       "maquette": "design/maquettes/Flotte.dc.html",
       "route": "/?fixture=Flotte",

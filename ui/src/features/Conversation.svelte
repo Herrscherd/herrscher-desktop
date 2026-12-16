@@ -1,5 +1,4 @@
 <script lang="ts">
-import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -23,6 +22,7 @@ import {
   Pill,
   QueuedLine,
   ScrollArea,
+  Segmented,
   Separator,
   Spacer,
   SquareTerminal,
@@ -44,12 +44,11 @@ import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
+import { subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
-import { Salon } from "../model/salon.svelte";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
-import AgentTurn from "./AgentTurn.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
@@ -57,11 +56,10 @@ import FollowMenu from "./FollowMenu.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
-import SalonFeed from "./SalonFeed.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import SurfacePicker from "./SurfacePicker.svelte";
 import { capComposerLabel, sessionLook } from "./status";
-import UserTurn from "./UserTurn.svelte";
+import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -142,14 +140,6 @@ const headerSignals = $derived({
   awaiting,
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
-let view = $state<"conversation" | "salon">("conversation");
-const salonShown = $derived(view === "salon" && thread.length > 0);
-const salonAgents = $derived(session ? [session, ...thread] : []);
-const salon = untrack(() => new Salon());
-$effect(() => {
-  salon.sync(salonShown ? salonAgents.map((agent) => agent.name) : []);
-});
-onDestroy(() => salon.close());
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
 
@@ -180,9 +170,19 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       {/if}
       <Spacer />
       {#if thread.length > 0}
-        <Button variant={salonShown ? "secondary" : "ghost"} size="sm" onclick={() => (view = salonShown ? "conversation" : "salon")}>
-          {t("salon.tab")}
-        </Button>
+        <Segmented
+          label={t("conversation.label")}
+          options={[
+            { value: "conversation", label: t("conversation.tab") },
+            { value: "coulisses", label: t("salon.tab") },
+          ]}
+          value="conversation"
+          onselect={(value) => {
+            if (value === "coulisses") {
+              registry.open(subagentsRoute(session.name));
+            }
+          }}
+        />
       {/if}
       <FollowMenu {session} {registry} />
       <ToggleChip
@@ -223,27 +223,24 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       </Column>
     {/if}
     <ScrollArea label={t("conversation.label")} stickToEnd>
-      {#if salonShown}
-        <SalonFeed {salon} {workspace} agents={salonAgents} />
-      {:else if transcript.entries.length === 0}
+      {#if transcript.entries.length === 0}
         <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
       {:else}
         <Column>
-          {#each blocks as block, index (block.key)}
-            {#if block.kind === "user"}
-              <UserTurn text={block.entry.text} />
-            {:else}
-              <AgentTurn
-                agent={session.agent}
-                model={selectedInfo?.model ?? ""}
-                effort={selectedInfo?.effort ?? ""}
-                items={block.items}
-                live={running && !offline && index === blocks.length - 1 ? activity : null}
-                daemonNow={workspace.daemonNow}
-              />
-            {/if}
-          {/each}
-          <SubagentThread entries={thread} onopen={(name) => workspace.select(name)} />
+          <TranscriptBlocks
+            {blocks}
+            agent={session.agent}
+            account={session.account}
+            model={selectedInfo?.model ?? ""}
+            effort={selectedInfo?.effort ?? ""}
+            liveActivity={running && !offline ? activity : null}
+            daemonNow={workspace.daemonNow}
+          />
+          <SubagentThread
+            entries={thread}
+            onopen={(name) => workspace.select(name)}
+            onall={() => registry.open(subagentsRoute(session.name))}
+          />
           {#if running && !offline && !agentStreaming}
             <Step glyph={LoaderCircle} spin>{activity}</Step>
           {/if}
@@ -331,7 +328,6 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Card>
       </Column>
     {/if}
-    {#if !salonShown}
     <Dock centered={focused}>
       <ComposerContext {session} {subagents} contextRatio={contextRatio(workspace.infoOf(session.name))} />
       {#if queued}
@@ -380,7 +376,6 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/snippet}
       </Composer>
     </Dock>
-    {/if}
   {:else}
     <EmptyState glyph={MessageSquare} title={t("conversation.pick")} description={t("conversation.pickHint")} />
     <HomeWidgets {registry} />

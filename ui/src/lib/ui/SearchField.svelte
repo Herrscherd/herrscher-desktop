@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import Icon from "./Icon.svelte";
 import { Search } from "./icons";
 
@@ -8,9 +9,11 @@ interface Props {
   placeholder: string;
   width?: number;
   height?: number;
+  hint?: Snippet;
+  ref?: HTMLInputElement | null;
 }
 
-let { value = $bindable(""), label, placeholder, width, height = undefined }: Props = $props();
+let { value = $bindable(""), label, placeholder, width, height = undefined, hint, ref = $bindable(null) }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -36,9 +39,13 @@ function clearOnEscape(event: KeyboardEvent) {
     autocomplete="off"
     spellcheck="false"
     bind:value
+    bind:this={ref}
     onkeydown={clearOnEscape}
     style:height={height === undefined ? undefined : "100%"}
   />
+  {#if hint !== undefined}
+    <span class="hint">{@render hint()}</span>
+  {/if}
 </div>
 
 <style>
@@ -81,6 +88,12 @@ function clearOnEscape(event: KeyboardEvent) {
     background: none;
     color: var(--tx);
     font: inherit;
+  }
+
+  .hint {
+    display: inline-flex;
+    gap: 2px;
+    flex: none;
   }
 
   .field::placeholder {

@@ -6,7 +6,7 @@ import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
 import { provideFixtureOverlay } from "./model/fixtureOverlay";
-import { nativeRoute, sessionsRoute, settingsRoute } from "./model/registry";
+import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
@@ -47,6 +47,9 @@ if (initialFixture !== null) {
       if (initialFixture.session !== undefined) {
         workspace.selectedName = initialFixture.session;
       }
+      break;
+    case "subagents":
+      registry.open(subagentsRoute(initialFixture.parent, initialFixture.focus, initialFixture.mode));
       break;
     case "section":
       registry.open(settingsRoute(initialFixture.section));

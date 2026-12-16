@@ -24,7 +24,8 @@ import {
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
-import { nativeRoute, sessionsRoute, settingsRoute } from "../model/registry";
+import { paletteShortcutStep } from "../model/paletteShortcut";
+import { nativeRoute, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -42,6 +43,8 @@ import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
+import SubagentsSidebar from "./SubagentsSidebar.svelte";
+import SubagentsView from "./SubagentsView.svelte";
 import { afterEscape } from "./settingsNav";
 import ToastStack from "./ToastStack.svelte";
 
@@ -63,6 +66,7 @@ let newSessionAgent = $state("");
 let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
+let subagentsSearch = $state<HTMLInputElement | null>(null);
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
@@ -70,6 +74,15 @@ const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
+const subagentsScreen = $derived(
+  registry.route.source === "native" && registry.route.view === "subagents"
+    ? {
+        parent: registry.route.params.parent ?? "",
+        focus: registry.route.params.focus ?? "",
+        mode: subagentsModeOf(registry.route.params.mode),
+      }
+    : null,
+);
 let settingsNavOpen = $state(false);
 
 $effect(() => {
@@ -226,10 +239,21 @@ function shortcutAction(event: KeyboardEvent): string | undefined {
 }
 
 function togglePaletteOnShortcut(event: KeyboardEvent) {
-  if (shortcutAction(event) === "palette" && !newSessionOpen && !firstRunOpen) {
-    event.preventDefault();
-    paletteOpen = !paletteOpen;
+  const step = paletteShortcutStep({
+    action: shortcutAction(event),
+    blocked: newSessionOpen || firstRunOpen,
+    searchAvailable: subagentsScreen !== null && subagentsSearch !== null,
+    paletteOpen,
+  });
+  if (step === "ignore") {
+    return;
   }
+  event.preventDefault();
+  if (step === "focus-search") {
+    subagentsSearch?.focus();
+    return;
+  }
+  paletteOpen = !paletteOpen;
 }
 
 function onkeydown(event: KeyboardEvent) {
@@ -304,6 +328,36 @@ onMount(() => {
         registry.open(sessionsRoute);
         newSessionOpen = true;
       }}
+    />
+  {:else if subagentsScreen !== null}
+    <SubagentsSidebar
+      bind:search={subagentsSearch}
+      {workspace}
+      parent={subagentsScreen.parent}
+      focus={subagentsScreen.focus}
+      mode={subagentsScreen.mode}
+      version={workspace.version}
+      overlay={sidebarOverlay}
+      onhide={hideSidebar}
+      onnew={() => {
+        newSessionOpen = true;
+      }}
+      onsalon={(parent) => registry.open(subagentsRoute(parent))}
+      onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
+      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
+    />
+    <SubagentsView
+      {workspace}
+      {registry}
+      parent={subagentsScreen.parent}
+      focus={subagentsScreen.focus}
+      mode={subagentsScreen.mode}
+      onconversation={() => {
+        workspace.select(subagentsScreen.parent);
+        registry.open(sessionsRoute);
+      }}
+      onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
+      onsalon={(parent) => registry.open(subagentsRoute(parent))}
     />
   {:else if settingsOpen}
     <SettingsView

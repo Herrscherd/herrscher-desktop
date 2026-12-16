@@ -78,7 +78,7 @@ import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./r
 import { parseSchedules, type ScheduleRow } from "./schedules";
 import { parseSessionList, type Session } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
-import { type DailySpend, parseDailySpend } from "./spend";
+import { type DailySpend, parseDailySpend, spendOfLocalDay } from "./spend";
 
 export type { QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -179,6 +179,14 @@ export class Workspace {
 
   get spend24h(): number | null {
     return this.dailySpend?.cost ?? null;
+  }
+
+  get spendToday(): number | null {
+    const now = this.daemonNow;
+    if (this.dailySpend === null || now === null) {
+      return null;
+    }
+    return spendOfLocalDay(this.dailySpend.buckets, now);
   }
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);

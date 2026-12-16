@@ -30,9 +30,11 @@ interface Flow {
 export class Salon {
   transcripts: Record<string, Transcript> = $state({});
   links: Record<string, Link> = $state({});
+  arrivals: Record<string, Record<string, number>> = $state({});
   readonly #newClock: (name: string) => DaemonClock;
   readonly #open: OpenFollow;
   readonly #flows = new Map<string, Flow>();
+  #folded = 0;
 
   constructor(
     open: OpenFollow = followSession,
@@ -70,6 +72,7 @@ export class Salon {
 
   #start(name: string, retries: number) {
     this.transcripts[name] = emptyTranscript();
+    this.arrivals[name] ??= {};
     this.links[name] = retries === 0 ? "following" : "reconnecting";
     const flow: Flow = {
       follow: null,
@@ -88,6 +91,7 @@ export class Salon {
     this.#flows.delete(name);
     delete this.transcripts[name];
     delete this.links[name];
+    delete this.arrivals[name];
     if (flow === undefined) {
       return;
     }
@@ -133,6 +137,20 @@ export class Salon {
     }
     const observedAt = Date.now();
     flow.clock.observe(observedAt, daemonInstantOf(decoded.frame), flow.live);
+    this.#folded += 1;
     foldEvent(transcript, decoded.frame, flow.clock.at(observedAt));
+    this.#stamp(name, transcript, this.#folded);
+  }
+
+  #stamp(name: string, transcript: Transcript, folded: number) {
+    const known = this.arrivals[name];
+    if (known === undefined) {
+      return;
+    }
+    for (const entry of transcript.entries) {
+      if (!(entry.key in known)) {
+        known[entry.key] = folded;
+      }
+    }
   }
 }

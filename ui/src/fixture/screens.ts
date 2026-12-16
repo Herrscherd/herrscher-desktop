@@ -1,16 +1,20 @@
 import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
+import claudeBrandMark from "./claude-mark.svg?raw";
+import { type FixtureFrame, salonTurns } from "./events";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
 }
 
 export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
-  | { kind: "view"; view: string; session?: string };
+  | { kind: "view"; view: string; session?: string }
+  | { kind: "subagents"; parent: string; focus: string; mode: "salon" | "fil" | "lignee" };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
@@ -204,13 +208,71 @@ const sessionRows = [
   ),
 ];
 
-function sessionReplies(profile: typeof maquetteProfile): Record<string, string> {
+const protocolRows = [
+  sessionRow(
+    "protocole-client",
+    "",
+    "running",
+    1.42,
+    "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
+  ),
+  sessionRow(
+    "inventaire-tui",
+    "protocole-client",
+    "running",
+    0.42,
+    "Lit le client TUI et liste chaque message du protocole qu'il consomme, avec le fichier et la ligne.",
+  ),
+  sessionRow(
+    "schema-draft",
+    "protocole-client",
+    "running",
+    0.31,
+    "Propose le schéma JSON neutre à partir de l'inventaire, sans écrire de code tant que la liste n'est pas validée.",
+  ),
+  sessionRow(
+    "revue-schema",
+    "protocole-client",
+    "paused",
+    0.12,
+    "Relis le schéma proposé et signale les champs ambigus.",
+  ),
+];
+
+const subagentProvider = {
+  kind: "claude",
+  declaration: {
+    brand: "claude.svg",
+    rail: [],
+    views: [],
+    settings: [],
+    panels: [],
+    menus: [],
+    palette: [],
+    status: [],
+    notices: [],
+    widgets: [],
+  },
+  icons: { "claude.svg": claudeBrandMark },
+};
+
+function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
+  return {
+    ...sessionReplies(profile, protocolRows),
+    "ui contributions --json": JSON.stringify([subagentProvider]),
+  };
+}
+
+function sessionReplies(
+  profile: typeof maquetteProfile,
+  rows: unknown[] = sessionRows,
+): Record<string, string> {
   return {
     "ui prefs get --revision --json": JSON.stringify({
       revision: profileRevision,
       profile,
     }),
-    "session list --json": JSON.stringify(sessionRows),
+    "session list --json": JSON.stringify(rows),
     "config get --key=accounts.fallback": "true",
     "health --json": JSON.stringify(health),
     "usage --json": JSON.stringify(usageLimits),
@@ -689,5 +751,28 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: "refonte-api",
     replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
+  },
+  SubagentsSalon: {
+    kind: "subagents",
+    parent: "protocole-client",
+    focus: "",
+    mode: "salon",
+    events: salonTurns,
+    replies: subagentReplies(maquetteProfile),
+  },
+  SubagentsFil: {
+    kind: "subagents",
+    parent: "protocole-client",
+    focus: "inventaire-tui",
+    mode: "fil",
+    events: salonTurns,
+    replies: subagentReplies(maquetteProfile),
+  },
+  SubagentsLignee: {
+    kind: "subagents",
+    parent: "protocole-client",
+    focus: "inventaire-tui",
+    mode: "lignee",
+    replies: subagentReplies(maquetteProfile),
   },
 };

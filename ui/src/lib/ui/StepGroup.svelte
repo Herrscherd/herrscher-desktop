@@ -14,7 +14,7 @@ let { children }: Props = $props();
   .group {
     margin-left: 6px;
     padding-left: 12px;
-    border-left: 1px solid var(--line2);
+    border-left: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     min-width: 0;
