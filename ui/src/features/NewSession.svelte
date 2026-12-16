@@ -34,6 +34,7 @@ import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creat
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
+import { isLaunchKey } from "../model/launchKey";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
@@ -42,7 +43,6 @@ import {
   canLaunch,
   chosenAccountOf,
   isCostCap,
-  isLaunchKey,
   projectsOf,
   type SessionDraft,
   withProject,

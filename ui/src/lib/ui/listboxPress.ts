@@ -1,5 +1,5 @@
+import { isLaunchKey } from "../../model/launchKey";
 import type { ListboxKeyPress } from "../../model/listbox";
-import { isLaunchKey } from "../../model/newSession";
 
 const fieldTags = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
