@@ -17,6 +17,7 @@ import {
   type SelectOption,
   SettingRow,
   Stack,
+  StackedBar,
   Switch,
   Text,
   TextField,
@@ -80,7 +81,10 @@ const startExecutionLoad = latestRequests();
 const current = $derived(execution?.ok ? execution.value : null);
 const daySpent = $derived(spend?.ok ? spend.value.cost : null);
 const monthShares = $derived(month?.ok ? projectShares(month.value) : []);
-const stackTones = ["#e5e5e5", "#a3a3a3", "#6e6e6e", "#404040"];
+const shareTones = ["share-1", "share-2", "share-3", "share-4"] as const;
+const projectSegments = $derived(
+  monthShares.map((share, index) => ({ percent: share.percent, tone: shareTones[index % shareTones.length] })),
+);
 const modeOptions = $derived(
   approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
 );
@@ -287,11 +291,7 @@ const projectsDescription = $derived(
 {#snippet projectsControl()}
   {#if monthShares.length > 0}
     <Stack align="center" gap={2}>
-      <span class="stack" role="img" aria-label={t("approvals.spend.projects")} data-fid="approvals-projects">
-        {#each monthShares as share, index (share.project)}
-          <i style:width="{share.percent}%" style:background={stackTones[index % stackTones.length]}></i>
-        {/each}
-      </span>
+      <StackedBar fid="approvals-projects" label={t("approvals.spend.projects")} segments={projectSegments} />
       <Button variant="outline" size="sm" expanded={projectDetail} controls="approvals-projects-detail" onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
     </Stack>
   {/if}
@@ -438,7 +438,7 @@ const projectsDescription = $derived(
         </Stack>
       {:else}
         <SettingRow wrap title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
-        <div id="approvals-projects-detail" hidden={!projectDetail}>
+        {#if projectDetail}
           <Stack direction="column" gap={2} paddingCss="0 14px 12px">
             {#each monthShares as share (share.project)}
               <Stack direction="row" gap={3} align="center">
@@ -447,7 +447,7 @@ const projectsDescription = $derived(
               </Stack>
             {/each}
           </Stack>
-        </div>
+        {/if}
       {/if}
       {#if current !== null}
         <SettingRow wrap title={t("approvals.execution.subscriptions")} description={t("approvals.execution.subscriptionsHint")} control={subscriptionsControl} divided />
@@ -467,19 +467,3 @@ const projectsDescription = $derived(
     </Card>
   </Stack>
 </Stack>
-
-<style>
-  .stack {
-    display: flex;
-    flex: none;
-    width: 140px;
-    height: 6px;
-    border-radius: 3px;
-    overflow: hidden;
-  }
-
-  .stack i {
-    display: block;
-    height: 100%;
-  }
-</style>
