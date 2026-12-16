@@ -46,5 +46,10 @@ export function parseCommits(json: string): SessionCommits | null {
 }
 
 export function loadCommits(name: string, language: Language): Promise<Reading<SessionCommits>> {
-  return reading(["session", "commits", `--name=${name}`, "--json"], language, parseCommits, "session commits");
+  return reading(
+    ["session", "commits", `--name=${name}`, "--json"],
+    language,
+    parseCommits,
+    "session commits",
+  );
 }
