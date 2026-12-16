@@ -81,9 +81,20 @@ const startExecutionLoad = latestRequests();
 const current = $derived(execution?.ok ? execution.value : null);
 const daySpent = $derived(spend?.ok ? spend.value.cost : null);
 const monthShares = $derived(month?.ok ? projectShares(month.value) : []);
-const shareTones = ["share-1", "share-2", "share-3", "share-4"] as const;
+const shareToneAt = (index: number): "share-1" | "share-2" | "share-3" | "share-4" => {
+  switch (index % 4) {
+    case 0:
+      return "share-1";
+    case 1:
+      return "share-2";
+    case 2:
+      return "share-3";
+    default:
+      return "share-4";
+  }
+};
 const projectSegments = $derived(
-  monthShares.map((share, index) => ({ percent: share.percent, tone: shareTones[index % shareTones.length] })),
+  monthShares.map((share, index) => ({ percent: share.percent, tone: shareToneAt(index) })),
 );
 const modeOptions = $derived(
   approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
@@ -292,7 +303,7 @@ const projectsDescription = $derived(
   {#if monthShares.length > 0}
     <Stack align="center" gap={2}>
       <StackedBar fid="approvals-projects" label={t("approvals.spend.projects")} segments={projectSegments} />
-      <Button variant="outline" size="sm" expanded={projectDetail} controls="approvals-projects-detail" onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
+      <Button variant="outline" size="sm" expanded={projectDetail} controls={projectDetail ? "approvals-projects-detail" : undefined} onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
     </Stack>
   {/if}
 {/snippet}
@@ -364,10 +375,10 @@ const projectsDescription = $derived(
         </Stack>
       {:else}
         <Stack marginCss="-4px 0 0">
-          <SettingRow wrap title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
+          <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
         </Stack>
-        <SettingRow wrap title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
-        <SettingRow wrap title={t("approvals.execution.subagents")} description={t("approvals.execution.subagentsHint")} control={subagentsControl} divided />
+        <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
+        <SettingRow title={t("approvals.execution.subagents")} description={t("approvals.execution.subagentsHint")} control={subagentsControl} divided />
       {/if}
     </Card>
 
@@ -418,17 +429,17 @@ const projectsDescription = $derived(
   </Stack>
 
   <Stack direction="column">
-    <Stack marginCss="22px 0 8px" align="center" gap={2}>
+    <Stack direction="row" marginCss="22px 0 8px" align="center" gap={2}>
       <Stack grow><Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text></Stack>
       <Text size="sm" tone="di">{t("approvals.budgets.window")}</Text>
     </Stack>
     <Card flush>
       {#if current !== null}
-        <SettingRow wrap title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
-        <SettingRow wrap title={t("approvals.execution.dayCost")} description={dayDescription} control={dayCostControl} divided />
+        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
+        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} control={dayCostControl} divided />
       {/if}
       {#if month === null}
-        <SettingRow wrap title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
+        <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
       {:else if !month.ok}
         <Stack paddingCss="12px 14px">
           <Notice
@@ -437,9 +448,9 @@ const projectsDescription = $derived(
           />
         </Stack>
       {:else}
-        <SettingRow wrap title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
+        <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
         {#if projectDetail}
-          <Stack direction="column" gap={2} paddingCss="0 14px 12px">
+          <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 14px 12px">
             {#each monthShares as share (share.project)}
               <Stack direction="row" gap={3} align="center">
                 <Stack grow><Text size="sm" tone="tx">{projectLabel(share.project)}</Text></Stack>
@@ -450,7 +461,7 @@ const projectsDescription = $derived(
         {/if}
       {/if}
       {#if current !== null}
-        <SettingRow wrap title={t("approvals.execution.subscriptions")} description={t("approvals.execution.subscriptionsHint")} control={subscriptionsControl} divided />
+        <SettingRow title={t("approvals.execution.subscriptions")} description={t("approvals.execution.subscriptionsHint")} control={subscriptionsControl} divided />
       {/if}
       {#if spend !== null && !spend.ok}
         <Stack paddingCss="12px 14px">

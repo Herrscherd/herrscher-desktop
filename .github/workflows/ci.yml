@@ -50,13 +50,12 @@ jobs:
             fi
             sleep 1
           done
+          status=0
           if ! curl -fsS http://127.0.0.1:4173/ > /dev/null; then
             cat fidelity-preview.log
-            kill "$preview_pid" || true
-            exit 1
+            status=1
           fi
-          status=0
-          node fidelity/compare.ts || status=$?
+          FIDELITY_APP_URL=http://127.0.0.1:4173 node fidelity/compare.ts || status=$?
           kill "$preview_pid" || true
           exit "$status"
       - if: always()
