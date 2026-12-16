@@ -22,10 +22,6 @@
   display: contents;
 }
 
-.ui-stack[data-justify="narrow-end"] {
-  justify-content: flex-end;
-}
-
 @container ui-narrow (max-width: 516px) {
   .ui-meta-below {
     flex-wrap: wrap;
@@ -46,9 +42,5 @@
 
   .ui-meta-below > .ui-meta > .ui-stack {
     flex: 0 1 auto;
-  }
-
-  .ui-stack[data-justify="narrow-end"] {
-    justify-content: flex-start;
   }
 }

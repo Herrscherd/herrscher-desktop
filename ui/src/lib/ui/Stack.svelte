@@ -5,35 +5,51 @@ import type { Fidable } from "./fid";
 import "./layout.css";
 import { type Gap, type Wash, washTokens } from "./tone";
 
-interface Props extends Fidable {
+interface BaseProps extends Fidable {
   direction?: "row" | "column";
   gap?: Gap;
   align?: "start" | "center" | "end" | "stretch" | "baseline";
   justify?: "start" | "center" | "end" | "between";
-  grow?: boolean;
   wrap?: boolean;
-  narrowStart?: boolean;
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
-  basisCss?: string | undefined;
-  maxWidthCss?: string | undefined;
   minWidthCss?: string | undefined;
   gutter?: boolean;
-  height?: number | undefined;
   sunk?: boolean;
   highlight?: boolean;
   relative?: boolean;
-  scrollX?: boolean;
   scrollY?: boolean;
-  marginCss?: string | undefined;
   divided?: boolean;
   wash?: Wash | undefined;
   minHeight?: number | undefined;
   id?: string | undefined;
   children: Snippet;
 }
+
+interface LayoutProps {
+  grow?: boolean;
+  basisCss?: string | undefined;
+  maxWidthCss?: string | undefined;
+  height?: number | undefined;
+  scrollX?: boolean;
+  marginCss?: string | undefined;
+}
+
+type Props = BaseProps &
+  (
+    | (LayoutProps & { narrowWrap?: false })
+    | {
+        narrowWrap: true;
+        grow?: never;
+        basisCss?: never;
+        maxWidthCss?: never;
+        height?: never;
+        scrollX?: never;
+        marginCss?: never;
+      }
+  );
 
 let {
   fid = undefined,
@@ -43,7 +59,7 @@ let {
   justify = "start",
   grow = false,
   wrap = false,
-  narrowStart = false,
+  narrowWrap = false,
   padding = 0,
   paddingX,
   paddingCss,
@@ -81,12 +97,13 @@ function revealFocused(event: FocusEvent) {
   onfocusin={scrollX ? revealFocused : undefined}
   class:grow
   class:wrap
+  class:narrowWrap
   class:sunk
   class:highlight
   class:relative
   class:scrollX
   class:scrollY
-  class:ui-divided={divided}
+  class:divided
   style:flex-direction={direction}
   style:margin={marginCss}
   style:background={wash === undefined ? undefined : washTokens[wash]}
@@ -106,14 +123,14 @@ function revealFocused(event: FocusEvent) {
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
   style:box-sizing={maxWidthCss === undefined ? undefined : "border-box"}
   data-align={align}
-  data-justify={narrowStart && justify === "end" ? "narrow-end" : justify}
+  data-justify={justify}
 >
   {@render children()}
 </div>
 {/snippet}
 
-{#if narrowStart}
-  <div class="ui-narrow">{@render stackBody()}</div>
+{#if narrowWrap}
+  <div class="reflow">{@render stackBody()}</div>
 {:else}
   {@render stackBody()}
 {/if}
@@ -133,6 +150,23 @@ function revealFocused(event: FocusEvent) {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .reflow {
+    container: stack-reflow / inline-size;
+    width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  @container stack-reflow (max-width: 517px) {
+    .narrowWrap {
+      flex-wrap: wrap;
+    }
+  }
+
+  .divided {
+    border-top: 1px solid var(--line);
   }
 
   .sunk {

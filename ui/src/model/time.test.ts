@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import { clockOfDay, clockReading, durationText, elapsedSince, stepClock } from "./time";
 
@@ -61,6 +61,85 @@ describe("elapsedSince", () => {
 
   it("never reports a negative duration", () => {
     expect(elapsedSince(now + 5 * 60_000, now)).toEqual({ unit: "minutes", count: 0 });
+  });
+});
+
+function pinParisTimezone() {
+  const originalTimezone = process.env.TZ;
+
+  beforeAll(() => {
+    process.env.TZ = "Europe/Paris";
+  });
+
+  afterAll(() => {
+    if (originalTimezone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = originalTimezone;
+    }
+  });
+}
+
+describe("elapsedSince outside a daylight-saving change", () => {
+  const hour = 60 * 60_000;
+
+  pinParisTimezone();
+
+  it("counts calendar days across a December night without a clock change", () => {
+    const start = new Date(2026, 11, 4, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 11, 7, 0, 30).getTime())).toEqual({
+      unit: "days",
+      count: 3,
+    });
+  });
+
+  it("counts 48 hours of a December stretch as two days", () => {
+    const start = new Date(2026, 11, 4, 9, 0).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
+  });
+});
+
+describe("elapsedSince across a daylight-saving change", () => {
+  const hour = 60 * 60_000;
+
+  pinParisTimezone();
+
+  it("counts 48 hours as two days over the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
+  });
+
+  it("keeps yesterday for a short night that crosses the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 2, 29, 6, 0).getTime())).toEqual({
+      unit: "yesterday",
+    });
+  });
+
+  it("counts 48 hours as two days over the autumn change, not as yesterday", () => {
+    const start = new Date(2026, 9, 24, 0, 30).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
+  });
+
+  it("labels two calendar days as two days over the spring night", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 2, 30, 0, 30).getTime())).toEqual({
+      unit: "days",
+      count: 2,
+    });
+  });
+
+  it("labels two calendar days as two days over the autumn night", () => {
+    const start = new Date(2026, 9, 24, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 9, 26, 0, 30).getTime())).toEqual({
+      unit: "days",
+      count: 2,
+    });
+  });
+
+  it("rounds a two-and-a-half-day stretch up over the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, start + 60 * hour)).toEqual({ unit: "days", count: 3 });
   });
 });
 

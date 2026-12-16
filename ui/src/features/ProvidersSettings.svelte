@@ -269,6 +269,9 @@ function remedyFor(card: ProviderCard): string | null {
                             {#if account.isDefault}
                               <Chip outline>{t("health.default")}</Chip>
                             {/if}
+                            {#if account.limits !== null && account.limits.projectCount > 0}
+                              <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
+                            {/if}
                           </Stack>
                           {#if account.detail !== null}
                             <Text size="caption" tone="di">{noticeText(account.detail)}</Text>
@@ -287,6 +290,9 @@ function remedyFor(card: ProviderCard): string | null {
                           {:else}
                             <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
                           {/if}
+                          {#if account.limits !== null && account.limits.projectCount > 0}
+                            <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
+                          {/if}
                         </Stack>
                       {/snippet}
                       {#snippet trail()}
@@ -296,7 +302,8 @@ function remedyFor(card: ProviderCard): string | null {
                   {/each}
                 </Stack>
                 {#if index === 0 && fallback !== null}
-                  <Stack direction="row" align="center" justify="end" wrap narrowStart gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
+                  <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
+                    <Spacer />
                     <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
                     <Select
                       label={t("providers.fallback.label")}
