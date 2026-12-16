@@ -111,8 +111,8 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 
 <Stack gap={2}>
   <Stack direction="row" align="center" gap={2}>
-    <Icon glyph={Bot} size={16} tone="agent" />
-    <Text size="md" weight={600} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
+    <Icon glyph={Bot} size={14} tone="agent" />
+    <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
     {#if meta !== ""}
       <Text size="xs" tone="di">{meta}</Text>
     {/if}
