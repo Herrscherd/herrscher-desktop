@@ -375,6 +375,11 @@ describe("field types", () => {
       { t: "human", delegated: "true" },
       "delegated",
     ],
+    [
+      "a human frame whose delegated flag is the number 1",
+      { t: "human", delegated: 1 },
+      "delegated",
+    ],
     ["a menu whose embedded JSON does not parse", { t: "menu", value: "{oops" }, "value"],
     [
       "an outbound frame whose files are text",
