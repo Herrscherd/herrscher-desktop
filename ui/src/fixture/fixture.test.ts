@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
+import { brandMarkOf } from "../model/brandMark";
+import type { UIBundle } from "../model/contributions";
 import { parseHealth } from "../model/health";
 import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
@@ -195,38 +197,88 @@ describe("startDaemon et followEvents en mode fixture", () => {
 describe("sidebar de la revue Revue.dc.html en fixture", () => {
   type SessionRow = {
     name: string;
+    agent: string;
     gateways: string[];
     pullRequest: { number: number } | null;
   };
 
-  function rowsOf(reply: string | undefined): Map<string, SessionRow> {
+  function sessionListOf(reply: string | undefined): SessionRow[] {
     if (reply === undefined) {
       throw new Error("pas de session list pour cet écran");
     }
-    return new Map((JSON.parse(reply) as SessionRow[]).map((row) => [row.name, row]));
+    return JSON.parse(reply) as SessionRow[];
   }
 
-  it("pose PR et passerelles de la maquette sur ReviewOpen", () => {
-    const rows = rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]);
-    expect(rows.get("migration-etat-daemon")?.pullRequest?.number).toBe(279);
-    expect(rows.get("premier-run-banc-memoire")?.pullRequest?.number).toBe(275);
+  function rowsOf(reply: string | undefined): Map<string, SessionRow> {
+    return new Map(sessionListOf(reply).map((row) => [row.name, row]));
+  }
+
+  function bundlesOf(reply: string | undefined): UIBundle[] {
+    if (reply === undefined) {
+      throw new Error("pas de contributions pour cet écran");
+    }
+    return JSON.parse(reply) as UIBundle[];
+  }
+
+  it("pose PR, passerelles et agents de la maquette sur la flotte", () => {
+    const rows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    expect(rows.get("inventaire-protocole")?.pullRequest?.number).toBe(286);
+    expect(rows.get("migration-etat-daemon")).toMatchObject({
+      agent: "codex",
+      pullRequest: { number: 279 },
+    });
+    expect(rows.get("premier-run-banc-memoire")).toMatchObject({
+      agent: "antigravity",
+      pullRequest: { number: 275 },
+    });
     expect(rows.get("synchro-studio-roblox")?.gateways).toEqual(["telegram"]);
-    expect(rows.get("clippy-vogt-interface")?.gateways).toEqual(["discord"]);
+    expect(rows.get("clippy-vogt-interface")).toMatchObject({
+      agent: "codex",
+      gateways: ["discord"],
+    });
     expect(rows.get("historique-conversations")?.gateways).toEqual(["discord"]);
+    expect(rows.get("mesure-jetons-contexte")?.agent).toBe("grok");
+    expect(rows.get("modeles-3d-chapeaux")?.agent).toBe("cursor");
   });
 
-  it("garde ReviewFooter sur la même sidebar que ReviewOpen", () => {
-    const rows = rowsOf(fixtureScreens.ReviewFooter?.replies["session list --json"]);
-    expect(rows.get("migration-etat-daemon")?.pullRequest?.number).toBe(279);
-    expect(rows.get("synchro-studio-roblox")?.gateways).toEqual(["telegram"]);
-  });
-
-  it("ne pose ces valeurs ni sur la flotte ni sur ModeRevue", () => {
+  it("garde ReviewOpen et ReviewFooter sur la sidebar de la flotte", () => {
     const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    expect(fleetRows.get("migration-etat-daemon")?.pullRequest).toBeNull();
-    expect(fleetRows.get("synchro-studio-roblox")?.gateways).toEqual([]);
-    const modeRows = rowsOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
-    expect(modeRows.get("migration-etat-daemon")?.pullRequest).toBeNull();
-    expect([...modeRows.values()].every((row) => row.gateways.length === 0)).toBe(true);
+    for (const screen of [fixtureScreens.ReviewOpen, fixtureScreens.ReviewFooter]) {
+      const rows = rowsOf(screen?.replies["session list --json"]);
+      for (const [name, row] of fleetRows) {
+        expect(rows.get(name), name).toMatchObject({
+          agent: row.agent,
+          gateways: row.gateways,
+          pullRequest: row.pullRequest,
+        });
+      }
+    }
+  });
+
+  it("reprend les cinq lignes de ModeRevue.dc.html dans leur ordre", () => {
+    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
+    expect(rows.map((row) => row.name)).toEqual([
+      "inventaire-protocole",
+      "synchro-studio-roblox",
+      "clippy-vogt-interface",
+      "passerelle-telegram",
+      "modeles-3d-chapeaux",
+    ]);
+    expect(rows.map((row) => row.pullRequest?.number)).toEqual([286, 41, 1042, 284, 17]);
+  });
+
+  it("trouve une marque pour chaque agent et chaque passerelle de la flotte", () => {
+    const bundles = bundlesOf(fixtureScreens.Flotte?.replies["ui contributions --json"]);
+    for (const kind of [
+      "claude",
+      "codex",
+      "antigravity",
+      "grok",
+      "cursor",
+      "discord",
+      "telegram",
+    ]) {
+      expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
   });
 });

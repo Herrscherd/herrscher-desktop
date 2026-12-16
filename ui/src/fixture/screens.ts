@@ -2,8 +2,11 @@ import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 import { reviewRoute } from "../model/registry";
+import antigravityMark from "./brands/antigravity.svg?raw";
+import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
 import discordMark from "./brands/discord.svg?raw";
+import grokMark from "./brands/grok.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { type FixtureFrame, salonTurns } from "./events";
@@ -716,6 +719,7 @@ interface FleetSession {
   pullRequest?: number;
   gateways?: string[];
   parent?: string;
+  agent?: string;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -758,6 +762,8 @@ const fleetSessions: FleetSession[] = [
   },
   {
     name: "migration-etat-daemon",
+    agent: "codex",
+    pullRequest: 279,
     brief: "Migrer l’état legacy du daemon",
     project: "herrscher",
     host: "build1",
@@ -769,6 +775,7 @@ const fleetSessions: FleetSession[] = [
   },
   {
     name: "synchro-studio-roblox",
+    gateways: ["telegram"],
     brief: "Synchro du studio Roblox",
     project: "neublox",
     host: "local",
@@ -780,6 +787,7 @@ const fleetSessions: FleetSession[] = [
   },
   {
     name: "mesure-jetons-contexte",
+    agent: "grok",
     brief: "Mesure des jetons de contexte",
     project: "herrscher",
     host: "local",
@@ -791,6 +799,8 @@ const fleetSessions: FleetSession[] = [
   },
   {
     name: "clippy-vogt-interface",
+    agent: "codex",
+    gateways: ["discord"],
     brief: "Clippy sur vogt-interface",
     project: "vogt",
     host: "build1",
@@ -802,6 +812,8 @@ const fleetSessions: FleetSession[] = [
   },
   {
     name: "premier-run-banc-memoire",
+    agent: "antigravity",
+    pullRequest: 275,
     brief: "Premier run du banc mémoire",
     project: "herrscher",
     host: "local",
@@ -813,6 +825,7 @@ const fleetSessions: FleetSession[] = [
   },
   {
     name: "modeles-3d-chapeaux",
+    agent: "cursor",
     brief: "Modèles 3D des chapeaux",
     project: "karamon",
     host: "local",
@@ -824,6 +837,7 @@ const fleetSessions: FleetSession[] = [
   },
   {
     name: "historique-conversations",
+    gateways: ["discord"],
     brief: "Historique des conversations",
     project: "neublox",
     host: "local",
@@ -849,6 +863,7 @@ const fleetSessionRows = fleetSessions.map((session) => {
     host: session.host,
     branch: session.branch,
     gateways: session.gateways ?? [],
+    agent: session.agent ?? row.agent,
     pullRequest:
       session.pullRequest === undefined
         ? null
@@ -932,54 +947,70 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
 
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
-interface ReviewPageOverride {
-  agent?: string;
-  gateways?: string[];
-  pullRequest?: number;
-}
-
-const reviewPageOverrides: Record<string, ReviewPageOverride> = {
-  "migration-etat-daemon": { agent: "codex", pullRequest: 279 },
-  "synchro-studio-roblox": { gateways: ["telegram"] },
-  "clippy-vogt-interface": { agent: "codex", gateways: ["discord"] },
-  "premier-run-banc-memoire": { agent: "antigravity", pullRequest: 275 },
-  "mesure-jetons-contexte": { agent: "grok" },
-  "modeles-3d-chapeaux": { agent: "cursor" },
-  "historique-conversations": { gateways: ["discord"] },
-};
-
-function reviewPageRowOf(row: (typeof reviewFleetRows)[number]) {
-  const override = reviewPageOverrides[row.name];
-  if (override === undefined) {
-    return row;
-  }
-  return {
-    ...row,
-    agent: override.agent ?? row.agent,
-    gateways: override.gateways ?? row.gateways,
-    pullRequest:
-      override.pullRequest === undefined
-        ? row.pullRequest
-        : { number: override.pullRequest, state: "open", draft: false },
-  };
-}
-
-const reviewPageRows = reviewFleetRows.map(reviewPageRowOf);
-
-const reviewPageBrands = [
-  subagentProvider,
-  brandBundle("discord", discordMark),
-  brandBundle("telegram", telegramMark),
-  brandBundle("cursor", cursorMark),
+const reviewQueue = [
+  {
+    name: "inventaire-protocole",
+    brief: "Inventaire du protocole client",
+    project: "herrscher",
+    branch: "feat/protocol-schema",
+    pullRequest: 286,
+  },
+  {
+    name: "synchro-studio-roblox",
+    brief: "Synchro du studio Roblox",
+    project: "neublox",
+    branch: "",
+    pullRequest: 41,
+  },
+  {
+    name: "clippy-vogt-interface",
+    brief: "Clippy sur vogt-interface",
+    project: "vogt",
+    branch: "",
+    pullRequest: 1042,
+  },
+  {
+    name: "passerelle-telegram",
+    brief: "Passerelle Telegram compilée",
+    project: "herrscher",
+    branch: "",
+    pullRequest: 284,
+  },
+  {
+    name: "modeles-3d-chapeaux",
+    brief: "Modèles 3D des chapeaux",
+    project: "karamon",
+    branch: "",
+    pullRequest: 17,
+  },
 ];
 
-const reviewSidebarRows = reviewFleetRows
-  .filter((row) => row.parent === "")
-  .map((row) => ({ ...row, gateways: [] }));
+const reviewQueueRows = reviewQueue.map((item) => {
+  const row = sessionRow(item.name, "", "running", 0, item.brief);
+  return {
+    ...row,
+    project: item.project,
+    branch: item.branch,
+    pullRequest: { number: item.pullRequest, state: "open", draft: false },
+    task: item.brief,
+    usage: { ...row.usage, started_at: null },
+  };
+});
 
-const reviewSidebarOverview = fleetOverview.map((overview) =>
-  overview.name === reviewedSession ? { ...overview, title: reviewedPullRequestTitle } : overview,
-);
+const reviewQueueOverview = reviewQueue.map((item) => ({
+  name: item.name,
+  title: item.name === reviewedSession ? reviewedPullRequestTitle : "",
+}));
+
+const fleetBrands = [
+  subagentProvider,
+  brandBundle("codex", codexMark),
+  brandBundle("antigravity", antigravityMark),
+  brandBundle("grok", grokMark),
+  brandBundle("cursor", cursorMark),
+  brandBundle("discord", discordMark),
+  brandBundle("telegram", telegramMark),
+];
 
 function reviewSidebarReplies(
   rows: readonly unknown[],
@@ -1067,8 +1098,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewPageRows, fleetOverview),
-      "ui contributions --json": JSON.stringify(reviewPageBrands),
+      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
+      "ui contributions --json": JSON.stringify(fleetBrands),
     },
   },
   ModeRevue: {
@@ -1079,7 +1110,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewSidebarRows, reviewSidebarOverview),
+      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
       ...recordedPullRequestReplies,
     },
   },
@@ -1091,7 +1122,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
-      ...reviewSidebarReplies(reviewSidebarRows, reviewSidebarOverview),
+      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
       ...recordedPullRequestReplies,
     },
   },
@@ -1108,8 +1139,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewPageRows, fleetOverview),
-      "ui contributions --json": JSON.stringify(reviewPageBrands),
+      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
+      "ui contributions --json": JSON.stringify(fleetBrands),
     },
   },
   Flotte: {
@@ -1125,6 +1156,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "schedule list --json": "[]",
       "approve list --json": JSON.stringify(fleetApprovals),
       "approve granted --json": JSON.stringify({ granted: 14 }),
+      "ui contributions --json": JSON.stringify(fleetBrands),
     },
   },
   SessionSousAgents: {
