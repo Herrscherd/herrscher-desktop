@@ -158,7 +158,7 @@ let openTitle = $state("");
 let viewportWidth = $state(window.innerWidth);
 let filesShown = $state(false);
 let reviewersShown = $state(false);
-const filesOverlay = $derived(collapsesSidebar(viewportWidth));
+const filesOverlay = $derived(reviewersPanel || collapsesSidebar(viewportWidth));
 const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 
 $effect(() => {
