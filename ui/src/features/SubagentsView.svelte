@@ -38,10 +38,10 @@ const threadShown = $derived(mode !== "salon" && focusSession !== null);
 const followed = $derived(
   threadShown ? [focus] : salonAgents.map((agent) => agent.name),
 );
+const salon = untrack(() => new Salon());
 const focusTranscript = $derived(threadShown ? (salon.transcripts[focus] ?? null) : null);
 const blocks = $derived(focusTranscript === null ? [] : groupTranscript(focusTranscript.entries));
 
-const salon = untrack(() => new Salon());
 $effect(() => {
   salon.sync(followed);
 });

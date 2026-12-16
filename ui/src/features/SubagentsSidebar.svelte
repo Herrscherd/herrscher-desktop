@@ -21,7 +21,7 @@ import {
 } from "../lib/ui";
 import type { SubagentsMode } from "../model/registry";
 import { titleOf } from "../model/sessions";
-import { subagentThread, subagentsOf } from "../model/subagents";
+import { subagentsOf, subagentThread } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import SubagentLine from "./SubagentLine.svelte";

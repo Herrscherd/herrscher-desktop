@@ -38,10 +38,10 @@ import PluginView from "./PluginView.svelte";
 import ReviewView from "./ReviewView.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
-import SubagentsSidebar from "./SubagentsSidebar.svelte";
-import SubagentsView from "./SubagentsView.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
+import SubagentsSidebar from "./SubagentsSidebar.svelte";
+import SubagentsView from "./SubagentsView.svelte";
 import { afterEscape } from "./settingsNav";
 import ToastStack from "./ToastStack.svelte";
 
