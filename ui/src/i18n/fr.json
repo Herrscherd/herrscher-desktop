@@ -140,6 +140,7 @@
   "subagents.detail.context": "Contexte",
   "subagents.detail.cost": "Coût",
   "subagents.lineage": "Lignée",
+  "subagents.lineage.session": "session",
   "subagents.lineageRunning": "{count} en cours",
   "subagents.launchedBy": "{name}, à {time}",
   "subagents.banner": "Fil lancé par {launch}",

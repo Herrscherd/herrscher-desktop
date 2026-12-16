@@ -208,6 +208,10 @@ const sessionRows = [
   ),
 ];
 
+function usageRow(row: ReturnType<typeof sessionRow>, usage: Record<string, unknown>) {
+  return { ...row, usage: { ...row.usage, ...usage } };
+}
+
 const protocolRows = [
   sessionRow(
     "protocole-client",
@@ -216,12 +220,9 @@ const protocolRows = [
     1.42,
     "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
   ),
-  sessionRow(
-    "inventaire-tui",
-    "protocole-client",
-    "running",
-    0.42,
-    "Lit le client TUI et liste chaque message du protocole qu'il consomme, avec le fichier et la ligne.",
+  usageRow(
+    sessionRow("inventaire-tui", "protocole-client", "running", 0.31, "lit les clients TUI et web"),
+    { tool_calls: 3 },
   ),
   sessionRow(
     "schema-draft",
@@ -237,6 +238,45 @@ const protocolRows = [
     0.12,
     "Relis le schéma proposé et signale les champs ambigus.",
   ),
+];
+
+const protocolInfos = [
+  {
+    Name: "protocole-client",
+    Model: "claude-opus-5-5",
+    Effort: "",
+    Project: "herrscher",
+    Dir: "/w/protocole-client",
+    ContextTokens: 0,
+    ContextWindow: 0,
+  },
+  {
+    Name: "inventaire-tui",
+    Model: "claude-sonnet-5-5",
+    Effort: "medium",
+    Project: "herrscher",
+    Dir: "/w/inventaire-tui",
+    ContextTokens: 46000,
+    ContextWindow: 200000,
+  },
+  {
+    Name: "schema-draft",
+    Model: "claude-sonnet-5-5",
+    Effort: "",
+    Project: "herrscher",
+    Dir: "/w/schema-draft",
+    ContextTokens: 0,
+    ContextWindow: 0,
+  },
+  {
+    Name: "revue-schema",
+    Model: "claude-haiku-5-5",
+    Effort: "",
+    Project: "herrscher",
+    Dir: "/w/revue-schema",
+    ContextTokens: 0,
+    ContextWindow: 0,
+  },
 ];
 
 const subagentProvider = {
@@ -259,6 +299,7 @@ const subagentProvider = {
 function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
   return {
     ...sessionReplies(profile, protocolRows),
+    "session info": JSON.stringify(protocolInfos),
     "ui contributions --json": JSON.stringify([subagentProvider]),
   };
 }

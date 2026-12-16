@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, Icon, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, Icon, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
@@ -136,13 +136,17 @@ onDestroy(() => salon.close());
           {/if}
         </ScrollArea>
         {#if mode === "lignee" && focusSession !== null}
-          <SubagentLignee
-            sessions={workspace.sessions}
-            session={focusSession}
-            info={focusInfo}
-            onbringback={(name) => workspace.select(name)}
-            onstop={(name) => void workspace.interrupt(name)}
-          />
+          <SidePanel label={t("subagents.lineage")} flush>
+            <SubagentLignee
+              sessions={workspace.sessions}
+              session={focusSession}
+              info={focusInfo}
+              daemonNow={workspace.daemonNow}
+              brand={brand}
+              onbringback={(name) => workspace.select(name)}
+              onstop={(name) => void workspace.interrupt(name)}
+            />
+          </SidePanel>
         {/if}
       </Stack>
       {/if}

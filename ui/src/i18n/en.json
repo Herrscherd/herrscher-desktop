@@ -140,6 +140,7 @@
   "subagents.detail.context": "Context",
   "subagents.detail.cost": "Cost",
   "subagents.lineage": "Lineage",
+  "subagents.lineage.session": "session",
   "subagents.lineageRunning": "{count} running",
   "subagents.launchedBy": "{name}, at {time}",
   "subagents.banner": "Thread launched by {launch}",
