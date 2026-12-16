@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Branch, Button, GitBranch, Icon, Indent, Spacer, Stack, SvgMark, Text, UsersGlyph } from "../lib/ui";
+import { Branch, Button, GitBranch, Icon, Indent, Spacer, Stack, SvgMark, Text } from "../lib/ui";
 import { agentColorOf } from "../model/channel";
 import { formatDollars } from "../model/format";
 import type { SessionInfo } from "../model/overview";

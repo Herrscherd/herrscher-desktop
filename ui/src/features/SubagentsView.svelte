@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, Icon, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { Button, ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
@@ -119,6 +119,18 @@ onDestroy(() => salon.close());
       {/if}
       <Stack direction="row" grow>
         <ScrollArea label={t("conversation.label")} stickToEnd>
+          {#if mode === "lignee" && parentSession !== null && focusSession !== null}
+            <Column>
+              <Stack direction="row" align="center" gap={3} padding={3}>
+                <Icon glyph={GitBranch} size={14} tone="agent" />
+                <Stack direction="column" grow gap={1}>
+                  <Text size="sm" tone="tx">{t("subagents.launchCard.title", { launch: focusLaunch, title: titleOf(parentSession) })}</Text>
+                  <Text size="xs" tone="di">{t("subagents.launchCard.hint", { name: titleOf(focusSession) })}</Text>
+                </Stack>
+                <Button variant="secondary" size="sm" onclick={onconversation}>{t("subagents.launchCard.back")}</Button>
+              </Stack>
+            </Column>
+          {/if}
           {#if blocks.length === 0}
             <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
           {:else}
@@ -137,6 +149,20 @@ onDestroy(() => salon.close());
         </ScrollArea>
         {#if mode === "lignee" && focusSession !== null}
           <SidePanel label={t("subagents.lineage")} flush>
+            {#snippet header()}
+              <Segmented
+                label={t("subagents.lineage")}
+                options={[
+                  { value: "context", label: t("subagents.side.context") },
+                  { value: "git", label: t("subagents.detail.git") },
+                  { value: "agents", label: t("subagents.side.agents") },
+                ]}
+                value="agents"
+                onselect={() => {}}
+              />
+              <Spacer />
+              <IconButton glyph={X} label={t("subagents.side.close")} onclick={() => onfil(parent, focus)} />
+            {/snippet}
             <SubagentLignee
               sessions={workspace.sessions}
               session={focusSession}

@@ -814,6 +814,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "lignee",
+    events: salonTurns,
     replies: subagentReplies(maquetteProfile),
   },
 };
