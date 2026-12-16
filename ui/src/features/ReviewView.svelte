@@ -591,7 +591,7 @@ function onkeydown(event: KeyboardEvent) {
             {/if}
             <div style="padding:0 4px">
               {#each fileGroups as group (group.folder)}
-              {@const shown = group.files.filter((file) => visiblePaths.has(file.path))}
+                {@const shown = group.files.filter((file) => visiblePaths.has(file.path))}
               {#if shown.length > 0}
                 {#if group.folder !== ""}
                   <Stack direction="row" align="center" gap={2} height={28} paddingCss="0 8px">
@@ -626,6 +626,7 @@ function onkeydown(event: KeyboardEvent) {
                 {/each}
               {/if}
             {/each}
+            </div>
             {#snippet footer()}
               <Stack direction="column" gap={2} padding={3}>
                 <Text size="xs" tone="di">{t("review.gate.label")}</Text>
