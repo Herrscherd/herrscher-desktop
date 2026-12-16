@@ -126,6 +126,7 @@ $effect(() =>
     padding: 0 8px;
     gap: 8px;
     border-radius: 6px;
+    transition: background-color var(--motion) ease-out;
   }
 
   .option.row:hover {
