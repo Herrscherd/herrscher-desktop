@@ -32,6 +32,7 @@ import {
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
 import { loadHosts, loadKinds } from "../model/creation";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import { checkReady, type KindCheck, noticeLook, stateLook } from "../model/health";
 import { shellQuote } from "../model/shellQuote";
 import ColorSwatches from "./ColorSwatches.svelte";
@@ -155,7 +156,7 @@ async function create() {
   }
   if (outcome.reply.kind === "refused") {
     creating = false;
-    refusal = outcome.reply.reason;
+    refusal = detailOrNoDetail(outcome.reply.reason, t);
     return;
   }
   createdName = created;
@@ -213,20 +214,20 @@ async function create() {
   {/if}
   {#if createFailure !== null}
     <Notice
-      lead={t(`failure.${createFailure.code}`)}
-      detail={createFailure.detail === "" ? t("daemon.noDetail") : createFailure.detail}
+      lead={failureLead(createFailure, t)}
+      detail={failureDetail(createFailure, t)}
     />
   {/if}
   {#if hostFailure !== null}
     <Notice
-      lead={t(`failure.${hostFailure.code}`)}
-      detail={hostFailure.detail === "" ? t("daemon.noDetail") : hostFailure.detail}
+      lead={failureLead(hostFailure, t)}
+      detail={failureDetail(hostFailure, t)}
     />
   {/if}
   {#if backendFailure !== null}
     <Notice
-      lead={t(`failure.${backendFailure.code}`)}
-      detail={backendFailure.detail === "" ? t("daemon.noDetail") : backendFailure.detail}
+      lead={failureLead(backendFailure, t)}
+      detail={failureDetail(backendFailure, t)}
     />
   {/if}
   {#each backendNotes as note (note.name)}

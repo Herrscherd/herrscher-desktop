@@ -1,5 +1,5 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
-import { type Language, translator } from "../i18n";
+import { type Language, type Translate, translator } from "../i18n";
 import {
   type ApprovalDetails,
   type ApprovalScope,
@@ -31,6 +31,7 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
+import { failureDetail } from "./failure";
 import { type GatewayCheck, gatewayChecksOf } from "./gateways";
 import { type HealthSnapshot, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
@@ -997,7 +998,7 @@ export class Workspace {
     }
     const read = readingOutcome(show, parsePullRequestShow, "session pr show");
     if (!read.ok) {
-      return { kind: "unavailable", reason: refusalReason(read) };
+      return { kind: "unavailable", reason: refusalReason(read, translator(this.#language)) };
     }
     if (!read.value.recorded) {
       return { kind: "unrecorded" };
@@ -1025,7 +1026,10 @@ export class Workspace {
       kind: "loaded",
       pr,
       details,
-      checks: checksView(readingOutcome(checks, parseChecks, "session pr checks")),
+      checks: checksView(
+        readingOutcome(checks, parseChecks, "session pr checks"),
+        translator(this.#language),
+      ),
     };
   }
 
@@ -1047,7 +1051,7 @@ export class Workspace {
     }
     const read = readingOutcome(status, parsePullRequestDetails, "session pr status");
     if (!read.ok) {
-      return { kind: "unavailable", reason: refusalReason(read) };
+      return { kind: "unavailable", reason: refusalReason(read, translator(this.#language)) };
     }
     if (this.sessions.some((session) => session.name === name)) {
       this.#pullRequestDetails.set(name, { number, details: read.value });
@@ -1326,18 +1330,18 @@ export class Workspace {
   }
 }
 
-function refusalReason<T>(read: Reading<T>): string | null {
+function refusalReason<T>(read: Reading<T>, translate: Translate): string | null {
   if (read.ok) {
     return null;
   }
-  return read.failure.code === "command_refused" ? read.failure.detail : null;
+  return read.failure.code === "command_refused" ? failureDetail(read.failure, translate) : null;
 }
 
-function checksView(read: Reading<PullRequestCheck[]>): ChecksView {
+function checksView(read: Reading<PullRequestCheck[]>, translate: Translate): ChecksView {
   if (read.ok) {
     return { kind: "loaded", checks: read.value };
   }
-  return { kind: "unavailable", reason: refusalReason(read) };
+  return { kind: "unavailable", reason: refusalReason(read, translate) };
 }
 
 function withUnknownType(types: string[], t: string): string[] {

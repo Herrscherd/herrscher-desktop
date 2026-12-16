@@ -19,6 +19,7 @@ import {
   Text,
 } from "../lib/ui";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
+import { detailOrNoDetail, failureLead } from "../model/failure";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
@@ -95,12 +96,15 @@ function optionId(index: number): string {
 }
 
 function failureText(failure: Failure): string {
-  return t(`failure.${failure.code}`);
+  return failureLead(failure, t);
 }
 
 function replyNotice(reply: CommandReply, translate: Translate): Notice {
   if (reply.kind === "refused") {
-    return { tone: "err", text: translate("palette.refused", { reason: reply.reason }) };
+    return {
+      tone: "err",
+      text: translate("palette.refused", { reason: detailOrNoDetail(reply.reason, translate) }),
+    };
   }
   const lines = [reply.text, reply.notice, reply.output].filter(
     (line): line is string => line !== null && line !== "",

@@ -18,6 +18,7 @@ import {
   Text,
 } from "../lib/ui";
 import { loadHealthSnapshot, loadLearnSetting, loadSkills } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -160,8 +161,8 @@ async function loadLearnedSkills() {
     {/if}
     {#if !reading.ok}
       <Notice
-        lead={t(`failure.${reading.failure.code}`)}
-        detail={reading.failure.detail === "" ? t("daemon.noDetail") : reading.failure.detail}
+        lead={failureLead(reading.failure, t)}
+        detail={failureDetail(reading.failure, t)}
       />
     {:else}
       <Text size="xs" tone="di">{t("memory.backends")}</Text>
@@ -178,8 +179,8 @@ async function loadLearnedSkills() {
   {#if skills !== null}
     {#if !skills.ok}
       <Notice
-        lead={t(`failure.${skills.failure.code}`)}
-        detail={skills.failure.detail === "" ? t("daemon.noDetail") : skills.failure.detail}
+        lead={failureLead(skills.failure, t)}
+        detail={failureDetail(skills.failure, t)}
       />
     {:else}
       <Card grow>
@@ -199,7 +200,7 @@ async function loadLearnedSkills() {
       <Card flush>
         {#if learnFailure !== null}
           <Stack paddingCss="12px 14px">
-            <Notice lead={t(`failure.${learnFailure.code}`)} detail={learnFailure.detail === "" ? t("daemon.noDetail") : learnFailure.detail} />
+            <Notice lead={failureLead(learnFailure, t)} detail={failureDetail(learnFailure, t)} />
           </Stack>
         {/if}
         {#if learn.ok}
@@ -211,8 +212,8 @@ async function loadLearnedSkills() {
         {:else}
           <Stack paddingCss="12px 14px">
             <Notice
-              lead={t(`failure.${learn.failure.code}`)}
-              detail={learn.failure.detail === "" ? t("daemon.noDetail") : learn.failure.detail}
+              lead={failureLead(learn.failure, t)}
+              detail={failureDetail(learn.failure, t)}
             />
           </Stack>
         {/if}
@@ -231,8 +232,8 @@ async function loadLearnedSkills() {
     {:else if !found.ok}
       <Stack paddingCss="12px 14px">
         <Notice
-          lead={t(`failure.${found.failure.code}`)}
-          detail={found.failure.detail === "" ? t("daemon.noDetail") : found.failure.detail}
+          lead={failureLead(found.failure, t)}
+          detail={failureDetail(found.failure, t)}
         />
       </Stack>
     {:else if found.items.length === 0}

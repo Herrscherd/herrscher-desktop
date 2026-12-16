@@ -52,6 +52,7 @@ import {
   loadExecutionDefaults,
   waitOptions,
 } from "../model/executionDefaults";
+import { failureDetail, failureLead } from "../model/failure";
 import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
@@ -333,7 +334,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
         {@const segments = ruleTargetSegments(row.scoped.rule)}
         <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{#each segments as segment, index (index)}{#if index > 0}<Break />{/if}{segment}{/each}</Text>
       {:else}
-        <Text size="sm" tone="di" wrap={compact ? "words" : "normal"}>{t(`failure.${row.unreadable.failure.code}`)}</Text>
+        <Text size="sm" tone="di" wrap={compact ? "words" : "normal"}>{failureLead(row.unreadable.failure, t)}</Text>
       {/if}
       {#if compact}
         <Text size="xs" tone="di" wrap="words">{scopeLabel(row)}</Text>
@@ -361,8 +362,8 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       {#if executionFailure !== null}
         <Stack paddingCss="12px 0">
           <Notice
-            lead={t(`failure.${executionFailure.code}`)}
-            detail={executionFailure.detail === "" ? t("daemon.noDetail") : executionFailure.detail}
+            lead={failureLead(executionFailure, t)}
+            detail={failureDetail(executionFailure, t)}
           />
         </Stack>
       {/if}
@@ -371,8 +372,8 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       {:else if !execution.ok}
         <Stack paddingCss="12px 0">
           <Notice
-            lead={t(`failure.${execution.failure.code}`)}
-            detail={execution.failure.detail === "" ? t("daemon.noDetail") : execution.failure.detail}
+            lead={failureLead(execution.failure, t)}
+            detail={failureDetail(execution.failure, t)}
           />
         </Stack>
       {:else}
@@ -399,7 +400,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
         {/if}
         {#if removal !== null}
           <Stack paddingCss="12px 0">
-            <Notice lead={t(`failure.${removal.code}`)} detail={removal.detail === "" ? t("daemon.noDetail") : removal.detail} />
+            <Notice lead={failureLead(removal, t)} detail={failureDetail(removal, t)} />
           </Stack>
         {/if}
         {#if rules === null}
@@ -407,8 +408,8 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
         {:else if !rules.ok}
           <Stack paddingCss="12px 0">
             <Notice
-              lead={t(`failure.${rules.failure.code}`)}
-              detail={rules.failure.detail === "" ? t("daemon.noDetail") : rules.failure.detail}
+              lead={failureLead(rules.failure, t)}
+              detail={failureDetail(rules.failure, t)}
             />
           </Stack>
         {:else}
@@ -445,8 +446,8 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       {:else if !month.ok}
         <Stack paddingCss="12px 14px">
           <Notice
-            lead={t(`failure.${month.failure.code}`)}
-            detail={month.failure.detail === "" ? t("daemon.noDetail") : month.failure.detail}
+            lead={failureLead(month.failure, t)}
+            detail={failureDetail(month.failure, t)}
           />
         </Stack>
       {:else}
@@ -468,8 +469,8 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       {#if spend !== null && !spend.ok}
         <Stack paddingCss="12px 14px">
           <Notice
-            lead={t(`failure.${spend.failure.code}`)}
-            detail={spend.failure.detail === "" ? t("daemon.noDetail") : spend.failure.detail}
+            lead={failureLead(spend.failure, t)}
+            detail={failureDetail(spend.failure, t)}
           />
         </Stack>
       {:else if spend?.ok}

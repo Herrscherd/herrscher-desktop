@@ -4,6 +4,7 @@ import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
 import { setReplyArgv } from "./agentReply";
 import { type AgentWrite, writeAgent } from "./agentWrite";
+import { detailOrNoDetail, failureLead } from "./failure";
 
 export const fieldVerbs = {
   description: "set-description",
@@ -109,7 +110,9 @@ export function engineValuesOf(profile: AgentProfile): Record<EngineField, strin
 export type AgentWriteFailure = Exclude<AgentWrite, { ok: true }>;
 
 export function refusalMessage(failure: AgentWriteFailure, translate: Translate): string {
-  return "refused" in failure ? failure.refused : translate(`failure.${failure.failure.code}`);
+  return "refused" in failure
+    ? detailOrNoDetail(failure.refused, translate)
+    : failureLead(failure.failure, translate);
 }
 
 export function sessionCostOf(raw: string): number | null {

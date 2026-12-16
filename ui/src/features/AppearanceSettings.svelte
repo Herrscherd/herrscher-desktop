@@ -16,6 +16,7 @@ import {
   Switch,
   Text,
 } from "../lib/ui";
+import { failureDetail } from "../model/failure";
 import {
   type Accent,
   accents,
@@ -140,6 +141,6 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
   </Frozen>
   <ProfileSettings {registry} />
   {#if registry.saveFailure !== null}
-    <Notice lead={t("appearance.saveFailed")} detail={registry.saveFailure.detail} />
+    <Notice lead={t("appearance.saveFailed")} detail={failureDetail(registry.saveFailure, t)} />
   {/if}
 </Stack>
