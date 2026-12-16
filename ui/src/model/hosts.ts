@@ -1,6 +1,7 @@
 import type { Language, MessageKey, Translate } from "../i18n";
 import { formatMemory } from "./format";
 import type { Listing } from "./listing";
+import { elapsedSince, elapsedText } from "./time";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
 export const localHostName = "local";
@@ -16,6 +17,8 @@ export interface HostRow {
   memoryBytes: number | null;
   memoryUsedBytes: number | null;
   reachable: boolean | null;
+  reachableAt: number | null;
+  resourcesAt: number | null;
   keyChanged: boolean;
   maxSessions: number;
   whenFull: FullPolicy;
@@ -74,6 +77,8 @@ function parseHost(value: unknown): HostRow | null {
     memoryBytes: finiteNumber(value, "memorybytes"),
     memoryUsedBytes: finiteNumber(value, "memoryusedbytes"),
     reachable: optionalBoolean(value, "reachable"),
+    reachableAt: instant(value, "reachableat"),
+    resourcesAt: instant(value, "resourcesat"),
     keyChanged: text(value, "keychanged") !== "",
     maxSessions: sessionCap(value),
     whenFull: fullPolicy(value),
@@ -113,6 +118,8 @@ export function localHost(): HostRow {
     memoryBytes: null,
     memoryUsedBytes: null,
     reachable: null,
+    reachableAt: null,
+    resourcesAt: null,
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
@@ -216,10 +223,24 @@ const reachLooks: Record<"reachable" | "unreachable", HostStateLook> = {
 };
 
 export function reachLookOf(host: HostRow): HostStateLook | null {
-  if (host.local || host.reachable === null) {
+  if (host.local || host.reachable === null || host.reachableAt === null) {
     return null;
   }
   return reachLooks[host.reachable ? "reachable" : "unreachable"];
+}
+
+export function measuredAgoText(
+  measuredAt: number | null,
+  now: number,
+  t: Translate,
+): string | null {
+  if (measuredAt === null) {
+    return null;
+  }
+  const elapsed = elapsedSince(measuredAt, now);
+  return elapsed.unit === "yesterday"
+    ? t("fleet.hosts.measuredYesterday")
+    : t("fleet.hosts.measured", { elapsed: elapsedText(elapsed, t) });
 }
 
 export function hostAddCommand(t: Translate): string {

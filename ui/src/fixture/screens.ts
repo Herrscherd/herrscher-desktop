@@ -113,10 +113,12 @@ const buildHost = {
   load: 2.4,
   loadat: "2026-12-15T08:00:00Z",
   cores: 8,
-  memorybytes: 34_359_738_368,
-  memoryusedbytes: 16_492_674_416,
+  memorybytes: 68_719_476_736,
+  memoryusedbytes: 32_985_348_833,
   maxsessions: 4,
   reachable: true,
+  reachableat: "2026-12-15T08:00:00Z",
+  resourcesat: "2026-12-15T08:00:00Z",
 };
 
 const profileRevision = "0".repeat(64);

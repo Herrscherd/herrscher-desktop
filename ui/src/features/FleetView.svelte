@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/context";
 import {
   ArrowDown,
   ArrowUp,
+  ArrowUpRight,
   ariaSortOf,
   Bars,
   Button,
@@ -20,6 +21,7 @@ import {
   DataTable,
   Dot,
   Grid,
+  History,
   Icon,
   type IconGlyph,
   IconGroup,
@@ -77,6 +79,7 @@ import {
   hostTable,
   loadRatio,
   loadText,
+  measuredAgoText,
   memoryUsedPercent,
   reachLookOf,
   sessionsOnHost,
@@ -94,6 +97,7 @@ interface Props {
   workspace: Workspace;
   onopen: (name: string) => void;
   onnew: () => void;
+  onrules: () => void;
 }
 
 interface SortableColumn {
@@ -104,7 +108,7 @@ interface SortableColumn {
   hideWhenCompact?: boolean;
 }
 
-let { workspace, onopen, onnew }: Props = $props();
+let { workspace, onopen, onnew, onrules }: Props = $props();
 
 const { language, t } = useLocale();
 let filter = $state<FleetFilter>("all");
@@ -144,12 +148,16 @@ const oldestWait = $derived(
   oldestWaitText(workspace.approvals, rows, workspace.approvalsReadAt, workspace.now, t),
 );
 
+const clock = $derived(workspace.daemonNow ?? workspace.now);
+
 const hostCards = $derived(
   hostTable(workspace.hostRows).map((host) => ({
     host,
     sessions: sessionsOnHost(host, rows.map((row) => row.session.host)),
     reach: reachLookOf(host),
-    ramPercent: memoryUsedPercent(host),
+    reachAge: measuredAgoText(host.reachableAt, clock, t),
+    ramPercent: host.resourcesAt === null ? null : memoryUsedPercent(host),
+    resourcesAge: measuredAgoText(host.resourcesAt, clock, t),
   })),
 );
 
@@ -415,55 +423,62 @@ function gatewaysOf(session: string): readonly string[] {
       </Stack>
     {/if}
     <Grid wide gap={3}>
-      <Card tone={workspace.approvals.length > 0 ? "warn" : "neutral"}>
+      <Card tone={workspace.approvals.length > 0 ? "warn" : "neutral"} fill bare>
         {#snippet header()}
           <Icon glyph={CircleAlert} size={13} tone={workspace.approvals.length > 0 ? "warn" : "mu"} />
           <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
         {/snippet}
-        {#if workspace.approvals.length === 0}
-          <Text size="xs" tone="di">{t("fleet.approvals.none")}</Text>
-        {/if}
-        {#each workspace.approvals as approval (approval.id)}
-            {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
-            {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
-            <Stack direction="row" gap={2} align="center">
-              <Monogram letter={wordInitials(approval.session)} size="sm" />
-              <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
-              {#each gatewaysOf(approval.session) as gateway (gateway)}
-                <BrandMark name={gateway} size="xxs" />
-              {/each}
-              <Spacer />
-              <Text size="xs" tone="di" numeric>
-                {awaitingAgeText(approval.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)}
-              </Text>
-              <Text size="xs" tone="di">{approval.tool}</Text>
-            </Stack>
-            <Text size="xs" mono truncate>{approval.subject}</Text>
-            <Stack direction="row" gap={2} align="center" wrap>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={workspace.answeringApproval !== null || !workspace.online}
-                onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button
-              >
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={workspace.answeringApproval !== null || !workspace.online}
-                onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button
-              >
-              {#if !workspace.online}
-                <Chip>{t("daemon.offlineChip")}</Chip>
-                <Text size="xs" tone="warn">{t("fleet.approvals.offline")}</Text>
+        <Stack direction="column" gap={2} grow paddingCss="12px 14px">
+          {#if workspace.approvals.length === 0}
+            <Text size="xs" tone="di">{t("fleet.approvals.none")}</Text>
+          {/if}
+          {#each workspace.approvals as approval (approval.id)}
+              {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
+              {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : t(`failure.${notice.failure.code}`)}
+              <Stack direction="row" gap={2} align="center">
+                <Monogram letter={wordInitials(approval.session)} size="sm" />
+                <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>
+                {#each gatewaysOf(approval.session) as gateway (gateway)}
+                  <BrandMark name={gateway} size="xxs" />
+                {/each}
+                <Spacer />
+                <Text size="xs" tone="di" numeric>
+                  {awaitingAgeText(approval.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)}
+                </Text>
+                <Text size="xs" tone="di">{approval.tool}</Text>
+              </Stack>
+              <Text size="xs" mono truncate>{approval.subject}</Text>
+              <Stack direction="row" gap={2} align="center" wrap>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={workspace.answeringApproval !== null || !workspace.online}
+                  onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button
+                >
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={workspace.answeringApproval !== null || !workspace.online}
+                  onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button
+                >
+                {#if !workspace.online}
+                  <Chip>{t("daemon.offlineChip")}</Chip>
+                  <Text size="xs" tone="warn">{t("fleet.approvals.offline")}</Text>
+                {/if}
+              </Stack>
+              {#if noticeText}
+                <LiveStatus message={noticeText} glyph={CircleAlert} tone="err" />
               {/if}
-            </Stack>
-            {#if noticeText}
-              <LiveStatus message={noticeText} glyph={CircleAlert} tone="err" />
-            {/if}
           {/each}
-        {#if grantedLabel !== null}
-          <Text size="xs" tone="di" numeric>{grantedLabel}</Text>
-        {/if}
+        </Stack>
+        <Stack direction="row" gap={2} align="center" paddingCss="9px 12px" marginCss="auto 0 0" divided>
+          <Icon glyph={History} size={12} tone="di" />
+          {#if grantedLabel !== null}
+            <Text size="xs" tone="di" numeric>{grantedLabel}</Text>
+          {/if}
+          <Spacer />
+          <Button variant="ghost" size="sm" iconEnd={ArrowUpRight} iconSize={12} onclick={onrules}>{t("fleet.approvals.rules")}</Button>
+        </Stack>
       </Card>
       {#if hostCards.length > 0}
         <Card>
@@ -479,6 +494,7 @@ function gatewaysOf(session: string): readonly string[] {
                 <Dot tone={hostState(card.host, workspace.online) === "offline" ? "idle" : "ok"} />
                 {#if card.reach !== null}
                   <Text size="xs" tone={card.reach.tone}>{t(card.reach.key)}</Text>
+                  <Text size="xs" tone="di" numeric>{card.reachAge}</Text>
                 {/if}
                 {#if card.host.local}
                   <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
@@ -490,28 +506,36 @@ function gatewaysOf(session: string): readonly string[] {
                   <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
                 {/if}
               </Stack>
-              {#if card.host.load !== null}
-                <Stack direction="row" gap={2} align="center">
-                  {#if loadRatio(card.host) !== null}
-                    <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
-                  {/if}
-                  <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
-                </Stack>
-              {/if}
-              {#if card.ramPercent !== null}
-                <Stack direction="row" gap={2} align="center">
-                  <Progress value={card.ramPercent / 100} label={t("fleet.hosts.ramMeter")} width={72} fill="mu" />
-                  <Text size="xs" tone="di" numeric>{t("fleet.hosts.ramUsed", { percent: percentText(card.ramPercent, language) })}</Text>
-                </Stack>
-              {/if}
-              <Stack direction="row" gap={3} wrap>
-                {#if card.host.cores !== null}
-                  <Text size="xs" tone="di" numeric>{t(card.host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", { count: card.host.cores })}</Text>
+              <Stack direction="column" gap={1}>
+                {#if card.host.load !== null}
+                  <Stack direction="row" gap={2} align="center">
+                    {#if loadRatio(card.host) !== null}
+                      <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
+                    {/if}
+                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
+                  </Stack>
                 {/if}
-                {#if card.host.memoryBytes !== null}
-                  <Text size="xs" tone="di" numeric>{t("fleet.hosts.ram", { gib: gibText(card.host.memoryBytes) })}</Text>
+                {#if card.ramPercent !== null}
+                  <Stack direction="row" gap={2} align="center" marginCss="4px 0 0">
+                    <Text size="xs" tone="di" width="28px">{t("fleet.hosts.ramMeter")}</Text>
+                    <Progress value={card.ramPercent / 100} label={t("fleet.hosts.ramMeter")} grow fill="mu" />
+                    <Stack direction="row" justify="end" minWidthCss="30px">
+                      <Text size="xs" tone="di" numeric>{percentText(card.ramPercent, language)}</Text>
+                    </Stack>
+                  </Stack>
                 {/if}
               </Stack>
+              {#if card.resourcesAge !== null}
+                <Stack direction="row" gap={3} wrap>
+                  {#if card.host.cores !== null}
+                    <Text size="xs" tone="di" numeric>{t(card.host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", { count: card.host.cores })}</Text>
+                  {/if}
+                  {#if card.host.memoryBytes !== null}
+                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.ram", { gib: gibText(card.host.memoryBytes) })}</Text>
+                  {/if}
+                  <Text size="xs" tone="di" numeric>{card.resourcesAge}</Text>
+                </Stack>
+              {/if}
             </Stack>
           {/each}
         </Card>
