@@ -240,11 +240,6 @@ const protocolRows = [
   ),
 ];
 
-const filProtocolRows = [
-  { ...protocolRows[0], task: "Inventaire du protocole client" },
-  ...protocolRows.slice(1),
-];
-
 const protocolInfos = [
   {
     Name: "protocole-client",
@@ -301,12 +296,9 @@ const subagentProvider = {
   icons: { "claude.svg": claudeBrandMark },
 };
 
-function subagentReplies(
-  profile: typeof maquetteProfile,
-  rows: unknown[] = protocolRows,
-): Record<string, string> {
+function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
   return {
-    ...sessionReplies(profile, rows),
+    ...sessionReplies(profile, protocolRows),
     "session info": JSON.stringify(protocolInfos),
     "session changes --name=inventaire-tui --json": JSON.stringify({
       base: "master",
@@ -832,7 +824,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     focus: "inventaire-tui",
     mode: "fil",
     events: salonTurns,
-    replies: subagentReplies(maquetteProfile, filProtocolRows),
+    replies: subagentReplies(maquetteProfile),
   },
   SubagentsLignee: {
     kind: "subagents",
