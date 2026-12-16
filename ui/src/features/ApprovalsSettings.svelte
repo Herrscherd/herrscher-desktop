@@ -57,6 +57,7 @@ import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
 import SettingsPageHead from "./SettingsPageHead.svelte";
+import type { SettingsPageProps } from "./settingsPageProps";
 
 type ApprovalRow =
   | { id: string; kind: "rule"; scoped: ScopedRule }
@@ -238,6 +239,7 @@ const projectsDescription = $derived(
           .join(", "),
       }),
 );
+let { registry: _registry }: Partial<SettingsPageProps> = $props();
 </script>
 
 {#snippet modeControl()}

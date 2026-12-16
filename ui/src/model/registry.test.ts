@@ -7,6 +7,7 @@ import {
   buildRail,
   buildSettings,
   gatewaySettingsOf,
+  isNativeSettingId,
   sameScreen,
   sessionsRoute,
   settingsRoute,
@@ -155,6 +156,37 @@ describe("buildSettings", () => {
 
   it("adds no plugin group when no plugin declares a settings page", () => {
     expect(buildSettings([]).map((group) => group.key)).not.toContain("settings.group.plugins");
+  });
+
+  it("lists every native section once, in the sidebar order", () => {
+    expect(
+      buildSettings([]).flatMap((group) => group.sections.map((section) => section.id)),
+    ).toEqual([
+      "providers",
+      "skills",
+      "mcp",
+      "memory",
+      "approvals",
+      "hosts",
+      "worktrees",
+      "surfaces",
+      "passerelles",
+      "bots",
+      "editors",
+      "privacy",
+      "notifications",
+      "appearance",
+      "apps",
+      "health",
+    ]);
+  });
+});
+
+describe("isNativeSettingId", () => {
+  it("recognises the native sections and refuses the plugin pages", () => {
+    expect(isNativeSettingId("appearance")).toBe(true);
+    expect(isNativeSettingId("apps")).toBe(true);
+    expect(isNativeSettingId("fixture.setup")).toBe(false);
   });
 });
 
