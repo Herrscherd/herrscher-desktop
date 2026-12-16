@@ -1,3 +1,4 @@
+import { hues } from "../lib/ui/hue";
 import type { Entry, Transcript } from "./events";
 import type { SessionStatus } from "./sessions";
 
@@ -8,8 +9,6 @@ export interface ChannelRow {
 }
 
 export type Arrivals = Record<string, Record<string, number> | undefined>;
-
-const agentColors = ["#c4b5fd", "#5eead4", "#fca5a5", "#fbbf24", "#60a5fa", "#f9a8d4"] as const;
 
 export function channelRows(
   names: readonly string[],
@@ -35,7 +34,8 @@ export function agentColorOf(name: string): string {
   for (const char of name) {
     hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   }
-  return agentColors[hash % agentColors.length] ?? agentColors[0];
+  const hue = hues[hash % hues.length];
+  return hue === undefined ? "" : `var(--hue-${hue})`;
 }
 
 export interface ChannelMessage {
@@ -63,9 +63,9 @@ export function channelMessages(rows: readonly ChannelRow[], parent: string): Ch
 }
 
 const dotColors: Record<SessionStatus, string> = {
-  running: "#5eead4",
-  paused: "#fbbf24",
-  archived: "#525252",
+  running: "var(--hue-teal)",
+  paused: "var(--warn)",
+  archived: "var(--di)",
 };
 
 export function dotOf(status: SessionStatus): string {
