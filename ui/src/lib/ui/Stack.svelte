@@ -29,6 +29,7 @@ interface Props extends Fidable {
   divided?: boolean;
   wash?: Wash | undefined;
   minHeight?: number | undefined;
+  busy?: boolean | undefined;
   children: Snippet;
 }
 
@@ -58,6 +59,7 @@ let {
   divided = false,
   wash = undefined,
   minHeight = undefined,
+  busy = undefined,
   children,
 }: Props = $props();
 
@@ -98,6 +100,7 @@ function revealFocused(event: FocusEvent) {
   style:width={maxWidthCss === undefined ? undefined : "100%"}
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
   style:box-sizing={maxWidthCss === undefined ? undefined : "border-box"}
+  aria-busy={busy}
   data-align={align}
   data-justify={justify}
 >

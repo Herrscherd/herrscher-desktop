@@ -4,6 +4,7 @@ import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { loadFixture } from "../fixture/gate";
 import { useLocale } from "../i18n/context";
 import {
+  BrandMark,
   Button,
   Check,
   ChevronDown,
@@ -13,15 +14,20 @@ import {
   Icon,
   IconButton,
   LiveStatus,
+  LogoTile,
   Monitor,
   Popover,
   Radio,
+  Row,
   Segmented,
+  Separator,
   Share2,
   Smartphone,
+  Spacer,
   SquareTerminal,
   Stack,
   Switch,
+  Text,
 } from "../lib/ui";
 import { loadDeviceListing, loadGatewayChecks } from "../model/creation";
 import {
@@ -41,7 +47,6 @@ import type { GatewayCheck } from "../model/gateways";
 import { type Reading, readingOutcome } from "../model/listing";
 import type { DeviceListing } from "../model/privacy";
 import type { Session } from "../model/sessions";
-import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   session: Session;
@@ -233,63 +238,64 @@ async function copyCommand() {
     </Button>
   {/snippet}
   {#snippet head()}
-    <div class="head-row" data-fid="follow-head">
-      <span class="title">{t("follow.label")}</span>
+    <Stack direction="row" align="center" gapCss="8px" grow fid="follow-head">
+      <Text weight={500} tone="fg">{t("follow.label")}</Text>
+      <Spacer />
       <Segmented
         label={t("follow.modeLabel")}
         options={modeOptions}
         value={mode}
         onselect={(next) => (mode = next)}
       />
-    </div>
+    </Stack>
   {/snippet}
-  <div class="body" aria-busy={loading}>
-    <p class="hint" data-fid="follow-hint">{modeHint}</p>
+  <Stack busy={loading}>
+    <Text as="p" size="caption" tone="di" fid="follow-hint" paddingCss="0 10px 8px">{modeHint}</Text>
     {#if gateways === null}
-      <p class="loading" role="status">{t("follow.loading")}</p>
+      <Text as="p" size="caption" tone="di" role="status" paddingCss="8px 10px">{t("follow.loading")}</Text>
     {:else if rows !== null}
-      <div class="row current" data-fid="follow-here">
-        <span class="logo"><Icon glyph={Monitor} size={14} tone="tx" /></span>
-        <div class="grow">
-          <div class="name">{t("follow.here")}</div>
-          <div class="sub">{t("follow.hereHint")}</div>
-        </div>
+      <Row current fid="follow-here">
+        <LogoTile><Icon glyph={Monitor} size={14} tone="tx" /></LogoTile>
+        <Stack grow>
+          <Text size="md" weight={500} tone="fg">{t("follow.here")}</Text>
+          <Text size="caption" tone="di">{t("follow.hereHint")}</Text>
+        </Stack>
         <Chip tone="ok">{t("follow.hereChip")}</Chip>
-      </div>
+      </Row>
       {#each rows as row (row.name)}
-        <div class="row" data-fid={`follow-gateway-${row.name}`}>
-          <span class="logo"><GatewayMark name={row.name} /></span>
-          <div class="grow">
-            <div class="name">{row.title}</div>
-            <div class="sub">{subOf(row)}</div>
-          </div>
+        <Row fid={`follow-gateway-${row.name}`}>
+          <LogoTile><BrandMark name={row.name} /></LogoTile>
+          <Stack grow>
+            <Text size="md" weight={500} tone="fg">{row.title}</Text>
+            <Text size="caption" tone="di">{subOf(row)}</Text>
+          </Stack>
           <Switch
             checked={checkedOf(row)}
             label={t("follow.switchLabel", { gateway: row.title })}
             disabled={(!row.ready && !row.bound) || busyGateway === row.name}
             onchange={(on) => setGateway(row, on)}
           />
-        </div>
+        </Row>
       {/each}
     {/if}
-    <div class="row" data-fid="follow-terminal">
-      <span class="logo"><Icon glyph={SquareTerminal} size={14} tone="tx" /></span>
-      <div class="grow">
-        <div class="name">{t("follow.terminal")}</div>
-        <div class="sub mono">{attachCommand(session.name)}</div>
-      </div>
+    <Row fid="follow-terminal">
+      <LogoTile><Icon glyph={SquareTerminal} size={14} tone="tx" /></LogoTile>
+      <Stack grow>
+        <Text size="md" weight={500} tone="fg">{t("follow.terminal")}</Text>
+        <Text size="xs" tone="tx" mono fontSize="11px">{attachCommand(session.name)}</Text>
+      </Stack>
       <IconButton
         glyph={copyState === "copied" ? Check : Copy}
         label={t("follow.copy")}
         size="sm"
         onclick={copyCommand}
       />
-    </div>
-    <div class="row" data-fid="follow-phone">
-      <span class="logo"><Icon glyph={Smartphone} size={14} tone="tx" /></span>
-      <div class="grow">
-        <div class="name">{t("follow.phone")}</div>
-        <div class="sub">
+    </Row>
+    <Row fid="follow-phone">
+      <LogoTile><Icon glyph={Smartphone} size={14} tone="tx" /></LogoTile>
+      <Stack grow>
+        <Text size="md" weight={500} tone="fg">{t("follow.phone")}</Text>
+        <Text size="caption" tone="di">
           {#if devices === null}
             {t("follow.loading")}
           {:else if phones === null}
@@ -299,116 +305,23 @@ async function copyCommand() {
           {:else}
             {t("follow.phonePaired", { names: phones.join(", ") })}
           {/if}
-        </div>
-      </div>
-    </div>
-    <div class="sep"></div>
-    <div class="foot" data-fid="follow-foot">
-      <span class="grow">{t("follow.defaultsHint")}</span>
+        </Text>
+      </Stack>
+    </Row>
+    <Stack marginCss="4px 0">
+      <Separator />
+    </Stack>
+    <Stack direction="row" align="center" gapCss="8px" paddingCss="6px 8px 4px" fid="follow-foot">
+      <Text size="caption" tone="di">{t("follow.defaultsHint")}</Text>
+      <Spacer />
       <Button variant="ghost" size="sm" label={t("follow.configure")} onclick={onconfigure}>
         {t("follow.configure")}
       </Button>
-    </div>
-  </div>
+    </Stack>
+  </Stack>
   {#if failure !== null}
-    <p class="failure" role="alert">{failureMessage}</p>
+    <Text as="p" size="caption" tone="err" role="alert" paddingCss="8px 10px">{failureMessage}</Text>
   {/if}
   <LiveStatus message={copyMessage} tone={copyTone} />
 </Popover>
 
-<style>
-  .head-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .title {
-    flex: 1;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--fg);
-  }
-
-  .hint {
-    margin: 0;
-    padding: 0 10px 8px;
-    font-size: 11.5px;
-    color: var(--di);
-  }
-
-  .loading {
-    margin: 0;
-    padding: 8px 10px;
-    font-size: 11.5px;
-    color: var(--di);
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px;
-    border-radius: 6px;
-  }
-
-  .row.current {
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  .logo {
-    width: 28px;
-    height: 28px;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 7px;
-    background: #0c0c0c;
-  }
-
-  .grow {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .name {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--fg);
-  }
-
-  .sub {
-    font-size: 11.5px;
-    color: var(--di);
-  }
-
-  .sub.mono {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 11px;
-    color: var(--tx);
-  }
-
-  .sep {
-    height: 1px;
-    margin: 4px 0;
-    background: var(--line);
-  }
-
-  .foot {
-    padding: 6px 8px 4px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11.5px;
-    color: var(--di);
-  }
-
-  .failure {
-    margin: 0;
-    padding: 8px 10px;
-    font-size: 11.5px;
-    color: var(--err);
-  }
-</style>
