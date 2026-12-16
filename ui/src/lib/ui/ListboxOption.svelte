@@ -11,6 +11,7 @@ interface Props {
   selected: boolean;
   roomy?: boolean;
   compact?: boolean;
+  row?: boolean;
   disabled?: boolean;
   onchoose: () => void;
   children: Snippet;
@@ -22,6 +23,7 @@ let {
   selected,
   roomy = false,
   compact = false,
+  row = false,
   disabled = false,
   onchoose,
   children,
@@ -71,15 +73,16 @@ $effect(() =>
   class:active={isActive}
   class:roomy
   class:compact
+  class:row
   role="option"
   tabindex="-1"
   {disabled}
   aria-selected={selected}
   onclick={choose}
-  onpointermove={() => listbox?.current.activate(id)}
+  onpointermove={row ? undefined : () => listbox?.current.activate(id)}
 >
   <span class="body">{@render children()}</span>
-  {#if selected}
+  {#if selected && !row}
     <Icon glyph={Check} size={14} tone="tx" />
   {/if}
 </button>
@@ -118,8 +121,23 @@ $effect(() =>
     cursor: not-allowed;
   }
 
+  .option.row {
+    height: 28px;
+    padding: 0 8px;
+    gap: 8px;
+    border-radius: 6px;
+  }
+
+  .option.row:hover {
+    background: var(--hover);
+  }
+
   .option.active {
     background: var(--active);
+  }
+
+  .option.row.active:hover {
+    background: var(--active-hover);
   }
 
   :global(.picker[data-keyboard]) .option.active {
