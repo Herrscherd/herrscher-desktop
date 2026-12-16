@@ -14,6 +14,7 @@ import {
   CircleAlert,
   CircleDashed,
   CirclePause,
+  CircleQuestionMark,
   Coins,
   type DataColumn,
   DataTable,
@@ -213,6 +214,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
   idle: { label: "status.idle", glyph: Circle, tone: "di" },
   paused: { label: "status.paused", glyph: CirclePause, tone: "warn" },
   archived: { label: "status.archived", glyph: CircleDashed, tone: "di" },
+  unknown: { label: "status.unknown", glyph: CircleQuestionMark, tone: "mu" },
 };
 
 const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColumn> = {
@@ -234,13 +236,13 @@ function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
 }
 
 const columns = $derived<DataColumn[]>([
-  columnOf(sortableColumns.title, effectiveSort),
-  columnOf(sortableColumns.kind, effectiveSort),
-  columnOf(sortableColumns.model, effectiveSort),
+  columnOf(sortableColumns.title, sort),
+  columnOf(sortableColumns.kind, sort),
+  columnOf(sortableColumns.model, sort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
   { key: "gateways", label: t("fleet.col.gateways"), width: "64px" },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
-  columnOf(sortableColumns.cost, effectiveSort),
+  columnOf(sortableColumns.cost, sort),
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -292,7 +294,9 @@ function gatewaysOf(session: string): readonly string[] {
         <Text size="md" tone={statusTone} numeric>
           {row.kind === "awaiting"
             ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
-            : activityText(row, workspace.daemonNow, language, t)}
+            : row.kind === "unknown"
+              ? t("fleet.readIncomplete")
+              : activityText(row, workspace.daemonNow, language, t)}
         </Text>
       {/if}
     </Stack>
@@ -309,7 +313,7 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "branch"}
     <Text size="caption" tone="mu" mono title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
-    <Text size="md" tone="tx" numeric>{costText(row, language)}</Text>
+    <Text size="md" tone="tx" numeric>{costText(row, language, t)}</Text>
   {:else}
     {@const strip = gatewayStrip(row.gateways)}
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}

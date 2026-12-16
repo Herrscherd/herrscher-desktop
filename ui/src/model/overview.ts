@@ -1,13 +1,14 @@
 import { decodeJson, isRow, text } from "./wire";
 
-export type OverviewState = "waiting" | "working" | "review" | "archived" | "idle";
+export type OverviewState = "waiting" | "working" | "review" | "archived" | "idle" | "unknown";
 
 export interface Overview {
   name: string;
   state: OverviewState;
-  cost: number;
+  cost: number | null;
   lastTs: number | null;
   vendor: string | null;
+  incomplete: boolean;
 }
 
 export interface Approval {
@@ -36,6 +37,7 @@ const overviewStates: readonly OverviewState[] = [
   "review",
   "archived",
   "idle",
+  "unknown",
 ];
 
 function rowsOf(json: string): unknown[] | null {
@@ -46,6 +48,11 @@ function rowsOf(json: string): unknown[] | null {
 function numberOf(row: Record<string, unknown>, key: string): number {
   const value = row[key];
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function finiteNumberOf(row: Record<string, unknown>, key: string): number | null {
+  const value = row[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function instantOf(row: Record<string, unknown>, key: string): number | null {
@@ -59,12 +66,14 @@ function parseOverviewRow(row: Record<string, unknown>): Overview | null {
   if (name === "" || state === undefined) {
     return null;
   }
+  const incomplete = row.incomplete === true;
   return {
     name,
     state,
-    cost: numberOf(row, "cost"),
-    lastTs: instantOf(row, "last_ts"),
+    cost: incomplete ? null : finiteNumberOf(row, "cost"),
+    lastTs: incomplete ? null : instantOf(row, "last_ts"),
     vendor: text(row, "vendor") === "" ? null : text(row, "vendor"),
+    incomplete,
   };
 }
 

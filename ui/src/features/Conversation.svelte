@@ -164,7 +164,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           {t("salon.tab")}
         </Button>
       {/if}
-      <FollowMenu {session} />
+      <FollowMenu {session} {registry} />
       <ToggleChip
         label={t("focus.label")}
         pressed={focused}

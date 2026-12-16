@@ -117,6 +117,10 @@
   --account-tint-1: #e5e5e5;
   --account-tint-2: #d4d4d4;
   --account-tint-3: #a3a3a3;
+  --share-1: #e5e5e5;
+  --share-2: #a3a3a3;
+  --share-3: #6e6e6e;
+  --share-4: #404040;
   --account-ink: #0a0a0a;
 }
 @media (prefers-color-scheme: light) {
@@ -212,6 +216,10 @@
     --account-tint-1: #262626;
     --account-tint-2: #3d3d3d;
     --account-tint-3: #5c5c5c;
+    --share-1: #1a1a1a;
+    --share-2: #5c5c5c;
+    --share-3: #919191;
+    --share-4: #bfbfbf;
     --account-ink: #ffffff;
     --sunk: #efefec;
     --source-bg: #f2f2ef;
@@ -318,6 +326,10 @@
   --account-tint-1: #262626;
   --account-tint-2: #3d3d3d;
   --account-tint-3: #5c5c5c;
+  --share-1: #1a1a1a;
+  --share-2: #5c5c5c;
+  --share-3: #919191;
+  --share-4: #bfbfbf;
   --account-ink: #ffffff;
   --sunk: #efefec;
   --source-bg: #f2f2ef;
