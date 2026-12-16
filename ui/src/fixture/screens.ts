@@ -200,13 +200,47 @@ const sessionRows = [
   ),
 ];
 
-function sessionReplies(profile: typeof maquetteProfile): Record<string, string> {
+const protocolRows = [
+  sessionRow(
+    "protocole-client",
+    "",
+    "running",
+    1.42,
+    "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
+  ),
+  sessionRow(
+    "inventaire-tui",
+    "protocole-client",
+    "running",
+    0.42,
+    "Lit le client TUI et liste chaque message du protocole qu'il consomme, avec le fichier et la ligne.",
+  ),
+  sessionRow(
+    "schema-draft",
+    "protocole-client",
+    "running",
+    0.31,
+    "Propose le schéma JSON neutre à partir de l'inventaire, sans écrire de code tant que la liste n'est pas validée.",
+  ),
+  sessionRow(
+    "revue-schema",
+    "protocole-client",
+    "paused",
+    0.12,
+    "Relis le schéma proposé et signale les champs ambigus.",
+  ),
+];
+
+function sessionReplies(
+  profile: typeof maquetteProfile,
+  rows: unknown[] = sessionRows,
+): Record<string, string> {
   return {
     "ui prefs get --revision --json": JSON.stringify({
       revision: profileRevision,
       profile,
     }),
-    "session list --json": JSON.stringify(sessionRows),
+    "session list --json": JSON.stringify(rows),
     "config get --key=accounts.fallback": "true",
     "health --json": JSON.stringify(health),
     "usage --json": JSON.stringify(usageLimits),
@@ -404,38 +438,38 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   SessionSousAgents: {
     kind: "session",
-    session: "refonte-api",
-    replies: sessionReplies(maquetteProfile),
+    session: "protocole-client",
+    replies: sessionReplies(maquetteProfile, protocolRows),
   },
   SessionSousAgentDetail: {
     kind: "session",
     session: "schema-draft",
-    replies: sessionReplies(maquetteProfile),
+    replies: sessionReplies(maquetteProfile, protocolRows),
   },
   SessionSousAgentsClair: {
     kind: "session",
-    session: "refonte-api",
-    replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
+    session: "protocole-client",
+    replies: sessionReplies({ ...maquetteProfile, theme: "light" }, protocolRows),
   },
   SubagentsSalon: {
     kind: "subagents",
-    parent: "refonte-api",
+    parent: "protocole-client",
     focus: "",
     mode: "salon",
-    replies: sessionReplies(maquetteProfile),
+    replies: sessionReplies(maquetteProfile, protocolRows),
   },
   SubagentsFil: {
     kind: "subagents",
-    parent: "refonte-api",
-    focus: "schema-draft",
+    parent: "protocole-client",
+    focus: "inventaire-tui",
     mode: "fil",
-    replies: sessionReplies(maquetteProfile),
+    replies: sessionReplies(maquetteProfile, protocolRows),
   },
   SubagentsLignee: {
     kind: "subagents",
-    parent: "refonte-api",
-    focus: "schema-draft",
+    parent: "protocole-client",
+    focus: "inventaire-tui",
     mode: "lignee",
-    replies: sessionReplies(maquetteProfile),
+    replies: sessionReplies(maquetteProfile, protocolRows),
   },
 };
