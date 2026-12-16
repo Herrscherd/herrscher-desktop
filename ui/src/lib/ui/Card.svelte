@@ -57,10 +57,6 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     flex-direction: column;
   }
 
-  .card.fill > .body {
-    flex: 1 1 auto;
-  }
-
   .card[data-surface="raised"] {
     background: var(--card-raised);
     border-color: var(--line2);
@@ -111,5 +107,9 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   .card.bare .body {
     padding: 0;
     gap: 0;
+  }
+
+  .card.fill > .body {
+    flex: 1 1 auto;
   }
 </style>

@@ -357,9 +357,7 @@ describe("measuredAgoText", () => {
   });
 
   it("says yesterday for a measure taken the day before", () => {
-    expect(measuredAgoText(now - 24 * 60 * 60 * 1000, now, translator("fr"))).toBe(
-      "vérifié hier",
-    );
+    expect(measuredAgoText(now - 24 * 60 * 60 * 1000, now, translator("fr"))).toBe("vérifié hier");
   });
 });
 
