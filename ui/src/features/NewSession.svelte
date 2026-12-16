@@ -31,6 +31,7 @@ import {
 } from "../model/branchChoices";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import { shortcutModifier } from "../model/focus";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
@@ -183,7 +184,7 @@ async function loadChoices() {
     loadModels(language),
     loadAgents(language),
     loadSkills(language),
-    loadGatewayChecks(language),
+    workspace.health.readGatewayChecks(language),
   ]);
   if (gatewayReading.ok) {
     gatewayChoices = gatewayReading.value;
@@ -215,7 +216,7 @@ async function launch() {
   if (outcome.kind === "created") {
     onclose();
   } else if (outcome.kind === "refused") {
-    refusal = outcome.reason;
+    refusal = detailOrNoDetail(outcome.reason, t);
   } else {
     launchFailure = outcome.failure;
   }
@@ -349,8 +350,8 @@ function onPromptKeydown(event: KeyboardEvent) {
     {/if}
     {#if notice !== null}
       <Notice
-        lead={t(`failure.${notice.code}`)}
-        detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
+        lead={failureLead(notice, t)}
+        detail={failureDetail(notice, t)}
       />
     {/if}
   </Stage>

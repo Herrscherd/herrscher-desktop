@@ -17,6 +17,7 @@ import { applyAgentListing, emptyAgentList } from "../model/agentList";
 import { agentSessions } from "../model/agentProfile";
 import { agentInitial, currentAgent, filterAgents } from "../model/agents";
 import { loadAgents } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Workspace } from "../model/workspace.svelte";
@@ -89,8 +90,8 @@ function closeCreation(created: string | null) {
       </Stack>
       {#if list.failure !== null}
         <Notice
-          lead={t(`failure.${list.failure.code}`)}
-          detail={list.failure.detail === "" ? t("daemon.noDetail") : list.failure.detail}
+          lead={failureLead(list.failure, t)}
+          detail={failureDetail(list.failure, t)}
         />
       {:else if !list.loaded}
         <Text size="xs" tone="di">{t("agents.loading")}</Text>
@@ -127,10 +128,11 @@ function closeCreation(created: string | null) {
         {onopen}
         onduplicated={duplicated}
         {onnewsession}
+        health={workspace.health}
       />
     {/if}
   </Stack>
   {#if creating}
-    <NewAgent agents={list.agents} onclose={closeCreation} />
+    <NewAgent agents={list.agents} onclose={closeCreation} health={workspace.health} />
   {/if}
 </Pane>

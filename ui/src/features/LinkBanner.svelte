@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Banner, Button, Card, Column, Preformatted, Text } from "../lib/ui";
+import { failureDetail, failureLead } from "../model/failure";
 import { formatSeconds } from "../model/format";
 import type { Workspace } from "../model/workspace.svelte";
 
@@ -20,7 +21,7 @@ const connection = $derived(workspace.connection);
 {:else if connection.state === "offline"}
   <Banner
     wrap
-    announcement={t(`failure.${connection.failure.code}`)}
+    announcement={failureLead(connection.failure, t)}
     lead={t("daemon.lostFor", { elapsed: formatSeconds(language, workspace.now - connection.since) })}
     detail={`${t("daemon.lostHint")} ${
       connection.retrying
@@ -44,8 +45,8 @@ const connection = $derived(workspace.connection);
   {#if diagnosing}
     <Column>
       <Card tone="warn">
-        <Text size="md" weight={500} tone="fg">{t(`failure.${connection.failure.code}`)}</Text>
-        <Preformatted text={connection.failure.detail === "" ? t("daemon.noDetail") : connection.failure.detail} />
+        <Text size="md" weight={500} tone="fg">{failureLead(connection.failure, t)}</Text>
+        <Preformatted text={failureDetail(connection.failure, t)} />
       </Card>
     </Column>
   {/if}

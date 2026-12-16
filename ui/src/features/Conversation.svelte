@@ -35,6 +35,7 @@ import { capKindOf, spendOf } from "../model/cap";
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { effortText } from "../model/efforts";
 import { isTurnRunning } from "../model/events";
+import { detailOrNoDetail, failureLead } from "../model/failure";
 import { focusSummary } from "../model/focus";
 import { terminalCommand } from "../model/follow";
 import { formatDollars } from "../model/format";
@@ -379,8 +380,8 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Text size="md" weight={500} tone="fg">{t("composer.refused")}</Text>
           <Text size="md" tone="mu">
             {workspace.visibleSendNotice.kind === "refused"
-              ? workspace.visibleSendNotice.reason
-              : t(`failure.${workspace.visibleSendNotice.failure.code}`)}
+              ? detailOrNoDetail(workspace.visibleSendNotice.reason, t)
+              : failureLead(workspace.visibleSendNotice.failure, t)}
           </Text>
         </Card>
       </Column>

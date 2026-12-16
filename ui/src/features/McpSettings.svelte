@@ -32,7 +32,9 @@ import {
 import { agentHue } from "../model/agentFields";
 import type { AgentOption } from "../model/agents";
 import { agentInitial, currentAgent } from "../model/agents";
-import { loadAgents, loadMCPServers, loadSelfToolsCheck } from "../model/creation";
+import { loadAgents, loadMCPServers } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 import {
@@ -68,10 +70,11 @@ import {
 } from "../model/mcpActions";
 
 interface Props {
+  health: HealthSource;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { daemonOnline, health }: Props = $props();
 
 const RULE_WORDS: readonly MCPRuleWord[] = ["auto", "ask", "never"];
 
@@ -154,7 +157,7 @@ function markRead() {
 async function loadSelfTools() {
   await applyLatest(
     startSelfTools,
-    () => loadSelfToolsCheck(language),
+    () => health.readSelfTools(language),
     (next) => {
       selfTools = next;
       if (next.ok) {
@@ -286,10 +289,6 @@ function exposureText(exposure: string): string {
   return t("mcp.self.exposure", { exposure: key === null ? t("mcp.self.exposure.unknown") : t(key) });
 }
 
-function failureText(failure: Failure): string {
-  return failure.detail === "" ? t("daemon.noDetail") : failure.detail;
-}
-
 function originText(server: MCPRegistryRow): string {
   const origin = originOf(server);
   return origin.kind === "added" ? t("mcp.origin.added") : t("mcp.origin.imported", { from: origin.from });
@@ -357,8 +356,8 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     <Text tone="di">{daemonOnline ? t("mcp.loading") : t("mcp.offline")}</Text>
   {:else if !selfTools.ok}
     <Notice
-      lead={t(`failure.${selfTools.failure.code}`)}
-      detail={selfTools.failure.detail === "" ? t("daemon.noDetail") : selfTools.failure.detail}
+      lead={failureLead(selfTools.failure, t)}
+      detail={failureDetail(selfTools.failure, t)}
     />
   {:else if selfTools.value.kind === "absent"}
     <Text tone="di">{t("mcp.self.absent")}</Text>
@@ -478,7 +477,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     <Notice lead={t("mcp.stale")} />
   {/if}
   {#if writeFailure !== null}
-    <Notice lead={t(`failure.${writeFailure.code}`)} detail={failureText(writeFailure)} />
+    <Notice lead={failureLead(writeFailure, t)} detail={failureDetail(writeFailure, t)} />
   {/if}
 
   {#if registry?.ok}
@@ -534,8 +533,8 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         <Text tone="di">{daemonOnline ? t("mcp.loading") : t("mcp.offline")}</Text>
       {:else if !agents.ok}
         <Notice
-          lead={t(`failure.${agents.failure.code}`)}
-          detail={agents.failure.detail === "" ? t("daemon.noDetail") : agents.failure.detail}
+          lead={failureLead(agents.failure, t)}
+          detail={failureDetail(agents.failure, t)}
         />
       {:else if agents.items.length === 0}
         <Text tone="di">{t("mcp.agents.none")}</Text>
@@ -543,8 +542,8 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         <Text tone="di">{t("mcp.loading")}</Text>
       {:else if !registry.ok}
         <Notice
-          lead={t(`failure.${registry.failure.code}`)}
-          detail={registry.failure.detail === "" ? t("daemon.noDetail") : registry.failure.detail}
+          lead={failureLead(registry.failure, t)}
+          detail={failureDetail(registry.failure, t)}
         />
       {:else if registryRows.length === 0}
         <Text tone="di">{t("mcp.servers.none")}</Text>
@@ -552,7 +551,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         <Text tone="di">{t("mcp.servers.noMatch")}</Text>
       {/if}
       {#if pickedRead !== undefined && !pickedRead.ok}
-        <Notice lead={t(`failure.${pickedRead.failure.code}`)} detail={failureText(pickedRead.failure)} />
+        <Notice lead={failureLead(pickedRead.failure, t)} detail={failureDetail(pickedRead.failure, t)} />
       {/if}
       {@render selfRow()}
       {#each visibleRows as server (server.name)}
@@ -582,7 +581,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         <TextField label={t("mcp.add.url")} placeholder={t("mcp.add.urlPlaceholder")} bind:value={draftUrl} />
       {/if}
       {#if writeFailure !== null}
-        <Notice lead={t(`failure.${writeFailure.code}`)} detail={failureText(writeFailure)} />
+        <Notice lead={failureLead(writeFailure, t)} detail={failureDetail(writeFailure, t)} />
       {/if}
       <Button
         variant="primary"
@@ -600,7 +599,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       {#if isTrackedImportRefusal(importFailure)}
         <Notice lead={t("mcp.import.trustHint")} />
       {:else if writeFailure !== null}
-        <Notice lead={t(`failure.${writeFailure.code}`)} detail={failureText(writeFailure)} />
+        <Notice lead={failureLead(writeFailure, t)} detail={failureDetail(writeFailure, t)} />
       {/if}
       <Button variant="outline" size="sm" disabled={busy || importFrom.trim() === ""} onclick={() => importFile(importTrust)}>{t("mcp.import.submit")}</Button>
       {#if isTrackedImportRefusal(importFailure)}

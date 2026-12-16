@@ -612,7 +612,7 @@
   "git.openLink": "Ouvrir le lien",
   "git.openPullRequestLink": "Ouvrir le lien de la pull request #{number}",
   "link.openFailed": "Le lien n'a pas pu s'ouvrir.",
-  "signal.health": "Version du daemon",
+  "signal.health": "Santé du daemon",
   "signal.overview": "Activité des sessions",
   "signal.approvals": "Accords en attente",
   "signal.sessionInfo": "Détails des sessions",

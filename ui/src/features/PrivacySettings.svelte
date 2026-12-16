@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { loadApprovalRequests, loadConnectionJournal, loadConnectionShares, loadDeviceListing } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
@@ -258,8 +259,8 @@ async function removeShare(share: ConnectionShare) {
       <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
     {:else if !shares.ok}
       <Notice
-        lead={t(`failure.${shares.failure.code}`)}
-        detail={shares.failure.detail === "" ? t("daemon.noDetail") : shares.failure.detail}
+        lead={failureLead(shares.failure, t)}
+        detail={failureDetail(shares.failure, t)}
       />
     {:else}
       <DataTable
@@ -273,7 +274,7 @@ async function removeShare(share: ConnectionShare) {
         cell={shareCell}
       />
       {#if removeFailure !== null}
-        <Notice lead={t(`failure.${removeFailure.code}`)} detail={removeFailure.detail === "" ? t("daemon.noDetail") : removeFailure.detail} />
+        <Notice lead={failureLead(removeFailure, t)} detail={failureDetail(removeFailure, t)} />
       {/if}
       {#if shareRows.length === 0}
         <Text size="xs" tone="di">{t("privacy.shares.none")}</Text>
@@ -301,8 +302,8 @@ async function removeShare(share: ConnectionShare) {
       <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
     {:else if !access.ok}
       <Notice
-        lead={t(`failure.${access.failure.code}`)}
-        detail={access.failure.detail === "" ? t("daemon.noDetail") : access.failure.detail}
+        lead={failureLead(access.failure, t)}
+        detail={failureDetail(access.failure, t)}
       />
     {:else}
       {#if access.value.pending !== null}
@@ -344,8 +345,8 @@ async function removeShare(share: ConnectionShare) {
       <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
     {:else if !journal.ok}
       <Notice
-        lead={t(`failure.${journal.failure.code}`)}
-        detail={journal.failure.detail === "" ? t("daemon.noDetail") : journal.failure.detail}
+        lead={failureLead(journal.failure, t)}
+        detail={failureDetail(journal.failure, t)}
       />
     {:else}
       {#if journalDenied > 0}
@@ -386,8 +387,8 @@ async function removeShare(share: ConnectionShare) {
       <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
     {:else if !requests.ok}
       <Notice
-        lead={t(`failure.${requests.failure.code}`)}
-        detail={requests.failure.detail === "" ? t("daemon.noDetail") : requests.failure.detail}
+        lead={failureLead(requests.failure, t)}
+        detail={failureDetail(requests.failure, t)}
       />
     {:else}
       <DataTable

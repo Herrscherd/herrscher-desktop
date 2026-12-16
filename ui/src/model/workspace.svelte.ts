@@ -1,5 +1,5 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
-import { type Language, translator } from "../i18n";
+import { type Language, type Translate, translator } from "../i18n";
 import {
   type ApprovalDetails,
   type ApprovalScope,
@@ -31,8 +31,9 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
-import { type GatewayCheck, gatewayChecksOf } from "./gateways";
-import { type HealthSnapshot, parseHealth } from "./health";
+import { failureDetail } from "./failure";
+import type { GatewayCheck } from "./gateways";
+import { HealthSource } from "./health.svelte";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
@@ -173,9 +174,9 @@ export class Workspace {
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
-  healthSnapshot = $state.raw<HealthSnapshot | null>(null);
+  readonly health = new HealthSource();
   get gatewayChecks(): GatewayCheck[] {
-    return this.healthSnapshot === null ? [] : gatewayChecksOf(this.healthSnapshot);
+    return this.health.gatewayChecks;
   }
   dailySpend = $state.raw<DailySpend | null>(null);
   schedules = $state.raw<ScheduleRow[]>([]);
@@ -196,7 +197,13 @@ export class Workspace {
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
   grantedToday = $state<number | null>(null);
-  signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  #settledFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  get signalFaults(): Partial<Record<SignalName, SignalFault>> {
+    const healthFault = this.health.fault;
+    return healthFault === null
+      ? this.#settledFaults
+      : { ...this.#settledFaults, health: healthFault };
+  }
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
@@ -714,28 +721,18 @@ export class Workspace {
     const grantedCall = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
       ? runCommand(grantedArgv(), language)
       : null;
-    const [
-      healthCall,
-      overview,
-      approvals,
-      granted,
-      infos,
-      usageCall,
-      hosts,
-      schedules,
-      projectList,
-    ] = await Promise.all([
-      timed(["health", "--json"]),
-      runCommand(["session", "overview"], language),
-      runCommand(["approve", "list", "--json"], language),
-      grantedCall,
-      runCommand(["session", "info"], language),
-      timed(["usage", "--range", "24h", "--json"]),
-      runCommand(["host", "list", "--json"], language),
-      runCommand(["schedule", "list", "--json"], language),
-      projectCall,
-    ]);
-    const health = healthCall.reply;
+    const [health, overview, approvals, granted, infos, usageCall, hosts, schedules, projectList] =
+      await Promise.all([
+        this.health.refresh(language),
+        runCommand(["session", "overview"], language),
+        runCommand(["approve", "list", "--json"], language),
+        grantedCall,
+        runCommand(["session", "info"], language),
+        timed(["usage", "--range", "24h", "--json"]),
+        runCommand(["host", "list", "--json"], language),
+        runCommand(["schedule", "list", "--json"], language),
+        projectCall,
+      ]);
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
       return;
@@ -743,21 +740,9 @@ export class Workspace {
     this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
       this.hostRows = list;
     });
-    this.#settle(
-      "health",
-      readSignal(
-        health,
-        (json) => {
-          const snapshot = parseHealth(json);
-          return snapshot !== null && snapshot.daemon.version !== "" ? snapshot : null;
-        },
-        "health",
-      ),
-      (snapshot) => {
-        this.version = snapshot.daemon.version;
-        this.healthSnapshot = snapshot;
-      },
-    );
+    if (health.ok) {
+      this.version = health.value.daemon.version;
+    }
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
     });
@@ -975,16 +960,16 @@ export class Workspace {
       this.#clearFault(signal);
       return;
     }
-    this.signalFaults = { ...this.signalFaults, [signal]: reading.fault };
+    this.#settledFaults = { ...this.#settledFaults, [signal]: reading.fault };
   }
 
   #clearFault(signal: SignalName) {
-    if (this.signalFaults[signal] === undefined) {
+    if (this.#settledFaults[signal] === undefined) {
       return;
     }
-    const remaining = { ...this.signalFaults };
+    const remaining = { ...this.#settledFaults };
     delete remaining[signal];
-    this.signalFaults = remaining;
+    this.#settledFaults = remaining;
   }
 
   async #fetchPullRequest(name: string, lifetime: number): Promise<PullRequestView | null> {
@@ -997,7 +982,7 @@ export class Workspace {
     }
     const read = readingOutcome(show, parsePullRequestShow, "session pr show");
     if (!read.ok) {
-      return { kind: "unavailable", reason: refusalReason(read) };
+      return { kind: "unavailable", reason: refusalReason(read, translator(this.#language)) };
     }
     if (!read.value.recorded) {
       return { kind: "unrecorded" };
@@ -1025,7 +1010,10 @@ export class Workspace {
       kind: "loaded",
       pr,
       details,
-      checks: checksView(readingOutcome(checks, parseChecks, "session pr checks")),
+      checks: checksView(
+        readingOutcome(checks, parseChecks, "session pr checks"),
+        translator(this.#language),
+      ),
     };
   }
 
@@ -1047,7 +1035,7 @@ export class Workspace {
     }
     const read = readingOutcome(status, parsePullRequestDetails, "session pr status");
     if (!read.ok) {
-      return { kind: "unavailable", reason: refusalReason(read) };
+      return { kind: "unavailable", reason: refusalReason(read, translator(this.#language)) };
     }
     if (this.sessions.some((session) => session.name === name)) {
       this.#pullRequestDetails.set(name, { number, details: read.value });
@@ -1326,18 +1314,18 @@ export class Workspace {
   }
 }
 
-function refusalReason<T>(read: Reading<T>): string | null {
+function refusalReason<T>(read: Reading<T>, translate: Translate): string | null {
   if (read.ok) {
     return null;
   }
-  return read.failure.code === "command_refused" ? read.failure.detail : null;
+  return read.failure.code === "command_refused" ? failureDetail(read.failure, translate) : null;
 }
 
-function checksView(read: Reading<PullRequestCheck[]>): ChecksView {
+function checksView(read: Reading<PullRequestCheck[]>, translate: Translate): ChecksView {
   if (read.ok) {
     return { kind: "loaded", checks: read.value };
   }
-  return { kind: "unavailable", reason: refusalReason(read) };
+  return { kind: "unavailable", reason: refusalReason(read, translate) };
 }
 
 function withUnknownType(types: string[], t: string): string[] {

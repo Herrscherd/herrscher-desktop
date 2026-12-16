@@ -7,6 +7,8 @@ import { type AgentProfile, replyLabel } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
 import { loadAgents, loadModels } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import type { ModelOption } from "../model/models";
@@ -14,10 +16,11 @@ import BotSettingsCard from "./BotSettingsCard.svelte";
 import NewAgent from "./NewAgent.svelte";
 
 interface Props {
+  health: HealthSource;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 let bots = $state<Listing<AgentProfile> | null>(null);
@@ -122,8 +125,8 @@ function modelText(profile: AgentProfile): string {
   </Stack>
   {#if creationFailure !== null}
     <Notice
-      lead={t(`failure.${creationFailure.code}`)}
-      detail={creationFailure.detail === "" ? t("daemon.noDetail") : creationFailure.detail}
+      lead={failureLead(creationFailure, t)}
+      detail={failureDetail(creationFailure, t)}
     />
   {/if}
   {#if !daemonOnline && lastRead !== null}
@@ -134,8 +137,8 @@ function modelText(profile: AgentProfile): string {
     <Text tone="di">{daemonOnline ? t("bots.loading") : t("bots.offline")}</Text>
   {:else if !bots.ok}
     <Notice
-      lead={t(`failure.${bots.failure.code}`)}
-      detail={bots.failure.detail === "" ? t("daemon.noDetail") : bots.failure.detail}
+      lead={failureLead(bots.failure, t)}
+      detail={failureDetail(bots.failure, t)}
     />
   {:else if bots.items.length === 0}
     <Text tone="di">{t("bots.none")}</Text>
@@ -158,5 +161,5 @@ function modelText(profile: AgentProfile): string {
 </Stack>
 
 {#if creation !== null}
-  <NewAgent agents={creation} onclose={closeCreation} />
+  <NewAgent agents={creation} onclose={closeCreation} {health} />
 {/if}
