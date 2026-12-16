@@ -149,6 +149,22 @@ describe("applyWithRevision", () => {
     expect(result).toEqual({ kind: "refused", reason: "bad profile" });
   });
 
+  it("keeps a refusal that gives no reason as a refusal, distinct from a write never sent", async () => {
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "refused", reason: "" }));
+    const read = vi.fn(async (): Promise<Snapshot> => start);
+    expect(await applyWithRevision(start, compact, write, read)).toEqual({
+      kind: "refused",
+      reason: "",
+    });
+  });
+
+  it("reports a write never sent for its size as oversized when the revision did not move", async () => {
+    const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "oversized" }));
+    const read = vi.fn(async (): Promise<Snapshot> => start);
+    expect(await applyWithRevision(start, compact, write, read)).toEqual({ kind: "oversized" });
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
   it("stops with a failure when the write fails, without retrying", async () => {
     const write = vi.fn(async (): Promise<WriteResult> => ({ kind: "failed" }));
     const read = vi.fn(async () => null);

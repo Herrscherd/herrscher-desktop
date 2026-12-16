@@ -140,6 +140,9 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
   </Frozen>
   <ProfileSettings {registry} />
   {#if registry.saveFailure !== null}
-    <Notice lead={t("appearance.saveFailed")} detail={registry.saveFailure.detail} />
+    <Notice
+      lead={t("appearance.saveFailed")}
+      detail={registry.saveFailure.detail === "" ? t("daemon.noDetail") : registry.saveFailure.detail}
+    />
   {/if}
 </Stack>

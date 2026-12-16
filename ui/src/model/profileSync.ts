@@ -53,11 +53,13 @@ export interface Snapshot {
 export type WriteResult =
   | { kind: "saved"; revision: string }
   | { kind: "refused"; reason: string }
+  | { kind: "oversized" }
   | { kind: "failed" };
 
 export type ApplyResult =
   | { kind: "saved"; snapshot: Snapshot }
   | { kind: "refused"; reason: string }
+  | { kind: "oversized" }
   | { kind: "conflict"; snapshot: Snapshot }
   | { kind: "readonly"; snapshot: Snapshot }
   | { kind: "failed" };
@@ -99,7 +101,7 @@ export async function applyWithRevision(
       return { kind: "readonly", snapshot: fresh };
     }
     if (fresh.revision === current.revision) {
-      return { kind: "refused", reason: result.reason };
+      return result.kind === "refused" ? result : { kind: "oversized" };
     }
     current = fresh;
   }
