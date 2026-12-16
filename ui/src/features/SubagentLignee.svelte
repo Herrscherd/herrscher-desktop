@@ -78,7 +78,7 @@ function rowElapsed(row: Session): string {
         <Stack direction="row" align="center" gap={2} height={36} paddingX={2}>
           <Icon glyph={FileText} size={13} tone="mu" />
           <Text size="sm" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
-          <Text size="xs" tone="di" truncate grow>{changedSince}</Text>
+          <Text size="xs" tone="di" truncate>{changedSince}</Text>
           <Text size="xs" tone="ok" numeric>{`+${changes.totals.added}`}</Text>
           <Text size="xs" tone="err" numeric>{`−${changes.totals.removed}`}</Text>
         </Stack>
@@ -86,7 +86,7 @@ function rowElapsed(row: Session): string {
     {/if}
     <Stack direction="column" gap={0} fid="lignee-arbre">
       <Stack direction="row" align="center" gap={2} height={24} paddingX={2}>
-        <Text size="xs" tone="di" weight={500} grow>{t("subagents.lineage")}</Text>
+        <Text size="xs" tone="di" weight={500}>{t("subagents.lineage")}</Text>
         <Text size="xs" tone="di" numeric>{t("subagents.lineageRunning", { count: running })}</Text>
       </Stack>
       {#each treeRows as row, index (row.session.name)}
@@ -115,7 +115,7 @@ function rowElapsed(row: Session): string {
     </Stack>
     <Stack direction="row" align="center" gap={2} height={30} paddingX={2} fid="lignee-precedents">
       <Icon glyph={UsersGlyph} size={14} tone="mu" />
-      <Text size="sm" tone="tx" truncate grow>{t("subagents.previousTitle")}</Text>
+      <Text size="sm" tone="tx" truncate>{t("subagents.previousTitle")}</Text>
       <Text size="xs" tone="di" numeric>{String(session.previousAgents.length)}</Text>
     </Stack>
     <Stack height={1} wash="foot" marginCss="4px 0" fid="lignee-separateur">
@@ -128,31 +128,31 @@ function rowElapsed(row: Session): string {
       {#if modelLine !== ""}
         <Stack direction="row" align="center" height={22}>
           <Text size="sm" tone="di" width="92px">{t("subagents.detail.model")}</Text>
-          <Text size="sm" tone="tx" truncate grow>{modelLine}</Text>
+          <Text size="sm" tone="tx" truncate>{modelLine}</Text>
         </Stack>
       {/if}
       {#if launchedBy !== ""}
         <Stack direction="row" align="center" height={22}>
           <Text size="sm" tone="di" width="92px">{t("subagents.detail.launchedBy")}</Text>
-          <Text size="sm" tone="tx" truncate grow>{launchedBy}</Text>
+          <Text size="sm" tone="tx" truncate>{launchedBy}</Text>
         </Stack>
       {/if}
       {#if session.usage !== null}
         <Stack direction="row" align="center" height={22}>
           <Text size="sm" tone="di" width="92px">{t("subagents.detail.tools")}</Text>
-          <Text size="sm" tone="tx" truncate grow>{t(session.usage.toolCalls === 1 ? "subagents.calls.one" : "subagents.calls.many", { count: session.usage.toolCalls })}</Text>
+          <Text size="sm" tone="tx" truncate>{t(session.usage.toolCalls === 1 ? "subagents.calls.one" : "subagents.calls.many", { count: session.usage.toolCalls })}</Text>
         </Stack>
       {/if}
       {#if contextShare !== ""}
         <Stack direction="row" align="center" height={22}>
           <Text size="sm" tone="di" width="92px">{t("subagents.detail.context")}</Text>
-          <Text size="sm" tone="tx" numeric truncate grow>{contextShare}</Text>
+          <Text size="sm" tone="tx" numeric truncate>{contextShare}</Text>
         </Stack>
       {/if}
       {#if session.usage !== null}
         <Stack direction="row" align="center" height={22}>
           <Text size="sm" tone="di" width="92px">{t("subagents.detail.cost")}</Text>
-          <Text size="sm" tone="tx" numeric truncate grow>{`${formatDollars(language, session.usage.cost)}, ${t("subagents.detail.costHint")}`}</Text>
+          <Text size="sm" tone="tx" numeric truncate>{`${formatDollars(language, session.usage.cost)}, ${t("subagents.detail.costHint")}`}</Text>
         </Stack>
       {/if}
     </Stack>
@@ -167,11 +167,11 @@ function rowElapsed(row: Session): string {
       <Text size="xs" tone="di" weight={500}>{t("subagents.side.context")}</Text>
       <Stack direction="row" align="center" height={22}>
         <Text size="sm" tone="di" width="92px">{t("subagents.detail.model")}</Text>
-        <Text size="sm" tone="tx" truncate grow>{modelLine}</Text>
+        <Text size="sm" tone="tx" truncate>{modelLine}</Text>
       </Stack>
       <Stack direction="row" align="center" height={22}>
         <Text size="sm" tone="di" width="92px">{t("subagents.detail.context")}</Text>
-        <Text size="sm" tone="tx" numeric truncate grow>{contextShare}</Text>
+        <Text size="sm" tone="tx" numeric truncate>{contextShare}</Text>
       </Stack>
     </Stack>
   {:else}
@@ -180,11 +180,11 @@ function rowElapsed(row: Session): string {
       <Stack direction="row" align="center" height={22}>
         <Text size="sm" tone="di" width="92px">{t("subagents.git.branch")}</Text>
         <Icon glyph={GitBranch} size={12} tone="di" />
-        <Text size="sm" tone="tx" mono truncate grow>{git?.branch ?? session.branch}</Text>
+        <Text size="sm" tone="tx" mono truncate>{git?.branch ?? session.branch}</Text>
       </Stack>
       <Stack direction="row" align="center" height={22}>
         <Text size="sm" tone="di" width="92px">{t("subagents.git.base")}</Text>
-        <Text size="sm" tone="tx" mono truncate grow>{git?.base ?? ""}</Text>
+        <Text size="sm" tone="tx" mono truncate>{git?.base ?? ""}</Text>
       </Stack>
       <Stack direction="row" align="center" height={22}>
         <Text size="sm" tone="di" width="92px">{t("subagents.git.ahead")}</Text>
@@ -201,7 +201,7 @@ function rowElapsed(row: Session): string {
       {#each git?.unpushed ?? [] as commit (commit.sha)}
         <Stack direction="row" align="center" height={22} gap={2}>
           <Text size="xs" tone="di" mono>{commit.sha.slice(0, 7)}</Text>
-          <Text size="sm" tone="tx" truncate grow>{commit.subject}</Text>
+          <Text size="sm" tone="tx" truncate>{commit.subject}</Text>
         </Stack>
       {/each}
     </Stack>
