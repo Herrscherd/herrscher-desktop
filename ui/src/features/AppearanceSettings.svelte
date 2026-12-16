@@ -135,9 +135,6 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
       </Stack>
     {/snippet}
   </SettingRow>
-  {#if registry.zoomRefused}
-    <Notice lead={t("appearance.zoomRefused")} />
-  {/if}
   </Frozen>
   <ProfileSettings {registry} />
   {#if registry.saveFailure !== null}
