@@ -72,7 +72,7 @@ export class Salon {
 
   #start(name: string, retries: number) {
     this.transcripts[name] = emptyTranscript();
-    this.arrivals[name] = {};
+    this.arrivals[name] ??= {};
     this.links[name] = retries === 0 ? "following" : "reconnecting";
     const flow: Flow = {
       follow: null,
