@@ -307,8 +307,10 @@ onMount(() => {
       {workspace}
       parent={subagentsScreen.parent}
       focus={subagentsScreen.focus}
+      mode={subagentsScreen.mode}
       onsalon={(parent) => registry.open(subagentsRoute(parent))}
       onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
+      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
     />
     <SubagentsView
       {workspace}

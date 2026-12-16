@@ -40,7 +40,7 @@
       "maquette": "design/maquettes/SousAgentsLignee.dc.html",
       "route": "/?fixture=SubagentsLignee",
       "ready": "sous-agents-top",
-      "note": "La vue Lignée n'est pas encore construite : cette entrée compare le salon à la maquette Lignée et doit rester en-cours.",
+      "note": "La vue Lignée est construite et routée ; les écarts pixel restent à réaliser, l'entrée reste en-cours jusqu'à un rapport vert.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     }
