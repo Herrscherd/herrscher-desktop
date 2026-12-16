@@ -161,6 +161,14 @@ describe("fleetRows", () => {
     expect(rows[0]).toMatchObject({ title: "Refactor the parser", model: "claude-sonnet-5-5" });
   });
 
+  it("titles the row with the daemon title ahead of the task", () => {
+    const rows = fleetRows(
+      [session("alpha", { task: "Refactor the parser", title: "Parser refactor" })],
+      signals(),
+    );
+    expect(rows[0]?.title).toBe("Parser refactor");
+  });
+
   it("falls back to the session name when there is no task", () => {
     const rows = fleetRows([session("alpha")], signals());
     expect(rows[0]?.title).toBe("alpha");

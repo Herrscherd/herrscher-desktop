@@ -8,7 +8,7 @@ import { accountDetailOf } from "./newSession";
 import { type ProjectMark, projectMarkOf, projectMonogram } from "./projects";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
-import type { Session } from "./sessions";
+import { type Session, titleOf } from "./sessions";
 import type { ShortcutTarget } from "./shortcuts";
 import type { ContributedAction } from "./surfaces";
 
@@ -193,8 +193,8 @@ function sessionEntries({ sessions, projects, translate }: PaletteSource): Palet
   return sessions.map((session) => ({
     key: `session:${session.name}`,
     group: "sessions",
-    label: session.name,
-    detail: session.task,
+    label: titleOf(session),
+    detail: "",
     badge: projectMonogram(projectMarkOf(session.project, projects)),
     statusLabel: session.status === "running" ? translate("status.running") : null,
     note: null,

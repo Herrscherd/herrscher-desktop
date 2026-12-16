@@ -152,12 +152,14 @@ describe("buildPaletteEntries", () => {
     expect(entriesFor().every((entry) => entry.note === null)).toBe(true);
   });
 
-  it("selects a session by its name, with its task as detail", () => {
+  it("labels a session with its title and selects it by its name", () => {
     expect(
-      entriesFor([session({ task: "Inventory" })]).find((entry) => entry.group === "sessions"),
+      entriesFor([session({ title: "Inventaire du protocole client" })]).find(
+        (entry) => entry.group === "sessions",
+      ),
     ).toMatchObject({
-      label: "alpha",
-      detail: "Inventory",
+      label: "Inventaire du protocole client",
+      detail: "",
       command: { kind: "select", name: "alpha" },
     });
   });
@@ -267,14 +269,13 @@ describe("filterPaletteEntries", () => {
     expect(labels).toEqual(["session accounts", "Providers and accounts"]);
   });
 
-  it("finds an entry through its subtitle when the label does not match", () => {
-    const withTask = entriesFor(
-      [session({ name: "alpha" }), session({ name: "gamma", task: "Suivie sur Telegram" })],
+  it("finds a session through its title, which is its label", () => {
+    const titled = entriesFor(
+      [session({ name: "alpha" }), session({ name: "gamma", title: "Synchro du studio Roblox" })],
       [overview, accounts],
     );
-    const labels = filterPaletteEntries(withTask, "tele").map((entry) => entry.label);
-    expect(labels).toContain("gamma");
-    expect(labels).not.toContain("alpha");
+    const labels = filterPaletteEntries(titled, "roblox").map((entry) => entry.label);
+    expect(labels).toEqual(["Synchro du studio Roblox"]);
   });
 
   it("returns nothing when no entry matches", () => {

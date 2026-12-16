@@ -58,6 +58,11 @@ describe("filterSessions", () => {
     expect(filterSessions(sessions, "codex").map((item) => item.name)).toEqual(["fix/clippy"]);
   });
 
+  it("matches the title the daemon gives a session", () => {
+    const titled = [session({ name: "feat/menu", task: "", title: "Refonte du menu" })];
+    expect(filterSessions(titled, "refonte").map((item) => item.name)).toEqual(["feat/menu"]);
+  });
+
   it("ignores case and requires every word to match", () => {
     expect(filterSessions(sessions, "HERRSCHER protocole").map((item) => item.name)).toEqual([
       "feat/protocol-schema",

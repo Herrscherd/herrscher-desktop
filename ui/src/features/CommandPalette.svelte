@@ -32,7 +32,7 @@ import {
 import { type ProjectMark, projectMarkOf, projectMonogram } from "../model/projects";
 import type { AccountLimits } from "../model/providers";
 import type { SettingsGroup } from "../model/registry";
-import type { Session } from "../model/sessions";
+import { type Session, titleOf } from "../model/sessions";
 import type { ContributedAction } from "../model/surfaces";
 
 interface Props {
@@ -190,7 +190,7 @@ onMount(() => {
   {#if current !== null}
     <Chip size="xs">
       <Badge text={projectMonogram(projectMarkOf(current.project, projects))} size={14} />
-      {current.task}
+      {titleOf(current)}
     </Chip>
   {/if}
 {/snippet}
@@ -205,7 +205,7 @@ onMount(() => {
       expanded={visible.length > 0}
       activeId={list.activeId}
       oninput={() => list.rest("first")}
-      context={current !== null && current.task !== "" ? contextChip : undefined}
+      context={current !== null && titleOf(current) !== "" ? contextChip : undefined}
       onkeydown={(event) => list.keydown(event)}
     />
   {/snippet}
