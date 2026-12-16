@@ -89,7 +89,7 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     height: auto;
     min-height: 38px;
     flex-wrap: wrap;
-    padding-block: 6px;
+    padding-block: 5px;
   }
 
   .body {
