@@ -53,10 +53,10 @@ function wholeDaysBetween(startedAt: number, now: number, elapsed: number): numb
   const startDay = startOfDay(new Date(startedAt));
   const nowDay = startOfDay(new Date(now));
   const calendarDays = Math.round((nowDay - startDay) / dayMs);
-  if (calendarDays <= 0 || !crossesDaylightChange(startedAt, now)) {
+  if (calendarDays < 1 || !crossesDaylightChange(startedAt, now)) {
     return calendarDays;
   }
-  return Math.max(1, Math.round(elapsed / dayMs));
+  return Math.max(Math.round(elapsed / dayMs), Math.min(calendarDays, 2));
 }
 
 export function elapsedSince(startedAt: number, now: number): Elapsed {
