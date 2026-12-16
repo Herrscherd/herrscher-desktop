@@ -22,6 +22,7 @@ import {
   Pill,
   QueuedLine,
   ScrollArea,
+  Segmented,
   Spacer,
   Step,
   Text,
@@ -40,6 +41,7 @@ import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
+import { reviewRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
@@ -123,6 +125,10 @@ const headerSignals = $derived({
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
 let view = $state<"conversation" | "salon">("conversation");
+const sessionViews = $derived([
+  { value: "conversation", label: t("conversation.view.conversation") },
+  { value: "changes", label: t("conversation.view.changes") },
+] as const);
 const salonShown = $derived(view === "salon" && thread.length > 0);
 const salonAgents = $derived(session ? [session, ...thread] : []);
 const salon = untrack(() => new Salon());
@@ -158,6 +164,16 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
         {/if}
       {/if}
+      <Segmented
+        label={t("conversation.views")}
+        options={sessionViews}
+        value="conversation"
+        onselect={(next) => {
+          if (next === "changes") {
+            registry.open(reviewRoute("changes"));
+          }
+        }}
+      />
       <Spacer />
       {#if thread.length > 0}
         <Button variant={salonShown ? "secondary" : "ghost"} size="sm" onclick={() => (view = salonShown ? "conversation" : "salon")}>
