@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import { ChevronsUpDown } from "./icons";
 
@@ -13,7 +14,7 @@ export interface SelectGroup {
   options: SelectOption[];
 }
 
-interface Props {
+interface Props extends Fidable {
   value?: string;
   label: string;
   groups: SelectGroup[];
@@ -22,6 +23,7 @@ interface Props {
   width?: string | undefined;
   leading?: "default" | "body";
   chevron?: boolean;
+  tooltip?: boolean;
 }
 
 let {
@@ -33,7 +35,13 @@ let {
   width,
   leading = "default",
   chevron = false,
+  tooltip = false,
+  fid = undefined,
 }: Props = $props();
+
+const selectedLabel = $derived(
+  groups.flatMap((group) => group.options).find((option) => option.value === value)?.label,
+);
 </script>
 
 {#snippet control()}
@@ -44,6 +52,8 @@ let {
     style:width={chevron ? undefined : width}
     {disabled}
     aria-label={label}
+    title={tooltip ? selectedLabel : undefined}
+    data-fid={fid}
     data-leading={leading === "body" ? leading : undefined}
     bind:value
   >
@@ -84,6 +94,7 @@ let {
     background: var(--secondary);
     color-scheme: dark;
     cursor: pointer;
+    text-overflow: ellipsis;
   }
 
   .select:disabled {
