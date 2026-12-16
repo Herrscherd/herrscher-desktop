@@ -37,7 +37,7 @@ function letterOf(name: string): string {
             letter={letterOf(message.name)}
             color={agentColorOf(message.name)}
             principal={message.principal}
-            mark={message.principal ? brand : null}
+            mark={null}
             badge={message.principal ? t("salon.principal") : ""}
             text={message.text}
           />
@@ -59,7 +59,7 @@ function letterOf(name: string): string {
         letter={letterOf(agent.name)}
         color={agentColorOf(agent.name)}
         principal={agent.name === parent}
-        mark={agent.name === parent ? brand : null}
+        mark={null}
         dot={dotOf(agent.status)}
         detail={agent.task}
       />
