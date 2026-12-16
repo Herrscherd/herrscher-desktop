@@ -46,6 +46,7 @@ function account(overrides: Partial<AccountLimits> = {}): AccountLimits {
     plan: "Claude Team",
     status: "ready",
     limits: [],
+    projectCount: 0,
     ...overrides,
   };
 }
