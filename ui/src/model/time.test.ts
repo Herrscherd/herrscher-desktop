@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import { clockOfDay, clockReading, durationText, elapsedSince, stepClock } from "./time";
 
@@ -61,6 +61,40 @@ describe("elapsedSince", () => {
 
   it("never reports a negative duration", () => {
     expect(elapsedSince(now + 5 * 60_000, now)).toEqual({ unit: "minutes", count: 0 });
+  });
+});
+
+describe("elapsedSince across a daylight-saving change", () => {
+  const hour = 60 * 60_000;
+  const originalTimezone = process.env.TZ;
+
+  beforeAll(() => {
+    process.env.TZ = "Europe/Paris";
+  });
+
+  afterAll(() => {
+    if (originalTimezone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = originalTimezone;
+    }
+  });
+
+  it("counts 48 hours as two days over the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
+  });
+
+  it("keeps yesterday for a short night that crosses the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 2, 29, 6, 0).getTime())).toEqual({
+      unit: "yesterday",
+    });
+  });
+
+  it("counts 48 hours as two days over the autumn change, not as yesterday", () => {
+    const start = new Date(2026, 9, 24, 0, 30).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
   });
 });
 

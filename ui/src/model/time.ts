@@ -45,17 +45,29 @@ export function durationText(milliseconds: number, t: Translate): string {
     : t("turn.durationMinutes", { minutes, seconds });
 }
 
-export function elapsedSince(startedAt: number, now: number): Elapsed {
+function crossesDaylightChange(startedAt: number, now: number): boolean {
+  return new Date(startedAt).getTimezoneOffset() !== new Date(now).getTimezoneOffset();
+}
+
+function wholeDaysBetween(startedAt: number, now: number, elapsed: number): number {
   const startDay = startOfDay(new Date(startedAt));
   const nowDay = startOfDay(new Date(now));
-  const days = Math.round((nowDay - startDay) / dayMs);
+  const calendarDays = Math.round((nowDay - startDay) / dayMs);
+  if (calendarDays <= 0 || !crossesDaylightChange(startedAt, now)) {
+    return calendarDays;
+  }
+  return Math.max(1, Math.round(elapsed / dayMs));
+}
+
+export function elapsedSince(startedAt: number, now: number): Elapsed {
+  const elapsed = Math.max(0, now - startedAt);
+  const days = wholeDaysBetween(startedAt, now, elapsed);
   if (days === 1) {
     return { unit: "yesterday" };
   }
   if (days > 1) {
     return { unit: "days", count: days };
   }
-  const elapsed = Math.max(0, now - startedAt);
   if (elapsed < hourMs) {
     return { unit: "minutes", count: Math.floor(elapsed / minuteMs) };
   }
