@@ -823,16 +823,15 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
-    replies: {
-      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...recordedPullRequestReplies,
-    },
+    overlay: { nowMs: fixtureNowMs },
+    replies: reviewReplies(footerBase, footerBranch, true, [footerThread]),
   },
   ModeRevue: {
     kind: "view",
     view: "review",
     params: reviewRoute("revue").params,
     session: reviewedSession,
+    overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
       ...recordedPullRequestReplies,
@@ -848,6 +847,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
+    overlay: { nowMs: fixtureNowMs },
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
   },
   Flotte: {

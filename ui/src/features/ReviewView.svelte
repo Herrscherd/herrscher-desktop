@@ -42,6 +42,7 @@ import {
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
@@ -112,6 +113,7 @@ type View = "unified" | "split";
 const reviewRefreshMilliseconds = 30_000;
 
 let { workspace, reviewersPanel = true, initialTab = "files", onconversation }: Props = $props();
+const fixtureNow = fixtureOverlay()?.nowMs ?? null;
 
 const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
@@ -358,7 +360,7 @@ function sendAgentLabel(threads: ReviewThread[]): string {
 }
 
 function ageText(createdAt: string): string {
-  const age = ageOf(Date.now(), createdAt);
+  const age = ageOf(fixtureNow ?? workspace.now, createdAt);
   if (age === null) {
     return "";
   }
@@ -624,9 +626,7 @@ function onkeydown(event: KeyboardEvent) {
             {#snippet footer()}
               <Stack direction="column" gap={2} padding={3}>
                 <Text size="xs" tone="di">{t("review.gate.label")}</Text>
-                {#if review.pullRequest === null}
-                  <Text size="sm" tone="di">{t("review.gate.noPr")}</Text>
-                {:else}
+                {#if review.pullRequest !== null}
                   <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
                     {t("review.gate.checksLabel")}: {t(`git.checksState.${review.pullRequest.checks}`)}
                   </Text>
