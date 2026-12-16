@@ -21,6 +21,7 @@ import {
   Pill,
   QueuedLine,
   ScrollArea,
+  Segmented,
   Spacer,
   Step,
   Text,
@@ -148,6 +149,21 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/if}
       {/if}
       <Spacer />
+      {#if thread.length > 0}
+        <Segmented
+          label={t("conversation.label")}
+          options={[
+            { value: "conversation", label: t("conversation.tab") },
+            { value: "coulisses", label: t("salon.tab") },
+          ]}
+          value="conversation"
+          onselect={(value) => {
+            if (value === "coulisses") {
+              registry.open(subagentsRoute(session.name));
+            }
+          }}
+        />
+      {/if}
       <FollowMenu {session} {registry} />
       <ToggleChip
         label={t("focus.label")}

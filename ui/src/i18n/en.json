@@ -37,6 +37,8 @@
   "follow.copied": "Command copied",
   "follow.copyFailed": "Copy failed: select the command and copy it by hand.",
   "conversation.label": "Conversation",
+  "conversation.tab": "Conversation",
+  "salon.tab": "Backstage",
   "conversation.pick": "Pick a session",
   "conversation.pickHint": "Its conversation shows here and follows live.",
   "conversation.empty": "Nothing in the journal",
