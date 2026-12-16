@@ -47,6 +47,7 @@ export {
   CircleCheck,
   CircleDashed,
   CirclePause,
+  CircleQuestionMark,
   CircleX,
   Coins,
   Compass,

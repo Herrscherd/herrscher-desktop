@@ -14,6 +14,7 @@ import {
   CircleAlert,
   CircleDashed,
   CirclePause,
+  CircleQuestionMark,
   Coins,
   type DataColumn,
   DataTable,
@@ -213,6 +214,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
   idle: { label: "status.idle", glyph: Circle, tone: "di" },
   paused: { label: "status.paused", glyph: CirclePause, tone: "warn" },
   archived: { label: "status.archived", glyph: CircleDashed, tone: "di" },
+  unknown: { label: "status.unknown", glyph: CircleQuestionMark, tone: "mu" },
 };
 
 const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColumn> = {
@@ -292,7 +294,9 @@ function gatewaysOf(session: string): readonly string[] {
         <Text size="md" tone={statusTone} numeric>
           {row.kind === "awaiting"
             ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
-            : activityText(row, workspace.daemonNow, language, t)}
+            : row.kind === "unknown"
+              ? t("fleet.readIncomplete")
+              : activityText(row, workspace.daemonNow, language, t)}
         </Text>
       {/if}
     </Stack>
@@ -309,7 +313,7 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "branch"}
     <Text size="caption" tone="mu" mono title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
-    <Text size="md" tone="tx" numeric>{costText(row, language)}</Text>
+    <Text size="md" tone="tx" numeric>{costText(row, language, t)}</Text>
   {:else}
     {@const strip = gatewayStrip(row.gateways)}
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
@@ -344,7 +348,7 @@ function gatewaysOf(session: string): readonly string[] {
         placeholder={t("fleet.search")}
         width={220}
       />
-      <Button variant="primary" size="sm" icon={Plus} iconSize={13} onclick={onnew}>{t("newSession.open")}</Button>
+      <Button variant="primary" size="sm" icon={Plus} iconSize={13} fid="fleet-new" onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
@@ -549,7 +553,7 @@ function gatewaysOf(session: string): readonly string[] {
     {/if}
     <Card>
       {#snippet header()}
-        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
+        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content" fid="fleet-sessions-title">{t("fleet.sessionsTable")}</Text>
         <Spacer />
         <Stack direction="row" gap={2} align="center" scrollX paddingCss="4px" marginCss="-4px">
           <Button
@@ -559,6 +563,7 @@ function gatewaysOf(session: string): readonly string[] {
             iconSize={12}
             description={sortDescription("kind")}
             iconEnd={sortGlyph("kind")}
+            fid="fleet-sort-kind"
             onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
           >
           <Button
@@ -567,6 +572,7 @@ function gatewaysOf(session: string): readonly string[] {
             icon={sortGlyph("activity") ?? ArrowUp}
             iconSize={12}
             description={sortDescription("activity")}
+            fid="fleet-sort-activity"
             onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
           >
           <Segmented

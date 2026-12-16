@@ -53,6 +53,14 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "Flotte",
+      "maquette": "design/maquettes/Flotte.dc.html",
+      "route": "/?fixture=Flotte",
+      "ready": "fleet-new",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "ReglagesExecution",
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",
