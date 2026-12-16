@@ -367,7 +367,7 @@ describe("visibleFileOrder", () => {
     ]);
   });
 
-  it("drops a folder from the order when the query empties it", () => {
+  it("keeps only the files whose path matches a folder query", () => {
     const files = [file("a/x"), file("b/y"), file("a/z")];
     expect(visibleFileOrder(files, "b/").map((entry) => entry.path)).toEqual(["b/y"]);
   });
