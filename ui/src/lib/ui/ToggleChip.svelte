@@ -6,7 +6,7 @@ interface Props {
   label: string;
   pressed: boolean;
   keys: readonly string[];
-  keyshortcuts: string;
+  keyshortcuts?: string | undefined;
   onclick: () => void;
   children: Snippet;
 }

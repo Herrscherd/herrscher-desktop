@@ -29,8 +29,9 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
+import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
-import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
+import { shortcutModifier } from "../model/focus";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import type { Reading } from "../model/listing";
@@ -68,7 +69,9 @@ interface Props {
 let { workspace, onclose, presetAgent = "", presetPrompt = "" }: Props = $props();
 
 const { language, t } = useLocale();
-const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
+const platform = globalThis.navigator?.platform ?? "";
+const modifier = shortcutModifier(platform);
+const launchKeys = $derived(shortcutKeysOf(launchShortcutOf(platform), t));
 let prompt = $state(untrack(() => presetPrompt));
 let project = $state("");
 let base = $state("");
@@ -226,7 +229,7 @@ function dismissOnEscape(): boolean {
 useLayer(undefined, { dismiss: dismissOnEscape });
 
 function onPromptKeydown(event: KeyboardEvent) {
-  if (isLaunchKey(event)) {
+  if (isLaunchKey(event, modifier)) {
     event.preventDefault();
     void launch();
   }
@@ -239,8 +242,9 @@ function onPromptKeydown(event: KeyboardEvent) {
     <Text size="base" weight={500} tone="fg">{t("newSession.title")}</Text>
     <Spacer />
     <Stack direction="row" gap={1} align="center">
-      <Kbd>{t(shortcutModifierKeys[modifier])}</Kbd>
-      <Kbd>{t("keys.enter")}</Kbd>
+      {#each launchKeys as key}
+        <Kbd>{key}</Kbd>
+      {/each}
       <Text size="xs" tone="di">{t("newSession.launchHint")}</Text>
     </Stack>
     <Stack direction="row" gap={1} align="center">

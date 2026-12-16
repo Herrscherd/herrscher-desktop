@@ -290,6 +290,8 @@
   "newSession.notCreated": "The session was not created.",
   "keys.enter": "↵",
   "keys.escape": "Esc",
+  "keys.alt": "Alt",
+  "keys.shift": "Shift",
   "sessions.groupPinned": "Pinned",
   "sessions.groupRecent": "Recent",
   "session.pin": "Pin session",

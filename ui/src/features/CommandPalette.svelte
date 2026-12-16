@@ -18,6 +18,7 @@ import {
   SquareTerminal,
   Text,
 } from "../lib/ui";
+import { builtinShortcutTargets, shortcutKeysOf } from "../model/commandShortcuts";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
 import {
   buildPaletteEntries,
@@ -41,12 +42,27 @@ interface Props {
   contributed: ContributedAction[];
   layouts: string[];
   settings: SettingsGroup[];
+  view: string;
+  platform: string;
+  shortcuts: Record<string, string>;
   onchoose: (choice: PaletteChoice) => void;
   onclose: () => void;
 }
 
-let { sessions, projects, current, accounts, contributed, layouts, settings, onchoose, onclose }: Props =
-  $props();
+let {
+  sessions,
+  projects,
+  current,
+  accounts,
+  contributed,
+  layouts,
+  settings,
+  view,
+  platform,
+  shortcuts,
+  onchoose,
+  onclose,
+}: Props = $props();
 
 const { language, t, label } = useLocale();
 const listboxId = "palette-options";
@@ -85,6 +101,8 @@ const entries = $derived(
     contributed,
     layouts,
     settings,
+    view,
+    shortcuts: builtinShortcutTargets(platform, shortcuts),
     translate: t,
     label,
   }),
@@ -205,7 +223,7 @@ onMount(() => {
           icon={entry.icon === undefined ? null : paletteIcons[entry.icon]}
           statusLabel={entry.statusLabel}
           note={entry.note}
-          keys={trailingKeys(index)}
+          keys={[...shortcutKeysOf(entry.shortcut ?? null, t), ...trailingKeys(index)]}
           onchoose={() => void choose(entry)}
         />
       {/each}

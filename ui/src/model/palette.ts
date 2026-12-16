@@ -1,4 +1,5 @@
 import type { Translate } from "../i18n";
+import { type ActionId, actionDeclarations, paletteActionsIn, shortcutOfAction } from "./actions";
 import { brandInitial } from "./agents";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
@@ -8,9 +9,8 @@ import { type ProjectMark, projectMarkOf, projectMonogram } from "./projects";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
 import type { Session } from "./sessions";
+import type { ShortcutTarget } from "./shortcuts";
 import type { ContributedAction } from "./surfaces";
-
-export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
 
 export type PaletteGroup =
   | "current"
@@ -22,7 +22,7 @@ export type PaletteGroup =
   | "plugins";
 
 export type PaletteCommand =
-  | { kind: "action"; action: PaletteActionId }
+  | { kind: "action"; action: ActionId }
   | { kind: "select"; name: string }
   | { kind: "account"; session: string; profile: string }
   | { kind: "settings"; section: string }
@@ -48,6 +48,7 @@ export interface PaletteEntry {
   icon?: PaletteIcon;
   statusLabel: string | null;
   note: string | null;
+  shortcut?: string | null;
   command: PaletteCommand;
 }
 
@@ -62,14 +63,9 @@ export interface PaletteSource {
   contributed?: ContributedAction[];
   layouts?: string[];
   projects: ProjectMark[];
+  view: string;
+  shortcuts: ShortcutTarget[];
 }
-
-const actionLabels = {
-  newSession: "palette.action.newSession",
-  reconnect: "palette.action.reconnect",
-  toggleFocus: "palette.action.toggleFocus",
-  togglePanel: "palette.action.togglePanel",
-} as const;
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
   return [
@@ -174,17 +170,23 @@ function quotaDetail(entry: AccountLimits, translate: Translate): string {
   return translate("palette.account.quota", { plan, percent: String(percent) });
 }
 
-function actionEntries({ translate }: PaletteSource): PaletteEntry[] {
-  return (Object.keys(actionLabels) as PaletteActionId[]).map((action) => ({
+function actionEntries({ current, view, shortcuts, translate }: PaletteSource): PaletteEntry[] {
+  return paletteActionsIn(view, { hasSelection: current !== null }).map((action) => ({
     key: `action:${action}`,
     group: "actions",
-    label: translate(actionLabels[action]),
+    label: translate(actionDeclarations[action].label),
     detail: "",
     badge: null,
     statusLabel: null,
     note: null,
+    shortcut: shortcutTextOf(action, shortcuts),
     command: { kind: "action", action },
   }));
+}
+
+function shortcutTextOf(action: ActionId, shortcuts: ShortcutTarget[]): string | null {
+  const id = shortcutOfAction(action);
+  return shortcuts.find((target) => target.id === id)?.shortcut ?? null;
 }
 
 function sessionEntries({ sessions, projects, translate }: PaletteSource): PaletteEntry[] {

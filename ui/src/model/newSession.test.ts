@@ -166,15 +166,20 @@ describe("canLaunch", () => {
 describe("isLaunchKey", () => {
   const press = { key: "Enter", ctrlKey: false, metaKey: false, isComposing: false };
 
-  it("launches on Ctrl+Enter and Cmd+Enter", () => {
-    expect(isLaunchKey({ ...press, ctrlKey: true })).toBe(true);
-    expect(isLaunchKey({ ...press, metaKey: true })).toBe(true);
+  it("launches on the platform modifier with Enter", () => {
+    expect(isLaunchKey({ ...press, ctrlKey: true }, "ctrl")).toBe(true);
+    expect(isLaunchKey({ ...press, metaKey: true }, "meta")).toBe(true);
+  });
+
+  it("ignores the other platform's modifier", () => {
+    expect(isLaunchKey({ ...press, metaKey: true }, "ctrl")).toBe(false);
+    expect(isLaunchKey({ ...press, ctrlKey: true }, "meta")).toBe(false);
   });
 
   it("does not launch on a plain Enter, another key, or during IME composition", () => {
-    expect(isLaunchKey(press)).toBe(false);
-    expect(isLaunchKey({ ...press, key: "a", ctrlKey: true })).toBe(false);
-    expect(isLaunchKey({ ...press, ctrlKey: true, isComposing: true })).toBe(false);
+    expect(isLaunchKey(press, "ctrl")).toBe(false);
+    expect(isLaunchKey({ ...press, key: "a", ctrlKey: true }, "ctrl")).toBe(false);
+    expect(isLaunchKey({ ...press, ctrlKey: true, isComposing: true }, "ctrl")).toBe(false);
   });
 });
 

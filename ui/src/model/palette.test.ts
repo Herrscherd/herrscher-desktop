@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
+import { builtinShortcutTargets } from "./commandShortcuts";
 import type { DaemonVerb } from "./commands";
 import { terminalCommand } from "./follow";
 import { buildPaletteEntries, filterPaletteEntries, type PaletteEntry } from "./palette";
@@ -57,6 +58,8 @@ function entriesFor(
   current: Session | null = null,
   accounts: AccountLimits[] = [],
   settings: SettingsGroup[] = buildSettings([]),
+  view = "sessions",
+  platform = "Linux x86_64",
 ) {
   return buildPaletteEntries({
     sessions,
@@ -67,6 +70,8 @@ function entriesFor(
     translate,
     label,
     settings,
+    view,
+    shortcuts: builtinShortcutTargets(platform, {}),
   });
 }
 
@@ -80,7 +85,6 @@ describe("buildPaletteEntries", () => {
   it("lists the app actions first, then sessions, settings and daemon verbs", () => {
     const groups = entriesFor([session()], [overview]).map((entry) => entry.group);
     expect(groups).toEqual([
-      "actions",
       "actions",
       "actions",
       "actions",
@@ -108,7 +112,35 @@ describe("buildPaletteEntries", () => {
     const labels = entriesFor()
       .filter((entry) => entry.group === "actions")
       .map((entry) => entry.label);
-    expect(labels).toEqual(["New session", "Reconnect", "Focus mode", "Toggle panel"]);
+    expect(labels).toEqual(["New session", "Reconnect", "Toggle panel"]);
+  });
+
+  it("offers focus mode only once a session is selected", () => {
+    const actionsWithSession = entriesFor([claudeCurrent], [], claudeCurrent)
+      .filter((entry) => entry.group === "actions")
+      .map((entry) => entry.label);
+    expect(actionsWithSession).toContain("Focus mode");
+  });
+
+  it("shows the platform shortcut beside each action that has one", () => {
+    const shortcuts = Object.fromEntries(
+      entriesFor([claudeCurrent], [], claudeCurrent, [], buildSettings([]), "sessions", "MacIntel")
+        .filter((entry) => entry.group === "actions")
+        .map((entry) => [entry.label, entry.shortcut]),
+    );
+    expect(shortcuts).toEqual({
+      "New session": null,
+      Reconnect: null,
+      "Focus mode": "Meta+.",
+      "Toggle panel": null,
+    });
+  });
+
+  it("hides the session actions outside the sessions view", () => {
+    const labels = entriesFor([claudeCurrent], [], claudeCurrent, [], buildSettings([]), "fleet")
+      .filter((entry) => entry.group === "actions")
+      .map((entry) => entry.label);
+    expect(labels).toEqual(["New session", "Reconnect"]);
   });
 
   it("adds no note to the actions", () => {
@@ -305,6 +337,8 @@ describe("saved layouts in the palette", () => {
       translate,
       label,
       settings: [],
+      view: "sessions",
+      shortcuts: builtinShortcutTargets("Linux", {}),
       layouts: ["Focus", "Review"],
     }).filter((entry) => entry.command.kind === "layout");
     expect(entries.map((entry) => entry.label)).toEqual(["Focus", "Review"]);

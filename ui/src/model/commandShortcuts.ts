@@ -1,4 +1,5 @@
-import { focusShortcutKeys, shortcutModifier } from "./focus";
+import type { MessageKey, Translate } from "../i18n";
+import { shortcutModifier } from "./focus";
 import { effectiveShortcut, type KeyPress, type ShortcutTarget, targetForPress } from "./shortcuts";
 import type { ZoomAction } from "./zoom";
 
@@ -6,21 +7,68 @@ export const builtinShortcutIds = ["palette", "focus", "zoomIn", "zoomOut", "zoo
 
 export type BuiltinShortcutId = (typeof builtinShortcutIds)[number];
 
+const builtinKeys = {
+  palette: "K",
+  focus: ".",
+  zoomIn: "=",
+  zoomOut: "-",
+  zoomReset: "0",
+} as const satisfies Record<BuiltinShortcutId, string>;
+
+export const viewKeys = {
+  launch: "Enter",
+  reviewNext: "J",
+  reviewPrevious: "K",
+} as const;
+
+export function isBuiltinShortcutId(id: string | undefined): id is BuiltinShortcutId {
+  return builtinShortcutIds.some((builtin) => builtin === id);
+}
+
+export function primaryModifierOf(platform: string): "Control" | "Meta" {
+  return shortcutModifier(platform) === "meta" ? "Meta" : "Control";
+}
+
 export function defaultShortcutOf(id: BuiltinShortcutId, platform: string): string {
-  const modifier = shortcutModifier(platform);
-  const primary = modifier === "meta" ? "Meta" : "Control";
-  switch (id) {
-    case "palette":
-      return `${primary}+K`;
-    case "focus":
-      return focusShortcutKeys(modifier);
-    case "zoomIn":
-      return `${primary}+=`;
-    case "zoomOut":
-      return `${primary}+-`;
-    case "zoomReset":
-      return `${primary}+0`;
+  return `${primaryModifierOf(platform)}+${builtinKeys[id]}`;
+}
+
+export function launchShortcutOf(platform: string): string {
+  return `${primaryModifierOf(platform)}+${viewKeys.launch}`;
+}
+
+export function shortcutOf(
+  id: BuiltinShortcutId,
+  platform: string,
+  overrides: Record<string, string>,
+): string | null {
+  return effectiveShortcut(defaultShortcutOf(id, platform), overrides, id);
+}
+
+export function builtinShortcutTargets(
+  platform: string,
+  overrides: Record<string, string>,
+): ShortcutTarget[] {
+  return builtinShortcutIds.map((id) => ({ id, shortcut: shortcutOf(id, platform, overrides) }));
+}
+
+const partLabels = new Map<string, MessageKey>([
+  ["Control", "focus.modifier.ctrl"],
+  ["Meta", "focus.modifier.meta"],
+  ["Alt", "keys.alt"],
+  ["Shift", "keys.shift"],
+  ["Enter", "keys.enter"],
+  ["Escape", "keys.escape"],
+]);
+
+export function shortcutKeysOf(shortcut: string | null, translate: Translate): string[] {
+  if (shortcut === null) {
+    return [];
   }
+  return shortcut.split("+").map((part) => {
+    const key = partLabels.get(part);
+    return key === undefined ? part : translate(key);
+  });
 }
 
 export function zoomActionOf(id: string | undefined): ZoomAction | undefined {
@@ -34,16 +82,6 @@ export function zoomActionOf(id: string | undefined): ZoomAction | undefined {
     default:
       return undefined;
   }
-}
-
-export function builtinShortcutTargets(
-  platform: string,
-  overrides: Record<string, string>,
-): ShortcutTarget[] {
-  return builtinShortcutIds.map((id) => ({
-    id,
-    shortcut: effectiveShortcut(defaultShortcutOf(id, platform), overrides, id),
-  }));
 }
 
 export interface PressedKey extends KeyPress {

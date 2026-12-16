@@ -2,7 +2,8 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn, useLayer } from "../lib/ui";
-import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
+import { type ActionId, shortcutActions } from "../model/actions";
+import { builtinShortcutTargets, commandForPress, isBuiltinShortcutId } from "../model/commandShortcuts";
 import { ignoreConsumed } from "../model/consumedKeys";
 import {
   firstRunStorage,
@@ -198,6 +199,37 @@ $effect(() => {
   }
 });
 
+const actionHandlers = {
+  newSession: () => {
+    newSessionOpen = true;
+  },
+  reconnect: () => {
+    void workspace.reconnect();
+  },
+  toggleFocus: () => {
+    apply(afterFocusToggle(layout, hasSelection));
+  },
+  togglePanel: () => {
+    apply(afterPanelRequest(layout, hasSelection));
+  },
+  palette: () => {
+    paletteOpen = !paletteOpen;
+  },
+  zoomIn: () => {
+    void registry.changeZoom("in");
+  },
+  zoomOut: () => {
+    void registry.changeZoom("out");
+  },
+  zoomReset: () => {
+    void registry.changeZoom("reset");
+  },
+} satisfies Record<ActionId, () => void>;
+
+function runAction(action: ActionId) {
+  actionHandlers[action]();
+}
+
 function choosePaletteCommand(choice: PaletteChoice) {
   paletteOpen = false;
   if (choice.kind === "select") {
@@ -220,20 +252,7 @@ function choosePaletteCommand(choice: PaletteChoice) {
     registry.open(settingsRoute(choice.section));
     return;
   }
-  switch (choice.action) {
-    case "newSession":
-      newSessionOpen = true;
-      return;
-    case "reconnect":
-      void workspace.reconnect();
-      return;
-    case "toggleFocus":
-      apply(afterFocusToggle(layout, hasSelection));
-      return;
-    case "togglePanel":
-      apply(afterPanelRequest(layout, hasSelection));
-      return;
-  }
+  runAction(choice.action);
 }
 
 function shortcutAction(event: KeyboardEvent): string | undefined {
@@ -255,19 +274,16 @@ function togglePaletteOnShortcut(event: KeyboardEvent) {
     subagentsSearch?.focus();
     return;
   }
-  paletteOpen = !paletteOpen;
+  runAction("palette");
 }
 
 function onkeydown(event: KeyboardEvent) {
   const command = shortcutAction(event);
-  const zoom = zoomActionOf(command);
-  if (zoom !== undefined) {
-    event.preventDefault();
-    void registry.changeZoom(zoom);
-  } else if (!paletteOpen && command === "focus") {
-    event.preventDefault();
-    apply(afterFocusToggle(layout, hasSelection));
+  if (!isBuiltinShortcutId(command) || command === "palette" || (command === "focus" && paletteOpen)) {
+    return;
   }
+  event.preventDefault();
+  runAction(shortcutActions[command]);
 }
 
 const onShortcutKeydown = ignoreConsumed(onkeydown);
@@ -452,6 +468,9 @@ onMount(() => {
       contributed={registry.contributedActions}
       layouts={registry.persistent ? registry.layouts.map((layout) => layout.name) : []}
       settings={registry.settings}
+      view={registry.route.view}
+      {platform}
+      shortcuts={registry.shortcuts}
       onchoose={choosePaletteCommand}
       onclose={() => {
         paletteOpen = false;
