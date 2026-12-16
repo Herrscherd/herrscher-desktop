@@ -13,6 +13,8 @@ const host: HostRow = {
   memoryBytes: null,
   memoryUsedBytes: null,
   reachable: null,
+  reachableAt: null,
+  resourcesAt: null,
   keyChanged: false,
   maxSessions: 3,
   whenFull: "wait",
