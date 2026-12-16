@@ -180,6 +180,8 @@ const namedColour = new RegExp(
   "gi",
 );
 const declarationValue = /(?<![\w-])-{0,2}[a-z][a-z-]*\s*:\s*([^;{}]*)/g;
+const styleBlock = /<style\b[^>]*>([\s\S]*?)<\/style>/g;
+const styleAttribute = /(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const styleDirective = /(?<![\w-])style:[\w-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'{}>]+))/g;
 const sizedDeclaration =
   /(^|[\s;{"'`])((?:font-size|font|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
@@ -195,22 +197,56 @@ function colourOffenders(path: string, text: string): string[] {
   );
 }
 
-function namedColourOffenders(path: string, text: string): string[] {
-  const declarationOffenders = [...text.matchAll(declarationValue)].flatMap((declaration) => {
+type StyleSpan = { start: number; source: string; declarations: boolean };
+
+function valueSpan(
+  match: RegExpMatchArray,
+  source: string,
+  closingLength: number,
+  declarations: boolean,
+): StyleSpan {
+  const end = (match.index ?? 0) + match[0].length - closingLength;
+  return { start: end - source.length, source, declarations };
+}
+
+function styleSpans(path: string, text: string): StyleSpan[] {
+  if (path.endsWith(".css")) return [{ start: 0, source: text, declarations: true }];
+  if (!path.endsWith(".svelte")) return [];
+  return [
+    ...[...text.matchAll(styleBlock)].map((match) =>
+      valueSpan(match, match[1] ?? "", "</style>".length, true),
+    ),
+    ...[...text.matchAll(styleAttribute)].map((match) =>
+      valueSpan(match, match[1] ?? match[2] ?? "", 1, true),
+    ),
+    ...[...text.matchAll(styleDirective)].map((match) =>
+      valueSpan(
+        match,
+        match[1] ?? match[2] ?? match[3] ?? "",
+        match[3] === undefined ? 1 : 0,
+        false,
+      ),
+    ),
+  ];
+}
+
+function declarationValues(css: string): { index: number; value: string }[] {
+  return [...css.matchAll(declarationValue)].map((declaration) => {
     const value = declaration[1] ?? "";
-    const valueStart = (declaration.index ?? 0) + declaration[0].length - value.length;
-    return [...value.matchAll(namedColour)].map(
-      (match) =>
-        `${relative(sourceRoot, path)}:${lineOf(text, valueStart + (match.index ?? 0))} ${match[0]}`,
+    return { index: (declaration.index ?? 0) + declaration[0].length - value.length, value };
+  });
+}
+
+function namedColourOffenders(path: string, text: string): string[] {
+  return styleSpans(path, text).flatMap(({ start, source, declarations }) => {
+    const values = declarations ? declarationValues(source) : [{ index: 0, value: source }];
+    return values.flatMap(({ index, value }) =>
+      [...value.matchAll(namedColour)].map(
+        (match) =>
+          `${relative(sourceRoot, path)}:${lineOf(text, start + index + (match.index ?? 0))} ${match[0]}`,
+      ),
     );
   });
-  const directiveOffenders = [...text.matchAll(styleDirective)].flatMap((directive) => {
-    const value = directive[1] ?? directive[2] ?? directive[3] ?? "";
-    return [...value.matchAll(namedColour)].map(
-      (match) => `${relative(sourceRoot, path)}:${lineOf(text, directive.index ?? 0)} ${match[0]}`,
-    );
-  });
-  return [...declarationOffenders, ...directiveOffenders];
 }
 
 function sizeOffenders(path: string, text: string): string[] {
@@ -246,8 +282,9 @@ describe("tokens de design dans les composants", () => {
     expect(namedColourOffenders(chip, '<span style="color: white"></span>')).toEqual([
       "lib/ui/Chip.svelte:1 white",
     ]);
-    expect(namedColourOffenders(chip, ".chip {\n  color: white;\n}")).toEqual([
-      "lib/ui/Chip.svelte:2 white",
+    const chipStyle = join(libraryRoot, "Chip.css");
+    expect(namedColourOffenders(chipStyle, ".chip {\n  color: white;\n}")).toEqual([
+      "lib/ui/Chip.css:2 white",
     ]);
   });
 
@@ -262,13 +299,13 @@ describe("tokens de design dans les composants", () => {
   });
 
   it("signale une couleur nommée sur la ligne suivante d'une valeur multiligne", () => {
-    const chip = join(libraryRoot, "Chip.svelte");
+    const chipStyle = join(libraryRoot, "Chip.css");
     expect(
       namedColourOffenders(
-        chip,
+        chipStyle,
         ".chip {\n  background: linear-gradient(\n    to right,\n    white\n  );\n}",
       ),
-    ).toEqual(["lib/ui/Chip.svelte:4 white"]);
+    ).toEqual(["lib/ui/Chip.css:4 white"]);
   });
 
   it("signale une couleur nommée donnée par la directive style:", () => {
@@ -286,5 +323,46 @@ describe("tokens de design dans les composants", () => {
         '<span style="color: RGB(1, 2, 3)"></span>\n<i style="color: HSL(1 2% 3%)"></i>',
       ),
     ).toEqual(["lib/ui/Chip.svelte:1 RGB(", "lib/ui/Chip.svelte:2 HSL("]);
+  });
+
+  it("ne signale pas un mot suivi de deux-points et d'une couleur dans le texte d'un .ts", () => {
+    const status = join(libraryRoot, "status.ts");
+    expect(namedColourOffenders(status, "const label = 'status: red';")).toEqual([]);
+    expect(namedColourOffenders(status, "const label = 'Status: red';")).toEqual([]);
+  });
+
+  it("ne signale pas le texte qui suit l'attribut style=", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, '<span style="--tone: var(--ok)">label: red</span>')).toEqual(
+      [],
+    );
+  });
+
+  it("signale la couleur nommée de style= sans lire le texte qui suit", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, '<span style="color: white">label: red</span>')).toEqual([
+      "lib/ui/Chip.svelte:1 white",
+    ]);
+  });
+
+  it("signale une couleur nommée dans le bloc <style> d'un composant", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      namedColourOffenders(chip, "<style>\n  .chip {\n    color: white;\n  }\n</style>"),
+    ).toEqual(["lib/ui/Chip.svelte:3 white"]);
+  });
+
+  it("signale une couleur nommée nue dans la directive style: une seule fois", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, "<span style:color=white></span>")).toEqual([
+      "lib/ui/Chip.svelte:1 white",
+    ]);
+  });
+
+  it("signale une couleur nommée sur la ligne suivante d'un border multiligne", () => {
+    const chipStyle = join(libraryRoot, "Chip.css");
+    expect(namedColourOffenders(chipStyle, ".chip {\n  border: 1px solid\n    white;\n}")).toEqual([
+      "lib/ui/Chip.css:3 white",
+    ]);
   });
 });
