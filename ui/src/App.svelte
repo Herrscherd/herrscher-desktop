@@ -5,6 +5,7 @@ import type { FixtureScreen } from "./fixture/screens";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
+import { provideFixtureOverlay } from "./model/fixtureOverlay";
 import { nativeRoute, sessionsRoute, settingsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
@@ -35,6 +36,7 @@ const registry = new Registry(
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
+  provideFixtureOverlay(initialFixture.overlay ?? {});
   switch (initialFixture.kind) {
     case "session":
       registry.open(sessionsRoute);

@@ -20,7 +20,14 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
-import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
+import { fixtureOverlay } from "../model/fixtureOverlay";
+import {
+  followedGateways,
+  followSurfaces,
+  gatewayTitle,
+  surfaceKey,
+  terminalCommand,
+} from "../model/follow";
 import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
 import GatewayMark from "./GatewayMark.svelte";
@@ -36,9 +43,7 @@ type CopyState = "idle" | "copied" | "failed";
 
 const { t } = useLocale();
 const surfaces = $derived(followSurfaces(session.gateways));
-const gatewayNames = $derived(
-  surfaces.flatMap((surface) => (surface.kind === "gateway" ? [surface.name] : [])),
-);
+const gatewayNames = $derived(followedGateways(session.gateways));
 const triggerLabel = $derived(
   gatewayNames.length === 0
     ? t("follow.button")
@@ -48,7 +53,7 @@ const namedLabel = $derived(
   gatewayNames.length === 0 ? undefined : t("follow.buttonNamed", { gateways: gatewayNames.join(", ") }),
 );
 
-let open = $state(false);
+let open = $state(fixtureOverlay()?.follow ?? false);
 let copyState = $state<CopyState>("idle");
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
@@ -107,21 +112,24 @@ async function copyCommand() {
 
 <svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")} onclose={hide}>
+<Popover bind:wrapper open={open} label={t("follow.label")} fid="follow-popover" padded onclose={hide}>
   {#snippet trigger()}
     <Button
+      fid="follow-trigger"
       variant="strong"
       size="sm"
+      loose
       label={namedLabel ?? triggerLabel}
       title={namedLabel ?? triggerLabel}
       expanded={open}
       popup="dialog"
       onclick={toggle}
       iconEnd={ChevronDown}
+      iconSize={12}
     >
-      <Icon glyph={Share2} size={14} />
+      <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />
-      <Stack direction="row" align="center" gap={1}>
+      <Stack direction="row" align="center" gapCss="3px" marginCss="0 0 0 2px">
         {#each gatewayNames as name (name)}
           <GatewayMark svg={registry.brandMark(name)} size={12} tone="di" />
         {/each}

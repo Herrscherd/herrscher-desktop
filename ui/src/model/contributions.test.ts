@@ -30,6 +30,7 @@ describe("parseContributions", () => {
       {
         id: "fixture.board",
         label: "fixture.board.label",
+        description: "",
         icon: "bot",
         order: 2,
         opens: "fixture.board.view",

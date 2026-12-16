@@ -30,6 +30,7 @@ export interface UIMenuItem {
 export interface UIRailEntry {
   id: string;
   label: string;
+  description?: string;
   icon: string;
   order: number;
   opens: string;
@@ -163,6 +164,7 @@ function parseRail(declaration: Row, views: UIView[]): UIRailEntry[] {
       {
         id,
         label,
+        description: optionalString(item, "description"),
         icon: optionalString(item, "icon"),
         order: optionalNumber(item, "order"),
         opens,
