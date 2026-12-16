@@ -161,10 +161,11 @@ function addGradient(
   selfClosing: string,
 ): boolean {
   const gradient = attributesOf(attributes, gradientRules, ["id"]);
-  if (gradient === null) {
+  const id = gradient?.get("id") ?? "";
+  if (gradient === null || scan.gradients.has(id)) {
     return false;
   }
-  scan.gradients.add(gradient.get("id") ?? "");
+  scan.gradients.add(id);
   return opens(scan, name, selfClosing);
 }
 

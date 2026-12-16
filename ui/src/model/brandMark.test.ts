@@ -17,6 +17,16 @@ function markOfLength(length: number): string {
   return `${head}${segments}${" ".repeat(room - segments.length)}${tail}`;
 }
 
+function gradientMark(gradient: string, stop = `<stop offset="0" stop-color="#000"/>`): string {
+  return `${open}<defs><linearGradient ${gradient}>${stop}</linearGradient></defs><path d="M0 0" fill="#000"/></svg>`;
+}
+
+function stopMark(stop: string): string {
+  return `${open}<defs><linearGradient id="g"><stop offset="0" ${stop}/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`;
+}
+
+const loadingValues = ["url(https://example.com/x.svg)", "javascript:alert(1)"];
+
 function bundleWith(brand: string | undefined, icons: Record<string, string>): UIBundle {
   return {
     kind: "discord",
@@ -185,6 +195,95 @@ describe("isBrandMark", () => {
     for (const svg of hostile) {
       expect(isBrandMark(svg), svg).toBe(false);
     }
+  });
+
+  it("refuses a stop colour or a stop opacity that loads, runs or leaves its grammar", () => {
+    for (const value of [...loadingValues, "#000;alert(1)", "#000(1)"]) {
+      expect(isBrandMark(stopMark(`stop-color="${value}"`)), value).toBe(false);
+    }
+    for (const value of [...loadingValues, "0.5;alert(1)", "0.5(1)"]) {
+      expect(isBrandMark(stopMark(`stop-color="#000" stop-opacity="${value}"`)), value).toBe(false);
+    }
+  });
+
+  it("refuses a gradient coordinate, transform or id that loads, runs or leaves its grammar", () => {
+    for (const name of ["x1", "y1", "x2", "y2", "cx", "cy", "r", "fx", "fy"]) {
+      for (const value of [...loadingValues, "0;alert(1)", "0(1)"]) {
+        expect(isBrandMark(gradientMark(`id="g" ${name}="${value}"`)), `${name}=${value}`).toBe(
+          false,
+        );
+      }
+    }
+    for (const value of [...loadingValues, "matrix(1 0 0 1 0 0);alert(1)"]) {
+      expect(isBrandMark(gradientMark(`id="g" gradientTransform="${value}"`)), value).toBe(false);
+    }
+    for (const id of [...loadingValues, "a(b)", "a;b"]) {
+      expect(isBrandMark(gradientMark(`id="${id}"`)), id).toBe(false);
+    }
+  });
+
+  it("refuses a defs that carries a style or a script handler", () => {
+    for (const attribute of [`style="fill:red"`, `onload="x()"`]) {
+      const svg = `${open}<defs ${attribute}><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`;
+      expect(isBrandMark(svg), attribute).toBe(false);
+    }
+  });
+
+  it("refuses a defs nested in a defs or in a gradient, and a stop outside a gradient", () => {
+    const misplaced = [
+      `${open}<defs><defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></defs></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><linearGradient id="g"><defs></defs><stop offset="0" stop-color="#000"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<stop offset="0" stop-color="#000"/><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<defs><stop offset="0" stop-color="#000"/></defs><path d="M0 0" fill="#000"/></svg>`,
+    ];
+    for (const svg of misplaced) {
+      expect(isBrandMark(svg), svg).toBe(false);
+    }
+  });
+
+  it("refuses a closing tag that does not match the open element, or that never comes", () => {
+    expect(
+      isBrandMark(
+        `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></defs></linearGradient><path d="M0 0" fill="url(#g)"/></svg>`,
+      ),
+    ).toBe(false);
+    expect(
+      isBrandMark(
+        `${open}<path d="M0 0" fill="#000"/><defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></svg>`,
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses a viewBox that is not a list of numbers", () => {
+    for (const value of ["javascript:alert(1)", "0 0 24 24;alert(1)", "0 0 24 24(1)"]) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${value}"><path d="M0 0" fill="#000"/></svg>`;
+      expect(isBrandMark(svg), value).toBe(false);
+    }
+  });
+
+  it("refuses a closing tag that carries attributes", () => {
+    expect(
+      isBrandMark(
+        `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></defs x="1"><path d="M0 0" fill="url(#g)"/></svg>`,
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses a path or a stop that is not self-closing", () => {
+    expect(isBrandMark(`${open}<path d="M0 0" fill="#000"></svg>`)).toBe(false);
+    expect(
+      isBrandMark(
+        `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses two gradients that share an id in the same mark", () => {
+    expect(
+      isBrandMark(
+        `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="#fff"/></radialGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      ),
+    ).toBe(false);
   });
 });
 
