@@ -93,6 +93,7 @@ let {
     margin: 0;
     font-size: 13px;
     line-height: 1.45;
+    min-width: 0;
   }
 
   .text[data-size="xs"] {
@@ -218,7 +219,6 @@ let {
 
   .truncate {
     display: block;
-    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
