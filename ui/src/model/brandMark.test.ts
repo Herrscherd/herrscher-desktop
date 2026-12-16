@@ -87,6 +87,7 @@ describe("isBrandMark", () => {
 
   it("refuses a mark whose closing root is missing, even followed by spaces", () => {
     expect(isBrandMark(`${open}<path d="M0 0" fill="#000"/>   `)).toBe(false);
+    expect(isBrandMark(`${open}<path d="M0 0" fill="#000"/>abcdef`)).toBe(false);
   });
 
   it("accepts a mark of exactly the size limit", () => {
