@@ -1,6 +1,6 @@
 import { defaultAppearance } from "../model/profile";
-import claudeBrandMark from "./claude-mark.svg?raw";
 import { type FixtureFrame, salonTurns } from "./events";
+import claudeBrandMark from "./icons/claude.svg?raw";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;

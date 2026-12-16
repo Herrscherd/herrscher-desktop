@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import claudeFixtureMark from "../fixture/icons/claude.svg?raw";
 import { brandMarkOf, isBrandMark, maxBrandMarkLength } from "./brandMark";
 import type { UIBundle } from "./contributions";
 
@@ -121,6 +122,14 @@ describe("brandMarkOf", () => {
         "discord",
       ),
     ).toBeNull();
+  });
+
+  it("renders the claude mark the fixture declares", () => {
+    const claude = {
+      ...bundleWith("claude.svg", { "claude.svg": claudeFixtureMark }),
+      kind: "claude",
+    };
+    expect(brandMarkOf([claude], "claude")).toBe(claudeFixtureMark);
   });
 
   it("does not resolve inherited object properties as icons", () => {
