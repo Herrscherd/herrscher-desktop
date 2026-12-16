@@ -29,13 +29,6 @@ export interface SessionDraft {
   gateways: string[];
 }
 
-export interface LaunchPress {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  isComposing: boolean;
-}
-
 const maxNameLength = 40;
 const fallbackName = "session";
 
@@ -122,10 +115,6 @@ export function withProject(draft: SessionDraft, project: string): SessionDraft 
 
 export function canLaunch(draft: SessionDraft): boolean {
   return draft.prompt.trim() !== "" && draft.project.trim() !== "" && isCostCap(draft.costCap);
-}
-
-export function isLaunchKey(press: LaunchPress): boolean {
-  return press.key === "Enter" && (press.ctrlKey || press.metaKey) && !press.isComposing;
 }
 
 function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {

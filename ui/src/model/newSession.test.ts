@@ -7,7 +7,6 @@ import {
   canLaunch,
   chosenAccountOf,
   isCostCap,
-  isLaunchKey,
   projectsOf,
   type SessionDraft,
   sessionCreateArgv,
@@ -160,21 +159,6 @@ describe("canLaunch", () => {
   it("needs a valid cost cap", () => {
     expect(canLaunch({ ...draft, costCap: "0" })).toBe(false);
     expect(canLaunch({ ...draft, costCap: "3" })).toBe(true);
-  });
-});
-
-describe("isLaunchKey", () => {
-  const press = { key: "Enter", ctrlKey: false, metaKey: false, isComposing: false };
-
-  it("launches on Ctrl+Enter and Meta+Enter whatever the platform", () => {
-    expect(isLaunchKey({ ...press, ctrlKey: true })).toBe(true);
-    expect(isLaunchKey({ ...press, metaKey: true })).toBe(true);
-  });
-
-  it("does not launch on a plain Enter, another key, or during IME composition", () => {
-    expect(isLaunchKey(press)).toBe(false);
-    expect(isLaunchKey({ ...press, key: "a", ctrlKey: true })).toBe(false);
-    expect(isLaunchKey({ ...press, ctrlKey: true, isComposing: true })).toBe(false);
   });
 });
 

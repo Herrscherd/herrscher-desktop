@@ -1,3 +1,5 @@
+import { viewKeys } from "./commandShortcuts";
+
 export type ListboxMoveAction = 1 | -1 | "first" | "last";
 
 export type ListboxKeyAction = ListboxMoveAction | "choose";
@@ -5,40 +7,136 @@ export type ListboxKeyAction = ListboxMoveAction | "choose";
 export interface ListboxKeyPress {
   readonly key: string;
   readonly isComposing: boolean;
+  readonly inField: boolean;
+  readonly modified: boolean;
+  readonly launch: boolean;
 }
 
-const keyActions = new Map<string, ListboxKeyAction>([
+export type ReviewKeyAction = ListboxMoveAction | "launch";
+
+export interface ReviewKeyContext {
+  readonly count: number;
+  readonly dialogOpen: boolean;
+  readonly canOpenPullRequest: boolean;
+}
+
+const alwaysKeyActions = new Map<string, ListboxKeyAction>([
   ["ArrowDown", 1],
   ["ArrowUp", -1],
+  ["Enter", "choose"],
+]);
+
+const outsideFieldKeyActions = new Map<string, ListboxKeyAction>([
   ["Home", "first"],
   ["End", "last"],
-  ["Enter", "choose"],
+]);
+
+const letterKeyActions = new Map<string, ListboxMoveAction>([
+  [viewKeys.reviewNext.toLowerCase(), 1],
+  [viewKeys.reviewPrevious.toLowerCase(), -1],
 ]);
 
 export function listboxKeyAction(press: ListboxKeyPress): ListboxKeyAction | null {
   if (press.isComposing) {
     return null;
   }
-  return keyActions.get(press.key) ?? null;
+  const always = alwaysKeyActions.get(press.key);
+  if (always !== undefined) {
+    return always;
+  }
+  if (press.inField) {
+    return null;
+  }
+  const outside = outsideFieldKeyActions.get(press.key);
+  if (outside !== undefined) {
+    return outside;
+  }
+  if (press.modified) {
+    return null;
+  }
+  return letterKeyActions.get(press.key) ?? null;
+}
+
+export function reviewKeyAction(
+  press: ListboxKeyPress,
+  context: ReviewKeyContext,
+): ReviewKeyAction | null {
+  if (press.isComposing) {
+    return null;
+  }
+  if (press.launch) {
+    return press.inField || context.dialogOpen || !context.canOpenPullRequest ? null : "launch";
+  }
+  if (press.inField || press.modified) {
+    return null;
+  }
+  if (context.dialogOpen || context.count === 0) {
+    return null;
+  }
+  return letterKeyActions.get(press.key) ?? null;
 }
 
 export function moveEnabledActive(
   enabled: readonly boolean[],
   active: number,
   action: ListboxMoveAction,
+  wrap = true,
 ): number {
-  const count = enabled.length;
+  return moveSlots(enabled.length, (index) => enabled[index] === true, active, action, wrap);
+}
+
+export function moveActive(
+  count: number,
+  active: number,
+  action: ListboxMoveAction,
+  wrap = true,
+): number {
+  return moveSlots(count, () => true, active, action, wrap);
+}
+
+function moveSlots(
+  count: number,
+  isEnabled: (index: number) => boolean,
+  active: number,
+  action: ListboxMoveAction,
+  wrap: boolean,
+): number {
   if (action === "first") {
-    return enabled.indexOf(true);
+    return firstEnabledSlot(count, isEnabled);
   }
   if (action === "last") {
-    return enabled.lastIndexOf(true);
+    return lastEnabledSlot(count, isEnabled);
   }
   const origin = active >= 0 && active < count ? active : action === 1 ? -1 : count;
   for (let distance = 1; distance <= count; distance++) {
-    const candidate = (((origin + action * distance) % count) + count) % count;
-    if (enabled[candidate]) {
+    const raw = origin + action * distance;
+    if (!wrap && (raw < 0 || raw >= count)) {
+      break;
+    }
+    const candidate = ((raw % count) + count) % count;
+    if (isEnabled(candidate)) {
       return candidate;
+    }
+  }
+  if (!wrap && active >= 0 && active < count && isEnabled(active)) {
+    return active;
+  }
+  return -1;
+}
+
+function firstEnabledSlot(count: number, isEnabled: (index: number) => boolean): number {
+  for (let index = 0; index < count; index++) {
+    if (isEnabled(index)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function lastEnabledSlot(count: number, isEnabled: (index: number) => boolean): number {
+  for (let index = count - 1; index >= 0; index--) {
+    if (isEnabled(index)) {
+      return index;
     }
   }
   return -1;
