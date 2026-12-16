@@ -45,8 +45,14 @@ export function nativeRoute(view: string): Route {
   return { source: "native", view, params: {} };
 }
 
-export function subagentsRoute(parent: string, focus = ""): Route {
-  return { source: "native", view: "subagents", params: { parent, focus } };
+export type SubagentsMode = "salon" | "fil" | "lignee";
+
+export function subagentsRoute(parent: string, focus = "", mode: SubagentsMode = "salon"): Route {
+  return { source: "native", view: "subagents", params: { parent, focus, mode } };
+}
+
+export function subagentsModeOf(value: string | undefined): SubagentsMode {
+  return value === "fil" || value === "lignee" ? value : "salon";
 }
 
 export function sameScreen(left: Route, right: Route): boolean {

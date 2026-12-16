@@ -8,7 +8,7 @@ export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
   | { kind: "view"; view: string }
-  | { kind: "subagents"; parent: string; focus: string };
+  | { kind: "subagents"; parent: string; focus: string; mode: "salon" | "fil" | "lignee" };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
@@ -389,18 +389,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "subagents",
     parent: "refonte-api",
     focus: "",
+    mode: "salon",
     replies: sessionReplies(maquetteProfile),
   },
   SubagentsFil: {
     kind: "subagents",
     parent: "refonte-api",
     focus: "schema-draft",
+    mode: "fil",
     replies: sessionReplies(maquetteProfile),
   },
   SubagentsLignee: {
     kind: "subagents",
     parent: "refonte-api",
-    focus: "",
+    focus: "schema-draft",
+    mode: "lignee",
     replies: sessionReplies(maquetteProfile),
   },
 };
