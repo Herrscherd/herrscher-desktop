@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
-import { type SessionCommits, parseCommits, truncationNotice } from "./commits";
+import { parseCommits, type SessionCommits, truncationNotice } from "./commits";
 
 describe("parseCommits", () => {
   it("reads the commits, total and truncated flag", () => {
@@ -50,9 +50,7 @@ describe("truncationNotice", () => {
 
   it("announces the count of listed commits when the list is truncated", () => {
     const commits: SessionCommits = { commits: [commit, commit], total: 9, truncated: true };
-    expect(truncationNotice(commits, translate)).toBe(
-      "Seuls les 2 premiers commits sont listés.",
-    );
+    expect(truncationNotice(commits, translate)).toBe("Seuls les 2 premiers commits sont listés.");
   });
 
   it("stays silent when the list is complete", () => {

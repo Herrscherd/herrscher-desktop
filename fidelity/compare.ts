@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page, type Response } from "playwright";
+import { type BoxMeasure, boxFailures } from "./boxes.ts";
 import {
   compareScreen,
   type Divergence,
@@ -12,7 +13,6 @@ import {
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
-import { type BoxMeasure, boxFailures } from "./boxes.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { type BoxCheck, loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
