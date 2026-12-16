@@ -12,8 +12,6 @@ interface Props {
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
-  side?: "below" | "right" | undefined;
-  edge?: HTMLElement | undefined;
   centerOffset?: number | undefined;
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
@@ -33,8 +31,6 @@ let {
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
-  side = "below",
-  edge = undefined,
   centerOffset = undefined,
   fixed = false,
   flush = false,
@@ -48,11 +44,9 @@ let {
 
 const edgeGap = 8;
 const anchorGap = 6;
-const sideGap = 8;
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
 const dismissible = $derived(onclose !== undefined);
-const placed = $derived(fixed || side === "right");
 function dismissOnEscape(): boolean {
   onclose?.();
   return true;
@@ -67,9 +61,6 @@ function centerX(host: HTMLDivElement, anchor: DOMRect): number {
 }
 
 function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
-  if (side === "right") {
-    return (edge?.getBoundingClientRect().right ?? anchor.right) + sideGap;
-  }
   if (centerOffset !== undefined) {
     return centerX(host, anchor) - centerOffset;
   }
@@ -81,10 +72,9 @@ function place() {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
-  const beside = side === "right";
   const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
-  const top = beside ? anchor.top : anchor.bottom + anchorGap;
+  const top = anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
   const current = untrack(() => placement);
   if (top !== current.top || left !== current.left) {
@@ -103,7 +93,7 @@ function dismissOnPress(event: MouseEvent) {
 }
 
 $effect(() => {
-  if (!open || !placed) {
+  if (!open || !fixed) {
     return;
   }
   place();
@@ -138,10 +128,10 @@ $effect(() => {
       data-fid={fid}
       class="pop"
       class:start={align === "start"}
-      class:fixed={placed}
+      class:fixed
       class:padded
-      style:top={placed ? `${placement.top}px` : undefined}
-      style:left={placed ? `${placement.left}px` : undefined}
+      style:top={fixed ? `${placement.top}px` : undefined}
+      style:left={fixed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
       aria-label={label}
