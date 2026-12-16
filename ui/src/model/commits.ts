@@ -1,4 +1,4 @@
-import type { Language } from "../i18n";
+import type { Language, Translate } from "../i18n";
 import { type Reading, reading } from "./listing";
 import { decodeJson, isRow, text } from "./wire";
 
@@ -52,4 +52,10 @@ export function loadCommits(name: string, language: Language): Promise<Reading<S
     parseCommits,
     "session commits",
   );
+}
+
+export function truncationNotice(commits: SessionCommits, translate: Translate): string | null {
+  return commits.truncated
+    ? translate("review.commits.truncated", { count: commits.commits.length })
+    : null;
 }

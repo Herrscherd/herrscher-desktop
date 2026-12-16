@@ -43,7 +43,7 @@ import {
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
-import { loadCommits, type SessionCommits } from "../model/commits";
+import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
@@ -539,6 +539,44 @@ function onkeydown(event: KeyboardEvent) {
         </Button>
       {/if}
     {/snippet}
+    <Stack direction="column" grow relative>
+      {#if reviewersPanel || changedFiles === 0 || filesOverlay}
+      <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX fid="review-tabs-bar">
+        <Tabs
+          variant="bar"
+          id="review-tabs"
+          label={t("review.tabsLabel")}
+          tabs={[
+            { id: "files", label: t("review.tab.files", { count: changes.totals.files }) },
+            { id: "conversation", label: t("review.tab.conversation", { count: review.threads.length }) },
+            { id: "checks", label: t("review.tab.checks", { count: review.checks.length }) },
+            { id: "commits", label: t("review.tab.commits", { count: review.commits?.total ?? 0 }) },
+          ]}
+          active={tab}
+          onselect={(value) => {
+            tab = value;
+          }}
+        />
+        {#if tab === "files" && filesOverlay}
+          <Button variant="ghost" size="sm" onclick={() => { filesShown = !filesShown; }}>
+            {filesShown ? t("review.files.hide") : t("review.files.show")}
+          </Button>
+        {/if}
+        {#if reviewersPanel && tab === "files" && reviewersOverlay}
+          <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
+            {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
+          </Button>
+        {/if}
+        <Spacer />
+        {#if tab === "files"}
+          <Stack direction="row" gap={1} align="center">
+            <Kbd>J</Kbd><Kbd>K</Kbd>
+            <Text size="xs" tone="di" wrap="nowrap">{t("review.nextFile")}</Text>
+          </Stack>
+        {/if}
+      </Stack>
+      <Separator />
+      {/if}
     <Stack direction="row" align="stretch" grow relative>
       {#if tab === "files" && (!filesOverlay || filesShown)}
           <Sidebar label={t("review.filesLabel")} width={264}>
@@ -660,43 +698,6 @@ function onkeydown(event: KeyboardEvent) {
           </Sidebar>
       {/if}
       <Stack direction="column" grow>
-      {#if reviewersPanel || changedFiles === 0 || filesOverlay}
-      <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
-        <Tabs
-          variant="bar"
-          id="review-tabs"
-          label={t("review.tabsLabel")}
-          tabs={[
-            { id: "files", label: t("review.tab.files", { count: changes.totals.files }) },
-            { id: "conversation", label: t("review.tab.conversation", { count: review.threads.length }) },
-            { id: "checks", label: t("review.tab.checks", { count: review.checks.length }) },
-            { id: "commits", label: t("review.tab.commits", { count: review.commits?.total ?? 0 }) },
-          ]}
-          active={tab}
-          onselect={(value) => {
-            tab = value;
-          }}
-        />
-        {#if tab === "files" && filesOverlay}
-          <Button variant="ghost" size="sm" onclick={() => { filesShown = !filesShown; }}>
-            {filesShown ? t("review.files.hide") : t("review.files.show")}
-          </Button>
-        {/if}
-        {#if reviewersPanel && tab === "files" && reviewersOverlay}
-          <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
-            {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
-          </Button>
-        {/if}
-        <Spacer />
-        {#if tab === "files"}
-          <Stack direction="row" gap={1} align="center">
-            <Kbd>J</Kbd><Kbd>K</Kbd>
-            <Text size="xs" tone="di" wrap="nowrap">{t("review.nextFile")}</Text>
-          </Stack>
-        {/if}
-      </Stack>
-      <Separator />
-      {/if}
     <TabPanel id={panelElementId("review-tabs")} labelledBy={tabElementId("review-tabs", tab)} grow>
     {#if tab === "conversation"}
       <Stack direction="column" gap={3} padding={3} grow>
@@ -726,22 +727,19 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
       </Stack>
     {:else if tab === "commits"}
-      <Stack direction="column" grow>
+      <Stack direction="column" gap={2} padding={3} grow>
         {#if review.commitsFailure !== null}
-          <Stack padding={3}>
-            <Notice
-              lead={t("review.commits.unavailable")}
-              detail={review.commitsFailure.detail === "" ? t("daemon.noDetail") : review.commitsFailure.detail}
-            />
-          </Stack>
+          <Notice
+            lead={t("review.commits.unavailable")}
+            detail={review.commitsFailure.detail === "" ? t("daemon.noDetail") : review.commitsFailure.detail}
+          />
         {:else if review.commits !== null}
+          {@const notice = truncationNotice(review.commits, t)}
           {#if review.commits.commits.length === 0}
-            <Stack padding={3}>
-              <Text size="md" tone="di">{t("review.commits.empty")}</Text>
-            </Stack>
+            <Text size="md" tone="di">{t("review.commits.empty")}</Text>
           {/if}
           {#each review.commits.commits as commit (commit.sha)}
-            <Stack direction="row" gap={3} align="center" paddingCss="8px 16px">
+            <Stack direction="row" gap={3} align="center">
               <Text size="xs" tone="di" mono wrap="nowrap">{commit.shortSha}</Text>
               <Text size="sm" tone="tx" truncate title={commit.subject}>{commit.subject}</Text>
               <Spacer />
@@ -749,10 +747,8 @@ function onkeydown(event: KeyboardEvent) {
               <Text size="xs" tone="di" numeric wrap="nowrap">{formatDateTime(language, commit.authoredAt)}</Text>
             </Stack>
           {/each}
-          {#if review.commits.truncated}
-            <Stack padding={3}>
-              <Text size="xs" tone="warn">{t("review.commits.truncated", { count: review.commits.commits.length })}</Text>
-            </Stack>
+          {#if notice !== null}
+            <Text size="xs" tone="warn">{notice}</Text>
           {/if}
         {/if}
       </Stack>
@@ -899,6 +895,7 @@ function onkeydown(event: KeyboardEvent) {
     {/if}
     </TabPanel>
       </Stack>
+    </Stack>
     </Stack>
     {#if actionFailure !== null}
       <Stack padding={3}>
