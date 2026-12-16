@@ -1,10 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import DisclosureChevron from "./DisclosureChevron.svelte";
+import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
-interface Props {
+interface Props extends Fidable {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph | undefined;
@@ -59,6 +60,7 @@ let {
   description,
   keyshortcuts,
   element = $bindable(),
+  fid = undefined,
   children,
 }: Props = $props();
 
@@ -90,6 +92,7 @@ const descriptionId = `${uid}-description`;
   aria-keyshortcuts={keyshortcuts}
   aria-describedby={description === undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
+  data-fid={fid}
 >
   {#if icon}
     <Icon glyph={icon} size={glyphSize} />
