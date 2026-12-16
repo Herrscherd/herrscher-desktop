@@ -160,7 +160,6 @@
   "subagents.footer.hosts.one": "{count} hôte",
   "subagents.footer.hosts.many": "{count} hôtes",
   "subagents.footer.today": "{amount} aujourd’hui",
-  "subagents.chip": "sous-agent",
   "subagents.thread": "Sous-agents",
   "subagents.label": "Sous-agents",
   "subagents.all": "Ouvrir les sous-agents",

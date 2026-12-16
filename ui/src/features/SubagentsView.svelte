@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, ChannelInput, ChannelRow, ChannelSide, ChevronRight, Chip, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
+import { Button, ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
@@ -64,14 +64,7 @@ onDestroy(() => salon.close());
   <Stack direction="column" grow relative gapCss="normal" fid="sous-agents-fil">
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
-        {#if focusInfo !== null && focusInfo.project !== "" && parentSession !== null}
-          <Stack direction="row" align="center" gap={2}>
-            <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(parentSession)} />
-            <Icon glyph={ChevronRight} size={13} tone="di" />
-            <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
-            <Chip tone="neutral" size="xs">{t("subagents.chip")}</Chip>
-          </Stack>
-        {:else if focusInfo !== null && focusInfo.project !== ""}
+        {#if focusInfo !== null && focusInfo.project !== ""}
           <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(focusSession)} />
         {:else}
           <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
