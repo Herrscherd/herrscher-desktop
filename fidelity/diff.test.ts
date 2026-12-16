@@ -5,6 +5,7 @@ import {
   compareSnapshots,
   describeDivergence,
   failsGate,
+  measuredStatus,
   normalizeStyle,
   type Snapshot,
 } from "./diff.ts";
@@ -157,5 +158,12 @@ describe("porte de la CI", () => {
   it("ne fait jamais échouer un écran en cours pour un écart de rendu", () => {
     assert.equal(failsGate(enCours, drift), false);
     assert.equal(failsGate(enCours, { ...clean, pixelsDiffering: 9999 }), false);
+  });
+
+  it("mesure le statut à partir du résultat, jamais à partir de la cible", () => {
+    assert.equal(measuredStatus(0, { ...clean, error: "boom" }), "erreur");
+    assert.equal(measuredStatus(0, clean), "conforme");
+    assert.equal(measuredStatus(0, drift), "en-cours");
+    assert.equal(measuredStatus(0, { ...clean, pixelsDiffering: null }), "en-cours");
   });
 });

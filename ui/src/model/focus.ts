@@ -44,6 +44,10 @@ export function focusShortcutKeys(modifier: ShortcutModifier): string {
   return modifier === "meta" ? "Meta+." : "Control+.";
 }
 
+export function launchShortcutKeys(modifier: ShortcutModifier): string {
+  return modifier === "meta" ? "Meta+Enter" : "Control+Enter";
+}
+
 export function visiblePanes(request: PaneRequest): PaneVisibility {
   const focusedView = request.focused && request.hasSelection;
   return {

@@ -8,24 +8,12 @@ import {
   type Divergence,
   describeDivergence,
   failsGate,
-  type ScreenGate,
+  measuredStatus,
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
-
-interface Screen extends ScreenGate {
-  name: string;
-  maquette: string;
-  route: string;
-  ready: string;
-  appCss?: string;
-}
-
-interface Config {
-  viewport: { width: number; height: number };
-  screens: Screen[];
-}
+import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Measured {
   fid: string;
@@ -68,7 +56,7 @@ const stillCss =
 const fontFaces = fontFacesOf(await readFile(resolve(repoDir, "ui/src/fonts.css"), "utf8"));
 const packagedMaquetteFontCss = maquetteFontCss(fontFaces, maquetteFontOrigin);
 
-const config: Config = JSON.parse(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
+const config = loadConfig(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
 
 function measureFidBlocks(properties: string[]): Measured[] {
   return [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
@@ -126,10 +114,16 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: { url: string; ready: string; packagedFonts: boolean; extraCss: string },
+  target: {
+    url: string;
+    ready: string;
+    packagedFonts: boolean;
+    viewport: Viewport;
+    extraCss: string;
+  },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
-    viewport: config.viewport,
+    viewport: target.viewport,
     deviceScaleFactor: 1,
     locale: maquetteLocale,
   });
@@ -144,9 +138,8 @@ async function openPage(
       );
     }
     await page.goto(target.url, { waitUntil: "load" });
-    await page.addStyleTag({
-      content: (target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss) + target.extraCss,
-    });
+    const baseCss = target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss;
+    await page.addStyleTag({ content: baseCss + target.extraCss });
     await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
     const families = fontFaces.map(({ family }) => `16px "${family}"`);
@@ -242,25 +235,43 @@ function sameFonts(fonts: FontFiles): boolean {
   return hashes(fonts.maquette) === hashes(fonts.app);
 }
 
+async function assertWindowSize(page: Page, screen: Screen): Promise<void> {
+  const expected = viewportOf(screen, config.viewport);
+  const actual = await page.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  if (actual.width !== expected.width || actual.height !== expected.height) {
+    throw new Error(
+      `fenêtre inattendue pour ${screen.name} : ${actual.width}x${actual.height} au lieu de ${expected.width}x${expected.height}`,
+    );
+  }
+}
+
 async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
   const screenDir = resolve(reportDir, screen.name);
   await mkdir(screenDir, { recursive: true });
+  const viewport = viewportOf(screen, config.viewport);
   const opened: OpenedPage[] = [];
   try {
     const maquette = await openPage(browser, {
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
       ready: screen.ready,
       packagedFonts: true,
+      viewport,
       extraCss: "",
     });
     opened.push(maquette);
+    await assertWindowSize(maquette.page, screen);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
       ready: screen.ready,
       packagedFonts: false,
+      viewport,
       extraCss: screen.appCss ?? "",
     });
     opened.push(app);
+    await assertWindowSize(app.page, screen);
     const maquetteBlocks = await measure(maquette.page);
     const appBlocks = await measure(app.page);
     const maquetteShot = await maquette.page.screenshot();
@@ -283,7 +294,9 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
 }
 
 function markdownFor(result: ScreenResult): string {
-  const header = `## ${result.screen.name} (${result.screen.status})`;
+  const status = measuredStatus(result.screen.maxPixelsDiffering, result);
+  const header = `## ${result.screen.name} (${status})`;
+  const note = result.screen.note === undefined ? [] : [result.screen.note, ""];
   const error = result.error === null ? [] : [`Erreur : ${result.error}`];
   const pixels =
     result.pixelsDiffering === null ? [] : [`Pixels différents : ${result.pixelsDiffering}`];
@@ -295,10 +308,12 @@ function markdownFor(result: ScreenResult): string {
           `Polices app : ${result.fonts.app.map((font) => font.file).join(", ") || "aucune"}`,
         ];
   const body =
-    result.divergences.length === 0
-      ? ["Aucun écart structurel."]
-      : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
-  return [header, "", ...error, ...pixels, ...fonts, ...body, ""].join("\n");
+    result.error !== null
+      ? []
+      : result.divergences.length === 0
+        ? ["Aucun écart structurel."]
+        : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
+  return [header, "", ...note, ...error, ...pixels, ...fonts, ...body, ""].join("\n");
 }
 
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });

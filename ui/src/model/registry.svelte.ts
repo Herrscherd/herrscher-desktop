@@ -3,6 +3,7 @@ import type { Locale } from "../i18n/context";
 import { parseCatalogs } from "../i18n/plugin";
 import { moveEntry, orderBy, visibleIn } from "./arrangement";
 import type { BlockNode } from "./blockTree";
+import { brandMarkOf } from "./brandMark";
 import { parseContributions, type UIBundle, type UIObject } from "./contributions";
 import { type Listing, listing, reading } from "./listing";
 import {
@@ -300,6 +301,10 @@ export class Registry {
 
   gatewaySettings(kind: string): GatewaySettings | null {
     return gatewaySettingsOf(this.#bundles, kind);
+  }
+
+  brandMark(kind: string): string | null {
+    return brandMarkOf(this.#bundles, kind);
   }
 
   setHidden(id: string, hidden: boolean): Promise<void> {

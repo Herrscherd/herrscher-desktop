@@ -1,9 +1,11 @@
 <script lang="ts">
-import { onDestroy, type Snippet } from "svelte";
-import { handleDialogKey } from "./dialogKeys";
+import { onMount, type Snippet } from "svelte";
+import { focusTargetsOf, isFieldElement, trapTab } from "./dialogKeys";
+import { focusOnOpen } from "./focusReturn";
 import IconButton from "./IconButton.svelte";
 import { X } from "./icons";
 import Text from "./Text.svelte";
+import { useLayer } from "./useLayer.svelte";
 
 interface Props {
   title: string;
@@ -17,12 +19,18 @@ interface Props {
 
 let { title, closeLabel, onclose, hints, footer, compact = false, children }: Props = $props();
 
-const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 let panel: HTMLDivElement | undefined = $state();
 let scrim: HTMLDivElement | undefined = $state();
 
+function dismissOnEscape(): boolean {
+  onclose();
+  return true;
+}
+
+const isTopLayer = useLayer(undefined, { dismiss: dismissOnEscape });
+
 function keepFocusInside(event: KeyboardEvent) {
-  handleDialogKey(event, panel, onclose);
+  trapTab(event, panel, isTopLayer);
 }
 
 function focusPanelOnVeil(event: MouseEvent) {
@@ -42,8 +50,10 @@ $effect(() => {
   };
 });
 
-onDestroy(() => {
-  returnFocus?.focus();
+onMount(() => {
+  if (panel !== undefined) {
+    focusOnOpen(panel, focusTargetsOf(panel), isFieldElement);
+  }
 });
 </script>
 
