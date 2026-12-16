@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { type Translate, translator } from "../i18n";
 import {
   builtinShortcutIds,
   builtinShortcutTargets,
   commandForPress,
   defaultShortcutOf,
+  isBuiltinShortcutId,
+  launchShortcutOf,
+  primaryModifierOf,
+  shortcutKeysOf,
   zoomActionOf,
 } from "./commandShortcuts";
 import { canonicalShortcut } from "./shortcuts";
+
+const translate: Translate = translator("fr");
 
 const press = (
   key: string,
@@ -47,6 +54,36 @@ describe("built-in shortcuts", () => {
       { id: "zoomOut", shortcut: "Control+-" },
       { id: "zoomReset", shortcut: "Control+0" },
     ]);
+  });
+});
+
+describe("platform modifier", () => {
+  it("is Command on macOS and Control elsewhere", () => {
+    expect(primaryModifierOf("MacIntel")).toBe("Meta");
+    expect(primaryModifierOf("Linux x86_64")).toBe("Control");
+    expect(primaryModifierOf("Win32")).toBe("Control");
+  });
+
+  it("derives the launch shortcut from the same modifier", () => {
+    expect(launchShortcutOf("Linux x86_64")).toBe("Control+Enter");
+    expect(launchShortcutOf("MacIntel")).toBe("Meta+Enter");
+  });
+
+  it("names the built-in ids it accepts", () => {
+    expect(isBuiltinShortcutId("palette")).toBe(true);
+    expect(isBuiltinShortcutId("toggleFocus")).toBe(false);
+    expect(isBuiltinShortcutId(undefined)).toBe(false);
+  });
+});
+
+describe("shortcut tokens", () => {
+  it("translates the modifier and key names and keeps the other parts raw", () => {
+    expect(shortcutKeysOf("Control+Enter", translate)).toEqual(["Ctrl", "↵"]);
+    expect(shortcutKeysOf("Meta+.", translate)).toEqual(["⌘", "."]);
+  });
+
+  it("has no token for a missing shortcut", () => {
+    expect(shortcutKeysOf(null, translate)).toEqual([]);
   });
 });
 

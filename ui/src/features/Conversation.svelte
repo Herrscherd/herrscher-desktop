@@ -32,15 +32,11 @@ import {
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
+import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { effortText } from "../model/efforts";
 import { isTurnRunning } from "../model/events";
 import { detailOrNoDetail, failureLead } from "../model/failure";
-import {
-  focusShortcutKeys,
-  focusSummary,
-  shortcutModifier,
-  shortcutModifierKeys,
-} from "../model/focus";
+import { focusSummary } from "../model/focus";
 import { terminalCommand } from "../model/follow";
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
@@ -109,7 +105,7 @@ const gatewayChecks = $derived(workspace.gatewayChecks);
 const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
-const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
+const focusShortcut = $derived(shortcutOf("focus", globalThis.navigator?.platform ?? "", registry.shortcuts));
 const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
 const contextPercent = $derived.by(() => {
   const ratio = contextRatio(selectedInfo ?? null);
@@ -249,8 +245,8 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <ToggleChip
         label={t("focus.label")}
         pressed={focused}
-        keys={[t(shortcutModifierKeys[modifier]), t("focus.shortcutKey")]}
-        keyshortcuts={focusShortcutKeys(modifier)}
+        keys={shortcutKeysOf(focusShortcut, t)}
+        keyshortcuts={focusShortcut ?? undefined}
         onclick={ontogglefocus}
       >
         {t("focus.chip")}

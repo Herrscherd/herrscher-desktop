@@ -166,7 +166,7 @@ describe("canLaunch", () => {
 describe("isLaunchKey", () => {
   const press = { key: "Enter", ctrlKey: false, metaKey: false, isComposing: false };
 
-  it("launches on Ctrl+Enter and Cmd+Enter", () => {
+  it("launches on Ctrl+Enter and Meta+Enter whatever the platform", () => {
     expect(isLaunchKey({ ...press, ctrlKey: true })).toBe(true);
     expect(isLaunchKey({ ...press, metaKey: true })).toBe(true);
   });

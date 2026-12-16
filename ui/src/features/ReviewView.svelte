@@ -43,10 +43,10 @@ import {
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { checkLabel } from "../model/checkLabel";
+import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShortcuts";
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
 import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
-import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isLaunchKey } from "../model/newSession";
@@ -152,7 +152,9 @@ let replyBody = $state("");
 let commitMessage = $state("");
 let discarding = $state<string | null>(null);
 let openingPr = $state(false);
-const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
+const platform = globalThis.navigator?.platform ?? "";
+const launchShortcut = launchShortcutOf(platform);
+const launchKeys = $derived(shortcutKeysOf(launchShortcut, t));
 let actionBusy = $state(false);
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
@@ -407,10 +409,10 @@ function onkeydown(event: KeyboardEvent) {
   }
   const files = filterFiles(load.review.changes.files, query);
   const current = selectedFile(files, picked);
-  if (event.key === "j") {
+  if (event.key === viewKeys.reviewNext.toLowerCase()) {
     event.preventDefault();
     moveFile(files, current, 1);
-  } else if (event.key === "k") {
+  } else if (event.key === viewKeys.reviewPrevious.toLowerCase()) {
     event.preventDefault();
     moveFile(files, current, -1);
   }
@@ -521,11 +523,11 @@ function onkeydown(event: KeyboardEvent) {
     {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
       {#if name !== null && review.pullRequest === null}
-        <Button variant="accent" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} keyshortcuts={launchShortcutKeys(modifier)} fid="review-open-pr" onclick={() => { openingPr = true; }}>
+        <Button variant="accent" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} keyshortcuts={launchShortcut} fid="review-open-pr" onclick={() => { openingPr = true; }}>
           {t("review.openPr.send")}
           <Stack direction="row" gapCss="8px" align="center">
-            <Kbd decorative fid="review-open-pr-ctrl">{t(shortcutModifierKeys[modifier])}</Kbd>
-            <Kbd decorative fid="review-open-pr-enter">{t("keys.enter")}</Kbd>
+            <Kbd decorative fid="review-open-pr-ctrl">{launchKeys[0]}</Kbd>
+            <Kbd decorative fid="review-open-pr-enter">{launchKeys[1]}</Kbd>
           </Stack>
         </Button>
       {/if}
@@ -561,7 +563,7 @@ function onkeydown(event: KeyboardEvent) {
         <Spacer />
         {#if tab === "files"}
           <Stack direction="row" gap={1} align="center">
-            <Kbd>J</Kbd><Kbd>K</Kbd>
+            <Kbd>{viewKeys.reviewNext}</Kbd><Kbd>{viewKeys.reviewPrevious}</Kbd>
             <Text size="xs" tone="di" wrap="nowrap">{t("review.nextFile")}</Text>
           </Stack>
         {/if}

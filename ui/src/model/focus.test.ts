@@ -4,9 +4,7 @@ import {
   afterListRequest,
   afterPanelRequest,
   type FlagStorage,
-  focusShortcutKeys,
   focusSummary,
-  launchShortcutKeys,
   readFocusFlag,
   shortcutModifier,
   visiblePanes,
@@ -78,16 +76,6 @@ describe("shortcutModifier", () => {
     expect(shortcutModifier("Win32")).toBe("ctrl");
     expect(shortcutModifier("Linux x86_64")).toBe("ctrl");
     expect(shortcutModifier("")).toBe("ctrl");
-  });
-
-  it("names the same modifier in the accessible shortcut", () => {
-    expect(focusShortcutKeys("meta")).toBe("Meta+.");
-    expect(focusShortcutKeys("ctrl")).toBe("Control+.");
-  });
-
-  it("names the launch shortcut with the same modifier", () => {
-    expect(launchShortcutKeys("meta")).toBe("Meta+Enter");
-    expect(launchShortcutKeys("ctrl")).toBe("Control+Enter");
   });
 });
 
