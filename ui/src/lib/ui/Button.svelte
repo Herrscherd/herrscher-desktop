@@ -116,6 +116,7 @@ const descriptionId = `${uid}-description`;
     gap: 6px;
     flex: none;
     font: 500 12.5px / 1.45 var(--font);
+    font-feature-settings: inherit;
     white-space: nowrap;
     color: var(--tx);
     background: none;

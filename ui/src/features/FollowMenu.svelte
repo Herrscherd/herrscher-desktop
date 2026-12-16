@@ -279,7 +279,7 @@ async function copyCommand() {
       <LogoTile><Icon glyph={SquareTerminal} size={14} tone="tx" /></LogoTile>
       <Stack grow>
         <Text size="md" weight={500} tone="fg">{t("follow.terminal")}</Text>
-        <Text size="caption" tone="di"><Text as="span" tone="tx" mono fontSize="11px">{attachCommand(session.name)}</Text></Text>
+        <Text size="caption" tone="di"><Text as="span" tone="title" mono fontSize="11px">{attachCommand(session.name)}</Text></Text>
       </Stack>
       <IconButton
         glyph={copyState === "copied" ? Check : Copy}
