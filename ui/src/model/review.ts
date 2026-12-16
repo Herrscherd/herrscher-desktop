@@ -207,6 +207,13 @@ export function filterFiles(files: ChangedFile[], query: string): ChangedFile[] 
   );
 }
 
+export function visibleFileOrder(files: ChangedFile[], query: string): ChangedFile[] {
+  return filterFiles(
+    groupByFolder(files).flatMap((group) => group.files),
+    query,
+  );
+}
+
 export function selectedFile(files: ChangedFile[], path: string | null): ChangedFile | null {
   return files.find((file) => file.path === path) ?? files[0] ?? null;
 }

@@ -11,7 +11,20 @@ import {
   readoutBranch,
   selectedFile,
   splitLines,
+  visibleFileOrder,
 } from "./review";
+
+const file = (path: string): ChangedFile => ({
+  path,
+  oldPath: null,
+  status: "modified",
+  binary: false,
+  added: 1,
+  removed: 0,
+  patch: "",
+  truncated: false,
+  fingerprint: "",
+});
 
 const changes = {
   session: "alpha",
@@ -299,18 +312,6 @@ describe("readoutBranch", () => {
 });
 
 describe("groupByFolder", () => {
-  const file = (path: string): ChangedFile => ({
-    path,
-    oldPath: null,
-    status: "modified",
-    binary: false,
-    added: 1,
-    removed: 0,
-    patch: "",
-    truncated: false,
-    fingerprint: "",
-  });
-
   it("groups the files by folder in first-seen order and keeps root files under an empty folder", () => {
     const groups = groupByFolder([
       file("core/contracts/schema.go"),
@@ -328,5 +329,46 @@ describe("groupByFolder", () => {
   it("gives the base name of a path", () => {
     expect(baseNameOf("docs/protocol/inventory.md")).toBe("inventory.md");
     expect(baseNameOf("README.md")).toBe("README.md");
+  });
+});
+
+describe("visibleFileOrder", () => {
+  it("orders the files the way the list displays them, folder by folder, so keyboard order matches the screen", () => {
+    const files = [file("a/x"), file("b/y"), file("a/z")];
+    expect(visibleFileOrder(files, "").map((entry) => entry.path)).toEqual(["a/x", "a/z", "b/y"]);
+  });
+
+  it("lists the folders in first-seen order, root files included, not alphabetically", () => {
+    const files = [file("README.md"), file("b/y"), file("a/x"), file("b/z")];
+    expect(visibleFileOrder(files, "").map((entry) => entry.path)).toEqual([
+      "README.md",
+      "b/y",
+      "b/z",
+      "a/x",
+    ]);
+  });
+
+  it("keeps the folder order when a query filters the files", () => {
+    const files = [file("a/x"), file("b/y"), file("a/z")];
+    expect(visibleFileOrder(files, "/").map((entry) => entry.path)).toEqual(["a/x", "a/z", "b/y"]);
+    expect(visibleFileOrder(files, "y").map((entry) => entry.path)).toEqual(["b/y"]);
+  });
+
+  it("returns an empty order for an empty list", () => {
+    expect(visibleFileOrder([], "")).toEqual([]);
+  });
+
+  it("treats a nested folder as its own group, distinct from its parent", () => {
+    const files = [file("a/x"), file("a/b/c/y"), file("a/z")];
+    expect(visibleFileOrder(files, "").map((entry) => entry.path)).toEqual([
+      "a/x",
+      "a/z",
+      "a/b/c/y",
+    ]);
+  });
+
+  it("keeps only the files whose path matches a folder query", () => {
+    const files = [file("a/x"), file("b/y"), file("a/z")];
+    expect(visibleFileOrder(files, "b/").map((entry) => entry.path)).toEqual(["b/y"]);
   });
 });

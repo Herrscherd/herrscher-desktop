@@ -70,7 +70,6 @@ import {
   commentCountKey,
   type FileStatus,
   fileCountKey,
-  filterFiles,
   groupByFolder,
   loadChanges,
   patchLines,
@@ -78,6 +77,7 @@ import {
   readoutBranch,
   renderedNewLines,
   selectedFile,
+  visibleFileOrder,
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, resolveThread, sendToAgent } from "../model/reviewActions";
 import { ageOf, reviewersOf } from "../model/reviewers";
@@ -133,7 +133,6 @@ const sessionProject = $derived(session === null ? "" : session.project === "" ?
 const sessionTaskTitle = $derived(session === null ? "" : session.task === "" ? session.name : session.task);
 let load = $state<Load>({ state: "loading" });
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
-const fileGroups = $derived(load.state === "ready" ? groupByFolder(load.review.changes.files) : []);
 const openThreads = $derived(load.state === "ready" ? openThreadCount(load.review.threads) : 0);
 const commentedPaths = $derived(
   new Set(
@@ -170,7 +169,8 @@ let reviewersShown = $state(false);
 const filesOverlay = $derived(reviewersPanel || collapsesSidebar(viewportWidth));
 const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 const fileList = new ListboxState();
-const visibleFiles = $derived(load.state === "ready" ? filterFiles(load.review.changes.files, query) : []);
+const visibleFiles = $derived(load.state === "ready" ? visibleFileOrder(load.review.changes.files, query) : []);
+const fileGroups = $derived(groupByFolder(visibleFiles));
 const activeFile = $derived(selectedFile(visibleFiles, picked));
 const activeIndex = $derived(activeFile === null ? -1 : visibleFiles.indexOf(activeFile));
 
@@ -428,9 +428,8 @@ function onkeydown(event: KeyboardEvent) {
   if (load.state !== "ready" || tab !== "files") {
     return;
   }
-  const files = filterFiles(load.review.changes.files, query);
   const action = reviewKeyAction(listboxPressOf(event), {
-    count: files.length,
+    count: visibleFiles.length,
     dialogOpen: openingPr,
     canOpenPullRequest: name !== null && load.review.pullRequest === null,
   });
@@ -442,7 +441,7 @@ function onkeydown(event: KeyboardEvent) {
     openingPr = true;
     return;
   }
-  moveFile(files, selectedFile(files, picked), action);
+  moveFile(visibleFiles, activeFile, action);
 }
 </script>
 
@@ -540,9 +539,8 @@ function onkeydown(event: KeyboardEvent) {
     {/snippet}
     {@const review = load.review}
     {@const changes = review.changes}
-    {@const visible = filterFiles(changes.files, query)}
+    {@const visible = visibleFiles}
     {@const current = selectedFile(visible, picked)}
-    {@const visiblePaths = new Set(visible.map((file) => file.path))}
     {@const currentLines = current === null ? [] : patchLines(current.patch)}
     {@const renderedLines = renderedNewLines(currentLines, !expanded, view === "split")}
     {@const currentThreads = current === null ? [] : review.threads.filter((thread) => thread.path === current.path)}
@@ -689,15 +687,12 @@ function onkeydown(event: KeyboardEvent) {
             <Listbox id={listId} label={t("review.filesLabel")} list={fileList} unbounded>
             <Stack direction="column" paddingCss="0 4px">
               {#each fileGroups as group (group.folder)}
-                {@const shown = group.files.filter((file) => visiblePaths.has(file.path))}
-                {#if shown.length > 0}
-                  {#if group.folder === ""}
-                    {@render fileRows(group.folder, shown)}
-                  {:else}
-                    <ListboxGroup label={group.folder}>
-                      {@render fileRows(group.folder, shown)}
-                    </ListboxGroup>
-                  {/if}
+                {#if group.folder === ""}
+                  {@render fileRows(group.folder, group.files)}
+                {:else}
+                  <ListboxGroup label={group.folder}>
+                    {@render fileRows(group.folder, group.files)}
+                  </ListboxGroup>
                 {/if}
               {/each}
             </Stack>
