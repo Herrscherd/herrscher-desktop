@@ -350,10 +350,10 @@ const reviewedSessions = [
 
 const schemaHunks = [
   "@@ -41,18 +41,27 @@ func (s *Schema) Validate(msg Message) error {",
-  " \tif msg.Kind == \"\" {",
+  ' \tif msg.Kind == "" {',
   " \t\treturn ErrMissingKind",
   " \t}",
-  "-\tif s.legacy && msg.Kind == \"status_v1\" {",
+  '-\tif s.legacy && msg.Kind == "status_v1" {',
   "-\t\treturn s.validateLegacy(msg)",
   "-\t}",
   "+\tspec, ok := s.kinds[msg.Kind]",
@@ -372,7 +372,7 @@ const schemaHunks = [
   "+func (e *FieldError) Unwrap() error { return ErrMissingField }",
   "@@ -88,9 +97,6 @@ func Load(path string) (*Schema, error) {",
   " \ts := &Schema{kinds: map[string]Spec{}}",
-  "-\ts.legacy = os.Getenv(\"HERRSCHER_LEGACY\") != \"\"",
+  '-\ts.legacy = os.Getenv("HERRSCHER_LEGACY") != ""',
   " \treturn s, s.load(path)",
 ];
 
