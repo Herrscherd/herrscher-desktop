@@ -291,8 +291,7 @@ export function verdictLook(verdict: Verdict): VerdictLook {
 
 export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {
   return (
-    snapshot?.checks.find(
-      (check) => check.group === "backends" && check.name === vendor,
-    )?.account ?? ""
+    snapshot?.checks.find((check) => check.group === "backends" && check.name === vendor)
+      ?.account ?? ""
   );
 }
