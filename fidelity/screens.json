@@ -24,6 +24,7 @@
       "maquette": "design/maquettes/MainSuivre.dc.html",
       "route": "/?fixture=MainSuivre",
       "ready": "follow-foot",
+      "opener": "button[aria-haspopup='dialog']",
       "clip": "follow-menu",
       "status": "conforme",
       "maxPixelsDiffering": 0

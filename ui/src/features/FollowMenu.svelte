@@ -1,7 +1,6 @@
 <script lang="ts">
-import { onMount, tick } from "svelte";
+import { tick } from "svelte";
 import { type Failure, outcomeFailure, runCommand } from "../daemon";
-import { loadFixture } from "../fixture/gate";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUpRight,
@@ -189,14 +188,6 @@ async function setGateway(row: GatewayRow, on: boolean) {
   delete expected[row.name];
   busyGateway = null;
 }
-
-onMount(() => {
-  void loadFixture().then((fixtures) => {
-    if (fixtures?.currentFixture()?.followOpen === true) {
-      show();
-    }
-  });
-});
 
 async function copyCommand() {
   try {

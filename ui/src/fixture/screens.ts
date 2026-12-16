@@ -3,7 +3,6 @@ import gatewayContributions from "./contributions.json";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
-  followOpen?: boolean;
 }
 
 export type FixtureNavigation =
@@ -479,7 +478,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   MainSuivre: {
     kind: "session",
     session: "hr-286",
-    followOpen: true,
     replies: {
       ...sessionReplies(maquetteProfile),
       "session list --json": JSON.stringify([...sessionRows, followedSession]),

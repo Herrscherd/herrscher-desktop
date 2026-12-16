@@ -114,7 +114,13 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: { url: string; ready: string; packagedFonts: boolean; viewport: Viewport },
+  target: {
+    url: string;
+    ready: string;
+    opener?: string;
+    packagedFonts: boolean;
+    viewport: Viewport;
+  },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: target.viewport,
@@ -135,6 +141,9 @@ async function openPage(
     await page.addStyleTag({
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
+    if (target.opener !== undefined) {
+      await page.click(target.opener);
+    }
     await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
     const families = fontFaces.map(({ family }) => `16px "${family}"`);
@@ -267,6 +276,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
       ready: screen.ready,
+      opener: screen.opener,
       packagedFonts: false,
       viewport,
     });
