@@ -17,7 +17,7 @@ import {
   TextArea,
   TextField,
 } from "../lib/ui";
-import { failureDetail } from "../model/failure";
+import { detailOrNoDetail, failureDetail } from "../model/failure";
 import type { Registry } from "../model/registry.svelte";
 import {
   deleteUserApp,
@@ -217,7 +217,7 @@ void loadList();
         <Notice lead={t("userApps.exists")} />
         <Button variant="secondary" size="sm" onclick={() => void openApp(id)}>{t("userApps.openExisting")}</Button>
       {:else if outcome.kind === "refused"}
-        <Notice lead={t("userApps.refused")} detail={outcome.reason} />
+        <Notice lead={t("userApps.refused")} detail={detailOrNoDetail(outcome.reason, t)} />
       {:else if outcome.kind === "failed"}
         <Notice lead={t("userApps.failed")} detail={failureDetail(outcome.failure, t)} />
       {:else if outcome.kind === "tooLarge"}

@@ -435,6 +435,10 @@ describe("refusalMessage", () => {
     expect(refusalMessage({ ok: false, refused: "agent_busy" }, translate)).toBe("agent_busy");
   });
 
+  it("gives the fallback text to a refusal without reason", () => {
+    expect(refusalMessage({ ok: false, refused: "" }, translate)).toBe("tr:daemon.noDetail");
+  });
+
   it("translates the failure code into its message key", () => {
     const failure = { ok: false as const, failure: { code: "pipe_broken" as const, detail: "" } };
     expect(refusalMessage(failure, translate)).toBe("tr:failure.pipe_broken");

@@ -86,6 +86,7 @@ $effect(() => {
     publish: (state) => {
       feedState = state;
     },
+    translate: t,
   });
   feed.start();
   return () => feed.stop();

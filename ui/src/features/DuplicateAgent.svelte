@@ -17,7 +17,7 @@ import {
 import { duplicateAgentPlan } from "../model/agentCreation";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentProfile } from "../model/agentProfile";
-import { failureDetail, failureLead } from "../model/failure";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import { shellQuote } from "../model/shellQuote";
 
 interface Props {
@@ -89,7 +89,7 @@ async function create() {
   }
   if (outcome.reply.kind === "refused") {
     creating = false;
-    refusal = outcome.reply.reason;
+    refusal = detailOrNoDetail(outcome.reply.reason, t);
     return;
   }
   createdName = created;

@@ -47,7 +47,7 @@ import {
 } from "../lib/ui";
 import { wordInitials } from "../model/agents";
 import { loadGatewayChecks } from "../model/creation";
-import { failureDetail, failureLead } from "../model/failure";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import {
   activityText,
   awaitingAgeText,
@@ -438,7 +438,7 @@ function gatewaysOf(session: string): readonly string[] {
           {/if}
           {#each workspace.approvals as approval (approval.id)}
               {@const notice = workspace.approvalNotice?.id === approval.id ? workspace.approvalNotice.notice : null}
-              {@const noticeText = notice === null ? null : notice.kind === "refused" ? notice.reason : failureLead(notice.failure, t)}
+              {@const noticeText = notice === null ? null : notice.kind === "refused" ? detailOrNoDetail(notice.reason, t) : failureLead(notice.failure, t)}
               <Stack direction="row" gap={2} align="center">
                 <Monogram letter={wordInitials(approval.session)} size="sm" />
                 <Text size="md" weight={500} tone="fg" truncate>{approval.session}</Text>

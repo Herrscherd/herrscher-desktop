@@ -30,7 +30,7 @@ import {
   branchProjectOf,
 } from "../model/branchChoices";
 import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
-import { failureDetail, failureLead } from "../model/failure";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
@@ -213,7 +213,7 @@ async function launch() {
   if (outcome.kind === "created") {
     onclose();
   } else if (outcome.kind === "refused") {
-    refusal = outcome.reason;
+    refusal = detailOrNoDetail(outcome.reason, t);
   } else {
     launchFailure = outcome.failure;
   }

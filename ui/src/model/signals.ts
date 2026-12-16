@@ -1,6 +1,6 @@
 import type { CommandOutcome, Failure } from "../daemon";
 import type { Translate } from "../i18n";
-import { failureDetail } from "./failure";
+import { detailOrNoDetail, failureDetail, failureLead } from "./failure";
 
 export type SignalName =
   | "health"
@@ -25,7 +25,9 @@ export function faultDetail(fault: SignalFault, translate: Translate): string | 
 }
 
 export function faultReason(fault: SignalFault, translate: Translate): string {
-  return fault.kind === "refused" ? fault.reason : translate(`failure.${fault.failure.code}`);
+  return fault.kind === "refused"
+    ? detailOrNoDetail(fault.reason, translate)
+    : failureLead(fault.failure, translate);
 }
 
 export function readSignal<T>(

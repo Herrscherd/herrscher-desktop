@@ -3,7 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, CircleAlert, Icon, LiveStatus, Preformatted, Spacer, Stack, Text, TextField } from "../lib/ui";
 import type { ApprovalScope } from "../model/approval";
 import type { ApprovalRisk } from "../model/eventFrame";
-import { failureLead } from "../model/failure";
+import { detailOrNoDetail, failureLead } from "../model/failure";
 import type { Approval } from "../model/overview";
 import type { Registry } from "../model/registry.svelte";
 import { clockReading } from "../model/time";
@@ -32,7 +32,11 @@ const expiryLabel = $derived(
   remaining === 0 ? t("approval.expired") : t("approval.expiresIn", { minutes: clock.minutes, seconds: clock.seconds }),
 );
 const noticeText = $derived(
-  notice === null ? null : notice.kind === "refused" ? notice.reason : failureLead(notice.failure, t),
+  notice === null
+    ? null
+    : notice.kind === "refused"
+      ? detailOrNoDetail(notice.reason, t)
+      : failureLead(notice.failure, t),
 );
 
 const noticeShown = $derived(noticeText !== null && noticeText !== "");

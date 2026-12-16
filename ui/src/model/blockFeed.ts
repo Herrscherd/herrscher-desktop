@@ -1,5 +1,7 @@
 import type { CommandOutcome } from "../daemon";
+import type { Translate } from "../i18n";
 import { readPointer } from "./blockRefs";
+import { detailOrNoDetail, failureDetail } from "./failure";
 import { decodeJson } from "./wire";
 
 export type FeedState =
@@ -27,12 +29,20 @@ export function isEmptyValue(value: unknown): boolean {
   return value === undefined || value === null || (Array.isArray(value) && value.length === 0);
 }
 
-export function feedStateOf(outcome: CommandOutcome, select: string): FeedState {
+export function feedStateOf(
+  outcome: CommandOutcome,
+  select: string,
+  translate: Translate,
+): FeedState {
   if (!outcome.ok) {
-    return { kind: "failed", cause: "daemon", detail: outcome.failure.detail };
+    return { kind: "failed", cause: "daemon", detail: failureDetail(outcome.failure, translate) };
   }
   if (outcome.reply.kind === "refused") {
-    return { kind: "failed", cause: "refused", detail: outcome.reply.reason };
+    return {
+      kind: "failed",
+      cause: "refused",
+      detail: detailOrNoDetail(outcome.reply.reason, translate),
+    };
   }
   const decoded = decodeJson(outcome.reply.text);
   if (decoded === undefined) {
@@ -48,6 +58,7 @@ export interface FeedOptions {
   everySeconds: number;
   read: (argv: string[]) => Promise<CommandOutcome>;
   publish: (state: FeedState) => void;
+  translate: Translate;
 }
 
 export function feedKey(
@@ -114,7 +125,7 @@ export class Feed {
     });
     const answered = this.#options
       .read(this.#options.argv)
-      .then((outcome) => feedStateOf(outcome, this.#options.select));
+      .then((outcome) => feedStateOf(outcome, this.#options.select, this.#options.translate));
     return Promise.race([answered, expired]).finally(() => clearTimeout(deadline));
   }
 }

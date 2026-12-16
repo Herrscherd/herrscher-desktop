@@ -319,6 +319,18 @@ describe("saveOutcome", () => {
     });
   });
 
+  it("gives the fallback text to a refusal without reason", () => {
+    const outcome: CommandOutcome = {
+      ok: true,
+      reply: { kind: "refused", reason: "", notice: null },
+    };
+    expect(saveOutcome("token", false, outcome, translator("fr"))).toEqual({
+      key: "token",
+      ok: false,
+      detail: translator("fr")("daemon.noDetail"),
+    });
+  });
+
   it("keeps a failure of the bridge as its detail", () => {
     const outcome: CommandOutcome = {
       ok: false,
