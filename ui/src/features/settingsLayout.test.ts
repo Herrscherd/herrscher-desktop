@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveVars } from "../fixture/themeCss";
 import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 
 const standardSections = ["appearance", "health", "apps", "hosts", "privacy", "surfaces"];
@@ -6,6 +7,10 @@ const standardSections = ["appearance", "health", "apps", "hosts", "privacy", "s
 describe("settingsLayoutFor", () => {
   it.each(standardSections)("gives %s the centred 840px column", (section) => {
     expect(settingsLayoutFor(section).width).toBe(840);
+  });
+
+  it("pads the centred page 28px 40px 0 on the wide screen", () => {
+    expect(resolveVars(settingsLayoutFor("appearance").padding)).toBe("28px 40px 0");
   });
 
   it("gives a section it does not know the centred column, never a stale or inherited one", () => {
@@ -36,10 +41,9 @@ describe("stacksSettingsNav", () => {
     expect(stacksSettingsNav(1440)).toBe(false);
   });
 
-  it("swaps the wide padding for a stacked gutter, shared by full-width pages, and leaves bare pages unpadded", () => {
-    const wide = settingsLayoutFor("appearance");
+  it("narrows the gutter to 16px on each side on stacked screens, shared by full-width pages, and leaves bare pages unpadded", () => {
     const stacked = settingsLayoutFor("appearance", true);
-    expect(stacked.padding).not.toBe(wide.padding);
+    expect(resolveVars(stacked.padding)).toBe("20px 16px 0");
     expect(stacked.width).toBe(840);
     expect(settingsLayoutFor("skills", true).padding).toBe(stacked.padding);
     expect(settingsLayoutFor("providers", true)).toEqual({ padding: "0", width: "full" });

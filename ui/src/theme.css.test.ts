@@ -1,27 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { declarationsOf, propertiesOf } from "./fixture/themeCss";
 
 const css = readFileSync(new URL("./theme.css", import.meta.url), "utf8");
-
-function declarationsOf(selector: string): Record<string, string> {
-  const start = css.indexOf(`${selector} {`);
-  expect(start, `bloc ${selector}`).toBeGreaterThan(-1);
-  const body = css.slice(start, css.indexOf("\n}", start));
-  const declarations = [...body.matchAll(/^\s*--([\w-]+):\s*(.+);$/gm)].map(
-    ([, name = "", value = ""]) => [name, value],
-  );
-  return Object.fromEntries(declarations);
-}
-
-function propertiesOf(selector: string): Record<string, string> {
-  const start = css.indexOf(`${selector} {`);
-  expect(start, `bloc ${selector}`).toBeGreaterThan(-1);
-  const body = css.slice(start, css.indexOf("\n}", start));
-  const properties = [...body.matchAll(/^\s*([\w-]+):\s*(.+);$/gm)].map(
-    ([, name = "", value = ""]) => [name, value],
-  );
-  return Object.fromEntries(properties);
-}
 
 const root = declarationsOf(":root");
 
