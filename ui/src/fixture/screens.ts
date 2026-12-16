@@ -810,9 +810,24 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
         base: footerBase,
       }),
       [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
-        { name: "ui", status: "completed", conclusion: "success", url: "https://github.com/Herrscherd/herrscher-desktop/actions" },
-        { name: "rust", status: "completed", conclusion: "success", url: "https://github.com/Herrscherd/herrscher-desktop/actions" },
-        { name: "fidelity", status: "completed", conclusion: "success", url: "https://github.com/Herrscherd/herrscher-desktop/actions" },
+        {
+          name: "ui",
+          status: "completed",
+          conclusion: "success",
+          url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+        },
+        {
+          name: "rust",
+          status: "completed",
+          conclusion: "success",
+          url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+        },
+        {
+          name: "fidelity",
+          status: "completed",
+          conclusion: "success",
+          url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+        },
       ]),
     },
   },
