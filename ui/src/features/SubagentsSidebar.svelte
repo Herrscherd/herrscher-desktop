@@ -1,0 +1,44 @@
+<script lang="ts">
+import { useLocale } from "../i18n/context";
+import { Indent, ListItem, SectionLabel, Sidebar, Text } from "../lib/ui";
+import { titleOf } from "../model/sessions";
+import { subagentThread, subagentsOf } from "../model/subagents";
+import type { Workspace } from "../model/workspace.svelte";
+import SubagentLine from "./SubagentLine.svelte";
+
+interface Props {
+  workspace: Workspace;
+  parent: string;
+  focus: string;
+  onsalon: (parent: string) => void;
+  onfil: (parent: string, focus: string) => void;
+}
+
+let { workspace, parent, focus, onsalon, onfil }: Props = $props();
+const { t } = useLocale();
+
+const salons = $derived(workspace.sessions.filter((session) => subagentsOf(workspace.sessions, session.name).length > 0));
+const threads = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
+</script>
+
+<Sidebar label={t("subagents.label")}>
+  {#snippet header()}
+    <Text size="md" tone="tx">{t("subagents.label")}</Text>
+  {/snippet}
+  {#snippet children()}
+    <SectionLabel>{t("subagents.salons")}</SectionLabel>
+    {#each salons as salon (salon.name)}
+      <ListItem active={salon.name === parent && focus === ""} onclick={() => onsalon(salon.name)}>
+        <Text size="md" truncate>{titleOf(salon)}</Text>
+      </ListItem>
+    {/each}
+    <SectionLabel>{t("subagents.threads")}</SectionLabel>
+    {#each threads as entry (entry.name)}
+      <Indent depth={entry.depth}>
+        <ListItem active={entry.name === focus} onclick={() => onfil(parent, entry.name)}>
+          <SubagentLine name={entry.name} task={entry.task} status={entry.status} />
+        </ListItem>
+      </Indent>
+    {/each}
+  {/snippet}
+</Sidebar>

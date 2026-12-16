@@ -45,8 +45,8 @@ export function nativeRoute(view: string): Route {
   return { source: "native", view, params: {} };
 }
 
-export function subagentsRoute(parent: string): Route {
-  return { source: "native", view: "subagents", params: { parent } };
+export function subagentsRoute(parent: string, focus = ""): Route {
+  return { source: "native", view: "subagents", params: { parent, focus } };
 }
 
 export function sameScreen(left: Route, right: Route): boolean {

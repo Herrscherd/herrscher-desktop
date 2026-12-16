@@ -22,7 +22,7 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import type { PaletteChoice } from "../model/palette";
-import { nativeRoute, sessionsRoute, settingsRoute } from "../model/registry";
+import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -38,6 +38,7 @@ import PluginView from "./PluginView.svelte";
 import ReviewView from "./ReviewView.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
+import SubagentsSidebar from "./SubagentsSidebar.svelte";
 import SubagentsView from "./SubagentsView.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
@@ -68,8 +69,10 @@ const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
-const subagentsParent = $derived(
-  registry.route.source === "native" && registry.route.view === "subagents" ? (registry.route.params.parent ?? null) : null,
+const subagentsScreen = $derived(
+  registry.route.source === "native" && registry.route.view === "subagents"
+    ? { parent: registry.route.params.parent ?? "", focus: registry.route.params.focus ?? "" }
+    : null,
 );
 let settingsNavOpen = $state(false);
 
@@ -295,18 +298,18 @@ onMount(() => {
         newSessionOpen = true;
       }}
     />
-  {:else if subagentsParent !== null}
-    <SubagentsView
+  {:else if subagentsScreen !== null}
+    <SubagentsSidebar
       {workspace}
-      parent={subagentsParent}
-      onopen={(name) => {
-        workspace.select(name);
-        registry.open(sessionsRoute);
-      }}
-      onback={() => {
-        registry.open(sessionsRoute);
+      parent={subagentsScreen.parent}
+      focus={subagentsScreen.focus}
+      onsalon={(parent) => registry.open(subagentsRoute(parent))}
+      onfil={(parent, focus) => {
+        workspace.select(focus);
+        registry.open(subagentsRoute(parent, focus));
       }}
     />
+    <SubagentsView {workspace} parent={subagentsScreen.parent} />
   {:else if settingsOpen}
     <SettingsView
       {registry}
