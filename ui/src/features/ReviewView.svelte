@@ -17,7 +17,6 @@ import {
   GitPullRequest,
   Icon,
   Kbd,
-  ListItem,
   MessageSquare,
   Monogram,
   Notice,
@@ -121,7 +120,11 @@ let load = $state<Load>({ state: "loading" });
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const fileGroups = $derived(load.state === "ready" ? groupByFolder(load.review.changes.files) : []);
 const commentedPaths = $derived(
-  new Set(load.state === "ready" ? load.review.threads.filter((thread) => !thread.resolved).map((thread) => thread.path) : []),
+  new Set(
+    load.state === "ready"
+      ? load.review.threads.filter((thread) => !thread.resolved).map((thread) => thread.path)
+      : [],
+  ),
 );
 const sessionViews = $derived([
   { value: "conversation", label: t("conversation.view.conversation") },

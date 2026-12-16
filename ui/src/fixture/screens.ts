@@ -376,9 +376,10 @@ const schemaHunks = [
   " \treturn s, s.load(path)",
 ];
 
+const plainHunk = ["@@ -1,2 +1,2 @@", " one", "-two", "+changed"];
+
 function reviewedFilePatch(path: string): string {
-  const body =
-    path === "core/contracts/schema.go" ? schemaHunks : ["@@ -1,2 +1,2 @@", " one", "-two", "+changed"];
+  const body = path === "core/contracts/schema.go" ? schemaHunks : plainHunk;
   return [
     `diff --git a/${path} b/${path}`,
     "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
