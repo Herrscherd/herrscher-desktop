@@ -45,6 +45,8 @@
   --tile: rgba(255, 255, 255, 0.08);
   --avatar: #262626;
   --avatar-edge: #3a3a3a;
+  --claude-tile: #1f1a17;
+  --claude-edge: rgba(217, 119, 87, 0.35);
   --kbd: rgba(255, 255, 255, 0.06);
   --kbd-edge: rgba(255, 255, 255, 0.06);
   --code: rgba(255, 255, 255, 0.06);
