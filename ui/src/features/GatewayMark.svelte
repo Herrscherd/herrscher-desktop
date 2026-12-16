@@ -1,6 +1,5 @@
 <script lang="ts">
-import { Icon, Radio } from "../lib/ui";
-import { svgDataUrl } from "../lib/ui/svgIcon";
+import { Icon, Radio, SvgMark } from "../lib/ui";
 import type { Tone } from "../lib/ui/tone";
 
 interface Props {
@@ -15,12 +14,5 @@ let { svg, size, tone }: Props = $props();
 {#if svg === null}
   <Icon glyph={Radio} {size} {tone} />
 {:else}
-  <img class="mark" src={svgDataUrl(svg)} width={size} height={size} alt="" />
+  <SvgMark {svg} {size} />
 {/if}
-
-<style>
-  .mark {
-    display: block;
-    flex: none;
-  }
-</style>
