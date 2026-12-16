@@ -6,6 +6,7 @@ import {
   followSubLine,
   gatewayRows,
   phoneNames,
+  titleParts,
   unfollowArgv,
 } from "./follow";
 import type { GatewayCheck } from "./gateways";
@@ -130,6 +131,20 @@ describe("followSubLine", () => {
     expect(followSubLine({ reply: null, bound: false, ready: false }, translate)).toBe(
       "follow.gatewayNotReady",
     );
+  });
+});
+
+describe("titleParts", () => {
+  it("sépare la surface de son canal ou de son handle", () => {
+    expect(titleParts("Discord #protocole")).toEqual({ surface: "Discord", channel: "#protocole" });
+    expect(titleParts("Telegram @herrscher_bot")).toEqual({
+      surface: "Telegram",
+      channel: "@herrscher_bot",
+    });
+  });
+
+  it("garde un titre sans canal entier", () => {
+    expect(titleParts("slack")).toEqual({ surface: "slack", channel: "" });
   });
 });
 

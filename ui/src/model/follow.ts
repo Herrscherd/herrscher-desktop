@@ -102,6 +102,14 @@ export function gatewayRows(
   });
 }
 
+export function titleParts(title: string): { surface: string; channel: string } {
+  const space = title.indexOf(" ");
+  if (space === -1) {
+    return { surface: title, channel: "" };
+  }
+  return { surface: title.slice(0, space), channel: title.slice(space + 1) };
+}
+
 export function phoneNames(devices: readonly DeviceRow[]): string[] {
   return devices.filter((device) => device.platform === "phone").map((device) => device.name);
 }

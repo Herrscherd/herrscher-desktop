@@ -39,6 +39,7 @@ import {
   type GatewayRow,
   gatewayRows,
   phoneNames,
+  titleParts,
   unfollowArgv,
 } from "../model/follow";
 import type { GatewayCheck } from "../model/gateways";
@@ -261,7 +262,8 @@ async function copyCommand() {
         <Row current={checkedOf(row)} fid={`follow-gateway-${row.name}`}>
           <LogoTile><GatewayMark svg={registry.brandMark(row.name)} size={15} tone="tx" /></LogoTile>
           <Stack grow>
-            <Text size="md" weight={500} tone="fg">{row.title}</Text>
+            {@const parts = titleParts(row.title)}
+            <Text size="md" weight={500} tone="fg">{parts.surface}{#if parts.channel !== ""} <Text as="span" weight={500} tone="mu">{parts.channel}</Text>{/if}</Text>
             <Text size="caption" tone="di">{subOf(row)}</Text>
           </Stack>
           <Switch
