@@ -1,8 +1,8 @@
 import type { Translate } from "../i18n";
-import { conclusionKey, type ConclusionKey } from "./checkConclusion";
+import { type ConclusionKey, conclusionKey } from "./checkConclusion";
 import { checkConclusions, checkStatuses, knownValue, type PullRequestCheck } from "./pr";
 
-export type CheckStatusKey =
+type CheckStatusKey =
   | "git.checkStatus.queued"
   | "git.checkStatus.in_progress"
   | "git.checkStatus.completed";
@@ -13,7 +13,7 @@ const statusKeys: Record<(typeof checkStatuses)[number], CheckStatusKey> = {
   completed: "git.checkStatus.completed",
 };
 
-export function checkStatusKey(status: string): CheckStatusKey | null {
+function checkStatusKey(status: string): CheckStatusKey | null {
   const known = knownValue(checkStatuses, status);
   return known === null ? null : statusKeys[known];
 }
@@ -29,9 +29,5 @@ export function checkLabelKey(
 }
 
 export function checkLabel(check: PullRequestCheck, t: Translate): string {
-  const key = checkLabelKey(check);
-  if (key !== null) {
-    return t(key);
-  }
-  return check.conclusion === "" ? check.status : check.conclusion;
+  return t(checkLabelKey(check) ?? "review.conclusion.unknown");
 }

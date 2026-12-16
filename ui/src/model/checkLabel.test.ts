@@ -24,10 +24,13 @@ describe("checkLabel", () => {
     expect(checkLabel(finished, translator("fr"))).toBe("Échec");
   });
 
-  it("shows the raw value when neither the status nor the conclusion is known", () => {
+  it("falls back to the unknown label when neither the status nor the conclusion is known", () => {
     const fr = translator("fr");
-    expect(checkLabel(check({ status: "waiting", conclusion: "" }), fr)).toBe("waiting");
-    expect(checkLabel(check({ status: "waiting", conclusion: "exploded" }), fr)).toBe("exploded");
+    const en = translator("en");
+    expect(checkLabel(check({ status: "waiting", conclusion: "" }), fr)).toBe("Inconnu");
+    expect(checkLabel(check({ status: "waiting", conclusion: "exploded" }), fr)).toBe("Inconnu");
+    expect(checkLabel(check({ status: "waiting", conclusion: "" }), en)).toBe("Unknown");
+    expect(checkLabel(check({ status: "waiting", conclusion: "exploded" }), en)).toBe("Unknown");
   });
 
   it("falls back to the status label when the conclusion is unknown", () => {
