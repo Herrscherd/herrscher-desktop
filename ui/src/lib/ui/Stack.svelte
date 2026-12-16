@@ -93,7 +93,7 @@ function revealFocused(event: FocusEvent) {
   style:height={height === undefined ? undefined : `${height}px`}
   style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
   style:gap={gapCss ?? densitySpace(gap)}
-  style:flex-basis={basisCss}
+  style:--stack-basis={basisCss ?? "auto"}
   style:padding={paddingCss ?? densitySpace(padding)}
   style:padding-inline={paddingX === undefined
     ? gutter
@@ -123,6 +123,7 @@ function revealFocused(event: FocusEvent) {
     display: flex;
     min-width: 0;
     align-items: stretch;
+    flex-basis: var(--stack-basis);
   }
 
   .grow {

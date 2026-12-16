@@ -44,7 +44,7 @@
     padding-inline-start: var(--ui-indent);
   }
 
-  .ui-meta-below > .ui-meta > * {
+  .ui-meta-below > .ui-meta > .ui-stack {
     flex: 0 1 auto;
   }
 
