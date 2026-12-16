@@ -922,11 +922,13 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
   repos: [],
 }));
 
-const reviewSidebarRows = fleetSessionRows.map((row) => ({
-  ...row,
-  task: row.brief,
-  pullRequest: null,
-}));
+const reviewSidebarRows = fleetSessionRows
+  .filter((row) => row.parent === "")
+  .map((row) => ({
+    ...row,
+    task: row.brief,
+    gateways: [],
+  }));
 
 const reviewSidebarReplies: Record<string, string> = {
   "session list --json": JSON.stringify(reviewSidebarRows),
