@@ -218,7 +218,7 @@ export function memoryUsedPercent(host: HostRow): number | null {
 }
 
 export function measuredRamPercent(host: HostRow): number | null {
-  return host.resourcesAt === null ? null : memoryUsedPercent(host);
+  return memoryUsedPercent(host);
 }
 
 export function measuredLoadRatio(host: HostRow): number | null {
