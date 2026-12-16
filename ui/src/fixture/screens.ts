@@ -706,6 +706,8 @@ interface FleetSession {
   state: "waiting" | "working" | "idle";
   activeMinutes: number;
   pullRequest?: number;
+  gateways?: string[];
+  parent?: string;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -720,6 +722,31 @@ const fleetSessions: FleetSession[] = [
     state: "waiting",
     activeMinutes: 1,
     pullRequest: 286,
+    gateways: ["discord"],
+  },
+  {
+    name: "schema-draft",
+    brief: "Brouillon du schéma",
+    project: "herrscher",
+    host: "local",
+    branch: "",
+    model: "claude-opus-5-5",
+    cost: 0.21,
+    state: "working",
+    activeMinutes: 3,
+    parent: "inventaire-protocole",
+  },
+  {
+    name: "inventaire-tui",
+    brief: "Inventaire de la TUI",
+    project: "herrscher",
+    host: "local",
+    branch: "",
+    model: "claude-opus-5-5",
+    cost: 0.17,
+    state: "idle",
+    activeMinutes: 9,
+    parent: "inventaire-protocole",
   },
   {
     name: "migration-etat-daemon",
@@ -801,12 +828,19 @@ const fleetSessions: FleetSession[] = [
 ];
 
 const fleetSessionRows = fleetSessions.map((session) => {
-  const row = sessionRow(session.name, "", "running", session.cost, session.brief);
+  const row = sessionRow(
+    session.name,
+    session.parent ?? "",
+    "running",
+    session.cost,
+    session.brief,
+  );
   return {
     ...row,
     project: session.project,
     host: session.host,
     branch: session.branch,
+    gateways: session.gateways ?? [],
     pullRequest:
       session.pullRequest === undefined
         ? null
@@ -888,7 +922,11 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
   repos: [],
 }));
 
-const reviewSidebarRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
+const reviewSidebarRows = fleetSessionRows.map((row) => ({
+  ...row,
+  task: row.brief,
+  pullRequest: null,
+}));
 
 const reviewSidebarReplies: Record<string, string> = {
   "session list --json": JSON.stringify(reviewSidebarRows),
