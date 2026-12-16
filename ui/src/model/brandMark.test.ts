@@ -17,7 +17,7 @@ function bundleWith(brand: string | undefined, icons: Record<string, string>): U
   return {
     kind: "discord",
     declaration: {
-      brand,
+      ...(brand === undefined ? {} : { brand }),
       rail: [],
       views: [],
       settings: [],
