@@ -198,6 +198,7 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
   type SessionRow = {
     name: string;
     agent: string;
+    branch: string;
     gateways: string[];
     pullRequest: { number: number } | null;
   };
@@ -259,12 +260,46 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
     expect(rows.map((row) => row.name)).toEqual([
       "inventaire-protocole",
-      "synchro-studio-roblox",
-      "clippy-vogt-interface",
-      "passerelle-telegram",
-      "modeles-3d-chapeaux",
+      "pr-neublox-41",
+      "pr-vogt-1042",
+      "pr-herrscher-284",
+      "pr-karamon-17",
     ]);
     expect(rows.map((row) => row.pullRequest?.number)).toEqual([286, 41, 1042, 284, 17]);
+  });
+
+  it("n'attribue aucun agent aux lignes de ModeRevue.dc.html", () => {
+    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
+    expect(rows.map((row) => row.agent)).toEqual(["", "", "", "", ""]);
+  });
+
+  it("ne reprend le nom d'une session de la flotte que pour la session relue", () => {
+    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    const queue = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
+    for (const row of queue) {
+      if (row.name === "inventaire-protocole") {
+        const fleetRow = fleetRows.get(row.name);
+        expect(row.branch, row.name).toBe(fleetRow?.branch);
+        expect(row.pullRequest, row.name).toEqual(fleetRow?.pullRequest);
+      } else {
+        expect(fleetRows.has(row.name), row.name).toBe(false);
+      }
+    }
+  });
+
+  it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {
+    const now = Date.parse("2026-12-16T10:00:00Z");
+    const overviews = JSON.parse(fixtureScreens.Flotte?.replies["session overview"] ?? "[]") as {
+      name: string;
+      last_ts: string;
+    }[];
+    const ages = new Map(overviews.map((row) => [row.name, now - Date.parse(row.last_ts)]));
+    expect(ages.get("inventaire-protocole")).toBe(40_000);
+    expect(ages.get("migration-etat-daemon")).toBe(12 * 60_000);
+    expect(ages.get("synchro-studio-roblox")).toBe(6 * 60_000);
+    expect(ages.get("mesure-jetons-contexte")).toBe(53 * 60_000);
+    expect(ages.get("premier-run-banc-memoire")).toBe(60 * 60_000);
+    expect(ages.get("modeles-3d-chapeaux")).toBe(14 * 60 * 60_000);
   });
 
   it("trouve une marque pour chaque agent et chaque passerelle de la flotte", () => {

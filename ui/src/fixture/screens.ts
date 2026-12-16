@@ -128,6 +128,10 @@ function minutesAgo(minutes: number): string {
   return new Date(fixtureNowMs - minutes * minuteMs).toISOString();
 }
 
+function secondsAgo(seconds: number): string {
+  return new Date(fixtureNowMs - seconds * 1000).toISOString();
+}
+
 const profileRevision = "0".repeat(64);
 
 const maquetteProfile = {
@@ -715,7 +719,7 @@ interface FleetSession {
   model: string;
   cost: number;
   state: "waiting" | "working" | "idle";
-  activeMinutes: number;
+  activeSeconds: number;
   pullRequest?: number;
   gateways?: string[];
   parent?: string;
@@ -732,7 +736,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 1.84,
     state: "waiting",
-    activeMinutes: 1,
+    activeSeconds: 40,
     pullRequest: 286,
     gateways: ["discord"],
   },
@@ -745,7 +749,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.21,
     state: "waiting",
-    activeMinutes: 3,
+    activeSeconds: 180,
     parent: "inventaire-protocole",
   },
   {
@@ -757,7 +761,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.17,
     state: "working",
-    activeMinutes: 9,
+    activeSeconds: 540,
     parent: "inventaire-protocole",
   },
   {
@@ -771,7 +775,7 @@ const fleetSessions: FleetSession[] = [
     model: "gpt-5.5",
     cost: 2.1,
     state: "working",
-    activeMinutes: 12,
+    activeSeconds: 720,
   },
   {
     name: "synchro-studio-roblox",
@@ -783,7 +787,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.62,
     state: "waiting",
-    activeMinutes: 4,
+    activeSeconds: 360,
   },
   {
     name: "mesure-jetons-contexte",
@@ -795,7 +799,7 @@ const fleetSessions: FleetSession[] = [
     model: "grok-4",
     cost: 0.31,
     state: "idle",
-    activeMinutes: 53,
+    activeSeconds: 3180,
   },
   {
     name: "clippy-vogt-interface",
@@ -808,7 +812,7 @@ const fleetSessions: FleetSession[] = [
     model: "gpt-5.5",
     cost: 0.95,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 0,
   },
   {
     name: "premier-run-banc-memoire",
@@ -821,7 +825,7 @@ const fleetSessions: FleetSession[] = [
     model: "gemini-3-pro",
     cost: 0.2,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 3600,
   },
   {
     name: "modeles-3d-chapeaux",
@@ -833,7 +837,7 @@ const fleetSessions: FleetSession[] = [
     model: "composer-2",
     cost: 0.08,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 50400,
   },
   {
     name: "historique-conversations",
@@ -845,7 +849,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.32,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 0,
   },
 ];
 
@@ -868,7 +872,7 @@ const fleetSessionRows = fleetSessions.map((session) => {
       session.pullRequest === undefined
         ? null
         : { number: session.pullRequest, state: "open", draft: false },
-    usage: { ...row.usage, started_at: minutesAgo(session.activeMinutes) },
+    usage: { ...row.usage, started_at: secondsAgo(session.activeSeconds) },
   };
 });
 
@@ -876,7 +880,7 @@ const fleetOverview = fleetSessions.map((session) => ({
   name: session.name,
   state: session.state,
   cost: session.cost,
-  last_ts: minutesAgo(session.activeMinutes),
+  last_ts: secondsAgo(session.activeSeconds),
   vendor: session.model.startsWith("gpt") ? "codex" : "claude",
 }));
 
@@ -947,37 +951,55 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
 
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
-const reviewQueue = [
+interface ReviewQueueItem {
+  name: string;
+  brief: string;
+  project: string;
+  branch: string;
+  pullRequest?: number | undefined;
+}
+
+function fleetSessionOf(name: string): FleetSession {
+  const session = fleetSessions.find((item) => item.name === name);
+  if (session === undefined) {
+    throw new Error(`session absente de la flotte : ${name}`);
+  }
+  return session;
+}
+
+const reviewedFleetSession = fleetSessionOf(reviewedSession);
+
+const reviewQueue: ReviewQueueItem[] = [
   {
-    name: "inventaire-protocole",
-    brief: "Inventaire du protocole client",
-    project: "herrscher",
-    branch: "feat/protocol-schema",
-    pullRequest: 286,
+    name: reviewedFleetSession.name,
+    brief: reviewedFleetSession.brief,
+    project: reviewedFleetSession.project,
+    branch: reviewedFleetSession.branch,
+    pullRequest: reviewedFleetSession.pullRequest,
   },
   {
-    name: "synchro-studio-roblox",
+    name: "pr-neublox-41",
     brief: "Synchro du studio Roblox",
     project: "neublox",
     branch: "",
     pullRequest: 41,
   },
   {
-    name: "clippy-vogt-interface",
+    name: "pr-vogt-1042",
     brief: "Clippy sur vogt-interface",
     project: "vogt",
     branch: "",
     pullRequest: 1042,
   },
   {
-    name: "passerelle-telegram",
+    name: "pr-herrscher-284",
     brief: "Passerelle Telegram compilée",
     project: "herrscher",
     branch: "",
     pullRequest: 284,
   },
   {
-    name: "modeles-3d-chapeaux",
+    name: "pr-karamon-17",
     brief: "Modèles 3D des chapeaux",
     project: "karamon",
     branch: "",
@@ -989,9 +1011,13 @@ const reviewQueueRows = reviewQueue.map((item) => {
   const row = sessionRow(item.name, "", "running", 0, item.brief);
   return {
     ...row,
+    agent: "",
     project: item.project,
     branch: item.branch,
-    pullRequest: { number: item.pullRequest, state: "open", draft: false },
+    pullRequest:
+      item.pullRequest === undefined
+        ? null
+        : { number: item.pullRequest, state: "open", draft: false },
     task: item.brief,
     usage: { ...row.usage, started_at: null },
   };
