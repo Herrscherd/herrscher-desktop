@@ -4,34 +4,51 @@ import { densitySpace } from "./density";
 import type { Fidable } from "./fid";
 import { type Gap, type Wash, washTokens } from "./tone";
 
-interface Props extends Fidable {
+interface BaseProps extends Fidable {
   direction?: "row" | "column";
   gap?: Gap;
   align?: "start" | "center" | "end" | "stretch" | "baseline";
   justify?: "start" | "center" | "end" | "between";
-  grow?: boolean;
   wrap?: boolean;
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
-  basisCss?: string | undefined;
-  maxWidthCss?: string | undefined;
   minWidthCss?: string | undefined;
   gutter?: boolean;
-  height?: number | undefined;
   sunk?: boolean;
   highlight?: boolean;
   relative?: boolean;
-  scrollX?: boolean;
   scrollY?: boolean;
-  marginCss?: string | undefined;
   divided?: boolean;
   wash?: Wash | undefined;
   minHeight?: number | undefined;
   id?: string | undefined;
   children: Snippet;
 }
+
+interface LayoutProps {
+  grow?: boolean;
+  basisCss?: string | undefined;
+  maxWidthCss?: string | undefined;
+  height?: number | undefined;
+  scrollX?: boolean;
+  marginCss?: string | undefined;
+}
+
+type Props = BaseProps &
+  (
+    | (LayoutProps & { narrowWrap?: false })
+    | {
+        narrowWrap: true;
+        grow?: never;
+        basisCss?: never;
+        maxWidthCss?: never;
+        height?: never;
+        scrollX?: never;
+        marginCss?: never;
+      }
+  );
 
 let {
   fid = undefined,
@@ -41,6 +58,7 @@ let {
   justify = "start",
   grow = false,
   wrap = false,
+  narrowWrap = false,
   padding = 0,
   paddingX,
   paddingCss,
@@ -70,6 +88,7 @@ function revealFocused(event: FocusEvent) {
 }
 </script>
 
+{#snippet stackBody()}
 <div
   class="stack"
   {id}
@@ -77,6 +96,7 @@ function revealFocused(event: FocusEvent) {
   onfocusin={scrollX ? revealFocused : undefined}
   class:grow
   class:wrap
+  class:narrowWrap
   class:sunk
   class:highlight
   class:relative
@@ -106,6 +126,13 @@ function revealFocused(event: FocusEvent) {
 >
   {@render children()}
 </div>
+{/snippet}
+
+{#if narrowWrap}
+  <div class="reflow">{@render stackBody()}</div>
+{:else}
+  {@render stackBody()}
+{/if}
 
 <style>
   .stack {
@@ -121,6 +148,19 @@ function revealFocused(event: FocusEvent) {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .reflow {
+    container: stack-reflow / inline-size;
+    width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  @container stack-reflow (max-width: 517px) {
+    .narrowWrap {
+      flex-wrap: wrap;
+    }
   }
 
   .divided {
