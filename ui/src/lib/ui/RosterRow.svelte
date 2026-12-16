@@ -57,8 +57,8 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
   }
 
   .principal {
-    background: var(--avatar);
-    box-shadow: inset 0 0 0 1px var(--avatar-edge);
+    background: #1f1a17;
+    box-shadow: inset 0 0 0 1px rgba(217, 119, 87, 0.35);
   }
 
   .dot {
