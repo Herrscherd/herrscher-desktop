@@ -47,6 +47,7 @@ describe("rectangles de texte", () => {
     ordinal,
     text: "Discord",
     box: { x: 40, y: 60, width: 80, height: 15, ...box },
+    styles: { "font-size": "12.5px", color: "rgb(245, 245, 245)" },
   });
 
   it("accepte un écart de 0,1 px sur chaque côté du rectangle", () => {
@@ -58,6 +59,7 @@ describe("rectangles de texte", () => {
 
   it("refuse un écart au-delà de 0,1 px en nommant le texte et le champ", () => {
     const expected: TextDivergence = {
+      kind: "box",
       fid: "row",
       ordinal: 0,
       text: "Discord",
@@ -77,9 +79,25 @@ describe("rectangles de texte", () => {
     const maquette = [textNode({}, 0), textNode({}, 1)];
     const app = [textNode({}, 1), textNode({ x: 42 }, 0)];
     assert.deepEqual(
-      compareTextNodes(maquette, app).map((divergence) => [divergence.ordinal, divergence.field]),
-      [[0, "x"]],
+      compareTextNodes(maquette, app).map((divergence) => [divergence.ordinal, divergence.kind]),
+      [[0, "box"]],
     );
+  });
+
+  it("refuse un style de texte différent en nommant la propriété", () => {
+    const app = textNode({});
+    app.styles = { "font-size": "13px", color: "rgb(245, 245, 245)" };
+    assert.deepEqual(compareTextNodes([textNode({})], [app]), [
+      {
+        kind: "style",
+        fid: "row",
+        ordinal: 0,
+        text: "Discord",
+        property: "font-size",
+        maquette: "12.5px",
+        app: "13px",
+      },
+    ]);
   });
 });
 

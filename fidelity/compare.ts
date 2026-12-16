@@ -16,6 +16,7 @@ import {
   styleProperties,
   type TextDivergence,
   type TextNode,
+  textStyleProperties,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
@@ -81,15 +82,16 @@ function measureFidBlocks(properties: string[]): Measured[] {
   });
 }
 
-function measureTextNodes(): TextNode[] {
+function measureTextNodes(properties: string[]): TextNode[] {
   const ordinals = new Map<string, number>();
   const nodes: TextNode[] = [];
   for (const element of document.querySelectorAll<HTMLElement>("[data-fid]")) {
     const fid = element.dataset.fid ?? "";
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const parent = node.parentElement;
       const text = (node.textContent ?? "").trim();
-      if (text === "" || node.parentElement?.closest("[data-fid]") !== element) {
+      if (parent === null || text === "" || parent.closest("[data-fid]") !== element) {
         continue;
       }
       const ordinal = ordinals.get(fid) ?? 0;
@@ -97,11 +99,16 @@ function measureTextNodes(): TextNode[] {
       const range = document.createRange();
       range.selectNodeContents(node);
       const rect = range.getBoundingClientRect();
+      const computed = getComputedStyle(parent);
+      const styles = Object.fromEntries(
+        properties.map((property) => [property, computed.getPropertyValue(property)]),
+      );
       nodes.push({
         fid,
         ordinal,
         text,
         box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        styles,
       });
     }
   }
@@ -326,8 +333,8 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     const divergences = compareScreen(maquetteBlocks, appBlocks);
     await writeFile(resolve(screenDir, "divergences.json"), JSON.stringify(divergences, null, 2));
     const textDivergences = compareTextNodes(
-      await maquette.page.evaluate(measureTextNodes),
-      await app.page.evaluate(measureTextNodes),
+      await maquette.page.evaluate(measureTextNodes, [...textStyleProperties]),
+      await app.page.evaluate(measureTextNodes, [...textStyleProperties]),
     );
     const fonts = { maquette: await maquette.fonts(), app: await app.fonts() };
     await writeFile(resolve(screenDir, "fonts.json"), JSON.stringify(fonts, null, 2));
