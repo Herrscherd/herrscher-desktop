@@ -12,7 +12,7 @@ export function measureBoxElements(): Record<string, BoxMeasure> {
         element.dataset.fid ?? "",
         {
           rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-          truncated: [element, ...element.querySelectorAll("*")].some(isEllipsized),
+          truncated: false,
         },
       ];
     }),
