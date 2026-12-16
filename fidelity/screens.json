@@ -75,6 +75,7 @@
       "maquette": "design/maquettes/ModeRevue.dc.html",
       "route": "/?fixture=ModeRevue",
       "ready": "review-footer",
+      "maquetteReady": ".app",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
