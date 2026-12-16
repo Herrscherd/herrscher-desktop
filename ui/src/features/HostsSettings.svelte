@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
 import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import {
   allowAllProjectsArgv,
   allowProjectsArgv,
@@ -416,7 +417,7 @@ async function settleAction(argv: string[]) {
           </Stack>
         {/if}
         {#if addFailure !== null}
-          <Notice lead={t(`failure.${addFailure.code}`)} detail={addFailure.detail === "" ? t("daemon.noDetail") : addFailure.detail} />
+          <Notice lead={failureLead(addFailure, t)} detail={failureDetail(addFailure, t)} />
         {/if}
         <Stack direction="row" gap={2} align="center">
           {#if shownKey === null}
@@ -436,8 +437,8 @@ async function settleAction(argv: string[]) {
     <Text tone="di">{daemonOnline ? t("hosts.loading") : t("hosts.offline")}</Text>
   {:else if !listing.ok}
     <Notice
-      lead={t(`failure.${listing.failure.code}`)}
-      detail={listing.failure.detail === "" ? t("daemon.noDetail") : listing.failure.detail}
+      lead={failureLead(listing.failure, t)}
+      detail={failureDetail(listing.failure, t)}
     />
   {:else}
     <DataTable
@@ -487,14 +488,14 @@ async function settleAction(argv: string[]) {
             </Stack>
           </Stack>
           {#if capFailure !== null}
-            <Notice lead={t(`failure.${capFailure.code}`)} detail={capFailure.detail === "" ? t("daemon.noDetail") : capFailure.detail} />
+            <Notice lead={failureLead(capFailure, t)} detail={failureDetail(capFailure, t)} />
           {/if}
         {/if}
         {#if policyFailure !== null}
-          <Notice lead={t(`failure.${policyFailure.code}`)} detail={policyFailure.detail === "" ? t("daemon.noDetail") : policyFailure.detail} />
+          <Notice lead={failureLead(policyFailure, t)} detail={failureDetail(policyFailure, t)} />
         {/if}
         {#if hostFailure !== null}
-          <Notice lead={t(`failure.${hostFailure.code}`)} detail={hostFailure.detail === "" ? t("daemon.noDetail") : hostFailure.detail} />
+          <Notice lead={failureLead(hostFailure, t)} detail={failureDetail(hostFailure, t)} />
         {/if}
       </Stack>
     </Stack>
@@ -517,7 +518,7 @@ async function settleAction(argv: string[]) {
             <Button variant="outline" size="sm" disabled={busy} onclick={allowEveryProject}>{t("hosts.projects.all")}</Button>
           </Stack>
           {#if projectsFailure !== null}
-            <Notice lead={t(`failure.${projectsFailure.code}`)} detail={projectsFailure.detail === "" ? t("daemon.noDetail") : projectsFailure.detail} />
+            <Notice lead={failureLead(projectsFailure, t)} detail={failureDetail(projectsFailure, t)} />
           {/if}
         </Stack>
       </Card>
@@ -537,13 +538,13 @@ async function settleAction(argv: string[]) {
             </Stack>
           </Stack>
           {#if moveFailure !== null}
-            <Notice lead={t(`failure.${moveFailure.code}`)} detail={moveFailure.detail === "" ? t("daemon.noDetail") : moveFailure.detail} />
+            <Notice lead={failureLead(moveFailure, t)} detail={failureDetail(moveFailure, t)} />
           {/if}
         </Stack>
       </Stack>
     {/if}
     {#if actionFailure !== null}
-      <Notice lead={t(`failure.${actionFailure.code}`)} detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail} />
+      <Notice lead={failureLead(actionFailure, t)} detail={failureDetail(actionFailure, t)} />
     {/if}
     {#if actionDone !== null}
       <Preformatted text={actionDone} />

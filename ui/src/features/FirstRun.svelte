@@ -23,6 +23,7 @@ import {
   Text,
 } from "../lib/ui";
 import { loadHealthSnapshot } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import {
   checksForStep,
   daemonCheck,
@@ -148,7 +149,7 @@ onMount(() => {
     {#if load.kind === "loading"}
       <EmptyState glyph={LoaderCircle} spin title={t("daemon.checking")} />
     {:else if load.kind === "failed"}
-      <Notice lead={t(`failure.${load.failure.code}`)} detail={load.failure.detail} />
+      <Notice lead={failureLead(load.failure, t)} detail={failureDetail(load.failure, t)} />
     {:else if step === "daemon" && snapshot !== null}
       {#if daemon === null}
         <Text tone="mu">{t("firstRun.daemon.missing")}</Text>
@@ -209,7 +210,7 @@ onMount(() => {
       {#if projectFault !== undefined}
         <Notice
           lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })}
-          detail={faultDetail(projectFault)} />
+          detail={faultDetail(projectFault, t)} />
       {:else if workspace.projectsReadAt !== null && workspace.projects.length === 0}
         <Text tone="mu">{t("firstRun.none.projects")}</Text>
       {:else if workspace.projectsReadAt !== null}

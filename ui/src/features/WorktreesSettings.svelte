@@ -7,6 +7,7 @@ import { wordInitials } from "../model/agents";
 import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { failureOf } from "../model/reviewActions";
@@ -233,15 +234,15 @@ async function loadList() {
     <Notice lead={t("worktrees.stale")} />
   {/if}
   {#each actionFailures as entry (entry.key)}
-    <Notice lead={t(`failure.${entry.failure.code}`)} detail={entry.failure.detail === "" ? t("daemon.noDetail") : entry.failure.detail} />
+    <Notice lead={failureLead(entry.failure, t)} detail={failureDetail(entry.failure, t)} />
   {/each}
 
   {#if worktrees === null}
     <Text tone="di">{daemonOnline ? t("worktrees.loading") : t("worktrees.offline")}</Text>
   {:else if !worktrees.ok}
     <Notice
-      lead={t(`failure.${worktrees.failure.code}`)}
-      detail={worktrees.failure.detail === "" ? t("daemon.noDetail") : worktrees.failure.detail}
+      lead={failureLead(worktrees.failure, t)}
+      detail={failureDetail(worktrees.failure, t)}
     />
   {:else if worktrees.items.length === 0}
     <Text tone="di">{t("worktrees.none")}</Text>

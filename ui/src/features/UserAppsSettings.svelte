@@ -17,6 +17,7 @@ import {
   TextArea,
   TextField,
 } from "../lib/ui";
+import { failureDetail } from "../model/failure";
 import type { Registry } from "../model/registry.svelte";
 import {
   deleteUserApp,
@@ -168,7 +169,7 @@ void loadList();
     {/if}
 
     {#if listFailure !== null}
-      <Notice lead={t("userApps.loadFailed")} detail={listFailure.detail} />
+      <Notice lead={t("userApps.loadFailed")} detail={failureDetail(listFailure, t)} />
       <Button variant="secondary" size="sm" onclick={() => void loadList()}>{t("userApps.retry")}</Button>
     {:else if apps === null}
       <Stack direction="row" gap={2} align="center">
@@ -189,7 +190,7 @@ void loadList();
     {/if}
 
     {#if readFailure !== null}
-      <Notice lead={t("userApps.loadFailed")} detail={readFailure.detail} />
+      <Notice lead={t("userApps.loadFailed")} detail={failureDetail(readFailure, t)} />
     {/if}
   {:else}
     <Stack direction="row" gap={2} align="center">
@@ -218,7 +219,7 @@ void loadList();
       {:else if outcome.kind === "refused"}
         <Notice lead={t("userApps.refused")} detail={outcome.reason} />
       {:else if outcome.kind === "failed"}
-        <Notice lead={t("userApps.failed")} detail={outcome.failure.detail} />
+        <Notice lead={t("userApps.failed")} detail={failureDetail(outcome.failure, t)} />
       {:else if outcome.kind === "tooLarge"}
         <Notice lead={t("userApps.tooLarge")} />
       {:else if outcome.kind === "notJson"}

@@ -30,6 +30,7 @@ import {
   branchProjectOf,
 } from "../model/branchChoices";
 import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
@@ -345,8 +346,8 @@ function onPromptKeydown(event: KeyboardEvent) {
     {/if}
     {#if notice !== null}
       <Notice
-        lead={t(`failure.${notice.code}`)}
-        detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
+        lead={failureLead(notice, t)}
+        detail={failureDetail(notice, t)}
       />
     {/if}
   </Stage>

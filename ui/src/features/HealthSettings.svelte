@@ -3,6 +3,7 @@ import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, LiveStatus, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
 import { loadHealthSnapshot } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import {
   checksByGroup,
   type HealthSnapshot,
@@ -82,7 +83,7 @@ async function load() {
       <LiveStatus message={t("daemon.checking")} glyph={LoaderCircle} tone="di" spin />
     {/if}
   {:else if !reading.ok}
-    <Notice lead={t(`failure.${reading.failure.code}`)} detail={reading.failure.detail === "" ? t("daemon.noDetail") : reading.failure.detail} />
+    <Notice lead={failureLead(reading.failure, t)} detail={failureDetail(reading.failure, t)} />
   {:else}
     <Stack direction="column" gap={1}>
       <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.version") })} <Text size="sm" tone="tx" mono>{reading.value.daemon.version}</Text></Text>

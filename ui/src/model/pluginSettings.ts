@@ -1,6 +1,7 @@
 import { type CommandOutcome, runCommand } from "../daemon";
-import type { Language } from "../i18n";
+import { type Language, type Translate, translator } from "../i18n";
 import { commandArgv } from "./blockArgv";
+import { detailOrNoDetail, failureDetail } from "./failure";
 import { type Reading, reading } from "./listing";
 import { decodeJson, isRow, text as textOf } from "./wire";
 
@@ -352,12 +353,17 @@ export function multiValues(value: string): string[] {
   return value === "" ? [] : value.split(",");
 }
 
-export function saveOutcome(key: string, restart: boolean, outcome: CommandOutcome): SaveResult {
+export function saveOutcome(
+  key: string,
+  restart: boolean,
+  outcome: CommandOutcome,
+  translate: Translate,
+): SaveResult {
   if (!outcome.ok) {
-    return { key, ok: false, detail: outcome.failure.detail };
+    return { key, ok: false, detail: failureDetail(outcome.failure, translate) };
   }
   if (outcome.reply.kind === "refused") {
-    return { key, ok: false, detail: outcome.reply.reason };
+    return { key, ok: false, detail: detailOrNoDetail(outcome.reply.reason, translate) };
   }
   return { key, ok: true, restart };
 }
@@ -373,6 +379,7 @@ export async function saveSettings(
       change.key,
       change.restart,
       await runCommand(setArgv(plugin, change.key, change.value), language),
+      translator(language),
     );
     results.push(result);
     if (!result.ok) {

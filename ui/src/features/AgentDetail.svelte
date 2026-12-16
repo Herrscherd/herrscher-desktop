@@ -30,6 +30,7 @@ import {
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { loadGatewayChecks, loadSkills } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import { checkReady, stateLook } from "../model/health";
 import { overlaysPanel } from "../model/layout";
@@ -219,8 +220,8 @@ function closeDuplicate(created: string | null) {
         <Text tone="di">{t("agents.loading")}</Text>
       {:else if load.state === "failed"}
         <Notice
-          lead={t(`failure.${load.failure.code}`)}
-          detail={load.failure.detail === "" ? t("daemon.noDetail") : load.failure.detail}
+          lead={failureLead(load.failure, t)}
+          detail={failureDetail(load.failure, t)}
         />
       {:else if tab === "profile"}
         <AgentProfileTab profile={load.profile} others={agents} draft={profileDraft} onsaved={reload} />

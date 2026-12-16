@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Card, Column, EmptyState, Play, Preformatted, RotateCw, Unplug } from "../lib/ui";
+import { failureDetail, failureLead } from "../model/failure";
 import { formatSeconds } from "../model/format";
 import type { Outage } from "../model/workspace.svelte";
 import { canStartDaemon } from "./startable";
@@ -25,7 +26,7 @@ const countdown = $derived(
   glyph={Unplug}
   tone="err"
   title={t("daemon.offline")}
-  description={`${t(`failure.${outage.failure.code}`)} ${countdown}`}
+  description={`${failureLead(outage.failure, t)} ${countdown}`}
 >
   {#snippet actions()}
     {#if canStartDaemon(outage.failure.code)}
@@ -43,7 +44,7 @@ const countdown = $derived(
 {#if diagnosing}
   <Column width={560}>
     <Card>
-      <Preformatted text={outage.failure.detail === "" ? t("daemon.noDetail") : outage.failure.detail} />
+      <Preformatted text={failureDetail(outage.failure, t)} />
     </Card>
   </Column>
 {/if}

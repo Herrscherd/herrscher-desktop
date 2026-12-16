@@ -161,7 +161,7 @@ async function runAction(action: ActionNode) {
   running = true;
   try {
     const outcome = await runCommand(commandArgv(action.run, params, false), language);
-    ontoast(actionOutcome(outcome, t("blocks.actionDone")));
+    ontoast(actionOutcome(outcome, t("blocks.actionDone"), t));
   } finally {
     running = false;
   }

@@ -19,6 +19,7 @@ import {
   Text,
 } from "../lib/ui";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
+import { failureLead } from "../model/failure";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
@@ -95,7 +96,7 @@ function optionId(index: number): string {
 }
 
 function failureText(failure: Failure): string {
-  return t(`failure.${failure.code}`);
+  return failureLead(failure, t);
 }
 
 function replyNotice(reply: CommandReply, translate: Translate): Notice {

@@ -44,6 +44,7 @@ import {
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
+import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
@@ -475,8 +476,8 @@ function onkeydown(event: KeyboardEvent) {
   {:else if load.state === "failed"}
     <Stack padding={4}>
       <Notice
-        lead={t(`failure.${load.failure.code}`)}
-        detail={load.failure.detail === "" ? t("daemon.noDetail") : load.failure.detail}
+        lead={failureLead(load.failure, t)}
+        detail={failureDetail(load.failure, t)}
       />
     </Stack>
   {:else}
@@ -624,7 +625,7 @@ function onkeydown(event: KeyboardEvent) {
               <Stack padding={3}>
                 <Notice
                   lead={t("review.git.unavailable")}
-                  detail={review.gitFailure.detail === "" ? t("daemon.noDetail") : review.gitFailure.detail}
+                  detail={failureDetail(review.gitFailure, t)}
                 />
               </Stack>
               <Separator />
@@ -731,7 +732,7 @@ function onkeydown(event: KeyboardEvent) {
         {#if review.commitsFailure !== null}
           <Notice
             lead={t("review.commits.unavailable")}
-            detail={review.commitsFailure.detail === "" ? t("daemon.noDetail") : review.commitsFailure.detail}
+            detail={failureDetail(review.commitsFailure, t)}
           />
         {:else if review.commits !== null}
           {@const notice = truncationNotice(review.commits, t)}
@@ -900,8 +901,8 @@ function onkeydown(event: KeyboardEvent) {
     {#if actionFailure !== null}
       <Stack padding={3}>
         <Notice
-          lead={t(`failure.${actionFailure.code}`)}
-          detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail}
+          lead={failureLead(actionFailure, t)}
+          detail={failureDetail(actionFailure, t)}
         />
       </Stack>
     {/if}

@@ -17,6 +17,7 @@ import {
 import { duplicateAgentPlan } from "../model/agentCreation";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentProfile } from "../model/agentProfile";
+import { failureDetail, failureLead } from "../model/failure";
 import { shellQuote } from "../model/shellQuote";
 
 interface Props {
@@ -133,8 +134,8 @@ async function create() {
   {/if}
   {#if notice !== null}
     <Notice
-      lead={createdName === null ? t(`failure.${notice.code}`) : t("agents.duplicate.replyNotCopied")}
-      detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
+      lead={createdName === null ? failureLead(notice, t) : t("agents.duplicate.replyNotCopied")}
+      detail={failureDetail(notice, t)}
     />
   {/if}
   {#snippet footer()}
