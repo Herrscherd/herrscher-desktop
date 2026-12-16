@@ -698,7 +698,7 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          <Footer height={52} paddingX={4}>
+          <Footer minHeight={52} paddingX={4}>
             <Stack direction="row" gap={2} align="center" grow basisCss="120px" minWidthCss="140px">
               <Stack direction="row" gap={1} align="center" grow>
                 <Icon glyph={GitBranch} size={13} tone="mu" />

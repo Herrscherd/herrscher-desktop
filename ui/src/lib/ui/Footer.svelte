@@ -5,14 +5,14 @@ import type { Gap } from "./tone";
 
 interface Props {
   children: Snippet;
-  height?: number;
+  minHeight?: number;
   paddingX?: Gap;
 }
 
-let { children, height = 48, paddingX = 2 }: Props = $props();
+let { children, minHeight = 48, paddingX = 2 }: Props = $props();
 </script>
 
-<div class="footer" style:min-height={`${height}px`} style:padding={`0 ${densitySpace(paddingX)}`}>{@render children()}</div>
+<div class="footer" style:min-height={`${minHeight}px`} style:padding={`0 ${densitySpace(paddingX)}`} style:row-gap={densitySpace(2)}>{@render children()}</div>
 
 <style>
   .footer {
@@ -22,7 +22,6 @@ let { children, height = 48, paddingX = 2 }: Props = $props();
     align-items: center;
     flex: none;
     flex-wrap: wrap;
-    row-gap: calc(8px * var(--density-scale, 1));
     min-width: 0;
   }
 </style>

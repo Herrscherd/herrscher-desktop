@@ -4,35 +4,51 @@ import { densitySpace } from "./density";
 import type { Fidable } from "./fid";
 import { type Gap, type Wash, washTokens } from "./tone";
 
-interface Props extends Fidable {
+interface BaseProps extends Fidable {
   direction?: "row" | "column";
   gap?: Gap;
   align?: "start" | "center" | "end" | "stretch" | "baseline";
   justify?: "start" | "center" | "end" | "between";
-  grow?: boolean;
   wrap?: boolean;
-  narrowWrap?: boolean;
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
-  basisCss?: string | undefined;
-  maxWidthCss?: string | undefined;
   minWidthCss?: string | undefined;
   gutter?: boolean;
-  height?: number | undefined;
   sunk?: boolean;
   highlight?: boolean;
   relative?: boolean;
-  scrollX?: boolean;
   scrollY?: boolean;
-  marginCss?: string | undefined;
   divided?: boolean;
   wash?: Wash | undefined;
   minHeight?: number | undefined;
   id?: string | undefined;
   children: Snippet;
 }
+
+interface LayoutProps {
+  grow?: boolean;
+  basisCss?: string | undefined;
+  maxWidthCss?: string | undefined;
+  height?: number | undefined;
+  scrollX?: boolean;
+  marginCss?: string | undefined;
+}
+
+type Props = BaseProps &
+  (
+    | (LayoutProps & { narrowWrap?: false })
+    | {
+        narrowWrap: true;
+        grow?: never;
+        basisCss?: never;
+        maxWidthCss?: never;
+        height?: never;
+        scrollX?: never;
+        marginCss?: never;
+      }
+  );
 
 let {
   fid = undefined,
