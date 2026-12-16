@@ -22,7 +22,7 @@ let { child = false, last = false, children }: Props = $props();
   .branch.child::before {
     content: "";
     position: absolute;
-    left: -13px;
+    left: -10px;
     top: 0;
     bottom: 0;
     border-left: 1.5px solid var(--line3);
@@ -30,15 +30,15 @@ let { child = false, last = false, children }: Props = $props();
 
   .branch.child.last::before {
     bottom: auto;
-    height: 14px;
+    height: 20px;
   }
 
   .branch.child::after {
     content: "";
     position: absolute;
-    left: -13px;
-    top: 13px;
-    width: 9px;
+    left: -10px;
+    top: 20px;
+    width: 14px;
     border-top: 1.5px solid var(--line3);
   }
 </style>

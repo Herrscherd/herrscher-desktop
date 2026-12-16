@@ -9,6 +9,7 @@ interface Props extends Fidable {
   dense?: boolean;
   flush?: boolean;
   bare?: boolean;
+  snug?: boolean;
   clip?: boolean;
   surface?: "card" | "raised";
   label?: string;
@@ -25,6 +26,7 @@ let {
   dense = false,
   flush = false,
   bare = false,
+  snug = false,
   clip = false,
   surface = "card",
   label,
@@ -35,7 +37,7 @@ let {
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
@@ -111,6 +113,11 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card.clip {
     overflow: hidden;
+  }
+
+  .card.snug .body {
+    padding: 0 10px;
+    font-size: 12px;
   }
 
   .card.bare .body {

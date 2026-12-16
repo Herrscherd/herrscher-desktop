@@ -74,8 +74,8 @@ function rowElapsed(row: Session): string {
 <Stack direction="column" gap={3} paddingCss="12px 14px" fid="sous-agents-lignee">
   {#if tab === "agents"}
     {#if changes !== null}
-      <Card bare fid="lignee-changements">
-        <Stack direction="row" align="center" gap={2} height={34} paddingCss="0 10px">
+      <Card bare snug fid="lignee-changements">
+        <Stack direction="row" align="center" gap={2} height={34}>
           <Icon glyph={FileText} size={13} tone="mu" />
           <Text size="xs" fontSize="12px" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
           <Text size="xs" fontSize="12px" tone="di" truncate>{changedSince}</Text>
@@ -112,13 +112,13 @@ function rowElapsed(row: Session): string {
           </Branch>
         </Stack>
       {/each}
-      <Stack direction="row" align="center" gap={2} height={30} paddingX={2} fid="lignee-precedents">
+      <Stack direction="row" align="center" gap={2} height={30} paddingX={2} rounded fid="lignee-precedents">
         <Icon glyph={UsersGlyph} size={14} tone="mu" />
         <Text size="sm" tone="tx" truncate>{t("subagents.previousTitle")}</Text>
         <Text size="xs" tone="di" numeric>{String(session.previousAgents.length)}</Text>
       </Stack>
     </Stack>
-    <Stack height={1} wash="foot" marginCss="4px 0" fid="lignee-separateur">
+    <Stack height={1} wash="line" marginCss="4px 0" fid="lignee-separateur">
       <Spacer />
     </Stack>
     <Stack direction="column" gapCss="2px" fid="lignee-detail">
