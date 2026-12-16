@@ -28,6 +28,14 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "ReviewOpen",
+      "maquette": "design/maquettes/Revue.dc.html",
+      "route": "/?fixture=ReviewOpen",
+      "ready": "review-counters",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "SessionSuivre",
       "maquette": "design/maquettes/MainSuivre.dc.html",
       "route": "/?fixture=SessionSuivre",

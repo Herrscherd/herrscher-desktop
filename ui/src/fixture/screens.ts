@@ -10,7 +10,7 @@ interface FixtureScreenBase {
 export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
-  | { kind: "view"; view: string };
+  | { kind: "view"; view: string; session?: string };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
@@ -651,6 +651,12 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: reviewedSession,
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
+  },
+  ReviewOpen: {
+    kind: "view",
+    view: "review",
+    session: reviewedSession,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
   },
   Flotte: {
     kind: "view",
