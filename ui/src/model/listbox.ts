@@ -1,3 +1,5 @@
+import { viewKeys } from "./commandShortcuts";
+
 export type ListboxMoveAction = 1 | -1 | "first" | "last";
 
 export type ListboxKeyAction = ListboxMoveAction | "choose";
@@ -5,27 +7,56 @@ export type ListboxKeyAction = ListboxMoveAction | "choose";
 export interface ListboxKeyPress {
   readonly key: string;
   readonly isComposing: boolean;
+  readonly inField: boolean;
+  readonly modified: boolean;
 }
 
-const keyActions = new Map<string, ListboxKeyAction>([
+const alwaysKeyActions = new Map<string, ListboxKeyAction>([
   ["ArrowDown", 1],
   ["ArrowUp", -1],
+  ["Enter", "choose"],
+]);
+
+const outsideFieldKeyActions = new Map<string, ListboxKeyAction>([
   ["Home", "first"],
   ["End", "last"],
-  ["Enter", "choose"],
+]);
+
+const letterKeyActions = new Map<string, ListboxMoveAction>([
+  [viewKeys.reviewNext.toLowerCase(), 1],
+  [viewKeys.reviewPrevious.toLowerCase(), -1],
 ]);
 
 export function listboxKeyAction(press: ListboxKeyPress): ListboxKeyAction | null {
   if (press.isComposing) {
     return null;
   }
-  return keyActions.get(press.key) ?? null;
+  const always = alwaysKeyActions.get(press.key);
+  if (always !== undefined) {
+    return always;
+  }
+  if (press.inField) {
+    return null;
+  }
+  const outside = outsideFieldKeyActions.get(press.key);
+  if (outside !== undefined) {
+    return outside;
+  }
+  if (press.modified) {
+    return null;
+  }
+  return letterKeyActions.get(press.key) ?? null;
+}
+
+export function enabledSlots(count: number): boolean[] {
+  return Array.from({ length: count }, () => true);
 }
 
 export function moveEnabledActive(
   enabled: readonly boolean[],
   active: number,
   action: ListboxMoveAction,
+  wrap = true,
 ): number {
   const count = enabled.length;
   if (action === "first") {
@@ -36,10 +67,17 @@ export function moveEnabledActive(
   }
   const origin = active >= 0 && active < count ? active : action === 1 ? -1 : count;
   for (let distance = 1; distance <= count; distance++) {
-    const candidate = (((origin + action * distance) % count) + count) % count;
+    const raw = origin + action * distance;
+    if (!wrap && (raw < 0 || raw >= count)) {
+      break;
+    }
+    const candidate = ((raw % count) + count) % count;
     if (enabled[candidate]) {
       return candidate;
     }
+  }
+  if (!wrap && active >= 0 && active < count && enabled[active]) {
+    return active;
   }
   return -1;
 }
@@ -83,10 +121,11 @@ export function stepActiveId(
   options: readonly ListboxOptionState[],
   activeId: string | undefined,
   action: ListboxMoveAction,
+  wrap = true,
 ): string | undefined {
   const enabled = options.map((option) => !option.disabled);
   const activeIndex = options.findIndex((option) => option.id === activeId);
-  return optionIdAt(options, moveEnabledActive(enabled, activeIndex, action));
+  return optionIdAt(options, moveEnabledActive(enabled, activeIndex, action, wrap));
 }
 
 export function activateId(

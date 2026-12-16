@@ -8,16 +8,26 @@ import {
   resolveActiveId,
   stepActiveId,
 } from "../../model/listbox";
+import { listboxPressOf } from "./listboxPress";
 
 export interface ListboxRegistration extends ListboxOptionState {
   readonly index: number;
   choose(): void;
 }
 
+export interface ListboxOptions {
+  readonly wrap?: boolean;
+}
+
 export class ListboxState {
   activeId = $state<string | undefined>(undefined);
   start = $state<ListboxStart>("first");
   #registrations = $state.raw<ListboxRegistration[]>([]);
+  readonly #wrap: boolean;
+
+  constructor({ wrap = true }: ListboxOptions = {}) {
+    this.#wrap = wrap;
+  }
 
   get options(): readonly ListboxRegistration[] {
     return [...this.#registrations].sort((left, right) => left.index - right.index);
@@ -39,12 +49,8 @@ export class ListboxState {
   }
 
   keydown(event: KeyboardEvent, onnone?: () => void) {
-    const action = listboxKeyAction({ key: event.key, isComposing: event.isComposing });
+    const action = listboxKeyAction(listboxPressOf(event));
     if (action === null) {
-      return;
-    }
-    const movesCaret = action === "first" || action === "last";
-    if (movesCaret && event.target instanceof HTMLInputElement) {
       return;
     }
     event.preventDefault();
@@ -69,7 +75,7 @@ export class ListboxState {
 
   private perform(action: ListboxKeyAction, onnone?: () => void) {
     if (action !== "choose") {
-      this.activeId = stepActiveId(this.options, this.activeId, action);
+      this.activeId = stepActiveId(this.options, this.activeId, action, this.#wrap);
       return;
     }
     const registration = this.#registrations.find((entry) => entry.id === this.activeId);

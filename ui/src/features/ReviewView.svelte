@@ -41,6 +41,7 @@ import {
   tabElementId,
   Undo2,
 } from "../lib/ui";
+import { isTextEntry, listboxPressOf } from "../lib/ui/listboxPress";
 import { agentInitial } from "../model/agents";
 import { checkLabel } from "../model/checkLabel";
 import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShortcuts";
@@ -49,6 +50,7 @@ import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { enabledSlots, type ListboxMoveAction, listboxKeyAction, moveEnabledActive } from "../model/listbox";
 import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
@@ -375,23 +377,16 @@ function remarksText(count: number): string {
   return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
 }
 
-function isTyping(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
-}
-
-function moveFile(files: ChangedFile[], current: ChangedFile | null, step: number) {
-  if (files.length === 0) {
-    return;
-  }
+function moveFile(files: ChangedFile[], current: ChangedFile | null, action: ListboxMoveAction) {
   const index = files.findIndex((file) => file.path === current?.path);
-  const next = files[Math.min(files.length - 1, Math.max(0, index < 0 ? 0 : index + step))];
+  const next = files[moveEnabledActive(enabledSlots(files.length), index, action, false)];
   if (next !== undefined) {
     picked = next.path;
   }
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented || event.altKey || isTyping(event.target)) {
+  if (event.defaultPrevented || event.altKey || isTextEntry(event.target)) {
     return;
   }
   if (load.state !== "ready" || tab !== "files") {
@@ -407,15 +402,13 @@ function onkeydown(event: KeyboardEvent) {
   if (event.ctrlKey || event.metaKey) {
     return;
   }
-  const files = filterFiles(load.review.changes.files, query);
-  const current = selectedFile(files, picked);
-  if (event.key === viewKeys.reviewNext.toLowerCase()) {
-    event.preventDefault();
-    moveFile(files, current, 1);
-  } else if (event.key === viewKeys.reviewPrevious.toLowerCase()) {
-    event.preventDefault();
-    moveFile(files, current, -1);
+  const action = listboxKeyAction(listboxPressOf(event));
+  if (action === null || action === "choose") {
+    return;
   }
+  event.preventDefault();
+  const files = filterFiles(load.review.changes.files, query);
+  moveFile(files, selectedFile(files, picked), action);
 }
 </script>
 
