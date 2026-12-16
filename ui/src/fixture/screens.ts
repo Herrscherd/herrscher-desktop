@@ -849,7 +849,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.32,
     state: "idle",
-    activeSeconds: 0,
+    activeSeconds: 86_400,
   },
 ];
 
@@ -951,14 +951,6 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
 
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
-interface ReviewQueueItem {
-  name: string;
-  brief: string;
-  project: string;
-  branch: string;
-  pullRequest?: number | undefined;
-}
-
 function fleetSessionOf(name: string): FleetSession {
   const session = fleetSessions.find((item) => item.name === name);
   if (session === undefined) {
@@ -969,63 +961,27 @@ function fleetSessionOf(name: string): FleetSession {
 
 const reviewedFleetSession = fleetSessionOf(reviewedSession);
 
-const reviewQueue: ReviewQueueItem[] = [
-  {
-    name: reviewedFleetSession.name,
-    brief: reviewedFleetSession.brief,
-    project: reviewedFleetSession.project,
-    branch: reviewedFleetSession.branch,
-    pullRequest: reviewedFleetSession.pullRequest,
-  },
-  {
-    name: "pr-neublox-41",
-    brief: "Synchro du studio Roblox",
-    project: "neublox",
-    branch: "",
-    pullRequest: 41,
-  },
-  {
-    name: "pr-vogt-1042",
-    brief: "Clippy sur vogt-interface",
-    project: "vogt",
-    branch: "",
-    pullRequest: 1042,
-  },
-  {
-    name: "pr-herrscher-284",
-    brief: "Passerelle Telegram compilée",
-    project: "herrscher",
-    branch: "",
-    pullRequest: 284,
-  },
-  {
-    name: "pr-karamon-17",
-    brief: "Modèles 3D des chapeaux",
-    project: "karamon",
-    branch: "",
-    pullRequest: 17,
-  },
-];
+const reviewQueue = [reviewedFleetSession];
 
-const reviewQueueRows = reviewQueue.map((item) => {
-  const row = sessionRow(item.name, "", "running", 0, item.brief);
+const reviewQueueRows = reviewQueue.map((session) => {
+  const row = sessionRow(session.name, "", "running", 0, session.brief);
   return {
     ...row,
     agent: "",
-    project: item.project,
-    branch: item.branch,
+    project: session.project,
+    branch: session.branch,
     pullRequest:
-      item.pullRequest === undefined
+      session.pullRequest === undefined
         ? null
-        : { number: item.pullRequest, state: "open", draft: false },
-    task: item.brief,
+        : { number: session.pullRequest, state: "open", draft: false },
+    task: session.brief,
     usage: { ...row.usage, started_at: null },
   };
 });
 
-const reviewQueueOverview = reviewQueue.map((item) => ({
-  name: item.name,
-  title: item.name === reviewedSession ? reviewedPullRequestTitle : "",
+const reviewQueueOverview = reviewQueue.map((session) => ({
+  name: session.name,
+  title: reviewedPullRequestTitle,
 }));
 
 const fleetBrands = [

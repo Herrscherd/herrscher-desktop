@@ -9,6 +9,7 @@ import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
+import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
@@ -256,35 +257,31 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     }
   });
 
-  it("reprend les cinq lignes de ModeRevue.dc.html dans leur ordre", () => {
-    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
-    expect(rows.map((row) => row.name)).toEqual([
-      "inventaire-protocole",
-      "pr-neublox-41",
-      "pr-vogt-1042",
-      "pr-herrscher-284",
-      "pr-karamon-17",
-    ]);
-    expect(rows.map((row) => row.pullRequest?.number)).toEqual([286, 41, 1042, 284, 17]);
-  });
-
-  it("n'attribue aucun agent aux lignes de ModeRevue.dc.html", () => {
-    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
-    expect(rows.map((row) => row.agent)).toEqual(["", "", "", "", ""]);
-  });
-
-  it("ne reprend le nom d'une session de la flotte que pour la session relue", () => {
-    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    const queue = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
-    for (const row of queue) {
-      if (row.name === "inventaire-protocole") {
-        const fleetRow = fleetRows.get(row.name);
-        expect(row.branch, row.name).toBe(fleetRow?.branch);
-        expect(row.pullRequest, row.name).toEqual(fleetRow?.pullRequest);
-      } else {
-        expect(fleetRows.has(row.name), row.name).toBe(false);
-      }
+  it("ne sert à ModeRevue que des sessions de la flotte, dans la liste et dans l'aperçu", () => {
+    const fleetNames = new Set(
+      rowsOf(fixtureScreens.Flotte?.replies["session list --json"]).keys(),
+    );
+    const queueNames = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]).map(
+      (row) => row.name,
+    );
+    const overviewNames = (
+      JSON.parse(fixtureScreens.ModeRevue?.replies["session overview"] ?? "[]") as {
+        name: string;
+      }[]
+    ).map((row) => row.name);
+    for (const name of [...queueNames, ...overviewNames]) {
+      expect(fleetNames.has(name), name).toBe(true);
     }
+  });
+
+  it("garde la session relue, avec sa branche et sa PR de la flotte, comme seule ligne de ModeRevue", () => {
+    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
+    expect(rows.map((row) => row.name)).toEqual(["inventaire-protocole"]);
+    expect(rows[0]?.agent).toBe("");
+    expect(rows[0]?.branch).toBe(fleetRows.get("inventaire-protocole")?.branch);
+    expect(rows[0]?.pullRequest).toEqual(fleetRows.get("inventaire-protocole")?.pullRequest);
+    expect(rows[0]?.pullRequest?.number).toBe(286);
   });
 
   it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {
@@ -300,6 +297,9 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     expect(ages.get("mesure-jetons-contexte")).toBe(53 * 60_000);
     expect(ages.get("premier-run-banc-memoire")).toBe(60 * 60_000);
     expect(ages.get("modeles-3d-chapeaux")).toBe(14 * 60 * 60_000);
+    const historyAge = ages.get("historique-conversations");
+    expect(historyAge).toBe(24 * 60 * 60_000);
+    expect(elapsedSince(now - (historyAge ?? 0), now)).toEqual({ unit: "yesterday" });
   });
 
   it("trouve une marque pour chaque agent et chaque passerelle de la flotte", () => {
