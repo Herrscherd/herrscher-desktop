@@ -20,5 +20,6 @@ let { children }: Props = $props();
     justify-content: center;
     border-radius: 7px;
     background: var(--logo-well);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
 </style>

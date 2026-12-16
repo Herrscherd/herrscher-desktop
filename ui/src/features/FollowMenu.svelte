@@ -4,7 +4,6 @@ import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { loadFixture } from "../fixture/gate";
 import { useLocale } from "../i18n/context";
 import {
-  BrandMark,
   Button,
   Check,
   ChevronDown,
@@ -17,7 +16,6 @@ import {
   LogoTile,
   Monitor,
   Popover,
-  Radio,
   Row,
   Segmented,
   Separator,
@@ -46,15 +44,18 @@ import {
 import type { GatewayCheck } from "../model/gateways";
 import { type Reading, readingOutcome } from "../model/listing";
 import type { DeviceListing } from "../model/privacy";
+import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
+import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   session: Session;
   onchanged: () => unknown;
   onconfigure: () => void;
+  registry: Registry;
 }
 
-let { session, onchanged, onconfigure }: Props = $props();
+let { session, onchanged, onconfigure, registry }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -231,7 +232,7 @@ async function copyCommand() {
       <CollapsibleLabel text={triggerLabel} />
       <Stack direction="row" align="center" gap={1}>
         {#each gatewayNames as name (name)}
-          <Icon glyph={Radio} size={12} tone="di" />
+          <GatewayMark svg={registry.brandMark(name)} size={12} tone="di" />
         {/each}
         <Icon glyph={Monitor} size={12} tone="mu" />
       </Stack>
@@ -263,8 +264,8 @@ async function copyCommand() {
         <Chip tone="ok">{t("follow.hereChip")}</Chip>
       </Row>
       {#each rows as row (row.name)}
-        <Row fid={`follow-gateway-${row.name}`}>
-          <LogoTile><BrandMark name={row.name} /></LogoTile>
+        <Row current={checkedOf(row)} fid={`follow-gateway-${row.name}`}>
+          <LogoTile><GatewayMark svg={registry.brandMark(row.name)} size={15} tone="tx" /></LogoTile>
           <Stack grow>
             <Text size="md" weight={500} tone="fg">{row.title}</Text>
             <Text size="caption" tone="di">{subOf(row)}</Text>

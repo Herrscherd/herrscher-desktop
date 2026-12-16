@@ -1,4 +1,5 @@
 import { defaultAppearance } from "../model/profile";
+import gatewayContributions from "./contributions.json";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
@@ -446,6 +447,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "session list --json": JSON.stringify([...sessionRows, followedSession]),
       "health --json": JSON.stringify(followHealth),
       "device list --json": JSON.stringify({ devices: pairedDevices }),
+      "ui contributions --json": JSON.stringify(gatewayContributions),
     },
   },
   SessionSousAgentsClair: {

@@ -25,7 +25,7 @@
       "route": "/?fixture=MainSuivre",
       "ready": "follow-foot",
       "clip": "follow-menu",
-      "status": "en-cours",
+      "status": "conforme",
       "maxPixelsDiffering": 0
     }
   ]

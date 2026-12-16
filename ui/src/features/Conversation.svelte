@@ -169,6 +169,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {session}
         onchanged={() => workspace.refresh()}
         onconfigure={() => registry.open(settingsRoute("passerelles"))}
+        {registry}
       />
       <ToggleChip
         label={t("focus.label")}

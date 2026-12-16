@@ -98,8 +98,6 @@
   --strong-edge: rgba(255, 255, 255, 0.2);
   --strong-fill: rgba(255, 255, 255, 0.04);
   --logo-well: #0c0c0c;
-  --brand-discord: #5865f2;
-  --brand-telegram: #26a5e4;
   --strong-hover: rgba(255, 255, 255, 0.08);
   --switch-off: rgba(255, 255, 255, 0.14);
   --switch-off-hover: rgba(255, 255, 255, 0.2);
@@ -196,8 +194,6 @@
     --strong-edge: rgba(0, 0, 0, 0.2);
     --strong-fill: rgba(0, 0, 0, 0.03);
     --logo-well: #0c0c0c;
-    --brand-discord: #5865f2;
-    --brand-telegram: #26a5e4;
     --strong-hover: rgba(0, 0, 0, 0.07);
     --switch-off: rgba(0, 0, 0, 0.16);
     --switch-off-hover: rgba(0, 0, 0, 0.24);
@@ -305,8 +301,6 @@
   --strong-edge: rgba(0, 0, 0, 0.2);
   --strong-fill: rgba(0, 0, 0, 0.03);
   --logo-well: #0c0c0c;
-  --brand-discord: #5865f2;
-  --brand-telegram: #26a5e4;
   --strong-hover: rgba(0, 0, 0, 0.07);
   --switch-off: rgba(0, 0, 0, 0.16);
   --switch-off-hover: rgba(0, 0, 0, 0.24);
