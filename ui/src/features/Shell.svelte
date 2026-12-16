@@ -10,6 +10,7 @@ import {
   markFirstRunSeen,
   shouldOpenFirstRun,
 } from "../model/firstRun";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import {
   afterFocusToggle,
   afterListRequest,
@@ -21,6 +22,7 @@ import {
   writeFocusFlag,
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
 import { nativeRoute, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
@@ -59,8 +61,9 @@ let layout = $state<FocusState>({
   sidebarOpen: true,
   panelOpen: true,
 });
-let newSessionOpen = $state(false);
+let newSessionOpen = $state(fixtureOverlay()?.newSession ?? false);
 let newSessionAgent = $state("");
+let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let subagentsSearch = $state<HTMLInputElement | null>(null);
@@ -164,6 +167,16 @@ function closeFirstRun() {
 
 function openNewSessionFromFirstRun() {
   closeFirstRun();
+  newSessionOpen = true;
+}
+
+async function createAppSession() {
+  const prompt = t("surfaces.createAppPrompt");
+  const draft = appSessionDraft(prompt, workspace.selected?.project ?? "", workspace.sessions);
+  if (draft !== null && (await workspace.createSession(draft)).kind === "created") {
+    return;
+  }
+  newSessionPrompt = prompt;
   newSessionOpen = true;
 }
 
@@ -386,9 +399,11 @@ onMount(() => {
       <NewSession
         {workspace}
         presetAgent={newSessionAgent}
+        presetPrompt={newSessionPrompt}
         onclose={() => {
           newSessionOpen = false;
           newSessionAgent = "";
+          newSessionPrompt = "";
         }}
       />
     {:else}
@@ -401,6 +416,8 @@ onMount(() => {
         ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
         onshowsidebar={() => apply(afterListRequest(layout))}
         ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
+        onopenpalette={() => (paletteOpen = true)}
+        oncreateapp={createAppSession}
         {registry}
       />
     {/if}

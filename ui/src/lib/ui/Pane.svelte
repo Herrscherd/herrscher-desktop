@@ -27,6 +27,7 @@ let { label, header, children, fluidHeader = false, fid = undefined }: Props = $
     height: 100%;
     display: flex;
     flex-direction: column;
+    position: relative;
   }
 
   .top {

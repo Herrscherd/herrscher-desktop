@@ -8,13 +8,17 @@ interface Props {
   open: boolean;
   label: string;
   id?: string | undefined;
+  fid?: string | undefined;
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
+  centerOffset?: number | undefined;
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
+  padded?: boolean | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
+  header?: Snippet | undefined;
   footer?: Snippet | undefined;
   children: Snippet;
 }
@@ -23,13 +27,17 @@ let {
   open,
   label,
   id,
+  fid = undefined,
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
+  centerOffset = undefined,
   fixed = false,
   flush = false,
+  padded = false,
   onclose,
   trigger,
+  header,
   footer,
   children,
 }: Props = $props();
@@ -46,12 +54,25 @@ function dismissOnEscape(): boolean {
 
 const isTopLayer = useLayer(() => open && dismissible, { dismiss: dismissOnEscape });
 
+function centerX(host: HTMLDivElement, anchor: DOMRect): number {
+  const container = host.offsetParent;
+  const box = container instanceof HTMLElement ? container.getBoundingClientRect() : anchor;
+  return box.left + box.width / 2;
+}
+
+function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
+  if (centerOffset !== undefined) {
+    return centerX(host, anchor) - centerOffset;
+  }
+  return align === "start" ? anchor.left : anchor.right - width;
+}
+
 function place() {
   if (wrapper === undefined) {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
-  const aligned = align === "start" ? anchor.left : anchor.right - width;
+  const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
   const top = anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
@@ -104,9 +125,11 @@ $effect(() => {
     <div
       bind:this={pop}
       {id}
+      data-fid={fid}
       class="pop"
       class:start={align === "start"}
       class:fixed
+      class:padded
       style:top={fixed ? `${placement.top}px` : undefined}
       style:left={fixed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
@@ -115,9 +138,13 @@ $effect(() => {
       tabindex="-1"
     >
       <div class="head">
-        <Text weight={500} tone="fg">{label}</Text>
+        {#if header}
+          {@render header()}
+        {:else}
+          <Text weight={500} tone="fg">{label}</Text>
+        {/if}
       </div>
-      <div class="content" class:flush>
+      <div class="content" class:flush={flush || padded}>
         {@render children()}
       </div>
       {#if footer}
@@ -156,6 +183,10 @@ $effect(() => {
     position: fixed;
     right: auto;
     z-index: 30;
+  }
+
+  .pop.padded {
+    padding: 4px;
   }
 
   .pop:focus {

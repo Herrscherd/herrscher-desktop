@@ -76,6 +76,7 @@ export {
   Monitor,
   PanelLeft,
   PanelRight,
+  PanelRightOpen,
   Pencil,
   Pin,
   PinOff,

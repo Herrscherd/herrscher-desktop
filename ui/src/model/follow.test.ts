@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "./follow";
+import {
+  followedGateways,
+  followSurfaces,
+  gatewayTitle,
+  surfaceKey,
+  terminalCommand,
+} from "./follow";
 
 describe("followSurfaces", () => {
   it("lists this app first, then each gateway in order, then the terminal", () => {
@@ -32,6 +38,20 @@ describe("followSurfaces", () => {
       "gateway:telegram",
       "terminal",
     ]);
+  });
+});
+
+describe("followedGateways", () => {
+  it("keeps the followed gateway of the session as the trigger's only gateway", () => {
+    expect(followedGateways(["discord"])).toEqual(["discord"]);
+  });
+
+  it("is empty when no gateway follows", () => {
+    expect(followedGateways([])).toEqual([]);
+  });
+
+  it("lists a repeated gateway once and drops a blank name", () => {
+    expect(followedGateways(["discord", "", "discord"])).toEqual(["discord"]);
   });
 });
 

@@ -158,7 +158,7 @@ function closeDuplicate(created: string | null) {
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow}>
+<Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow} gapCss="normal" fid="agent-detail">
   <Stack direction="column" grow>
     <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : 43} paddingCss={panelBelow ? "8px 8px 8px 16px" : "0 8px 0 16px"}>
       <Monogram letter={agentInitial(name)} />

@@ -15,6 +15,7 @@ export type Text = { kind: null; key: MessageKey } | { kind: string; key: string
 export interface RailEntry {
   id: string;
   text: Text;
+  description: Text | null;
   icon: IconRef;
   route: Route;
   footer: boolean;
@@ -65,18 +66,30 @@ interface RailDraft extends Omit<RailEntry, "icon" | "hidden"> {
 }
 
 const nativeRail: RailDraft[] = [
-  nativeEntry("sessions", "rail.sessions", "message-square", { hideable: false }),
-  nativeEntry("review", "rail.review", "file-pen"),
-  nativeEntry("fleet", "rail.fleet", "layout-grid"),
-  nativeEntry("agents", "rail.agents", "bot"),
-  nativeEntry("firstRun", "rail.firstRun", "compass", { footer: true, needsDaemon: true }),
-  nativeEntry("settings", "rail.settings", "settings", { footer: true, hideable: false }),
+  nativeEntry("sessions", "rail.sessions", "message-square", {
+    hideable: false,
+    description: "rail.sessions.description",
+  }),
+  nativeEntry("review", "rail.review", "file-pen", { description: "rail.review.description" }),
+  nativeEntry("fleet", "rail.fleet", "layout-grid", { description: "rail.fleet.description" }),
+  nativeEntry("agents", "rail.agents", "bot", { description: "rail.agents.description" }),
+  nativeEntry("firstRun", "rail.firstRun", "compass", {
+    footer: true,
+    needsDaemon: true,
+    description: "rail.firstRun.description",
+  }),
+  nativeEntry("settings", "rail.settings", "settings", {
+    footer: true,
+    hideable: false,
+    description: "rail.settings.description",
+  }),
 ];
 
 interface NativeOptions {
   footer?: boolean;
   hideable?: boolean;
   needsDaemon?: boolean;
+  description?: MessageKey;
 }
 
 function nativeEntry(
@@ -88,6 +101,8 @@ function nativeEntry(
   return {
     id: `native.${view}`,
     text: { kind: null, key },
+    description:
+      options.description === undefined ? null : { kind: null, key: options.description },
     iconName,
     pluginIcons: {},
     route: view === "settings" ? settingsRoute("hosts") : { source: "native", view, params: {} },
@@ -182,6 +197,7 @@ function pluginRail(bundles: UIBundle[]): RailDraft[] {
         draft: {
           id: entry.id,
           text: { kind: bundle.kind, key: entry.label },
+          description: entry.description ? { kind: bundle.kind, key: entry.description } : null,
           iconName: entry.icon,
           pluginIcons: bundle.icons,
           route: { source: "plugin" as const, view: entry.opens, params: {} },

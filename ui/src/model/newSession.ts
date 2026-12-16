@@ -80,6 +80,30 @@ export function projectsOf(sessions: readonly Session[]): string[] {
   return [...projects].sort((left, right) => left.localeCompare(right));
 }
 
+export function appSessionDraft(
+  prompt: string,
+  selectedProject: string,
+  sessions: readonly Session[],
+): SessionDraft | null {
+  const project = selectedProject.trim() !== "" ? selectedProject : (projectsOf(sessions)[0] ?? "");
+  if (project === "") {
+    return null;
+  }
+  return {
+    prompt,
+    project,
+    base: "",
+    agent: "",
+    model: null,
+    account: "",
+    approvals: "ask",
+    costCap: "",
+    shared: false,
+    host: "",
+    gateways: [],
+  };
+}
+
 export function isCostCap(raw: string): boolean {
   const value = raw.trim();
   if (value === "") {

@@ -12,6 +12,7 @@ import {
   Chip,
   Icon,
   IconButton,
+  MetaBelow,
   Notice,
   Preformatted,
   Progress,
@@ -67,6 +68,7 @@ const cards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(car
 const compactCards = $derived(page?.ok ? page.cards.filter((card) => providerLayout(card) === "compact") : []);
 const accountTints = ["var(--account-tint-1)", "var(--account-tint-2)", "var(--account-tint-3)"] as const;
 const actionSlotPx = 24;
+const avatarSlotPx = 22;
 const toggleSlotPx = 28;
 const addProviderSlotPx = 141;
 
@@ -212,8 +214,8 @@ function remedyFor(card: ProviderCard): string | null {
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
                 <BrandMark name={card.name} size="card" reserve />
                 <Stack direction="column" grow gapCss="1px">
-                  <Stack direction="row" align="center" gapCss="8px">
-                    <Text size="base" weight={500} tone="fg">{identityLabel(card)}</Text>
+                  <Stack direction="row" align="center" gapCss="8px" wrap>
+                    <Text size="base" weight={500} tone="fg" wrap="anywhere">{identityLabel(card)}</Text>
                     <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
                       <Chip outline>{t("health.default")}</Chip>
@@ -239,47 +241,61 @@ function remedyFor(card: ProviderCard): string | null {
 
               {#if open}
                 <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
-                  <Stack direction="row" align="center" gapCss="0" paddingCss="6px 14px" divided wash="foot">
-                    <Stack grow><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
-                    <Stack basisCss="110px"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
-                    <Stack basisCss="120px"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
-                    <Spacer width={actionSlotPx} />
+                  <Stack wash="foot">
+                    <MetaBelow gapCss="0px" paddingCss="6px 14px" metaIndentCss={`calc(${avatarSlotPx}px + 12px)`} divided>
+                      {#snippet lead()}
+                        <Stack grow basisCss="0"><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
+                      {/snippet}
+                      {#snippet meta()}
+                        <Stack basisCss="110px"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
+                        <Stack basisCss="120px"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
+                      {/snippet}
+                      {#snippet trail()}
+                        <Spacer width={actionSlotPx} />
+                      {/snippet}
+                    </MetaBelow>
                   </Stack>
                   {#each card.accounts as account, accountIndex (account.name)}
                     {@const weekly = weeklyOf(account)}
                     {#snippet accountBadge(letter: string)}
                       <Badge text={letter} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
                     {/snippet}
-                    <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
-                      <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
-                      <Stack direction="column" grow gapCss="0">
-                        <Stack direction="row" align="center" gapCss="8px">
-                          <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
-                          {#if account.isDefault}
-                            <Chip outline>{t("health.default")}</Chip>
+                    <MetaBelow gapCss="12px" paddingCss="8px 14px" metaIndentCss={`calc(${avatarSlotPx}px + 12px)`} divided>
+                      {#snippet lead()}
+                        <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
+                        <Stack direction="column" grow basisCss="0" gapCss="0">
+                          <Stack direction="row" align="center" gapCss="8px">
+                            <Text size="md" weight={500} tone="fg" wrap="anywhere">{accountName(account)}</Text>
+                            {#if account.isDefault}
+                              <Chip outline>{t("health.default")}</Chip>
+                            {/if}
+                            {#if account.limits !== null && account.limits.projectCount > 0}
+                              <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
+                            {/if}
+                          </Stack>
+                          {#if account.detail !== null}
+                            <Text size="caption" tone="di">{noticeText(account.detail)}</Text>
                           {/if}
-                          {#if account.limits !== null && account.limits.projectCount > 0}
-                            <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
+                          <ObjectSurfaces {registry} object="account" row={account} />
+                        </Stack>
+                      {/snippet}
+                      {#snippet meta()}
+                        <Stack basisCss="110px"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
+                        <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
+                          {#if weekly !== undefined}
+                            <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow fluid />
+                            <Stack basisCss="30px" justify="end">
+                              <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
+                            </Stack>
+                          {:else}
+                            <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
                           {/if}
                         </Stack>
-                        {#if account.detail !== null}
-                          <Text size="caption" tone="di">{noticeText(account.detail)}</Text>
-                        {/if}
-                        <ObjectSurfaces {registry} object="account" row={account} />
-                      </Stack>
-                      <Stack basisCss="110px"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
-                      <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
-                        {#if weekly !== undefined}
-                          <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow />
-                          <Stack basisCss="30px" justify="end">
-                            <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
-                          </Stack>
-                        {:else}
-                          <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
-                        {/if}
-                      </Stack>
-                      <Spacer width={actionSlotPx} />
-                    </Stack>
+                      {/snippet}
+                      {#snippet trail()}
+                        <Spacer width={actionSlotPx} />
+                      {/snippet}
+                    </MetaBelow>
                   {/each}
                 </Stack>
                 {#if index === 0 && fallback !== null}

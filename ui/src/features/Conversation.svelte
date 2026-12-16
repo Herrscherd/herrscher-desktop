@@ -10,6 +10,7 @@ import {
   Crumb,
   DashedNote,
   Dock,
+  Ellipsis,
   EmptyState,
   IconButton,
   Kbd,
@@ -22,7 +23,9 @@ import {
   QueuedLine,
   ScrollArea,
   Segmented,
+  Separator,
   Spacer,
+  SquareTerminal,
   Step,
   Text,
   ToggleChip,
@@ -36,6 +39,7 @@ import {
   shortcutModifier,
   shortcutModifierKeys,
 } from "../model/focus";
+import { terminalCommand } from "../model/follow";
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
@@ -53,6 +57,7 @@ import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import SubagentThread from "./SubagentThread.svelte";
+import SurfacePicker from "./SurfacePicker.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
@@ -66,6 +71,8 @@ interface Props {
   onshowsidebar: () => void;
   ontogglepanel: () => void;
   ontogglefocus: () => void;
+  onopenpalette: () => void;
+  oncreateapp: () => void;
 }
 
 let {
@@ -78,7 +85,20 @@ let {
   onshowsidebar,
   ontogglepanel,
   ontogglefocus,
+  onopenpalette,
+  oncreateapp,
 }: Props = $props();
+
+let terminalCopyFailed = $state(false);
+
+async function copyTerminal() {
+  try {
+    await navigator.clipboard.writeText(terminalCommand);
+    terminalCopyFailed = false;
+  } catch {
+    terminalCopyFailed = true;
+  }
+}
 
 const { language, t } = useLocale();
 const session = $derived(workspace.selected);
@@ -183,6 +203,10 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Text size="xs" tone="mu" numeric>{costText}</Text>
         </Pill>
       {/if}
+      <SurfacePicker {registry} {oncreateapp} />
+      <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
+      <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
+      <Separator orientation="vertical" length={18} />
       <IconButton
         glyph={PanelRight}
         label={panelOpen ? t("panel.hide") : t("panel.show")}
@@ -283,6 +307,13 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             <Step glyph={CircleAlert} tone="warn">{t("events.malformed")}</Step>
           </Card>
         {/if}
+      </Column>
+    {/if}
+    {#if terminalCopyFailed}
+      <Column>
+        <Card tone="err">
+          <Text size="md" tone="fg">{t("follow.copyFailed")}</Text>
+        </Card>
       </Column>
     {/if}
     {#if workspace.visibleSendNotice}

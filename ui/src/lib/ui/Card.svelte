@@ -13,6 +13,7 @@ interface Props extends Fidable {
   surface?: "card" | "raised";
   label?: string;
   header?: Snippet;
+  wrapHead?: boolean;
   children: Snippet;
 }
 
@@ -28,6 +29,7 @@ let {
   surface = "card",
   label,
   header,
+  wrapHead = false,
   children,
 }: Props = $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
@@ -35,7 +37,7 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
 <div class="card" class:grow class:fill class:dense class:flush class:bare class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
   {#if header}
-    <div class="head">{@render header()}</div>
+    <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
   <div class="body">{@render children()}</div>
 </div>
@@ -81,6 +83,13 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     font-size: 12.5px;
     font-weight: 500;
     color: var(--fg);
+  }
+
+  .head.wrap {
+    height: auto;
+    min-height: 38px;
+    flex-wrap: wrap;
+    padding-block: 5px;
   }
 
   .body {

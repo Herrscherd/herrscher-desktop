@@ -5,11 +5,14 @@ export type FollowSurface =
   | { kind: "gateway"; name: string }
   | { kind: "terminal"; command: string };
 
+export function followedGateways(gateways: readonly string[]): string[] {
+  return [...new Set(gateways.filter((name) => name !== ""))];
+}
+
 export function followSurfaces(gateways: readonly string[]): FollowSurface[] {
-  const names = [...new Set(gateways.filter((name) => name !== ""))];
   return [
     { kind: "here" },
-    ...names.map((name): FollowSurface => ({ kind: "gateway", name })),
+    ...followedGateways(gateways).map((name): FollowSurface => ({ kind: "gateway", name })),
     { kind: "terminal", command: terminalCommand },
   ];
 }
