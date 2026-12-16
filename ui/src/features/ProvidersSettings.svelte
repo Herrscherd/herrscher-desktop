@@ -265,7 +265,7 @@ function remedyFor(card: ProviderCard): string | null {
                         <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                         <Stack direction="column" grow basisCss="0" gapCss="0">
                           <Stack direction="row" align="center" gapCss="8px">
-                            <Text size="md" weight={500} tone="fg" truncate title={accountName(account)}>{accountName(account)}</Text>
+                            <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
                             {#if account.isDefault}
                               <Chip outline>{t("health.default")}</Chip>
                             {/if}
