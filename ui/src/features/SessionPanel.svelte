@@ -86,9 +86,10 @@ function launchedText(parent: Session, instant: number): string {
 }
 
 $effect(() => {
-  const target = pullRequestWatchTarget(tab, session.name, session.pullRequest !== null);
-  untrack(() => workspace.watchPullRequests(target));
-  return () => untrack(() => workspace.watchPullRequests(null));
+  const hasPullRequest = session.pullRequest !== null;
+  const target = pullRequestWatchTarget(tab, session.name, hasPullRequest);
+  untrack(() => workspace.watchPullRequests(target, hasPullRequest));
+  return () => untrack(() => workspace.watchPullRequests(null, false));
 });
 
 function dateTimeText(instant: number): string {
