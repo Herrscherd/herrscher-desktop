@@ -10,7 +10,7 @@ import type { Session } from "./sessions";
 import { topLevel } from "./subagents";
 import { durationText, elapsedSince, elapsedText } from "./time";
 
-export type FleetFilter = "all" | BadgeKind;
+export type FleetFilter = "all" | Exclude<BadgeKind, "unknown">;
 
 export const fleetFilters: readonly FleetFilter[] = [
   "all",
@@ -76,6 +76,7 @@ const emptyCounts: Record<BadgeKind, number> = {
   paused: 0,
   awaiting: 0,
   working: 0,
+  unknown: 0,
   idle: 0,
 };
 
@@ -215,9 +216,10 @@ export function filterRows(
 const kindRank: Record<BadgeKind, number> = {
   awaiting: 0,
   working: 1,
-  idle: 2,
-  paused: 3,
-  archived: 4,
+  unknown: 2,
+  idle: 3,
+  paused: 4,
+  archived: 5,
 };
 
 function compareText(left: string, right: string): number {
@@ -265,8 +267,11 @@ export function toggleSort(sort: FleetSort, key: FleetSortKey): FleetSort {
   return { key, direction: sort.direction === "ascending" ? "descending" : "ascending" };
 }
 
-export function costText(row: FleetRow, language: Language): string {
-  return row.cost === null ? "" : formatDollars(language, row.cost);
+export function costText(row: FleetRow, language: Language, t: Translate): string {
+  if (row.cost !== null) {
+    return formatDollars(language, row.cost);
+  }
+  return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
 }
 
 export function activityText(

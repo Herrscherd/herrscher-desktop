@@ -1,7 +1,7 @@
 import type { OverviewState } from "./overview";
 import { type Session, sortRecent } from "./sessions";
 
-export type BadgeKind = "archived" | "paused" | "awaiting" | "working" | "idle";
+export type BadgeKind = "archived" | "paused" | "awaiting" | "working" | "unknown" | "idle";
 
 export interface SessionBadge {
   kind: BadgeKind;
@@ -41,6 +41,9 @@ export function sessionBadge(
   }
   if (signals.overview === "working") {
     return { kind: "working", pausedReason: "" };
+  }
+  if (signals.overview === "unknown") {
+    return { kind: "unknown", pausedReason: "" };
   }
   return { kind: "idle", pausedReason: "" };
 }

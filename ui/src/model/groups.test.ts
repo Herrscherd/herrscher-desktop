@@ -114,6 +114,18 @@ describe("sessionBadge", () => {
     );
   });
 
+  it("shows a running session whose reading is incomplete as unknown", () => {
+    expect(sessionBadge(session("a"), { overview: "unknown", awaiting: false }).kind).toBe(
+      "unknown",
+    );
+  });
+
+  it("keeps an approval wait ahead of an incomplete reading", () => {
+    expect(sessionBadge(session("a"), { overview: "unknown", awaiting: true }).kind).toBe(
+      "awaiting",
+    );
+  });
+
   it("shows a running session with no overview as idle", () => {
     expect(sessionBadge(session("a"), { overview: null, awaiting: false }).kind).toBe("idle");
   });
