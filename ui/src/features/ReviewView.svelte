@@ -20,6 +20,7 @@ import {
   GitPullRequest,
   Icon,
   Kbd,
+  Listbox,
   ListItem,
   MessageSquare,
   Monogram,
@@ -122,6 +123,8 @@ let { workspace, reviewersPanel = true, initialTab = "files", onconversation }: 
 const fixtureNow = fixtureOverlay()?.nowMs ?? null;
 
 const { language, t } = useLocale();
+const uid = $props.id();
+const listId = `${uid}-list`;
 const name = $derived(workspace.selectedName);
 const session = $derived(workspace.selected);
 const sessionProject = $derived(session === null ? "" : session.project === "" ? t("session.noProject") : session.project);
@@ -376,6 +379,10 @@ function remarksText(count: number): string {
   return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
 }
 
+function optionId(index: number): string {
+  return `${uid}-option-${index}`;
+}
+
 function moveFile(files: ChangedFile[], current: ChangedFile | null, action: ListboxMoveAction) {
   const index = files.findIndex((file) => file.path === current?.path);
   const next = files[moveActive(files.length, index, action, false)];
@@ -620,6 +627,7 @@ function onkeydown(event: KeyboardEvent) {
             {:else if visible.length === 0}
               <Text size="xs" tone="di">{t("review.noMatch")}</Text>
             {/if}
+            <Listbox id={listId} label={t("review.filesLabel")} unbounded>
             <Stack direction="column" paddingCss="0 4px">
               {#each fileGroups as group (group.folder)}
                 {@const shown = group.files.filter((file) => visiblePaths.has(file.path))}
@@ -631,7 +639,8 @@ function onkeydown(event: KeyboardEvent) {
                   </Stack>
                 {/if}
                 {#each shown as file (file.path)}
-                  <ListItem dense height={28} active={current?.path === file.path} onclick={() => {
+                  {@const index = visible.findIndex((entry) => entry.path === file.path)}
+                  <ListItem id={optionId(index)} option={{ selected: current?.path === file.path }} dense height={28} active={current?.path === file.path} onclick={() => {
                     picked = file.path;
                     if (filesOverlay) {
                       filesShown = false;
@@ -658,6 +667,7 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/each}
             </Stack>
+            </Listbox>
             {#snippet footer()}
               <Stack direction="column" gap={0} padding={3}>
                 <Stack paddingCss="0 0 6px">

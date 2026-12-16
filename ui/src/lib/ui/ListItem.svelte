@@ -2,6 +2,8 @@
 import type { Snippet } from "svelte";
 
 interface Props {
+  id?: string | undefined;
+  option?: { selected: boolean } | undefined;
   active?: boolean;
   dense?: boolean;
   flush?: boolean;
@@ -11,10 +13,26 @@ interface Props {
   children: Snippet;
 }
 
-let { active = false, dense = false, flush = false, height = undefined, size = undefined, onclick, children }: Props = $props();
+let {
+  id = undefined,
+  option = undefined,
+  active = false,
+  dense = false,
+  flush = false,
+  height = undefined,
+  size = undefined,
+  onclick,
+  children,
+}: Props = $props();
+
+const optionAttributes = $derived(
+  option === undefined ? {} : { role: "option", "aria-selected": option.selected },
+);
 </script>
 
 <button
+  {id}
+  {...optionAttributes}
   class="item"
   class:active
   class:dense
