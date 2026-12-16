@@ -1018,7 +1018,7 @@
   "review.commits.empty": "No commit on this session yet.",
   "review.commits.unavailable": "The session's commits could not be read",
   "review.commits.truncated.one": "Only the first commit is listed.",
-  "review.commits.truncated.other": "Only the first {count} commits are listed.",
+  "review.commits.truncated.many": "Only the first {count} commits are listed.",
   "review.conversation.empty": "No comment on this PR.",
   "review.checks.empty": "No check reported for this PR.",
   "review.conclusion.success": "Passed",

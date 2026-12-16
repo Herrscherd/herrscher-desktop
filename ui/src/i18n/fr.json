@@ -1018,7 +1018,7 @@
   "review.commits.empty": "Aucun commit sur cette session pour l’instant.",
   "review.commits.unavailable": "Les commits de la session n’ont pas pu être lus",
   "review.commits.truncated.one": "Seul le premier commit est listé.",
-  "review.commits.truncated.other": "Seuls les {count} premiers commits sont listés.",
+  "review.commits.truncated.many": "Seuls les {count} premiers commits sont listés.",
   "review.conversation.empty": "Aucun commentaire sur cette PR.",
   "review.checks.empty": "Aucun check remonté pour cette PR.",
   "review.conclusion.success": "Réussi",

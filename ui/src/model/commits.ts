@@ -61,5 +61,5 @@ export function truncationNotice(commits: SessionCommits, translate: Translate):
   const count = commits.commits.length;
   return count === 1
     ? translate("review.commits.truncated.one")
-    : translate("review.commits.truncated.other", { count });
+    : translate("review.commits.truncated.many", { count });
 }
