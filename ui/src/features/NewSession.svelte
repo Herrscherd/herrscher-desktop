@@ -69,7 +69,7 @@ let { workspace, onclose, presetAgent = "", presetPrompt = "" }: Props = $props(
 
 const { language, t } = useLocale();
 const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
-let prompt = $state(presetPrompt);
+let prompt = $state(untrack(() => presetPrompt));
 let project = $state("");
 let base = $state("");
 let agent = $derived(presetAgent);
