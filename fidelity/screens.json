@@ -1,5 +1,8 @@
 {
-  "viewport": { "width": 1440, "height": 900 },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
   "screens": [
     {
       "name": "ReglagesProviders",
@@ -14,7 +17,10 @@
       "maquette": "design/maquettes/ReglagesProviders.dc.html",
       "route": "/?fixture=ReglagesProviders",
       "ready": "provider-claude",
-      "viewport": { "width": 360, "height": 900 },
+      "viewport": {
+        "width": 360,
+        "height": 900
+      },
       "note": "Écarts attendus : aucune maquette étroite n'existe encore, la référence est la maquette 1440 px.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
@@ -24,6 +30,7 @@
       "maquette": "design/maquettes/SousAgentsSalon.dc.html",
       "route": "/?fixture=SubagentsSalon",
       "ready": "sous-agents-top",
+      "note": "En cours : la fixture livre les messages de la maquette (auteurs et textes) par le flux d'événements, mais le rendu n'est pas encore celui de la maquette : messages en cartes par agent, sans panneau « Dans la session », en-tête ni compositeur à l'identique. Les heures ne viennent pas des trames (horodatage local de réception) : la maquette affiche l'heure de l'événement, non fournie par la fixture.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -32,6 +39,7 @@
       "maquette": "design/maquettes/SousAgentsFil.dc.html",
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
+      "note": "En cours : la fixture livre les messages de la maquette (auteurs et textes) par le flux d'événements, mais le rendu n'est pas encore celui de la maquette : messages en cartes par agent, sans panneau « Dans la session », en-tête ni compositeur à l'identique. Les heures ne viennent pas des trames (horodatage local de réception) : la maquette affiche l'heure de l'événement, non fournie par la fixture.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -40,7 +48,7 @@
       "maquette": "design/maquettes/SousAgentsLignee.dc.html",
       "route": "/?fixture=SubagentsLignee",
       "ready": "sous-agents-top",
-      "note": "La vue Lignée est construite et routée ; les écarts pixel restent à réaliser, l'entrée reste en-cours jusqu'à un rapport vert.",
+      "note": "La vue Lignée est construite et routée ; les écarts pixel restent à réaliser, l'entrée reste en-cours jusqu'à un rapport vert. La carte « Changements depuis master » de la maquette manque : le daemon ne fournit pas les ajouts et suppressions par session, donc la carte n'est pas inventée.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },

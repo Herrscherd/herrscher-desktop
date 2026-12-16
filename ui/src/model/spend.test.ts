@@ -164,17 +164,29 @@ describe("spendSince", () => {
 describe("spendOfLocalDay", () => {
   const now = new Date(2026, 11, 12, 0, 30).getTime();
 
+  it("runs on the Paris offset the suite is pinned to", () => {
+    expect(new Date(2026, 11, 12).getTimezoneOffset()).toBe(-60);
+  });
+
   it("starts the day at the local midnight, not at the UTC one", () => {
     expect(startOfLocalDay(now)).toBe(new Date(2026, 11, 12).getTime());
   });
 
   it("counts the hour that began before local midnight and runs past it", () => {
     const buckets = [
-      { startsAt: Date.parse("2026-12-11T22:00:00Z"), cost: 4 },
-      { startsAt: Date.parse("2026-12-11T23:00:00Z"), cost: 1.5 },
+      { startsAt: Date.parse("2026-12-11T22:30:00Z"), cost: 4 },
+      { startsAt: Date.parse("2026-12-11T23:30:00Z"), cost: 1.5 },
+      { startsAt: Date.parse("2026-12-12T00:30:00Z"), cost: 2 },
+    ];
+    expect(spendOfLocalDay(buckets, now)).toBe(7.5);
+  });
+
+  it("counts a daily bucket that began the day before and runs past the instant", () => {
+    const buckets = [
+      { startsAt: Date.parse("2026-12-11T00:00:00Z"), cost: 5 },
       { startsAt: Date.parse("2026-12-12T00:00:00Z"), cost: 2 },
     ];
-    expect(spendOfLocalDay(buckets, now)).toBe(3.5);
+    expect(spendSince(buckets, Date.parse("2026-12-11T12:00:00Z"))).toBe(7);
   });
 
   it("reports no total when the daemon sent no buckets", () => {

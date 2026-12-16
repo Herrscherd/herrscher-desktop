@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { fixtureEventLines } from "./fixture/events";
 import { fixtureRequested, loadFixture } from "./fixture/gate";
 import type { Language } from "./i18n";
 
@@ -87,6 +88,8 @@ export function followEvents(
   onEvent: (line: string) => void,
 ): EventFollow {
   if (fixtureRequested()) {
+    const lines = fixtureEventLines(cursor?.session ?? "");
+    queueMicrotask(() => lines.forEach(onEvent));
     return { ended: new Promise<FollowEnd>(() => undefined), stop: () => Promise.resolve(true) };
   }
   const events = new Channel<string>(onEvent);
