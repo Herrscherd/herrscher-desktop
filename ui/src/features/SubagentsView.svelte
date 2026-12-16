@@ -9,7 +9,7 @@ import { statusTone, titleOf } from "../model/sessions";
 import { launchedByText, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
-import SalonFeed from "./SalonFeed.svelte";
+import SalonChannel from "./SalonChannel.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 import { statusLook } from "./status";
@@ -138,7 +138,7 @@ onDestroy(() => salon.close());
         {#if entries.length === 0}
           <EmptyState glyph={MessageSquare} title={t("subagents.empty")} />
         {:else}
-          <SalonFeed {salon} {workspace} agents={salonAgents} />
+          <SalonChannel {salon} parent={parent} agents={salonAgents} />
         {/if}
       </Stack>
     </Pane>
