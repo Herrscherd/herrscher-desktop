@@ -38,6 +38,7 @@ import PluginView from "./PluginView.svelte";
 import ReviewView from "./ReviewView.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
+import SubagentsView from "./SubagentsView.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
 import { afterEscape } from "./settingsNav";
@@ -67,6 +68,9 @@ const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
+const subagentsParent = $derived(
+  registry.route.source === "native" && registry.route.view === "subagents" ? (registry.route.params.parent ?? null) : null,
+);
 let settingsNavOpen = $state(false);
 
 $effect(() => {
@@ -289,6 +293,18 @@ onMount(() => {
         newSessionAgent = name;
         registry.open(sessionsRoute);
         newSessionOpen = true;
+      }}
+    />
+  {:else if subagentsParent !== null}
+    <SubagentsView
+      {workspace}
+      parent={subagentsParent}
+      onopen={(name) => {
+        workspace.select(name);
+        registry.open(sessionsRoute);
+      }}
+      onback={() => {
+        registry.open(sessionsRoute);
       }}
     />
   {:else if settingsOpen}

@@ -45,6 +45,10 @@ export function nativeRoute(view: string): Route {
   return { source: "native", view, params: {} };
 }
 
+export function subagentsRoute(parent: string): Route {
+  return { source: "native", view: "subagents", params: { parent } };
+}
+
 export function sameScreen(left: Route, right: Route): boolean {
   return left.source === right.source && left.view === right.view;
 }
