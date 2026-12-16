@@ -124,6 +124,7 @@
   "subagents.lineageRunning": "{count} en cours",
   "subagents.launchedBy": "{name}, à {time}",
   "subagents.banner": "Fil lancé par {launch}",
+  "subagents.threadComposer": "Écrire dans {name}, @ pour viser un agent",
   "subagents.detail.launchedBy": "Lancé par",
   "subagents.detail.tools": "Outils",
   "subagents.detail.contextShare": "{percent} % de {window}",

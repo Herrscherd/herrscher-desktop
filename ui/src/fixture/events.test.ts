@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeEventLine } from "../model/eventFrame";
 import { emptyTranscript, foldEvent } from "../model/events";
-import { fixtureEventLines, salonTurns } from "./events";
+import { fixtureEventLines, interleavedLines, salonTurns } from "./events";
 
 function transcriptOf(session: string) {
   const transcript = emptyTranscript();
@@ -35,5 +35,19 @@ describe("fixtureEventLines", () => {
 
   it("sends nothing for a session the fixture does not know", () => {
     expect(fixtureEventLines(salonTurns, "inconnue")).toEqual([]);
+  });
+
+  it("delivers every frame once, keeping each session in its own order", () => {
+    const delivered = interleavedLines(salonTurns);
+    const sessions = Object.keys(salonTurns);
+    const total = sessions.reduce(
+      (sum, session) => sum + fixtureEventLines(salonTurns, session).length,
+      0,
+    );
+    expect(delivered).toHaveLength(total);
+    for (const session of sessions) {
+      const lines = delivered.filter(([name]) => name === session).map(([, line]) => line);
+      expect(lines).toEqual(fixtureEventLines(salonTurns, session));
+    }
   });
 });

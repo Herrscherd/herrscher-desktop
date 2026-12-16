@@ -1,6 +1,6 @@
 import type { CommandOutcome } from "../daemon";
 import type { ZoomLevel } from "../model/zoom";
-import { fixtureEventLines } from "./events";
+import { interleavedLines } from "./events";
 import { fixtureRequested } from "./gate";
 import { type FixtureScreen, fixtureScreens } from "./screens";
 
@@ -19,9 +19,9 @@ export function currentFixture(): FixtureScreen | null {
   return fixtureOf(globalThis.location?.search ?? "");
 }
 
-export function fixtureEvents(session: string): string[] {
+export function fixtureDelivery(): Array<[string, string]> {
   const turns = currentFixture()?.events;
-  return turns === undefined ? [] : fixtureEventLines(turns, session);
+  return turns === undefined ? [] : interleavedLines(turns);
 }
 
 export function acceptZoom(level: ZoomLevel): Promise<boolean> {

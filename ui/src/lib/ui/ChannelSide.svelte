@@ -4,13 +4,14 @@ import type { Snippet } from "svelte";
 interface Props {
   title: string;
   count: string;
+  basis?: number;
   children: Snippet;
 }
 
-let { title, count, children }: Props = $props();
+let { title, count, basis = 260, children }: Props = $props();
 </script>
 
-<aside class="side">
+<aside class="side" style:flex-basis="{basis}px">
   <div class="side-h">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
     <span class="title">{title}</span>

@@ -1,7 +1,8 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Column, Crumb, EmptyState, Icon, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, Icon, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { agentColorOf, channelMessages, channelRows } from "../model/channel";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import { Salon } from "../model/salon.svelte";
@@ -35,12 +36,19 @@ const focusSession = $derived(focus === "" ? null : (workspace.sessions.find((se
 const focusInfo = $derived(focusSession === null ? null : workspace.infoOf(focusSession.name));
 const threadShown = $derived(mode !== "salon" && focusSession !== null);
 const followed = $derived(
-  threadShown ? [focus] : salonAgents.map((agent) => agent.name),
+  threadShown ? [parent, focus] : salonAgents.map((agent) => agent.name),
 );
 const salon = untrack(() => new Salon());
 const focusLaunch = $derived(focusSession === null ? "" : launchedByText(workspace.sessions, focusSession, language, t));
 const focusTranscript = $derived(threadShown ? (salon.transcripts[focus] ?? null) : null);
 const blocks = $derived(focusTranscript === null ? [] : groupTranscript(focusTranscript.entries));
+const parentTranscript = $derived(threadShown ? (salon.transcripts[parent] ?? null) : null);
+const parentBlocks = $derived(parentTranscript === null ? [] : groupTranscript(parentTranscript.entries));
+const threadMessages = $derived(channelMessages(channelRows([focus], salon.transcripts, salon.arrivals), parent));
+
+function letterOf(name: string): string {
+  return name.charAt(0).toUpperCase();
+}
 
 $effect(() => {
   salon.sync(followed);
@@ -58,6 +66,42 @@ onDestroy(() => salon.close());
           <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
         {/if}
       {/snippet}
+      {#if mode === "fil"}
+        <Stack direction="row" grow>
+          <ScrollArea label={t("conversation.label")} stickToEnd>
+            {#if parentSession !== null && parentBlocks.length > 0}
+              <Column>
+                <TranscriptBlocks
+                  blocks={parentBlocks}
+                  agent={parentSession.agent}
+                  account={parentSession.account}
+                  model={workspace.infoOf(parent)?.model ?? ""}
+                  effort={workspace.infoOf(parent)?.effort ?? ""}
+                  liveActivity={null}
+                  daemonNow={workspace.daemonNow}
+                />
+              </Column>
+            {/if}
+          </ScrollArea>
+          <ChannelSide title={titleOf(focusSession)} count={String(threadMessages.length)} basis={440}>
+            <ScrollArea label={titleOf(focusSession)} stickToEnd>
+              {#if focusLaunch !== ""}
+                <Text size="xs" tone="di">{t("subagents.banner", { launch: focusLaunch })}</Text>
+              {/if}
+              {#each threadMessages as message (message.key)}
+                <ChannelRow
+                  name={message.name}
+                  letter={letterOf(message.name)}
+                  color={agentColorOf(message.name)}
+                  claude={message.claude}
+                  text={message.text}
+                />
+              {/each}
+            </ScrollArea>
+            <ChannelInput label={titleOf(focusSession)} placeholder={t("subagents.threadComposer", { name: titleOf(focusSession) })} />
+          </ChannelSide>
+        </Stack>
+      {:else}
       {#if mode !== "lignee"}
         <Stack direction="row" align="center" gap={2} padding={2} height={40}>
           <Icon glyph={UsersGlyph} size={13} tone="agent" />
@@ -97,6 +141,7 @@ onDestroy(() => salon.close());
           />
         {/if}
       </Stack>
+      {/if}
     </Pane>
   </Stack>
 {:else}

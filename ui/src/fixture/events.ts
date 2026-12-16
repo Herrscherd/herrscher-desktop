@@ -54,3 +54,28 @@ export function fixtureEventLines(
     JSON.stringify({ protocol: PROTOCOL_VERSION, session, seq: index + 1, ...frame }),
   );
 }
+
+export const salonDelivery: ReadonlyArray<readonly [string, number]> = [
+  ["protocole-client", 0],
+  ["protocole-client", 1],
+  ["inventaire-tui", 0],
+  ["inventaire-tui", 1],
+  ["schema-draft", 0],
+  ["schema-draft", 1],
+  ["inventaire-tui", 2],
+  ["inventaire-tui", 3],
+  ["inventaire-tui", 4],
+  ["inventaire-tui", 5],
+  ["protocole-client", 2],
+  ["schema-draft", 2],
+];
+
+export function interleavedLines(turns: Record<string, FixtureFrame[]>): Array<[string, string]> {
+  const lines = new Map(
+    Object.keys(turns).map((session) => [session, fixtureEventLines(turns, session)] as const),
+  );
+  return salonDelivery.flatMap(([session, index]): Array<[string, string]> => {
+    const line = lines.get(session)?.[index];
+    return line === undefined ? [] : [[session, line]];
+  });
+}

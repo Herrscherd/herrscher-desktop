@@ -124,6 +124,7 @@
   "subagents.lineageRunning": "{count} running",
   "subagents.launchedBy": "{name}, at {time}",
   "subagents.banner": "Thread launched by {launch}",
+  "subagents.threadComposer": "Write in {name}, @ to target an agent",
   "subagents.detail.launchedBy": "Launched by",
   "subagents.detail.tools": "Tools",
   "subagents.detail.contextShare": "{percent} % of {window}",
