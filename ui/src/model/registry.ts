@@ -50,7 +50,7 @@ export const reviewScopes = ["revue", "changes"] as const;
 
 export type ReviewScope = (typeof reviewScopes)[number];
 
-export const reviewTabs = ["files", "conversation", "checks"] as const;
+export const reviewTabs = ["files", "conversation", "checks", "commits"] as const;
 
 export type ReviewTab = (typeof reviewTabs)[number];
 

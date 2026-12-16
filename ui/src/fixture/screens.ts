@@ -540,6 +540,26 @@ const recordedPullRequestReplies: Record<string, string> = {
   ]),
 };
 
+const reviewedCommits = {
+  commits: [
+    ["7c3e91a0d4b2f6e8a1c5d9b3e7f0a2c4d6b8e0f1", "feat(protocole): schéma JSON des sessions", "2026-12-15T16:42:00Z"],
+    ["a4f2d8c1e9b30716f5d2a8e4c9b1f7d3a6e02c58", "feat(protocole): versions sur les messages", "2026-12-15T15:10:00Z"],
+    ["d19b6e3f0a7c2854b8e1d4f9a63c0e7b5d2f1a96", "test(protocole): fixtures de compatibilité v1", "2026-12-15T11:37:00Z"],
+    ["3e8c0b5a7d1f94e62c0a8b7d5f3e1a9c4b6d2e07", "refactor(protocole): types générés depuis le schéma", "2026-12-14T18:05:00Z"],
+    ["f6a1d9c4e2b07835a9d6c1f4e8b2a0d7c3e5f912", "docs(protocole): décrire les champs obligatoires", "2026-12-14T14:23:00Z"],
+    ["b02e7c9d5a4f1386e0b7d2c8a5f9e3b1d4c6a738", "fix(protocole): accepter les champs inconnus", "2026-12-14T10:51:00Z"],
+    ["e5d3a8f1c6b29047d1e5a3c8f6b0d2e9a7c4f163", "chore(protocole): retirer l’ancien parseur", "2026-12-13T17:08:00Z"],
+  ].map(([sha, subject, authoredAt]) => ({
+    sha,
+    shortSha: sha.slice(0, 7),
+    subject,
+    author: "Akayashuu",
+    authoredAt,
+  })),
+  total: 7,
+  truncated: false,
+};
+
 function reviewReplies(
   base: string,
   branch: string,
@@ -569,6 +589,7 @@ function reviewReplies(
       totals: reviewedChanges.totals,
       truncated: false,
     }),
+    [`session commits --name=${reviewedSession} --json`]: JSON.stringify(reviewedCommits),
     [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
     [`session pr comments --name=${reviewedSession} --json`]: JSON.stringify(threads),
     "approve list --json": "[]",

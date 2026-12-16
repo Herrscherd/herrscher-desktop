@@ -56,6 +56,7 @@ import {
   type PullRequestCheck,
   type PullRequestDetails,
 } from "../model/pr";
+import { loadCommits, type SessionCommits } from "../model/commits";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { ReviewTab } from "../model/registry";
 import {
@@ -101,6 +102,8 @@ interface Review {
   checks: PullRequestCheck[];
   git: SessionGit | null;
   gitFailure: Failure | null;
+  commits: SessionCommits | null;
+  commitsFailure: Failure | null;
 }
 
 type Load =
@@ -108,7 +111,7 @@ type Load =
   | { state: "ready"; review: Review }
   | { state: "failed"; failure: Failure };
 
-type Tab = "files" | "conversation" | "checks";
+type Tab = "files" | "conversation" | "checks" | "commits";
 type View = "unified" | "split";
 
 const reviewRefreshMilliseconds = 30_000;
@@ -193,11 +196,12 @@ $effect(() => {
 });
 
 async function readReview(target: string): Promise<Load> {
-  const [changes, threads, show, git] = await Promise.all([
+  const [changes, threads, show, git, commits] = await Promise.all([
     loadChanges(target, language),
     loadThreads(target, language),
     loadPullRequestShow(target, language),
     loadSessionGit(target, language),
+    loadCommits(target, language),
   ]);
   if (!changes.ok) {
     return { state: "failed", failure: changes.failure };
@@ -227,6 +231,8 @@ async function readReview(target: string): Promise<Load> {
       checks: checks.value,
       git: git.ok ? git.value : null,
       gitFailure: git.ok ? null : git.failure,
+      commits: commits.ok ? commits.value : null,
+      commitsFailure: commits.ok ? null : commits.failure,
     },
   };
 }
@@ -664,6 +670,7 @@ function onkeydown(event: KeyboardEvent) {
             { id: "files", label: t("review.tab.files", { count: changes.totals.files }) },
             { id: "conversation", label: t("review.tab.conversation", { count: review.threads.length }) },
             { id: "checks", label: t("review.tab.checks", { count: review.checks.length }) },
+            { id: "commits", label: t("review.tab.commits", { count: review.commits?.total ?? 0 }) },
           ]}
           active={tab}
           onselect={(value) => {
@@ -716,6 +723,37 @@ function onkeydown(event: KeyboardEvent) {
               <Text size="sm" tone="tx" mono truncate>{check.name}</Text>
             </Stack>
           {/each}
+        {/if}
+      </Stack>
+    {:else if tab === "commits"}
+      <Stack direction="column" grow>
+        {#if review.commitsFailure !== null}
+          <Stack padding={3}>
+            <Notice
+              lead={t("review.commits.unavailable")}
+              detail={review.commitsFailure.detail === "" ? t("daemon.noDetail") : review.commitsFailure.detail}
+            />
+          </Stack>
+        {:else if review.commits !== null}
+          {#if review.commits.commits.length === 0}
+            <Stack padding={3}>
+              <Text size="md" tone="di">{t("review.commits.empty")}</Text>
+            </Stack>
+          {/if}
+          {#each review.commits.commits as commit (commit.sha)}
+            <Stack direction="row" gap={3} align="center" paddingCss="8px 16px">
+              <Text size="xs" tone="di" mono wrap="nowrap">{commit.shortSha}</Text>
+              <Text size="sm" tone="tx" truncate title={commit.subject}>{commit.subject}</Text>
+              <Spacer />
+              <Text size="xs" tone="di" truncate title={commit.author}>{commit.author}</Text>
+              <Text size="xs" tone="di" numeric wrap="nowrap">{formatDateTime(language, commit.authoredAt)}</Text>
+            </Stack>
+          {/each}
+          {#if review.commits.truncated}
+            <Stack padding={3}>
+              <Text size="xs" tone="warn">{t("review.commits.truncated", { count: review.commits.commits.length })}</Text>
+            </Stack>
+          {/if}
         {/if}
       </Stack>
     {:else}
