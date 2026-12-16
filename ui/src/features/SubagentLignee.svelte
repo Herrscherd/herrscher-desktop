@@ -91,7 +91,7 @@ function rowElapsed(row: Session): string {
       </Stack>
       {#each treeRows as row, index (row.session.name)}
         <Stack marginCss={row.depth > 0 ? "0 0 0 28px" : undefined}>
-          <Branch child={row.depth > 0} last={lasts[index] ?? true}>
+          <Branch child={row.depth > 0} last={lasts[index] ?? true} tree="lineage">
             <Stack direction="row" align="center" gap={2} height={40} paddingX={2} highlight={row.session.name === session.name}>
               <LineageAvatar
                 letter={row.session.name.charAt(0).toUpperCase()}
