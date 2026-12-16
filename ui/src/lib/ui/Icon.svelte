@@ -9,7 +9,7 @@ interface Props {
   size?: 10 | 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
   tone?: Tone | undefined;
   spin?: boolean;
-  label?: string;
+  label?: string | undefined;
 }
 
 let { glyph: Glyph, svg, size = 16, tone, spin = false, label }: Props = $props();

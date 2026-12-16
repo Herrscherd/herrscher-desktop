@@ -3,10 +3,11 @@ import { translator } from "../i18n";
 import { builtinShortcutTargets } from "./commandShortcuts";
 import type { DaemonVerb } from "./commands";
 import { terminalCommand } from "./follow";
+import type { SessionBadge } from "./groups";
 import { buildPaletteEntries, filterPaletteEntries, type PaletteEntry } from "./palette";
 import type { AccountLimits } from "./providers";
 import { buildSettings, type SettingsGroup, settingsRoute, type Text } from "./registry";
-import type { Session } from "./sessions";
+import type { Session, SessionUsage } from "./sessions";
 
 const translate = translator("en");
 const label = (text: Text) => (text.kind === null ? translate(text.key) : text.key);
@@ -61,9 +62,12 @@ function entriesFor(
   settings: SettingsGroup[] = buildSettings([]),
   view = "sessions",
   platform = "Linux x86_64",
+  badgeOf: (session: Session) => SessionBadge = idleBadge,
 ) {
   return buildPaletteEntries({
     sessions,
+    badgeOf,
+    now: NOW,
     projects: [],
     current,
     accounts,
@@ -74,6 +78,30 @@ function entriesFor(
     view,
     shortcuts: builtinShortcutTargets(platform, {}),
   });
+}
+
+const NOW = Date.parse("2026-12-16T12:00:00Z");
+const idleBadge = (): SessionBadge => ({ kind: "idle", pausedReason: "" });
+
+function badgeKind(kind: SessionBadge["kind"]): (session: Session) => SessionBadge {
+  return () => ({ kind, pausedReason: "" });
+}
+
+function usageStartedAt(startedAt: number): SessionUsage {
+  return {
+    cost: 0,
+    tokensIn: 0,
+    tokensOut: 0,
+    turns: 0,
+    costCap: 0,
+    tokenCap: 0,
+    startedAt,
+    pausedReason: "",
+    toolCalls: 0,
+    messages: 0,
+    lastTurnMs: 0,
+    lastReply: "",
+  };
 }
 
 function entryNamed(entries: PaletteEntry[], label: string) {
@@ -165,17 +193,63 @@ describe("buildPaletteEntries", () => {
   });
 
   it("marks a session with its project initials and its status when running", () => {
-    const [running] = entriesFor([
-      session({ name: "synchro", project: "roblox-studio", status: "running" }),
-    ]).filter((entry) => entry.group === "sessions");
-    expect(running).toMatchObject({ badge: "RS", statusLabel: "Running" });
+    const [working] = entriesFor(
+      [session({ name: "synchro", project: "roblox-studio", status: "running" })],
+      [],
+      null,
+      [],
+      buildSettings([]),
+      "sessions",
+      "Linux x86_64",
+      badgeKind("working"),
+    ).filter((entry) => entry.group === "sessions");
+    expect(working).toMatchObject({ badge: "RS", statusLabel: "Working", statusTone: "info" });
   });
 
-  it("shows no status for a session that is not running", () => {
+  it("shows an approval the session waits for in warning colour", () => {
+    const [waiting] = entriesFor(
+      [session({ name: "synchro" })],
+      [],
+      null,
+      [],
+      buildSettings([]),
+      "sessions",
+      "Linux x86_64",
+      badgeKind("awaiting"),
+    ).filter((entry) => entry.group === "sessions");
+    expect(waiting).toMatchObject({ statusLabel: "Approval", statusTone: "warn" });
+  });
+
+  it("shows no status for a session that is neither working nor waiting", () => {
     const [paused] = entriesFor([session({ status: "paused" })]).filter(
       (entry) => entry.group === "sessions",
     );
     expect(paused?.statusLabel).toBeNull();
+  });
+
+  it("says which gateway follows a session and how old it is", () => {
+    const [followed] = entriesFor([
+      session({
+        name: "synchro",
+        gateways: ["Telegram"],
+        usage: usageStartedAt(NOW - 6 * 60_000),
+      }),
+    ]).filter((entry) => entry.group === "sessions");
+    expect(followed).toMatchObject({ detail: "followed on Telegram, 6 min" });
+  });
+
+  it("names the gateways of a session that has no start instant", () => {
+    const [followed] = entriesFor([session({ gateways: ["Telegram", "Discord"] })]).filter(
+      (entry) => entry.group === "sessions",
+    );
+    expect(followed).toMatchObject({ detail: "followed on Telegram, Discord" });
+  });
+
+  it("shows no gateway detail for a session no gateway follows", () => {
+    const [alone] = entriesFor([session({ usage: usageStartedAt(NOW - 60_000) })]).filter(
+      (entry) => entry.group === "sessions",
+    );
+    expect(alone?.detail).toBe("");
   });
 
   it("runs a safe read verb directly", () => {
@@ -344,6 +418,8 @@ describe("saved layouts in the palette", () => {
       label,
       settings: [],
       view: "sessions",
+      badgeOf: idleBadge,
+      now: NOW,
       shortcuts: builtinShortcutTargets("Linux", {}),
       layouts: ["Focus", "Review"],
     }).filter((entry) => entry.command.kind === "layout");

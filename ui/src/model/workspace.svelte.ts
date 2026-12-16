@@ -322,6 +322,14 @@ export class Workspace {
     return this.approvals.find((approval) => approval.session === name) ?? null;
   }
 
+  approvalWaitMs(name: string): number | null {
+    const approval = this.approvalFor(name);
+    if (approval === null) {
+      return null;
+    }
+    return Math.max(0, this.now - (this.approvalsReadAt - approval.ageMs));
+  }
+
   approvalRemaining(approval: Approval): number {
     return approvalRemainingMs(
       approval,

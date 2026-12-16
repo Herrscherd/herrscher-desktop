@@ -22,6 +22,7 @@ import {
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
+import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
@@ -300,6 +301,7 @@ onMount(() => {
   {#if panes.list}
     <SessionList
       {workspace}
+      {registry}
       version={workspace.version}
       selected={workspace.selectedName}
       turnRunning={workspace.turnRunning}
@@ -464,6 +466,12 @@ onMount(() => {
   {#if paletteOpen}
     <CommandPalette
       sessions={workspace.sessions}
+      badgeOf={(session) =>
+        sessionBadge(session, {
+          overview: workspace.overviewOf(session.name)?.state ?? null,
+          awaiting: workspace.awaitingApproval(session.name),
+        })}
+      now={workspace.daemonNow ?? Date.now()}
       projects={workspace.projects}
       current={workspace.selected}
       accounts={workspace.usageLimits}

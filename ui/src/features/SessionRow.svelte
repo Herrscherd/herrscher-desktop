@@ -1,37 +1,41 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  ActiveDot,
   Badge,
   Bot,
   Chip,
-  CircleAlert,
+  CircleDashed,
   CirclePause,
   CircleQuestionMark,
   Icon,
   IconButton,
+  Laptop,
   ListItem,
-  LoaderCircle,
   Pin,
   PinOff,
-  Radio,
   RowWithAction,
+  Server,
+  Shield,
   Spacer,
   Stack,
   StatusMark,
+  SvgMark,
   Text,
 } from "../lib/ui";
 import { activityLabel, activityReading } from "../model/activity";
 import { isCapPause } from "../model/cap";
 import { activityInstant, sessionBadge } from "../model/groups";
 import { projectMarkOf, projectMonogram } from "../model/projects";
+import type { Registry } from "../model/registry.svelte";
 import { type Session, titleOf } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
-import { elapsedText as formatElapsed } from "../model/time";
+import { durationText, elapsedText as formatElapsed } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
+import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   workspace: Workspace;
+  registry: Registry;
   session: Session;
   sessions: Session[];
   active: boolean;
@@ -41,7 +45,7 @@ interface Props {
   ontogglepin: () => void;
 }
 
-let { workspace, session, sessions, active, busy, pinned, onselect, ontogglepin }: Props = $props();
+let { workspace, registry, session, sessions, active, busy, pinned, onselect, ontogglepin }: Props = $props();
 
 const { language, t } = useLocale();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
@@ -60,7 +64,11 @@ const elapsedText = $derived.by(() => {
     ? t("row.lastActivityYesterday")
     : t("row.lastActivity", { elapsed: formatElapsed(activity.elapsed, t) });
 });
+const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWaitMs(session.name) : null);
+const working = $derived(busy || badge.kind === "working");
 const subagents = $derived(subagentsOf(sessions, session.name).length);
+const hostLabel = $derived(session.host === "" ? t("fleet.host.local") : session.host);
+const agentMark = $derived(registry.brandMark(session.agent));
 </script>
 
 <RowWithAction revealed={pinned}>
@@ -70,14 +78,23 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
         <Text size="caption" tone="di" truncate>{project}</Text>
         <Spacer />
-        {#if busy}
-          <Icon glyph={LoaderCircle} size={12} tone="info" spin />
-        {:else if badge.kind === "awaiting"}
-          <Icon glyph={CircleAlert} size={12} tone="warn" />
+        {#if badge.kind === "awaiting"}
+          <Icon glyph={Shield} size={12} tone="warn" />
+          <Text size="caption" tone="warn" numeric truncate>
+            {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
+          </Text>
+        {:else if working}
+          <Icon glyph={CircleDashed} size={12} tone="info" />
+          {#if elapsedText !== ""}
+            <Text size="caption" tone="info" numeric truncate>{elapsedText}</Text>
+          {/if}
         {:else if badge.kind === "paused"}
           <Icon glyph={CirclePause} size={12} tone="warn" />
-        {:else if badge.kind === "working"}
-          <Icon glyph={ActiveDot} size={12} tone="di" />
+          {#if isCapPause(session)}
+            <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
+          {:else if elapsedText !== ""}
+            <Text size="caption" tone="warn" numeric truncate>{elapsedText}</Text>
+          {/if}
         {:else if badge.kind === "unknown"}
           <StatusMark
             glyph={CircleQuestionMark}
@@ -86,30 +103,31 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
             label={t("status.unknown")}
             compact
           />
-        {/if}
-        {#if isCapPause(session)}
-          <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
         {:else if elapsedText !== ""}
-          <Text size="caption" tone={busy ? "info" : badge.kind === "paused" ? "warn" : "di"} numeric truncate>
-            {elapsedText}
-          </Text>
+          <Text size="caption" tone="di" numeric truncate>{elapsedText}</Text>
         {/if}
       </Stack>
-      <Text tone={active ? "fg" : "title"} weight={active ? 500 : 400} truncate>{title}</Text>
-      {#if session.branch !== ""}
-        <Stack direction="row" gapCss="var(--space-7)" align="center" height={17}>
+      <Text tone={active ? "title-active" : "title"} weight={active ? 500 : 400} truncate>{title}</Text>
+      <Stack direction="row" gapCss="var(--space-7)" align="center" height={17}>
+        {#if session.branch !== ""}
           <Text tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
-          {#if subagents > 0}
-            <Stack direction="row" gapCss="var(--space-3)" align="center">
-              <Icon glyph={Bot} size={12} tone="agent" />
-              <Text size="xs" tone="agent" numeric>{subagents}</Text>
-            </Stack>
-          {/if}
-          {#each session.gateways as gateway (gateway)}
-            <Icon glyph={Radio} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
-          {/each}
-        </Stack>
-      {/if}
+        {:else}
+          <Spacer />
+        {/if}
+        {#if subagents > 0}
+          <Stack direction="row" gapCss="var(--space-3)" align="center">
+            <Icon glyph={Bot} size={12} tone="agent" />
+            <Text size="xs" tone="agent" numeric>{subagents}</Text>
+          </Stack>
+        {/if}
+        {#each session.gateways as gateway (gateway)}
+          <GatewayMark svg={registry.brandMark(gateway)} size={11} tone="di" label={t("gateway.named", { name: gateway })} />
+        {/each}
+        <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} />
+        {#if agentMark !== null}
+          <SvgMark svg={agentMark} size={11} label={session.agent} />
+        {/if}
+      </Stack>
     </ListItem>
   {/snippet}
   {#snippet action()}

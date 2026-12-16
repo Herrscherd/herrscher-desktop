@@ -21,6 +21,7 @@ import {
 import { builtinShortcutTargets, shortcutKeysOf } from "../model/commandShortcuts";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
 import { detailOrNoDetail, failureLead } from "../model/failure";
+import type { SessionBadge } from "../model/groups";
 import {
   buildPaletteEntries,
   filterPaletteEntries,
@@ -37,6 +38,8 @@ import type { ContributedAction } from "../model/surfaces";
 
 interface Props {
   sessions: Session[];
+  badgeOf: (session: Session) => SessionBadge;
+  now: number;
   projects: ProjectMark[];
   current: Session | null;
   accounts: AccountLimits[];
@@ -52,6 +55,8 @@ interface Props {
 
 let {
   sessions,
+  badgeOf,
+  now,
   projects,
   current,
   accounts,
@@ -95,6 +100,8 @@ let notice = $state<Notice | null>(null);
 const entries = $derived(
   buildPaletteEntries({
     sessions,
+    badgeOf,
+    now,
     projects,
     current,
     accounts,
@@ -205,7 +212,7 @@ onMount(() => {
       expanded={visible.length > 0}
       activeId={list.activeId}
       oninput={() => list.rest("first")}
-      context={current !== null && titleOf(current) !== "" ? contextChip : undefined}
+      context={current !== null ? contextChip : undefined}
       onkeydown={(event) => list.keydown(event)}
     />
   {/snippet}
@@ -226,6 +233,7 @@ onMount(() => {
           badge={entry.badge}
           icon={entry.icon === undefined ? null : paletteIcons[entry.icon]}
           statusLabel={entry.statusLabel}
+          statusTone={entry.statusTone}
           note={entry.note}
           keys={[...shortcutKeysOf(entry.shortcut ?? null, t), ...trailingKeys(index)]}
           onchoose={() => void choose(entry)}

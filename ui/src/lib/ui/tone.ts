@@ -10,7 +10,8 @@ export type Tone =
   | "agent"
   | "sage"
   | "pri"
-  | "title";
+  | "title"
+  | "title-active";
 
 export type Gap = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 

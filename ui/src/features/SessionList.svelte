@@ -22,6 +22,7 @@ import { pausedReasonLabel } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { groupSessions } from "../model/groups";
 import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
+import type { Registry } from "../model/registry.svelte";
 import { filterSessions } from "../model/search";
 import type { Session } from "../model/sessions";
 import { faultReason, signalNames } from "../model/signals";
@@ -33,6 +34,7 @@ import SubagentLine from "./SubagentLine.svelte";
 
 interface Props {
   workspace: Workspace;
+  registry: Registry;
   version: string;
   selected: string | null;
   turnRunning: boolean;
@@ -42,7 +44,7 @@ interface Props {
   overlay: boolean;
 }
 
-let { workspace, version, selected, turnRunning, onselect, onhide, onnew, overlay }: Props = $props();
+let { workspace, registry, version, selected, turnRunning, onselect, onhide, onnew, overlay }: Props = $props();
 
 const { language, t } = useLocale();
 let query = $state("");
@@ -113,6 +115,7 @@ let showLineage = $state(true);
         {#each groups.pinned as session (session.name)}
           <SessionRow
             {workspace}
+            {registry}
             {session}
             sessions={workspace.sessions}
             active={session.name === selected}
@@ -129,6 +132,7 @@ let showLineage = $state(true);
         {#each groups.recent as session (session.name)}
           <SessionRow
             {workspace}
+            {registry}
             {session}
             sessions={workspace.sessions}
             active={session.name === selected}
@@ -145,6 +149,7 @@ let showLineage = $state(true);
         {#each groups.archived as session (session.name)}
           <SessionRow
             {workspace}
+            {registry}
             {session}
             sessions={workspace.sessions}
             active={session.name === selected}

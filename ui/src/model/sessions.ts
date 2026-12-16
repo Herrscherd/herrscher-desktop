@@ -194,14 +194,20 @@ export function titleOf(session: Session): string {
 }
 
 export function withTitles(sessions: Session[], titleOfName: (name: string) => string): Session[] {
-  const changes = sessions.some((session) => session.title !== titleOfName(session.name));
-  if (!changes) {
-    return sessions;
-  }
-  return sessions.map((session) => {
+  let titled: Session[] | null = null;
+  for (let index = 0; index < sessions.length; index += 1) {
+    const session = sessions[index];
+    if (session === undefined) {
+      continue;
+    }
     const title = titleOfName(session.name);
-    return session.title === title ? session : { ...session, title };
-  });
+    if (titled === null && session.title === title) {
+      continue;
+    }
+    titled ??= sessions.slice();
+    titled[index] = session.title === title ? session : { ...session, title };
+  }
+  return titled ?? sessions;
 }
 
 export type StatusTone = "info" | "warn" | "di";
