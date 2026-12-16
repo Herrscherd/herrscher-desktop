@@ -203,6 +203,10 @@ export class Registry {
     };
   }
 
+  dismissSaveNotice(): void {
+    this.#saveFailure = null;
+  }
+
   get persistent(): boolean {
     return this.profileStatus === "writable";
   }

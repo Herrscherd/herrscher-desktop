@@ -342,18 +342,15 @@ describe("profile writes", () => {
     ["the rail visibility", (registry: Registry) => registry.setHidden("sessions", true)],
     ["the rail icon", (registry: Registry) => registry.setIcon("sessions", "S")],
     ["a notice mute", (registry: Registry) => registry.setNoticeMuted("turns", true)],
-  ])(
-    "shows a failed write of %s in the global save notice, whichever screen issued it",
-    async (_, write) => {
-      const { registry, fake } = await loaded("");
-      fake.setFailure = { code: "daemon_unreachable", detail: "" };
-      await write(registry);
-      expect(registry.saveNotice).toEqual({
-        lead: "profile.saveFailed",
-        detail: "daemon.noDetail",
-      });
-    },
-  );
+  ])("shows a failed write of %s in the global save notice", async (_, write) => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "" };
+    await write(registry);
+    expect(registry.saveNotice).toEqual({
+      lead: "profile.saveFailed",
+      detail: "daemon.noDetail",
+    });
+  });
 
   it("carries the daemon detail of a failed write into the global save notice", async () => {
     const { registry, fake } = await loaded("");
@@ -368,6 +365,15 @@ describe("profile writes", () => {
     await registry.setNoticeMuted("turns", true);
     expect(registry.saveNotice).not.toBeNull();
     await registry.setDensity("compact");
+    expect(registry.saveNotice).toBeNull();
+  });
+
+  it("dismisses the global save notice on demand", async () => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "" };
+    await registry.setNoticeMuted("turns", true);
+    expect(registry.saveNotice).not.toBeNull();
+    registry.dismissSaveNotice();
     expect(registry.saveNotice).toBeNull();
   });
 
