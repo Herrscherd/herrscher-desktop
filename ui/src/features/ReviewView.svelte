@@ -589,7 +589,7 @@ function onkeydown(event: KeyboardEvent) {
             {:else if visible.length === 0}
               <Text size="xs" tone="di">{t("review.noMatch")}</Text>
             {/if}
-            <div style="padding:0 4px">
+            <Stack direction="column" paddingCss="0 4px">
               {#each fileGroups as group (group.folder)}
                 {@const shown = group.files.filter((file) => visiblePaths.has(file.path))}
               {#if shown.length > 0}
@@ -626,7 +626,7 @@ function onkeydown(event: KeyboardEvent) {
                 {/each}
               {/if}
             {/each}
-            </div>
+            </Stack>
             {#snippet footer()}
               <Stack direction="column" gap={2} padding={3}>
                 <Text size="xs" tone="di">{t("review.gate.label")}</Text>
