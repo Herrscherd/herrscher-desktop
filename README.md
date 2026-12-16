@@ -26,6 +26,8 @@ Every failure reaches the interface as `{ code, detail }`. The interface shows t
 
 Needs Rust (the toolchain is pinned in `rust-toolchain.toml`), Node 24, pnpm, and the WebKitGTK 4.1 development packages on Linux.
 
+The interface relies on the CSS `light-dark()` function, so the system web engine must support it: WebKitGTK 2.44 or later on Linux, and macOS 14.5 (Sonoma) or later on macOS, whose WebKit (Safari 17.5) is the one WKWebView uses.
+
 ```sh
 pnpm install
 pnpm tauri dev

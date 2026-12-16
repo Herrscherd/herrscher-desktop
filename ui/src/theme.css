@@ -147,7 +147,6 @@
   --fs-15: 15px;
   --fs-16: 16px;
   --fs-17: 17px;
-  --fs-17-4: 17.4px;
   --fs-18: 18px;
   --fs-19: 19px;
   --fs-20: 20px;
@@ -172,7 +171,6 @@
   --space-30: 30px;
   --space-56: 56px;
   --space-120: 120px;
-  --field-tint: rgba(255, 255, 255, 0.02);
   --monogram-edge: rgba(255, 255, 255, 0.07);
 }
 @media (prefers-color-scheme: light) {

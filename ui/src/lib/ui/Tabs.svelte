@@ -171,7 +171,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
     height: 22px;
     padding: 0 var(--space-8);
     border-radius: var(--r-xs);
-    font: 400 var(--fs-12) / var(--fs-17-4) var(--font);
+    font: 400 var(--fs-12) / 1.45 var(--font);
     color: var(--mu);
     background: none;
   }
