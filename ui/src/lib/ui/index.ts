@@ -94,6 +94,7 @@ export { default as StepMark } from "./StepMark.svelte";
 export { default as StreamCursor } from "./StreamCursor.svelte";
 export { default as Swatch } from "./Swatch.svelte";
 export { default as Switch } from "./Switch.svelte";
+export { ariaSortOf, type SortDirection, type SortState } from "./sortState";
 export { default as TabPanel } from "./TabPanel.svelte";
 export { default as Tabs } from "./Tabs.svelte";
 export { default as Text } from "./Text.svelte";
