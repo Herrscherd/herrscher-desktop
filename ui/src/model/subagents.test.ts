@@ -165,6 +165,7 @@ describe("subagentThread", () => {
         status: "running",
         task: "tâche revue",
         agent: "claude",
+        account: "",
         cost: 0.31,
         turns: 3,
         toolCalls: 0,

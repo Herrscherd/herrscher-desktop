@@ -69,6 +69,7 @@ onDestroy(() => salon.close());
               {:else}
                 <AgentTurn
                   agent={focusSession.agent}
+                  account={focusSession.account}
                   model={focusInfo?.model ?? ""}
                   effort={focusInfo?.effort ?? ""}
                   items={block.items}

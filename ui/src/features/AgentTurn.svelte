@@ -36,6 +36,7 @@ import { toolDoneTone, toolLook, toolVerb } from "./toolLook";
 
 interface Props {
   agent: string;
+  account: string;
   model: string;
   effort: string;
   items: TurnItem[];
@@ -43,7 +44,7 @@ interface Props {
   daemonNow: number | null;
 }
 
-let { agent, model, effort, items, live, daemonNow }: Props = $props();
+let { agent, account, model, effort, items, live, daemonNow }: Props = $props();
 
 const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
 
@@ -133,6 +134,12 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
     <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
     {#if meta !== ""}
       <Text size="xs" tone="di">{meta}</Text>
+    {/if}
+    {#if meta !== "" && account !== ""}
+      <Text size="xs" tone="di">·</Text>
+    {/if}
+    {#if account !== ""}
+      <Text size="xs" tone="di">{account}</Text>
     {/if}
     {#if live !== null}
       <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>

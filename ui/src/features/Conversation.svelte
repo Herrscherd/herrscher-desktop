@@ -194,6 +194,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             {:else}
               <AgentTurn
                 agent={session.agent}
+                account={session.account}
                 model={selectedInfo?.model ?? ""}
                 effort={selectedInfo?.effort ?? ""}
                 items={block.items}

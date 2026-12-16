@@ -9,7 +9,7 @@ import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
 import UserTurn from "./UserTurn.svelte";
 
-type SalonAgent = Pick<Session, "name" | "agent" | "task" | "status">;
+type SalonAgent = Pick<Session, "name" | "agent" | "account" | "task" | "status">;
 
 interface Props {
   salon: Salon;
@@ -57,6 +57,7 @@ function liveOf(transcript: Transcript): string | null {
           {:else}
             <AgentTurn
               agent={agent.agent}
+              account={agent.account}
               model={model?.model ?? ""}
               effort={model?.effort ?? ""}
               items={block.items}

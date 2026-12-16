@@ -6,6 +6,7 @@ export interface SubagentEntry {
   status: SessionStatus;
   task: string;
   agent: string;
+  account: string;
   cost: number;
   turns: number;
   toolCalls: number;
@@ -108,6 +109,7 @@ function entryOf(session: Session, depth: number, daemonNow: number | null): Sub
     status: session.status,
     task: session.task,
     agent: session.agent,
+    account: session.account,
     cost: session.usage?.cost ?? 0,
     turns: session.usage?.turns ?? 0,
     toolCalls: session.usage?.toolCalls ?? 0,
