@@ -4,6 +4,7 @@ export interface FixtureOverlay {
   newSession?: boolean;
   branch?: boolean;
   follow?: boolean;
+  surfaces?: boolean;
   agent?: string;
 }
 

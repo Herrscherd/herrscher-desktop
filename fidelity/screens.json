@@ -36,6 +36,14 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "SurfacePicker",
+      "maquette": "design/maquettes/MainApps.dc.html",
+      "route": "/?fixture=SurfacePicker",
+      "ready": "surface-popover",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "NouvelleSessionBranche",
       "maquette": "design/maquettes/NouvelleSessionBranche.dc.html",
       "route": "/?fixture=NouvelleSessionBranche",

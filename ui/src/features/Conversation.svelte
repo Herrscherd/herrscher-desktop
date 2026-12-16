@@ -52,6 +52,7 @@ import FollowMenu from "./FollowMenu.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
+import SurfacePicker from "./SurfacePicker.svelte";
 import SalonFeed from "./SalonFeed.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
@@ -81,11 +82,14 @@ let {
   onopenpalette,
 }: Props = $props();
 
+let terminalCopyFailed = $state(false);
+
 async function copyTerminal() {
   try {
     await navigator.clipboard.writeText(terminalCommand);
+    terminalCopyFailed = false;
   } catch {
-    return;
+    terminalCopyFailed = true;
   }
 }
 
@@ -188,6 +192,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Pill>
       {/if}
       <FollowMenu {session} />
+      <SurfacePicker {registry} />
       <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
       <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
       <Separator orientation="vertical" length={18} />
@@ -294,6 +299,13 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             <Step glyph={CircleAlert} tone="warn">{t("events.malformed")}</Step>
           </Card>
         {/if}
+      </Column>
+    {/if}
+    {#if terminalCopyFailed}
+      <Column>
+        <Card tone="err">
+          <Text size="md" tone="fg">{t("follow.copyFailed")}</Text>
+        </Card>
       </Column>
     {/if}
     {#if workspace.visibleSendNotice}

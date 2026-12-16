@@ -351,6 +351,12 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { follow: true },
     replies: followedSessionReplies,
   },
+  SurfacePicker: {
+    kind: "session",
+    session: "inventaire-protocole",
+    overlay: { surfaces: true },
+    replies: followedSessionReplies,
+  },
   NouvelleSessionBranche: {
     kind: "session",
     session: "inventaire-protocole",
