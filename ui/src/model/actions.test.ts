@@ -60,10 +60,15 @@ describe("palette actions by view and availability", () => {
     }
   });
 
-  it("offers the session actions only in the sessions view", () => {
-    expect(paletteActionsIn("sessions", { hasSelection: false })).toContain("togglePanel");
-    expect(paletteActionsIn("fleet", { hasSelection: false })).not.toContain("togglePanel");
+  it("offers focus mode only in the sessions view", () => {
+    expect(paletteActionsIn("sessions", { hasSelection: true })).toContain("toggleFocus");
     expect(paletteActionsIn("review", { hasSelection: true })).not.toContain("toggleFocus");
+  });
+
+  it("offers the panel toggle in every view, where its effect shows", () => {
+    for (const view of ["sessions", "review", "fleet"]) {
+      expect(paletteActionsIn(view, { hasSelection: false })).toContain("togglePanel");
+    }
   });
 
   it("offers focus mode only with a selected session", () => {

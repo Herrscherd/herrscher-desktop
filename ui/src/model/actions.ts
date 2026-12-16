@@ -45,7 +45,7 @@ export const actionDeclarations = {
   },
   togglePanel: {
     label: "palette.action.togglePanel",
-    scope: "sessions",
+    scope: "global",
     palette: true,
     guard: "always",
   },

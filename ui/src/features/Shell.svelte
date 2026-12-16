@@ -378,6 +378,7 @@ onMount(() => {
     <SubagentsSidebar
       bind:search={subagentsSearch}
       {workspace}
+      shortcuts={registry.shortcuts}
       parent={subagentsScreen.parent}
       focus={subagentsScreen.focus}
       mode={subagentsScreen.mode}

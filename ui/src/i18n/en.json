@@ -241,7 +241,6 @@
   "focus.chip": "Focus",
   "focus.modifier.ctrl": "Ctrl",
   "focus.modifier.meta": "⌘",
-  "focus.shortcutKey": ".",
   "focus.costLabel": "Session cost: {cost}",
   "focus.contextLabel": "context {percent}%",
   "newSession.open": "New session",

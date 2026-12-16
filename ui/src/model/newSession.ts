@@ -1,4 +1,3 @@
-import type { ShortcutModifier } from "./focus";
 import { localHostName } from "./hosts";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
@@ -125,9 +124,8 @@ export function canLaunch(draft: SessionDraft): boolean {
   return draft.prompt.trim() !== "" && draft.project.trim() !== "" && isCostCap(draft.costCap);
 }
 
-export function isLaunchKey(press: LaunchPress, modifier: ShortcutModifier): boolean {
-  const modifierHeld = modifier === "meta" ? press.metaKey : press.ctrlKey;
-  return press.key === "Enter" && modifierHeld && !press.isComposing;
+export function isLaunchKey(press: LaunchPress): boolean {
+  return press.key === "Enter" && (press.ctrlKey || press.metaKey) && !press.isComposing;
 }
 
 function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {

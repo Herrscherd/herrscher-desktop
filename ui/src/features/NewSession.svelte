@@ -30,9 +30,8 @@ import {
   branchProjectOf,
 } from "../model/branchChoices";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
-import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
+import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { shortcutModifier } from "../model/focus";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import type { Reading } from "../model/listing";
@@ -71,7 +70,6 @@ let { workspace, onclose, presetAgent = "", presetPrompt = "" }: Props = $props(
 
 const { language, t } = useLocale();
 const platform = globalThis.navigator?.platform ?? "";
-const modifier = shortcutModifier(platform);
 const launchKeys = $derived(shortcutKeysOf(launchShortcutOf(platform), t));
 let prompt = $state(untrack(() => presetPrompt));
 let project = $state("");
@@ -230,7 +228,7 @@ function dismissOnEscape(): boolean {
 useLayer(undefined, { dismiss: dismissOnEscape });
 
 function onPromptKeydown(event: KeyboardEvent) {
-  if (isLaunchKey(event, modifier)) {
+  if (isLaunchKey(event)) {
     event.preventDefault();
     void launch();
   }

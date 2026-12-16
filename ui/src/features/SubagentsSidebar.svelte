@@ -21,6 +21,7 @@ import {
   Text,
   UsersGlyph,
 } from "../lib/ui";
+import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { formatDollars } from "../model/format";
 import { groupSessions } from "../model/groups";
 import { pinStorage, readPinned } from "../model/pins";
@@ -41,6 +42,7 @@ interface Props {
   version: string;
   overlay?: boolean;
   search?: HTMLInputElement | null;
+  shortcuts: Record<string, string>;
   onhide: () => void;
   onnew: () => void;
   onsalon: (parent: string) => void;
@@ -56,6 +58,7 @@ let {
   version,
   overlay = false,
   search = $bindable(null),
+  shortcuts,
   onhide,
   onnew,
   onsalon,
@@ -69,6 +72,9 @@ let runningOnly = $state(false);
 let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
 const needle = $derived(query.trim().toLowerCase());
 const countsByParent = $derived(subagentCounts(workspace.sessions));
+const searchKeys = $derived(
+  shortcutKeysOf(shortcutOf("palette", globalThis.navigator?.platform ?? "", shortcuts), t),
+);
 
 function matches(label: string): boolean {
   return needle === "" || label.toLowerCase().includes(needle);
@@ -125,8 +131,9 @@ const hostCount = $derived(workspace.hostRows.length);
     <Stack direction="row" align="center" gap={1} padding={2}>
       <SearchField bind:value={query} bind:ref={search} label={t("sessions.searchLabel")} placeholder={t("sessions.search")}>
         {#snippet hint()}
-          <Kbd decorative>{t("focus.modifier.ctrl")}</Kbd>
-          <Kbd decorative>K</Kbd>
+          {#each searchKeys as key}
+            <Kbd decorative>{key}</Kbd>
+          {/each}
         {/snippet}
       </SearchField>
       <IconButton glyph={ListFilter} label={t("subagents.filter")} active={runningOnly} onclick={toggleRunning} />

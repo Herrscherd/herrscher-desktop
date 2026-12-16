@@ -120,6 +120,10 @@ describe("buildPaletteEntries", () => {
       .filter((entry) => entry.group === "actions")
       .map((entry) => entry.label);
     expect(actionsWithSession).toContain("Focus mode");
+    const actionsWithoutSession = entriesFor([claudeCurrent], [], null)
+      .filter((entry) => entry.group === "actions")
+      .map((entry) => entry.label);
+    expect(actionsWithoutSession).not.toContain("Focus mode");
   });
 
   it("shows the platform shortcut beside each action that has one", () => {
@@ -136,11 +140,11 @@ describe("buildPaletteEntries", () => {
     });
   });
 
-  it("hides the session actions outside the sessions view", () => {
+  it("hides focus mode outside the sessions view and keeps the panel toggle everywhere", () => {
     const labels = entriesFor([claudeCurrent], [], claudeCurrent, [], buildSettings([]), "fleet")
       .filter((entry) => entry.group === "actions")
       .map((entry) => entry.label);
-    expect(labels).toEqual(["New session", "Reconnect"]);
+    expect(labels).toEqual(["New session", "Reconnect", "Toggle panel"]);
   });
 
   it("adds no note to the actions", () => {

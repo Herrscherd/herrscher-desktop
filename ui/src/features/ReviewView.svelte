@@ -47,7 +47,6 @@ import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShor
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
 import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
-import { shortcutModifier } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isLaunchKey } from "../model/newSession";
@@ -154,7 +153,6 @@ let commitMessage = $state("");
 let discarding = $state<string | null>(null);
 let openingPr = $state(false);
 const platform = globalThis.navigator?.platform ?? "";
-const modifier = shortcutModifier(platform);
 const launchShortcut = launchShortcutOf(platform);
 const launchKeys = $derived(shortcutKeysOf(launchShortcut, t));
 let actionBusy = $state(false);
@@ -399,7 +397,7 @@ function onkeydown(event: KeyboardEvent) {
   if (load.state !== "ready" || tab !== "files") {
     return;
   }
-  if (isLaunchKey(event, modifier)) {
+  if (isLaunchKey(event)) {
     if (name !== null && load.review.pullRequest === null) {
       event.preventDefault();
       openingPr = true;
