@@ -3,6 +3,7 @@ import { DaemonClock } from "./clock";
 import type { Session, SessionUsage } from "./sessions";
 import {
   lastFlags,
+  launchedByText,
   lineageOf,
   lineageRows,
   parentChain,
@@ -368,6 +369,29 @@ describe("lineageOf", () => {
       ["sous-sous", 2],
       ["schema-draft", 1],
     ]);
+  });
+});
+
+describe("launchedByText", () => {
+  const translate = ((key: string, params: Record<string, string>) =>
+    `${key} ${params.name} ${params.time}`) as unknown as Parameters<typeof launchedByText>[3];
+
+  it("names the parent alone when the start instant is unknown", () => {
+    const inventaire = session("inventaire", "lead", { usage: null });
+    expect(launchedByText([session("lead", ""), inventaire], inventaire, "fr", translate)).toBe(
+      "lead",
+    );
+  });
+
+  it("formats the parent and the start time when both are known", () => {
+    const inventaire = session("inventaire", "lead", { usage: usageAt("2026-12-07T14:10:00Z") });
+    expect(launchedByText([session("lead", ""), inventaire], inventaire, "fr", translate)).toMatch(
+      /^subagents\.launchedBy lead \d{2}:\d{2}$/,
+    );
+  });
+
+  it("is empty for a top-level session", () => {
+    expect(launchedByText([session("lead", "")], session("lead", ""), "fr", translate)).toBe("");
   });
 });
 

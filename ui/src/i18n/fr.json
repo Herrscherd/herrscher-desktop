@@ -123,6 +123,7 @@
   "subagents.lineage": "Lignée",
   "subagents.lineageRunning": "{count} en cours",
   "subagents.launchedBy": "{name}, à {time}",
+  "subagents.banner": "Fil lancé par {launch}",
   "subagents.detail.launchedBy": "Lancé par",
   "subagents.detail.tools": "Outils",
   "subagents.detail.contextShare": "{percent} % de {window}",

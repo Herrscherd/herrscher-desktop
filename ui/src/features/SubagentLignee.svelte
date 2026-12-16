@@ -4,8 +4,7 @@ import { Branch, GitBranch, Icon, Indent, Spacer, Stack, Text, UsersGlyph } from
 import { formatDollars } from "../model/format";
 import type { SessionInfo } from "../model/overview";
 import { type Session, statusTone, titleOf } from "../model/sessions";
-import { lastFlags, lineageOf } from "../model/subagents";
-import { clockOfDay } from "../model/time";
+import { lastFlags, launchedByText, lineageOf } from "../model/subagents";
 import { statusLook } from "./status";
 
 interface Props {
@@ -21,16 +20,7 @@ const lineage = $derived(lineageOf(sessions, session.name));
 const treeRows = $derived(lineage === null ? [] : [{ session: lineage.root, depth: 0 }, ...lineage.rows]);
 const lasts = $derived(lastFlags(treeRows));
 const running = $derived(treeRows.filter((row) => row.session.status === "running").length);
-const startedAt = $derived(session.usage?.startedAt ?? null);
-const launchedBy = $derived.by(() => {
-  if (lineage === null) {
-    return "";
-  }
-  if (startedAt === null) {
-    return lineage.parent.name;
-  }
-  return t("subagents.launchedBy", { name: lineage.parent.name, time: clockOfDay(startedAt, language) });
-});
+const launchedBy = $derived(launchedByText(sessions, session, language, t));
 const contextShare = $derived(
   info === null || info.contextWindow <= 0
     ? ""

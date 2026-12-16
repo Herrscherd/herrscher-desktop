@@ -123,6 +123,7 @@
   "subagents.lineage": "Lineage",
   "subagents.lineageRunning": "{count} running",
   "subagents.launchedBy": "{name}, at {time}",
+  "subagents.banner": "Thread launched by {launch}",
   "subagents.detail.launchedBy": "Launched by",
   "subagents.detail.tools": "Tools",
   "subagents.detail.contextShare": "{percent} % of {window}",
