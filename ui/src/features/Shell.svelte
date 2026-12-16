@@ -309,7 +309,7 @@ onMount(() => {
         registry.open(subagentsRoute(parent, focus));
       }}
     />
-    <SubagentsView {workspace} parent={subagentsScreen.parent} />
+    <SubagentsView {workspace} parent={subagentsScreen.parent} focus={subagentsScreen.focus} />
   {:else if settingsOpen}
     <SettingsView
       {registry}
