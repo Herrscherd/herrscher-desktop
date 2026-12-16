@@ -20,9 +20,10 @@ import type { Registry } from "../model/registry.svelte";
 
 interface Props {
   registry: Registry;
+  oncreateapp: () => void;
 }
 
-let { registry }: Props = $props();
+let { registry, oncreateapp }: Props = $props();
 
 const { t, label } = useLocale();
 let open = $state(fixtureOverlay()?.surfaces ?? false);
@@ -67,6 +68,11 @@ function openSurface(entry: RailEntry) {
 
 function add(entry: RailEntry) {
   void registry.setHidden(entry.id, false);
+}
+
+function createApp() {
+  hide();
+  oncreateapp();
 }
 
 function within(target: EventTarget | null): boolean {
@@ -144,7 +150,10 @@ function onwindowpointerdown(event: PointerEvent) {
   {#if matching.length === 0}
     <Text size="sm" tone="di">{t("surfaces.empty")}</Text>
   {/if}
-  <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
+  <div class="foot">
+    <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
+    <Button variant="ghost" size="sm" onclick={createApp}>{t("surfaces.createApp")}</Button>
+  </div>
 </Popover>
 
 <style>
@@ -174,5 +183,18 @@ function onwindowpointerdown(event: PointerEvent) {
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+  }
+
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .foot :global(p) {
+    flex: 1;
   }
 </style>

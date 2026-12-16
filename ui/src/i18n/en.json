@@ -49,6 +49,8 @@
   "surfaces.add": "Add",
   "surfaces.empty": "No app matches.",
   "surfaces.footer": "An app: a view, tools and rights.",
+  "surfaces.createApp": "Create an app",
+  "surfaces.createAppPrompt": "Create an app for me with the ui-apps skill. Ask me what it should show first, then draft it so I can install it.",
   "rail.sessions.description": "Running sessions and their thread",
   "rail.review.description": "Code reviews waiting for an answer",
   "rail.fleet.description": "Instances and their state",

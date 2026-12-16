@@ -22,6 +22,7 @@ import {
   writeFocusFlag,
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { nativeRoute, sessionsRoute, settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -59,6 +60,7 @@ let layout = $state<FocusState>({
 });
 let newSessionOpen = $state(fixtureOverlay()?.newSession ?? false);
 let newSessionAgent = $state("");
+let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let viewportWidth = $state(window.innerWidth);
@@ -152,6 +154,16 @@ function closeFirstRun() {
 
 function openNewSessionFromFirstRun() {
   closeFirstRun();
+  newSessionOpen = true;
+}
+
+async function createAppSession() {
+  const prompt = t("surfaces.createAppPrompt");
+  const draft = appSessionDraft(prompt, workspace.selected?.project ?? "", workspace.sessions);
+  if (draft !== null && (await workspace.createSession(draft)).kind === "created") {
+    return;
+  }
+  newSessionPrompt = prompt;
   newSessionOpen = true;
 }
 
@@ -332,9 +344,11 @@ onMount(() => {
       <NewSession
         {workspace}
         presetAgent={newSessionAgent}
+        presetPrompt={newSessionPrompt}
         onclose={() => {
           newSessionOpen = false;
           newSessionAgent = "";
+          newSessionPrompt = "";
         }}
       />
     {:else}
@@ -347,6 +361,7 @@ onMount(() => {
         onshowsidebar={() => apply(afterListRequest(layout))}
         ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
         onopenpalette={() => (paletteOpen = true)}
+        oncreateapp={createAppSession}
         {registry}
       />
     {/if}

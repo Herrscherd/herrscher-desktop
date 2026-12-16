@@ -62,13 +62,14 @@ interface Props {
   workspace: Workspace;
   onclose: () => void;
   presetAgent?: string;
+  presetPrompt?: string;
 }
 
-let { workspace, onclose, presetAgent = "" }: Props = $props();
+let { workspace, onclose, presetAgent = "", presetPrompt = "" }: Props = $props();
 
 const { language, t } = useLocale();
 const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
-let prompt = $state("");
+let prompt = $state(presetPrompt);
 let project = $state("");
 let base = $state("");
 let agent = $derived(presetAgent);

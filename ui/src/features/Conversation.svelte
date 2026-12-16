@@ -68,6 +68,7 @@ interface Props {
   onshowsidebar: () => void;
   ontogglepanel: () => void;
   onopenpalette: () => void;
+  oncreateapp: () => void;
 }
 
 let {
@@ -80,6 +81,7 @@ let {
   onshowsidebar,
   ontogglepanel,
   onopenpalette,
+  oncreateapp,
 }: Props = $props();
 
 let terminalCopyFailed = $state(false);
@@ -192,7 +194,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Pill>
       {/if}
       <FollowMenu {session} />
-      <SurfacePicker {registry} />
+      <SurfacePicker {registry} {oncreateapp} />
       <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
       <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
       <Separator orientation="vertical" length={18} />

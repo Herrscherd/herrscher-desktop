@@ -49,6 +49,8 @@
   "surfaces.add": "Ajouter",
   "surfaces.empty": "Aucune app ne correspond.",
   "surfaces.footer": "Une app : une vue, des outils, des droits.",
+  "surfaces.createApp": "Créer une app",
+  "surfaces.createAppPrompt": "Crée-moi une app avec la skill ui-apps. Demande-moi d'abord ce qu'elle doit afficher, puis rédige-la pour que je l'installe.",
   "rail.sessions.description": "Les sessions en cours et leur fil",
   "rail.review.description": "Les revues de code qui attendent une réponse",
   "rail.fleet.description": "Les instances et leur état",
