@@ -223,7 +223,7 @@ const reachLooks: Record<"reachable" | "unreachable", HostStateLook> = {
 };
 
 export function reachLookOf(host: HostRow): HostStateLook | null {
-  if (host.local || host.reachable === null || host.reachableAt === null) {
+  if (host.local || host.reachable === null) {
     return null;
   }
   return reachLooks[host.reachable ? "reachable" : "unreachable"];
