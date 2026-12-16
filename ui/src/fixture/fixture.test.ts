@@ -191,3 +191,42 @@ describe("startDaemon et followEvents en mode fixture", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 });
+
+describe("sidebar de la revue Revue.dc.html en fixture", () => {
+  type SessionRow = {
+    name: string;
+    gateways: string[];
+    pullRequest: { number: number } | null;
+  };
+
+  function rowsOf(reply: string | undefined): Map<string, SessionRow> {
+    if (reply === undefined) {
+      throw new Error("pas de session list pour cet écran");
+    }
+    return new Map((JSON.parse(reply) as SessionRow[]).map((row) => [row.name, row]));
+  }
+
+  it("pose PR et passerelles de la maquette sur ReviewOpen", () => {
+    const rows = rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]);
+    expect(rows.get("migration-etat-daemon")?.pullRequest?.number).toBe(279);
+    expect(rows.get("premier-run-banc-memoire")?.pullRequest?.number).toBe(275);
+    expect(rows.get("synchro-studio-roblox")?.gateways).toEqual(["telegram"]);
+    expect(rows.get("clippy-vogt-interface")?.gateways).toEqual(["discord"]);
+    expect(rows.get("historique-conversations")?.gateways).toEqual(["discord"]);
+  });
+
+  it("garde ReviewFooter sur la même sidebar que ReviewOpen", () => {
+    const rows = rowsOf(fixtureScreens.ReviewFooter?.replies["session list --json"]);
+    expect(rows.get("migration-etat-daemon")?.pullRequest?.number).toBe(279);
+    expect(rows.get("synchro-studio-roblox")?.gateways).toEqual(["telegram"]);
+  });
+
+  it("ne pose ces valeurs ni sur la flotte ni sur ModeRevue", () => {
+    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    expect(fleetRows.get("migration-etat-daemon")?.pullRequest).toBeNull();
+    expect(fleetRows.get("synchro-studio-roblox")?.gateways).toEqual([]);
+    const modeRows = rowsOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
+    expect(modeRows.get("migration-etat-daemon")?.pullRequest).toBeNull();
+    expect([...modeRows.values()].every((row) => row.gateways.length === 0)).toBe(true);
+  });
+});

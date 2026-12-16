@@ -2,6 +2,9 @@ import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 import { reviewRoute } from "../model/registry";
+import cursorMark from "./brands/cursor.svg?raw";
+import discordMark from "./brands/discord.svg?raw";
+import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { type FixtureFrame, salonTurns } from "./events";
 
@@ -284,22 +287,26 @@ const protocolInfos = [
   },
 ];
 
-const subagentProvider = {
-  kind: "claude",
-  declaration: {
-    brand: "claude.svg",
-    rail: [],
-    views: [],
-    settings: [],
-    panels: [],
-    menus: [],
-    palette: [],
-    status: [],
-    notices: [],
-    widgets: [],
-  },
-  icons: { "claude.svg": claudeBrandMark },
-};
+function brandBundle(kind: string, svg: string) {
+  return {
+    kind,
+    declaration: {
+      brand: `${kind}.svg`,
+      rail: [],
+      views: [],
+      settings: [],
+      panels: [],
+      menus: [],
+      palette: [],
+      status: [],
+      notices: [],
+      widgets: [],
+    },
+    icons: { [`${kind}.svg`]: svg },
+  };
+}
+
+const subagentProvider = brandBundle("claude", claudeBrandMark);
 
 function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
   return {
@@ -925,6 +932,47 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
 
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
+interface ReviewPageOverride {
+  agent?: string;
+  gateways?: string[];
+  pullRequest?: number;
+}
+
+const reviewPageOverrides: Record<string, ReviewPageOverride> = {
+  "migration-etat-daemon": { agent: "codex", pullRequest: 279 },
+  "synchro-studio-roblox": { gateways: ["telegram"] },
+  "clippy-vogt-interface": { agent: "codex", gateways: ["discord"] },
+  "premier-run-banc-memoire": { agent: "antigravity", pullRequest: 275 },
+  "mesure-jetons-contexte": { agent: "grok" },
+  "modeles-3d-chapeaux": { agent: "cursor" },
+  "historique-conversations": { gateways: ["discord"] },
+};
+
+function reviewPageRowOf(row: (typeof reviewFleetRows)[number]) {
+  const override = reviewPageOverrides[row.name];
+  if (override === undefined) {
+    return row;
+  }
+  return {
+    ...row,
+    agent: override.agent ?? row.agent,
+    gateways: override.gateways ?? row.gateways,
+    pullRequest:
+      override.pullRequest === undefined
+        ? row.pullRequest
+        : { number: override.pullRequest, state: "open", draft: false },
+  };
+}
+
+const reviewPageRows = reviewFleetRows.map(reviewPageRowOf);
+
+const reviewPageBrands = [
+  subagentProvider,
+  brandBundle("discord", discordMark),
+  brandBundle("telegram", telegramMark),
+  brandBundle("cursor", cursorMark),
+];
+
 const reviewSidebarRows = reviewFleetRows
   .filter((row) => row.parent === "")
   .map((row) => ({ ...row, gateways: [] }));
@@ -1019,7 +1067,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
+      ...reviewSidebarReplies(reviewPageRows, fleetOverview),
+      "ui contributions --json": JSON.stringify(reviewPageBrands),
     },
   },
   ModeRevue: {
@@ -1059,7 +1108,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
+      ...reviewSidebarReplies(reviewPageRows, fleetOverview),
+      "ui contributions --json": JSON.stringify(reviewPageBrands),
     },
   },
   Flotte: {
