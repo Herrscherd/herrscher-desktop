@@ -285,7 +285,7 @@ function remedyFor(card: ProviderCard): string | null {
                 {#if index === 0 && fallback !== null}
                   <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
                     <Spacer />
-                    <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
+                    <Text size="sm" tone="di" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
                     <Select
                       label={t("providers.fallback.label")}
                       groups={fallbackGroups}
