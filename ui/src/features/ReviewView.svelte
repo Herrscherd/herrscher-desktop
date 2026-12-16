@@ -45,7 +45,6 @@ import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../m
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isLaunchKey } from "../model/newSession";
-import { projectMarkOf, projectMonogram } from "../model/projects";
 import {
   type ChecksState,
   loadPullRequestDetails,
@@ -54,6 +53,7 @@ import {
   type PullRequestCheck,
   type PullRequestDetails,
 } from "../model/pr";
+import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { ReviewTab } from "../model/registry";
 import {
   type ChangedFile,
