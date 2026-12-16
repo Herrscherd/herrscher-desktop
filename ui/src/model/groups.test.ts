@@ -133,10 +133,16 @@ describe("sessionBadge", () => {
 
 describe("activityInstant", () => {
   it("prefers the last daemon activity over the start time", () => {
-    expect(activityInstant(session("a"), yesterday)).toBe(yesterday);
+    expect(activityInstant(session("a"), { lastTs: yesterday, incomplete: false })).toBe(yesterday);
   });
 
   it("falls back to the start time when the daemon gave no activity", () => {
+    expect(activityInstant(session("a"), { lastTs: null, incomplete: false })).toBe(noon);
     expect(activityInstant(session("a"), null)).toBe(noon);
+  });
+
+  it("gives no activity for an incomplete reading, not even the start time", () => {
+    expect(activityInstant(session("a"), { lastTs: null, incomplete: true })).toBeNull();
+    expect(activityInstant(session("a"), { lastTs: yesterday, incomplete: true })).toBeNull();
   });
 });

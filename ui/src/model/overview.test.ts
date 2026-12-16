@@ -60,6 +60,21 @@ describe("parseOverview", () => {
     });
   });
 
+  it("reads an incomplete row's last activity as unknown even when the daemon sends a timestamp", () => {
+    expect(
+      parseOverview(
+        JSON.stringify([
+          {
+            name: "a",
+            state: "unknown",
+            last_ts: "2026-12-06T18:50:23Z",
+            incomplete: true,
+          },
+        ]),
+      )?.get("a")?.lastTs,
+    ).toBeNull();
+  });
+
   it("reads an absent cost as unknown, not as zero", () => {
     expect(
       parseOverview(JSON.stringify([{ name: "a", state: "unknown", incomplete: true }]))?.get("a")

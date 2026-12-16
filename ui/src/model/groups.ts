@@ -1,4 +1,4 @@
-import type { OverviewState } from "./overview";
+import type { Overview, OverviewState } from "./overview";
 import { type Session, sortRecent } from "./sessions";
 
 export type BadgeKind = "archived" | "paused" | "awaiting" | "working" | "unknown" | "idle";
@@ -48,6 +48,12 @@ export function sessionBadge(
   return { kind: "idle", pausedReason: "" };
 }
 
-export function activityInstant(session: Session, lastTs: number | null): number | null {
-  return lastTs ?? session.usage?.startedAt ?? null;
+export function activityInstant(
+  session: Session,
+  reading: Pick<Overview, "lastTs" | "incomplete"> | null,
+): number | null {
+  if (reading?.incomplete) {
+    return null;
+  }
+  return reading?.lastTs ?? session.usage?.startedAt ?? null;
 }

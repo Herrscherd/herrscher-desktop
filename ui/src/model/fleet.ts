@@ -69,6 +69,7 @@ export interface FleetTotals {
   sessions: number;
   byKind: Record<BadgeKind, number>;
   cost: number;
+  unknownCost: number;
 }
 
 const emptyCounts: Record<BadgeKind, number> = {
@@ -101,7 +102,7 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
     kind: badge.kind,
     cost: session.usage?.cost ?? overview?.cost ?? null,
     turns: session.usage?.turns ?? null,
-    activityAt: activityInstant(session, overview?.lastTs ?? null),
+    activityAt: activityInstant(session, overview ?? null),
     gateways: session.gateways,
     session,
   };
@@ -195,7 +196,8 @@ export function fleetTotals(rows: readonly FleetRow[]): FleetTotals {
   return {
     sessions: rows.length,
     byKind: countByKind(rows),
-    cost: rows.reduce((sum, row) => sum + (row.cost ?? 0), 0),
+    cost: rows.reduce((sum, row) => (row.cost === null ? sum : sum + row.cost), 0),
+    unknownCost: rows.filter((row) => row.cost === null).length,
   };
 }
 

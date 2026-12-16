@@ -173,6 +173,26 @@ describe("fleetRows", () => {
     expect(filterRows(rows, "all", "")).toHaveLength(1);
   });
 
+  it("gives an incomplete session no activity instant, not even its start time", () => {
+    const rows = fleetRows(
+      [session("long-run", { usage: usage({ startedAt: noon }) })],
+      signals({
+        overviews: new Map([
+          [
+            "long-run",
+            overview("long-run", {
+              state: "unknown",
+              cost: null,
+              lastTs: null,
+              incomplete: true,
+            }),
+          ],
+        ]),
+      }),
+    );
+    expect(rows[0]?.activityAt).toBeNull();
+  });
+
   it("prefers usage cost and turns, then falls back to the overview cost", () => {
     const rows = fleetRows(
       [
@@ -401,7 +421,18 @@ describe("countByKind and fleetTotals", () => {
       sessions: 4,
       byKind: { archived: 1, paused: 0, awaiting: 1, working: 2, unknown: 0, idle: 0 },
       cost: 3.5,
+      unknownCost: 1,
     });
+  });
+
+  it("counts the rows whose cost is unknown apart from the sum of the known ones", () => {
+    const totals = fleetTotals([
+      row("known", { kind: "idle", cost: 0 }),
+      row("unpriced", { kind: "unknown", cost: null }),
+      row("unpriced-too", { kind: "idle", cost: null }),
+    ]);
+    expect(totals.cost).toBe(0);
+    expect(totals.unknownCost).toBe(2);
   });
 
   it("returns empty totals for an empty fleet", () => {
@@ -409,6 +440,7 @@ describe("countByKind and fleetTotals", () => {
       sessions: 0,
       byKind: { archived: 0, paused: 0, awaiting: 0, working: 0, unknown: 0, idle: 0 },
       cost: 0,
+      unknownCost: 0,
     });
   });
 });
