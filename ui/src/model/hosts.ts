@@ -226,7 +226,7 @@ export function measuredLoadRatio(host: HostRow): number | null {
 }
 
 export function measuredLoadText(host: HostRow, language: Language): string | null {
-  return host.loadAt === null ? null : loadText(host, language);
+  return loadText(host, language);
 }
 
 const reachLooks: Record<"reachable" | "unreachable", HostStateLook> = {
