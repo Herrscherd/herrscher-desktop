@@ -141,6 +141,23 @@ function fakeDaemon(initial: string | null): Fake {
   return fake;
 }
 
+function oversizedStored(): string {
+  const wide = Array.from({ length: maxProfileEntries }, (_, index) =>
+    `${index}`.padEnd(maxProfileText, "x"),
+  );
+  const layouts = Array.from({ length: 4 }, (_, index) => ({
+    name: `layout ${index}`,
+    rail: { order: wide, hidden: [] },
+    widgets: { order: [], hidden: [] },
+  }));
+  return serializeProfile({
+    ...defaultProfile,
+    rail: { ...defaultProfile.rail, order: wide },
+    widgets: { order: wide, hidden: [] },
+    layouts,
+  });
+}
+
 function holdNextSet(fake: Fake): () => void {
   let release = () => {};
   fake.holds.push(
@@ -339,20 +356,7 @@ describe("profile writes", () => {
   });
 
   it("refuses an oversized change before sending it, and flags it without a save failure", async () => {
-    const wide = Array.from({ length: maxProfileEntries }, (_, index) =>
-      `${index}`.padEnd(maxProfileText, "x"),
-    );
-    const layouts = Array.from({ length: 4 }, (_, index) => ({
-      name: `layout ${index}`,
-      rail: { order: wide, hidden: [] },
-      widgets: { order: [], hidden: [] },
-    }));
-    const stored = serializeProfile({
-      ...defaultProfile,
-      rail: { ...defaultProfile.rail, order: wide },
-      widgets: { order: wide, hidden: [] },
-      layouts,
-    });
+    const stored = oversizedStored();
     const { registry, fake } = await loaded(stored);
     expect(registry.persistent).toBe(true);
     await registry.saveLayout("fresh");
@@ -361,6 +365,18 @@ describe("profile writes", () => {
     expect(registry.saveFailure).toBeNull();
     expect(registry.profileConflict).toBe(false);
     expect(registry.profile.layouts).toHaveLength(4);
+    expect(fake.text).toBe(stored);
+  });
+
+  it("sends nothing to the daemon for an oversized change, not even a re-read, and never reports a save failure", async () => {
+    const stored = oversizedStored();
+    const { registry, fake } = await loaded(stored);
+    fake.revisionedReadFails = true;
+    vi.mocked(runCommand).mockClear();
+    await registry.saveLayout("fresh");
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(registry.profileRefused).toBe(true);
+    expect(registry.saveFailure).toBeNull();
     expect(fake.text).toBe(stored);
   });
 

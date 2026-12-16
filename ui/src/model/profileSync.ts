@@ -78,20 +78,28 @@ export async function applyWithRevision(
     }
     const next = change(current.profile);
     const result = await write(next, current.revision);
-    if (result.kind === "saved") {
-      return {
-        kind: "saved",
-        snapshot: {
-          revision: result.revision,
-          profile: next,
-          writable: true,
-          issue: null,
-          ignoredShortcuts: [],
-        },
-      };
-    }
-    if (result.kind === "failed") {
-      return { kind: "failed" };
+    switch (result.kind) {
+      case "saved":
+        return {
+          kind: "saved",
+          snapshot: {
+            revision: result.revision,
+            profile: next,
+            writable: true,
+            issue: null,
+            ignoredShortcuts: [],
+          },
+        };
+      case "failed":
+        return { kind: "failed" };
+      case "oversized":
+        return { kind: "oversized" };
+      case "refused":
+        break;
+      default: {
+        const unhandled: never = result;
+        return unhandled;
+      }
     }
     const fresh = await read();
     if (fresh === null) {
@@ -101,7 +109,7 @@ export async function applyWithRevision(
       return { kind: "readonly", snapshot: fresh };
     }
     if (fresh.revision === current.revision) {
-      return result.kind === "refused" ? result : { kind: "oversized" };
+      return { kind: "refused", reason: result.reason };
     }
     current = fresh;
   }
