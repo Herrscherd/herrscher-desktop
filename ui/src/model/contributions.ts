@@ -30,7 +30,7 @@ export interface UIMenuItem {
 export interface UIRailEntry {
   id: string;
   label: string;
-  description: string;
+  description?: string;
   icon: string;
   order: number;
   opens: string;
