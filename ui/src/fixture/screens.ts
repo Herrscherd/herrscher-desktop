@@ -401,6 +401,187 @@ function reviewReplies(base: string, branch: string, gitAvailable = true): Recor
   };
 }
 
+interface FleetSession {
+  name: string;
+  brief: string;
+  project: string;
+  host: string;
+  branch: string;
+  model: string;
+  cost: number;
+  state: "waiting" | "working" | "idle";
+  activeMinutes: number;
+}
+
+const fleetSessions: FleetSession[] = [
+  {
+    name: "inventaire-protocole",
+    brief: "Inventaire du protocole client",
+    project: "herrscher",
+    host: "local",
+    branch: "feat/protocol-schema",
+    model: "claude-opus-5-5",
+    cost: 1.84,
+    state: "waiting",
+    activeMinutes: 1,
+  },
+  {
+    name: "migration-etat-daemon",
+    brief: "Migrer l’état legacy du daemon",
+    project: "herrscher",
+    host: "build1",
+    branch: "feat/state-format-v2",
+    model: "gpt-5.5",
+    cost: 2.1,
+    state: "working",
+    activeMinutes: 12,
+  },
+  {
+    name: "synchro-studio-roblox",
+    brief: "Synchro du studio Roblox",
+    project: "neublox",
+    host: "local",
+    branch: "feat/studio-sync",
+    model: "claude-opus-5-5",
+    cost: 0.62,
+    state: "waiting",
+    activeMinutes: 4,
+  },
+  {
+    name: "mesure-jetons-contexte",
+    brief: "Mesure des jetons de contexte",
+    project: "herrscher",
+    host: "local",
+    branch: "feat/context-budget",
+    model: "grok-4",
+    cost: 0.31,
+    state: "idle",
+    activeMinutes: 53,
+  },
+  {
+    name: "clippy-vogt-interface",
+    brief: "Clippy sur vogt-interface",
+    project: "vogt",
+    host: "build1",
+    branch: "fix/clippy-generated",
+    model: "gpt-5.5",
+    cost: 0.95,
+    state: "idle",
+    activeMinutes: 0,
+  },
+  {
+    name: "premier-run-banc-memoire",
+    brief: "Premier run du banc mémoire",
+    project: "herrscher",
+    host: "local",
+    branch: "feat/membench",
+    model: "gemini-3-pro",
+    cost: 0.2,
+    state: "idle",
+    activeMinutes: 0,
+  },
+  {
+    name: "modeles-3d-chapeaux",
+    brief: "Modèles 3D des chapeaux",
+    project: "karamon",
+    host: "local",
+    branch: "main",
+    model: "composer-2",
+    cost: 0.08,
+    state: "idle",
+    activeMinutes: 0,
+  },
+  {
+    name: "historique-conversations",
+    brief: "Historique des conversations",
+    project: "neublox",
+    host: "local",
+    branch: "feat/history",
+    model: "claude-opus-5-5",
+    cost: 0.32,
+    state: "idle",
+    activeMinutes: 0,
+  },
+];
+
+const fleetSessionRows = fleetSessions.map((session) => {
+  const row = sessionRow(session.name, "", "running", session.cost, session.brief);
+  return {
+    ...row,
+    project: session.project,
+    host: session.host,
+    branch: session.branch,
+    usage: { ...row.usage, started_at: minutesAgo(session.activeMinutes) },
+  };
+});
+
+const fleetOverview = fleetSessions.map((session) => ({
+  name: session.name,
+  state: session.state,
+  cost: session.cost,
+  last_ts: minutesAgo(session.activeMinutes),
+  vendor: session.model.startsWith("gpt") ? "codex" : "claude",
+}));
+
+const fleetSessionInfos = fleetSessions.map((session) => ({
+  Name: session.name,
+  Model: session.model,
+  Effort: "",
+  Project: session.project,
+  Dir: `/w/${session.name}`,
+  ContextTokens: 0,
+  ContextWindow: 0,
+}));
+
+const fleetApprovals = [
+  {
+    id: "approbation-protocole",
+    session: "inventaire-protocole",
+    tool: "Bash",
+    subject: "go test ./core/contracts/... -run Schema",
+    age: 40_000_000_000,
+  },
+  {
+    id: "approbation-roblox",
+    session: "synchro-studio-roblox",
+    tool: "Bash",
+    subject: "git push origin feat/studio-sync",
+    age: 240_000_000_000,
+  },
+];
+
+const fleetHosts = [
+  {
+    name: "build1",
+    ssh: "build1",
+    workspace: "",
+    load: 5.68,
+    loadat: minutesAgo(0),
+    cores: 8,
+    memorybytes: 64 * 1024 ** 3,
+    keychanged: "",
+    maxsessions: 0,
+    whenfull: "refuse",
+    projects: [],
+    allprojects: true,
+  },
+];
+
+const fleetUsage = {
+  ...usageLimits,
+  spend: {
+    cost: 6.42,
+    unpriced: [],
+    buckets: [],
+    accounts: [
+      { vendor: "claude", account: "", cost: 9.12 },
+      { vendor: "codex", account: "ChatGPT Plus", cost: 3.05 },
+      { vendor: "grok", account: "", cost: 0.84 },
+      { vendor: "cursor", account: "", cost: 0.45 },
+    ],
+  },
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   SessionSuivre: {
     kind: "session",
@@ -476,11 +657,13 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "fleet",
     replies: {
       ...shellReplies,
-      "session list --json": JSON.stringify(sessionRows),
-      "usage --range 24h --json": JSON.stringify(usageLimits),
-      "host list --json": "[]",
+      "session list --json": JSON.stringify(fleetSessionRows),
+      "session overview": JSON.stringify(fleetOverview),
+      "session info": JSON.stringify(fleetSessionInfos),
+      "usage --range 24h --json": JSON.stringify(fleetUsage),
+      "host list --json": JSON.stringify(fleetHosts),
       "schedule list --json": "[]",
-      "approve list --json": "[]",
+      "approve list --json": JSON.stringify(fleetApprovals),
     },
   },
   SessionSousAgents: {
