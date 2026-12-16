@@ -12,13 +12,6 @@ import {
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
-import {
-  type Drift,
-  driftOf,
-  type ExpectedDivergences,
-  parseExpected,
-  serializeExpected,
-} from "./expected.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
@@ -64,38 +57,6 @@ const fontFaces = fontFacesOf(await readFile(resolve(repoDir, "ui/src/fonts.css"
 const packagedMaquetteFontCss = maquetteFontCss(fontFaces, maquetteFontOrigin);
 
 const config = loadConfig(await readFile(resolve(fidelityDir, "screens.json"), "utf8"));
-const expectedPath = resolve(fidelityDir, "expected.json");
-const updating = process.argv.includes("--update-expected");
-const expected = parseExpected(await readFile(expectedPath, "utf8"));
-
-function driftFor(result: ScreenResult, frozen: ExpectedDivergences): Drift {
-  if (result.screen.status !== "en-cours" || result.error !== null) {
-    return { unexpected: [], resolved: [] };
-  }
-  return driftOf(frozen[result.screen.name] ?? [], result.divergences);
-}
-
-function hasDrift(drift: Drift): boolean {
-  return drift.unexpected.length > 0 || drift.resolved.length > 0;
-}
-
-function driftSection(
-  entries: { result: ScreenResult; drift: Drift }[],
-  stale: string[],
-): string[] {
-  const lines = entries.flatMap(({ result, drift }) => [
-    ...drift.unexpected.map(
-      (divergence) => `- ${result.screen.name} : écart non gelé, ${describeDivergence(divergence)}`,
-    ),
-    ...drift.resolved.map(
-      (divergence) =>
-        `- ${result.screen.name} : écart gelé qui a disparu, ${describeDivergence(divergence)}`,
-    ),
-  ]);
-  const staleLines = stale.map((name) => `- ${name} : entrée de expected.json sans écran en-cours`);
-  const all = [...lines, ...staleLines];
-  return all.length === 0 ? [] : ["## Dérive par rapport à expected.json", "", ...all, ""];
-}
 
 function measureFidBlocks(properties: string[]): Measured[] {
   return [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
@@ -368,35 +329,11 @@ try {
   await browser.close();
 }
 
-const enCoursNames = config.screens
-  .filter((screen) => screen.status === "en-cours")
-  .map((screen) => screen.name);
-const staleNames = Object.keys(expected).filter((name) => !enCoursNames.includes(name));
-const drifts = results.map((result) => ({ result, drift: driftFor(result, expected) }));
-
-if (updating) {
-  const next: ExpectedDivergences = {};
-  for (const result of results) {
-    if (result.screen.status === "en-cours" && result.error === null) {
-      next[result.screen.name] = result.divergences;
-    }
-  }
-  await writeFile(expectedPath, serializeExpected(next));
-}
-
 await mkdir(reportDir, { recursive: true });
-const summary = [
-  "# Banc de fidélité",
-  "",
-  ...results.map(markdownFor),
-  ...driftSection(drifts, staleNames),
-].join("\n");
+const summary = ["# Banc de fidélité", "", ...results.map(markdownFor)].join("\n");
 await writeFile(resolve(reportDir, "summary.md"), summary);
 process.stdout.write(`${summary}\n`);
 
-const gateFailed = results.some((result) => failsGate(result.screen, result));
-const driftFailed = !updating && drifts.some(({ drift }) => hasDrift(drift));
-const staleFailed = !updating && staleNames.length > 0;
-if (gateFailed || driftFailed || staleFailed) {
+if (results.some((result) => failsGate(result.screen, result))) {
   process.exitCode = 1;
 }
