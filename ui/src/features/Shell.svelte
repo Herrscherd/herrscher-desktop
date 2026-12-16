@@ -22,6 +22,7 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import type { PaletteChoice } from "../model/palette";
+import { paletteShortcutStep } from "../model/paletteShortcut";
 import { nativeRoute, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
@@ -225,12 +226,18 @@ function shortcutAction(event: KeyboardEvent): string | undefined {
 }
 
 function togglePaletteOnShortcut(event: KeyboardEvent) {
-  if (shortcutAction(event) !== "palette" || newSessionOpen || firstRunOpen) {
+  const step = paletteShortcutStep({
+    action: shortcutAction(event),
+    blocked: newSessionOpen || firstRunOpen,
+    searchAvailable: subagentsScreen !== null && subagentsSearch !== null,
+    paletteOpen,
+  });
+  if (step === "ignore") {
     return;
   }
   event.preventDefault();
-  if (subagentsScreen !== null && !paletteOpen && subagentsSearch !== null) {
-    subagentsSearch.focus();
+  if (step === "focus-search") {
+    subagentsSearch?.focus();
     return;
   }
   paletteOpen = !paletteOpen;

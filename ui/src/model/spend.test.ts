@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { barHeight, lastBuckets, parseDailySpend, spendSince, vendorTotals } from "./spend";
+import {
+  barHeight,
+  lastBuckets,
+  parseDailySpend,
+  spendOfLocalDay,
+  spendSince,
+  startOfLocalDay,
+  vendorTotals,
+} from "./spend";
 
 const usage = JSON.stringify({
   at: "2026-12-12T10:30:00Z",
@@ -136,15 +144,38 @@ describe("spendSince", () => {
     { startsAt: Date.parse("2026-12-12T09:00:00Z"), cost: 2 },
   ];
 
-  it("sums the buckets that start at or after the given instant", () => {
+  it("sums the buckets from the given instant on", () => {
     expect(spendSince(buckets, Date.parse("2026-12-12T00:00:00Z"))).toBe(3.5);
   });
 
-  it("counts nothing when every bucket starts before the instant", () => {
+  it("keeps an hour that began before the instant when it runs past it", () => {
+    expect(spendSince(buckets, Date.parse("2026-12-11T23:30:00Z"))).toBe(7.5);
+  });
+
+  it("counts nothing when every bucket ends before the instant", () => {
     expect(spendSince(buckets, Date.parse("2026-12-13T00:00:00Z"))).toBe(0);
   });
 
   it("reports no total when the daemon sent no buckets", () => {
     expect(spendSince([], 0)).toBeNull();
+  });
+});
+
+describe("spendOfLocalDay", () => {
+  const hour = 60 * 60 * 1000;
+  const now = Date.parse("2026-12-12T12:00:00Z");
+  const midnight = startOfLocalDay(now);
+
+  it("counts the hours of the local day, including the one that crosses midnight", () => {
+    const buckets = [
+      { startsAt: midnight - hour, cost: 4 },
+      { startsAt: midnight - hour / 2, cost: 1.5 },
+      { startsAt: midnight + 2 * hour, cost: 2 },
+    ];
+    expect(spendOfLocalDay(buckets, now)).toBe(3.5);
+  });
+
+  it("reports no total when the daemon sent no buckets", () => {
+    expect(spendOfLocalDay([], now)).toBeNull();
   });
 });

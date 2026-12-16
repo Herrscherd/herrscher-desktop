@@ -277,7 +277,7 @@ onMount(() => {
   </Stack>
 {:else}
   <Stack direction="row" align="stretch" grow>
-    <Sidebar bind:element={sidebar} label={t("settings.navLabel")} width={248} footPadding="0 14px">
+    <Sidebar bind:element={sidebar} label={t("settings.navLabel")} width={248} footPadding="0 14px" fill>
       {#snippet header()}
         {@render backButton()}
       {/snippet}

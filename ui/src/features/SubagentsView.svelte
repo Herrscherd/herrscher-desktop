@@ -49,86 +49,103 @@ onDestroy(() => salon.close());
 </script>
 
 {#if threadShown && focusSession !== null}
-  <Pane label={t("subagents.label")} fid="sous-agents-top">
-    {#snippet header()}
-      {#if focusInfo !== null && focusInfo.project !== ""}
-        <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(focusSession)} />
-      {:else}
-        <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
-      {/if}
-    {/snippet}
-    <Stack direction="row" align="center" gap={2} padding={2} height={40}>
-      <Icon glyph={UsersGlyph} size={13} tone="agent" />
-      <Text size="sm" tone="fg" weight={600} truncate>{titleOf(focusSession)}</Text>
-      {#if focusLaunch !== ""}
-        <Text size="xs" tone="di" truncate>{t("subagents.banner", { launch: focusLaunch })}</Text>
-      {/if}
-      <Spacer />
-      <Icon glyph={statusLook[focusSession.status].glyph} size={12} tone={statusTone(focusSession.status)} />
-    </Stack>
-    <Stack direction="row" grow fid="sous-agents-fil">
-      <ScrollArea label={t("conversation.label")} stickToEnd>
-        {#if blocks.length === 0}
-          <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
+  <div class="main" data-fid="sous-agents-fil">
+    <Pane label={t("subagents.label")} fid="sous-agents-top">
+      {#snippet header()}
+        {#if focusInfo !== null && focusInfo.project !== ""}
+          <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(focusSession)} />
         {:else}
-          <Column>
-            <TranscriptBlocks
-              {blocks}
-              agent={focusSession.agent}
-              account={focusSession.account}
-              model={focusInfo?.model ?? ""}
-              effort={focusInfo?.effort ?? ""}
-              liveActivity={null}
-              daemonNow={workspace.daemonNow}
-            />
-          </Column>
+          <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
         {/if}
-      </ScrollArea>
-      {#if mode === "lignee" && focusSession !== null}
-        <SubagentLignee sessions={workspace.sessions} session={focusSession} info={focusInfo} />
-      {/if}
-    </Stack>
-  </Pane>
-{:else}
-  <Pane label={t("subagents.label")} fid="sous-agents-top">
-    {#snippet header()}
-      {#if parentSession !== null}
-        <Text size="md" tone="tx" truncate>{titleOf(parentSession)}</Text>
-        <Segmented
-          label={t("conversation.label")}
-          options={[
-            { value: "conversation", label: t("conversation.tab") },
-            { value: "coulisses", label: t("salon.tab") },
-          ]}
-          value="coulisses"
-          onselect={(value) => {
-            if (value === "conversation") {
-              onconversation();
-            }
-          }}
-        />
-      {/if}
-    {/snippet}
-    <Stack direction="row" grow fid="sous-agents-salon">
-      <Stack direction="column" basisCss="220px" padding={2} gap={1}>
-        <SectionLabel>{t("subagents.salons")}</SectionLabel>
-        <ListItem active={focus === ""} onclick={() => onsalon(parent)}>
-          <Text size="md" truncate>{t("salon.tab")}</Text>
+      {/snippet}
+      {#if mode !== "lignee"}
+        <Stack direction="row" align="center" gap={2} padding={2} height={40}>
+          <Icon glyph={UsersGlyph} size={13} tone="agent" />
+          <Text size="sm" tone="fg" weight={600} truncate>{titleOf(focusSession)}</Text>
+          {#if focusLaunch !== ""}
+            <Text size="xs" tone="di" truncate>{t("subagents.banner", { launch: focusLaunch })}</Text>
+          {/if}
           <Spacer />
-          <Text size="xs" tone="di" numeric>{entries.length}</Text>
-        </ListItem>
-        <SectionLabel>{t("subagents.threads")}</SectionLabel>
-        {#each entries as entry (entry.name)}
-          <ListItem active={entry.name === focus} onclick={() => onfil(parent, entry.name)}>
-            <SubagentLine name={entry.name} task={entry.task} status={entry.status} />
-          </ListItem>
-        {/each}
-      </Stack>
-      {#if entries.length === 0}
-        <EmptyState glyph={MessageSquare} title={t("subagents.empty")} />
-      {:else}
-        <SalonFeed {salon} {workspace} agents={salonAgents} />
+          <Icon glyph={statusLook[focusSession.status].glyph} size={12} tone={statusTone(focusSession.status)} />
+        </Stack>
       {/if}
-    </Stack>
-  </Pane>
+      <Stack direction="row" grow>
+        <ScrollArea label={t("conversation.label")} stickToEnd>
+          {#if blocks.length === 0}
+            <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
+          {:else}
+            <Column>
+              <TranscriptBlocks
+                {blocks}
+                agent={focusSession.agent}
+                account={focusSession.account}
+                model={focusInfo?.model ?? ""}
+                effort={focusInfo?.effort ?? ""}
+                liveActivity={null}
+                daemonNow={workspace.daemonNow}
+              />
+            </Column>
+          {/if}
+        </ScrollArea>
+        {#if mode === "lignee" && focusSession !== null}
+          <SubagentLignee sessions={workspace.sessions} session={focusSession} info={focusInfo} />
+        {/if}
+      </Stack>
+    </Pane>
+  </div>
+{:else}
+  <div class="main" data-fid="sous-agents-salon">
+    <Pane label={t("subagents.label")} fid="sous-agents-top">
+      {#snippet header()}
+        {#if parentSession !== null}
+          <Text size="md" tone="tx" truncate>{titleOf(parentSession)}</Text>
+          <Segmented
+            label={t("conversation.label")}
+            options={[
+              { value: "conversation", label: t("conversation.tab") },
+              { value: "coulisses", label: t("salon.tab") },
+            ]}
+            value="coulisses"
+            onselect={(value) => {
+              if (value === "conversation") {
+                onconversation();
+              }
+            }}
+          />
+        {/if}
+      {/snippet}
+      <Stack direction="row" grow>
+        <Stack direction="column" basisCss="220px" padding={2} gap={1}>
+          <SectionLabel>{t("subagents.salons")}</SectionLabel>
+          <ListItem active={focus === ""} onclick={() => onsalon(parent)}>
+            <Text size="md" truncate>{t("salon.tab")}</Text>
+            <Spacer />
+            <Text size="xs" tone="di" numeric>{entries.length}</Text>
+          </ListItem>
+          <SectionLabel>{t("subagents.threads")}</SectionLabel>
+          {#each entries as entry (entry.name)}
+            <ListItem active={entry.name === focus} onclick={() => onfil(parent, entry.name)}>
+              <SubagentLine name={entry.name} task={entry.task} status={entry.status} />
+            </ListItem>
+          {/each}
+        </Stack>
+        {#if entries.length === 0}
+          <EmptyState glyph={MessageSquare} title={t("subagents.empty")} />
+        {:else}
+          <SalonFeed {salon} {workspace} agents={salonAgents} />
+        {/if}
+      </Stack>
+    </Pane>
+  </div>
 {/if}
+
+<style>
+  .main {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+</style>

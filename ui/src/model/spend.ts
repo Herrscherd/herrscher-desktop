@@ -88,14 +88,26 @@ export function lastBuckets(buckets: readonly SpendBucket[], count: number): Spe
   return buckets.slice(Math.max(0, buckets.length - count));
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+
 export function spendSince(buckets: readonly SpendBucket[], since: number): number | null {
   if (buckets.length === 0) {
     return null;
   }
   return buckets.reduce(
-    (total, bucket) => (bucket.startsAt >= since ? total + bucket.cost : total),
+    (total, bucket) => (bucket.startsAt + HOUR_MS > since ? total + bucket.cost : total),
     0,
   );
+}
+
+export function startOfLocalDay(instant: number): number {
+  const day = new Date(instant);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
+export function spendOfLocalDay(buckets: readonly SpendBucket[], now: number): number | null {
+  return spendSince(buckets, startOfLocalDay(now));
 }
 
 export function barHeight(cost: number, buckets: readonly SpendBucket[]): number {
