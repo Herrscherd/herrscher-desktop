@@ -186,6 +186,10 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
 
 export type PanelTab = "session" | "git" | "agents";
 
-export function pullRequestWatchTarget(tab: PanelTab, name: string): string | null {
-  return tab === "git" || tab === "session" ? name : null;
+export function pullRequestWatchTarget(
+  tab: PanelTab,
+  name: string,
+  hasPullRequest: boolean,
+): string | null {
+  return tab === "git" || (tab === "session" && hasPullRequest) ? name : null;
 }

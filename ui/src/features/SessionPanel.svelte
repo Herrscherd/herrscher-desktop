@@ -3,6 +3,7 @@ import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
+  Circle,
   CircleAlert,
   CircleCheck,
   CircleDashed,
@@ -28,9 +29,9 @@ import {
 import { pausedReasonLabel } from "../model/cap";
 import { type CheckMark, checkLabel, checkMarkOf } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
-import { type PanelTab, pullRequestWatchTarget } from "../model/pr";
+import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
-import { previousAgentsLimit, type Session } from "../model/sessions";
+import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
@@ -53,12 +54,14 @@ const checkGlyphs = {
   passed: CircleCheck,
   running: CircleDashed,
   queued: CirclePause,
+  neutral: Circle,
   failed: CircleAlert,
 } as const;
 const checkTones: Record<CheckMark, Tone> = {
   passed: "sage",
   running: "info",
   queued: "di",
+  neutral: "di",
   failed: "ci-failed",
 };
 const usage = $derived(session.usage);
@@ -69,6 +72,7 @@ const hasAgents = $derived(subagents.length > 0 || lineage !== null || session.p
 const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
+const listedChecks = $derived(listedChecksOf(session));
 let requestedTab = $state<PanelTab>("session");
 let showPrevious = $state(false);
 const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);
@@ -82,7 +86,7 @@ function launchedText(parent: Session, instant: number): string {
 }
 
 $effect(() => {
-  const target = pullRequestWatchTarget(tab, session.name);
+  const target = pullRequestWatchTarget(tab, session.name, session.pullRequest !== null);
   untrack(() => workspace.watchPullRequests(target));
   return () => untrack(() => workspace.watchPullRequests(null));
 });
@@ -116,11 +120,15 @@ function dateTimeText(instant: number): string {
           {@const mark = checkMarkOf(check)}
           <Stack direction="row" gap={2} align="center">
             <Icon glyph={checkGlyphs[mark]} size={13} tone={checkTones[mark]} />
-            <Text size="sm" tone={mark === "queued" ? "mu" : "tx"} truncate>{check.name}</Text>
+            <Text size="sm" tone={mark === "queued" || mark === "neutral" ? "mu" : "tx"} truncate>{check.name}</Text>
             <Spacer />
             <Text size="sm" tone="di" numeric>{checkLabel(check, t)}</Text>
           </Stack>
         {/each}
+      </Fields>
+    {:else if listedChecks !== null}
+      <Fields title={t("panel.checksOf", { number: listedChecks.number })}>
+        <Text size="md" tone={checksTone(listedChecks.checks)}>{t(`git.checksState.${listedChecks.checks}`)}</Text>
       </Fields>
     {/if}
     <Fields title={t("panel.session")}>

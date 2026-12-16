@@ -196,11 +196,22 @@ describe("knownValue", () => {
 });
 
 describe("pull request watch target", () => {
-  it.each(["git", "session"] as const)("watches the session on the %s tab", (tab) => {
-    expect(pullRequestWatchTarget(tab, "alpha")).toBe("alpha");
+  it.each([true, false])(
+    "watches the session on the git tab whether or not it has a pull request (%s)",
+    (hasPullRequest) => {
+      expect(pullRequestWatchTarget("git", "alpha", hasPullRequest)).toBe("alpha");
+    },
+  );
+
+  it("watches the session on the session tab when the list carries its pull request", () => {
+    expect(pullRequestWatchTarget("session", "alpha", true)).toBe("alpha");
+  });
+
+  it("watches nothing on the session tab of a session without a pull request", () => {
+    expect(pullRequestWatchTarget("session", "alpha", false)).toBeNull();
   });
 
   it("watches nothing on the agents tab", () => {
-    expect(pullRequestWatchTarget("agents", "alpha")).toBeNull();
+    expect(pullRequestWatchTarget("agents", "alpha", true)).toBeNull();
   });
 });

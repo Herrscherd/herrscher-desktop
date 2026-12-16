@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isOpen,
+  listedChecksOf,
   parseSessionList,
   pullRequestMarkOf,
   type Session,
@@ -317,18 +318,17 @@ describe("statusTone", () => {
   });
 });
 
-describe("pullRequestMarkOf", () => {
-  function withPullRequest(pullRequest: Record<string, unknown>): Session {
-    const [session] =
-      parseSessionList(
-        JSON.stringify([{ ...row, pullRequest: { number: 276, ...pullRequest } }]),
-      ) ?? [];
-    if (session === undefined) {
-      throw new Error("fixture with a pull request did not parse");
-    }
-    return session;
+function withPullRequest(pullRequest: Record<string, unknown>): Session {
+  const [session] =
+    parseSessionList(JSON.stringify([{ ...row, pullRequest: { number: 276, ...pullRequest } }])) ??
+    [];
+  if (session === undefined) {
+    throw new Error("fixture with a pull request did not parse");
   }
+  return session;
+}
 
+describe("pullRequestMarkOf", () => {
   it("shows an open pull request with its number in the sage tone", () => {
     expect(
       pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" })),
@@ -370,7 +370,7 @@ describe("pullRequestMarkOf", () => {
   it("flags an open pull request whose checks failed, and only that one, as failing", () => {
     expect(
       pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "failed" })),
-    ).toEqual({ number: "276", tone: "ci-failed", failing: true });
+    ).toEqual({ number: null, tone: "ci-failed", failing: true });
     expect(
       pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }))?.failing,
     ).toBe(false);
@@ -391,6 +391,37 @@ describe("pullRequestMarkOf", () => {
 
   it("shows nothing for a session without a pull request", () => {
     expect(pullRequestMarkOf(sessionNamed("revue", {}))).toBeNull();
+  });
+
+  it("keeps the number of a pull request whose checks did not fail", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "pending" }))
+        ?.number,
+    ).toBe("276");
+  });
+});
+
+describe("listedChecksOf", () => {
+  it("lists the checks state of the pull request as the list carries it", () => {
+    expect(
+      listedChecksOf(withPullRequest({ state: "open", draft: false, checks: "failed" })),
+    ).toEqual({
+      number: 276,
+      checks: "failed",
+    });
+  });
+
+  it("lists an unknown checks state when the list carries an unrecognised one", () => {
+    expect(
+      listedChecksOf(withPullRequest({ state: "open", draft: false, checks: "exploded" })),
+    ).toEqual({
+      number: 276,
+      checks: "unknown",
+    });
+  });
+
+  it("lists nothing for a session without a pull request", () => {
+    expect(listedChecksOf(sessionNamed("revue", {}))).toBeNull();
   });
 });
 

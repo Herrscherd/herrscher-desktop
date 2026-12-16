@@ -33,8 +33,9 @@ export function checkLabel(check: PullRequestCheck, t: Translate): string {
 }
 
 const failedConclusions = ["failure", "timed_out", "cancelled", "action_required"];
+const neutralConclusions = ["skipped", "neutral"];
 
-export type CheckMark = "passed" | "running" | "queued" | "failed";
+export type CheckMark = "passed" | "running" | "queued" | "neutral" | "failed";
 
 export function checkMarkOf(check: Pick<PullRequestCheck, "status" | "conclusion">): CheckMark {
   if (knownValue(checkStatuses, check.status) === "in_progress") {
@@ -46,7 +47,11 @@ export function checkMarkOf(check: Pick<PullRequestCheck, "status" | "conclusion
   if (check.conclusion === "success") {
     return "passed";
   }
-  return failedConclusions.some((conclusion) => conclusion === check.conclusion)
-    ? "failed"
-    : "queued";
+  if (failedConclusions.some((conclusion) => conclusion === check.conclusion)) {
+    return "failed";
+  }
+  if (neutralConclusions.some((conclusion) => conclusion === check.conclusion)) {
+    return "neutral";
+  }
+  return "queued";
 }

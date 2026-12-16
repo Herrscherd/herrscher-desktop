@@ -82,6 +82,12 @@ const agentMark = $derived(registry.brandMark(session.agent));
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
         <Text size="caption" tone="di" truncate>{project}</Text>
         <Spacer />
+        {#if pullRequest?.failing}
+          <Stack direction="row" gapCss="var(--space-4)" align="center">
+            <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
+            <Text size="caption" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
+          </Stack>
+        {/if}
         {#if badge.kind === "awaiting"}
           <Icon glyph={Shield} size={12} tone="warn" />
           <Text size="caption" tone="warn" numeric truncate>
@@ -124,12 +130,7 @@ const agentMark = $derived(registry.brandMark(session.agent));
             <Text size="xs" tone="agent" numeric>{subagents}</Text>
           </Stack>
         {/if}
-        {#if pullRequest?.failing}
-          <Stack direction="row" gapCss="var(--space-4)" align="center">
-            <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
-            <Text size="xs" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
-          </Stack>
-        {:else if pullRequest !== null}
+        {#if pullRequest?.number}
           <Stack direction="row" gapCss="var(--space-3)" align="center">
             <Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />
             <Text size="xs" tone="di" numeric>{pullRequest.number}</Text>

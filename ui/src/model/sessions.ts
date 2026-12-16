@@ -2,6 +2,7 @@ import {
   type ChecksState,
   type ChecksTone,
   checksStateOf,
+  checksTone,
   type PullRequestState,
   pullRequestNumber,
 } from "./pr";
@@ -293,19 +294,10 @@ export function statusTone(status: SessionStatus): StatusTone {
 }
 
 export interface PullRequestMark {
-  number: string;
+  number: string | null;
   tone: ChecksTone;
   failing: boolean;
 }
-
-const markTones: Record<ChecksState, ChecksTone> = {
-  unknown: "di",
-  none: "sage",
-  pending: "info",
-  passed: "sage",
-  failed: "ci-failed",
-  action_required: "warn",
-};
 
 function isPullRequestOpen(pullRequest: SessionPullRequest): boolean {
   return pullRequest.state === "open" && pullRequest.draft !== true;
@@ -315,7 +307,10 @@ function markToneOf(pullRequest: SessionPullRequest): ChecksTone {
   if (!isPullRequestOpen(pullRequest)) {
     return "di";
   }
-  return markTones[pullRequest.checks ?? "unknown"];
+  if (pullRequest.checks === "none") {
+    return "sage";
+  }
+  return checksTone(pullRequest.checks ?? "unknown");
 }
 
 export function pullRequestMarkOf(session: Session): PullRequestMark | null {
@@ -323,9 +318,18 @@ export function pullRequestMarkOf(session: Session): PullRequestMark | null {
   if (pullRequest === null) {
     return null;
   }
+  const failing = isPullRequestOpen(pullRequest) && pullRequest.checks === "failed";
   return {
-    number: String(pullRequest.number),
+    number: failing ? null : String(pullRequest.number),
     tone: markToneOf(pullRequest),
-    failing: isPullRequestOpen(pullRequest) && pullRequest.checks === "failed",
+    failing,
   };
+}
+
+export function listedChecksOf(session: Session): { number: number; checks: ChecksState } | null {
+  const pullRequest = session.pullRequest;
+  if (pullRequest === null) {
+    return null;
+  }
+  return { number: pullRequest.number, checks: pullRequest.checks ?? "unknown" };
 }

@@ -70,7 +70,9 @@ describe("checkMarkOf", () => {
     [{ status: "queued", conclusion: "" }, "queued"],
     [{ status: "completed", conclusion: "failure" }, "failed"],
     [{ status: "completed", conclusion: "timed_out" }, "failed"],
-    [{ status: "completed", conclusion: "skipped" }, "queued"],
+    [{ status: "completed", conclusion: "skipped" }, "neutral"],
+    [{ status: "completed", conclusion: "neutral" }, "neutral"],
+    [{ status: "completed", conclusion: "other" }, "queued"],
     [{ status: "weird", conclusion: "" }, "queued"],
   ] as const)("marks %j as %s", (check, mark) => {
     expect(checkMarkOf(check)).toBe(mark);
