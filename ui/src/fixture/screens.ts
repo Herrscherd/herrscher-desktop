@@ -330,7 +330,7 @@ const executionMonthSpend = {
   },
 };
 
-const reviewedSession = "revue-desk";
+const reviewedSession = "inventaire-protocole";
 
 const reviewedSessions = [
   {
@@ -753,6 +753,20 @@ const fleetUsage = {
   },
 };
 
+const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => ({
+  name,
+  abbrev: "",
+  repos: [],
+}));
+
+const reviewSidebarReplies: Record<string, string> = {
+  "session list --json": JSON.stringify(fleetSessionRows),
+  "session overview": JSON.stringify(fleetOverview),
+  "session info": JSON.stringify(fleetSessionInfos),
+  "usage --range 24h --json": JSON.stringify(fleetUsage),
+  "project list --json": JSON.stringify(fleetProjects),
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   SessionSuivre: {
     kind: "session",
@@ -824,7 +838,10 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     params: reviewRoute("changes").params,
     session: reviewedSession,
     overlay: { nowMs: fixtureNowMs },
-    replies: reviewReplies(footerBase, footerBranch, true, [footerThread]),
+    replies: {
+      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
+      ...reviewSidebarReplies,
+    },
   },
   ModeRevue: {
     kind: "view",
@@ -834,6 +851,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
+      ...reviewSidebarReplies,
       ...recordedPullRequestReplies,
     },
   },
@@ -848,7 +866,10 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     params: reviewRoute("changes").params,
     session: reviewedSession,
     overlay: { nowMs: fixtureNowMs },
-    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
+    replies: {
+      ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
+      ...reviewSidebarReplies,
+    },
   },
   Flotte: {
     kind: "view",

@@ -8,6 +8,7 @@ import {
   Card,
   Check,
   Chip,
+  CircleAlert,
   Crumb,
   Dialog,
   DiffView,
@@ -631,14 +632,23 @@ function onkeydown(event: KeyboardEvent) {
             {/each}
             </Stack>
             {#snippet footer()}
-              <Stack direction="column" gap={2} padding={3}>
-                <Text size="xs" tone="di">{t("review.gate.label")}</Text>
+              <Stack direction="column" gap={0} padding={3}>
+                <Stack paddingCss="0 0 6px">
+                  <Text size="xs" tone="di">{t("review.gate.label")}</Text>
+                </Stack>
                 {#if review.pullRequest !== null}
-                  <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
-                    {t("review.gate.checksLabel")}: {t(`git.checksState.${review.pullRequest.checks}`)}
-                  </Text>
+                  <Stack direction="row" align="center" gap={2} height={24}>
+                    <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
+                      {t("review.gate.checksLabel")}: {t(`git.checksState.${review.pullRequest.checks}`)}
+                    </Text>
+                  </Stack>
                 {/if}
-                <Text size="sm" tone="tx">{openThreadsText(review.threads)}</Text>
+                <Stack direction="row" align="center" gap={2} height={24}>
+                  {#if openThreads > 0}
+                    <Icon glyph={CircleAlert} size={14} tone="warn" />
+                  {/if}
+                  <Text size="sm" tone="tx">{openThreadsText(review.threads)}</Text>
+                </Stack>
               </Stack>
             {/snippet}
           </Sidebar>
