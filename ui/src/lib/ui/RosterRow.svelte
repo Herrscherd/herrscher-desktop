@@ -1,5 +1,6 @@
 <script lang="ts">
 import SvgMark from "./SvgMark.svelte";
+
 interface Props {
   name: string;
   letter: string;
