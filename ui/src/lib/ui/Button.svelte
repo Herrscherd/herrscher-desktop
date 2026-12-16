@@ -35,7 +35,6 @@ interface Props extends Fidable {
 }
 
 let {
-  fid = undefined,
   variant = "outline",
   size = "md",
   icon,
@@ -73,7 +72,6 @@ const descriptionId = `${uid}-description`;
 <button
   bind:this={element}
   class="button"
-  data-fid={fid}
   data-variant={variant}
   data-size={size}
   class:loose
