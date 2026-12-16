@@ -491,13 +491,13 @@ function gatewaysOf(session: string): readonly string[] {
           {/snippet}
           {#each hostCards as card (card.host.name)}
             <Stack direction="column" gap={2}>
-              <Stack direction="row" gap={2} align="center">
+              <Stack direction="row" gap={2} align="center" wrap>
                 <Icon glyph={card.host.local ? Laptop : Server} size={14} tone="mu" />
                 <Text size="md" weight={500} tone="fg" mono truncate>{card.host.name}</Text>
                 <Dot tone={hostState(card.host, workspace.online) === "offline" ? "idle" : "ok"} />
                 {#if card.reach !== null}
-                  <Text size="xs" tone={card.reach.tone}>{t(card.reach.key)}</Text>
-                  <Text size="xs" tone="di" numeric>{card.reachAge}</Text>
+                  <Text size="xs" tone={card.reach.tone} wrap="nowrap">{t(card.reach.key)}</Text>
+                  <Text size="xs" tone="di" numeric wrap="nowrap">{card.reachAge}</Text>
                 {/if}
                 {#if card.host.local}
                   <Text size="xs" tone="di" truncate>{t("fleet.hosts.localHint")}</Text>
@@ -506,7 +506,7 @@ function gatewaysOf(session: string): readonly string[] {
                 {#if hostState(card.host, workspace.online) === "offline"}
                   <Text size="xs" tone="mu">{t("fleet.hosts.offline")}</Text>
                 {:else}
-                  <Text size="xs" tone="mu" numeric>{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
+                  <Text size="xs" tone="mu" numeric wrap="nowrap">{t(card.sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: card.sessions })}</Text>
                 {/if}
               </Stack>
               <Stack direction="column" gap={1}>
