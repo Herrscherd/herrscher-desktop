@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { accountLimits } from "./accountLimits.testing";
 import {
   accountDetailOf,
   approvalModeOf,
@@ -153,13 +154,8 @@ describe("approvalModeOf", () => {
 });
 
 describe("accountDetailOf", () => {
-  const entry = (plan: string): AccountLimits => ({
-    vendor: "claude",
-    account: "Personnel",
-    plan,
-    status: "ready",
-    limits: [],
-  });
+  const entry = (plan: string): AccountLimits =>
+    accountLimits({ vendor: "claude", account: "Personnel", plan });
 
   it("shows the plan the usage reports", () => {
     expect(accountDetailOf(entry("Claude Max"))).toBe("Claude Max");
@@ -252,13 +248,8 @@ describe("sessionCreateArgv", () => {
 
 describe("account choice", () => {
   const claudeModel = { id: "opus", vendor: "claude", effort: "" };
-  const account = (vendor: string, name: string): AccountLimits => ({
-    vendor,
-    account: name,
-    plan: "",
-    status: "ready",
-    limits: [],
-  });
+  const account = (vendor: string, name: string): AccountLimits =>
+    accountLimits({ vendor, account: name });
   const personal = account("claude", "Personnel");
   const work = account("claude", "Travail");
 

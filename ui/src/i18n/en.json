@@ -337,6 +337,8 @@
   "providers.detect": "Detect again",
   "providers.summary.one": "1 account, {names}",
   "providers.summary.many": "{count} accounts, {names}",
+  "providers.projects.one": "{count} project",
+  "providers.projects.many": "{count} projects",
   "providers.configure": "Configure",
   "providers.reconnect": "Reconnect the account to resume the waiting session.",
   "providers.reconnect.action": "Reconnect",
