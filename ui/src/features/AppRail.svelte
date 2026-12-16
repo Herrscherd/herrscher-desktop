@@ -93,19 +93,19 @@ function hide(entry: RailEntry) {
   {#each top as entry (entry.id)}
     {@render item(entry)}
   {/each}
-  <SurfacePicker {registry} {oncreateapp} side="right" edge={railElement}>
-    {#snippet trigger(picker)}
-      <RailItem
-        id="rail-add-app"
-        glyph={Plus}
-        label={t("surfaces.label")}
-        expanded={picker.open}
-        haspopup
-        onclick={picker.toggle}
-      />
-    {/snippet}
-  </SurfacePicker>
   {#snippet footer()}
+    <SurfacePicker {registry} {oncreateapp} side="right" edge={railElement}>
+      {#snippet trigger(picker)}
+        <RailItem
+          id="rail-add-app"
+          glyph={Plus}
+          label={t("surfaces.label")}
+          expanded={picker.open}
+          haspopup
+          onclick={picker.toggle}
+        />
+      {/snippet}
+    </SurfacePicker>
     {#each bottom as entry (entry.id)}
       {@render item(entry)}
     {/each}
