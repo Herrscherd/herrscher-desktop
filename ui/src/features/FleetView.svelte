@@ -610,11 +610,11 @@ function gatewaysOf(session: string): readonly string[] {
         {/each}
       </Stack>
     {/if}
-    <Card>
+    <Card wrapHead>
       {#snippet header()}
         <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content" fid="fleet-sessions-title">{t("fleet.sessionsTable")}</Text>
         <Spacer />
-        <Stack direction="row" gap={2} align="center" scrollX paddingCss="4px" marginCss="-4px">
+        <Stack direction="row" gap={2} align="center" wrap paddingCss="4px" marginCss="-4px">
           <Button
             variant="ghost"
             size="sm"
@@ -636,6 +636,7 @@ function gatewaysOf(session: string): readonly string[] {
           >
           <Segmented
             label={t("fleet.filter.label")}
+            wrap
             options={filterOptions}
             value={filter}
             onselect={(option) => {
