@@ -17,6 +17,7 @@ import {
   Kbd,
   ListItem,
   MessageSquare,
+  Monogram,
   Notice,
   Pane,
   panelElementId,
@@ -25,6 +26,7 @@ import {
   Segmented,
   Separator,
   Sidebar,
+  SidePanel,
   Spacer,
   Stack,
   TabPanel,
@@ -35,10 +37,11 @@ import {
   Undo2,
   WandSparkles,
 } from "../lib/ui";
+import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
-import { collapsesSidebar } from "../model/layout";
+import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
@@ -61,7 +64,7 @@ import {
   selectedFile,
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../model/reviewActions";
-import { ageOf } from "../model/reviewers";
+import { ageOf, reviewersOf } from "../model/reviewers";
 import {
   fileLevelThreads,
   fixRequestText,
@@ -120,7 +123,9 @@ let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
 let viewportWidth = $state(window.innerWidth);
 let filesShown = $state(false);
+let reviewersShown = $state(false);
 const filesOverlay = $derived(collapsesSidebar(viewportWidth));
+const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 
 $effect(() => {
   const target = name;
@@ -333,6 +338,10 @@ function ageText(createdAt: string): string {
   return age.unit === "now" ? t("review.age.now") : t(`review.age.${age.unit}`, { count: age.count });
 }
 
+function remarksText(count: number): string {
+  return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
+}
+
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 }
@@ -455,6 +464,7 @@ function onkeydown(event: KeyboardEvent) {
     {@const renderedLines = renderedNewLines(currentLines, !expanded, view === "split")}
     {@const currentThreads = current === null ? [] : review.threads.filter((thread) => thread.path === current.path)}
     {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, renderedLines)}
+    {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
       {#if name !== null && review.pullRequest === null}
         <Button variant="accent" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} keyshortcuts={launchShortcutKeys(modifier)} fid="review-open-pr" onclick={() => { openingPr = true; }}>
@@ -484,6 +494,11 @@ function onkeydown(event: KeyboardEvent) {
       {#if tab === "files" && filesOverlay}
         <Button variant="ghost" size="sm" onclick={() => { filesShown = !filesShown; }}>
           {filesShown ? t("review.files.hide") : t("review.files.show")}
+        </Button>
+      {/if}
+      {#if tab === "files" && reviewersOverlay}
+        <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
+          {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
         </Button>
       {/if}
       <Spacer />
@@ -685,10 +700,9 @@ function onkeydown(event: KeyboardEvent) {
           </Stack>
           <Footer height={52} paddingX={4} gap={2} fid="review-footer">
             <Stack direction="row" gap={2} align="center" grow minWidthCss="0">
-              <Stack direction="row" gap={1} align="center" minWidthCss="0" fid="review-branch">
-                <Icon glyph={GitBranch} size={13} tone="mu" />
-                <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
-              </Stack>
+              <Text size="sm" tone="mu" wrap="nowrap" fid="review-branch">
+                <Icon glyph={GitBranch} size={13} tone="mu" />{" "}<Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
+              </Text>
               <Text tone="di" fid="review-arrow">→</Text>
               <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
               <Stack direction="row" gap={2} align="center" grow justify="end" minWidthCss="0" scrollX>
@@ -719,6 +733,29 @@ function onkeydown(event: KeyboardEvent) {
             </Dialog>
           {/if}
         </Stack>
+        {#if !reviewersOverlay || reviewersShown}
+        <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
+          <Stack direction="column" gap={0}>
+            <Stack paddingCss="0 0 6px">
+              <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
+            </Stack>
+            <Stack direction="column" gap={4}>
+              {#if reviewers.length === 0}
+                <Text size="sm" tone="di">{t("review.reviewers.none")}</Text>
+              {/if}
+              {#each reviewers as reviewer (reviewer.author)}
+                <Stack direction="row" gap={2} align="center">
+                  <Monogram letter={agentInitial(reviewer.author)} size="sm" tone="avatar" />
+                  <Stack direction="column">
+                    <Text size="sm" tone="fg" weight={500} truncate>{reviewer.author}</Text>
+                    <Text size="xs" tone="di" truncate>{remarksText(reviewer.remarks)}, {ageText(reviewer.latest)}</Text>
+                  </Stack>
+                </Stack>
+              {/each}
+            </Stack>
+          </Stack>
+        </SidePanel>
+        {/if}
       </Stack>
     {/if}
     </TabPanel>
