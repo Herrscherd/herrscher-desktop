@@ -15,14 +15,19 @@ import {
   SearchField,
   SectionLabel,
   Sidebar,
+  Spacer,
   SquarePen,
   Stack,
   Text,
   UsersGlyph,
 } from "../lib/ui";
+import { formatDollars } from "../model/format";
+import { groupSessions } from "../model/groups";
+import { pinStorage, readPinned } from "../model/pins";
+import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import { titleOf } from "../model/sessions";
-import { lastFlags, subagentCounts, subagentThread } from "../model/subagents";
+import { lastFlags, subagentCounts, subagentThread, topLevel } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import SubagentLine from "./SubagentLine.svelte";
@@ -43,10 +48,11 @@ interface Props {
 }
 
 let { workspace, parent, focus, mode, version, overlay = false, onhide, onnew, onsalon, onfil, onlignee }: Props = $props();
-const { t } = useLocale();
+const { language, t } = useLocale();
 
 let query = $state("");
 let runningOnly = $state(false);
+let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
 const needle = $derived(query.trim().toLowerCase());
 const countsByParent = $derived(subagentCounts(workspace.sessions));
 
@@ -58,9 +64,8 @@ function toggleRunning() {
   runningOnly = !runningOnly;
 }
 
-const salons = $derived(
-  workspace.sessions.filter((session) => (countsByParent.get(session.name) ?? 0) > 0 && matches(titleOf(session))),
-);
+const roots = $derived(topLevel(workspace.sessions).filter((session) => matches(titleOf(session))));
+const groups = $derived(groupSessions(roots, pinned));
 const allThreads = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const threads = $derived(
   allThreads.filter(
@@ -70,8 +75,28 @@ const threads = $derived(
 const lasts = $derived(lastFlags(threads));
 const threadRows = $derived(threads.map((entry, index) => ({ entry, last: lasts[index] ?? true })));
 const running = $derived(allThreads.filter((entry) => entry.status === "running").length);
+const spend = $derived(workspace.spend24h);
 const hostCount = $derived(workspace.hostRows.length);
 </script>
+
+{#snippet sessionRow(session: (typeof roots)[number])}
+  <ListItem active={session.name === parent && focus === ""} onclick={() => onsalon(session.name)}>
+    <Stack direction="row" align="center" gapCss="6px" height={16}>
+      <Text size="xs" tone="di" fontSize="8px" weight={600}>{projectMonogram(projectMarkOf(session.project, workspace.projects))}</Text>
+      <Text size="xs" tone="di" fontSize="11.5px" truncate>{session.project}</Text>
+      <Spacer />
+      <Text size="xs" tone="di" fontSize="11.5px">{t(statusLook[session.status].label)}</Text>
+    </Stack>
+    <Text tone={session.name === parent ? "fg" : "title"} fontSize="13px" lineHeight="19px" truncate>{titleOf(session)}</Text>
+    <Stack direction="row" align="center" justify="between" gapCss="7px" height={17}>
+      <Text size="xs" tone="di" fontSize="10.5px" mono truncate>{session.branch}</Text>
+      <Stack direction="row" align="center" gapCss="3px">
+        <Icon glyph={Bot} size={12} tone="agent" />
+        <Text size="xs" tone="di" fontSize="11px" numeric>{countsByParent.get(session.name) ?? 0}</Text>
+      </Stack>
+    </Stack>
+  </ListItem>
+{/snippet}
 
 <Sidebar label={t("subagents.label")} fid="sous-agents-sidebar" {overlay}>
   {#snippet header()}
@@ -93,26 +118,18 @@ const hostCount = $derived(workspace.hostRows.length);
       <IconButton glyph={ListFilter} label={t("subagents.filter")} active={runningOnly} onclick={toggleRunning} />
       <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
     </Stack>
-    <SectionLabel>
-      {#snippet lead()}<Icon glyph={UsersGlyph} size={11} tone="di" />{/snippet}
-      {t("subagents.salons")}
-    </SectionLabel>
-    {#each salons as salon (salon.name)}
-      <ListItem active={salon.name === parent && focus === ""} onclick={() => onsalon(salon.name)}>
-        <Stack direction="row" align="center" justify="between" gapCss="6px" height={16}>
-          <Text size="xs" tone="di" fontSize="11.5px" truncate>{salon.project}</Text>
-          <Text size="xs" tone="di" fontSize="11.5px">{t(statusLook[salon.status].label)}</Text>
-        </Stack>
-        <Text tone="tx" fontSize="13px" lineHeight="19px" truncate>{titleOf(salon)}</Text>
-        <Stack direction="row" align="center" justify="between" gapCss="7px" height={17}>
-          <Text size="xs" tone="di" fontSize="10.5px" mono truncate>{salon.branch}</Text>
-          <Stack direction="row" align="center" gapCss="3px">
-            <Icon glyph={Bot} size={12} tone="agent" />
-            <Text size="xs" tone="di" fontSize="11px" numeric>{countsByParent.get(salon.name) ?? 0}</Text>
-          </Stack>
-        </Stack>
-      </ListItem>
-    {/each}
+    {#if groups.pinned.length > 0}
+      <SectionLabel>{t("sessions.groupPinned")}</SectionLabel>
+      {#each groups.pinned as session (session.name)}
+        {@render sessionRow(session)}
+      {/each}
+    {/if}
+    {#if groups.recent.length > 0}
+      <SectionLabel>{t("sessions.groupRecent")}</SectionLabel>
+      {#each groups.recent as session (session.name)}
+        {@render sessionRow(session)}
+      {/each}
+    {/if}
     <SectionLabel>
       {#snippet lead()}<Icon glyph={GitBranch} size={11} tone="di" />{/snippet}
       {t("lineage.label")}
@@ -121,7 +138,7 @@ const hostCount = $derived(workspace.hostRows.length);
       <Text size="md" truncate>{t("lineage.running", { count: running })}</Text>
     </ListItem>
     <SectionLabel>
-      {#snippet lead()}<Icon glyph={Bot} size={11} tone="di" />{/snippet}
+      {#snippet lead()}<Icon glyph={UsersGlyph} size={11} tone="di" />{/snippet}
       {t("subagents.threads")}
     </SectionLabel>
     {#each threadRows as row (row.entry.name)}
@@ -137,6 +154,10 @@ const hostCount = $derived(workspace.hostRows.length);
   {#snippet footer()}
     <Stack direction="row" align="center" gap={2}>
       <Text size="xs" tone="di" numeric>{t(hostCount === 1 ? "subagents.footer.hosts.one" : "subagents.footer.hosts.many", { count: hostCount })}</Text>
+      <Spacer />
+      {#if spend !== null}
+        <Text size="xs" tone="fg" numeric>{formatDollars(language, spend)}</Text>
+      {/if}
     </Stack>
   {/snippet}
 </Sidebar>
