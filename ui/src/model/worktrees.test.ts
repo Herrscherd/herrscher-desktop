@@ -8,6 +8,7 @@ import {
   parseWorktreeList,
   repoShortName,
   type WorktreeRow,
+  worktreeDeleteBranchArgv,
   worktreeKey,
   worktreeMatches,
   worktreeRemoveArgv,
@@ -91,18 +92,28 @@ describe("worktreeState", () => {
 });
 
 describe("parseBranches", () => {
-  it("reads project, current, default and checkedOut", () => {
+  it("reads project, repo, current, default, checkedOut and local branches", () => {
     const json = JSON.stringify({
       project: "herrscher",
+      repo: "/r/herrscher",
       current: "master",
       default: "master",
       checkedOut: ["fix/a"],
+      local: [
+        { name: "fix/a", lastCommit: 10, checkedOut: true, ahead: 2, behind: 0, merged: false },
+        { name: "old", lastCommit: 5, checkedOut: false, merged: true },
+      ],
     });
     expect(parseBranches(json)).toEqual({
       project: "herrscher",
+      repo: "/r/herrscher",
       current: "master",
       default: "master",
       checkedOut: ["fix/a"],
+      local: [
+        { name: "fix/a", lastCommit: 10, checkedOut: true, ahead: 2, behind: 0, merged: false },
+        { name: "old", lastCommit: 5, checkedOut: false, ahead: null, behind: null, merged: true },
+      ],
     });
   });
 
@@ -111,10 +122,16 @@ describe("parseBranches", () => {
       parseBranches(JSON.stringify({ project: "p", current: "", default: "", checkedOut: [] })),
     ).toEqual({
       project: "p",
+      repo: "",
       current: "",
       default: "",
       checkedOut: [],
+      local: [],
     });
+  });
+
+  it("returns null when a local branch has no name", () => {
+    expect(parseBranches(JSON.stringify({ project: "p", local: [{ lastCommit: 1 }] }))).toBeNull();
   });
 
   it("returns null on a non-object payload", () => {
@@ -264,5 +281,32 @@ describe("repoShortName", () => {
   it("keeps the last segment of a repo path", () => {
     expect(repoShortName("/home/dev/projects/herrscher-desktop/")).toBe("herrscher-desktop");
     expect(repoShortName("herrscher")).toBe("herrscher");
+  });
+});
+
+describe("worktreeDeleteBranchArgv", () => {
+  const list = {
+    project: "herrscher",
+    repo: "/r/herrscher",
+    current: "master",
+    default: "master",
+    checkedOut: [],
+    local: [],
+  };
+  const merged = { name: "old", lastCommit: 5, checkedOut: false, ahead: 0, behind: 3, merged: true };
+
+  it("builds the delete-branch verb for a merged, free branch", () => {
+    expect(worktreeDeleteBranchArgv(list, merged)).toEqual([
+      "worktree",
+      "delete-branch",
+      "--project=herrscher",
+      "--repo=/r/herrscher",
+      "--branch=old",
+    ]);
+  });
+
+  it("offers nothing for an unmerged or checked-out branch", () => {
+    expect(worktreeDeleteBranchArgv(list, { ...merged, merged: false })).toBeNull();
+    expect(worktreeDeleteBranchArgv(list, { ...merged, checkedOut: true })).toBeNull();
   });
 });

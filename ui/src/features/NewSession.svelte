@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount, untrack } from "svelte";
-import type { Failure } from "../daemon";
+import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUp,
@@ -87,6 +87,7 @@ let agents = $state<AgentOption[]>([]);
 const branchDebounceMs = 300;
 let branches = $state<Reading<BranchList> | null>(null);
 let listingFailure = $state<Failure | null>(null);
+let branchDeleteFailure = $state<Failure | null>(null);
 let launching = $state(false);
 let launchFailure = $state<Failure | null>(null);
 let refusal = $state<string | null>(null);
@@ -144,6 +145,11 @@ const approvalOptions = $derived(
 onMount(() => {
   void loadChoices();
 });
+
+async function deleteBranch(argv: string[]) {
+  branchDeleteFailure = await runCommandFailure(argv, language);
+  void branchLoader.request(branchProject);
+}
 
 const branchLoader = branchChoicesLoader(
   (name) => loadBranches(language, name),
@@ -252,7 +258,18 @@ function onPromptKeydown(event: KeyboardEvent) {
       <Text as="p" size="heading" weight={500} tone="fg">{t("newSession.heading")}</Text>
       <Stack direction="row" gap={2} align="start">
         <ProjectPicker bind:value={() => project, chooseProject} {projects} />
-        <BranchPicker bind:value={base} branches={branchList} status={branchStatus} />
+        <BranchPicker
+          bind:value={base}
+          branches={branchList}
+          status={branchStatus}
+          ondelete={(argv) => void deleteBranch(argv)}
+        />
+        {#if branchDeleteFailure !== null}
+          <Notice
+            lead={t("newSession.branchDeleteFailed")}
+            detail={branchDeleteFailure.detail === "" ? t("daemon.noDetail") : branchDeleteFailure.detail}
+          />
+        {/if}
       </Stack>
     </Stack>
     <Stack direction="column" gap={6}>
