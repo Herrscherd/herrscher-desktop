@@ -290,9 +290,6 @@ function remedyFor(card: ProviderCard): string | null {
                           {:else}
                             <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
                           {/if}
-                          {#if account.limits !== null && account.limits.projectCount > 0}
-                            <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
-                          {/if}
                         </Stack>
                       {/snippet}
                       {#snippet trail()}
@@ -382,4 +379,3 @@ function remedyFor(card: ProviderCard): string | null {
     {/if}
   </Stack>
 </Stack>
-
