@@ -116,9 +116,10 @@ const modelList = {
 };
 
 const minuteMs = 60_000;
+const fixtureNowMs = Date.parse("2026-12-16T10:00:00Z");
 
 function minutesAgo(minutes: number): string {
-  return new Date(Date.now() - minutes * minuteMs).toISOString();
+  return new Date(fixtureNowMs - minutes * minuteMs).toISOString();
 }
 
 const profileRevision = "0".repeat(64);
@@ -482,6 +483,19 @@ const longReviewedBranch =
 
 const footerBase = "master";
 const footerBranch = "feat/protocol-schema";
+const footerThread = {
+  id: "footer-thread",
+  path: "core/contracts/schema.go",
+  line: 52,
+  resolved: false,
+  comments: [
+    {
+      author: "Toi",
+      body: "Garde le sentinel derrière FieldError pour que errors.Is marche encore côté passerelles.",
+      createdAt: "2026-12-15T08:00:00Z",
+    },
+  ],
+};
 
 function reviewReplies(
   base: string,
@@ -771,7 +785,36 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
-    replies: reviewReplies(footerBase, footerBranch),
+    replies: reviewReplies(footerBase, footerBranch, true, [footerThread]),
+  },
+  ModeRevue: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: reviewedSession,
+    replies: {
+      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
+      [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({
+        recorded: true,
+        number: 286,
+        url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
+        state: "open",
+        draft: false,
+        merge: "clean",
+        checks: "passed",
+        headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
+      }),
+      [`session pr status --name=${reviewedSession} --json`]: JSON.stringify({
+        title: "Schéma neutre du protocole client",
+        head: footerBranch,
+        base: footerBase,
+      }),
+      [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
+        { name: "ui", status: "completed", conclusion: "success", url: "https://github.com/Herrscherd/herrscher-desktop/actions" },
+        { name: "rust", status: "completed", conclusion: "success", url: "https://github.com/Herrscherd/herrscher-desktop/actions" },
+        { name: "fidelity", status: "completed", conclusion: "success", url: "https://github.com/Herrscherd/herrscher-desktop/actions" },
+      ]),
+    },
   },
   ReviewGitUnavailable: {
     kind: "session",
@@ -783,7 +826,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
-    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
   },
   Flotte: {
     kind: "view",

@@ -645,7 +645,7 @@ function onkeydown(event: KeyboardEvent) {
           </Sidebar>
       {/if}
       <Stack direction="column" grow>
-      {#if changedFiles === 0 || filesOverlay || reviewersOverlay}
+      {#if reviewersPanel || changedFiles === 0 || filesOverlay}
       <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
         <Tabs
           variant="bar"

@@ -71,6 +71,14 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "ModeRevue",
+      "maquette": "design/maquettes/ModeRevue.dc.html",
+      "route": "/?fixture=ModeRevue",
+      "ready": "review-footer",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "SessionSuivre",
       "maquette": "design/maquettes/MainSuivre.dc.html",
       "route": "/?fixture=SessionSuivre",
