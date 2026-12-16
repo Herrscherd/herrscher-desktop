@@ -214,6 +214,31 @@ export function visibleFileOrder(files: ChangedFile[], query: string): ChangedFi
   );
 }
 
+export interface FileRow {
+  file: ChangedFile;
+  index: number;
+}
+
+export interface FolderRows {
+  folder: string;
+  rows: FileRow[];
+}
+
+export function visibleFolderRows(files: ChangedFile[], query: string): FolderRows[] {
+  const groups = new Map<string, FileRow[]>();
+  visibleFileOrder(files, query).forEach((file, index) => {
+    const row: FileRow = { file, index };
+    const folder = folderOf(file.path);
+    const members = groups.get(folder);
+    if (members === undefined) {
+      groups.set(folder, [row]);
+    } else {
+      members.push(row);
+    }
+  });
+  return [...groups].map(([folder, rows]) => ({ folder, rows }));
+}
+
 export function selectedFile(files: ChangedFile[], path: string | null): ChangedFile | null {
   return files.find((file) => file.path === path) ?? files[0] ?? null;
 }

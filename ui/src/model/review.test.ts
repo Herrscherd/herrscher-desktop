@@ -12,6 +12,7 @@ import {
   selectedFile,
   splitLines,
   visibleFileOrder,
+  visibleFolderRows,
 } from "./review";
 
 const file = (path: string): ChangedFile => ({
@@ -370,5 +371,47 @@ describe("visibleFileOrder", () => {
   it("keeps only the files whose path matches a folder query", () => {
     const files = [file("a/x"), file("b/y"), file("a/z")];
     expect(visibleFileOrder(files, "b/").map((entry) => entry.path)).toEqual(["b/y"]);
+  });
+});
+
+describe("visibleFolderRows", () => {
+  const files = [file("README.md"), file("b/y"), file("a/x"), file("b/z")];
+
+  it("gives each row its position in the visible order, across root and several folders", () => {
+    const rows = visibleFolderRows(files, "").flatMap((group) => group.rows);
+    expect(rows.map((row) => [row.file.path, row.index])).toEqual([
+      ["README.md", 0],
+      ["b/y", 1],
+      ["b/z", 2],
+      ["a/x", 3],
+    ]);
+  });
+
+  it("keeps the folders in visible order, each row indexed globally rather than per folder", () => {
+    expect(
+      visibleFolderRows(files, "").map((group) => [
+        group.folder,
+        group.rows.map((row) => row.index),
+      ]),
+    ).toEqual([
+      ["", [0]],
+      ["b", [1, 2]],
+      ["a", [3]],
+    ]);
+  });
+
+  it("keeps each row's position in the visible order once a query filters the files", () => {
+    const rows = visibleFolderRows(files, "/").flatMap((group) => group.rows);
+    expect(rows.map((row) => [row.file.path, row.index])).toEqual([
+      ["b/y", 0],
+      ["b/z", 1],
+      ["a/x", 2],
+    ]);
+  });
+
+  it("agrees with the visible order for every row", () => {
+    const order = visibleFileOrder(files, "");
+    const rows = visibleFolderRows(files, "").flatMap((group) => group.rows);
+    expect(rows.every((row) => order[row.index] === row.file)).toBe(true);
   });
 });

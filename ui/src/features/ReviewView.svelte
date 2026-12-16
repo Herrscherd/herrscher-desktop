@@ -68,16 +68,16 @@ import {
   baseNameOf,
   type ChangedFile,
   commentCountKey,
+  type FileRow,
   type FileStatus,
   fileCountKey,
-  groupByFolder,
   loadChanges,
   patchLines,
   type ReviewChanges,
   readoutBranch,
   renderedNewLines,
   selectedFile,
-  visibleFileOrder,
+  visibleFolderRows,
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, resolveThread, sendToAgent } from "../model/reviewActions";
 import { ageOf, reviewersOf } from "../model/reviewers";
@@ -169,8 +169,8 @@ let reviewersShown = $state(false);
 const filesOverlay = $derived(reviewersPanel || collapsesSidebar(viewportWidth));
 const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 const fileList = new ListboxState();
-const visibleFiles = $derived(load.state === "ready" ? visibleFileOrder(load.review.changes.files, query) : []);
-const fileGroups = $derived(groupByFolder(visibleFiles));
+const visibleFolders = $derived(load.state === "ready" ? visibleFolderRows(load.review.changes.files, query) : []);
+const visibleFiles = $derived(visibleFolders.flatMap((group) => group.rows.map((row) => row.file)));
 const activeFile = $derived(selectedFile(visibleFiles, picked));
 const activeIndex = $derived(activeFile === null ? -1 : visibleFiles.indexOf(activeFile));
 
@@ -597,15 +597,14 @@ function onkeydown(event: KeyboardEvent) {
       {/if}
     <Stack direction="row" align="stretch" grow relative>
       {#if tab === "files" && (!filesOverlay || filesShown)}
-          {#snippet fileRows(folder: string, shown: ChangedFile[])}
+          {#snippet fileRows(folder: string, shown: FileRow[])}
           {#if folder !== ""}
             <Stack direction="row" align="center" gap={2} height={28} paddingCss="0 8px">
               <Icon glyph={Folder} size={13} tone="mu" />
               <Text size="sm" tone="tx" mono truncate>{folder}</Text>
             </Stack>
           {/if}
-          {#each shown as file (file.path)}
-            {@const index = visible.findIndex((entry) => entry.path === file.path)}
+          {#each shown as { file, index } (file.path)}
             <ListboxOption id={optionId(index)} {index} selected={current?.path === file.path} row onchoose={() => chooseFile(file.path)}>
               <Stack direction="row" gap={2} align="center" paddingCss={folder === "" ? undefined : "0 0 0 14px"}>
                     <Icon glyph={file.path.endsWith(".md") ? FileText : FileCode} size={13} tone={file.path.endsWith(".md") ? "ok" : "warn"} />
@@ -686,12 +685,12 @@ function onkeydown(event: KeyboardEvent) {
             {/if}
             <Listbox id={listId} label={t("review.filesLabel")} list={fileList} unbounded>
             <Stack direction="column" paddingCss="0 4px">
-              {#each fileGroups as group (group.folder)}
+              {#each visibleFolders as group (group.folder)}
                 {#if group.folder === ""}
-                  {@render fileRows(group.folder, group.files)}
+                  {@render fileRows(group.folder, group.rows)}
                 {:else}
                   <ListboxGroup label={group.folder}>
-                    {@render fileRows(group.folder, group.files)}
+                    {@render fileRows(group.folder, group.rows)}
                   </ListboxGroup>
                 {/if}
               {/each}
