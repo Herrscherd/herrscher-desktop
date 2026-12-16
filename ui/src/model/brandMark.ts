@@ -7,7 +7,8 @@ const closingRoot = "</svg>";
 const prologPattern = /^<\?xml\s[^<>]*\?>\s*/;
 const rootOpeningPattern = /^<svg((?:\s+[a-zA-Z]+="[^"<>&]*")*)\s*>/;
 const attributePattern = /([a-zA-Z]+)="([^"<>&]*)"/g;
-const pathElementPattern = /\s*<path((?:\s+[a-zA-Z]+="[^"<>&]*")+)\s*\/>/y;
+const titlePattern = /^<title>([^<>&]+)<\/title>/;
+const pathElementPattern =/\s*<path((?:\s+[a-zA-Z]+="[^"<>&]*")+)\s*\/>/y;
 const pathDataPattern = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/;
 const viewBoxPattern = /^[0-9.\s-]+$/;
 const colourPattern = /^#[0-9a-fA-F]{3,8}$/;
@@ -24,10 +25,20 @@ export function isBrandMark(svg: string): boolean {
   if (opening === null) {
     return false;
   }
-  return (
-    rootAttributesValid(opening[1] ?? "") &&
-    pathsValid(mark.slice(opening[0].length, mark.length - closingRoot.length))
-  );
+  const content = withoutTitle(mark.slice(opening[0].length, mark.length - closingRoot.length));
+  return content !== null && rootAttributesValid(opening[1] ?? "") && pathsValid(content);
+}
+
+function withoutTitle(body: string): string | null {
+  const elements = body.trim();
+  const title = titlePattern.exec(elements);
+  if (title === null) {
+    return body;
+  }
+  if ((title[1] ?? "").trim() === "") {
+    return null;
+  }
+  return elements.slice(title[0].length);
 }
 
 export function brandMarkOf(bundles: UIBundle[], kind: string): string | null {
