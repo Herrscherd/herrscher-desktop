@@ -29,7 +29,7 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
-import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
+import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
 import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
@@ -180,7 +180,7 @@ async function loadChoices() {
     loadModels(language),
     loadAgents(language),
     loadSkills(language),
-    loadGatewayChecks(language),
+    workspace.health.readGatewayChecks(language),
   ]);
   if (gatewayReading.ok) {
     gatewayChoices = gatewayReading.value;

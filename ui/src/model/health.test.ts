@@ -4,13 +4,15 @@ import {
   checksByGroup,
   defaultAccountOf,
   type HealthCheck,
+  type HealthGroup,
   type HealthSnapshot,
   type HealthState,
   identityLabel,
+  type KindCheck,
+  kindsOfGroup,
   noticeLook,
   noticeOfRow,
   parseHealth,
-  parseKinds,
   parseNotice,
   remedyCommand,
   snapshotVerdict,
@@ -25,11 +27,17 @@ function snapshotJson(checks: string): string {
   return `{"pid":1128,"version":"v0.130.1","socket":"/run/x.sock","checks":[${checks}]}`;
 }
 
+function kindsOfReply(json: string, group: HealthGroup): KindCheck[] | null {
+  const snapshot = parseHealth(json);
+  return snapshot === null ? null : kindsOfGroup(snapshot, group);
+}
+
 describe("parseHealth", () => {
   it("reads the daemon and its checks", () => {
     const snapshot = parseHealth(snapshotJson(daemonRow));
     expect(snapshot).toEqual({
       daemon: { pid: 1128, version: "v0.130.1", socket: "/run/x.sock" },
+      selfTools: { kind: "absent" },
       checks: [
         {
           group: "core",
@@ -291,6 +299,7 @@ describe("checksByGroup", () => {
   it("gathers the checks of each group in report order and skips the empty groups", () => {
     const snapshot = {
       daemon: { pid: 1, version: "v1", socket: "/s" },
+      selfTools: null,
       checks: [
         check("memory", "vector"),
         check("core", "daemon"),
@@ -306,15 +315,20 @@ describe("checksByGroup", () => {
   });
 
   it("gives no group for a snapshot without checks", () => {
-    expect(checksByGroup({ daemon: { pid: 1, version: "v1", socket: "/s" }, checks: [] })).toEqual(
-      [],
-    );
+    expect(
+      checksByGroup({
+        daemon: { pid: 1, version: "v1", socket: "/s" },
+        checks: [],
+        selfTools: null,
+      }),
+    ).toEqual([]);
   });
 });
 
 describe("snapshotVerdict", () => {
   const snapshotWith = (...states: HealthState[]): HealthSnapshot => ({
     daemon: { pid: 1, version: "v1", socket: "/s" },
+    selfTools: null,
     checks: states.map((state, index) => ({
       group: "core",
       name: `check${index}`,
@@ -354,12 +368,12 @@ describe("checkReady", () => {
   });
 });
 
-describe("parseKinds", () => {
+describe("kindsOfGroup", () => {
   const backend = (name: string, state: string, extra = "") =>
     `{"group":"backends","name":"${name}","state":"${state}"${extra}}`;
 
   it("keeps every backend with its state, so the engine list can show the ones that cannot run", () => {
-    const kinds = parseKinds(
+    const kinds = kindsOfReply(
       snapshotJson(
         [
           daemonRow,
@@ -378,7 +392,7 @@ describe("parseKinds", () => {
   });
 
   it("lists a backend once when several accounts check it, ready as soon as one account is ok", () => {
-    const kinds = parseKinds(
+    const kinds = kindsOfReply(
       snapshotJson(
         [
           backend("claude", "down", ',"account":"work"'),
@@ -398,7 +412,7 @@ describe("parseKinds", () => {
   it("keeps the remedy the daemon gives for a backend that cannot run", () => {
     const remedy =
       '{\\"code\\":43,\\"args\\":[{\\"name\\":\\"Command\\",\\"kind\\":1,\\"value\\":\\"claude login\\"}]}';
-    const kinds = parseKinds(
+    const kinds = kindsOfReply(
       snapshotJson(backend("claude", "off", `,"remedy":"${remedy}"`)),
       "backends",
     );
@@ -409,7 +423,7 @@ describe("parseKinds", () => {
   });
 
   it("reads only the checks of the group it is asked for", () => {
-    const kinds = parseKinds(
+    const kinds = kindsOfReply(
       snapshotJson(
         [
           daemonRow,
@@ -423,8 +437,8 @@ describe("parseKinds", () => {
   });
 
   it("refuses an answer that is not a health snapshot", () => {
-    expect(parseKinds("not json", "backends")).toBeNull();
-    expect(parseKinds('{"pid":1}', "backends")).toBeNull();
+    expect(kindsOfReply("not json", "backends")).toBeNull();
+    expect(kindsOfReply('{"pid":1}', "backends")).toBeNull();
   });
 
   it("turns a health reply into the kinds, and a refused reply into a failure", () => {
@@ -432,7 +446,7 @@ describe("parseKinds", () => {
     expect(
       readingOutcome(
         { ok: true, reply: { kind: "done", text: reply, notice: null, output: null } },
-        (json) => parseKinds(json, "backends"),
+        (json) => kindsOfReply(json, "backends"),
         "health",
       ),
     ).toEqual({
@@ -442,7 +456,7 @@ describe("parseKinds", () => {
     expect(
       readingOutcome(
         { ok: true, reply: { kind: "refused", reason: "daemon busy", notice: null } },
-        (json) => parseKinds(json, "backends"),
+        (json) => kindsOfReply(json, "backends"),
         "health",
       ),
     ).toEqual({ ok: false, failure: { code: "command_refused", detail: "daemon busy" } });

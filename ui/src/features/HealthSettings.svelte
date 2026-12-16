@@ -2,7 +2,6 @@
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, LiveStatus, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
-import { loadHealthSnapshot } from "../model/creation";
 import {
   checksByGroup,
   type HealthSnapshot,
@@ -10,16 +9,18 @@ import {
   snapshotVerdict,
   verdictLook,
 } from "../model/health";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import { clockOfDay } from "../model/time";
 import HealthCheckRow from "./HealthCheckRow.svelte";
 
 interface Props {
+  health: HealthSource;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 let reading = $state<Reading<HealthSnapshot> | null>(null);
@@ -42,7 +43,7 @@ async function load() {
   pending = true;
   await applyLatest(
     startLoad,
-    () => loadHealthSnapshot(language),
+    () => health.readSnapshot(language),
     (next) => {
       reading = next;
       pending = false;

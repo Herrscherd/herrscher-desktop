@@ -50,6 +50,7 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
 
 const snapshot: HealthSnapshot = {
   daemon: { pid: 1, version: "v1", socket: "/s" },
+  selfTools: null,
   checks: [
     check({ group: "core", name: "daemon" }),
     check({ name: "claude", account: "work", state: "degraded" }),
@@ -129,7 +130,7 @@ describe("steps", () => {
 
   it("finds the daemon check of the core group", () => {
     expect(daemonCheck(snapshot)?.name).toBe("daemon");
-    expect(daemonCheck({ daemon: snapshot.daemon, checks: [] })).toBeNull();
+    expect(daemonCheck({ daemon: snapshot.daemon, checks: [], selfTools: null })).toBeNull();
   });
 
   it("lists the plugin interfaces the host left out, and only those", () => {
@@ -144,7 +145,11 @@ describe("steps", () => {
       remedy: null,
     };
     expect(
-      interfaceChecks({ daemon: snapshot.daemon, checks: [...snapshot.checks, left] }),
+      interfaceChecks({
+        daemon: snapshot.daemon,
+        checks: [...snapshot.checks, left],
+        selfTools: null,
+      }),
     ).toEqual([left]);
     expect(interfaceChecks(snapshot)).toEqual([]);
   });

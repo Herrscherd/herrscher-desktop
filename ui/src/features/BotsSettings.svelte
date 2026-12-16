@@ -7,6 +7,7 @@ import { type AgentProfile, replyLabel } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
 import { loadAgents, loadModels } from "../model/creation";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import type { ModelOption } from "../model/models";
@@ -14,10 +15,11 @@ import BotSettingsCard from "./BotSettingsCard.svelte";
 import NewAgent from "./NewAgent.svelte";
 
 interface Props {
+  health: HealthSource;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 let bots = $state<Listing<AgentProfile> | null>(null);
@@ -158,5 +160,5 @@ function modelText(profile: AgentProfile): string {
 </Stack>
 
 {#if creation !== null}
-  <NewAgent agents={creation} onclose={closeCreation} />
+  <NewAgent agents={creation} onclose={closeCreation} {health} />
 {/if}

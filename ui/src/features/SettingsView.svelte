@@ -29,6 +29,7 @@ import {
   Text,
   WandSparkles,
 } from "../lib/ui";
+import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
@@ -58,6 +59,7 @@ import UserAppsSettings from "./UserAppsSettings.svelte";
 import WorktreesSettings from "./WorktreesSettings.svelte";
 
 interface Props {
+  health: HealthSource;
   registry: Registry;
   version: string;
   daemonOnline: boolean;
@@ -65,7 +67,7 @@ interface Props {
   navOpen?: boolean;
 }
 
-let { registry, version, daemonOnline, onclose, navOpen = $bindable(false) }: Props = $props();
+let { registry, version, daemonOnline, onclose, navOpen = $bindable(false), health }: Props = $props();
 
 const { language, label, t } = useLocale();
 const section = $derived(registry.route.params.section ?? "hosts");
@@ -194,13 +196,13 @@ onMount(() => {
 {#snippet column()}
   <Column width={layout.width} paddingCss={layout.padding}>
     {#if section === "providers"}
-      <ProvidersSettings {registry} {daemonOnline} />
+      <ProvidersSettings {registry} {daemonOnline} {health} />
     {:else if section === "skills"}
       <SkillsSettings {daemonOnline} />
     {:else if section === "memory"}
-      <MemorySettings {daemonOnline} />
+      <MemorySettings {daemonOnline} {health} />
     {:else if section === "mcp"}
-      <McpSettings {daemonOnline} />
+      <McpSettings {daemonOnline} {health} />
     {:else if section === "approvals"}
       <ApprovalsSettings />
     {:else if section === "hosts"}
@@ -208,13 +210,13 @@ onMount(() => {
     {:else if section === "worktrees"}
       <WorktreesSettings {daemonOnline} />
     {:else if section === "passerelles"}
-      <PasserellesSettings {registry} {daemonOnline} />
+      <PasserellesSettings {registry} {daemonOnline} {health} />
     {:else if section === "bots"}
-      <BotsSettings {daemonOnline} />
+      <BotsSettings {daemonOnline} {health} />
     {:else if section === "privacy"}
       <PrivacySettings {daemonOnline} />
     {:else if section === "health"}
-      <HealthSettings {daemonOnline} />
+      <HealthSettings {daemonOnline} {health} />
     {:else if section === "appearance"}
       <AppearanceSettings {registry} />
     {:else if section === "notifications"}

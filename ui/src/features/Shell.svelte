@@ -393,6 +393,7 @@ onMount(() => {
       {registry}
       version={workspace.version}
       daemonOnline={workspace.online}
+      health={workspace.health}
       onclose={() => registry.open(sessionsRoute)}
       bind:navOpen={settingsNavOpen}
     />

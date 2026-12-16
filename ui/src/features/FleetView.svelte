@@ -46,7 +46,6 @@ import {
   type Tone,
 } from "../lib/ui";
 import { wordInitials } from "../model/agents";
-import { loadGatewayChecks } from "../model/creation";
 import {
   activityText,
   awaitingAgeText,
@@ -228,7 +227,7 @@ $effect(() => {
 async function loadGateways() {
   await applyLatest(
     startGatewayRead,
-    () => loadGatewayChecks(language),
+    () => workspace.health.readGatewayChecks(language),
     (next) => {
       gateways = next;
     },

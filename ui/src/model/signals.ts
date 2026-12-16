@@ -1,5 +1,6 @@
 import type { CommandOutcome, Failure } from "../daemon";
 import type { Translate } from "../i18n";
+import type { Reading } from "./listing";
 
 export type SignalName =
   | "health"
@@ -46,6 +47,19 @@ export function readSignal<T>(
     };
   }
   return { ok: true, value };
+}
+
+export function readingOfSignal<T>(reading: SignalReading<T>): Reading<T> {
+  if (reading.ok) {
+    return { ok: true, value: reading.value };
+  }
+  return {
+    ok: false,
+    failure:
+      reading.fault.kind === "refused"
+        ? { code: "command_refused", detail: reading.fault.reason }
+        : reading.fault.failure,
+  };
 }
 
 export const signalNames: readonly SignalName[] = [

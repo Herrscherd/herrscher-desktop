@@ -31,8 +31,8 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
-import { type GatewayCheck, gatewayChecksOf } from "./gateways";
-import { type HealthSnapshot, parseHealth } from "./health";
+import type { GatewayCheck } from "./gateways";
+import { HealthSource } from "./health.svelte";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
@@ -173,9 +173,9 @@ export class Workspace {
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
-  healthSnapshot = $state.raw<HealthSnapshot | null>(null);
+  readonly health = new HealthSource();
   get gatewayChecks(): GatewayCheck[] {
-    return this.healthSnapshot === null ? [] : gatewayChecksOf(this.healthSnapshot);
+    return this.health.gatewayChecks;
   }
   dailySpend = $state.raw<DailySpend | null>(null);
   schedules = $state.raw<ScheduleRow[]>([]);
@@ -714,28 +714,18 @@ export class Workspace {
     const grantedCall = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
       ? runCommand(grantedArgv(), language)
       : null;
-    const [
-      healthCall,
-      overview,
-      approvals,
-      granted,
-      infos,
-      usageCall,
-      hosts,
-      schedules,
-      projectList,
-    ] = await Promise.all([
-      timed(["health", "--json"]),
-      runCommand(["session", "overview"], language),
-      runCommand(["approve", "list", "--json"], language),
-      grantedCall,
-      runCommand(["session", "info"], language),
-      timed(["usage", "--range", "24h", "--json"]),
-      runCommand(["host", "list", "--json"], language),
-      runCommand(["schedule", "list", "--json"], language),
-      projectCall,
-    ]);
-    const health = healthCall.reply;
+    const [health, overview, approvals, granted, infos, usageCall, hosts, schedules, projectList] =
+      await Promise.all([
+        this.health.refresh(language),
+        runCommand(["session", "overview"], language),
+        runCommand(["approve", "list", "--json"], language),
+        grantedCall,
+        runCommand(["session", "info"], language),
+        timed(["usage", "--range", "24h", "--json"]),
+        runCommand(["host", "list", "--json"], language),
+        runCommand(["schedule", "list", "--json"], language),
+        projectCall,
+      ]);
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
       return;
@@ -743,21 +733,9 @@ export class Workspace {
     this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
       this.hostRows = list;
     });
-    this.#settle(
-      "health",
-      readSignal(
-        health,
-        (json) => {
-          const snapshot = parseHealth(json);
-          return snapshot !== null && snapshot.daemon.version !== "" ? snapshot : null;
-        },
-        "health",
-      ),
-      (snapshot) => {
-        this.version = snapshot.daemon.version;
-        this.healthSnapshot = snapshot;
-      },
-    );
+    this.#settle("health", health, (snapshot) => {
+      this.version = snapshot.daemon.version;
+    });
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
     });
