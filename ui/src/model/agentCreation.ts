@@ -1,6 +1,9 @@
+import type { Translate } from "../i18n";
 import { copyEdits, editArgv } from "./agentFields";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile } from "./agentProfile";
+import { checkReady, type KindCheck, stateLook } from "./health";
+import { vendorLabel } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
 
 const noHostsReply = "null";
@@ -14,6 +17,16 @@ export interface AgentDraft {
 
 export function canCreateAgent(draft: AgentDraft, taken: readonly string[]): boolean {
   return agentNameProblem(draft.name, taken) === null;
+}
+
+export function backendOptionLabel(kind: KindCheck, translate: Translate): string {
+  const name = vendorLabel(kind.name, translate);
+  return checkReady(kind.state)
+    ? name
+    : translate("agents.create.backendOption", {
+        name,
+        state: translate(stateLook(kind.state).key),
+      });
 }
 
 export function agentCreateArgv(draft: AgentDraft): string[] {

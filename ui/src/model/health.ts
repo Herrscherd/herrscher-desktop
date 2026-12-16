@@ -1,5 +1,6 @@
-import type { MessageKey, MessageParams } from "../i18n";
+import type { MessageKey, MessageParams, Translate } from "../i18n";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
+import { vendorHealthGroup, vendorLabel } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
@@ -8,7 +9,7 @@ export type HealthState = (typeof healthStates)[number];
 export const healthGroups = [
   "core",
   "gateways",
-  "backends",
+  vendorHealthGroup,
   "compaction",
   "memory",
   "keys",
@@ -43,8 +44,11 @@ export interface HealthCheck {
   remedy: Notice | null;
 }
 
-export function identityLabel(identity: { name: string; displayName: string }): string {
-  return identity.displayName !== "" ? identity.displayName : identity.name;
+export function identityLabel(
+  identity: { name: string; displayName: string },
+  translate: Translate,
+): string {
+  return identity.displayName !== "" ? identity.displayName : vendorLabel(identity.name, translate);
 }
 
 export interface HealthDaemon {
@@ -241,7 +245,7 @@ export function stateChipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err
 export const healthGroupLooks = {
   core: "health.group.core",
   gateways: "health.group.gateways",
-  backends: "health.group.backends",
+  [vendorHealthGroup]: "health.group.backends",
   compaction: "health.group.compaction",
   memory: "health.group.memory",
   keys: "health.group.keys",
@@ -289,7 +293,7 @@ export function verdictLook(verdict: Verdict): VerdictLook {
 export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {
   return (
     snapshot?.checks.find(
-      (check) => check.group === "backends" && check.name === vendor && check.isDefault,
+      (check) => check.group === vendorHealthGroup && check.name === vendor && check.isDefault,
     )?.account ?? ""
   );
 }

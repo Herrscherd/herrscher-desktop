@@ -14,11 +14,14 @@ import {
   fleetTotals,
   gatewayStrip,
   oldestWaitText,
+  quotaHintOf,
+  rowVendorText,
   sortRows,
   spendText,
   surfaceKey,
   surfaceRows,
   toggleSort,
+  type UsageQuota,
   usageQuotaOf,
 } from "./fleet";
 import type { Approval, Overview, SessionInfo } from "./overview";
@@ -681,5 +684,23 @@ describe("gatewayStrip", () => {
       hidden: 2,
     });
     expect(gatewayStrip(["a", "b", "c", "d", "e", "f"])).toEqual({ shown: ["a", "b"], hidden: 4 });
+  });
+});
+
+describe("vendor names in the fleet", () => {
+  it("names the vendor of a row through the registry", () => {
+    expect(rowVendorText(row("a", { vendor: "claude" }), translator("fr"))).toBe("Claude");
+    expect(rowVendorText(row("a", { vendor: "grok" }), english)).toBe("grok");
+    expect(rowVendorText(row("a", { vendor: null }), english)).toBe("");
+  });
+
+  it("names the vendor of a quota in its hint", () => {
+    const quota: UsageQuota = {
+      vendor: "codex",
+      usedPercent: 40,
+      account: "work",
+      window: "weekly",
+    };
+    expect(quotaHintOf(quota, english)).toBe(`Codex, work, ${english("fleet.window.weekly")}`);
   });
 });

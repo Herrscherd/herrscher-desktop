@@ -1,12 +1,13 @@
 import type { FlagStorage } from "./focus";
 import { checkReady, type HealthCheck, type HealthGroup, type HealthSnapshot } from "./health";
 import { normalizeSearch } from "./models";
+import { vendorHealthGroup } from "./vendors";
 
 export const firstRunSteps = ["daemon", "providers", "project"] as const;
 export type FirstRunStep = (typeof firstRunSteps)[number];
 
 const stepGroups: Partial<Record<FirstRunStep, readonly HealthGroup[]>> = {
-  providers: ["backends"],
+  providers: [vendorHealthGroup],
 };
 
 const daemonGroup: HealthGroup = "core";
