@@ -492,9 +492,47 @@ const footerThread = {
     {
       author: "Toi",
       body: "Garde le sentinel derrière FieldError pour que errors.Is marche encore côté passerelles.",
-      createdAt: "2026-12-15T08:00:00Z",
+      createdAt: minutesAgo(0),
     },
   ],
+};
+
+const recordedPullRequestReplies: Record<string, string> = {
+  [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({
+    recorded: true,
+    number: 286,
+    url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
+    state: "open",
+    draft: false,
+    merge: "clean",
+    checks: "passed",
+    headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
+  }),
+  [`session pr status --name=${reviewedSession} --json`]: JSON.stringify({
+    title: "Schéma neutre du protocole client",
+    head: footerBranch,
+    base: footerBase,
+  }),
+  [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
+    {
+      name: "ui",
+      status: "completed",
+      conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+    {
+      name: "rust",
+      status: "completed",
+      conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+    {
+      name: "fidelity",
+      status: "completed",
+      conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+  ]),
 };
 
 function reviewReplies(
@@ -785,7 +823,10 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
-    replies: reviewReplies(footerBase, footerBranch, true, [footerThread]),
+    replies: {
+      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
+      ...recordedPullRequestReplies,
+    },
   },
   ModeRevue: {
     kind: "view",
@@ -794,41 +835,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: reviewedSession,
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({
-        recorded: true,
-        number: 286,
-        url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
-        state: "open",
-        draft: false,
-        merge: "clean",
-        checks: "passed",
-        headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
-      }),
-      [`session pr status --name=${reviewedSession} --json`]: JSON.stringify({
-        title: "Schéma neutre du protocole client",
-        head: footerBranch,
-        base: footerBase,
-      }),
-      [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
-        {
-          name: "ui",
-          status: "completed",
-          conclusion: "success",
-          url: "https://github.com/Herrscherd/herrscher-desktop/actions",
-        },
-        {
-          name: "rust",
-          status: "completed",
-          conclusion: "success",
-          url: "https://github.com/Herrscherd/herrscher-desktop/actions",
-        },
-        {
-          name: "fidelity",
-          status: "completed",
-          conclusion: "success",
-          url: "https://github.com/Herrscherd/herrscher-desktop/actions",
-        },
-      ]),
+      ...recordedPullRequestReplies,
     },
   },
   ReviewGitUnavailable: {

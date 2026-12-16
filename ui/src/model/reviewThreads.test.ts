@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { type PatchLine, renderedNewLines } from "./review";
 import {
   fileLevelThreads,
-  fixRequestText,
   openThreadCount,
   parseThreads,
   type ReviewThread,
@@ -125,32 +124,5 @@ describe("threadPlace", () => {
     const base = { id: "a", resolved: false, comments: [] };
     expect(threadPlace({ ...base, path: "x.go", line: 12 })).toBe("x.go:12");
     expect(threadPlace({ ...base, path: "x.go", line: null })).toBe("x.go");
-  });
-});
-
-describe("fixRequestText", () => {
-  it("lists the place and the first comment after the prompt", () => {
-    const thread = {
-      id: "a",
-      path: "x.go",
-      line: 3,
-      resolved: false,
-      comments: [{ author: "Grok", body: "bug", createdAt: "" }],
-    };
-    expect(fixRequestText("Corrige :", thread)).toBe("Corrige :\n- x.go:3 : bug");
-  });
-
-  it("quotes the first comment when the thread has several", () => {
-    const thread = {
-      id: "a",
-      path: "x.go",
-      line: 3,
-      resolved: false,
-      comments: [
-        { author: "Grok", body: "premier constat", createdAt: "" },
-        { author: "ana", body: "réponse", createdAt: "" },
-      ],
-    };
-    expect(fixRequestText("Corrige :", thread)).toBe("Corrige :\n- x.go:3 : premier constat");
   });
 });

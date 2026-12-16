@@ -39,7 +39,6 @@ import {
   TextField,
   tabElementId,
   Undo2,
-  WandSparkles,
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
@@ -76,7 +75,6 @@ import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../mode
 import { ageOf, reviewersOf } from "../model/reviewers";
 import {
   fileLevelThreads,
-  fixRequestText,
   loadThreads,
   openThreadCount,
   type ReviewThread,
@@ -299,11 +297,6 @@ function askAgent(target: string, threads: ReviewThread[]) {
   void runAction(() => sendToAgent(target, text, language), target);
 }
 
-function fixThread(target: string, thread: ReviewThread) {
-  const text = fixRequestText(t("review.fixRequest"), thread);
-  void runAction(() => sendToAgent(target, text, language), target);
-}
-
 function fileLabel(file: ChangedFile): string {
   return file.oldPath === null ? file.path : t("review.rename", { from: file.oldPath, to: file.path });
 }
@@ -484,14 +477,13 @@ function onkeydown(event: KeyboardEvent) {
                 <Text size="xs" tone="di" numeric wrap="nowrap" title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
+                {:else if index === 0}
+                  <Text size="xs" tone="warn">{t("review.thread.open")}</Text>
                 {/if}
                 {#if index === 0 && name !== null && !thread.resolved}
                   <Spacer />
                   <Button variant="ghost" size="sm" loose iconBleed icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
-                  </Button>
-                  <Button variant="outline" size="sm" loose iconBleed icon={WandSparkles} iconSize={12} disabled={actionBusy} onclick={() => fixThread(name, thread)}>
-                    {t("review.fix")}
                   </Button>
                 {/if}
               </Stack>
