@@ -48,7 +48,8 @@ describe("theme tokens", () => {
   });
 
   it("reprend la pile monospace de la maquette à la lettre", () => {
-    expect(dark.mono).toBe('"JetBrains Mono", monospace');
+    expect(dark.mono).toBe('"JetBrains Mono", ui-monospace, monospace');
+    expect(dark["mono-key"]).toBe('"JetBrains Mono", monospace');
   });
 
   it("keeps the neutral skill tint in every theme", () => {
