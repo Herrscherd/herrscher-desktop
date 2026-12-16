@@ -28,7 +28,7 @@ import {
   finishedSpanMs,
   runningSpanMs,
   stepCount,
-  stepsSpanMs,
+  stepsSpan,
   type ToolEntry,
   type TurnItem,
 } from "../model/transcript";
@@ -85,11 +85,16 @@ function durationOf(entry: ToolEntry): string {
 }
 
 function stepsLabel(): string {
-  const span = stepsSpanMs(items);
+  const span = stepsSpan(items);
   if (span === null) {
     return steps === 1 ? t("turn.stepOne") : t("turn.steps", { count: steps });
   }
-  const duration = durationText(span, t);
+  const duration = durationText(span.milliseconds, t);
+  if (span.running) {
+    return steps === 1
+      ? t("turn.stepOneRunning", { duration })
+      : t("turn.stepsRunning", { count: steps, duration });
+  }
   return steps === 1 ? t("turn.stepOneDuration", { duration }) : t("turn.stepsDuration", { count: steps, duration });
 }
 

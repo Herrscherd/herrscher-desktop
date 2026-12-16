@@ -73,12 +73,22 @@ export function finishedSpanMs(entry: ToolEntry): number | null {
   return Math.max(0, entry.endedAt - entry.since);
 }
 
-export function stepsSpanMs(items: TurnItem[]): number | null {
-  const spans = items
-    .flatMap((item) => (item.kind === "steps" ? item.entries : []))
-    .map(finishedSpanMs)
-    .filter((span): span is number => span !== null);
-  return spans.length === 0 ? null : spans.reduce((total, span) => total + span, 0);
+export interface StepsSpan {
+  milliseconds: number;
+  running: boolean;
+}
+
+export function stepsSpan(items: TurnItem[]): StepsSpan | null {
+  const entries = items.flatMap((item) => (item.kind === "steps" ? item.entries : []));
+  const spans = entries.map(finishedSpanMs).filter((span): span is number => span !== null);
+  const running = entries.some((entry) => entry.since !== null && entry.endedAt === null);
+  if (spans.length === 0 && !running) {
+    return null;
+  }
+  return {
+    milliseconds: spans.reduce((total, span) => total + span, 0),
+    running,
+  };
 }
 
 export function runningSpanMs(entry: ToolEntry, now: number | null): number | null {

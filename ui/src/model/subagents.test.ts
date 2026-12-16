@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DaemonClock } from "./clock";
 import type { Session, SessionUsage } from "./sessions";
 import {
+  lastFlags,
   lineageOf,
   lineageRows,
   parentChain,
   runningCountOf,
+  subagentCounts,
   subagentsOf,
   subagentThread,
   topLevel,
@@ -177,9 +179,9 @@ describe("subagentThread", () => {
     ]);
   });
 
-  it("reports zero cost and zero turns when the daemon sent no usage", () => {
+  it("reports no cost and zero turns when the daemon sent no usage", () => {
     const sessions = [session("lead", ""), session("neuf", "lead", { usage: null })];
-    expect(subagentThread(sessions, "lead", now)[0]).toMatchObject({ cost: 0, turns: 0 });
+    expect(subagentThread(sessions, "lead", now)[0]).toMatchObject({ cost: null, turns: 0 });
   });
 
   it("is empty for a member of a parent cycle", () => {
@@ -411,5 +413,53 @@ describe("lineage running count", () => {
       throw new Error("no lineage");
     }
     expect(runningCountOf(lineage)).toBe(3);
+  });
+});
+
+describe("subagentCounts", () => {
+  it("counts the subagents of every parent in one pass", () => {
+    const sessions = [
+      session("lead", ""),
+      session("inventaire-tui", "lead"),
+      session("schema-draft", "lead"),
+      session("sous-sous", "inventaire-tui"),
+      session("solo", ""),
+    ];
+    const counts = subagentCounts(sessions);
+    expect(counts.get("lead")).toBe(2);
+    expect(counts.get("inventaire-tui")).toBe(1);
+    expect(counts.has("solo")).toBe(false);
+    expect(counts.get("sous-sous")).toBeUndefined();
+  });
+
+  it("agrees with subagentsOf for every session", () => {
+    const sessions = [session("lead", ""), session("a", "lead"), session("b", "a")];
+    const counts = subagentCounts(sessions);
+    for (const candidate of sessions) {
+      expect(counts.get(candidate.name) ?? 0).toBe(subagentsOf(sessions, candidate.name).length);
+    }
+  });
+});
+
+describe("subagent cost", () => {
+  it("reports an unknown cost as null when the session has no usage", () => {
+    const sessions = [session("lead", ""), session("sans-usage", "lead", { usage: null })];
+    expect(subagentThread(sessions, "lead", now)[0]?.cost).toBeNull();
+  });
+
+  it("reports the recorded cost when usage is known", () => {
+    const sessions = [session("lead", ""), session("avec-usage", "lead")];
+    expect(subagentThread(sessions, "lead", now)[0]?.cost).toBe(0.31);
+  });
+});
+
+describe("lastFlags", () => {
+  it("marks the last child of each branch so the connector stops there", () => {
+    const rows = [{ depth: 1 }, { depth: 2 }, { depth: 2 }, { depth: 1 }];
+    expect(lastFlags(rows)).toEqual([false, false, true, true]);
+  });
+
+  it("marks a lone row as last", () => {
+    expect(lastFlags([{ depth: 1 }])).toEqual([true]);
   });
 });

@@ -22,7 +22,7 @@ import {
 } from "../lib/ui";
 import type { SubagentsMode } from "../model/registry";
 import { titleOf } from "../model/sessions";
-import { subagentsOf, subagentThread } from "../model/subagents";
+import { lastFlags, subagentCounts, subagentThread } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import SubagentLine from "./SubagentLine.svelte";
@@ -47,18 +47,11 @@ const { t } = useLocale();
 
 let query = $state("");
 let runningOnly = $state(false);
-let searchInput: HTMLInputElement | null = $state(null);
 const needle = $derived(query.trim().toLowerCase());
+const countsByParent = $derived(subagentCounts(workspace.sessions));
 
 function matches(label: string): boolean {
   return needle === "" || label.toLowerCase().includes(needle);
-}
-
-function focusSearch(event: KeyboardEvent) {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-    event.preventDefault();
-    searchInput?.focus();
-  }
 }
 
 function toggleRunning() {
@@ -66,7 +59,7 @@ function toggleRunning() {
 }
 
 const salons = $derived(
-  workspace.sessions.filter((session) => subagentsOf(workspace.sessions, session.name).length > 0 && matches(titleOf(session))),
+  workspace.sessions.filter((session) => (countsByParent.get(session.name) ?? 0) > 0 && matches(titleOf(session))),
 );
 const allThreads = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const threads = $derived(
@@ -74,17 +67,11 @@ const threads = $derived(
     (entry) => matches(entry.task === "" ? entry.name : entry.task) && (!runningOnly || entry.status === "running"),
   ),
 );
-const threadRows = $derived(
-  threads.map((entry, index) => ({
-    entry,
-    last: index === threads.length - 1 || (threads[index + 1]?.depth ?? 0) <= entry.depth,
-  })),
-);
+const lasts = $derived(lastFlags(threads));
+const threadRows = $derived(threads.map((entry, index) => ({ entry, last: lasts[index] ?? true })));
 const running = $derived(allThreads.filter((entry) => entry.status === "running").length);
 const hostCount = $derived(workspace.hostRows.length);
 </script>
-
-<svelte:window onkeydown={focusSearch} />
 
 <Sidebar label={t("subagents.label")} fid="sous-agents-sidebar" {overlay}>
   {#snippet header()}
@@ -97,7 +84,7 @@ const hostCount = $derived(workspace.hostRows.length);
   {/snippet}
   {#snippet children()}
     <Stack direction="row" align="center" gap={1} padding={2}>
-      <SearchField bind:value={query} bind:ref={searchInput} label={t("sessions.searchLabel")} placeholder={t("sessions.search")}>
+      <SearchField bind:value={query} label={t("sessions.searchLabel")} placeholder={t("sessions.search")}>
         {#snippet hint()}
           <Kbd decorative>{t("focus.modifier.ctrl")}</Kbd>
           <Kbd decorative>K</Kbd>
@@ -121,7 +108,7 @@ const hostCount = $derived(workspace.hostRows.length);
           <Text size="xs" tone="di" fontSize="10.5px" mono truncate>{salon.branch}</Text>
           <Stack direction="row" align="center" gapCss="3px">
             <Icon glyph={Bot} size={12} tone="agent" />
-            <Text size="xs" tone="di" fontSize="11px" numeric>{subagentsOf(workspace.sessions, salon.name).length}</Text>
+            <Text size="xs" tone="di" fontSize="11px" numeric>{countsByParent.get(salon.name) ?? 0}</Text>
           </Stack>
         </Stack>
       </ListItem>

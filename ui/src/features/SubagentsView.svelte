@@ -3,6 +3,7 @@ import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Column, Crumb, EmptyState, MessageSquare, Pane, ScrollArea, Stack, Text } from "../lib/ui";
 import { formatDollars } from "../model/format";
+import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
@@ -52,7 +53,7 @@ onDestroy(() => salon.close());
   <Pane label={t("subagents.label")} fid="sous-agents-top">
     {#snippet header()}
       {#if focusInfo !== null && focusInfo.project !== ""}
-        <Crumb initials={focusInfo.project.slice(0, 2).toUpperCase()} project={focusInfo.project} title={titleOf(focusSession)} />
+        <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(focusSession)} />
       {:else}
         <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
       {/if}
@@ -92,10 +93,12 @@ onDestroy(() => salon.close());
             <Text size="xs" tone="di">{t("subagents.detail.context")}</Text>
             <Text size="xs" tone="tx" numeric>{contextLabel}</Text>
           </Stack>
-          <Stack direction="row" gap={2}>
-            <Text size="xs" tone="di">{t("subagents.detail.cost")}</Text>
-            <Text size="xs" tone="tx" numeric>{formatDollars(language, focusEntry.cost)}</Text>
-          </Stack>
+          {#if focusEntry.cost !== null}
+            <Stack direction="row" gap={2}>
+              <Text size="xs" tone="di">{t("subagents.detail.cost")}</Text>
+              <Text size="xs" tone="tx" numeric>{formatDollars(language, focusEntry.cost)}</Text>
+            </Stack>
+          {/if}
         </Stack>
       {/if}
     </Stack>

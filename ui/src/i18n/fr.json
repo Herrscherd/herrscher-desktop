@@ -94,6 +94,8 @@
   "turn.stepOne": "1 étape",
   "turn.stepOneDuration": "1 étape, {duration}",
   "turn.stepsDuration": "{count} étapes, {duration}",
+  "turn.stepOneRunning": "1 étape, {duration} en cours",
+  "turn.stepsRunning": "{count} étapes, {duration} en cours",
   "turn.durationSeconds": "{seconds} s",
   "turn.durationMinutes": "{minutes} min {seconds}",
   "duration.hour.one": "{count} heure",

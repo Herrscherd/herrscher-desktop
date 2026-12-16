@@ -37,7 +37,9 @@ const { language, t } = useLocale();
             {:else if entry.lastTurnMilliseconds > 0}
               <Text size="xs" tone="di" numeric>{durationText(entry.lastTurnMilliseconds, t)}</Text>
             {/if}
-            <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
+            {#if entry.cost !== null}
+              <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
+            {/if}
             <Button
               variant="ghost"
               size="sm"

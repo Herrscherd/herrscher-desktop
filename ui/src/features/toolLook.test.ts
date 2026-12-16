@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toolVerb } from "./toolLook";
+import { toolDoneTone, toolVerb } from "./toolLook";
 
 describe("toolVerb", () => {
   it("names a running shell step as launched", () => {
@@ -12,5 +12,15 @@ describe("toolVerb", () => {
 
   it("keeps the verb of the other tools while they run", () => {
     expect(toolVerb("Read", true)).toBe("tool.read");
+  });
+});
+
+describe("toolDoneTone", () => {
+  it("colours a finished read with the muted tone", () => {
+    expect(toolDoneTone("Read")).toBe("mu");
+  });
+
+  it("falls back to the muted tone for an unknown tool", () => {
+    expect(toolDoneTone("OutilInconnu")).toBe("mu");
   });
 });
