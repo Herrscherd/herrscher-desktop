@@ -37,6 +37,23 @@ describe("fixtureEventLines", () => {
     expect(fixtureEventLines(salonTurns, "inconnue")).toEqual([]);
   });
 
+  it("interleaves the sessions in the delivery order", () => {
+    expect(interleavedLines(salonTurns).map(([session]) => session)).toEqual([
+      "protocole-client",
+      "protocole-client",
+      "inventaire-tui",
+      "inventaire-tui",
+      "schema-draft",
+      "schema-draft",
+      "inventaire-tui",
+      "inventaire-tui",
+      "inventaire-tui",
+      "inventaire-tui",
+      "protocole-client",
+      "schema-draft",
+    ]);
+  });
+
   it("delivers every frame once, keeping each session in its own order", () => {
     const delivered = interleavedLines(salonTurns);
     const sessions = Object.keys(salonTurns);
