@@ -181,8 +181,11 @@ const namedColour = new RegExp(
 );
 const declarationValue = /(?<![\w-])-{0,2}[a-z][a-z-]*\s*:\s*([^;{}]*)/g;
 const styleBlock = /<style\b[^>]*>([\s\S]*?)<\/style>/g;
-const styleAttribute = /(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-const styleDirective = /(?<![\w-])style:[\w-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'{}>]+))/g;
+const styleAttribute = /(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\})/g;
+const styleDirective =
+  /(?<![\w-])style:[\w-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\}|([^\s"'{}>]+))/g;
+const stringLiteral = /(["'`])([^"'`]*)\1/g;
+const braceExpression = /\{[^{}]*\}/g;
 const sizedDeclaration =
   /(^|[\s;{"'`])((?:font-size|font|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
 const pixelLength = /(?<![\w.-])-?\d*\.?\d+px\b/;
@@ -209,6 +212,38 @@ function valueSpan(
   return { start: end - source.length, source, declarations };
 }
 
+function literalStringContents(expression: string): string {
+  return [...expression.matchAll(stringLiteral)].reduce(
+    (masked, match) => {
+      const start = (match.index ?? 0) + 1;
+      const content = match[2] ?? "";
+      return masked.slice(0, start) + content + masked.slice(start + content.length);
+    },
+    expression.replace(/[\s\S]/g, " "),
+  );
+}
+
+function maskExpressions(value: string): string {
+  return value.replace(braceExpression, literalStringContents);
+}
+
+function attributeSpan(match: RegExpMatchArray): StyleSpan {
+  const expression = match[3];
+  if (expression !== undefined) {
+    return valueSpan(match, literalStringContents(expression), 1, true);
+  }
+  return valueSpan(match, maskExpressions(match[1] ?? match[2] ?? ""), 1, true);
+}
+
+function directiveSpan(match: RegExpMatchArray): StyleSpan {
+  const [, doubleQuoted, singleQuoted, expression, bare] = match;
+  if (expression !== undefined) {
+    return valueSpan(match, literalStringContents(expression), 1, false);
+  }
+  if (bare !== undefined) return valueSpan(match, bare, 0, false);
+  return valueSpan(match, maskExpressions(doubleQuoted ?? singleQuoted ?? ""), 1, false);
+}
+
 function styleSpans(path: string, text: string): StyleSpan[] {
   if (path.endsWith(".css")) return [{ start: 0, source: text, declarations: true }];
   if (!path.endsWith(".svelte")) return [];
@@ -216,17 +251,8 @@ function styleSpans(path: string, text: string): StyleSpan[] {
     ...[...text.matchAll(styleBlock)].map((match) =>
       valueSpan(match, match[1] ?? "", "</style>".length, true),
     ),
-    ...[...text.matchAll(styleAttribute)].map((match) =>
-      valueSpan(match, match[1] ?? match[2] ?? "", 1, true),
-    ),
-    ...[...text.matchAll(styleDirective)].map((match) =>
-      valueSpan(
-        match,
-        match[1] ?? match[2] ?? match[3] ?? "",
-        match[3] === undefined ? 1 : 0,
-        false,
-      ),
-    ),
+    ...[...text.matchAll(styleAttribute)].map(attributeSpan),
+    ...[...text.matchAll(styleDirective)].map(directiveSpan),
   ];
 }
 
@@ -364,5 +390,40 @@ describe("tokens de design dans les composants", () => {
     expect(namedColourOffenders(chipStyle, ".chip {\n  border: 1px solid\n    white;\n}")).toEqual([
       "lib/ui/Chip.css:3 white",
     ]);
+  });
+
+  it("signale une couleur nommée littérale dans une expression de style=", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      namedColourOffenders(chip, `<span style="color: {on ? 'white' : tone}"></span>`),
+    ).toEqual(["lib/ui/Chip.svelte:1 white"]);
+    expect(namedColourOffenders(chip, `<span style={"color: white"}></span>`)).toEqual([
+      "lib/ui/Chip.svelte:1 white",
+    ]);
+  });
+
+  it("signale une couleur nommée littérale dans une expression de style:", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, `<span style:color={on ? 'white' : tone}></span>`)).toEqual([
+      "lib/ui/Chip.svelte:1 white",
+    ]);
+  });
+
+  it("signale une taille littérale écrite dans une chaîne de style= en expression", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(sizeOffenders(chip, `<span style={"padding: 12px"}></span>`)).toEqual([
+      'lib/ui/Chip.svelte:1 "padding: 12px',
+    ]);
+  });
+
+  it("ne signale pas une référence à un token ni une valeur calculée dans une expression", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      namedColourOffenders(
+        chip,
+        `<span style="color: {on ? 'var(--ok)' : 'var(--tx)'}" style:background={tone} style={tone}></span>`,
+      ),
+    ).toEqual([]);
+    expect(sizeOffenders(chip, `<span style="padding: {n}px"></span>`)).toEqual([]);
   });
 });
