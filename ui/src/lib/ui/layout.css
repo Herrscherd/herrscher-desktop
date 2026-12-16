@@ -45,12 +45,7 @@
   }
 
   .ui-meta-below > .ui-meta > * {
-    flex: 0 1 auto !important;
-  }
-
-  .ui-meta-below > .ui-meta .progress {
-    flex: 1 1 56px;
-    min-width: 40px;
+    flex: 0 1 auto;
   }
 
   .ui-stack[data-justify="narrow-end"] {

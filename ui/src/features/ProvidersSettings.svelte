@@ -214,8 +214,8 @@ function remedyFor(card: ProviderCard): string | null {
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
                 <BrandMark name={card.name} size="card" reserve />
                 <Stack direction="column" grow gapCss="1px">
-                  <Stack direction="row" align="center" wrap gapCss="8px">
-                    <Text size="base" weight={500} tone="fg" truncate title={identityLabel(card)}>{identityLabel(card)}</Text>
+                  <Stack direction="row" align="center" gapCss="8px">
+                    <Text size="base" weight={500} tone="fg">{identityLabel(card)}</Text>
                     <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
                       <Chip outline>{t("health.default")}</Chip>
@@ -280,7 +280,7 @@ function remedyFor(card: ProviderCard): string | null {
                         <Stack basisCss="110px"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
                         <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
                           {#if weekly !== undefined}
-                            <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow />
+                            <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow fluid />
                             <Stack basisCss="30px" justify="end">
                               <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
                             </Stack>
