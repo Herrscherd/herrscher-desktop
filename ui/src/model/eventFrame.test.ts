@@ -370,7 +370,11 @@ describe("field types", () => {
     ],
     ["a todo whose state is a number", { t: "todos", todos: [{ text: "a", state: 3 }] }, "todos"],
     ["a value that is a number on a text frame", { t: "approval", value: 1 }, "value"],
-    ["a human frame whose delegated flag is text", { t: "human", delegated: "yes" }, "delegated"],
+    [
+      "a human frame whose delegated flag is the text true",
+      { t: "human", delegated: "true" },
+      "delegated",
+    ],
     ["a menu whose embedded JSON does not parse", { t: "menu", value: "{oops" }, "value"],
     [
       "an outbound frame whose files are text",
