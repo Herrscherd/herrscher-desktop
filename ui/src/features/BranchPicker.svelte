@@ -203,7 +203,9 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
                   size="sm"
                   label={t("newSession.branchDelete")}
                   onclick={() => remove(local)}
-                />
+                >
+                  {t("newSession.branchDelete")}
+                </Button>
               {/if}
             {/snippet}
           </RowWithAction>
