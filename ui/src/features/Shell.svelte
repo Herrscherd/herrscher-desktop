@@ -275,6 +275,7 @@ onMount(() => {
         registry.open(sessionsRoute);
         newSessionOpen = true;
       }}
+      onrules={() => registry.open(settingsRoute("approvals"))}
     />
   {:else if reviewOpen}
     <ReviewView {workspace} />

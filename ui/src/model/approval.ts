@@ -1,5 +1,7 @@
+import type { CommandOutcome } from "../daemon";
 import type { ApprovalRisk } from "./eventFrame";
 import type { Approval } from "./overview";
+import { decodeJson, isRow } from "./wire";
 
 export const approvalWaitMs = 5 * 60_000;
 export const refusalReasonMaxLength = 200;
@@ -89,6 +91,25 @@ export function approvalAnswerArgv(id: string, scope: ApprovalScope, reason: str
     case "deny":
       return denyArgv(id, reason);
   }
+}
+
+export function grantedArgv(): string[] {
+  return ["approve", "granted", "--json"];
+}
+
+export function parseGrantedToday(json: string): number | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
+  }
+  const granted = decoded.granted;
+  return typeof granted === "number" && Number.isInteger(granted) && granted >= 0 ? granted : null;
+}
+
+export function grantedTodayOf(outcome: CommandOutcome): number | null {
+  return outcome.ok && outcome.reply.kind !== "refused"
+    ? parseGrantedToday(outcome.reply.text)
+    : null;
 }
 
 function denyArgv(id: string, reason: string): string[] {
