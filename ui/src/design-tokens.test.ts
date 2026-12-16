@@ -181,13 +181,18 @@ const namedColour = new RegExp(
 );
 const declarationValue = /(?<![\w-])-{0,2}[a-z][a-z-]*\s*:\s*([^;{}]*)/g;
 const styleBlock = /<style\b[^>]*>([\s\S]*?)<\/style>/g;
-const styleAttribute = /(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\})/g;
-const styleDirective =
-  /(?<![\w-])style:[\w-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\}|([^\s"'{}>]+))/g;
-const stringLiteral = /(["'`])([^"'`]*)\1/g;
-const braceExpression = /\{[^{}]*\}/g;
+const braceBody = String.raw`(?:[^{}]|\{[^{}]*\})*`;
+const styleAttribute = new RegExp(
+  String.raw`(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const styleDirective = new RegExp(
+  String.raw`(?<![\w-])style:[\w-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\}|([^\s"'{}>]+))`,
+  "g",
+);
+const braceExpression = new RegExp(String.raw`\{${braceBody}\}`, "g");
 const sizedDeclaration =
-  /(^|[\s;{"'`])((?:font-size|font|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
+  /(?<=^|[\s;{"'`])((?:font-size|font|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
 const pixelLength = /(?<![\w.-])-?\d*\.?\d+px\b/;
 
 function lineOf(text: string, index: number): number {
@@ -213,14 +218,51 @@ function valueSpan(
 }
 
 function literalStringContents(expression: string): string {
-  return [...expression.matchAll(stringLiteral)].reduce(
-    (masked, match) => {
-      const start = (match.index ?? 0) + 1;
-      const content = match[2] ?? "";
-      return masked.slice(0, start) + content + masked.slice(start + content.length);
-    },
-    expression.replace(/[\s\S]/g, " "),
-  );
+  const visible = Array.from(expression, () => " ");
+  revealLiterals(expression, 0, expression.length, visible);
+  return visible.join("");
+}
+
+function revealLiterals(code: string, from: number, to: number, visible: string[]): void {
+  let cursor = from;
+  while (cursor < to) {
+    const char = code[cursor];
+    if (char === "`") {
+      cursor = revealTemplate(code, cursor + 1, to, visible);
+    } else if (char === "'" || char === '"') {
+      const close = code.indexOf(char, cursor + 1);
+      if (close === -1 || close >= to) return;
+      for (let index = cursor + 1; index < close; index++) visible[index] = code[index] ?? "";
+      cursor = close + 1;
+    } else {
+      cursor += 1;
+    }
+  }
+}
+
+function revealTemplate(code: string, from: number, to: number, visible: string[]): number {
+  let cursor = from;
+  while (cursor < to && code[cursor] !== "`") {
+    if (code[cursor] === "$" && code[cursor + 1] === "{") {
+      const close = closingBrace(code, cursor + 1, to);
+      revealLiterals(code, cursor + 2, close, visible);
+      cursor = close + 1;
+    } else {
+      visible[cursor] = code[cursor] ?? "";
+      cursor += 1;
+    }
+  }
+  return cursor + 1;
+}
+
+function closingBrace(code: string, open: number, to: number): number {
+  let depth = 0;
+  for (let cursor = open; cursor < to; cursor++) {
+    if (code[cursor] === "{") depth += 1;
+    if (code[cursor] === "}") depth -= 1;
+    if (depth === 0) return cursor;
+  }
+  return to;
 }
 
 function maskExpressions(value: string): string {
@@ -277,7 +319,7 @@ function namedColourOffenders(path: string, text: string): string[] {
 
 function sizeOffenders(path: string, text: string): string[] {
   return [...text.matchAll(sizedDeclaration)]
-    .filter(([, , , , value = ""]) => pixelLength.test(value))
+    .filter(([, , , value = ""]) => pixelLength.test(value))
     .map(
       (match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0].trim()}`,
     );
@@ -402,6 +444,24 @@ describe("tokens de design dans les composants", () => {
     ]);
   });
 
+  it("signale une couleur nommée littérale dans une chaîne de template de style=", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      namedColourOffenders(chip, `<span style={\`color: \${on ? 'white' : tone}\`}></span>`),
+    ).toEqual(["lib/ui/Chip.svelte:1 white"]);
+  });
+
+  it("ne signale pas une variable seule ni un token dans un template de style=", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, `<span style={\`color: \${tone}\`}></span>`)).toEqual([]);
+    expect(
+      namedColourOffenders(
+        chip,
+        `<span style={\`color: \${on ? 'var(--ok)' : 'var(--tx)'}\`}></span>`,
+      ),
+    ).toEqual([]);
+  });
+
   it("signale une couleur nommée littérale dans une expression de style:", () => {
     const chip = join(libraryRoot, "Chip.svelte");
     expect(namedColourOffenders(chip, `<span style:color={on ? 'white' : tone}></span>`)).toEqual([
@@ -412,7 +472,7 @@ describe("tokens de design dans les composants", () => {
   it("signale une taille littérale écrite dans une chaîne de style= en expression", () => {
     const chip = join(libraryRoot, "Chip.svelte");
     expect(sizeOffenders(chip, `<span style={"padding: 12px"}></span>`)).toEqual([
-      'lib/ui/Chip.svelte:1 "padding: 12px',
+      "lib/ui/Chip.svelte:1 padding: 12px",
     ]);
   });
 

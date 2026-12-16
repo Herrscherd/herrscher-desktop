@@ -123,8 +123,8 @@ $effect(() =>
 
   .option.row {
     height: 28px;
-    padding: 0 8px;
-    gap: 8px;
+    padding: 0 var(--space-8);
+    gap: var(--space-8);
     border-radius: 6px;
     transition: background-color var(--motion) ease-out;
   }
