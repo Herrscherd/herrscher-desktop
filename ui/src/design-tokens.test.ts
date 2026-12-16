@@ -554,15 +554,15 @@ describe("tokens de design dans les composants", () => {
     expect(offendersIn(stringPixelOffenders, scriptFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune longueur px dans une prop dont le nom finit par Css des composants Svelte", () => {
+  it("n'écrit aucune longueur px littérale dans une prop dont le nom finit par Css des composants Svelte", () => {
     expect(offendersIn(cssLengthPropOffenders, svelteFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune taille de police px ni numérique dans la prop fontSize des composants Svelte", () => {
+  it('n\'écrit aucune taille de police en px dans la prop fontSize des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression numérique', () => {
     expect(offendersIn(fontSizePropOffenders, svelteFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune hauteur px ni numérique dans les props height ou minHeight des composants Svelte, en chaîne ou en expression", () => {
+  it('n\'écrit aucune hauteur en px dans les props height ou minHeight des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression numérique', () => {
     expect(offendersIn(heightPropOffenders, svelteFiles)).toEqual([]);
   });
 
