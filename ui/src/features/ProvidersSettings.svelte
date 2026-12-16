@@ -214,7 +214,7 @@ function remedyFor(card: ProviderCard): string | null {
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
                 <BrandMark name={card.name} size="card" reserve />
                 <Stack direction="column" grow gapCss="1px">
-                  <Stack direction="row" align="center" gapCss="8px" wrap>
+                  <Stack direction="row" align="center" gapCss="8px">
                     <Text size="base" weight={500} tone="fg" wrap="nowrap">{identityLabel(card)}</Text>
                     <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
