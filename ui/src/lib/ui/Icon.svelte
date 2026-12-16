@@ -10,9 +10,10 @@ interface Props {
   tone?: Tone | undefined;
   spin?: boolean;
   label?: string | undefined;
+  title?: string | undefined;
 }
 
-let { glyph: Glyph, svg, size = 16, tone, spin = false, label }: Props = $props();
+let { glyph: Glyph, svg, size = 16, tone, spin = false, label, title }: Props = $props();
 
 const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`);
 </script>
@@ -26,11 +27,11 @@ const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`)
 {/snippet}
 
 {#if label === undefined}
-  <span class="icon" class:spin data-tone={tone} aria-hidden="true">
+  <span class="icon" class:spin data-tone={tone} {title} aria-hidden="true">
     {@render mark()}
   </span>
 {:else}
-  <span class="icon" class:spin data-tone={tone} role="img" aria-label={label}>
+  <span class="icon" class:spin data-tone={tone} {title} role="img" aria-label={label}>
     {@render mark()}
   </span>
 {/if}
