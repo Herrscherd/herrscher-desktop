@@ -11,32 +11,45 @@ import {
   DataTable,
   Notice,
   Preformatted,
+  Progress,
   Segmented,
   Select,
   type SelectOption,
   SettingRow,
   Stack,
+  StackedBar,
+  Switch,
   Text,
   TextField,
 } from "../lib/ui";
 import {
   approvalRuleCommand,
+  type MonthSpend,
+  projectShares,
   ruleDecisionLook,
+  ruleOriginKey,
   ruleRemovalArgv,
   ruleTargetSegments,
   type ScopedRule,
   type SpendReport,
   spendGaps,
 } from "../model/approvals";
-import { loadScopedApprovalRules, loadSpendLastDay, type ScopedApprovalRules, type UnreadableSession } from "../model/creation";
+import {
+  loadScopedApprovalRules,
+  loadSpendLastDay,
+  loadSpendMonth,
+  type ScopedApprovalRules,
+  type UnreadableSession,
+} from "../model/creation";
+import { formatDuration } from "../model/duration";
 import {
   approvalModeChoices,
+  costFromDraft,
+  durationSeconds,
   type ExecutionDefaults,
   type ExecutionDefaultsChange,
   executionDefaultsWriteArgv,
   loadExecutionDefaults,
-  sessionCostFromDraft,
-  waitLabel,
   waitOptions,
 } from "../model/executionDefaults";
 import { formatDollars } from "../model/format";
@@ -52,21 +65,47 @@ type ApprovalRow =
 const { language, t } = useLocale();
 let rules = $state<Reading<ScopedApprovalRules> | null>(null);
 let spend = $state<Reading<SpendReport> | null>(null);
+let month = $state<Reading<MonthSpend> | null>(null);
 let execution = $state<Reading<ExecutionDefaults> | null>(null);
 let executionFailure = $state<Failure | null>(null);
 let sessionCostDraft = $state("");
+let dayCostDraft = $state("");
 let removal = $state<Failure | null>(null);
 let adding = $state(false);
+let projectDetail = $state(false);
 const startRulesLoad = latestRequests();
 const startSpendLoad = latestRequests();
+const startMonthLoad = latestRequests();
 const startExecutionLoad = latestRequests();
 
 const current = $derived(execution?.ok ? execution.value : null);
+const daySpent = $derived(spend?.ok ? spend.value.cost : null);
+const monthShares = $derived(month?.ok ? projectShares(month.value) : []);
+const shareToneAt = (index: number): "share-1" | "share-2" | "share-3" | "share-4" => {
+  switch (index % 4) {
+    case 0:
+      return "share-1";
+    case 1:
+      return "share-2";
+    case 2:
+      return "share-3";
+    default:
+      return "share-4";
+  }
+};
+const projectSegments = $derived(
+  monthShares.map((share, index) => ({ percent: share.percent, tone: shareToneAt(index) })),
+);
 const modeOptions = $derived(
   approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
 );
 const waitChoices = $derived<SelectOption[]>(
-  current === null ? [] : waitOptions(current).map((wait) => ({ value: wait, label: waitLabel(wait) })),
+  current === null
+    ? []
+    : waitOptions(current).map((wait) => ({
+        value: wait,
+        label: formatDuration(durationSeconds(wait), language, t),
+      })),
 );
 
 const rows = $derived<ApprovalRow[]>(
@@ -83,14 +122,16 @@ const rows = $derived<ApprovalRow[]>(
 );
 const columns = $derived<DataColumn[]>([
   { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "auto" },
-  { key: "motif", label: t("approvals.col.motif"), width: "55%", compactWidth: "auto" },
+  { key: "motif", label: t("approvals.col.motif"), width: "40%", compactWidth: "auto" },
   { key: "scope", label: t("approvals.col.scope"), width: "20%", compactWidth: "auto", hideWhenCompact: true },
-  { key: "actions", label: t("approvals.rules.actions"), width: "10%", compactWidth: "auto" },
+  { key: "added", label: t("approvals.col.added"), width: "19%", compactWidth: "auto", hideWhenCompact: true },
+  { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "auto" },
 ]);
 
 onMount(() => {
   void loadRules();
   void loadSpend();
+  void loadMonth();
   void loadExecution();
 });
 
@@ -98,7 +139,8 @@ async function loadExecution() {
   await applyLatest(startExecutionLoad, () => loadExecutionDefaults(language), (next) => {
     execution = next;
     if (next.ok) {
-      sessionCostDraft = String(next.value.sessionCost);
+      sessionCostDraft = next.value.sessionCost.toFixed(2);
+      dayCostDraft = next.value.dayCost.toFixed(2);
     }
   });
 }
@@ -112,12 +154,24 @@ function commitSessionCost() {
   if (current === null) {
     return;
   }
-  const cost = sessionCostFromDraft(sessionCostDraft, current.sessionCostMax);
+  const cost = costFromDraft(sessionCostDraft, current.sessionCostMax);
   if (cost === null || cost === current.sessionCost) {
-    sessionCostDraft = String(current.sessionCost);
+    sessionCostDraft = current.sessionCost.toFixed(2);
     return;
   }
   void changeExecution({ sessionCost: cost });
+}
+
+function commitDayCost() {
+  if (current === null) {
+    return;
+  }
+  const cost = costFromDraft(dayCostDraft, current.dayCostMax);
+  if (cost === null || cost === current.dayCost) {
+    dayCostDraft = current.dayCost.toFixed(2);
+    return;
+  }
+  void changeExecution({ dayCost: cost });
 }
 
 async function loadRules() {
@@ -132,6 +186,12 @@ async function loadSpend() {
   });
 }
 
+async function loadMonth() {
+  await applyLatest(startMonthLoad, () => loadSpendMonth(language), (next) => {
+    month = next;
+  });
+}
+
 async function removeRule(scoped: ScopedRule) {
   removal = await runCommandFailure(ruleRemovalArgv(scoped), language);
   await loadRules();
@@ -141,8 +201,43 @@ function scopeLabel(row: ApprovalRow): string {
   if (row.kind === "unreadable") {
     return row.unreadable.session;
   }
-  return row.scoped.scope.kind === "all" ? t("approvals.scope.all") : row.scoped.scope.name;
+  if (row.scoped.origin === "locked") {
+    return t("approvals.scope.everywhere");
+  }
+  return row.scoped.scope.kind === "all" ? t("approvals.scope.allProjects") : row.scoped.scope.name;
 }
+
+function originLabel(scoped: ScopedRule): string {
+  const key = ruleOriginKey(scoped.origin);
+  return key === null ? scoped.origin : t(key);
+}
+
+function projectLabel(project: string): string {
+  return project === "" ? t("approvals.spend.noProject") : project;
+}
+
+function dayProgressText(spent: number, cap: number): string {
+  return t("approvals.execution.dayProgress", {
+    spent: formatDollars(language, spent),
+    cap: formatDollars(language, cap),
+  });
+}
+
+const dayDescription = $derived(
+  current === null || daySpent === null || current.dayCost === 0
+    ? t("approvals.execution.dayCostHint")
+    : dayProgressText(daySpent, current.dayCost),
+);
+
+const projectsDescription = $derived(
+  monthShares.length === 0
+    ? t("approvals.spend.noProjects")
+    : t("approvals.spend.shares", {
+        shares: monthShares
+          .map((share) => `${projectLabel(share.project)} ${t("approvals.spend.share", { percent: share.percent })}`)
+          .join(", "),
+      }),
+);
 </script>
 
 {#snippet modeControl()}
@@ -166,14 +261,59 @@ function scopeLabel(row: ApprovalRow): string {
   />
 {/snippet}
 
+{#snippet subagentsControl()}
+  <Switch
+    checked={current?.subagents ?? false}
+    label={t("approvals.execution.subagents")}
+    disabled={current === null}
+    onchange={(next) => void changeExecution({ subagents: next })}
+  />
+{/snippet}
+
 {#snippet costControl()}
   <TextField
     bind:value={sessionCostDraft}
     width="90px"
+    prefix="$"
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
     onblur={commitSessionCost}
+  />
+{/snippet}
+
+{#snippet dayCostControl()}
+  <Stack align="center" gap={2}>
+    {#if daySpent !== null && current !== null && current.dayCost > 0}
+      <Progress decorative width={120} fill="mu" value={daySpent / current.dayCost} label={dayProgressText(daySpent, current.dayCost)} />
+    {/if}
+    <TextField
+      bind:value={dayCostDraft}
+      width="90px"
+      prefix="$"
+      inputmode="decimal"
+      label={t("approvals.execution.dayCost")}
+      placeholder={t("approvals.execution.noCap")}
+      onblur={commitDayCost}
+    />
+  </Stack>
+{/snippet}
+
+{#snippet projectsControl()}
+  {#if monthShares.length > 0}
+    <Stack align="center" gap={2}>
+      <StackedBar fid="approvals-projects" label={t("approvals.spend.projects")} segments={projectSegments} />
+      <Button variant="outline" size="sm" expanded={projectDetail} controls={projectDetail ? "approvals-projects-detail" : undefined} onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
+    </Stack>
+  {/if}
+{/snippet}
+
+{#snippet subscriptionsControl()}
+  <Switch
+    checked={current?.subscriptions ?? false}
+    label={t("approvals.execution.subscriptions")}
+    disabled={current === null}
+    onchange={(next) => void changeExecution({ subscriptions: next })}
   />
 {/snippet}
 
@@ -199,6 +339,10 @@ function scopeLabel(row: ApprovalRow): string {
     </Stack>
   {:else if key === "scope"}
     <Text size="md" tone="mu">{scopeLabel(row)}</Text>
+  {:else if key === "added"}
+    {#if row.kind === "rule"}
+      <Text size="md" tone="di">{originLabel(row.scoped)}</Text>
+    {/if}
   {:else if row.kind === "rule"}
     <RuleRemoveMenu label={t("approvals.rules.remove")} onremove={() => removeRule(row.scoped)} />
   {/if}
@@ -231,9 +375,10 @@ function scopeLabel(row: ApprovalRow): string {
         </Stack>
       {:else}
         <Stack marginCss="-4px 0 0">
-          <SettingRow wrap title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
+          <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
         </Stack>
-        <SettingRow wrap title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
+        <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
+        <SettingRow title={t("approvals.execution.subagents")} description={t("approvals.execution.subagentsHint")} control={subagentsControl} divided />
       {/if}
     </Card>
 
@@ -284,31 +429,52 @@ function scopeLabel(row: ApprovalRow): string {
   </Stack>
 
   <Stack direction="column">
-    <Stack marginCss="22px 0 8px">
-      <Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text>
+    <Stack direction="row" marginCss="22px 0 8px" align="center" gap={2}>
+      <Stack grow><Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text></Stack>
+      <Text size="sm" tone="di">{t("approvals.budgets.window")}</Text>
     </Stack>
     <Card flush>
       {#if current !== null}
-        <SettingRow wrap title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
+        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
+        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} control={dayCostControl} divided />
       {/if}
-      <Stack direction="column" gap={2} paddingCss="10px 0" divided={current !== null}>
-        <Text size="md" weight={500} tone="fg">{t("approvals.spend.title")}</Text>
-        {#if spend === null}
-          <Text tone="di">{t("approvals.loading")}</Text>
-        {:else if !spend.ok}
+      {#if month === null}
+        <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
+      {:else if !month.ok}
+        <Stack paddingCss="12px 14px">
+          <Notice
+            lead={t(`failure.${month.failure.code}`)}
+            detail={month.failure.detail === "" ? t("daemon.noDetail") : month.failure.detail}
+          />
+        </Stack>
+      {:else}
+        <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
+        {#if projectDetail}
+          <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 14px 12px">
+            {#each monthShares as share (share.project)}
+              <Stack direction="row" gap={3} align="center">
+                <Stack grow><Text size="sm" tone="tx">{projectLabel(share.project)}</Text></Stack>
+                <Text size="xs" tone="mu" numeric>{formatDollars(language, share.cost)}</Text>
+              </Stack>
+            {/each}
+          </Stack>
+        {/if}
+      {/if}
+      {#if current !== null}
+        <SettingRow title={t("approvals.execution.subscriptions")} description={t("approvals.execution.subscriptionsHint")} control={subscriptionsControl} divided />
+      {/if}
+      {#if spend !== null && !spend.ok}
+        <Stack paddingCss="12px 14px">
           <Notice
             lead={t(`failure.${spend.failure.code}`)}
             detail={spend.failure.detail === "" ? t("daemon.noDetail") : spend.failure.detail}
           />
-        {:else}
-          <Stack direction="column" gap={1}>
-            <Text size="sm" tone="tx" numeric>{t("approvals.spend.lastDay", { amount: formatDollars(language, spend.value.cost) })}</Text>
-            {#each spendGaps(spend.value) as gap (gap.key)}
-              <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
-            {/each}
-          </Stack>
-        {/if}
-      </Stack>
+        </Stack>
+      {:else if spend?.ok}
+        {#each spendGaps(spend.value) as gap (gap.key)}
+          <Stack paddingCss="0 14px 12px"><Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text></Stack>
+        {/each}
+      {/if}
     </Card>
   </Stack>
 </Stack>

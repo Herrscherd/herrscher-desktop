@@ -85,6 +85,7 @@ export { default as SidePanel } from "./SidePanel.svelte";
 export { default as SourceEditor } from "./SourceEditor.svelte";
 export { default as Spacer } from "./Spacer.svelte";
 export { default as Stack } from "./Stack.svelte";
+export { default as StackedBar } from "./StackedBar.svelte";
 export { default as Stage } from "./Stage.svelte";
 export { default as StatusBar } from "./StatusBar.svelte";
 export { default as StatusMark } from "./StatusMark.svelte";

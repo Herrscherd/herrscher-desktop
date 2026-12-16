@@ -13,6 +13,7 @@ interface Props {
   width?: string | undefined;
   inset?: string | undefined;
   airy?: boolean;
+  prefix?: string | undefined;
   onblur?: () => void;
 }
 
@@ -28,6 +29,7 @@ let {
   width,
   inset,
   airy = false,
+  prefix,
   onblur,
 }: Props = $props();
 
@@ -40,24 +42,43 @@ onMount(() => {
 });
 </script>
 
-<input
-  bind:this={input}
-  class="text-field"
-  class:compact
-  class:fixed={width !== undefined}
-  class:airy
-  style:width
-  style:--field-inset={inset}
-  type={secret ? "password" : "text"}
-  autocomplete={secret ? "new-password" : "off"}
-  spellcheck="false"
-  aria-label={label}
-  aria-describedby={describedby}
-  {placeholder}
-  {inputmode}
-  bind:value
-  onblur={() => onblur?.()}
-/>
+{#if prefix === undefined}
+  <input
+    bind:this={input}
+    class="text-field"
+    class:compact
+    class:fixed={width !== undefined}
+    class:airy
+    style:width
+    style:--field-inset={inset}
+    type={secret ? "password" : "text"}
+    autocomplete={secret ? "new-password" : "off"}
+    spellcheck="false"
+    aria-label={label}
+    aria-describedby={describedby}
+    {placeholder}
+    {inputmode}
+    bind:value
+    onblur={() => onblur?.()}
+  />
+{:else}
+  <span class="text-field-group" class:fixed={width !== undefined} style:width style:--field-inset={inset}>
+    <span class="text-field-prefix" aria-hidden="true">{prefix}</span>
+    <input
+      bind:this={input}
+      class="text-field-bare"
+      type={secret ? "password" : "text"}
+      autocomplete={secret ? "new-password" : "off"}
+      spellcheck="false"
+      aria-label={label}
+      aria-describedby={describedby}
+      {placeholder}
+      {inputmode}
+      bind:value
+      onblur={() => onblur?.()}
+    />
+  </span>
+{/if}
 
 <style>
   .text-field {
@@ -78,5 +99,49 @@ onMount(() => {
     background: rgba(255, 255, 255, 0.02);
     font-size: 12.5px;
     line-height: 18.125px;
+  }
+
+  .text-field-group {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    height: 28px;
+    min-width: 0;
+    padding: 0 var(--field-inset, 8px);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.02);
+    box-shadow: inset 0 0 0 1px var(--input);
+    font: 12.5px / 1 var(--font);
+    color: var(--tx);
+  }
+
+  .text-field-group.fixed {
+    flex: 0 0 auto;
+  }
+
+  .text-field-group:focus-within {
+    box-shadow:
+      inset 0 0 0 1px var(--input),
+      0 0 0 2px var(--focus);
+  }
+
+  .text-field-prefix {
+    flex: 0 0 auto;
+    color: var(--mu);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-field-bare {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+    outline: none;
   }
 </style>
