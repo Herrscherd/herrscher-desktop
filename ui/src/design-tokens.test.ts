@@ -24,7 +24,7 @@ const libraryScripts = filesUnder(
 );
 const guardedFiles = [...styledFiles, ...libraryScripts];
 
-const colourLiteral = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/g;
+const colourLiteral = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/gi;
 const cssColourKeywords = [
   "aliceblue",
   "antiquewhite",
@@ -179,7 +179,8 @@ const namedColour = new RegExp(
   String.raw`(?<![\w.$'"-])(?:${cssColourKeywords.join("|")})(?![\w.:=$-])`,
   "gi",
 );
-const declarationValue = /(?<![\w-])-{0,2}[a-z][a-z-]*\s*:\s*([^;{}\n]*)/g;
+const declarationValue = /(?<![\w-])-{0,2}[a-z][a-z-]*\s*:\s*([^;{}]*)/g;
+const styleDirective = /(?<![\w-])style:[\w-]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'{}>]+))/g;
 const sizedDeclaration =
   /(^|[\s;{"'`])((?:font-size|font|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
 const pixelLength = /(?<![\w.-])-?\d*\.?\d+px\b/;
@@ -195,7 +196,7 @@ function colourOffenders(path: string, text: string): string[] {
 }
 
 function namedColourOffenders(path: string, text: string): string[] {
-  return [...text.matchAll(declarationValue)].flatMap((declaration) => {
+  const declarationOffenders = [...text.matchAll(declarationValue)].flatMap((declaration) => {
     const value = declaration[1] ?? "";
     const valueStart = (declaration.index ?? 0) + declaration[0].length - value.length;
     return [...value.matchAll(namedColour)].map(
@@ -203,6 +204,13 @@ function namedColourOffenders(path: string, text: string): string[] {
         `${relative(sourceRoot, path)}:${lineOf(text, valueStart + (match.index ?? 0))} ${match[0]}`,
     );
   });
+  const directiveOffenders = [...text.matchAll(styleDirective)].flatMap((directive) => {
+    const value = directive[1] ?? directive[2] ?? directive[3] ?? "";
+    return [...value.matchAll(namedColour)].map(
+      (match) => `${relative(sourceRoot, path)}:${lineOf(text, directive.index ?? 0)} ${match[0]}`,
+    );
+  });
+  return [...declarationOffenders, ...directiveOffenders];
 }
 
 function sizeOffenders(path: string, text: string): string[] {
@@ -251,5 +259,32 @@ describe("tokens de design dans les composants", () => {
         '<span class="red-dot" class:white={on} style="--tone: var(--ok)"></span>',
       ),
     ).toEqual([]);
+  });
+
+  it("signale une couleur nommée sur la ligne suivante d'une valeur multiligne", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      namedColourOffenders(
+        chip,
+        ".chip {\n  background: linear-gradient(\n    to right,\n    white\n  );\n}",
+      ),
+    ).toEqual(["lib/ui/Chip.svelte:4 white"]);
+  });
+
+  it("signale une couleur nommée donnée par la directive style:", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, '<span style:color="white"></span>')).toEqual([
+      "lib/ui/Chip.svelte:1 white",
+    ]);
+  });
+
+  it("signale les couleurs fonctionnelles écrites en majuscules", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      colourOffenders(
+        chip,
+        '<span style="color: RGB(1, 2, 3)"></span>\n<i style="color: HSL(1 2% 3%)"></i>',
+      ),
+    ).toEqual(["lib/ui/Chip.svelte:1 RGB(", "lib/ui/Chip.svelte:2 HSL("]);
   });
 });
