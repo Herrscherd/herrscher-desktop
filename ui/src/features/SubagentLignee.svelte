@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Branch, Button, Card, FileText, GitBranch, Icon, Indent, LineageAvatar, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { Branch, Button, Card, FileText, GitBranch, Icon, LineageAvatar, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
 import { agentColorOf } from "../model/channel";
 import { formatDollars } from "../model/format";
 import type { SessionInfo } from "../model/overview";
@@ -75,10 +75,10 @@ function rowElapsed(row: Session): string {
   {#if tab === "agents"}
     {#if changes !== null}
       <Card flush fid="lignee-changements">
-        <Stack direction="row" align="center" gap={2} height={36} paddingX={2}>
+        <Stack direction="row" align="center" gap={2} height={36} paddingCss="0 10px">
           <Icon glyph={FileText} size={13} tone="mu" />
-          <Text size="sm" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
-          <Text size="xs" tone="di" truncate>{changedSince}</Text>
+          <Text size="xs" fontSize="12px" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
+          <Text size="xs" fontSize="12px" tone="di" truncate>{changedSince}</Text>
           <Text size="xs" tone="ok" numeric>{`+${changes.totals.added}`}</Text>
           <Text size="xs" tone="err" numeric>{`−${changes.totals.removed}`}</Text>
         </Stack>
@@ -90,7 +90,7 @@ function rowElapsed(row: Session): string {
         <Text size="xs" tone="di" numeric>{t("subagents.lineageRunning", { count: running })}</Text>
       </Stack>
       {#each treeRows as row, index (row.session.name)}
-        <Indent depth={row.depth}>
+        <Stack marginCss={row.depth > 0 ? "0 0 0 28px" : undefined}>
           <Branch child={row.depth > 0} last={lasts[index] ?? true}>
             <Stack direction="row" align="center" gap={2} height={40} paddingX={2} highlight={row.session.name === session.name}>
               <LineageAvatar
@@ -110,18 +110,18 @@ function rowElapsed(row: Session): string {
               <Text size="xs" tone="di" numeric>{rowElapsed(row.session)}</Text>
             </Stack>
           </Branch>
-        </Indent>
+        </Stack>
       {/each}
-    </Stack>
-    <Stack direction="row" align="center" gap={2} height={30} paddingX={2} fid="lignee-precedents">
-      <Icon glyph={UsersGlyph} size={14} tone="mu" />
-      <Text size="sm" tone="tx" truncate>{t("subagents.previousTitle")}</Text>
-      <Text size="xs" tone="di" numeric>{String(session.previousAgents.length)}</Text>
+      <Stack direction="row" align="center" gap={2} height={30} paddingX={2} fid="lignee-precedents">
+        <Icon glyph={UsersGlyph} size={14} tone="mu" />
+        <Text size="sm" tone="tx" truncate>{t("subagents.previousTitle")}</Text>
+        <Text size="xs" tone="di" numeric>{String(session.previousAgents.length)}</Text>
+      </Stack>
     </Stack>
     <Stack height={1} wash="foot" marginCss="4px 0" fid="lignee-separateur">
       <Spacer />
     </Stack>
-    <Stack direction="column" gap={2} fid="lignee-detail">
+    <Stack direction="column" gapCss="2px" fid="lignee-detail">
       <Stack marginCss="0 0 6px">
         <Text size="xs" tone="di" weight={500}>{t("subagents.detail.title")}</Text>
       </Stack>
