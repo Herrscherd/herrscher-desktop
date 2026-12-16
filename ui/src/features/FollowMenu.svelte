@@ -263,7 +263,7 @@ async function copyCommand() {
           <LogoTile><GatewayMark svg={registry.brandMark(row.name)} size={15} tone="tx" /></LogoTile>
           <Stack grow>
             {@const parts = titleParts(row.title)}
-            <Text size="md" weight={500} tone="fg">{parts.surface}{#if parts.channel !== ""} <Text as="span" weight={500} tone="mu">{parts.channel}</Text>{/if}</Text>
+            <Text size="md" weight={500} tone="fg">{parts.surface}{#if parts.channel !== ""} <Text as="span" size="md" weight={500} tone="mu">{parts.channel}</Text>{/if}</Text>
             <Text size="caption" tone="di">{subOf(row)}</Text>
           </Stack>
           <Switch
