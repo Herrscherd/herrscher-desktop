@@ -482,23 +482,23 @@ function onkeydown(event: KeyboardEvent) {
   {:else}
     {#snippet threadCard(thread: ReviewThread, indent: string)}
       <Stack paddingCss={indent}>
-        <Card dense surface="raised">
+        <Card dense surface="raised" fid="review-thread-card">
           <Stack gap={2}>
             {#each thread.comments as comment, index (index)}
               <Stack direction="row" gap={2} align="center">
                 <Text size="md" tone="fg" weight={500} truncate minWidth="min-content" title={comment.author}>{comment.author}</Text>
-                <Text size="xs" tone="di" numeric truncate title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
+                <Text size="xs" tone="di" numeric wrap="nowrap" title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
-                  <Text size="xs" tone="ok" wrap="nowrap">{t("review.thread.resolved")}</Text>
+                  <Chip tone="ok">{t("review.thread.resolved")}</Chip>
                 {:else if index === 0}
-                  <Text size="xs" tone="warn" wrap="nowrap">{t("review.thread.open")}</Text>
+                  <Chip tone="warn">{t("review.thread.open")}</Chip>
                 {/if}
                 {#if index === 0 && name !== null && !thread.resolved}
                   <Spacer />
-                  <Button variant="ghost" size="sm" loose iconBleed icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
+                  <Button variant="ghost" size="sm" icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
                   </Button>
-                  <Button variant="ghost" size="sm" loose iconBleed icon={Check} iconSize={12} disabled={actionBusy} onclick={() => resolveThreadRequest(name, thread.id)}>
+                  <Button variant="ghost" size="sm" icon={Check} iconSize={12} disabled={actionBusy} fid="review-thread-resolve" onclick={() => resolveThreadRequest(name, thread.id)}>
                     {t("review.thread.resolve")}
                   </Button>
                 {/if}

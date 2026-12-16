@@ -12,8 +12,9 @@ import {
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
+import { type BoxMeasure, boxFailures } from "./boxes.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
-import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
+import { type BoxCheck, loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Measured {
   fid: string;
@@ -35,6 +36,12 @@ interface ScreenResult {
   divergences: Divergence[];
   pixelsDiffering: number | null;
   fonts: FontFiles | null;
+  error: string | null;
+}
+
+interface BoxCheckResult {
+  check: BoxCheck;
+  failures: string[];
   error: string | null;
 }
 
@@ -73,6 +80,25 @@ function measureFidBlocks(properties: string[]): Measured[] {
       },
     };
   });
+}
+
+function measureBoxElements(): Record<string, BoxMeasure> {
+  const isEllipsized = (element: Element) =>
+    element instanceof HTMLElement &&
+    element.scrollWidth > element.clientWidth + 0.5 &&
+    getComputedStyle(element).textOverflow === "ellipsis";
+  return Object.fromEntries(
+    [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
+      const rect = element.getBoundingClientRect();
+      return [
+        element.dataset.fid ?? "",
+        {
+          rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+          truncated: [element, ...element.querySelectorAll("*")].some(isEllipsized),
+        },
+      ];
+    }),
+  );
 }
 
 async function fontFileOf(response: Response): Promise<FontFile> {
@@ -346,6 +372,44 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
   }
 }
 
+async function runBoxCheck(browser: Browser, check: BoxCheck): Promise<BoxCheckResult> {
+  try {
+    const opened = await openPage(browser, {
+      url: new URL(check.route, appOrigin).toString(),
+      readySelector: `[data-fid="${check.ready}"]`,
+      packagedFonts: false,
+      viewport: config.viewport,
+    });
+    try {
+      const measured = await opened.page.evaluate(measureBoxElements);
+      return {
+        check,
+        failures: boxFailures(check, new Map(Object.entries(measured))),
+        error: null,
+      };
+    } finally {
+      await opened.page.context().close();
+    }
+  } catch (error) {
+    return {
+      check,
+      failures: [],
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function boxMarkdownFor(result: BoxCheckResult): string {
+  const status = result.error === null && result.failures.length === 0 ? "OK" : "ÉCHEC";
+  const body =
+    result.error !== null
+      ? [`Erreur : ${result.error}`]
+      : result.failures.length === 0
+        ? ["Toutes les boîtes sont conformes."]
+        : result.failures.map((failure) => `- ${failure}`);
+  return [`### ${result.check.name} (${status})`, "", ...body, ""].join("\n");
+}
+
 function markdownFor(result: ScreenResult): string {
   const status = measuredStatus(result.screen.maxPixelsDiffering, result);
   const header = `## ${result.screen.name} (${status})`;
@@ -371,6 +435,7 @@ function markdownFor(result: ScreenResult): string {
 
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 const results: ScreenResult[] = [];
+const boxResults: BoxCheckResult[] = [];
 try {
   for (const screen of config.screens) {
     try {
@@ -385,15 +450,26 @@ try {
       });
     }
   }
+  for (const check of config.boxChecks) {
+    boxResults.push(await runBoxCheck(browser, check));
+  }
 } finally {
   await browser.close();
 }
 
 await mkdir(reportDir, { recursive: true });
-const summary = ["# Banc de fidélité", "", ...results.map(markdownFor)].join("\n");
+const summary = [
+  "# Banc de fidélité",
+  "",
+  ...results.map(markdownFor),
+  ...(boxResults.length === 0 ? [] : ["## Boîtes", "", ...boxResults.map(boxMarkdownFor)]),
+].join("\n");
 await writeFile(resolve(reportDir, "summary.md"), summary);
 process.stdout.write(`${summary}\n`);
 
-if (results.some((result) => failsGate(result.screen, result))) {
+if (
+  results.some((result) => failsGate(result.screen, result)) ||
+  boxResults.some((result) => result.error !== null || result.failures.length > 0)
+) {
   process.exitCode = 1;
 }

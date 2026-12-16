@@ -55,16 +55,6 @@
       "maxPixelsDiffering": 0
     },
     {
-      "name": "ModeRevueAgeLong",
-      "maquette": "design/maquettes/ModeRevue.dc.html",
-      "route": "/?fixture=ModeRevueAgeLong",
-      "ready": "review-footer",
-      "maquetteReady": "text=Commits 7",
-      "note": "Cas long : âge de 365 jours sur le fil, colonne de revue étroite. Écart attendu, sert à vérifier que « Résoudre » reste entier et cliquable.",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
-    },
-    {
       "name": "Flotte",
       "maquette": "design/maquettes/Flotte.dc.html",
       "route": "/?fixture=Flotte",
@@ -132,6 +122,15 @@
       "ready": "approvals-projects",
       "status": "en-cours",
       "maxPixelsDiffering": 0
+    }
+  ],
+  "boxChecks": [
+    {
+      "name": "ModeRevueAgeLong",
+      "route": "/?fixture=ModeRevueAgeLong",
+      "ready": "review-footer",
+      "inside": [{ "inner": "review-thread-resolve", "outer": "review-thread-card" }],
+      "untruncated": ["review-thread-resolve"]
     }
   ]
 }

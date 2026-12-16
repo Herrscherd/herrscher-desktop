@@ -15,9 +15,23 @@ export interface Screen extends ScreenGate {
   note?: string;
 }
 
+export interface BoxPair {
+  inner: string;
+  outer: string;
+}
+
+export interface BoxCheck {
+  name: string;
+  route: string;
+  ready: string;
+  inside: BoxPair[];
+  untruncated: string[];
+}
+
 export interface Config {
   viewport: Viewport;
   screens: Screen[];
+  boxChecks: BoxCheck[];
 }
 
 const viewportKeys = ["width", "height"];
@@ -81,6 +95,37 @@ function fieldOf<T>(
   return value;
 }
 
+function isBoxPairs(value: unknown): value is BoxPair[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (pair) => isRecord(pair) && isNonEmptyText(pair.inner) && isNonEmptyText(pair.outer),
+    )
+  );
+}
+
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isNonEmptyText);
+}
+
+function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck {
+  const label = isNonEmptyText(check.name) ? check.name : `à l'indice ${index}`;
+  const owner = `screens.json : contrôle de boîtes ${label}`;
+  return {
+    name: fieldOf(check, owner, "name", isNonEmptyText, "doit être une chaîne non vide"),
+    route: fieldOf(check, owner, "route", isNonEmptyText, "doit être une chaîne non vide"),
+    ready: fieldOf(check, owner, "ready", isNonEmptyText, "doit être une chaîne non vide"),
+    inside: fieldOf(check, owner, "inside", isBoxPairs, "doit être une liste de { inner, outer }"),
+    untruncated: fieldOf(
+      check,
+      owner,
+      "untruncated",
+      isTextList,
+      "doit être une liste de data-fid",
+    ),
+  };
+}
+
 function parseScreen(screen: Record<string, unknown>, index: number): Screen {
   const label = isNonEmptyText(screen.name) ? screen.name : `à l'indice ${index}`;
   const owner = `screens.json : écran ${label}`;
@@ -136,5 +181,20 @@ export function loadConfig(text: string): Config {
     }
     return parseScreen(screen, index);
   });
-  return { viewport, screens };
+  const boxChecks = raw.boxChecks === undefined ? [] : parseBoxChecks(raw.boxChecks);
+  return { viewport, screens, boxChecks };
+}
+
+function parseBoxChecks(value: unknown): BoxCheck[] {
+  if (!Array.isArray(value)) {
+    throw new Error("screens.json : boxChecks doit être une liste");
+  }
+  return value.map((check: unknown, index: number) => {
+    if (!isRecord(check)) {
+      throw new Error(
+        `screens.json : le contrôle de boîtes à l'indice ${index} doit être un objet`,
+      );
+    }
+    return parseBoxCheck(check, index);
+  });
 }
