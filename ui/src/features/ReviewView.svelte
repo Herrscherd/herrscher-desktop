@@ -543,11 +543,18 @@ function onkeydown(event: KeyboardEvent) {
         {#if !filesOverlay || filesShown}
         <Sidebar label={t("review.filesLabel")}>
           {#snippet header()}
-            <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
-            <Stack direction="row" gap={2} align="center">
-              <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
-              <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
-              <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
+            <Stack direction="column" gap={2} grow>
+              <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
+              <Stack direction="row" align="center" paddingCss="4px 12px 6px" marginCss="0 -8px" fid="review-counters">
+                <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+                <Spacer />
+                <Stack marginCss="0 0 0 6px">
+                  <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
+                </Stack>
+                <Stack marginCss="0 0 0 6px">
+                  <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
+                </Stack>
+              </Stack>
             </Stack>
           {/snippet}
           {#if name !== null && review.git !== null}
@@ -622,13 +629,11 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
         <Stack direction="column" grow>
           {#if current !== null}
-            <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
+            <Stack direction="row" gap={1.5} align="center" paddingCss="0 16px" height={40} sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
               <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
-              <Stack direction="row" gap={1} align="center">
-                <Text size="xs" tone="ok" numeric>+{current.added}</Text>
-                <Text size="xs" tone="err" numeric>−{current.removed}</Text>
-              </Stack>
+              <Text size="xs" tone="ok" numeric>+{current.added}</Text>
+              <Text size="xs" tone="err" numeric>−{current.removed}</Text>
               <Text size="xs" tone="di" numeric wrap="nowrap">{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
               <Spacer />
               {#if name !== null && current.status === "modified" && current.fingerprint !== null}
