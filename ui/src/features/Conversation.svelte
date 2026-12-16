@@ -157,11 +157,22 @@ $effect(() => {
       }
     });
   };
+  const refreshWhenVisible = () => {
+    if (document.visibilityState === "visible") {
+      readChangesFiles();
+    }
+  };
   readChangesFiles();
-  const timer = setInterval(readChangesFiles, changesRefreshMilliseconds);
+  const timer = setInterval(() => {
+    if (document.visibilityState === "visible") {
+      readChangesFiles();
+    }
+  }, changesRefreshMilliseconds);
+  document.addEventListener("visibilitychange", refreshWhenVisible);
   return () => {
     stale = true;
     clearInterval(timer);
+    document.removeEventListener("visibilitychange", refreshWhenVisible);
   };
 });
 const changesLabel = $derived(
@@ -200,18 +211,20 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
         {/if}
       {/if}
-      <Segmented
-        label={t("conversation.views")}
-        options={sessionViews}
-        value="conversation"
-        onselect={(next) => {
-          if (next === "changes") {
-            registry.open(reviewRoute("changes"));
-          } else if (next === "checks") {
-            registry.open(reviewRoute("changes", { tab: "checks" }));
-          }
-        }}
-      />
+      {#if changesFiles !== null && changesFiles > 0}
+        <Segmented
+          label={t("conversation.views")}
+          options={sessionViews}
+          value="conversation"
+          onselect={(next) => {
+            if (next === "changes") {
+              registry.open(reviewRoute("changes"));
+            } else if (next === "checks") {
+              registry.open(reviewRoute("changes", { tab: "checks" }));
+            }
+          }}
+        />
+      {/if}
       <Spacer />
       {#if thread.length > 0}
         <Segmented

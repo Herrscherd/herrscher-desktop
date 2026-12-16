@@ -339,7 +339,12 @@ onMount(() => {
     />
   {:else if reviewOpen}
     {@render sessionsPane()}
-    <ReviewView {workspace} reviewersPanel={reviewersPanel} initialTab={reviewTab} />
+    <ReviewView
+      {workspace}
+      reviewersPanel={reviewersPanel}
+      initialTab={reviewTab}
+      onconversation={() => registry.open(sessionsRoute)}
+    />
   {:else if agentsOpen}
     <AgentsView
       {workspace}

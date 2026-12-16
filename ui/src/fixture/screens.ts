@@ -348,35 +348,46 @@ const reviewedSessions = [
   },
 ];
 
-const discardedPatch = [
-  "diff --git a/src/app.txt b/src/app.txt",
-  "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
-  "--- a/src/app.txt",
-  "+++ b/src/app.txt",
-  "@@ -1,2 +1,2 @@",
-  " one",
-  "-two",
-  "+changed",
-  "",
-].join("\n");
+function reviewedFilePatch(path: string): string {
+  return [
+    `diff --git a/${path} b/${path}`,
+    "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
+    `--- a/${path}`,
+    `+++ b/${path}`,
+    "@@ -1,2 +1,2 @@",
+    " one",
+    "-two",
+    "+changed",
+    "",
+  ].join("\n");
+}
+
+const reviewedFiles = [
+  { path: "core/contracts/schema.go", added: 96, removed: 31 },
+  { path: "core/contracts/schema_test.go", added: 10, removed: 3 },
+  { path: "core/contracts/session.go", added: 22, removed: 14 },
+  { path: "docs/protocol/inventory.md", added: 184, removed: 0 },
+];
 
 const reviewedChanges = {
   base: "main",
   head: "session/revue-desk",
-  files: [
-    {
-      path: "src/app.txt",
-      oldPath: null,
-      status: "modified",
-      binary: false,
-      added: 1,
-      removed: 1,
-      patch: discardedPatch,
-      truncated: false,
-      fingerprint: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
-    },
-  ],
-  totals: { files: 1, added: 1, removed: 1 },
+  files: reviewedFiles.map((file) => ({
+    path: file.path,
+    oldPath: null,
+    status: "modified",
+    binary: false,
+    added: file.added,
+    removed: file.removed,
+    patch: reviewedFilePatch(file.path),
+    truncated: false,
+    fingerprint: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+  })),
+  totals: {
+    files: reviewedFiles.length,
+    added: reviewedFiles.reduce((sum, file) => sum + file.added, 0),
+    removed: reviewedFiles.reduce((sum, file) => sum + file.removed, 0),
+  },
   truncated: false,
 };
 
@@ -445,7 +456,7 @@ const footerBase = "master";
 const footerBranch = "feat/protocol-schema";
 const footerThread = {
   id: "footer-thread",
-  path: "src/app.txt",
+  path: "core/contracts/schema.go",
   line: 1,
   resolved: false,
   comments: [{ author: "reviewer", body: "Relire ce bloc", createdAt: "2026-12-15T08:00:00Z" }],

@@ -83,6 +83,7 @@ interface Props {
   workspace: Workspace;
   reviewersPanel?: boolean;
   initialTab?: ReviewTab;
+  onconversation?: () => void;
 }
 
 interface Review {
@@ -105,10 +106,16 @@ type View = "unified" | "split";
 
 const reviewRefreshMilliseconds = 30_000;
 
-let { workspace, reviewersPanel = true, initialTab = "files" }: Props = $props();
+let { workspace, reviewersPanel = true, initialTab = "files", onconversation }: Props = $props();
 
 const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
+const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
+const sessionViews = $derived([
+  { value: "conversation", label: t("conversation.view.conversation") },
+  { value: "changes", label: t("conversation.view.changesCount", { count: changedFiles }) },
+  { value: "checks", label: t("conversation.view.checks") },
+] as const);
 let load = $state<Load>({ state: "loading" });
 let picked = $state<string | null>(null);
 let query = $state("");
@@ -410,6 +417,20 @@ function onkeydown(event: KeyboardEvent) {
       {#if name !== null}
         <Text size="xs" tone="di" mono truncate>{name}</Text>
       {/if}
+    {/if}
+    {#if changedFiles > 0}
+      <Segmented
+        label={t("conversation.views")}
+        options={sessionViews}
+        value={tab === "checks" ? "checks" : "changes"}
+        onselect={(next) => {
+          if (next === "conversation") {
+            onconversation?.();
+          } else {
+            tab = next === "checks" ? "checks" : "files";
+          }
+        }}
+      />
     {/if}
   {/snippet}
   {#if name === null}
