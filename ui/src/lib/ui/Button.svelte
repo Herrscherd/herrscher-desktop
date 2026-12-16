@@ -61,6 +61,7 @@ let {
   description,
   keyshortcuts,
   element = $bindable(),
+  fid = undefined,
   children,
 }: Props = $props();
 
@@ -93,6 +94,7 @@ const descriptionId = `${uid}-description`;
   aria-keyshortcuts={keyshortcuts}
   aria-describedby={description === undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
+  data-fid={fid}
 >
   {#if icon}
     <Icon glyph={icon} size={glyphSize} />
