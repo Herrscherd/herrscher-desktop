@@ -70,7 +70,9 @@ function anchoredPlacement(): { top: number; left: number } | undefined {
 }
 
 function insetPlacement(edges: { top: number; right: number }): { top: number; left: number } {
-  return { top: edges.top, left: window.innerWidth - edges.right - width };
+  const maxLeft = window.innerWidth - width - edgeGap;
+  const left = Math.max(edgeGap, Math.min(window.innerWidth - edges.right - width, maxLeft));
+  return { top: edges.top, left };
 }
 
 function place() {
