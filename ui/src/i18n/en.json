@@ -111,7 +111,6 @@
   "subagents.detail.cost": "Cost: {amount}",
   "subagents.footer.hosts.one": "{count} host",
   "subagents.footer.hosts.many": "{count} hosts",
-  "subagents.footer.spend": "{amount} today",
   "subagents.thread": "Sub-agents",
   "subagents.label": "Sub-agents",
   "subagents.all": "Open the sub-agents",

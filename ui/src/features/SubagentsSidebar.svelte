@@ -1,7 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Indent, ListItem, SectionLabel, Sidebar, Stack, Text } from "../lib/ui";
-import { formatDollars } from "../model/format";
 import { titleOf } from "../model/sessions";
 import type { SubagentsMode } from "../model/registry";
 import { subagentThread, subagentsOf } from "../model/subagents";
@@ -19,10 +18,9 @@ interface Props {
 }
 
 let { workspace, parent, focus, mode, onsalon, onfil, onlignee }: Props = $props();
-const { t, language } = useLocale();
+const { t } = useLocale();
 
 const hostCount = $derived(workspace.hostRows.length);
-const dailyCost = $derived(workspace.dailySpend?.cost ?? null);
 const salons = $derived(workspace.sessions.filter((session) => subagentsOf(workspace.sessions, session.name).length > 0));
 const threads = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const running = $derived(threads.filter((entry) => entry.status === "running").length);
@@ -55,9 +53,6 @@ const running = $derived(threads.filter((entry) => entry.status === "running").l
   {#snippet footer()}
     <Stack direction="row" align="center" gap={2}>
       <Text size="xs" tone="di" numeric>{t(hostCount === 1 ? "subagents.footer.hosts.one" : "subagents.footer.hosts.many", { count: hostCount })}</Text>
-      {#if dailyCost !== null}
-        <Text size="xs" tone="di" numeric>{t("subagents.footer.spend", { amount: formatDollars(language, dailyCost) })}</Text>
-      {/if}
     </Stack>
   {/snippet}
 </Sidebar>
