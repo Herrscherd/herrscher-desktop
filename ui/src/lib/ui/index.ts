@@ -46,6 +46,7 @@ export { default as Kpi } from "./Kpi.svelte";
 export { default as LineageAvatar } from "./LineageAvatar.svelte";
 export { default as Link } from "./Link.svelte";
 export { default as Listbox } from "./Listbox.svelte";
+export { default as ListboxGroup } from "./ListboxGroup.svelte";
 export { default as ListboxHeading } from "./ListboxHeading.svelte";
 export { default as ListboxOption } from "./ListboxOption.svelte";
 export { default as ListItem } from "./ListItem.svelte";

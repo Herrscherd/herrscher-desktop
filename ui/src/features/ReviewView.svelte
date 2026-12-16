@@ -20,7 +20,10 @@ import {
   GitPullRequest,
   Icon,
   Kbd,
-  ListItem,
+  Listbox,
+  ListboxGroup,
+  ListboxOption,
+  ListboxState,
   MessageSquare,
   Monogram,
   Notice,
@@ -41,7 +44,7 @@ import {
   tabElementId,
   Undo2,
 } from "../lib/ui";
-import { listboxPressOf } from "../lib/ui/listboxPress";
+import { isTextEntry, listboxPressOf } from "../lib/ui/listboxPress";
 import { agentInitial } from "../model/agents";
 import { checkLabel } from "../model/checkLabel";
 import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShortcuts";
@@ -122,6 +125,8 @@ let { workspace, reviewersPanel = true, initialTab = "files", onconversation }: 
 const fixtureNow = fixtureOverlay()?.nowMs ?? null;
 
 const { language, t } = useLocale();
+const uid = $props.id();
+const listId = `${uid}-list`;
 const name = $derived(workspace.selectedName);
 const session = $derived(workspace.selected);
 const sessionProject = $derived(session === null ? "" : session.project === "" ? t("session.noProject") : session.project);
@@ -164,6 +169,18 @@ let filesShown = $state(false);
 let reviewersShown = $state(false);
 const filesOverlay = $derived(reviewersPanel || collapsesSidebar(viewportWidth));
 const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
+const fileList = new ListboxState();
+const visibleFiles = $derived(load.state === "ready" ? filterFiles(load.review.changes.files, query) : []);
+const activeFile = $derived(selectedFile(visibleFiles, picked));
+const activeIndex = $derived(activeFile === null ? -1 : visibleFiles.indexOf(activeFile));
+
+$effect(() => {
+  const next = activeIndex === -1 ? undefined : optionId(activeIndex);
+  const registered = next === undefined || fileList.options.some((option) => option.id === next);
+  if (registered && untrack(() => fileList.activeId) !== next) {
+    fileList.activeId = next;
+  }
+});
 
 $effect(() => {
   tab = initialTab;
@@ -376,11 +393,31 @@ function remarksText(count: number): string {
   return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
 }
 
+function optionId(index: number): string {
+  return `${uid}-option-${index}`;
+}
+
+function focusOption(index: number) {
+  if (isTextEntry(document.activeElement)) {
+    return;
+  }
+  document.getElementById(optionId(index))?.focus();
+}
+
+function chooseFile(path: string) {
+  picked = path;
+  if (filesOverlay) {
+    filesShown = false;
+  }
+}
+
 function moveFile(files: ChangedFile[], current: ChangedFile | null, action: ListboxMoveAction) {
   const index = files.findIndex((file) => file.path === current?.path);
-  const next = files[moveActive(files.length, index, action, false)];
+  const nextIndex = moveActive(files.length, index, action, false);
+  const next = files[nextIndex];
   if (next !== undefined) {
     picked = next.path;
+    focusOption(nextIndex);
   }
 }
 
@@ -562,6 +599,35 @@ function onkeydown(event: KeyboardEvent) {
       {/if}
     <Stack direction="row" align="stretch" grow relative>
       {#if tab === "files" && (!filesOverlay || filesShown)}
+          {#snippet fileRows(folder: string, shown: ChangedFile[])}
+          {#if folder !== ""}
+            <Stack direction="row" align="center" gap={2} height={28} paddingCss="0 8px">
+              <Icon glyph={Folder} size={13} tone="mu" />
+              <Text size="sm" tone="tx" mono truncate>{folder}</Text>
+            </Stack>
+          {/if}
+          {#each shown as file (file.path)}
+            {@const index = visible.findIndex((entry) => entry.path === file.path)}
+            <ListboxOption id={optionId(index)} {index} selected={current?.path === file.path} row onchoose={() => chooseFile(file.path)}>
+              <Stack direction="row" gap={2} align="center" paddingCss={folder === "" ? undefined : "0 0 0 14px"}>
+                    <Icon glyph={file.path.endsWith(".md") ? FileText : FileCode} size={13} tone={file.path.endsWith(".md") ? "ok" : "warn"} />
+                    {#if commentedPaths.has(file.path)}
+                      <Icon glyph={MessageSquare} size={11} tone="warn" />
+                    {/if}
+                    <Text size="sm" tone="tx" mono truncate title={fileLabel(file)}>{baseNameOf(file.path)}</Text>
+                    {#if viewed.has(file.path) || file.status !== "modified"}
+                      <Text size="xs" tone="di" wrap="nowrap">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
+                    {/if}
+                    {#if file.added > 0}
+                      <Text size="xs" tone="ok" numeric>+{file.added}</Text>
+                    {/if}
+                    {#if file.removed > 0}
+                      <Text size="xs" tone="err" numeric>−{file.removed}</Text>
+                    {/if}
+                  </Stack>
+                </ListboxOption>
+          {/each}
+          {/snippet}
           <Sidebar label={t("review.filesLabel")} width={264}>
             {#snippet header()}
               <Stack direction="column" grow>
@@ -620,44 +686,22 @@ function onkeydown(event: KeyboardEvent) {
             {:else if visible.length === 0}
               <Text size="xs" tone="di">{t("review.noMatch")}</Text>
             {/if}
+            <Listbox id={listId} label={t("review.filesLabel")} list={fileList} unbounded>
             <Stack direction="column" paddingCss="0 4px">
               {#each fileGroups as group (group.folder)}
                 {@const shown = group.files.filter((file) => visiblePaths.has(file.path))}
-              {#if shown.length > 0}
-                {#if group.folder !== ""}
-                  <Stack direction="row" align="center" gap={2} height={28} paddingCss="0 8px">
-                    <Icon glyph={Folder} size={13} tone="mu" />
-                    <Text size="sm" tone="tx" mono truncate>{group.folder}</Text>
-                  </Stack>
+                {#if shown.length > 0}
+                  {#if group.folder === ""}
+                    {@render fileRows(group.folder, shown)}
+                  {:else}
+                    <ListboxGroup label={group.folder}>
+                      {@render fileRows(group.folder, shown)}
+                    </ListboxGroup>
+                  {/if}
                 {/if}
-                {#each shown as file (file.path)}
-                  <ListItem dense height={28} active={current?.path === file.path} onclick={() => {
-                    picked = file.path;
-                    if (filesOverlay) {
-                      filesShown = false;
-                    }
-                  }}>
-                    <Stack direction="row" gap={2} align="center" paddingCss={group.folder === "" ? undefined : "0 0 0 14px"}>
-                      <Icon glyph={file.path.endsWith(".md") ? FileText : FileCode} size={13} tone={file.path.endsWith(".md") ? "ok" : "warn"} />
-                      {#if commentedPaths.has(file.path)}
-                        <Icon glyph={MessageSquare} size={11} tone="warn" />
-                      {/if}
-                      <Text size="sm" tone="tx" mono truncate title={fileLabel(file)}>{baseNameOf(file.path)}</Text>
-                      {#if viewed.has(file.path) || file.status !== "modified"}
-                        <Text size="xs" tone="di" wrap="nowrap">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
-                      {/if}
-                      {#if file.added > 0}
-                        <Text size="xs" tone="ok" numeric>+{file.added}</Text>
-                      {/if}
-                      {#if file.removed > 0}
-                        <Text size="xs" tone="err" numeric>−{file.removed}</Text>
-                      {/if}
-                    </Stack>
-                  </ListItem>
-                {/each}
-              {/if}
-            {/each}
+              {/each}
             </Stack>
+            </Listbox>
             {#snippet footer()}
               <Stack direction="column" gap={0} padding={3}>
                 <Stack paddingCss="0 0 6px">
