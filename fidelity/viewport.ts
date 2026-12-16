@@ -12,7 +12,6 @@ export interface Screen extends ScreenGate {
   ready: string;
   viewport?: Viewport;
   note?: string;
-  appCss?: string;
 }
 
 export interface Config {
@@ -107,9 +106,6 @@ function parseScreen(screen: Record<string, unknown>, index: number): Screen {
     ...(screen.note === undefined
       ? {}
       : { note: fieldOf(screen, owner, "note", isText, "doit être une chaîne") }),
-    ...(screen.appCss === undefined
-      ? {}
-      : { appCss: fieldOf(screen, owner, "appCss", isText, "doit être une chaîne") }),
   };
 }
 

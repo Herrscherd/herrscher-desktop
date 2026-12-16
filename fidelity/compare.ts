@@ -114,13 +114,7 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: {
-    url: string;
-    ready: string;
-    packagedFonts: boolean;
-    viewport: Viewport;
-    extraCss: string;
-  },
+  target: { url: string; ready: string; packagedFonts: boolean; viewport: Viewport },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: target.viewport,
@@ -138,8 +132,9 @@ async function openPage(
       );
     }
     await page.goto(target.url, { waitUntil: "load" });
-    const baseCss = target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss;
-    await page.addStyleTag({ content: baseCss + target.extraCss });
+    await page.addStyleTag({
+      content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
+    });
     await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
     const families = fontFaces.map(({ family }) => `16px "${family}"`);
@@ -259,7 +254,6 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
       ready: screen.ready,
       packagedFonts: true,
       viewport,
-      extraCss: "",
     });
     opened.push(maquette);
     await assertWindowSize(maquette.page, screen);
@@ -268,7 +262,6 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
       ready: screen.ready,
       packagedFonts: false,
       viewport,
-      extraCss: screen.appCss ?? "",
     });
     opened.push(app);
     await assertWindowSize(app.page, screen);
