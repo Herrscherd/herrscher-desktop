@@ -12,11 +12,6 @@ import type { Reading } from "./listing";
 import type { SelfToolsCheck } from "./mcp";
 import { readingOfSignal, readSignal, type SignalFault, type SignalReading } from "./signals";
 
-export interface HealthTiming {
-  sentAt: number;
-  receivedAt: number;
-}
-
 const healthArgv = ["health", "--json"];
 
 function snapshotOf(text: string): HealthSnapshot | null {
@@ -27,12 +22,7 @@ function snapshotOf(text: string): HealthSnapshot | null {
 export class HealthSource {
   snapshot = $state.raw<HealthSnapshot | null>(null);
   fault = $state.raw<SignalFault | null>(null);
-  timing = $state.raw<HealthTiming | null>(null);
   #flight: Promise<SignalReading<HealthSnapshot>> | null = null;
-
-  get latencyMs(): number | null {
-    return this.timing === null ? null : this.timing.receivedAt - this.timing.sentAt;
-  }
 
   get gatewayChecks(): GatewayCheck[] {
     return this.snapshot === null ? [] : gatewayChecksOf(this.snapshot);
@@ -70,11 +60,8 @@ export class HealthSource {
   }
 
   async #request(language: Language): Promise<SignalReading<HealthSnapshot>> {
-    const sentAt = Date.now();
     const outcome = await runCommand(healthArgv, language);
-    const receivedAt = Date.now();
     const reading = readSignal(outcome, snapshotOf, "health");
-    this.timing = { sentAt, receivedAt };
     if (reading.ok) {
       this.snapshot = reading.value;
       this.fault = null;

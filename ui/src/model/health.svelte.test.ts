@@ -82,12 +82,26 @@ describe("HealthSource", () => {
     expect(daemon.runCommand).toHaveBeenCalledTimes(2);
   });
 
-  it("measures the latency of the last request", async () => {
-    vi.spyOn(Date, "now").mockReturnValueOnce(1_000).mockReturnValueOnce(1_250);
-    daemon.runCommand.mockResolvedValue(replyWith(healthJson()));
-    await source.refresh("en");
-    expect(source.timing).toEqual({ sentAt: 1_000, receivedAt: 1_250 });
-    expect(source.latencyMs).toBe(250);
+  it("asks the daemon again after a failed read, and takes the answer of the retry", async () => {
+    daemon.runCommand
+      .mockResolvedValueOnce(unreachable())
+      .mockResolvedValueOnce(replyWith(healthJson()));
+    const failed = await source.readSnapshot("en");
+    const retried = await source.readSnapshot("en");
+    expect(failed.ok).toBe(false);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(2);
+    expect(retried.ok).toBe(true);
+    expect(retried.ok && retried.value.daemon.version).toBe("0.22.0");
+  });
+
+  it("clears the fault once a later read succeeds", async () => {
+    daemon.runCommand
+      .mockResolvedValueOnce(unreachable())
+      .mockResolvedValueOnce(replyWith(healthJson()));
+    await source.readSnapshot("en");
+    expect(source.fault).not.toBeNull();
+    await source.readSnapshot("en");
+    expect(source.fault).toBeNull();
   });
 
   it("keeps the last good snapshot and records the fault when a later read fails", async () => {

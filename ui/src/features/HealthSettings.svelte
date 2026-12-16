@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, LiveStatus, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, LiveStatus, LoaderCircle, RotateCw, Spacer, Stack, Text } from "../lib/ui";
 import {
   checksByGroup,
   type HealthSnapshot,
@@ -11,7 +11,6 @@ import {
 } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Reading } from "../model/listing";
 import { clockOfDay } from "../model/time";
 import HealthCheckRow from "./HealthCheckRow.svelte";
 
@@ -23,13 +22,13 @@ interface Props {
 let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
-let reading = $state<Reading<HealthSnapshot> | null>(null);
+let snapshot = $state<HealthSnapshot | null>(null);
 let lastRead = $state<number | null>(null);
 let pending = $state(false);
 const startLoad = latestRequests();
 
-const groups = $derived(reading?.ok ? checksByGroup(reading.value) : []);
-const verdict = $derived(reading?.ok ? verdictLook(snapshotVerdict(reading.value)) : null);
+const groups = $derived(snapshot === null ? [] : checksByGroup(snapshot));
+const verdict = $derived(snapshot === null ? null : verdictLook(snapshotVerdict(snapshot)));
 
 $effect(() => {
   if (daemonOnline) {
@@ -45,9 +44,9 @@ async function load() {
     startLoad,
     () => health.readSnapshot(language),
     (next) => {
-      reading = next;
       pending = false;
       if (next.ok) {
+        snapshot = next.value;
         lastRead = Date.now();
       }
     },
@@ -75,19 +74,17 @@ async function load() {
   </Stack>
 
   {#if !daemonOnline}
-    <Text size="sm" tone="mu">{reading?.ok ? t("health.stale") : t("health.offline")}</Text>
+    <Text size="sm" tone="mu">{snapshot !== null ? t("health.stale") : t("health.offline")}</Text>
   {/if}
 
-  {#if reading === null}
-    {#if daemonOnline}
+  {#if snapshot === null}
+    {#if daemonOnline && pending}
       <LiveStatus message={t("daemon.checking")} glyph={LoaderCircle} tone="di" spin />
     {/if}
-  {:else if !reading.ok}
-    <Notice lead={t(`failure.${reading.failure.code}`)} detail={reading.failure.detail === "" ? t("daemon.noDetail") : reading.failure.detail} />
   {:else}
     <Stack direction="column" gap={1}>
-      <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.version") })} <Text size="sm" tone="tx" mono>{reading.value.daemon.version}</Text></Text>
-      <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.socket") })} <Text size="sm" tone="tx" mono>{reading.value.daemon.socket}</Text></Text>
+      <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.version") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
+      <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.socket") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.socket}</Text></Text>
     </Stack>
     {#if groups.length === 0}
       <Text tone="di">{t("health.none")}</Text>

@@ -2530,4 +2530,18 @@ describe("Workspace daemon health", () => {
       failure: { code: "reply_unreadable", detail: "health" },
     });
   });
+
+  it("raises the health fault when a screen's read fails, and clears it on the next good read", async () => {
+    scriptedReplies.health = unreachable;
+    const failed = await workspace.health.readSnapshot("fr");
+    expect(failed.ok).toBe(false);
+    expect(workspace.signalFaults.health).toEqual({
+      kind: "failed",
+      failure: { code: "daemon_unreachable", detail: "" },
+    });
+
+    scriptedReplies.health = replyWith(healthReply);
+    await workspace.health.readSnapshot("fr");
+    expect(workspace.signalFaults.health).toBeUndefined();
+  });
 });

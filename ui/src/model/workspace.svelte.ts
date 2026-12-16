@@ -196,7 +196,13 @@ export class Workspace {
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
   grantedToday = $state<number | null>(null);
-  signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  #settledFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  get signalFaults(): Partial<Record<SignalName, SignalFault>> {
+    const healthFault = this.health.fault;
+    return healthFault === null
+      ? this.#settledFaults
+      : { ...this.#settledFaults, health: healthFault };
+  }
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
@@ -733,9 +739,9 @@ export class Workspace {
     this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
       this.hostRows = list;
     });
-    this.#settle("health", health, (snapshot) => {
-      this.version = snapshot.daemon.version;
-    });
+    if (health.ok) {
+      this.version = health.value.daemon.version;
+    }
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
     });
@@ -953,16 +959,16 @@ export class Workspace {
       this.#clearFault(signal);
       return;
     }
-    this.signalFaults = { ...this.signalFaults, [signal]: reading.fault };
+    this.#settledFaults = { ...this.#settledFaults, [signal]: reading.fault };
   }
 
   #clearFault(signal: SignalName) {
-    if (this.signalFaults[signal] === undefined) {
+    if (this.#settledFaults[signal] === undefined) {
       return;
     }
-    const remaining = { ...this.signalFaults };
+    const remaining = { ...this.#settledFaults };
     delete remaining[signal];
-    this.signalFaults = remaining;
+    this.#settledFaults = remaining;
   }
 
   async #fetchPullRequest(name: string, lifetime: number): Promise<PullRequestView | null> {
