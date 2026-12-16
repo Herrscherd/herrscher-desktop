@@ -5,12 +5,17 @@ import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page, type Response } from "playwright";
 import {
   compareScreen,
+  compareTextNodes,
   type Divergence,
   describeDivergence,
+  describeTextDivergence,
   failsGate,
+  maxTextLinesPerScreen,
   measuredStatus,
   type Snapshot,
   styleProperties,
+  type TextDivergence,
+  type TextNode,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
@@ -33,6 +38,7 @@ interface FontFiles {
 interface ScreenResult {
   screen: Screen;
   divergences: Divergence[];
+  textDivergences: TextDivergence[];
   pixelsDiffering: number | null;
   fonts: FontFiles | null;
   error: string | null;
@@ -73,6 +79,33 @@ function measureFidBlocks(properties: string[]): Measured[] {
       },
     };
   });
+}
+
+function measureTextNodes(): TextNode[] {
+  const ordinals = new Map<string, number>();
+  const nodes: TextNode[] = [];
+  for (const element of document.querySelectorAll<HTMLElement>("[data-fid]")) {
+    const fid = element.dataset.fid ?? "";
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const text = (node.textContent ?? "").trim();
+      if (text === "" || node.parentElement?.closest("[data-fid]") !== element) {
+        continue;
+      }
+      const ordinal = ordinals.get(fid) ?? 0;
+      ordinals.set(fid, ordinal + 1);
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rect = range.getBoundingClientRect();
+      nodes.push({
+        fid,
+        ordinal,
+        text,
+        box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      });
+    }
+  }
+  return nodes;
 }
 
 async function fontFileOf(response: Response): Promise<FontFile> {
@@ -292,12 +325,23 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await writeFile(resolve(screenDir, "diff.png"), pixels.diff);
     const divergences = compareScreen(maquetteBlocks, appBlocks);
     await writeFile(resolve(screenDir, "divergences.json"), JSON.stringify(divergences, null, 2));
+    const textDivergences = compareTextNodes(
+      await maquette.page.evaluate(measureTextNodes),
+      await app.page.evaluate(measureTextNodes),
+    );
     const fonts = { maquette: await maquette.fonts(), app: await app.fonts() };
     await writeFile(resolve(screenDir, "fonts.json"), JSON.stringify(fonts, null, 2));
     if (!sameFonts(fonts)) {
       throw new Error("polices différentes entre la maquette et l'app (voir fonts.json)");
     }
-    return { screen, divergences, pixelsDiffering: pixels.differing, fonts, error: null };
+    return {
+      screen,
+      divergences,
+      textDivergences,
+      pixelsDiffering: pixels.differing,
+      fonts,
+      error: null,
+    };
   } finally {
     await Promise.all(opened.map(({ page }) => page.context().close()));
   }
@@ -323,7 +367,31 @@ function markdownFor(result: ScreenResult): string {
       : result.divergences.length === 0
         ? ["Aucun écart structurel."]
         : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
-  return [header, "", ...note, ...error, ...pixels, ...fonts, ...body, ""].join("\n");
+  return [
+    header,
+    "",
+    ...note,
+    ...error,
+    ...pixels,
+    ...fonts,
+    ...body,
+    ...textSection(result),
+    "",
+  ].join("\n");
+}
+
+function textSection(result: ScreenResult): string[] {
+  if (result.error !== null || result.textDivergences.length === 0) {
+    return [];
+  }
+  const shown = result.textDivergences.slice(0, maxTextLinesPerScreen);
+  const hidden = result.textDivergences.length - shown.length;
+  return [
+    "",
+    `Rectangles de texte au-delà de 0,1 px : ${result.textDivergences.length}`,
+    ...shown.map((divergence) => `- ${describeTextDivergence(divergence)}`),
+    ...(hidden > 0 ? [`- ${hidden} autres écarts de texte non listés`] : []),
+  ];
 }
 
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
@@ -336,6 +404,7 @@ try {
       results.push({
         screen,
         divergences: [],
+        textDivergences: [],
         pixelsDiffering: null,
         fonts: null,
         error: error instanceof Error ? error.message : String(error),

@@ -3,11 +3,15 @@ import { describe, it } from "node:test";
 import {
   compareScreen,
   compareSnapshots,
+  compareTextNodes,
   describeDivergence,
+  describeTextDivergence,
   failsGate,
   measuredStatus,
   normalizeStyle,
   type Snapshot,
+  type TextDivergence,
+  type TextNode,
 } from "./diff.ts";
 
 const base: Snapshot = {
@@ -34,6 +38,48 @@ describe("boîtes", () => {
     assert.deepEqual(divergences, [
       { kind: "box", fid: "a", field: "height", maquette: 40, app: 41, delta: 1 },
     ]);
+  });
+});
+
+describe("rectangles de texte", () => {
+  const textNode = (box: Partial<TextNode["box"]>, ordinal = 0): TextNode => ({
+    fid: "row",
+    ordinal,
+    text: "Discord",
+    box: { x: 40, y: 60, width: 80, height: 15, ...box },
+  });
+
+  it("accepte un écart de 0,1 px sur chaque côté du rectangle", () => {
+    assert.deepEqual(
+      compareTextNodes([textNode({})], [textNode({ x: 40.1, y: 59.9, width: 80.1 })]),
+      [],
+    );
+  });
+
+  it("refuse un écart au-delà de 0,1 px en nommant le texte et le champ", () => {
+    const expected: TextDivergence = {
+      fid: "row",
+      ordinal: 0,
+      text: "Discord",
+      field: "y",
+      maquette: 60,
+      app: 60.5,
+      delta: 0.5,
+    };
+    assert.deepEqual(compareTextNodes([textNode({})], [textNode({ y: 60.5 })]), [expected]);
+    assert.equal(
+      describeTextDivergence(expected),
+      "row « Discord » : y maquette 60 / app 60.5 (écart 0.50 px)",
+    );
+  });
+
+  it("apparie les textes par élément et par rang, sans comparer les autres", () => {
+    const maquette = [textNode({}, 0), textNode({}, 1)];
+    const app = [textNode({}, 1), textNode({ x: 42 }, 0)];
+    assert.deepEqual(
+      compareTextNodes(maquette, app).map((divergence) => [divergence.ordinal, divergence.field]),
+      [[0, "x"]],
+    );
   });
 });
 
