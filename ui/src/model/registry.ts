@@ -187,8 +187,7 @@ function pluginRail(bundles: UIBundle[]): RailDraft[] {
         draft: {
           id: entry.id,
           text: { kind: bundle.kind, key: entry.label },
-          description:
-            entry.description ? { kind: bundle.kind, key: entry.description } : null,
+          description: entry.description ? { kind: bundle.kind, key: entry.description } : null,
           iconName: entry.icon,
           pluginIcons: bundle.icons,
           route: { source: "plugin" as const, view: entry.opens, params: {} },
