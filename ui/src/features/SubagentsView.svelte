@@ -73,18 +73,16 @@ onDestroy(() => salon.close());
       {#if mode === "fil"}
         <Stack direction="row" grow>
           <ScrollArea label={t("conversation.label")} stickToEnd>
-            {#if focusSession !== null && blocks.length > 0}
+            {#if parentSession !== null && parentBlocks.length > 0}
               <Column>
                 <TranscriptBlocks
-                  {blocks}
-                  agent={focusSession.agent}
-                  account={focusSession.account}
-                  model={focusInfo?.model ?? ""}
-                  effort={focusInfo?.effort ?? ""}
+                  blocks={parentBlocks}
+                  agent={parentSession.agent}
+                  account={parentSession.account}
+                  model={workspace.infoOf(parent)?.model ?? ""}
+                  effort={workspace.infoOf(parent)?.effort ?? ""}
                   liveActivity={null}
                   daemonNow={workspace.daemonNow}
-                  thread
-                  {brand}
                 />
               </Column>
             {/if}
