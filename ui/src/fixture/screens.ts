@@ -862,15 +862,16 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ...recordedPullRequestReplies,
     },
   },
-  ReviewFooterAgeLong: {
+  ModeRevueAgeLong: {
     kind: "view",
     view: "review",
-    params: reviewRoute("changes").params,
+    params: reviewRoute("revue").params,
     session: reviewedSession,
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
       ...reviewSidebarReplies,
+      ...recordedPullRequestReplies,
     },
   },
   ReviewGitUnavailable: {
