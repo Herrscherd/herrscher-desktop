@@ -55,6 +55,15 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "ReviewFooterAgeLong",
+      "maquette": "design/maquettes/Revue.dc.html",
+      "route": "/?fixture=ReviewFooterAgeLong",
+      "ready": "review-footer",
+      "note": "Cas long : âge de 365 jours sur le fil, même maquette que ReviewFooter. Écart attendu, sert à vérifier que « Résoudre » reste entier et cliquable.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "Flotte",
       "maquette": "design/maquettes/Flotte.dc.html",
       "route": "/?fixture=Flotte",

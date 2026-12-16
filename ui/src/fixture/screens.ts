@@ -497,6 +497,11 @@ const footerThread = {
   ],
 };
 
+const footerThreadAgeLong = {
+  ...footerThread,
+  comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
+};
+
 const recordedPullRequestReplies: Record<string, string> = {
   [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({
     recorded: true,
@@ -855,6 +860,17 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
       ...reviewSidebarReplies,
       ...recordedPullRequestReplies,
+    },
+  },
+  ReviewFooterAgeLong: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("changes").params,
+    session: reviewedSession,
+    overlay: { nowMs: fixtureNowMs },
+    replies: {
+      ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
+      ...reviewSidebarReplies,
     },
   },
   ReviewGitUnavailable: {

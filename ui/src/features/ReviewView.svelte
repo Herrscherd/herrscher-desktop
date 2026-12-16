@@ -480,8 +480,8 @@ function onkeydown(event: KeyboardEvent) {
           <Stack gap={2}>
             {#each thread.comments as comment, index (index)}
               <Stack direction="row" gap={2} align="center">
-                <Text size="md" tone="fg" weight={500} truncate title={comment.author}>{comment.author}</Text>
-                <Text size="xs" tone="di" numeric wrap="nowrap" title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
+                <Text size="md" tone="fg" weight={500} truncate minWidth="min-content" title={comment.author}>{comment.author}</Text>
+                <Text size="xs" tone="di" numeric truncate title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok" wrap="nowrap">{t("review.thread.resolved")}</Text>
                 {:else if index === 0}
