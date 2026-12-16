@@ -56,7 +56,7 @@ let layout = $state<FocusState>({
   sidebarOpen: true,
   panelOpen: true,
 });
-let newSessionOpen = $state(false);
+let newSessionOpen = $state(workspace.fixtureOverlay !== null);
 let newSessionAgent = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);

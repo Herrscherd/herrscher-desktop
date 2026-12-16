@@ -69,7 +69,7 @@ let { workspace, onclose, presetAgent = "" }: Props = $props();
 const { language, t } = useLocale();
 const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 let prompt = $state("");
-let project = $state("");
+let project = $state(workspace.fixtureOverlay?.project ?? "");
 let base = $state("");
 let agent = $derived(presetAgent);
 let modelChoice = $state("");
@@ -263,6 +263,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           branches={branchList}
           status={branchStatus}
           ondelete={(argv) => void deleteBranch(argv)}
+          startOpen={workspace.fixtureOverlay?.open === "branch-picker"}
         />
         {#if branchDeleteFailure !== null}
           <Notice

@@ -17,14 +17,15 @@ interface Props {
   branches: BranchList | null;
   status: BranchPickerStatus;
   ondelete: (argv: string[]) => void;
+  startOpen?: boolean;
 }
 
-let { value = $bindable(""), branches, status, ondelete }: Props = $props();
+let { value = $bindable(""), branches, status, ondelete, startOpen = false }: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
-let open = $state(false);
+let open = $state(startOpen);
 let query = $state("");
 let active = $state(0);
 
@@ -132,7 +133,7 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
     <Text tone="di" size="xs">{t("newSession.newWorktree")}</Text>
   {/snippet}
   {#snippet panel({ close })}
-    <div class="pop-h">
+    <div class="pop-h" data-fid="branch-picker">
       <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="glyph"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
       <input
         class="search mono"
@@ -160,8 +161,8 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
             <Icon glyph={GitBranch} size={14} tone="info" />
           </span>
           <span class="grow col">
-            <span>{t("newSession.branchUseTyped", { name: typed })}</span>
-            <span class="di xs">{t("newSession.branchUseTypedHint")}</span>
+            <span>{t("newSession.branchCreateFrom", { name: typed, base: branches?.default ?? t("newSession.basePlaceholder") })}</span>
+            <span class="di xs">{t("newSession.branchCreateHint")}</span>
           </span>
         </button>
       {/if}

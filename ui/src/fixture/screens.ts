@@ -7,7 +7,8 @@ interface FixtureScreenBase {
 export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
-  | { kind: "view"; view: string };
+  | { kind: "view"; view: string }
+  | { kind: "overlay"; project: string; open: "branch-picker" };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
@@ -213,6 +214,20 @@ function sessionReplies(profile: typeof maquetteProfile): Record<string, string>
   };
 }
 
+const branchChoices = {
+  project: "herrscher",
+  repo: "Herrscherd/herrscher",
+  current: "",
+  default: "origin/master",
+  checkedOut: ["feat/protocol-schema"],
+  local: [
+    { name: "feat/protocol-schema", lastCommit: 1797391494, checkedOut: true, ahead: 2, behind: 0, merged: false },
+    { name: "fix/state-legacy", lastCommit: 1797200000, checkedOut: false, ahead: 2, behind: 5, merged: false },
+    { name: "fix/sessions-announce", lastCommit: 1797380000, checkedOut: false, ahead: 3, behind: 1, merged: false },
+    { name: "fix/learned-skills-native", lastCommit: 1797100000, checkedOut: false, ahead: 0, behind: 2, merged: true },
+  ],
+};
+
 const shellReplies = {
   "ui prefs get --revision --json": JSON.stringify({
     revision: profileRevision,
@@ -356,6 +371,16 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: reviewedSession,
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
+  },
+  NouvelleSessionBranche: {
+    kind: "overlay",
+    project: "herrscher",
+    open: "branch-picker",
+    replies: {
+      ...shellReplies,
+      "session list --json": "[]",
+      "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
+    },
   },
   Flotte: {
     kind: "view",
