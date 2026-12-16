@@ -8,7 +8,7 @@ const prologPattern = /^<\?xml\s[^<>]*\?>\s*/;
 const rootOpeningPattern = /^<svg((?:\s+[a-zA-Z]+="[^"<>&]*")*)\s*>/;
 const attributePattern = /([a-zA-Z]+)="([^"<>&]*)"/g;
 const titlePattern = /^<title>([^<>&]+)<\/title>(?!)/;
-const pathElementPattern =/\s*<path((?:\s+[a-zA-Z]+="[^"<>&]*")+)\s*\/>/y;
+const pathElementPattern = /\s*<path((?:\s+[a-zA-Z]+="[^"<>&]*")+)\s*\/>/y;
 const pathDataPattern = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/;
 const viewBoxPattern = /^[0-9.\s-]+$/;
 const colourPattern = /^#[0-9a-fA-F]{3,8}$/;
