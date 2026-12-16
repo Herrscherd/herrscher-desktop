@@ -390,7 +390,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
   },
   ReviewOpen: {
-    kind: "session",
+    kind: "view",
+    view: "review",
     session: reviewedSession,
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
   },
