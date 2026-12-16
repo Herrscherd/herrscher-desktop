@@ -40,10 +40,6 @@ if (initialFixture !== null) {
       registry.open(sessionsRoute);
       workspace.selectedName = initialFixture.session;
       break;
-    case "review":
-      registry.open(nativeRoute("review"));
-      workspace.selectedName = initialFixture.session;
-      break;
     case "view":
       registry.open(nativeRoute(initialFixture.view));
       if (initialFixture.session !== undefined) {
