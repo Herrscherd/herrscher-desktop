@@ -116,7 +116,13 @@ export function worktreeDeleteBranchArgv(list: BranchList, branch: LocalBranch):
   if (branch.checkedOut || branch.merged !== true || list.repo === "") {
     return null;
   }
-  return ["worktree", "delete-branch", `--project=${list.project}`, `--repo=${list.repo}`, `--branch=${branch.name}`];
+  return [
+    "worktree",
+    "delete-branch",
+    `--project=${list.project}`,
+    `--repo=${list.repo}`,
+    `--branch=${branch.name}`,
+  ];
 }
 
 export function worktreeState(row: WorktreeRow): WorktreeState {
@@ -135,7 +141,9 @@ export function worktreeState(row: WorktreeRow): WorktreeState {
   return "clean";
 }
 
-export function branchOptions(list: Pick<BranchList, "current" | "default" | "checkedOut">): BranchOption[] {
+export function branchOptions(
+  list: Pick<BranchList, "current" | "default" | "checkedOut">,
+): BranchOption[] {
   const names = [list.current, list.default, ...list.checkedOut].filter((name) => name !== "");
   return [...new Set(names)].map((name) => ({
     name,

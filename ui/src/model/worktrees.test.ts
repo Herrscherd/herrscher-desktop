@@ -293,7 +293,14 @@ describe("worktreeDeleteBranchArgv", () => {
     checkedOut: [],
     local: [],
   };
-  const merged = { name: "old", lastCommit: 5, checkedOut: false, ahead: 0, behind: 3, merged: true };
+  const merged = {
+    name: "old",
+    lastCommit: 5,
+    checkedOut: false,
+    ahead: 0,
+    behind: 3,
+    merged: true,
+  };
 
   it("builds the delete-branch verb for a merged, free branch", () => {
     expect(worktreeDeleteBranchArgv(list, merged)).toEqual([

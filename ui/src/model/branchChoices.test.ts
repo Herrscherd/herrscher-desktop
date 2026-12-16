@@ -27,7 +27,10 @@ function harness() {
   });
   const reply = async (project: string) => {
     const request = pending.find((entry) => entry.project === project);
-    request?.answer({ ok: true, value: { project, repo: "", current: "", default: "main", checkedOut: [], local: [] } });
+    request?.answer({
+      ok: true,
+      value: { project, repo: "", current: "", default: "main", checkedOut: [], local: [] },
+    });
     await new Promise((resolve) => setTimeout(resolve, 0));
   };
   return { calls, applied, loader, reply, last: () => applied.at(-1) };

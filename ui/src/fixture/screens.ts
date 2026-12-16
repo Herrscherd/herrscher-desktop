@@ -221,10 +221,38 @@ const branchChoices = {
   default: "origin/master",
   checkedOut: ["feat/protocol-schema"],
   local: [
-    { name: "feat/protocol-schema", lastCommit: 1797391494, checkedOut: true, ahead: 2, behind: 0, merged: false },
-    { name: "fix/state-legacy", lastCommit: 1797200000, checkedOut: false, ahead: 2, behind: 5, merged: false },
-    { name: "fix/sessions-announce", lastCommit: 1797380000, checkedOut: false, ahead: 3, behind: 1, merged: false },
-    { name: "fix/learned-skills-native", lastCommit: 1797100000, checkedOut: false, ahead: 0, behind: 2, merged: true },
+    {
+      name: "feat/protocol-schema",
+      lastCommit: 1797391494,
+      checkedOut: true,
+      ahead: 2,
+      behind: 0,
+      merged: false,
+    },
+    {
+      name: "fix/state-legacy",
+      lastCommit: 1797200000,
+      checkedOut: false,
+      ahead: 2,
+      behind: 5,
+      merged: false,
+    },
+    {
+      name: "fix/sessions-announce",
+      lastCommit: 1797380000,
+      checkedOut: false,
+      ahead: 3,
+      behind: 1,
+      merged: false,
+    },
+    {
+      name: "fix/learned-skills-native",
+      lastCommit: 1797100000,
+      checkedOut: false,
+      ahead: 0,
+      behind: 2,
+      merged: true,
+    },
   ],
 };
 
