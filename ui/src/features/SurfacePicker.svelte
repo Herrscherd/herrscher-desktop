@@ -12,6 +12,9 @@ import {
   nativeIcons,
   PanelRightOpen,
   Popover,
+  SearchField,
+  Separator,
+  Stack,
   Text,
 } from "../lib/ui";
 import { fixtureOverlay } from "../model/fixtureOverlay";
@@ -88,20 +91,23 @@ function onwindowpointerdown(event: PointerEvent) {
 
 <svelte:window onpointerdown={onwindowpointerdown} />
 
-<Popover bind:wrapper open={open} label={t("surfaces.label")} fid="surface-popover" width={400} padded onclose={hide}>
+<Popover
+  bind:wrapper
+  open={open}
+  label={t("surfaces.label")}
+  fid="surface-popover"
+  width={400}
+  padded
+  onclose={hide}
+>
   {#snippet trigger()}
     <IconButton glyph={PanelRightOpen} label={t("surfaces.open")} active={open} onclick={toggle} />
   {/snippet}
-  <div class="head">
-    <input
-      class="search"
-      type="search"
-      aria-label={t("surfaces.search")}
-      placeholder={t("surfaces.search")}
-      bind:value={query}
-    />
+  <Stack direction="row" align="center" gapCss="10px" height={36} paddingCss="0 10px">
+    <SearchField bind:value={query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
     <Kbd>{t("composer.escape")}</Kbd>
-  </div>
+  </Stack>
+  <Separator />
   {#if inRail.length > 0}
     <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
   {/if}
@@ -111,12 +117,12 @@ function onwindowpointerdown(event: PointerEvent) {
         {#snippet leading()}
           <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
         {/snippet}
-        <span class="copy">
+        <Stack direction="column" gapCss="2px" minWidthCss="0">
           <Text tone="fg" size="md">{label(entry.text)}</Text>
           {#if entry.description}
             <Text size="xs" tone="di">{label(entry.description)}</Text>
           {/if}
-        </span>
+        </Stack>
         {#snippet trailing()}
           <Button variant="ghost" size="sm" onclick={() => openSurface(entry)}>{t("surfaces.openRow")}</Button>
           <Chip tone="ok" size="xs">{t("surfaces.inRail")}</Chip>
@@ -132,12 +138,12 @@ function onwindowpointerdown(event: PointerEvent) {
           {#snippet leading()}
             <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
           {/snippet}
-          <span class="copy">
+          <Stack direction="column" gapCss="2px" minWidthCss="0">
             <Text tone="fg" size="md">{label(entry.text)}</Text>
             {#if entry.description}
               <Text size="xs" tone="di">{label(entry.description)}</Text>
             {/if}
-          </span>
+          </Stack>
           {#snippet trailing()}
             <Button variant="outline" size="sm" disabled={!registry.persistent} onclick={() => add(entry)}>
               {t("surfaces.add")}
@@ -150,51 +156,12 @@ function onwindowpointerdown(event: PointerEvent) {
   {#if matching.length === 0}
     <Text size="sm" tone="di">{t("surfaces.empty")}</Text>
   {/if}
-  <div class="foot">
-    <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
-    <Button variant="ghost" size="sm" onclick={createApp}>{t("surfaces.createApp")}</Button>
-  </div>
+  {#snippet footer()}
+    <Stack direction="row" align="center" gapCss="8px">
+      <Stack grow>
+        <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
+      </Stack>
+      <Button variant="ghost" size="sm" onclick={createApp}>{t("surfaces.createApp")}</Button>
+    </Stack>
+  {/snippet}
 </Popover>
-
-<style>
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 36px;
-    padding: 0 10px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .search {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    border: 0;
-    background: transparent;
-    color: var(--fg);
-    font: inherit;
-    font-size: 12.5px;
-    outline: none;
-  }
-
-  .copy {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .foot {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
-  }
-
-  .foot :global(p) {
-    flex: 1;
-  }
-</style>

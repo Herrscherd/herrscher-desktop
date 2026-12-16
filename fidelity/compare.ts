@@ -177,6 +177,9 @@ async function openPage(
         pageErrors.push(`console.${message.type()}: ${message.text()}`);
       }
     });
+    page.on("requestfailed", (request) =>
+      pageErrors.push(`requête échouée: ${request.url()} (${request.failure()?.errorText ?? "?"})`),
+    );
     await page.goto(target.url, { waitUntil: "load" });
     await page.addStyleTag({
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
@@ -187,11 +190,14 @@ async function openPage(
       const fids = await page.evaluate(() =>
         [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
       );
-      const dialogs = await page.evaluate(
-        () => document.querySelectorAll("[role='dialog']").length,
+      const dialogs = await page.evaluate(() =>
+        [...document.querySelectorAll("[role='dialog']")].map(
+          (node) =>
+            `${node.getAttribute("aria-label") ?? "sans nom"} ${node.outerHTML.slice(0, 240)}`,
+        ),
       );
       throw new Error(
-        `ready ${target.ready} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${dialogs})\n${pageErrors.join("\n")}`,
+        `ready ${target.ready} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
         { cause: error },
       );
     }
