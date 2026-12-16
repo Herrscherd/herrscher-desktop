@@ -46,7 +46,7 @@ export function feedStateOf(
   }
   const decoded = decodeJson(outcome.reply.text);
   if (decoded === undefined) {
-    return { kind: "failed", cause: "unreadable", detail: "" };
+    return { kind: "failed", cause: "unreadable", detail: detailOrNoDetail("", translate) };
   }
   const selected = readPointer(decoded, select);
   return isEmptyValue(selected) ? { kind: "empty" } : { kind: "ready", value: selected };
@@ -119,7 +119,12 @@ export class Feed {
     let deadline: ReturnType<typeof setTimeout> | undefined;
     const expired = new Promise<FeedState>((resolve) => {
       deadline = setTimeout(
-        () => resolve({ kind: "failed", cause: "timeout", detail: "" }),
+        () =>
+          resolve({
+            kind: "failed",
+            cause: "timeout",
+            detail: detailOrNoDetail("", this.#options.translate),
+          }),
         this.#timeoutMilliseconds,
       );
     });
