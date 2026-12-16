@@ -231,6 +231,24 @@ function visibleChar(char: string | undefined): string {
   return char === "{" || char === "}" ? " " : (char ?? "");
 }
 
+function revealSpan(code: string, from: number, to: number, visible: string[]): void {
+  let index = from;
+  while (index < to) {
+    if (code[index] === "\\") {
+      visible[index] = " ";
+      if (index + 1 < to) visible[index + 1] = escapedVisibleChar(code[index + 1]);
+      index += 2;
+    } else {
+      visible[index] = visibleChar(code[index]);
+      index += 1;
+    }
+  }
+}
+
+function escapedVisibleChar(char: string | undefined): string {
+  return char === "'" || char === '"' || char === backtick ? " " : visibleChar(char);
+}
+
 function revealLiterals(code: string, from: number, to: number, visible: string[]): void {
   let cursor = from;
   while (cursor < to) {
@@ -240,8 +258,7 @@ function revealLiterals(code: string, from: number, to: number, visible: string[
     } else if (char === "'" || char === '"') {
       const close = closingQuote(code, cursor, to);
       if (close === -1) return;
-      for (let index = cursor + 1; index < close; index++)
-        visible[index] = visibleChar(code[index]);
+      revealSpan(code, cursor + 1, close, visible);
       cursor = close + 1;
     } else {
       cursor += 1;
@@ -258,9 +275,7 @@ function revealTemplate(code: string, from: number, to: number, visible: string[
       cursor = close + 1;
     } else {
       const width = code[cursor] === "\\" ? 2 : 1;
-      for (let index = cursor; index < Math.min(cursor + width, to); index++) {
-        visible[index] = visibleChar(code[index]);
-      }
+      revealSpan(code, cursor, Math.min(cursor + width, to), visible);
       cursor += width;
     }
   }
@@ -493,6 +508,16 @@ describe("tokens de design dans les composants", () => {
     expect(
       namedColourOffenders(chip, `<span style={\`color: \${on ? '}' : 'white'}\`}></span>`),
     ).toEqual(["lib/ui/Chip.svelte:1 white"]);
+  });
+
+  it("signale une couleur nommée entourée de guillemets échappés dans une chaîne de style=", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, `<span style={'color: \\'white\\''}></span>`)).toEqual([
+      "lib/ui/Chip.svelte:1 white",
+    ]);
+    expect(namedColourOffenders(chip, `<span style={"color: \\"white\\""}></span>`)).toEqual([
+      "lib/ui/Chip.svelte:1 white",
+    ]);
   });
 
   it("ne signale pas une variable seule ni un token dans un template de style=", () => {
