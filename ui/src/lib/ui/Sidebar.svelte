@@ -47,7 +47,7 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
   }
 
   .head {
-    min-height: 44px;
+    height: 44px;
     padding: 0 8px;
     display: flex;
     align-items: center;
@@ -59,18 +59,16 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding-bottom: 8px;
   }
 
   .sidebar.fill .body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding-bottom: 0;
   }
 
   .foot {
-    min-height: 48px;
+    height: 48px;
     padding: 0 8px;
     border-top: 1px solid var(--line);
     display: flex;
