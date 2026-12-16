@@ -9,7 +9,15 @@ interface Props {
   fluid?: boolean;
 }
 
-let { value, label, width = 56, fill = "auto", decorative = false, grow = false, fluid = false }: Props = $props();
+let {
+  value,
+  label,
+  width = 56,
+  fill = "auto",
+  decorative = false,
+  grow = false,
+  fluid = false,
+}: Props = $props();
 
 const clamped = $derived(Math.min(1, Math.max(0, value)));
 const autoTone = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : "pri");
