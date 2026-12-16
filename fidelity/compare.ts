@@ -201,10 +201,44 @@ async function openPage(
     if (!loaded) {
       throw new Error(`polices non chargées : ${target.url}`);
     }
+    await waitForLayoutToSettle(page);
     return { page, fonts };
   } catch (error) {
     await page.context().close();
     throw error;
+  }
+}
+
+const settledFrames = 5;
+const maxSettleFrames = 120;
+
+async function waitForLayoutToSettle(page: Page): Promise<void> {
+  const settled = await page.evaluate(
+    async ({ stableFrames, maxFrames }) => {
+      const snapshot = () =>
+        JSON.stringify(
+          [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
+            const rect = element.getBoundingClientRect();
+            return [element.dataset.fid, rect.x, rect.y, rect.width, rect.height];
+          }),
+        );
+      let previous = snapshot();
+      let stable = 0;
+      for (let frame = 0; frame < maxFrames; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const current = snapshot();
+        stable = current === previous ? stable + 1 : 0;
+        previous = current;
+        if (stable >= stableFrames) {
+          return true;
+        }
+      }
+      return false;
+    },
+    { stableFrames: settledFrames, maxFrames: maxSettleFrames },
+  );
+  if (!settled) {
+    throw new Error(`mise en page instable après ${maxSettleFrames} images`);
   }
 }
 
