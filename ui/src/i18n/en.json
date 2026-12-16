@@ -956,7 +956,7 @@
   "salon.lost": "Stream lost, reconnection abandoned. Reopen the session to resume.",
   "salon.channel": "#backstage",
   "salon.description": "What the sub-agents say to each other, like a Discord channel.",
-  "salon.principal": "principal",
+  "salon.principal": "lead",
   "salon.members": "In this session",
   "salon.typing": "… are typing…",
   "salon.composer": "Write in #backstage, @ to target an agent",
