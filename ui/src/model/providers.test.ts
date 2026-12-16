@@ -68,8 +68,21 @@ describe("parseUsageLimits", () => {
         limits: [
           { window: "weekly", scope: "opus", usedPercent: 62, resetsAt: "2026-12-11T00:00:00Z" },
         ],
+        projectCount: 0,
       },
     ]);
+  });
+
+  it("reads the number of projects of an account, and no project when the daemon leaves it out", () => {
+    const parsed = parseUsageLimits(
+      usageJson([
+        { vendor: "claude", account: "studio", status: "ready", projectCount: 2 },
+        { vendor: "claude", account: "personnel", status: "ready" },
+        { vendor: "claude", account: "zero", status: "ready", projectCount: 0 },
+        { vendor: "claude", account: "fraction", status: "ready", projectCount: 1.5 },
+      ]),
+    );
+    expect(parsed?.map((entry) => entry.projectCount)).toEqual([2, 0, 0, 0]);
   });
 
   it("keeps an account whose reading failed, with no limit", () => {

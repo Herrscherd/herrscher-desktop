@@ -258,6 +258,9 @@ function remedyFor(card: ProviderCard): string | null {
                           {#if account.isDefault}
                             <Chip outline>{t("health.default")}</Chip>
                           {/if}
+                          {#if account.limits !== null && account.limits.projectCount > 0}
+                            <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
+                          {/if}
                         </Stack>
                         {#if account.detail !== null}
                           <Text size="caption" tone="di">{noticeText(account.detail)}</Text>
