@@ -117,7 +117,7 @@ const buildHost = {
   ssh: "deploy@build1",
   workspace: "/srv/herrscher",
   load: 2.4,
-  loadat: minutesAgo(2 * 60),
+  loadat: minutesAgo(2 * 24 * 60),
   cores: 8,
   memorybytes: 68_719_476_736,
   memoryusedbytes: 32_985_348_833,
