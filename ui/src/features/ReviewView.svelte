@@ -643,6 +643,7 @@ function onkeydown(event: KeyboardEvent) {
           </Sidebar>
       {/if}
       <Stack direction="column" grow>
+      {#if changedFiles === 0 || filesOverlay || reviewersOverlay}
       <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
         <Tabs
           variant="bar"
@@ -677,6 +678,7 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
       </Stack>
       <Separator />
+      {/if}
     <TabPanel id={panelElementId("review-tabs")} labelledBy={tabElementId("review-tabs", tab)} grow>
     {#if tab === "conversation"}
       <Stack direction="column" gap={3} padding={3} grow>
