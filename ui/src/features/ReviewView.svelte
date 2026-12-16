@@ -56,10 +56,12 @@ import {
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { ReviewTab } from "../model/registry";
 import {
+  baseNameOf,
   type ChangedFile,
   type FileStatus,
   fileCountKey,
   filterFiles,
+  groupByFolder,
   loadChanges,
   patchLines,
   type ReviewChanges,
@@ -117,6 +119,10 @@ const sessionProject = $derived(session === null ? "" : session.project === "" ?
 const sessionTaskTitle = $derived(session === null ? "" : session.task === "" ? session.name : session.task);
 let load = $state<Load>({ state: "loading" });
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
+const fileGroups = $derived(load.state === "ready" ? groupByFolder(load.review.changes.files) : []);
+const commentedPaths = $derived(
+  new Set(load.state === "ready" ? load.review.threads.filter((thread) => !thread.resolved).map((thread) => thread.path) : []),
+);
 const sessionViews = $derived([
   { value: "conversation", label: t("conversation.view.conversation") },
   { value: "changes", label: t("conversation.view.changesCount", { count: changedFiles }) },
@@ -500,6 +506,7 @@ function onkeydown(event: KeyboardEvent) {
     {@const changes = review.changes}
     {@const visible = filterFiles(changes.files, query)}
     {@const current = selectedFile(visible, picked)}
+    {@const visiblePaths = new Set(visible.map((file) => file.path))}
     {@const currentLines = current === null ? [] : patchLines(current.patch)}
     {@const renderedLines = renderedNewLines(currentLines, !expanded, view === "split")}
     {@const currentThreads = current === null ? [] : review.threads.filter((thread) => thread.path === current.path)}
@@ -524,16 +531,11 @@ function onkeydown(event: KeyboardEvent) {
                 <Stack paddingCss="10px 0 6px">
                   <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
                 </Stack>
-                <Stack direction="row" align="center" paddingCss="4px 12px 6px" marginCss="0 -8px" gapCss="normal" fid="review-counters">
-                  <Text size="xs" tone="di" weight={500} numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
-                  <Spacer />
-                  <Stack marginCss="0 0 0 6px">
-                    <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
-                  </Stack>
-                  <Stack marginCss="0 0 0 6px">
-                    <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
-                  </Stack>
-                </Stack>
+                <div class="f counters" data-fid="review-counters">
+                  <span class="lbl grow">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</span>
+                  <span class="xs tnum added">+{changes.totals.added}</span>
+                  <span class="xs tnum removed">−{changes.totals.removed}</span>
+                </div>
               </Stack>
             {/snippet}
             {#if name !== null && review.git !== null}
@@ -576,21 +578,66 @@ function onkeydown(event: KeyboardEvent) {
             {:else if visible.length === 0}
               <Text size="xs" tone="di">{t("review.noMatch")}</Text>
             {/if}
-            {#each visible as file (file.path)}
-              <ListItem active={current?.path === file.path} onclick={() => {
-                picked = file.path;
-                if (filesOverlay) {
-                  filesShown = false;
-                }
-              }}>
-                <Stack direction="row" gap={2} align="center">
-                  <Text size="xs" tone="di">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
-                  <Text size="sm" tone="tx" mono truncate title={fileLabel(file)}>{fileLabel(file)}</Text>
-                  <Text size="xs" tone="ok" numeric>+{file.added}</Text>
-                  <Text size="xs" tone="err" numeric>−{file.removed}</Text>
-                </Stack>
-              </ListItem>
-            {/each}
+            {#snippet folderMark()}
+              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
+            {/snippet}
+            {#snippet codeMark()}
+              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 12.5 8 15l2 2.5" /> <path d="m14 12.5 2 2.5-2 2.5" /></svg>
+            {/snippet}
+            {#snippet textMark()}
+              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>
+            {/snippet}
+            {#snippet commentMark()}
+              <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg>
+            {/snippet}
+            <div style="padding:0 4px">
+              {#each fileGroups as group (group.folder)}
+                {@const shown = group.files.filter((file) => visiblePaths.has(file.path))}
+                {#if shown.length > 0}
+                  {#if group.folder !== ""}
+                    <div class="mi" style="height:28px;padding-left:8px">
+                      {@render folderMark()}
+                      <span class="grow trunc mono" style="font-size:11.5px">{group.folder}</span>
+                    </div>
+                  {/if}
+                  {#each shown as file (file.path)}
+                    <button
+                      type="button"
+                      class="mi"
+                      class:on={current?.path === file.path}
+                      style="height:28px"
+                      style:padding-left={group.folder === "" ? "8px" : "22px"}
+                      title={fileLabel(file)}
+                      onclick={() => {
+                        picked = file.path;
+                        if (filesOverlay) {
+                          filesShown = false;
+                        }
+                      }}
+                    >
+                      {#if file.path.endsWith(".md")}
+                        {@render textMark()}
+                      {:else}
+                        {@render codeMark()}
+                      {/if}
+                      {#if commentedPaths.has(file.path)}
+                        {@render commentMark()}
+                      {/if}
+                      <span class="grow trunc mono" style="font-size:11.5px">{baseNameOf(file.path)}</span>
+                      {#if viewed.has(file.path) || file.status !== "modified"}
+                        <span class="xs status">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</span>
+                      {/if}
+                      {#if file.added > 0}
+                        <span class="xs tnum added">+{file.added}</span>
+                      {/if}
+                      {#if file.removed > 0}
+                        <span class="xs tnum removed">−{file.removed}</span>
+                      {/if}
+                    </button>
+                  {/each}
+                {/if}
+              {/each}
+            </div>
             {#snippet footer()}
               <Stack direction="column" gap={2} padding={3}>
                 <Text size="xs" tone="di">{t("review.gate.label")}</Text>
@@ -823,3 +870,79 @@ function onkeydown(event: KeyboardEvent) {
     {/if}
   {/if}
 </Pane>
+
+<style>
+  .f {
+    display: flex;
+    align-items: center;
+  }
+
+  .grow {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .trunc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mono {
+    font-family: var(--mono);
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .xs {
+    font-size: 11px;
+  }
+
+  .lbl {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--di);
+  }
+
+  .counters {
+    padding: 4px 12px 6px;
+  }
+
+  .mi {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--tx);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    transition: background-color 150ms ease-out;
+  }
+
+  .mi:hover,
+  .mi.on {
+    background: var(--active);
+  }
+
+  .status {
+    flex: 0 0 auto;
+    color: var(--di);
+  }
+
+  .added {
+    margin-left: 6px;
+    color: #34d399;
+  }
+
+  .removed {
+    margin-left: 6px;
+    color: #f87171;
+  }
+</style>

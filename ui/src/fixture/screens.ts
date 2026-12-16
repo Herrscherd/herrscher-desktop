@@ -348,16 +348,43 @@ const reviewedSessions = [
   },
 ];
 
+const schemaHunks = [
+  "@@ -41,18 +41,27 @@ func (s *Schema) Validate(msg Message) error {",
+  " \tif msg.Kind == \"\" {",
+  " \t\treturn ErrMissingKind",
+  " \t}",
+  "-\tif s.legacy && msg.Kind == \"status_v1\" {",
+  "-\t\treturn s.validateLegacy(msg)",
+  "-\t}",
+  "+\tspec, ok := s.kinds[msg.Kind]",
+  "+\tif !ok {",
+  "+\t\treturn fmt.Errorf(\"%w: %s\", ErrUnknownKind, msg.Kind)",
+  "+\t}",
+  " \tfor _, field := range spec.Required {",
+  " \t\tif _, ok := msg.Fields[field]; !ok {",
+  "-\t\t\treturn ErrMissingField",
+  "+\t\t\treturn &FieldError{Kind: msg.Kind, Field: field}",
+  " \t\t}",
+  " \t}",
+  " \treturn nil",
+  " }",
+  "+",
+  "+func (e *FieldError) Unwrap() error { return ErrMissingField }",
+  "@@ -88,9 +97,6 @@ func Load(path string) (*Schema, error) {",
+  " \ts := &Schema{kinds: map[string]Spec{}}",
+  "-\ts.legacy = os.Getenv(\"HERRSCHER_LEGACY\") != \"\"",
+  " \treturn s, s.load(path)",
+];
+
 function reviewedFilePatch(path: string): string {
+  const body =
+    path === "core/contracts/schema.go" ? schemaHunks : ["@@ -1,2 +1,2 @@", " one", "-two", "+changed"];
   return [
     `diff --git a/${path} b/${path}`,
     "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
     `--- a/${path}`,
     `+++ b/${path}`,
-    "@@ -1,2 +1,2 @@",
-    " one",
-    "-two",
-    "+changed",
+    ...body,
     "",
   ].join("\n");
 }
