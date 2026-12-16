@@ -43,6 +43,7 @@ import {
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
+import { loadCommits, type SessionCommits } from "../model/commits";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
@@ -56,7 +57,6 @@ import {
   type PullRequestCheck,
   type PullRequestDetails,
 } from "../model/pr";
-import { loadCommits, type SessionCommits } from "../model/commits";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { ReviewTab } from "../model/registry";
 import {
