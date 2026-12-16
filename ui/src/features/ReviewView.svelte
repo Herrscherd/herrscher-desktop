@@ -543,11 +543,18 @@ function onkeydown(event: KeyboardEvent) {
         {#if !filesOverlay || filesShown}
         <Sidebar label={t("review.filesLabel")} width={264}>
           {#snippet header()}
-            <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
-            <Stack direction="row" gap={2} align="center">
-              <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
-              <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
-              <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
+            <Stack direction="column" gap={2} grow>
+              <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
+              <Stack direction="row" align="center" paddingCss="4px 12px 6px" marginCss="0 -8px" fid="review-counters">
+                <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+                <Spacer />
+                <Stack marginCss="0 0 0 6px">
+                  <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
+                </Stack>
+                <Stack marginCss="0 0 0 6px">
+                  <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
+                </Stack>
+              </Stack>
             </Stack>
           {/snippet}
           {#if name !== null && review.git !== null}
@@ -622,13 +629,11 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
         <Stack direction="column" grow>
           {#if current !== null}
-            <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} sunk>
+            <Stack direction="row" gap={1.5} align="center" paddingCss="0 16px" minHeight={40} narrowWrap sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
               <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
-              <Stack direction="row" gap={1} align="center">
-                <Text size="xs" tone="ok" numeric>+{current.added}</Text>
-                <Text size="xs" tone="err" numeric>−{current.removed}</Text>
-              </Stack>
+              <Text size="xs" tone="ok" numeric>+{current.added}</Text>
+              <Text size="xs" tone="err" numeric>−{current.removed}</Text>
               <Text size="xs" tone="di" numeric wrap="nowrap">{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
               <Spacer />
               {#if name !== null && current.status === "modified" && current.fingerprint !== null}
@@ -698,29 +703,28 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          <Footer height={52} paddingX={4} gap={2} fid="review-footer">
-            <Stack direction="row" gap={2} align="center" grow minWidthCss="0">
+          <Footer minHeight={52} paddingX={4} fid="review-footer">
+            <Stack direction="row" gap={2} align="center" grow basisCss="120px" minWidthCss="140px">
               <Stack direction="row" gap={1} align="center" height={16.67} minWidthCss="0" fid="review-branch">
                 <Icon glyph={GitBranch} size={13} tone="mu" />
                 <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
               </Stack>
               <Text tone="di" fid="review-arrow">→</Text>
               <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
-              <Spacer />
-              <Stack direction="row" gap={2} align="center" minWidthCss="0" scrollX>
-                {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
-                  <Button variant="ghost" size="sm" icon={Undo2} iconSize={13} disabled={actionBusy} fid="review-discard" onclick={() => { discarding = current.path; }}>
-                    {t("review.discard.file")}
-                  </Button>
-                {/if}
-                <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={sendAgentLabel(review.threads)} fid="review-send-agent" onclick={() => askAgent(name, review.threads)}>
-                  {t("review.sendAgent")}
-                  <Stack direction="row" align="center" marginCss="0 0 0 2px">
-                    <Chip tone="warn" size="xs" fid="review-send-agent-count">{openThreadCount(review.threads)}</Chip>
-                  </Stack>
+            </Stack>
+            <Stack direction="row" gap={2} align="center" paddingCss="4px" scrollX>
+              {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
+                <Button variant="ghost" size="sm" icon={Undo2} iconSize={13} disabled={actionBusy} fid="review-discard" onclick={() => { discarding = current.path; }}>
+                  {t("review.discard.file")}
                 </Button>
-                {@render prFooter()}
-              </Stack>
+              {/if}
+              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={sendAgentLabel(review.threads)} fid="review-send-agent" onclick={() => askAgent(name, review.threads)}>
+                {t("review.sendAgent")}
+                <Stack direction="row" align="center" marginCss="0 0 0 2px">
+                  <Chip tone="warn" size="xs" fid="review-send-agent-count">{openThreadCount(review.threads)}</Chip>
+                </Stack>
+              </Button>
+              {@render prFooter()}
             </Stack>
           </Footer>
           {#if openingPr && name !== null && review.pullRequest === null}

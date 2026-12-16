@@ -36,6 +36,14 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "ReviewOpen",
+      "maquette": "design/maquettes/Revue.dc.html",
+      "route": "/?fixture=ReviewOpen",
+      "ready": "review-counters",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "ReglagesExecution",
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",
