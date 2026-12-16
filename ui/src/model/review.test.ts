@@ -409,9 +409,30 @@ describe("visibleFolderRows", () => {
     ]);
   });
 
-  it("agrees with the visible order for every row", () => {
-    const order = visibleFileOrder(files, "");
-    const rows = visibleFolderRows(files, "").flatMap((group) => group.rows);
-    expect(rows.every((row) => order[row.index] === row.file)).toBe(true);
+  it("returns no group for an empty list", () => {
+    expect(visibleFolderRows([], "")).toEqual([]);
+  });
+
+  it("returns no group when no file matches the query", () => {
+    expect(visibleFolderRows(files, "nothing-matches")).toEqual([]);
+  });
+
+  it("treats a nested folder as its own group and keeps the indexes continuous across groups", () => {
+    const nested = [file("a/x"), file("a/b/x"), file("a/z")];
+    expect(
+      visibleFolderRows(nested, "").map((group) => [
+        group.folder,
+        group.rows.map((row) => [row.file.path, row.index]),
+      ]),
+    ).toEqual([
+      [
+        "a",
+        [
+          ["a/x", 0],
+          ["a/z", 1],
+        ],
+      ],
+      ["a/b", [["a/b/x", 2]]],
+    ]);
   });
 });

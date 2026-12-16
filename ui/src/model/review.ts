@@ -207,13 +207,6 @@ export function filterFiles(files: ChangedFile[], query: string): ChangedFile[] 
   );
 }
 
-export function visibleFileOrder(files: ChangedFile[], query: string): ChangedFile[] {
-  return filterFiles(
-    groupByFolder(files).flatMap((group) => group.files),
-    query,
-  );
-}
-
 export interface FileRow {
   file: ChangedFile;
   index: number;
@@ -225,18 +218,23 @@ export interface FolderRows {
 }
 
 export function visibleFolderRows(files: ChangedFile[], query: string): FolderRows[] {
-  const groups = new Map<string, FileRow[]>();
-  visibleFileOrder(files, query).forEach((file, index) => {
-    const row: FileRow = { file, index };
-    const folder = folderOf(file.path);
-    const members = groups.get(folder);
-    if (members === undefined) {
-      groups.set(folder, [row]);
-    } else {
-      members.push(row);
+  let position = 0;
+  return groupByFolder(files).flatMap(({ folder, files: members }) => {
+    const matches = filterFiles(members, query);
+    if (matches.length === 0) {
+      return [];
     }
+    return [
+      {
+        folder,
+        rows: matches.map((file) => ({ file, index: position++ })),
+      },
+    ];
   });
-  return [...groups].map(([folder, rows]) => ({ folder, rows }));
+}
+
+export function visibleFileOrder(files: ChangedFile[], query: string): ChangedFile[] {
+  return visibleFolderRows(files, query).flatMap((group) => group.rows.map((row) => row.file));
 }
 
 export function selectedFile(files: ChangedFile[], path: string | null): ChangedFile | null {
