@@ -482,13 +482,6 @@ const longReviewedBranch =
 
 const footerBase = "master";
 const footerBranch = "feat/protocol-schema";
-const footerThread = {
-  id: "footer-thread",
-  path: "core/contracts/schema.go",
-  line: 1,
-  resolved: false,
-  comments: [{ author: "reviewer", body: "Relire ce bloc", createdAt: "2026-12-15T08:00:00Z" }],
-};
 
 function reviewReplies(
   base: string,
@@ -771,7 +764,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
-    replies: reviewReplies(footerBase, footerBranch, true, [footerThread]),
+    replies: reviewReplies(footerBase, footerBranch),
   },
   ReviewGitUnavailable: {
     kind: "session",
