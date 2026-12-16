@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import {
   checkReady,
   checksByGroup,
@@ -156,12 +157,20 @@ describe("defaultAccountOf", () => {
 });
 
 describe("identityLabel", () => {
+  const french = translator("fr");
+
   it("shows the display name the plugin declares", () => {
-    expect(identityLabel({ name: "claude", displayName: "Claude Code" })).toBe("Claude Code");
+    expect(identityLabel({ name: "claude", displayName: "Claude Code" }, french)).toBe(
+      "Claude Code",
+    );
   });
 
-  it("falls back to the check name when no display name is declared", () => {
-    expect(identityLabel({ name: "claude", displayName: "" })).toBe("claude");
+  it("falls back on the registry label of a known vendor", () => {
+    expect(identityLabel({ name: "claude", displayName: "" }, french)).toBe("Claude");
+  });
+
+  it("keeps the name of an identity the registry does not know", () => {
+    expect(identityLabel({ name: "grok", displayName: "" }, french)).toBe("grok");
   });
 });
 

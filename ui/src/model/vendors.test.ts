@@ -8,7 +8,6 @@ import {
   type VendorId,
   vendorDeclarations,
   vendorHealthGroup,
-  vendorIdentityLabel,
   vendorLabel,
 } from "./vendors";
 
@@ -46,14 +45,6 @@ describe("vendor registry", () => {
     expect(vendorLabel("codex", translator("en"))).toBe("Codex");
     expect(vendorLabel("grok", translate)).toBe("grok");
     expect(vendorLabel("toString", translate)).toBe("toString");
-  });
-
-  it("prefers the daemon display name and falls back on the registry label", () => {
-    expect(vendorIdentityLabel({ name: "claude", displayName: "Claude Max" }, translate)).toBe(
-      "Claude Max",
-    );
-    expect(vendorIdentityLabel({ name: "claude", displayName: "" }, translate)).toBe("Claude");
-    expect(vendorIdentityLabel({ name: "grok", displayName: "" }, translate)).toBe("grok");
   });
 
   it("names the health group that lists vendor backends", () => {

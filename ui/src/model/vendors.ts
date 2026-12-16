@@ -18,10 +18,3 @@ export function isVendorId(name: string): name is VendorId {
 export function vendorLabel(name: string, translate: Translate): string {
   return isVendorId(name) ? translate(vendorDeclarations[name].label) : name;
 }
-
-export function vendorIdentityLabel(
-  identity: { name: string; displayName: string },
-  translate: Translate,
-): string {
-  return identity.displayName !== "" ? identity.displayName : vendorLabel(identity.name, translate);
-}

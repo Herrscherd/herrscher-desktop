@@ -371,7 +371,7 @@
   "approvals.scope.allProjects": "tous les projets",
   "approvals.scope.everywhere": "partout",
   "approvals.spend.gap.ledgerTruncated": "Une partie du journal d’usage n’a pas pu être lue, le total est partiel.",
-  "approvals.spend.gap.transcriptsPending": "La lecture des transcripts Claude et Codex est en cours, le total va encore augmenter.",
+  "approvals.spend.gap.transcriptsPending": "La lecture des transcripts de certains agents est en cours, le total va encore augmenter.",
   "approvals.spend.gap.pricesMissing": "La grille de prix n’est pas encore chargée, le coût des transcripts n’est pas compté.",
   "approvals.spend.gap.unreadable": "Certains transcripts ou dossiers de transcripts n’ont pas pu être lus, le total peut être incomplet.",
   "approvals.spend.gap.unpriced": "Tarif inconnu pour {models}, leur coût est celui du journal, ou 0 $ pour les sessions lues dans les transcripts.",

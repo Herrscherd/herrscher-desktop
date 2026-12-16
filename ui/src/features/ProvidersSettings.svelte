@@ -27,7 +27,7 @@ import type { SelectGroup } from "../lib/ui/Select.svelte";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
 import { loadModels, loadUsageLimits } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
-import { type Notice as HealthNotice, noticeLook, remedyCommand, stateLook } from "../model/health";
+import { type Notice as HealthNotice, identityLabel, noticeLook, remedyCommand, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
@@ -43,7 +43,6 @@ import {
   quotaRatio,
 } from "../model/providers";
 import type { Registry } from "../model/registry.svelte";
-import { vendorIdentityLabel } from "../model/vendors";
 import BrandMark from "./BrandMark.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
@@ -219,7 +218,7 @@ function remedyFor(card: ProviderCard): string | null {
                 <BrandMark name={card.name} size="card" reserve />
                 <Stack direction="column" grow gapCss="1px">
                   <Stack direction="row" align="center" gapCss="8px" wrap>
-                    <Text size="base" weight={500} tone="fg" wrap="anywhere">{vendorIdentityLabel(card, t)}</Text>
+                    <Text size="base" weight={500} tone="fg" wrap="anywhere">{identityLabel(card, t)}</Text>
                     <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
                       <Chip outline>{t("health.default")}</Chip>
@@ -355,7 +354,7 @@ function remedyFor(card: ProviderCard): string | null {
               {#each compactCards as card, index (card.name)}
                 <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
                   <BrandMark name={card.name} size="md" reserve />
-                  <Stack grow><Text size="md" weight={500} tone="fg">{vendorIdentityLabel(card, t)}</Text></Stack>
+                  <Stack grow><Text size="md" weight={500} tone="fg">{identityLabel(card, t)}</Text></Stack>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                   <Spacer width={toggleSlotPx} />
                 </Stack>

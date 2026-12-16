@@ -9,6 +9,7 @@ import { filterSessions } from "./search";
 import type { Session } from "./sessions";
 import { topLevel } from "./subagents";
 import { durationText, elapsedSince, elapsedText } from "./time";
+import { vendorLabel } from "./vendors";
 
 export type FleetFilter = "all" | Exclude<BadgeKind, "unknown">;
 
@@ -274,6 +275,14 @@ export function costText(row: FleetRow, language: Language, t: Translate): strin
     return formatDollars(language, row.cost);
   }
   return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
+}
+
+export function rowVendorText(row: FleetRow, t: Translate): string {
+  return row.vendor === null ? "" : vendorLabel(row.vendor, t);
+}
+
+export function quotaHintOf(quota: UsageQuota, t: Translate): string {
+  return `${vendorLabel(quota.vendor, t)}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`;
 }
 
 export function activityText(

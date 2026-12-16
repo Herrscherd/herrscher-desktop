@@ -18,7 +18,7 @@ import {
   TextArea,
   TextField,
 } from "../lib/ui";
-import { type AgentDraft, agentCreateArgv, canCreateAgent } from "../model/agentCreation";
+import { type AgentDraft, agentCreateArgv, backendOptionLabel, canCreateAgent } from "../model/agentCreation";
 import {
   type AgentEdit,
   colorChoices,
@@ -33,10 +33,10 @@ import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
 import { loadHosts } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { checkReady, type KindCheck, noticeLook, stateLook } from "../model/health";
+import { checkReady, type KindCheck, noticeLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { shellQuote } from "../model/shellQuote";
-import { vendorHealthGroup } from "../model/vendors";
+import { vendorHealthGroup, vendorLabel } from "../model/vendors";
 import ColorSwatches from "./ColorSwatches.svelte";
 
 interface Props {
@@ -96,7 +96,7 @@ const listingFailed = $derived(hostFailure !== null || backendFailure !== null);
 const backendNotes = $derived(
   backendKinds.flatMap((kind) => {
     const note = checkReady(kind.state) ? null : (kind.remedy ?? kind.detail);
-    return note === null ? [] : [{ name: kind.name, look: noticeLook(note) }];
+    return note === null ? [] : [{ name: vendorLabel(kind.name, t), look: noticeLook(note) }];
   }),
 );
 const backendGroups = $derived<SelectGroup[]>([
@@ -106,9 +106,7 @@ const backendGroups = $derived<SelectGroup[]>([
       { value: "", label: t("agents.create.backendDefault") },
       ...backendKinds.map((kind) => ({
         value: kind.name,
-        label: checkReady(kind.state)
-          ? kind.name
-          : t("agents.create.backendOption", { name: kind.name, state: t(stateLook(kind.state).key) }),
+        label: backendOptionLabel(kind, t),
         disabled: !checkReady(kind.state),
       })),
     ],

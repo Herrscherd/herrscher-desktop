@@ -1,6 +1,6 @@
-import type { MessageKey, MessageParams } from "../i18n";
+import type { MessageKey, MessageParams, Translate } from "../i18n";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
-import { vendorHealthGroup } from "./vendors";
+import { vendorHealthGroup, vendorLabel } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
@@ -44,8 +44,11 @@ export interface HealthCheck {
   remedy: Notice | null;
 }
 
-export function identityLabel(identity: { name: string; displayName: string }): string {
-  return identity.displayName !== "" ? identity.displayName : identity.name;
+export function identityLabel(
+  identity: { name: string; displayName: string },
+  translate: Translate,
+): string {
+  return identity.displayName !== "" ? identity.displayName : vendorLabel(identity.name, translate);
 }
 
 export interface HealthDaemon {
