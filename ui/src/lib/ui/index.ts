@@ -112,6 +112,7 @@ export { default as TextArea } from "./TextArea.svelte";
 export { default as TextField } from "./TextField.svelte";
 export { default as Toaster } from "./Toaster.svelte";
 export { default as ToggleChip } from "./ToggleChip.svelte";
+export { default as TurnAvatar } from "./TurnAvatar.svelte";
 export { panelElementId, tabElementId } from "./tabsKeys";
 export type { Gap, Tone } from "./tone";
 export { useLayer } from "./useLayer.svelte";

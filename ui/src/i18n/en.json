@@ -111,6 +111,7 @@
   "sessions.searchLabel": "Search sessions",
   "sessions.noMatch": "No session matches",
   "sessions.noMatchHint": "Try another project, task, branch or agent name.",
+  "turn.principal": "lead",
   "turn.steps": "{count} steps",
   "turn.stepOne": "1 step",
   "turn.stepOneDuration": "1 step, {duration}",

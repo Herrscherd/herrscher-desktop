@@ -19,6 +19,7 @@ import {
   StepGroup,
   StreamCursor,
   Text,
+  TurnAvatar,
 } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import { type InlineRun, inlineRuns, type MarkdownBlock, markdownBlocks, type TableBlock } from "../model/markdown";
@@ -42,9 +43,10 @@ interface Props {
   items: TurnItem[];
   live: string | null;
   daemonNow: number | null;
+  thread?: boolean;
 }
 
-let { agent, account, model, effort, items, live, daemonNow }: Props = $props();
+let { agent, account, model, effort, items, live, daemonNow, thread = false }: Props = $props();
 
 const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
 
@@ -120,6 +122,19 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
   {/if}
 {/snippet}
 
+{#snippet threadStep(entry: ToolEntry)}
+  <Stack direction="row" align="center" gap={2} height={24}>
+    {#if entry.key === activeKey}
+      <Icon glyph={LoaderCircle} size={12} tone="info" spin />
+    {:else if entry.state === "failed"}
+      <Icon glyph={CircleX} size={12} tone="err" />
+    {:else}
+      <Icon glyph={toolLook(entry.tool).glyph} size={12} tone="mu" />
+    {/if}
+    <Text fontSize="12px" tone="mu">{@render toolLabel(entry, entry.key === activeKey)}</Text>
+  </Stack>
+{/snippet}
+
 {#snippet runs(parts: InlineRun[])}
   {#each parts as part, index (index)}
     {#if part.kind === "code"}
@@ -132,37 +147,52 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
   {/each}
 {/snippet}
 
-<Stack gap={2}>
-  <Stack direction="row" align="center" gap={2}>
-    <Icon glyph={Bot} size={14} tone="agent" />
-    <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
-    {#if meta !== ""}
-      <Text size="xs" tone="di">{meta}</Text>
-    {/if}
-    {#if meta !== "" && account !== ""}
-      <Text size="xs" tone="di">·</Text>
-    {/if}
-    {#if account !== ""}
-      <Text size="xs" tone="di">{account}</Text>
-    {/if}
-    {#if live !== null}
-      <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
-    {/if}
-    <Spacer />
-    {#if steps > 0}
-      <Button
-        variant="ghost"
-        size="sm"
-        icon={stepsOpen ? ChevronDown : ChevronRight}
-        onclick={() => (stepsOpen = !stepsOpen)}
-      >
-        {stepsLabel()}
-      </Button>
+{#snippet replyBody(item: Extract<TurnItem, { kind: "reply" }>)}
+  <Stack gap={2}>
+    {#each replyBlocks.get(item.key) ?? [] as block, blockIndex (blockIndex)}
+      {#if block.kind === "table"}
+        <DataTable
+          label={t("turn.tableLabel")}
+          columns={tableColumns(block)}
+          rows={tableRows(block)}
+          rowKey={(row) => row.key}
+          wrap
+        >
+          {#snippet cell(row: TableRow, key: string)}
+            <Text size="md" tone="tx">{@render runs(inlineRuns(row.cells[Number(key)] ?? ""))}</Text>
+          {/snippet}
+        </DataTable>
+      {:else if thread}
+        <Text fontSize="13px" lineHeight="1.55" tone="tx" wrap="pre">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
+      {:else}
+        <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
+      {/if}
+    {/each}
+    {#if item.entry.done}
+      <Stack direction="row" gap={2} align="center">
+        {#if item.entry.outcome !== "completed"}
+          <Chip tone={item.entry.outcome === "failed" ? "err" : "warn"} icon={CircleAlert}>
+            {t(`outcome.${item.entry.outcome}`)}
+          </Chip>
+        {/if}
+        {#if item.entry.cost > 0}
+          <Text size="xs" tone="di" numeric>{formatDollars(language, item.entry.cost)}</Text>
+        {/if}
+      </Stack>
     {/if}
   </Stack>
+{/snippet}
+
+{#snippet turnItems()}
   {#each items as item (item.key)}
     {#if item.kind === "steps"}
-      {#if stepsOpen}
+      {#if thread}
+        <Stack sunk rounded paddingCss="6px 10px" marginCss="2px 0 0">
+          {#each item.entries as entry (entry.key)}
+            {@render threadStep(entry)}
+          {/each}
+        </Stack>
+      {:else if stepsOpen}
         <StepGroup>
           {#each item.entries as entry (entry.key)}
             {#if entry.key === activeKey}
@@ -185,38 +215,56 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
         </StepGroup>
       {/if}
     {:else}
-      <Stack gap={2}>
-        {#each replyBlocks.get(item.key) ?? [] as block, blockIndex (blockIndex)}
-          {#if block.kind === "table"}
-            <DataTable
-              label={t("turn.tableLabel")}
-              columns={tableColumns(block)}
-              rows={tableRows(block)}
-              rowKey={(row) => row.key}
-              wrap
-            >
-              {#snippet cell(row: TableRow, key: string)}
-                <Text size="md" tone="tx">{@render runs(inlineRuns(row.cells[Number(key)] ?? ""))}</Text>
-              {/snippet}
-            </DataTable>
-          {:else}
-            <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
-          {/if}
-        {/each}
-        {#if item.entry.done}
-          <Stack direction="row" gap={2} align="center">
-            {#if item.entry.outcome !== "completed"}
-              <Chip tone={item.entry.outcome === "failed" ? "err" : "warn"} icon={CircleAlert}>
-                {t(`outcome.${item.entry.outcome}`)}
-              </Chip>
-            {/if}
-            {#if item.entry.cost > 0}
-              <Text size="xs" tone="di" numeric>{formatDollars(language, item.entry.cost)}</Text>
-            {/if}
-          </Stack>
-        {/if}
-      </Stack>
+      {@render replyBody(item)}
     {/if}
   {/each}
-</Stack>
+{/snippet}
 
+{#if thread}
+  <Stack direction="row" gap={3} align="start" paddingCss="8px 0 2px">
+    <TurnAvatar letter={agent.charAt(0).toUpperCase()} fill="var(--agent)" />
+    <Stack gap={0} minWidthCss="0">
+      <Stack direction="row" align="center" gap={2} height={20}>
+        <Text fontSize="13px" weight={600} tone="agent">{agent === "" ? t("session.noAgent") : agent}</Text>
+        {#if model !== ""}
+          <Chip tone="neutral" size="xs">{model}</Chip>
+        {/if}
+        {#if live !== null}
+          <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
+        {/if}
+      </Stack>
+      {@render turnItems()}
+    </Stack>
+  </Stack>
+{:else}
+  <Stack gap={2}>
+    <Stack direction="row" align="center" gap={2}>
+      <Icon glyph={Bot} size={14} tone="agent" />
+      <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
+      {#if meta !== ""}
+        <Text size="xs" tone="di">{meta}</Text>
+      {/if}
+      {#if meta !== "" && account !== ""}
+        <Text size="xs" tone="di">·</Text>
+      {/if}
+      {#if account !== ""}
+        <Text size="xs" tone="di">{account}</Text>
+      {/if}
+      {#if live !== null}
+        <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
+      {/if}
+      <Spacer />
+      {#if steps > 0}
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={stepsOpen ? ChevronDown : ChevronRight}
+          onclick={() => (stepsOpen = !stepsOpen)}
+        >
+          {stepsLabel()}
+        </Button>
+      {/if}
+    </Stack>
+    {@render turnItems()}
+  </Stack>
+{/if}

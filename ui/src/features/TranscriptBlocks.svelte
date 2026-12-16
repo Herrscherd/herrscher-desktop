@@ -11,14 +11,16 @@ interface Props {
   effort: string;
   liveActivity: string | null;
   daemonNow: number | null;
+  thread?: boolean;
+  brand?: string | null;
 }
 
-let { blocks, agent, account, model, effort, liveActivity, daemonNow }: Props = $props();
+let { blocks, agent, account, model, effort, liveActivity, daemonNow, thread = false, brand = null }: Props = $props();
 </script>
 
 {#each blocks as block, index (block.key)}
   {#if block.kind === "user"}
-    <UserTurn text={block.entry.text} />
+    <UserTurn text={block.entry.text} author={block.entry.author} {thread} {brand} />
   {:else}
     <AgentTurn
       {agent}
@@ -28,6 +30,7 @@ let { blocks, agent, account, model, effort, liveActivity, daemonNow }: Props = 
       items={block.items}
       live={index === blocks.length - 1 ? liveActivity : null}
       {daemonNow}
+      {thread}
     />
   {/if}
 {/each}

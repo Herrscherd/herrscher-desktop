@@ -144,6 +144,8 @@ onDestroy(() => salon.close());
                 effort={focusInfo?.effort ?? ""}
                 liveActivity={null}
                 daemonNow={workspace.daemonNow}
+                thread
+                {brand}
               />
             </Column>
           {/if}
