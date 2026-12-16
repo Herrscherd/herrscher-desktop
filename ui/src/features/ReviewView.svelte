@@ -170,7 +170,7 @@ const filesOverlay = $derived(reviewersPanel || collapsesSidebar(viewportWidth))
 const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 const fileList = new ListboxState();
 const visibleFolders = $derived(load.state === "ready" ? visibleFolderRows(load.review.changes.files, query) : []);
-const visibleFiles = $derived(visibleFolders.flatMap((group) => group.rows.map((row) => row.file)));
+const visibleFiles = $derived(visibleFolders.flatMap((group) => group.files.map((row) => row.file)));
 const activeFile = $derived(selectedFile(visibleFiles, picked));
 const activeIndex = $derived(activeFile === null ? -1 : visibleFiles.indexOf(activeFile));
 
@@ -687,10 +687,10 @@ function onkeydown(event: KeyboardEvent) {
             <Stack direction="column" paddingCss="0 4px">
               {#each visibleFolders as group (group.folder)}
                 {#if group.folder === ""}
-                  {@render fileRows(group.folder, group.rows)}
+                  {@render fileRows(group.folder, group.files)}
                 {:else}
                   <ListboxGroup label={group.folder}>
-                    {@render fileRows(group.folder, group.rows)}
+                    {@render fileRows(group.folder, group.files)}
                   </ListboxGroup>
                 {/if}
               {/each}

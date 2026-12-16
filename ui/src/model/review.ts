@@ -146,9 +146,9 @@ export function patchLines(patch: string): PatchLine[] {
   return lines;
 }
 
-export interface FolderGroup {
+export interface FolderGroup<T = ChangedFile> {
   folder: string;
-  files: ChangedFile[];
+  files: T[];
 }
 
 export function folderOf(path: string): string {
@@ -212,12 +212,7 @@ export interface FileRow {
   index: number;
 }
 
-export interface FolderRows {
-  folder: string;
-  rows: FileRow[];
-}
-
-export function visibleFolderRows(files: ChangedFile[], query: string): FolderRows[] {
+export function visibleFolderRows(files: ChangedFile[], query: string): FolderGroup<FileRow>[] {
   let position = 0;
   return groupByFolder(files).flatMap(({ folder, files: members }) => {
     const matches = filterFiles(members, query);
@@ -227,14 +222,10 @@ export function visibleFolderRows(files: ChangedFile[], query: string): FolderRo
     return [
       {
         folder,
-        rows: matches.map((file) => ({ file, index: position++ })),
+        files: matches.map((file) => ({ file, index: position++ })),
       },
     ];
   });
-}
-
-export function visibleFileOrder(files: ChangedFile[], query: string): ChangedFile[] {
-  return visibleFolderRows(files, query).flatMap((group) => group.rows.map((row) => row.file));
 }
 
 export function selectedFile(files: ChangedFile[], path: string | null): ChangedFile | null {

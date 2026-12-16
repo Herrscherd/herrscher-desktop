@@ -11,7 +11,6 @@ import {
   readoutBranch,
   selectedFile,
   splitLines,
-  visibleFileOrder,
   visibleFolderRows,
 } from "./review";
 
@@ -333,52 +332,11 @@ describe("groupByFolder", () => {
   });
 });
 
-describe("visibleFileOrder", () => {
-  it("orders the files the way the list displays them, folder by folder, so keyboard order matches the screen", () => {
-    const files = [file("a/x"), file("b/y"), file("a/z")];
-    expect(visibleFileOrder(files, "").map((entry) => entry.path)).toEqual(["a/x", "a/z", "b/y"]);
-  });
-
-  it("lists the folders in first-seen order, root files included, not alphabetically", () => {
-    const files = [file("README.md"), file("b/y"), file("a/x"), file("b/z")];
-    expect(visibleFileOrder(files, "").map((entry) => entry.path)).toEqual([
-      "README.md",
-      "b/y",
-      "b/z",
-      "a/x",
-    ]);
-  });
-
-  it("keeps the folder order when a query filters the files", () => {
-    const files = [file("a/x"), file("b/y"), file("a/z")];
-    expect(visibleFileOrder(files, "/").map((entry) => entry.path)).toEqual(["a/x", "a/z", "b/y"]);
-    expect(visibleFileOrder(files, "y").map((entry) => entry.path)).toEqual(["b/y"]);
-  });
-
-  it("returns an empty order for an empty list", () => {
-    expect(visibleFileOrder([], "")).toEqual([]);
-  });
-
-  it("treats a nested folder as its own group, distinct from its parent", () => {
-    const files = [file("a/x"), file("a/b/c/y"), file("a/z")];
-    expect(visibleFileOrder(files, "").map((entry) => entry.path)).toEqual([
-      "a/x",
-      "a/z",
-      "a/b/c/y",
-    ]);
-  });
-
-  it("keeps only the files whose path matches a folder query", () => {
-    const files = [file("a/x"), file("b/y"), file("a/z")];
-    expect(visibleFileOrder(files, "b/").map((entry) => entry.path)).toEqual(["b/y"]);
-  });
-});
-
 describe("visibleFolderRows", () => {
   const files = [file("README.md"), file("b/y"), file("a/x"), file("b/z")];
 
   it("gives each row its position in the visible order, across root and several folders", () => {
-    const rows = visibleFolderRows(files, "").flatMap((group) => group.rows);
+    const rows = visibleFolderRows(files, "").flatMap((group) => group.files);
     expect(rows.map((row) => [row.file.path, row.index])).toEqual([
       ["README.md", 0],
       ["b/y", 1],
@@ -391,7 +349,7 @@ describe("visibleFolderRows", () => {
     expect(
       visibleFolderRows(files, "").map((group) => [
         group.folder,
-        group.rows.map((row) => row.index),
+        group.files.map((row) => row.index),
       ]),
     ).toEqual([
       ["", [0]],
@@ -401,7 +359,7 @@ describe("visibleFolderRows", () => {
   });
 
   it("keeps each row's position in the visible order once a query filters the files", () => {
-    const rows = visibleFolderRows(files, "/").flatMap((group) => group.rows);
+    const rows = visibleFolderRows(files, "/").flatMap((group) => group.files);
     expect(rows.map((row) => [row.file.path, row.index])).toEqual([
       ["b/y", 0],
       ["b/z", 1],
@@ -422,7 +380,7 @@ describe("visibleFolderRows", () => {
     expect(
       visibleFolderRows(nested, "").map((group) => [
         group.folder,
-        group.rows.map((row) => [row.file.path, row.index]),
+        group.files.map((row) => [row.file.path, row.index]),
       ]),
     ).toEqual([
       [
