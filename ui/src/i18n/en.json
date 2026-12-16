@@ -611,7 +611,7 @@
   "git.openLink": "Open link",
   "git.openPullRequestLink": "Open link for pull request #{number}",
   "link.openFailed": "The link could not be opened.",
-  "signal.health": "Daemon version",
+  "signal.health": "Daemon health",
   "signal.overview": "Session activity",
   "signal.approvals": "Approvals",
   "signal.sessionInfo": "Session details",

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, LiveStatus, LoaderCircle, RotateCw, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, LiveStatus, LoaderCircle, Notice, RotateCw, Spacer, Stack, Text } from "../lib/ui";
 import {
   checksByGroup,
   type HealthSnapshot,
@@ -11,6 +11,7 @@ import {
 } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
+import { faultDetail, faultReason } from "../model/signals";
 import { clockOfDay } from "../model/time";
 import HealthCheckRow from "./HealthCheckRow.svelte";
 
@@ -29,6 +30,7 @@ const startLoad = latestRequests();
 
 const groups = $derived(snapshot === null ? [] : checksByGroup(snapshot));
 const verdict = $derived(snapshot === null ? null : verdictLook(snapshotVerdict(snapshot)));
+const fault = $derived(health.fault);
 
 $effect(() => {
   if (daemonOnline) {
@@ -80,6 +82,8 @@ async function load() {
   {#if snapshot === null}
     {#if daemonOnline && pending}
       <LiveStatus message={t("daemon.checking")} glyph={LoaderCircle} tone="di" spin />
+    {:else if fault !== null}
+      <Notice lead={faultReason(fault, t)} detail={faultDetail(fault)} />
     {/if}
   {:else}
     <Stack direction="column" gap={1}>
