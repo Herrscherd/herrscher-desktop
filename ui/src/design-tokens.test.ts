@@ -225,6 +225,8 @@ const heightProp = new RegExp(
 );
 const tokenReference = /var\(--((?:space|fs|size)-[\w-]+)\)/g;
 const scriptBlock = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
+const interpolation = /\$?\{([^{}]*)\}/g;
+const pixelConcatenation = /\+\s*(["'])px\1|(["'])px\2\s*\+/;
 
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
@@ -458,12 +460,29 @@ function isNumericExpression(match: RegExpMatchArray): boolean {
   return match[3] !== undefined && /(?<![\w.$-])\d/.test(codeOutsideStrings(match[3]));
 }
 
+function unwrapInterpolations(text: string): string {
+  return text.replace(interpolation, "$1");
+}
+
+function interpolatedValue(match: RegExpMatchArray): string {
+  const expression = match[3];
+  if (expression !== undefined) return literalStringContents(unwrapInterpolations(expression));
+  return unwrapInterpolations(match[1] ?? match[2] ?? "");
+}
+
+function concatenatesPixelUnit(match: RegExpMatchArray): boolean {
+  return match[3] !== undefined && pixelConcatenation.test(match[3]);
+}
+
 function sizedPropOffenders(pattern: RegExp, path: string, text: string): string[] {
   return propOffenders(
     pattern,
     path,
     text,
-    (match) => pixelLength.test(propValue(match)) || isNumericExpression(match),
+    (match) =>
+      pixelLength.test(interpolatedValue(match)) ||
+      concatenatesPixelUnit(match) ||
+      isNumericExpression(match),
   );
 }
 
@@ -868,6 +887,30 @@ describe("tokens de design dans les composants", () => {
     expect(
       heightPropOffenders(chip, '<Chip height="22px"></Chip>\n<Stack minHeight={`46px`}></Stack>'),
     ).toEqual(['lib/ui/Chip.svelte:1 height="22px"', "lib/ui/Chip.svelte:2 minHeight={`46px`}"]);
+  });
+
+  it('signale une hauteur px interpolée dans un template ou construite par concaténation de "px"', () => {
+    const stack = join(libraryRoot, "Stack.svelte");
+    expect(
+      heightPropOffenders(
+        stack,
+        `<Stack height={\`\${43}px\`}></Stack>\n<Stack height={"46" + "px"}></Stack>\n<Stack minHeight={'46' + 'px'}></Stack>`,
+      ),
+    ).toEqual([
+      `lib/ui/Stack.svelte:1 height={\`\${43}px\`}`,
+      'lib/ui/Stack.svelte:2 height={"46" + "px"}',
+      "lib/ui/Stack.svelte:3 minHeight={'46' + 'px'}",
+    ]);
+  });
+
+  it("ne signale pas le fallback style:font-size de Badge, qui est une directive style: et non la prop fontSize", () => {
+    const badge = join(libraryRoot, "Badge.svelte");
+    expect(
+      fontSizePropOffenders(
+        badge,
+        `<span style:font-size={fontSize ?? \`\${Math.round(size * 0.5)}px\`}></span>`,
+      ),
+    ).toEqual([]);
   });
 
   it("signale une taille numérique dans fontSize", () => {
