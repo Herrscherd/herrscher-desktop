@@ -181,7 +181,11 @@ const namedColour = new RegExp(
 );
 const declarationValue = /(?<![\w-])-{0,2}[a-z][a-z-]*\s*:\s*([^;{}]*)/g;
 const styleBlock = /<style\b[^>]*>([\s\S]*?)<\/style>/g;
-const braceBody = String.raw`(?:[^{}]|\{[^{}]*\})*`;
+const backtick = "`";
+const quotedString = String.raw`(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|${backtick}(?:\\.|[^${backtick}\\])*${backtick})`;
+const plainOrQuoted = `[^{}'"${backtick}]|${quotedString}`;
+const nestedBraces = String.raw`\{(?:${plainOrQuoted})*\}`;
+const braceBody = `(?:${plainOrQuoted}|${nestedBraces})*`;
 const styleAttribute = new RegExp(
   String.raw`(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
   "g",
@@ -223,16 +227,21 @@ function literalStringContents(expression: string): string {
   return visible.join("");
 }
 
+function visibleChar(char: string | undefined): string {
+  return char === "{" || char === "}" ? " " : (char ?? "");
+}
+
 function revealLiterals(code: string, from: number, to: number, visible: string[]): void {
   let cursor = from;
   while (cursor < to) {
     const char = code[cursor];
-    if (char === "`") {
+    if (char === backtick) {
       cursor = revealTemplate(code, cursor + 1, to, visible);
     } else if (char === "'" || char === '"') {
-      const close = code.indexOf(char, cursor + 1);
-      if (close === -1 || close >= to) return;
-      for (let index = cursor + 1; index < close; index++) visible[index] = code[index] ?? "";
+      const close = closingQuote(code, cursor, to);
+      if (close === -1) return;
+      for (let index = cursor + 1; index < close; index++)
+        visible[index] = visibleChar(code[index]);
       cursor = close + 1;
     } else {
       cursor += 1;
@@ -242,25 +251,46 @@ function revealLiterals(code: string, from: number, to: number, visible: string[
 
 function revealTemplate(code: string, from: number, to: number, visible: string[]): number {
   let cursor = from;
-  while (cursor < to && code[cursor] !== "`") {
+  while (cursor < to && code[cursor] !== backtick) {
     if (code[cursor] === "$" && code[cursor + 1] === "{") {
       const close = closingBrace(code, cursor + 1, to);
       revealLiterals(code, cursor + 2, close, visible);
       cursor = close + 1;
     } else {
-      visible[cursor] = code[cursor] ?? "";
-      cursor += 1;
+      const width = code[cursor] === "\\" ? 2 : 1;
+      for (let index = cursor; index < Math.min(cursor + width, to); index++) {
+        visible[index] = visibleChar(code[index]);
+      }
+      cursor += width;
     }
   }
   return cursor + 1;
 }
 
+function closingQuote(code: string, open: number, to: number): number {
+  const quote = code[open];
+  for (let cursor = open + 1; cursor < to; cursor++) {
+    if (code[cursor] === "\\") cursor += 1;
+    else if (code[cursor] === quote) return cursor;
+  }
+  return -1;
+}
+
 function closingBrace(code: string, open: number, to: number): number {
   let depth = 0;
-  for (let cursor = open; cursor < to; cursor++) {
-    if (code[cursor] === "{") depth += 1;
-    if (code[cursor] === "}") depth -= 1;
-    if (depth === 0) return cursor;
+  let cursor = open;
+  while (cursor < to) {
+    const char = code[cursor];
+    if (char === "'" || char === '"' || char === backtick) {
+      const close = closingQuote(code, cursor, to);
+      if (close === -1) return to;
+      cursor = close + 1;
+    } else {
+      if (char === "{") depth += 1;
+      if (char === "}") depth -= 1;
+      if (depth === 0) return cursor;
+      cursor += 1;
+    }
   }
   return to;
 }
@@ -434,6 +464,13 @@ describe("tokens de design dans les composants", () => {
     ]);
   });
 
+  it("annonce la ligne 2 d'une déclaration posée après un saut de ligne dans style=", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(namedColourOffenders(chip, '<span style="margin: 0;\n  color: white"></span>')).toEqual([
+      "lib/ui/Chip.svelte:2 white",
+    ]);
+  });
+
   it("signale une couleur nommée littérale dans une expression de style=", () => {
     const chip = join(libraryRoot, "Chip.svelte");
     expect(
@@ -448,6 +485,13 @@ describe("tokens de design dans les composants", () => {
     const chip = join(libraryRoot, "Chip.svelte");
     expect(
       namedColourOffenders(chip, `<span style={\`color: \${on ? 'white' : tone}\`}></span>`),
+    ).toEqual(["lib/ui/Chip.svelte:1 white"]);
+  });
+
+  it("signale une couleur nommée après un } écrit dans une chaîne du template de style=", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      namedColourOffenders(chip, `<span style={\`color: \${on ? '}' : 'white'}\`}></span>`),
     ).toEqual(["lib/ui/Chip.svelte:1 white"]);
   });
 
