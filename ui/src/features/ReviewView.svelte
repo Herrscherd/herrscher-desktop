@@ -42,7 +42,7 @@ import {
   Undo2,
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
-import { conclusionKey } from "../model/checkConclusion";
+import { checkLabel } from "../model/checkLabel";
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
@@ -138,7 +138,7 @@ const commentedPaths = $derived(
 const sessionViews = $derived([
   { value: "conversation", label: t("conversation.view.conversation") },
   { value: "changes", label: t("conversation.view.changesCount", { count: changedFiles }) },
-  { value: "checks", label: t("conversation.view.checks") },
+  { value: "checks", label: t("git.checks") },
 ] as const);
 let picked = $state<string | null>(null);
 let query = $state("");
@@ -334,16 +334,6 @@ function checksTone(checks: ChecksState): "ok" | "err" | "warn" | "di" {
 function chipTone(checks: ChecksState): "ok" | "err" | "warn" | "neutral" {
   const tone = checksTone(checks);
   return tone === "di" ? "neutral" : tone;
-}
-
-function checkStatusLabel(status: string): string {
-  if (status === "queued") {
-    return t("review.checkStatus.queued");
-  }
-  if (status === "in_progress") {
-    return t("review.checkStatus.in_progress");
-  }
-  return t("review.checkStatus.completed");
 }
 
 function checkTone(conclusion: string, status: string): "ok" | "err" | "warn" | "di" {
@@ -683,7 +673,7 @@ function onkeydown(event: KeyboardEvent) {
                 {#if review.pullRequest !== null}
                   <Stack direction="row" align="center" gap={2} height={24}>
                     <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
-                      {t("review.gate.checksLabel")}: {t(`git.checksState.${review.pullRequest.checks}`)}
+                      {t("git.checks")}: {t(`git.checksState.${review.pullRequest.checks}`)}
                     </Text>
                   </Stack>
                 {/if}
@@ -719,7 +709,7 @@ function onkeydown(event: KeyboardEvent) {
           {#each review.checks as check (check.name)}
             <Stack direction="row" gap={3} align="center">
               <Text size="sm" tone={checkTone(check.conclusion, check.status)} weight={600}>
-                {check.conclusion === "" ? checkStatusLabel(check.status) : t(conclusionKey(check.conclusion))}
+                {checkLabel(check, t)}
               </Text>
               <Text size="sm" tone="tx" mono truncate>{check.name}</Text>
             </Stack>
