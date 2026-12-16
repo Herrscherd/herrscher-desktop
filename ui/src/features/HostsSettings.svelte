@@ -88,9 +88,9 @@ const shownKey = $derived(presented !== null && presentedFor === draftFingerprin
 const moveSessions = $derived(sessionRows?.ok ? sessionRows.items.filter((session) => session.status !== "archived") : []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
-  { key: "load", label: t("hosts.col.load"), width: "162px", hideWhenCompact: true },
-  { key: "sessions", label: t("hosts.col.sessions"), width: "118px", hideWhenCompact: true },
-  { key: "actions", label: "", width: "56px", hideWhenCompact: true },
+  { key: "load", label: t("hosts.col.load"), width: "var(--size-162)", hideWhenCompact: true },
+  { key: "sessions", label: t("hosts.col.sessions"), width: "var(--size-118)", hideWhenCompact: true },
+  { key: "actions", label: "", width: "var(--space-56)", hideWhenCompact: true },
 ]);
 const moveSessionGroups = $derived<SelectGroup[]>([
   { label: null, options: moveSessions.map((session) => ({ value: session.name, label: session.name })) },
@@ -366,7 +366,7 @@ async function settleAction(argv: string[]) {
 
 <Stack direction="column" gap={4}>
   <Stack direction="row" gap={4} align="start" wrap>
-    <Stack grow basisCss="320px">
+    <Stack grow basisCss="var(--size-320)">
       <Stack direction="column" gap={1}>
         <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("hosts.title")}</Text>
         <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
@@ -453,7 +453,7 @@ async function settleAction(argv: string[]) {
       {cell}
     />
     <Text as="h2" size="md" weight={500} tone="mu">{t("hosts.policy.heading")}</Text>
-    <Stack direction="column" gap={6} paddingCss="10px 14px">
+    <Stack direction="column" gap={6} paddingCss="var(--space-10) var(--space-14)">
       <Stack direction="column" gap={3}>
         <Stack direction="row" gap={6} align="center" wrap>
           <Stack direction="column" gap={1} grow>
@@ -524,7 +524,7 @@ async function settleAction(argv: string[]) {
       </Card>
     {/if}
     {#if remoteHosts.length > 0 && moveSessions.length > 0}
-      <Stack direction="column" gap={6} paddingCss="10px 14px">
+      <Stack direction="column" gap={6} paddingCss="var(--space-10) var(--space-14)">
         <Stack direction="column" gap={3}>
           <Stack direction="row" gap={6} align="center" wrap>
             <Stack direction="column" gap={1} grow>

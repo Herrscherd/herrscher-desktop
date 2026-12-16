@@ -168,7 +168,7 @@ async function loadList() {
 
 {#snippet branchName(worktree: WorktreeRow)}
   <Stack direction="row" gap={2} align="center">
-    <Stack basisCss="14px" align="center">
+    <Stack basisCss="var(--space-14)" align="center">
       {#if worktree.merged === true}
         <Icon glyph={GitBranch} size={13} tone="mu" />
       {:else}
@@ -197,7 +197,7 @@ async function loadList() {
     <Stack direction="column" gap={compact ? 1 : 0}>
       {@render branchName(worktree)}
       {#if worktree.branch !== ""}
-        <Stack paddingCss="0 0 0 22px">
+        <Stack paddingCss="0 0 0 var(--space-22)">
           <Text size="xs" tone="di" mono truncate>{worktree.path}</Text>
         </Stack>
       {/if}
@@ -249,9 +249,9 @@ async function loadList() {
   {:else}
     <Stack direction="column" gap={3}>
       <Stack direction="row" gap={3}>
-        <Stack basisCss="calc((100% - 24px) / 3)">
+        <Stack basisCss="calc((100% - var(--space-24)) / 3)">
           <Card bare>
-            <Stack direction="column" gap={1} paddingCss="10px 14px">
+            <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
               <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
               <Stack direction="row" gap={2} align="center">
                 <Text size="sm" tone="di" numeric>{worktrees.items.length}</Text>
@@ -268,7 +268,7 @@ async function loadList() {
           <Card label={repo.repo} bare>
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
-                <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize={8} />
+                <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize="var(--fs-8)" />
                 <Stack grow>
                   <Text size="md" weight={500} tone="fg" truncate>{repoShortName(repo.repo)}</Text>
                 </Stack>

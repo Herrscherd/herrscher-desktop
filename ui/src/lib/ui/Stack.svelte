@@ -24,7 +24,7 @@ interface BaseProps extends Fidable {
   scrollY?: boolean;
   divided?: boolean;
   wash?: Wash | undefined;
-  minHeight?: number | undefined;
+  minHeight?: string | undefined;
   id?: string | undefined;
   children: Snippet;
 }
@@ -33,7 +33,7 @@ interface LayoutProps {
   grow?: boolean;
   basisCss?: string | undefined;
   maxWidthCss?: string | undefined;
-  height?: number | undefined;
+  height?: string | undefined;
   scrollX?: boolean;
   marginCss?: string | undefined;
 }
@@ -110,8 +110,8 @@ function revealFocused(event: FocusEvent) {
   style:flex-direction={direction}
   style:margin={marginCss}
   style:background={wash === undefined ? undefined : washTokens[wash]}
-  style:height={height === undefined ? undefined : `${height}px`}
-  style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
+  style:height={height}
+  style:min-height={minHeight}
   style:gap={gapCss ?? densitySpace(gap)}
   style:--stack-basis={basisCss ?? "auto"}
   style:padding={paddingCss ?? densitySpace(padding)}

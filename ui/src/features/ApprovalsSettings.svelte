@@ -355,12 +355,12 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
   <SettingsPageHead title={t("approvals.title")} description={t("approvals.intro")} descriptionWidth="560px" />
 
   <Stack direction="column">
-    <Stack marginCss="22px 0 8px">
+    <Stack marginCss="var(--space-22) 0 var(--space-8)">
       <Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.approvals")}</Text>
     </Stack>
     <Card flush>
       {#if executionFailure !== null}
-        <Stack paddingCss="12px 0">
+        <Stack paddingCss="var(--space-12) 0">
           <Notice
             lead={failureLead(executionFailure, t)}
             detail={failureDetail(executionFailure, t)}
@@ -368,16 +368,16 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
         </Stack>
       {/if}
       {#if execution === null}
-        <Stack paddingCss="12px 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+        <Stack paddingCss="var(--space-12) 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
       {:else if !execution.ok}
-        <Stack paddingCss="12px 0">
+        <Stack paddingCss="var(--space-12) 0">
           <Notice
             lead={failureLead(execution.failure, t)}
             detail={failureDetail(execution.failure, t)}
           />
         </Stack>
       {:else}
-        <Stack marginCss="-4px 0 0">
+        <Stack marginCss="calc(var(--space-4) * -1) 0 0">
           <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
         </Stack>
         <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
@@ -385,35 +385,35 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       {/if}
     </Card>
 
-    <Stack direction="column" marginCss="8px 0 0">
+    <Stack direction="column" marginCss="var(--space-8) 0 0">
       <Card flush>
         {#snippet header()}
           <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
           <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
         {/snippet}
         {#if adding}
-          <Stack direction="column" gap={2} paddingCss="12px 0">
+          <Stack direction="column" gap={2} paddingCss="var(--space-12) 0">
             <Text weight={600}>{t("approvals.rules.terminal.title")}</Text>
             <Text size="xs" tone="di">{t("approvals.rules.terminal.hint")}</Text>
             <Preformatted text={approvalRuleCommand} />
           </Stack>
         {/if}
         {#if removal !== null}
-          <Stack paddingCss="12px 0">
+          <Stack paddingCss="var(--space-12) 0">
             <Notice lead={failureLead(removal, t)} detail={failureDetail(removal, t)} />
           </Stack>
         {/if}
         {#if rules === null}
-          <Stack paddingCss="12px 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
+          <Stack paddingCss="var(--space-12) 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
         {:else if !rules.ok}
-          <Stack paddingCss="12px 0">
+          <Stack paddingCss="var(--space-12) 0">
             <Notice
               lead={failureLead(rules.failure, t)}
               detail={failureDetail(rules.failure, t)}
             />
           </Stack>
         {:else}
-          <Stack marginCss="-4px -14px">
+          <Stack marginCss="calc(var(--space-4) * -1) calc(var(--space-14) * -1)">
             <DataTable
               label={t("approvals.rules.tableLabel")}
               {columns}
@@ -424,7 +424,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
             />
           </Stack>
           {#if rows.length === 0}
-            <Stack paddingCss="12px 0"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+            <Stack paddingCss="var(--space-12) 0"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
           {/if}
         {/if}
       </Card>
@@ -432,7 +432,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
   </Stack>
 
   <Stack direction="column">
-    <Stack direction="row" marginCss="22px 0 8px" align="center" gap={2}>
+    <Stack direction="row" marginCss="var(--space-22) 0 var(--space-8)" align="center" gap={2}>
       <Stack grow><Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text></Stack>
       <Text size="sm" tone="di">{t("approvals.budgets.window")}</Text>
     </Stack>
@@ -444,7 +444,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       {#if month === null}
         <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
       {:else if !month.ok}
-        <Stack paddingCss="12px 14px">
+        <Stack paddingCss="var(--space-12) var(--space-14)">
           <Notice
             lead={failureLead(month.failure, t)}
             detail={failureDetail(month.failure, t)}
@@ -453,7 +453,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       {:else}
         <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
         {#if projectDetail}
-          <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 14px 12px">
+          <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 var(--space-14) var(--space-12)">
             {#each monthShares as share (share.project)}
               <Stack direction="row" gap={3} align="center">
                 <Stack grow><Text size="sm" tone="tx">{projectLabel(share.project)}</Text></Stack>
@@ -467,7 +467,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
         <SettingRow title={t("approvals.execution.subscriptions")} description={t("approvals.execution.subscriptionsHint")} control={subscriptionsControl} divided />
       {/if}
       {#if spend !== null && !spend.ok}
-        <Stack paddingCss="12px 14px">
+        <Stack paddingCss="var(--space-12) var(--space-14)">
           <Notice
             lead={failureLead(spend.failure, t)}
             detail={failureDetail(spend.failure, t)}
@@ -475,7 +475,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
         </Stack>
       {:else if spend?.ok}
         {#each spendGaps(spend.value) as gap (gap.key)}
-          <Stack paddingCss="0 14px 12px"><Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text></Stack>
+          <Stack paddingCss="0 var(--space-14) var(--space-12)"><Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text></Stack>
         {/each}
       {/if}
     </Card>

@@ -68,11 +68,11 @@ async function commit(field: EngineField) {
 }
 </script>
 
-<Stack direction="column" gap={0} paddingCss="12px 14px">
+<Stack direction="column" gap={0} paddingCss="var(--space-12) var(--space-14)">
   <SectionLabel full>{t("agents.engine.title")}</SectionLabel>
   {#each rows as row (row.field)}
     <Field termWidth="92px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
-      <Stack direction="row" align="center" gapCss="8px" grow>
+      <Stack direction="row" align="center" gapCss="var(--space-8)" grow>
         {#if monogramFields.includes(row.field)}
           <BrandMark name={values[row.field]} size="logo" />
         {/if}

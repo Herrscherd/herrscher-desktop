@@ -176,7 +176,7 @@ async function create() {
     <Kbd>{t("keys.escape")}</Kbd>
   {/snippet}
   <Field variant="form" term={t("agents.create.name")}>
-    <Stack direction="row" align="center" gapCss="16px">
+    <Stack direction="row" align="center" gapCss="var(--space-16)">
       <TextField
         bind:value={name}
         width="200px"
@@ -202,7 +202,7 @@ async function create() {
   </Field>
   <Separator />
   <Field variant="form" term={t("agents.create.backend")}>
-    <Stack direction="row" align="center" gapCss="8px">
+    <Stack direction="row" align="center" gapCss="var(--space-8)">
       <Select bind:value={backend} framed width="230px" label={t("agents.create.backend")} groups={backendGroups} />
       <TextField bind:value={model} width="160px" label={t("agents.field.model")} placeholder={t("agents.notSet")} />
     </Stack>

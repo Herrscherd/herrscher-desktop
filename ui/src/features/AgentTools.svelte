@@ -28,7 +28,7 @@ const columns = $derived<DataColumn[]>([
     detail={failureDetail(registry.failure, t)}
   />
 {:else}
-  <Stack direction="column" gap={3} paddingCss="16px 20px" grow>
+  <Stack direction="column" gap={3} paddingCss="var(--space-16) var(--space-20)" grow>
     <Text size="xs" tone="di">{t("agents.scope.registry")}</Text>
     {#if registry.items.length === 0}
       <Text tone="di">{t("agents.tools.none")}</Text>

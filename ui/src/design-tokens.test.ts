@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { declarationsOf } from "./fixture/themeCss";
 
 const sourceRoot = new URL(".", import.meta.url).pathname;
 const libraryRoot = join(sourceRoot, "lib", "ui");
@@ -24,6 +25,7 @@ const libraryScripts = filesUnder(
   (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
 );
 const guardedFiles = [...styledFiles, ...libraryScripts];
+const svelteFiles = styledFiles.filter((path) => path.endsWith(".svelte"));
 const scriptFiles = filesUnder(
   sourceRoot,
   (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
@@ -209,6 +211,22 @@ const lineHeightProp = new RegExp(
   "g",
 );
 const sharedAvatarTokens = /var\(--claude-(?:tile|edge)\)/g;
+const cssLengthPropNames = new RegExp(
+  String.raw`(?<![\w-])\w+Css\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const fontSizeProp = new RegExp(
+  String.raw`(?<![\w-])fontSize\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const heightProp = new RegExp(
+  String.raw`(?<![\w-])(?:height|minHeight)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const tokenReference = /var\(--((?:space|fs|size)-[\w-]+)\)/g;
+const scriptBlock = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
+const interpolation = /\$?\{([^{}]*)\}/g;
+const pixelConcatenation = /\+\s*(["'])px\1|(["'])px\2\s*\+/;
 
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
@@ -409,13 +427,96 @@ function stringPixelOffenders(path: string, text: string): string[] {
   return offenders;
 }
 
-function lineHeightValue([, doubleQuoted, singleQuoted, expression]: RegExpMatchArray): string {
+function propValue([, doubleQuoted, singleQuoted, expression]: RegExpMatchArray): string {
   return doubleQuoted ?? singleQuoted ?? literalStringContents(expression ?? "");
 }
 
 function lineHeightPropOffenders(path: string, text: string): string[] {
   return [...text.matchAll(lineHeightProp)]
-    .filter((match) => pixelLength.test(lineHeightValue(match)))
+    .filter((match) => pixelLength.test(propValue(match)))
+    .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+}
+
+function propOffenders(
+  pattern: RegExp,
+  path: string,
+  text: string,
+  offends: (match: RegExpMatchArray) => boolean,
+): string[] {
+  return [...text.matchAll(pattern)]
+    .filter(offends)
+    .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+}
+
+function pixelPropOffenders(pattern: RegExp, path: string, text: string): string[] {
+  return propOffenders(pattern, path, text, (match) => pixelLength.test(propValue(match)));
+}
+
+function codeOutsideStrings(expression: string): string {
+  return expression.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+}
+
+function isNumericExpression(match: RegExpMatchArray): boolean {
+  return match[3] !== undefined && /(?<![\w$])\d/.test(codeOutsideStrings(match[3]));
+}
+
+function unwrapInterpolations(text: string): string {
+  return text.replace(interpolation, "$1");
+}
+
+function interpolatedValue(match: RegExpMatchArray): string {
+  const expression = match[3];
+  if (expression !== undefined) return literalStringContents(unwrapInterpolations(expression));
+  return unwrapInterpolations(match[1] ?? match[2] ?? "");
+}
+
+function concatenatesPixelUnit(match: RegExpMatchArray): boolean {
+  return match[3] !== undefined && pixelConcatenation.test(match[3]);
+}
+
+function sizedPropOffenders(pattern: RegExp, path: string, text: string): string[] {
+  return propOffenders(
+    pattern,
+    path,
+    text,
+    (match) =>
+      pixelLength.test(interpolatedValue(match)) ||
+      concatenatesPixelUnit(match) ||
+      isNumericExpression(match),
+  );
+}
+
+function cssLengthPropOffenders(path: string, text: string): string[] {
+  return pixelPropOffenders(cssLengthPropNames, path, text);
+}
+
+function fontSizePropOffenders(path: string, text: string): string[] {
+  return sizedPropOffenders(fontSizeProp, path, text);
+}
+
+function heightPropOffenders(path: string, text: string): string[] {
+  return sizedPropOffenders(heightProp, path, text);
+}
+
+function scriptBlocksOnly(text: string): string {
+  const visible: string[] = text.split("").map((char) => (char === "\n" ? "\n" : " "));
+  for (const match of text.matchAll(scriptBlock)) {
+    const start = (match.index ?? 0) + match[0].indexOf(">") + 1;
+    for (let index = 0; index < (match[1] ?? "").length; index++) {
+      visible[start + index] = text[start + index] ?? " ";
+    }
+  }
+  return visible.join("");
+}
+
+function scriptPixelOffenders(path: string, text: string): string[] {
+  return stringPixelOffenders(path, scriptBlocksOnly(text));
+}
+
+function undefinedTokenOffenders(path: string, text: string): string[] {
+  const tokens = declarationsOf(":root");
+  return [...text.matchAll(tokenReference)]
+    .filter((match) => tokens[match[1] ?? ""] === undefined)
     .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
 }
 
@@ -451,6 +552,26 @@ describe("tokens de design dans les composants", () => {
 
   it("n'écrit aucune longueur en px dans un littéral de chaîne ou de template des .ts hors tests", () => {
     expect(offendersIn(stringPixelOffenders, scriptFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune longueur px littérale dans une prop dont le nom finit par Css des composants Svelte", () => {
+    expect(offendersIn(cssLengthPropOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it('n\'écrit aucune taille de police en px dans la prop fontSize des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression qui contient un nombre littéral', () => {
+    expect(offendersIn(fontSizePropOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it('n\'écrit aucune hauteur en px dans les props height ou minHeight des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression qui contient un nombre littéral', () => {
+    expect(offendersIn(heightPropOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune longueur px dans une chaîne du bloc <script> des composants Svelte", () => {
+    expect(offendersIn(scriptPixelOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it("chaque jeton --space-*, --size-* ou --fs-* référencé est défini dans :root de theme.css", () => {
+    expect(offendersIn(undefinedTokenOffenders, [...styledFiles, ...scriptFiles])).toEqual([]);
   });
 
   it("n'écrit la teinte de l'avatar principal que dans sa classe partagée", () => {
@@ -680,5 +801,131 @@ describe("tokens de design dans les composants", () => {
       "features/settingsLayout.ts:2 28px",
       "features/settingsLayout.ts:2 40px",
     ]);
+  });
+
+  it("signale une longueur px dans paddingCss ou maxWidthCss, littérale ou dans une expression", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(
+      cssLengthPropOffenders(
+        card,
+        '<Stack paddingCss="8px 0" gapCss={on ? "4px" : "var(--space-4)"}></Stack>',
+      ),
+    ).toEqual([
+      'lib/ui/Card.svelte:1 paddingCss="8px 0"',
+      'lib/ui/Card.svelte:1 gapCss={on ? "4px" : "var(--space-4)"}',
+    ]);
+    expect(cssLengthPropOffenders(card, "<Stack maxWidthCss={'-4px'}></Stack>")).toEqual([
+      "lib/ui/Card.svelte:1 maxWidthCss={'-4px'}",
+    ]);
+  });
+
+  it("ne signale pas paddingCss ou marginCss tokenisés, ni la valeur 0", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(
+      cssLengthPropOffenders(
+        card,
+        '<Stack paddingCss="var(--space-8) 0" marginCss="calc(var(--space-4) * -1) 0 0"></Stack>',
+      ),
+    ).toEqual([]);
+  });
+
+  it("signale une taille px dans la prop fontSize d'un composant Svelte", () => {
+    const text = join(libraryRoot, "Text.svelte");
+    expect(fontSizePropOffenders(text, '<Text fontSize="13.5px" weight={600}></Text>')).toEqual([
+      'lib/ui/Text.svelte:1 fontSize="13.5px"',
+    ]);
+    expect(fontSizePropOffenders(text, '<Text fontSize="var(--fs-13-5)"></Text>')).toEqual([]);
+  });
+
+  it("signale une hauteur numérique littérale dans height ou minHeight, y compris dans une expression", () => {
+    const stack = join(libraryRoot, "Stack.svelte");
+    expect(
+      heightPropOffenders(stack, "<Stack height={24} minHeight={on ? undefined : 43}></Stack>"),
+    ).toEqual([
+      "lib/ui/Stack.svelte:1 height={24}",
+      "lib/ui/Stack.svelte:1 minHeight={on ? undefined : 43}",
+    ]);
+  });
+
+  it("ne signale pas une hauteur tokenisée, une variable ou un nombre dans une chaîne de height", () => {
+    const stack = join(libraryRoot, "Stack.svelte");
+    expect(
+      heightPropOffenders(
+        stack,
+        '<Stack height="var(--space-24)" minHeight={rowHeight} style:height={h}></Stack>',
+      ),
+    ).toEqual([]);
+  });
+
+  it("signale une longueur px dans une chaîne du bloc <script> d'un composant, pas dans son balisage", () => {
+    const picker = join(libraryRoot, "PickerSplit.svelte");
+    expect(
+      scriptPixelOffenders(
+        picker,
+        '<script lang="ts">\nconst columns = [{ width: "150px" }];\n</script>\n<div style="width: 10px"></div>',
+      ),
+    ).toEqual(["lib/ui/PickerSplit.svelte:2 150px"]);
+  });
+
+  it("signale un jeton --space-* ou --fs-* absent de :root", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(undefinedTokenOffenders(card, '<Stack gapCss="var(--space-999)"></Stack>')).toEqual([
+      "lib/ui/Card.svelte:1 var(--space-999)",
+    ]);
+    expect(undefinedTokenOffenders(card, '<Stack gapCss="var(--space-16)"></Stack>')).toEqual([]);
+  });
+
+  it("signale un jeton --size-* absent de :root", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(undefinedTokenOffenders(card, '<Stack height="var(--size-999)"></Stack>')).toEqual([
+      "lib/ui/Card.svelte:1 var(--size-999)",
+    ]);
+  });
+
+  it("signale une hauteur px en chaîne ou en template dans height et minHeight", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      heightPropOffenders(chip, '<Chip height="22px"></Chip>\n<Stack minHeight={`46px`}></Stack>'),
+    ).toEqual(['lib/ui/Chip.svelte:1 height="22px"', "lib/ui/Chip.svelte:2 minHeight={`46px`}"]);
+  });
+
+  it('signale une hauteur px interpolée dans un template, construite par concaténation de "px" ou calculée avec un nombre littéral', () => {
+    const stack = join(libraryRoot, "Stack.svelte");
+    expect(
+      heightPropOffenders(
+        stack,
+        `<Stack height={\`\${43}px\`}></Stack>\n<Stack height={"46" + "px"}></Stack>\n<Stack minHeight={'46' + 'px'}></Stack>\n<Stack height={size * .5}></Stack>\n<Stack minHeight={size * -4}></Stack>`,
+      ),
+    ).toEqual([
+      `lib/ui/Stack.svelte:1 height={\`\${43}px\`}`,
+      'lib/ui/Stack.svelte:2 height={"46" + "px"}',
+      "lib/ui/Stack.svelte:3 minHeight={'46' + 'px'}",
+      "lib/ui/Stack.svelte:4 height={size * .5}",
+      "lib/ui/Stack.svelte:5 minHeight={size * -4}",
+    ]);
+  });
+
+  it("ne signale pas le fallback style:font-size de Badge, qui est une directive style: et non la prop fontSize", () => {
+    const badge = join(libraryRoot, "Badge.svelte");
+    expect(
+      fontSizePropOffenders(
+        badge,
+        `<span style:font-size={fontSize ?? \`\${Math.round(size * 0.5)}px\`}></span>`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("signale une taille numérique dans fontSize", () => {
+    const badge = join(libraryRoot, "Badge.svelte");
+    expect(fontSizePropOffenders(badge, "<Badge fontSize={8} />")).toEqual([
+      "lib/ui/Badge.svelte:1 fontSize={8}",
+    ]);
+  });
+
+  it("signale une longueur px dans une prop Css quelconque, comme metaIndentCss", () => {
+    const provider = join(sourceRoot, "features", "ProvidersSettings.svelte");
+    expect(
+      cssLengthPropOffenders(provider, '<MetaBelow metaIndentCss="calc(22px + 12px)"></MetaBelow>'),
+    ).toEqual(['features/ProvidersSettings.svelte:1 metaIndentCss="calc(22px + 12px)"']);
   });
 });

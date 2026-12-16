@@ -36,7 +36,7 @@ $effect(() => {
 });
 </script>
 
-<Stack direction="column" gap={3} paddingCss="16px 20px" grow>
+<Stack direction="column" gap={3} paddingCss="var(--space-16) var(--space-20)" grow>
   <SearchField bind:value={query} label={t("agents.memory.searchLabel")} placeholder={t("agents.memory.search")} />
   <Text size="xs" tone="di">{t("agents.scope.memory")}</Text>
   {#if searched === ""}

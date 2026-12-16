@@ -129,7 +129,7 @@ async function copyCommand() {
     >
       <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />
-      <Stack direction="row" align="center" gapCss="3px" marginCss="0 0 0 2px">
+      <Stack direction="row" align="center" gapCss="var(--space-3)" marginCss="0 0 0 var(--space-2)">
         {#each gatewayNames as name (name)}
           <GatewayMark svg={registry.brandMark(name)} size={12} tone="di" />
         {/each}

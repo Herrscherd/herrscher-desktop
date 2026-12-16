@@ -198,7 +198,7 @@ function pickVendor(name: string) {
       {#if efforts.length > 0 || vendorAccounts.length > 0}
         <Stack direction="column" gap={1}>
           {#if efforts.length > 0}
-            <Stack direction="row" gap={2} align="center" paddingCss="8px 8px 6px">
+            <Stack direction="row" gap={2} align="center" paddingCss="var(--space-8) var(--space-8) var(--space-6)">
               <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
               <Segmented
                 label={t("newSession.effort")}

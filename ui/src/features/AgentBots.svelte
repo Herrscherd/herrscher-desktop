@@ -51,7 +51,7 @@ const columns = $derived<DataColumn[]>([
 {/snippet}
 
 <Stack direction="column" grow>
-  <Stack direction="row" align="center" height={46} paddingCss="0 14px">
+  <Stack direction="row" align="center" height="var(--size-46)" paddingCss="0 var(--space-14)">
     {#if current !== undefined}
       <Tabs
         id="agent-bots"
@@ -69,11 +69,11 @@ const columns = $derived<DataColumn[]>([
   </Stack>
   <Separator />
   {#if current === undefined}
-    <Stack direction="column" paddingCss="14px 16px">
+    <Stack direction="column" paddingCss="var(--space-14) var(--space-16)">
       <Text tone="di">{t("agents.bots.none")}</Text>
     </Stack>
   {:else}
-    <Stack direction="column" paddingCss="14px 16px" grow>
+    <Stack direction="column" paddingCss="var(--space-14) var(--space-16)" grow>
       <Card>
         {#snippet header()}
           {t("agents.bots.channels")}
@@ -81,7 +81,7 @@ const columns = $derived<DataColumn[]>([
         {#if current.conversations.length === 0}
           <Text tone="di">{t("agents.bots.noChannel")}</Text>
         {:else}
-          <Stack direction="column" marginCss="2px -8px 4px">
+          <Stack direction="column" marginCss="var(--space-2) calc(var(--space-8) * -1) var(--space-4)">
             <DataTable
               label={t("agents.bots.channels")}
               columns={columns}

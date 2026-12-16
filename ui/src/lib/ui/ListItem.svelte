@@ -5,7 +5,7 @@ interface Props {
   active?: boolean;
   dense?: boolean;
   flush?: boolean;
-  height?: number | undefined;
+  height?: string | undefined;
   size?: "md" | undefined;
   onclick: () => void;
   children: Snippet;
@@ -22,7 +22,7 @@ let { active = false, dense = false, flush = false, height = undefined, size = u
   class:md={size === "md"}
   type="button"
   aria-current={active ? "true" : undefined}
-  style:min-height={height === undefined ? undefined : `${height}px`}
+  style:min-height={height}
   {onclick}
 >
   {@render children()}
