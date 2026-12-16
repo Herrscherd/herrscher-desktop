@@ -16,9 +16,7 @@ const principal = $derived(author === "Claude");
 const { t } = useLocale();
 </script>
 
-{#snippet body()}
-  {#each parts as part, index (index)}{#if part.mention}<Text tone="info" weight={500}>{part.text}</Text>{:else}{part.text}{/if}{/each}
-{/snippet}
+{#snippet body()}{#each parts as part, index (index)}{#if part.mention}<Text tone="info" weight={500}>{part.text}</Text>{:else}{part.text}{/if}{/each}{/snippet}
 
 {#if thread}
   <Stack direction="row" gap={3} align="start" paddingCss="8px 0 2px">
