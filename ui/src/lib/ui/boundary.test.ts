@@ -184,6 +184,10 @@ const storedValueExceptions: readonly StoredValueException[] = [
     file: join("model", "profile.ts"),
     declaration: /export const accents = \[[^\]]*\] as const;/,
   },
+  {
+    file: join("fixture", "brand.ts"),
+    declaration: /export const claudeBrandMark = `[^`]*`;/,
+  },
 ];
 
 function filesUnder(directory: string, extensions: readonly string[]): string[] {
