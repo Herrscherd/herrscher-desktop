@@ -3,10 +3,9 @@ import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, ChannelInput, ChannelRow, ChannelSide, Chip, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
-import { loadGatewayChecks, loadHealthSnapshot, loadModels } from "../model/creation";
+import { loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
-import type { GatewayCheck } from "../model/gateways";
-import { defaultAccountOf, type HealthSnapshot } from "../model/health";
+import { defaultAccountOf } from "../model/health";
 import { type ModelOption, modelLabelOf } from "../model/models";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
@@ -37,8 +36,6 @@ let { workspace, registry, parent, focus, mode, onconversation, onfil, onsalon }
 let sideTab = $state<SideTab>("agents");
 const { language, t } = useLocale();
 let models = $state<ModelOption[]>([]);
-let health = $state<HealthSnapshot | null>(null);
-let gatewayChecks = $state<GatewayCheck[]>([]);
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
 const parentInfo = $derived(workspace.infoOf(parent));
@@ -70,29 +67,18 @@ $effect(() => {
 
 $effect(() => {
   let stale = false;
-  void Promise.all([loadModels(language), loadHealthSnapshot(language), loadGatewayChecks(language)]).then(
-    ([listing, healthReading, gatewayReading]) => {
-      if (stale) {
-        return;
-      }
-      if (listing.ok) {
-        models = listing.items;
-      }
-      if (healthReading.ok) {
-        health = healthReading.value;
-      }
-      if (gatewayReading.ok) {
-        gatewayChecks = gatewayReading.value;
-      }
-    },
-  );
+  void loadModels(language).then((listing) => {
+    if (!stale && listing.ok) {
+      models = listing.items;
+    }
+  });
   return () => {
     stale = true;
   };
 });
 
 function accountOf(session: Session): string {
-  return session.account !== "" ? session.account : defaultAccountOf(health, session.agent);
+  return session.account !== "" ? session.account : defaultAccountOf(workspace.healthSnapshot, session.agent);
 }
 onDestroy(() => salon.close());
 </script>
@@ -125,7 +111,7 @@ onDestroy(() => salon.close());
                   effort={effortText(parentInfo?.effort ?? "", t)}
                   liveActivity={null}
                   daemonNow={workspace.daemonNow}
-                  {gatewayChecks}
+                  gatewayChecks={workspace.gatewayChecks}
                 />
               </Column>
             {/if}
@@ -187,7 +173,7 @@ onDestroy(() => salon.close());
                 effort={effortText(focusInfo?.effort ?? "", t)}
                 liveActivity={null}
                 daemonNow={workspace.daemonNow}
-                {gatewayChecks}
+                gatewayChecks={workspace.gatewayChecks}
                 thread
                 {brand}
               />

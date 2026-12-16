@@ -1,6 +1,5 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import { type Language, translator } from "../i18n";
-import { parseDaemonVersion } from "./app";
 import {
   type ApprovalDetails,
   type ApprovalScope,
@@ -32,6 +31,8 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
+import { type GatewayCheck, gatewayChecksOf } from "./gateways";
+import { type HealthSnapshot, parseHealth } from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
@@ -172,6 +173,10 @@ export class Workspace {
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
+  healthSnapshot = $state.raw<HealthSnapshot | null>(null);
+  get gatewayChecks(): GatewayCheck[] {
+    return this.healthSnapshot === null ? [] : gatewayChecksOf(this.healthSnapshot);
+  }
   dailySpend = $state.raw<DailySpend | null>(null);
   schedules = $state.raw<ScheduleRow[]>([]);
   projects = $state.raw<ProjectRow[]>([]);
@@ -738,9 +743,21 @@ export class Workspace {
     this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
       this.hostRows = list;
     });
-    this.#settle("health", readSignal(health, parseDaemonVersion, "health"), (version) => {
-      this.version = version;
-    });
+    this.#settle(
+      "health",
+      readSignal(
+        health,
+        (json) => {
+          const snapshot = parseHealth(json);
+          return snapshot !== null && snapshot.daemon.version !== "" ? snapshot : null;
+        },
+        "health",
+      ),
+      (snapshot) => {
+        this.version = snapshot.daemon.version;
+        this.healthSnapshot = snapshot;
+      },
+    );
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
     });

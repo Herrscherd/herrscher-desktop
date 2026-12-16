@@ -32,7 +32,6 @@ import {
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
-import { loadGatewayChecks } from "../model/creation";
 import { effortText } from "../model/efforts";
 import { isTurnRunning } from "../model/events";
 import {
@@ -43,7 +42,6 @@ import {
 } from "../model/focus";
 import { terminalCommand } from "../model/follow";
 import { formatDollars } from "../model/format";
-import type { GatewayCheck } from "../model/gateways";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
@@ -93,7 +91,6 @@ let {
 }: Props = $props();
 
 let terminalCopyFailed = $state(false);
-let gatewayChecks = $state<GatewayCheck[]>([]);
 
 async function copyTerminal() {
   try {
@@ -106,18 +103,7 @@ async function copyTerminal() {
 
 const { language, t } = useLocale();
 
-$effect(() => {
-  let stale = false;
-  void loadGatewayChecks(language).then((reading) => {
-    if (!stale && reading.ok) {
-      gatewayChecks = reading.value;
-    }
-  });
-  return () => {
-    stale = true;
-  };
-});
-
+const gatewayChecks = $derived(workspace.gatewayChecks);
 const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
