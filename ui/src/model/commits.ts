@@ -55,7 +55,11 @@ export function loadCommits(name: string, language: Language): Promise<Reading<S
 }
 
 export function truncationNotice(commits: SessionCommits, translate: Translate): string | null {
-  return commits.truncated
-    ? translate("review.commits.truncated", { count: commits.commits.length })
-    : null;
+  if (!commits.truncated) {
+    return null;
+  }
+  const count = commits.commits.length;
+  return count === 1
+    ? translate("review.commits.truncated.one")
+    : translate("review.commits.truncated.other", { count });
 }

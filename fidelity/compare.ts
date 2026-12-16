@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page, type Response } from "playwright";
-import { type BoxMeasure, boxFailures } from "./boxes.ts";
+import { boxFailures } from "./boxes.ts";
 import {
   compareScreen,
   type Divergence,
@@ -14,6 +14,7 @@ import {
   styleProperties,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
+import { measureBoxElements } from "./measure.ts";
 import { type BoxCheck, loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Measured {
@@ -80,25 +81,6 @@ function measureFidBlocks(properties: string[]): Measured[] {
       },
     };
   });
-}
-
-function measureBoxElements(): Record<string, BoxMeasure> {
-  const isEllipsized = (element: Element) =>
-    element instanceof HTMLElement &&
-    element.scrollWidth > element.clientWidth + 0.5 &&
-    getComputedStyle(element).textOverflow === "ellipsis";
-  return Object.fromEntries(
-    [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
-      const rect = element.getBoundingClientRect();
-      return [
-        element.dataset.fid ?? "",
-        {
-          rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-          truncated: [element, ...element.querySelectorAll("*")].some(isEllipsized),
-        },
-      ];
-    }),
-  );
 }
 
 async function fontFileOf(response: Response): Promise<FontFile> {

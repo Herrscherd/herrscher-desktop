@@ -6,7 +6,7 @@ les blocs marqués `data-fid` (position, taille, styles calculés) et la différ
 ## Lancer le banc
 
 ```sh
-node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/viewport.test.ts
+node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/measure.test.ts fidelity/viewport.test.ts
 pnpm vite build --mode fidelity
 pnpm vite preview --port 4173 --strictPort
 node fidelity/compare.ts

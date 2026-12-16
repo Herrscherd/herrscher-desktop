@@ -63,7 +63,15 @@ describe("truncationNotice", () => {
     const parsed = parseCommits(json);
     expect(parsed).not.toBeNull();
     expect(truncationNotice(parsed as SessionCommits, translate)).toBe(
-      "Seuls les 1 premiers commits sont listés.",
+      "Seul le premier commit est listé.",
     );
+  });
+
+  it("uses the singular and the plural in English", () => {
+    const english = translator("en");
+    const one: SessionCommits = { commits: [commit], total: 4, truncated: true };
+    const two: SessionCommits = { commits: [commit, commit], total: 4, truncated: true };
+    expect(truncationNotice(one, english)).toBe("Only the first commit is listed.");
+    expect(truncationNotice(two, english)).toBe("Only the first 2 commits are listed.");
   });
 });
