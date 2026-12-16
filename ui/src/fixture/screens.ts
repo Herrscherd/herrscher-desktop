@@ -2,6 +2,12 @@ import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 import { reviewRoute } from "../model/registry";
+import antigravityMark from "./brands/antigravity.svg?raw";
+import codexMark from "./brands/codex.svg?raw";
+import cursorMark from "./brands/cursor.svg?raw";
+import discordMark from "./brands/discord.svg?raw";
+import grokMark from "./brands/grok.svg?raw";
+import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { type FixtureFrame, salonTurns } from "./events";
 
@@ -120,6 +126,10 @@ const fixtureNowMs = Date.parse("2026-12-16T10:00:00Z");
 
 function minutesAgo(minutes: number): string {
   return new Date(fixtureNowMs - minutes * minuteMs).toISOString();
+}
+
+function secondsAgo(seconds: number): string {
+  return new Date(fixtureNowMs - seconds * 1000).toISOString();
 }
 
 const profileRevision = "0".repeat(64);
@@ -284,22 +294,26 @@ const protocolInfos = [
   },
 ];
 
-const subagentProvider = {
-  kind: "claude",
-  declaration: {
-    brand: "claude.svg",
-    rail: [],
-    views: [],
-    settings: [],
-    panels: [],
-    menus: [],
-    palette: [],
-    status: [],
-    notices: [],
-    widgets: [],
-  },
-  icons: { "claude.svg": claudeBrandMark },
-};
+function brandBundle(kind: string, svg: string) {
+  return {
+    kind,
+    declaration: {
+      brand: `${kind}.svg`,
+      rail: [],
+      views: [],
+      settings: [],
+      panels: [],
+      menus: [],
+      palette: [],
+      status: [],
+      notices: [],
+      widgets: [],
+    },
+    icons: { [`${kind}.svg`]: svg },
+  };
+}
+
+const subagentProvider = brandBundle("claude", claudeBrandMark);
 
 function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
   return {
@@ -705,10 +719,11 @@ interface FleetSession {
   model: string;
   cost: number;
   state: "waiting" | "working" | "idle";
-  activeMinutes: number;
+  activeSeconds: number;
   pullRequest?: number;
   gateways?: string[];
   parent?: string;
+  agent?: string;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -721,7 +736,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 1.84,
     state: "waiting",
-    activeMinutes: 1,
+    activeSeconds: 40,
     pullRequest: 286,
     gateways: ["discord"],
   },
@@ -734,7 +749,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.21,
     state: "waiting",
-    activeMinutes: 3,
+    activeSeconds: 180,
     parent: "inventaire-protocole",
   },
   {
@@ -746,11 +761,13 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.17,
     state: "working",
-    activeMinutes: 9,
+    activeSeconds: 540,
     parent: "inventaire-protocole",
   },
   {
     name: "migration-etat-daemon",
+    agent: "codex",
+    pullRequest: 279,
     brief: "Migrer l’état legacy du daemon",
     project: "herrscher",
     host: "build1",
@@ -758,10 +775,11 @@ const fleetSessions: FleetSession[] = [
     model: "gpt-5.5",
     cost: 2.1,
     state: "working",
-    activeMinutes: 12,
+    activeSeconds: 720,
   },
   {
     name: "synchro-studio-roblox",
+    gateways: ["telegram"],
     brief: "Synchro du studio Roblox",
     project: "neublox",
     host: "local",
@@ -769,10 +787,11 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.62,
     state: "waiting",
-    activeMinutes: 4,
+    activeSeconds: 360,
   },
   {
     name: "mesure-jetons-contexte",
+    agent: "grok",
     brief: "Mesure des jetons de contexte",
     project: "herrscher",
     host: "local",
@@ -780,10 +799,12 @@ const fleetSessions: FleetSession[] = [
     model: "grok-4",
     cost: 0.31,
     state: "idle",
-    activeMinutes: 53,
+    activeSeconds: 3180,
   },
   {
     name: "clippy-vogt-interface",
+    agent: "codex",
+    gateways: ["discord"],
     brief: "Clippy sur vogt-interface",
     project: "vogt",
     host: "build1",
@@ -791,10 +812,12 @@ const fleetSessions: FleetSession[] = [
     model: "gpt-5.5",
     cost: 0.95,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 0,
   },
   {
     name: "premier-run-banc-memoire",
+    agent: "antigravity",
+    pullRequest: 275,
     brief: "Premier run du banc mémoire",
     project: "herrscher",
     host: "local",
@@ -802,10 +825,11 @@ const fleetSessions: FleetSession[] = [
     model: "gemini-3-pro",
     cost: 0.2,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 3600,
   },
   {
     name: "modeles-3d-chapeaux",
+    agent: "cursor",
     brief: "Modèles 3D des chapeaux",
     project: "karamon",
     host: "local",
@@ -813,10 +837,11 @@ const fleetSessions: FleetSession[] = [
     model: "composer-2",
     cost: 0.08,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 50400,
   },
   {
     name: "historique-conversations",
+    gateways: ["discord"],
     brief: "Historique des conversations",
     project: "neublox",
     host: "local",
@@ -824,7 +849,7 @@ const fleetSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     cost: 0.32,
     state: "idle",
-    activeMinutes: 0,
+    activeSeconds: 86_400,
   },
 ];
 
@@ -842,11 +867,12 @@ const fleetSessionRows = fleetSessions.map((session) => {
     host: session.host,
     branch: session.branch,
     gateways: session.gateways ?? [],
+    agent: session.agent ?? row.agent,
     pullRequest:
       session.pullRequest === undefined
         ? null
         : { number: session.pullRequest, state: "open", draft: false },
-    usage: { ...row.usage, started_at: minutesAgo(session.activeMinutes) },
+    usage: { ...row.usage, started_at: secondsAgo(session.activeSeconds) },
   };
 });
 
@@ -854,7 +880,7 @@ const fleetOverview = fleetSessions.map((session) => ({
   name: session.name,
   state: session.state,
   cost: session.cost,
-  last_ts: minutesAgo(session.activeMinutes),
+  last_ts: secondsAgo(session.activeSeconds),
   vendor: session.model.startsWith("gpt") ? "codex" : "claude",
 }));
 
@@ -925,13 +951,48 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
 
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
-const reviewSidebarRows = reviewFleetRows
-  .filter((row) => row.parent === "")
-  .map((row) => ({ ...row, gateways: [] }));
+function fleetSessionOf(name: string): FleetSession {
+  const session = fleetSessions.find((item) => item.name === name);
+  if (session === undefined) {
+    throw new Error(`session absente de la flotte : ${name}`);
+  }
+  return session;
+}
 
-const reviewSidebarOverview = fleetOverview.map((overview) =>
-  overview.name === reviewedSession ? { ...overview, title: reviewedPullRequestTitle } : overview,
-);
+const reviewedFleetSession = fleetSessionOf(reviewedSession);
+
+const reviewQueue = [reviewedFleetSession];
+
+const reviewQueueRows = reviewQueue.map((session) => {
+  const row = sessionRow(session.name, "", "running", 0, session.brief);
+  return {
+    ...row,
+    agent: "",
+    project: session.project,
+    branch: session.branch,
+    pullRequest:
+      session.pullRequest === undefined
+        ? null
+        : { number: session.pullRequest, state: "open", draft: false },
+    task: session.brief,
+    usage: { ...row.usage, started_at: null },
+  };
+});
+
+const reviewQueueOverview = reviewQueue.map((session) => ({
+  name: session.name,
+  title: reviewedPullRequestTitle,
+}));
+
+const fleetBrands = [
+  subagentProvider,
+  brandBundle("codex", codexMark),
+  brandBundle("antigravity", antigravityMark),
+  brandBundle("grok", grokMark),
+  brandBundle("cursor", cursorMark),
+  brandBundle("discord", discordMark),
+  brandBundle("telegram", telegramMark),
+];
 
 function reviewSidebarReplies(
   rows: readonly unknown[],
@@ -1020,6 +1081,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
       ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
+      "ui contributions --json": JSON.stringify(fleetBrands),
     },
   },
   ModeRevue: {
@@ -1030,7 +1092,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewSidebarRows, reviewSidebarOverview),
+      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
       ...recordedPullRequestReplies,
     },
   },
@@ -1042,7 +1104,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
-      ...reviewSidebarReplies(reviewSidebarRows, reviewSidebarOverview),
+      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
       ...recordedPullRequestReplies,
     },
   },
@@ -1060,6 +1122,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: {
       ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
       ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
+      "ui contributions --json": JSON.stringify(fleetBrands),
     },
   },
   Flotte: {
@@ -1075,6 +1138,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "schedule list --json": "[]",
       "approve list --json": JSON.stringify(fleetApprovals),
       "approve granted --json": JSON.stringify({ granted: 14 }),
+      "ui contributions --json": JSON.stringify(fleetBrands),
     },
   },
   SessionSousAgents: {
