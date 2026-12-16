@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   approvalAnswerArgv,
   approvalRemainingMs,
+  grantedArgv,
+  grantedTodayOf,
+  parseGrantedToday,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -155,5 +158,40 @@ describe("withoutVanished", () => {
   it("returns the same details while every listed approval is still listed", () => {
     const details = withApprovalRisk({}, "ap1", "low");
     expect(withoutVanished(details, [listed("ap1")], [listed("ap1")])).toBe(details);
+  });
+});
+
+describe("approve granted", () => {
+  it("asks the daemon for the count as JSON", () => {
+    expect(grantedArgv()).toEqual(["approve", "granted", "--json"]);
+  });
+
+  it("reads the granted count of today", () => {
+    expect(parseGrantedToday('{"granted":14}')).toBe(14);
+    expect(parseGrantedToday('{"granted":0}')).toBe(0);
+  });
+
+  it("refuses a count that is missing, negative or not an integer", () => {
+    expect(parseGrantedToday("{}")).toBeNull();
+    expect(parseGrantedToday('{"granted":-1}')).toBeNull();
+    expect(parseGrantedToday('{"granted":1.5}')).toBeNull();
+    expect(parseGrantedToday("not json")).toBeNull();
+  });
+});
+
+describe("grantedTodayOf", () => {
+  it("reads the count from a successful reply", () => {
+    expect(
+      grantedTodayOf({
+        ok: true,
+        reply: { kind: "done", text: '{"granted":3}', notice: null, output: null },
+      }),
+    ).toBe(3);
+  });
+
+  it("gives nothing when the read failed", () => {
+    expect(
+      grantedTodayOf({ ok: false, failure: { code: "daemon_unreachable", detail: "" } }),
+    ).toBeNull();
   });
 });
