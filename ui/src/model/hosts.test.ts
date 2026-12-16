@@ -21,8 +21,14 @@ import {
   loadRatio,
   loadText,
   localHost,
+  measuredAgoText,
+  measuredLoadRatio,
+  measuredLoadText,
+  measuredRamPercent,
   memoryText,
+  memoryUsedPercent,
   parseHostRows,
+  reachLookOf,
   remoteHostsOf,
   sessionMoveArgv,
   sessionsLabel,
@@ -48,6 +54,10 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     loadAt: null,
     cores: null,
     memoryBytes: null,
+    memoryUsedBytes: null,
+    reachable: null,
+    reachableAt: null,
+    resourcesAt: null,
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
@@ -75,6 +85,10 @@ describe("parseHostRows", () => {
         loadAt: Date.parse("2026-12-07T10:00:00Z"),
         cores: null,
         memoryBytes: null,
+        memoryUsedBytes: null,
+        reachable: null,
+        reachableAt: null,
+        resourcesAt: null,
         keyChanged: true,
         maxSessions: 4,
         whenFull: "refuse",
@@ -117,6 +131,10 @@ describe("parseHostRows", () => {
         loadAt: null,
         cores: null,
         memoryBytes: null,
+        memoryUsedBytes: null,
+        reachable: null,
+        reachableAt: null,
+        resourcesAt: null,
         keyChanged: false,
         maxSessions: 0,
         whenFull: "refuse",
@@ -143,6 +161,29 @@ describe("parseHostRows", () => {
     expect(parsed?.[0]?.maxSessions).toBe(0);
     expect(parseHostRows(remoteJson({ maxsessions: 2.5 }))?.[0]?.maxSessions).toBe(0);
     expect(parseHostRows(remoteJson({ load: "0.5" }))?.[0]?.load).toBeNull();
+  });
+
+  it("reads when the reachability and the resources were last measured", () => {
+    expect(
+      parseHostRows(
+        remoteJson({
+          reachable: true,
+          reachableat: "2026-12-15T08:00:00Z",
+          resourcesat: "2026-12-15T07:30:00Z",
+        }),
+      )?.[0],
+    ).toEqual(
+      expect.objectContaining({
+        reachableAt: Date.parse("2026-12-15T08:00:00Z"),
+        resourcesAt: Date.parse("2026-12-15T07:30:00Z"),
+      }),
+    );
+  });
+
+  it("reads a host with no measure date as never dated", () => {
+    expect(parseHostRows(remoteJson({ reachable: true }))?.[0]).toEqual(
+      expect.objectContaining({ reachable: true, reachableAt: null, resourcesAt: null }),
+    );
   });
 
   it("drops an unreadable checked-at instant to none", () => {
@@ -238,6 +279,144 @@ describe("memoryText", () => {
 
   it("has no text when the daemon never read the memory", () => {
     expect(memoryText(remote(), "en")).toBeNull();
+  });
+});
+
+describe("memoryUsedPercent", () => {
+  it("rounds the used share of the total memory", () => {
+    const total = 16 * 1024 ** 3;
+    expect(memoryUsedPercent(remote({ memoryBytes: total, memoryUsedBytes: total * 0.48 }))).toBe(
+      48,
+    );
+  });
+
+  it("caps the share at 100 when the used memory exceeds the total", () => {
+    expect(memoryUsedPercent(remote({ memoryBytes: 100, memoryUsedBytes: 150 }))).toBe(100);
+  });
+
+  it("has no share when the used memory or the total is unknown or empty", () => {
+    expect(memoryUsedPercent(remote({ memoryBytes: 100 }))).toBeNull();
+    expect(memoryUsedPercent(remote({ memoryUsedBytes: 10 }))).toBeNull();
+    expect(memoryUsedPercent(remote({ memoryBytes: 0, memoryUsedBytes: 0 }))).toBeNull();
+  });
+});
+
+const now = Date.parse("2026-12-16T12:00:00Z");
+const checkedAt = Date.parse("2026-12-15T08:00:00Z");
+const threeDaysAgo = now - 3 * 24 * 60 * 60 * 1000;
+
+describe("reachLookOf", () => {
+  it("shows a reachable remote host in the success tone", () => {
+    expect(reachLookOf(remote({ reachable: true, reachableAt: checkedAt }))).toEqual({
+      key: "fleet.hosts.reachable",
+      tone: "ok",
+    });
+  });
+
+  it("shows an unreachable remote host in the error tone", () => {
+    expect(reachLookOf(remote({ reachable: false, reachableAt: checkedAt }))).toEqual({
+      key: "fleet.hosts.unreachable",
+      tone: "err",
+    });
+  });
+
+  it("shows no reachability when the daemon never dated the probe, even if it reports one", () => {
+    expect(reachLookOf(remote({ reachable: true, reachableAt: null }))).toBeNull();
+    expect(reachLookOf(remote({ reachable: false, reachableAt: null }))).toBeNull();
+  });
+
+  it("keeps an old probe outcome visible, so its date can say how old it is", () => {
+    expect(reachLookOf(remote({ reachable: true, reachableAt: threeDaysAgo }))).toEqual({
+      key: "fleet.hosts.reachable",
+      tone: "ok",
+    });
+  });
+
+  it("shows nothing when the daemon never probed the host", () => {
+    expect(reachLookOf(remote())).toBeNull();
+  });
+
+  it("shows nothing for the local machine", () => {
+    expect(reachLookOf(localHost())).toBeNull();
+  });
+
+  it("shows nothing for the local machine even when it reports reachable", () => {
+    expect(reachLookOf({ ...localHost(), reachable: true })).toBeNull();
+  });
+
+  it("shows nothing for the local machine even when it reports unreachable", () => {
+    expect(reachLookOf({ ...localHost(), reachable: false })).toBeNull();
+  });
+});
+
+describe("measuredAgoText", () => {
+  it("has no text when the measure was never dated", () => {
+    expect(measuredAgoText(null, now, translator("fr"))).toBeNull();
+  });
+
+  it("states how long ago an old measure was taken", () => {
+    expect(measuredAgoText(threeDaysAgo, now, translator("fr"))).toBe("vérifié il y a 3 j");
+    expect(measuredAgoText(threeDaysAgo, now, translator("en"))).toBe("checked 3 d ago");
+  });
+
+  it("says yesterday for a measure taken the day before", () => {
+    expect(measuredAgoText(now - 24 * 60 * 60 * 1000, now, translator("fr"))).toBe("vérifié hier");
+  });
+});
+
+describe("measuredRamPercent", () => {
+  it("shows no RAM use when the daemon never dated the resources, even with figures", () => {
+    expect(
+      measuredRamPercent(remote({ memoryBytes: 100, memoryUsedBytes: 50, resourcesAt: null })),
+    ).toBeNull();
+  });
+
+  it("keeps an old RAM measure visible, so its date can say how old it is", () => {
+    expect(
+      measuredRamPercent(
+        remote({ memoryBytes: 100, memoryUsedBytes: 50, resourcesAt: threeDaysAgo }),
+      ),
+    ).toBe(50);
+    expect(measuredAgoText(threeDaysAgo, now, translator("fr"))).toBe("vérifié il y a 3 j");
+  });
+});
+
+describe("measuredLoadRatio and measuredLoadText", () => {
+  it("shows no load when the daemon never dated the load, even with figures", () => {
+    const undated = remote({ load: 2.4, cores: 8, loadAt: null });
+    expect(measuredLoadRatio(undated)).toBeNull();
+    expect(measuredLoadText(undated, "en")).toBeNull();
+  });
+
+  it("keeps an old load measure visible, so its date can say how old it is", () => {
+    const dated = remote({ load: 2.4, cores: 8, loadAt: threeDaysAgo });
+    expect(measuredLoadRatio(dated)).toBe(0.3);
+    expect(measuredLoadText(dated, "en")).toBe("2.4");
+    expect(measuredAgoText(threeDaysAgo, now, translator("en"))).toBe("checked 3 d ago");
+  });
+});
+
+describe("parseHostRows reachability and memory use", () => {
+  it("reads the used memory and the probe outcome", () => {
+    const [host] =
+      parseHostRows(
+        remoteJson({
+          memorybytes: 8_589_934_592,
+          memoryusedbytes: 4_294_967_296,
+          reachable: false,
+        }),
+      ) ?? [];
+    expect(host).toEqual(
+      expect.objectContaining({
+        memoryUsedBytes: 4_294_967_296,
+        reachable: false,
+      }),
+    );
+  });
+
+  it("leaves the probe outcome unknown when the daemon omits it", () => {
+    const [host] = parseHostRows(remoteJson({})) ?? [];
+    expect(host).toEqual(expect.objectContaining({ memoryUsedBytes: null, reachable: null }));
   });
 });
 

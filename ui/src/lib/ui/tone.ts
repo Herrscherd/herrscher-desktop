@@ -11,7 +11,7 @@ export type Tone =
   | "pri"
   | "title";
 
-export type Gap = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8;
+export type Gap = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 
 export type Wash = "foot" | "warn-faint";
 
