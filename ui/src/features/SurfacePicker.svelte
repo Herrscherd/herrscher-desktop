@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Snippet, tick, untrack } from "svelte";
+import { type Snippet, tick } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -36,7 +36,7 @@ interface Props {
 let { registry, oncreateapp, side = "below", edge = undefined, trigger: customTrigger }: Props = $props();
 
 const { t, label } = useLocale();
-let open = $state(untrack(() => side === "right") && (fixtureOverlay()?.surfaces ?? false));
+let open = $state(fixtureOverlay()?.surfaces ?? false);
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 let query = $state("");
 
