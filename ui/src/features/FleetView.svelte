@@ -250,9 +250,9 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColumn> = {
   title: { key: "title", label: "fleet.col.title" },
-  kind: { key: "kind", label: "fleet.col.kind", width: "160px" },
-  model: { key: "model", label: "fleet.col.model", width: "18%" },
-  cost: { key: "cost", label: "fleet.col.cost", width: "96px" },
+  kind: { key: "kind", label: "fleet.col.kind", width: "160px", compactWidth: "76px" },
+  model: { key: "model", label: "fleet.col.model", width: "18%", hideWhenCompact: true },
+  cost: { key: "cost", label: "fleet.col.cost", width: "96px", compactWidth: "72px" },
 };
 
 function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
@@ -271,7 +271,7 @@ const columns = $derived<DataColumn[]>([
   columnOf(sortableColumns.kind, sort),
   columnOf(sortableColumns.model, sort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
-  { key: "gateways", label: t("fleet.col.gateways"), width: "64px" },
+  { key: "gateways", label: t("fleet.col.gateways"), width: "64px", hideWhenCompact: true },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
   columnOf(sortableColumns.cost, sort),
 ]);
