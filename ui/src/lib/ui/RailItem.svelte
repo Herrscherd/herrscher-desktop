@@ -12,6 +12,8 @@ interface Props {
   dot?: boolean;
   own?: boolean;
   disabled?: boolean;
+  expanded?: boolean | undefined;
+  haspopup?: boolean;
   onclick?: () => void;
   oncontextmenu?: (event: MouseEvent) => void;
 }
@@ -26,6 +28,8 @@ let {
   dot = false,
   own = false,
   disabled = false,
+  expanded = undefined,
+  haspopup = false,
   onclick,
   oncontextmenu,
 }: Props = $props();
@@ -38,6 +42,8 @@ let {
   type="button"
   aria-label={label}
   aria-current={active ? "page" : undefined}
+  aria-expanded={expanded}
+  aria-haspopup={haspopup ? "dialog" : undefined}
   title={label}
   {disabled}
   {onclick}

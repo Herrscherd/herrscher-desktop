@@ -258,7 +258,7 @@ onMount(() => {
 {#snippet children()}
 <Frame>
   {#if !settingsOpen}
-    <AppRail {registry} {running} firstRunEnabled={workspace.online} />
+    <AppRail {registry} {running} firstRunEnabled={workspace.online} oncreateapp={createAppSession} />
   {/if}
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>

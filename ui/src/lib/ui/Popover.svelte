@@ -12,6 +12,7 @@ interface Props {
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
+  side?: "below" | "right" | undefined;
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
   padded?: boolean | undefined;
@@ -30,6 +31,7 @@ let {
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
+  side = "below",
   fixed = false,
   flush = false,
   padded = false,
@@ -42,9 +44,11 @@ let {
 
 const edgeGap = 8;
 const anchorGap = 6;
+const sideGap = 8;
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
 const dismissible = $derived(onclose !== undefined);
+const placed = $derived(fixed || side === "right");
 function dismissOnEscape(): boolean {
   onclose?.();
   return true;
@@ -57,9 +61,10 @@ function place() {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
-  const aligned = align === "start" ? anchor.left : anchor.right - width;
+  const beside = side === "right";
+  const aligned = beside ? anchor.right + sideGap : align === "start" ? anchor.left : anchor.right - width;
   const maxLeft = window.innerWidth - width - edgeGap;
-  const top = anchor.bottom + anchorGap;
+  const top = beside ? anchor.top : anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
   const current = untrack(() => placement);
   if (top !== current.top || left !== current.left) {
@@ -78,7 +83,7 @@ function dismissOnPress(event: MouseEvent) {
 }
 
 $effect(() => {
-  if (!open || !fixed) {
+  if (!open || !placed) {
     return;
   }
   place();
@@ -113,10 +118,10 @@ $effect(() => {
       data-fid={fid}
       class="pop"
       class:start={align === "start"}
-      class:fixed
+      class:fixed={placed}
       class:padded
-      style:top={fixed ? `${placement.top}px` : undefined}
-      style:left={fixed ? `${placement.left}px` : undefined}
+      style:top={placed ? `${placement.top}px` : undefined}
+      style:left={placed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
       aria-label={label}

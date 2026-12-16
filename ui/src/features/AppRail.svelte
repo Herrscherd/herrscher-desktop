@@ -1,16 +1,18 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, MenuItem, MenuList, nativeIcons, Popover, Rail, RailItem } from "../lib/ui";
+import { Button, MenuItem, MenuList, nativeIcons, Plus, Popover, Rail, RailItem } from "../lib/ui";
 import { type RailEntry, shownRail } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import SurfacePicker from "./SurfacePicker.svelte";
 
 interface Props {
   registry: Registry;
   running: number;
   firstRunEnabled: boolean;
+  oncreateapp: () => void;
 }
 
-let { registry, running, firstRunEnabled }: Props = $props();
+let { registry, running, firstRunEnabled, oncreateapp }: Props = $props();
 
 const { t, label } = useLocale();
 let menuFor = $state<string | null>(null);
@@ -90,6 +92,18 @@ function hide(entry: RailEntry) {
   {#each top as entry (entry.id)}
     {@render item(entry)}
   {/each}
+  <SurfacePicker {registry} {oncreateapp} side="right">
+    {#snippet trigger(picker)}
+      <RailItem
+        id="rail-add-app"
+        glyph={Plus}
+        label={t("surfaces.label")}
+        expanded={picker.open}
+        haspopup
+        onclick={picker.toggle}
+      />
+    {/snippet}
+  </SurfacePicker>
   {#snippet footer()}
     {#each bottom as entry (entry.id)}
       {@render item(entry)}

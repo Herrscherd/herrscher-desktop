@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { type Snippet, tick, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -20,15 +20,22 @@ import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { RailEntry } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 
+interface TriggerState {
+  open: boolean;
+  toggle: () => void;
+}
+
 interface Props {
   registry: Registry;
   oncreateapp: () => void;
+  side?: "below" | "right" | undefined;
+  trigger?: Snippet<[TriggerState]> | undefined;
 }
 
-let { registry, oncreateapp }: Props = $props();
+let { registry, oncreateapp, side = "below", trigger: customTrigger }: Props = $props();
 
 const { t, label } = useLocale();
-let open = $state(fixtureOverlay()?.surfaces ?? false);
+let open = $state(untrack(() => side === "right") && (fixtureOverlay()?.surfaces ?? false));
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 let query = $state("");
 
@@ -96,11 +103,16 @@ function onwindowpointerdown(event: PointerEvent) {
   label={t("surfaces.label")}
   fid="surface-popover"
   width={400}
+  {side}
   flush
   onclose={hide}
 >
   {#snippet trigger()}
-    <IconButton glyph={PanelRightOpen} label={t("surfaces.open")} active={open} onclick={toggle} />
+    {#if customTrigger}
+      {@render customTrigger({ open, toggle })}
+    {:else}
+      <IconButton glyph={PanelRightOpen} label={t("surfaces.open")} active={open} onclick={toggle} />
+    {/if}
   {/snippet}
   {#snippet header()}
     <Stack direction="row" align="center" gapCss="10px" grow>
