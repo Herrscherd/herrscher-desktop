@@ -1,6 +1,6 @@
 <script lang="ts">
-import Icon from "./Icon.svelte";
 import type { Fidable } from "./fid";
+import Icon from "./Icon.svelte";
 import { ChevronsUpDown } from "./icons";
 
 export interface SelectOption {
