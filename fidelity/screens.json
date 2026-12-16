@@ -8,6 +8,15 @@
       "ready": "provider-claude",
       "status": "en-cours",
       "maxPixelsDiffering": 0
+    },
+    {
+      "name": "ReglagesProvidersRepliTronque",
+      "maquette": "design/maquettes/ReglagesProviders.dc.html",
+      "route": "/?fixture=ReglagesProviders",
+      "ready": "provider-claude",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0,
+      "appCss": "[data-fid=provider-fallback-select]{width:120px!important}"
     }
   ]
 }

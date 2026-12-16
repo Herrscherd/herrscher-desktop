@@ -19,6 +19,7 @@ interface Screen extends ScreenGate {
   maquette: string;
   route: string;
   ready: string;
+  appCss?: string;
 }
 
 interface Config {
@@ -125,7 +126,7 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: { url: string; ready: string; packagedFonts: boolean },
+  target: { url: string; ready: string; packagedFonts: boolean; extraCss: string },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: config.viewport,
@@ -144,7 +145,7 @@ async function openPage(
     }
     await page.goto(target.url, { waitUntil: "load" });
     await page.addStyleTag({
-      content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
+      content: (target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss) + target.extraCss,
     });
     await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
@@ -250,12 +251,14 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
       ready: screen.ready,
       packagedFonts: true,
+      extraCss: "",
     });
     opened.push(maquette);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
       ready: screen.ready,
       packagedFonts: false,
+      extraCss: screen.appCss ?? "",
     });
     opened.push(app);
     const maquetteBlocks = await measure(maquette.page);

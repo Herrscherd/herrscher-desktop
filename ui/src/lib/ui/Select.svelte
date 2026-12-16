@@ -1,5 +1,6 @@
 <script lang="ts">
 import Icon from "./Icon.svelte";
+import type { Fidable } from "./fid";
 import { ChevronsUpDown } from "./icons";
 
 export interface SelectOption {
@@ -13,7 +14,7 @@ export interface SelectGroup {
   options: SelectOption[];
 }
 
-interface Props {
+interface Props extends Fidable {
   value?: string;
   label: string;
   groups: SelectGroup[];
@@ -22,6 +23,7 @@ interface Props {
   width?: string | undefined;
   leading?: "default" | "body";
   chevron?: boolean;
+  tooltip?: boolean;
 }
 
 let {
@@ -33,6 +35,8 @@ let {
   width,
   leading = "default",
   chevron = false,
+  tooltip = false,
+  fid = undefined,
 }: Props = $props();
 
 const selectedLabel = $derived(
@@ -48,7 +52,8 @@ const selectedLabel = $derived(
     style:width={chevron ? undefined : width}
     {disabled}
     aria-label={label}
-    title={selectedLabel}
+    title={tooltip ? selectedLabel : undefined}
+    data-fid={fid}
     data-leading={leading === "body" ? leading : undefined}
     bind:value
   >
@@ -105,7 +110,6 @@ const selectedLabel = $derived(
     height: 28px;
     max-width: none;
     flex: none;
-    min-width: 120px;
     padding: 0 9px;
     border-radius: 7px;
     font: 400 12.5px / 1 var(--font);
