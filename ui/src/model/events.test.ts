@@ -250,3 +250,30 @@ describe("step timing from the daemon", () => {
     expect(transcript.entries[0]).toMatchObject({ since: null });
   });
 });
+
+describe("human turn origin and instant", () => {
+  it("keeps the instant and the origin of a human turn in its transcript entry", () => {
+    const transcript = fold([
+      {
+        t: "human",
+        seq: 1,
+        who: "shan",
+        text: "salut",
+        attachments: [],
+        origin: "discord",
+        at_ms: Date.UTC(2026, 11, 16, 14, 2),
+      },
+    ]);
+    expect(transcript.entries[0]).toMatchObject({
+      kind: "user",
+      author: "shan",
+      at: Date.UTC(2026, 11, 16, 14, 2),
+      origin: "discord",
+    });
+  });
+
+  it("leaves the instant and the origin unknown when the daemon sends neither", () => {
+    const transcript = fold([{ t: "human", seq: 1, who: "shan", text: "salut", attachments: [] }]);
+    expect(transcript.entries[0]).toMatchObject({ kind: "user", at: null, origin: null });
+  });
+});

@@ -827,7 +827,18 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     focus: "inventaire-tui",
     mode: "fil",
     events: salonTurns,
-    replies: subagentReplies(maquetteProfile),
+    replies: {
+      ...subagentReplies(maquetteProfile),
+      "approve list --json": JSON.stringify([
+        {
+          id: "approbation-schema",
+          session: "protocole-client",
+          tool: "Bash",
+          subject: "go test ./core/contracts/... -run Schema",
+          age: 40_000_000_000,
+        },
+      ]),
+    },
   },
   SubagentsLignee: {
     kind: "subagents",

@@ -152,6 +152,7 @@
   "subagents.lineageRunning": "{count} en cours",
   "subagents.launchedBy": "{name}, à {time}",
   "subagents.banner": "Fil lancé par {launch}",
+  "subagents.awaiting": "Attend ton accord",
   "subagents.threadComposer": "Écrire dans {name}, @ pour viser un agent",
   "subagents.detail.launchedBy": "Lancé par",
   "subagents.detail.tools": "Outils",
@@ -1443,6 +1444,5 @@
   "subagents.git.branch": "Branche",
   "subagents.git.base": "Base",
   "subagents.git.ahead": "En avance sur la base",
-  "subagents.git.unpushed": "Commits non poussés",
   "subagents.git.none": "Aucun commit non poussé"
 }

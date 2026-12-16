@@ -1,10 +1,11 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Button, ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
+import { Button, ChannelInput, ChannelRow, ChannelSide, Chip, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
-import { loadHealthSnapshot, loadModels } from "../model/creation";
+import { loadGatewayChecks, loadHealthSnapshot, loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
+import type { GatewayCheck } from "../model/gateways";
 import { defaultAccountOf, type HealthSnapshot } from "../model/health";
 import { type ModelOption, modelLabelOf } from "../model/models";
 import { projectMarkOf, projectMonogram } from "../model/projects";
@@ -37,10 +38,12 @@ let sideTab = $state<SideTab>("agents");
 const { language, t } = useLocale();
 let models = $state<ModelOption[]>([]);
 let health = $state<HealthSnapshot | null>(null);
+let gatewayChecks = $state<GatewayCheck[]>([]);
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
 const parentInfo = $derived(workspace.infoOf(parent));
 const brand = $derived(registry.brandMark(parentSession?.agent ?? ""));
+const parentAwaiting = $derived(workspace.awaitingApproval(parent));
 const entries = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const salonAgents = $derived(parentSession === null ? [] : [parentSession, ...entries]);
 const focusSession = $derived(focus === "" ? null : (workspace.sessions.find((session) => session.name === focus) ?? null));
@@ -67,17 +70,22 @@ $effect(() => {
 
 $effect(() => {
   let stale = false;
-  void Promise.all([loadModels(language), loadHealthSnapshot(language)]).then(([listing, healthReading]) => {
-    if (stale) {
-      return;
-    }
-    if (listing.ok) {
-      models = listing.items;
-    }
-    if (healthReading.ok) {
-      health = healthReading.value;
-    }
-  });
+  void Promise.all([loadModels(language), loadHealthSnapshot(language), loadGatewayChecks(language)]).then(
+    ([listing, healthReading, gatewayReading]) => {
+      if (stale) {
+        return;
+      }
+      if (listing.ok) {
+        models = listing.items;
+      }
+      if (healthReading.ok) {
+        health = healthReading.value;
+      }
+      if (gatewayReading.ok) {
+        gatewayChecks = gatewayReading.value;
+      }
+    },
+  );
   return () => {
     stale = true;
   };
@@ -93,11 +101,16 @@ onDestroy(() => salon.close());
   <Stack direction="column" grow relative gapCss="normal" fid="sous-agents-fil">
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
-        {#if focusInfo !== null && focusInfo.project !== ""}
-          <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(parentSession ?? focusSession)} quiet />
-        {:else}
-          <Text size="md" tone="tx" truncate>{titleOf(parentSession ?? focusSession)}</Text>
-        {/if}
+        <Stack direction="row" align="center" gap={2}>
+          {#if focusInfo !== null && focusInfo.project !== ""}
+            <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(parentSession ?? focusSession)} quiet />
+          {:else}
+            <Text size="md" tone="tx" truncate>{titleOf(parentSession ?? focusSession)}</Text>
+          {/if}
+          {#if parentAwaiting}
+            <Chip tone="warn" size="xs">{t("subagents.awaiting")}</Chip>
+          {/if}
+        </Stack>
       {/snippet}
       {#if mode === "fil"}
         <Stack direction="row" grow>
@@ -112,6 +125,7 @@ onDestroy(() => salon.close());
                   effort={effortText(parentInfo?.effort ?? "", t)}
                   liveActivity={null}
                   daemonNow={workspace.daemonNow}
+                  {gatewayChecks}
                 />
               </Column>
             {/if}
@@ -173,6 +187,7 @@ onDestroy(() => salon.close());
                 effort={effortText(focusInfo?.effort ?? "", t)}
                 liveActivity={null}
                 daemonNow={workspace.daemonNow}
+                {gatewayChecks}
                 thread
                 {brand}
               />

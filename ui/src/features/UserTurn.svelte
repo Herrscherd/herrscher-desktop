@@ -1,6 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Bubble, Chip, Stack, Text, TurnAvatar } from "../lib/ui";
+import { gatewayLabel } from "../model/agentProfile";
+import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import { textParts } from "../model/mentions";
 import { clockOfDay } from "../model/time";
 
@@ -9,23 +11,23 @@ interface Props {
   author?: string;
   at?: number | null;
   origin?: string | null;
+  checks?: GatewayCheck[];
   thread?: boolean;
   brand?: string | null;
 }
 
-let { text, author = "", at = null, origin = null, thread = false, brand = null }: Props = $props();
+let { text, author = "", at = null, origin = null, checks = [], thread = false, brand = null }: Props = $props();
 const parts = $derived(textParts(text));
 const principal = $derived(author === "Claude");
 const { language, t } = useLocale();
 const sentFrom = $derived(
   origin === null || at === null
     ? ""
-    : t("turn.sentFrom", { gateway: gatewayName(origin), time: clockOfDay(at, language) }),
+    : t("turn.sentFrom", {
+        gateway: gatewayTitle(checks, origin, gatewayLabel(origin)),
+        time: clockOfDay(at, language),
+      }),
 );
-
-function gatewayName(name: string): string {
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
 </script>
 
 {#snippet body()}{#each parts as part, index (index)}{#if part.mention}<Text tone="info" weight={500}>{part.text}</Text>{:else}{part.text}{/if}{/each}{/snippet}
