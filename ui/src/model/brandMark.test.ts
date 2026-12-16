@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { UIBundle } from "./contributions";
 import { brandMarkOf, isBrandMark, maxBrandMarkLength } from "./brandMark";
+import type { UIBundle } from "./contributions";
 
 const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">`;
 const discord = `${open}<path d="M20.317 4.3698a19.79 19.79 0 00-4.885-1.515L8.02 15.3312z" fill="#5865f2"/></svg>`;
@@ -16,7 +16,18 @@ function markOfLength(length: number): string {
 function bundleWith(brand: string | undefined, icons: Record<string, string>): UIBundle {
   return {
     kind: "discord",
-    declaration: { brand, rail: [], views: [], settings: [], panels: [], menus: [], palette: [], status: [], notices: [], widgets: [] },
+    declaration: {
+      brand,
+      rail: [],
+      views: [],
+      settings: [],
+      panels: [],
+      menus: [],
+      palette: [],
+      status: [],
+      notices: [],
+      widgets: [],
+    },
     icons,
   };
 }
@@ -28,14 +39,18 @@ describe("isBrandMark", () => {
   });
 
   it("accepts several paths of the same mark", () => {
-    expect(isBrandMark(`${open}<path d="M0 0h24v24H0z" fill="#000"/><path d="M1 1L5 5" fill="#fff"/></svg>`)).toBe(true);
+    expect(
+      isBrandMark(
+        `${open}<path d="M0 0h24v24H0z" fill="#000"/><path d="M1 1L5 5" fill="#fff"/></svg>`,
+      ),
+    ).toBe(true);
   });
 
   it("refuses what runs, loads or links", () => {
     const hostile = [
       `${open}<script>alert(1)</script></svg>`,
       `${open}<path d="M0 0" fill="#000" onclick="x()"/></svg>`,
-      `${open.replace(">", " onload=\"x()\">")}<path d="M0 0" fill="#000"/></svg>`,
+      `${open.replace(">", ' onload="x()">')}<path d="M0 0" fill="#000"/></svg>`,
       `${open}<path d="M0 0" fill="#000" href="https://example.com/x.svg"/></svg>`,
       `${open}<path d="M0 0" fill="#000" style="fill:red"/></svg>`,
       `${open}<path d="M0 0" fill="url(#a)"/></svg>`,
@@ -89,7 +104,9 @@ describe("isBrandMark", () => {
 
 describe("brandMarkOf", () => {
   it("returns the mark a plugin declares among its icons", () => {
-    expect(brandMarkOf([bundleWith("brand.svg", { "brand.svg": discord })], "discord")).toBe(discord);
+    expect(brandMarkOf([bundleWith("brand.svg", { "brand.svg": discord })], "discord")).toBe(
+      discord,
+    );
   });
 
   it("returns nothing for an unknown kind, an absent brand, a missing file or an unsafe file", () => {
@@ -97,7 +114,12 @@ describe("brandMarkOf", () => {
     expect(brandMarkOf([bundleWith(undefined, { "brand.svg": discord })], "discord")).toBeNull();
     expect(brandMarkOf([bundleWith("", { "brand.svg": discord })], "discord")).toBeNull();
     expect(brandMarkOf([bundleWith("brand.svg", {})], "discord")).toBeNull();
-    expect(brandMarkOf([bundleWith("brand.svg", { "brand.svg": `${open}<script>1</script></svg>` })], "discord")).toBeNull();
+    expect(
+      brandMarkOf(
+        [bundleWith("brand.svg", { "brand.svg": `${open}<script>1</script></svg>` })],
+        "discord",
+      ),
+    ).toBeNull();
   });
 
   it("does not resolve inherited object properties as icons", () => {

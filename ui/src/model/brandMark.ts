@@ -74,7 +74,10 @@ function pathAttributesValid(attributes: string): boolean {
   );
 }
 
-function namedAttributes(attributes: string, allowed: readonly string[]): Map<string, string> | null {
+function namedAttributes(
+  attributes: string,
+  allowed: readonly string[],
+): Map<string, string> | null {
   const seen = new Map<string, string>();
   for (const [, name = "", value = ""] of attributes.matchAll(attributePattern)) {
     if (!allowed.includes(name) || seen.has(name)) {
