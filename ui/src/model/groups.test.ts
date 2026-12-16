@@ -114,6 +114,18 @@ describe("sessionBadge", () => {
     );
   });
 
+  it("shows a running session whose reading is incomplete as unknown", () => {
+    expect(sessionBadge(session("a"), { overview: "unknown", awaiting: false }).kind).toBe(
+      "unknown",
+    );
+  });
+
+  it("keeps an approval wait ahead of an incomplete reading", () => {
+    expect(sessionBadge(session("a"), { overview: "unknown", awaiting: true }).kind).toBe(
+      "awaiting",
+    );
+  });
+
   it("shows a running session with no overview as idle", () => {
     expect(sessionBadge(session("a"), { overview: null, awaiting: false }).kind).toBe("idle");
   });
@@ -121,10 +133,16 @@ describe("sessionBadge", () => {
 
 describe("activityInstant", () => {
   it("prefers the last daemon activity over the start time", () => {
-    expect(activityInstant(session("a"), yesterday)).toBe(yesterday);
+    expect(activityInstant(session("a"), { lastTs: yesterday, incomplete: false })).toBe(yesterday);
   });
 
   it("falls back to the start time when the daemon gave no activity", () => {
+    expect(activityInstant(session("a"), { lastTs: null, incomplete: false })).toBe(noon);
     expect(activityInstant(session("a"), null)).toBe(noon);
+  });
+
+  it("gives no activity for an incomplete reading, not even the start time", () => {
+    expect(activityInstant(session("a"), { lastTs: null, incomplete: true })).toBeNull();
+    expect(activityInstant(session("a"), { lastTs: yesterday, incomplete: true })).toBeNull();
   });
 });
