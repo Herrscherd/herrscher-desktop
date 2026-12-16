@@ -11,7 +11,20 @@ import {
   readoutBranch,
   selectedFile,
   splitLines,
+  visibleFolderRows,
 } from "./review";
+
+const file = (path: string): ChangedFile => ({
+  path,
+  oldPath: null,
+  status: "modified",
+  binary: false,
+  added: 1,
+  removed: 0,
+  patch: "",
+  truncated: false,
+  fingerprint: "",
+});
 
 const changes = {
   session: "alpha",
@@ -299,18 +312,6 @@ describe("readoutBranch", () => {
 });
 
 describe("groupByFolder", () => {
-  const file = (path: string): ChangedFile => ({
-    path,
-    oldPath: null,
-    status: "modified",
-    binary: false,
-    added: 1,
-    removed: 0,
-    patch: "",
-    truncated: false,
-    fingerprint: "",
-  });
-
   it("groups the files by folder in first-seen order and keeps root files under an empty folder", () => {
     const groups = groupByFolder([
       file("core/contracts/schema.go"),
@@ -328,5 +329,68 @@ describe("groupByFolder", () => {
   it("gives the base name of a path", () => {
     expect(baseNameOf("docs/protocol/inventory.md")).toBe("inventory.md");
     expect(baseNameOf("README.md")).toBe("README.md");
+  });
+});
+
+describe("visibleFolderRows", () => {
+  const files = [file("README.md"), file("b/y"), file("a/x"), file("b/z")];
+
+  it("gives each row its position in the visible order, across root and several folders", () => {
+    const rows = visibleFolderRows(files, "").flatMap((group) => group.files);
+    expect(rows.map((row) => [row.file.path, row.index])).toEqual([
+      ["README.md", 0],
+      ["b/y", 1],
+      ["b/z", 2],
+      ["a/x", 3],
+    ]);
+  });
+
+  it("keeps the folders in visible order, each row indexed globally rather than per folder", () => {
+    expect(
+      visibleFolderRows(files, "").map((group) => [
+        group.folder,
+        group.files.map((row) => row.index),
+      ]),
+    ).toEqual([
+      ["", [0]],
+      ["b", [1, 2]],
+      ["a", [3]],
+    ]);
+  });
+
+  it("keeps each row's position in the visible order once a query filters the files", () => {
+    const rows = visibleFolderRows(files, "/").flatMap((group) => group.files);
+    expect(rows.map((row) => [row.file.path, row.index])).toEqual([
+      ["b/y", 0],
+      ["b/z", 1],
+      ["a/x", 2],
+    ]);
+  });
+
+  it("returns no group for an empty list", () => {
+    expect(visibleFolderRows([], "")).toEqual([]);
+  });
+
+  it("returns no group when no file matches the query", () => {
+    expect(visibleFolderRows(files, "nothing-matches")).toEqual([]);
+  });
+
+  it("treats a nested folder as its own group and keeps the indexes continuous across groups", () => {
+    const nested = [file("a/x"), file("a/b/x"), file("a/z")];
+    expect(
+      visibleFolderRows(nested, "").map((group) => [
+        group.folder,
+        group.files.map((row) => [row.file.path, row.index]),
+      ]),
+    ).toEqual([
+      [
+        "a",
+        [
+          ["a/x", 0],
+          ["a/z", 1],
+        ],
+      ],
+      ["a/b", [["a/b/x", 2]]],
+    ]);
   });
 });

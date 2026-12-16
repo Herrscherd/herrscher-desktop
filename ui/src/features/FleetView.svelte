@@ -63,6 +63,8 @@ import {
   fleetTotals,
   gatewayStrip,
   oldestWaitText,
+  quotaHintOf,
+  rowVendorText,
   sortRows,
   spendText,
   surfaceKey,
@@ -90,6 +92,7 @@ import { sessionsAwaitingApproval } from "../model/overview";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
+import { vendorLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
 
@@ -334,7 +337,7 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "model"}
     <Stack direction="row" gap={2} align="center">
       {#if row.vendor !== null}
-        <Text size="md" tone="mu" title={row.vendor}>{row.vendor}</Text>
+        <Text size="md" tone="mu" title={rowVendorText(row, t)}>{rowVendorText(row, t)}</Text>
         <Text size="md" tone="mu">·</Text>
       {/if}
       <Text size="md" tone="mu" title={row.model}>{row.model}</Text>
@@ -404,7 +407,7 @@ function gatewaysOf(session: string): readonly string[] {
           dense
           label={t("fleet.kpi.quota")}
           value={percentText(quota.usedPercent, language)}
-          hint={`${quota.vendor}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
+          hint={quotaHintOf(quota, t)}
         />
       {/if}
     </Grid>
@@ -420,7 +423,7 @@ function gatewaysOf(session: string): readonly string[] {
           {@const look = stateLook(gateway.state)}
           {@const detailLook = gateway.detail === null ? null : noticeLook(gateway.detail)}
           <Chip tone={stateChipTone(look.tone)} title={detailLook === null ? undefined : t(detailLook.key, detailLook.params)}>
-            {t("fleet.gateway.issue", { name: identityLabel(gateway), state: t(look.key) })}
+            {t("fleet.gateway.issue", { name: identityLabel(gateway, t), state: t(look.key) })}
           </Chip>
         {/each}
       </Stack>
@@ -579,7 +582,7 @@ function gatewaysOf(session: string): readonly string[] {
           {#each spendVendors as vendor (vendor.vendor)}
             <Stack direction="row" gap={2} align="center">
               <BrandMark name={vendor.vendor} size="sm" />
-              <Text size="xs" tone="mu">{vendor.vendor}</Text>
+              <Text size="xs" tone="mu">{vendorLabel(vendor.vendor, t)}</Text>
               <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
               <Spacer />
               <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>

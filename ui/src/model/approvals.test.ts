@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import en from "../i18n/en.json";
+import fr from "../i18n/fr.json";
 import {
   type ApprovalRule,
   orderRulesByDecision,
@@ -486,5 +488,13 @@ describe("ruleRemovalArgv", () => {
       "--rm=ask go test ./...",
       "--session=neublox-refacto",
     ]);
+  });
+});
+
+describe("transcript gap wording", () => {
+  it("names no vendor in the pending transcripts sentence", () => {
+    for (const catalog of [en, fr]) {
+      expect(catalog["approvals.spend.gap.transcriptsPending"]).not.toMatch(/claude|codex/i);
+    }
   });
 });

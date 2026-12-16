@@ -278,6 +278,18 @@ describe("typed payloads", () => {
     });
   });
 
+  it("reads a human frame delegated to a sub-agent as delegated", () => {
+    expect(
+      decodedFrameOf({ ...envelope, t: "human", who: "Claude", text: "fais", delegated: true }),
+    ).toMatchObject({ delegated: true });
+  });
+
+  it("reads a human frame without the delegated flag as not delegated", () => {
+    expect(
+      decodedFrameOf({ ...envelope, t: "human", who: "Claude", text: "salut", attachments: [] }),
+    ).toMatchObject({ delegated: false });
+  });
+
   it("reads the trigger and the reason of a compaction", () => {
     expect(decodedFrameOf(examples.compaction_started)).toMatchObject({ trigger: "manual" });
     expect(decodedFrameOf(examples.compaction_done)).toMatchObject({ trigger: "automatic" });
@@ -358,6 +370,16 @@ describe("field types", () => {
     ],
     ["a todo whose state is a number", { t: "todos", todos: [{ text: "a", state: 3 }] }, "todos"],
     ["a value that is a number on a text frame", { t: "approval", value: 1 }, "value"],
+    [
+      "a human frame whose delegated flag is the text true",
+      { t: "human", delegated: "true" },
+      "delegated",
+    ],
+    [
+      "a human frame whose delegated flag is the number 1",
+      { t: "human", delegated: 1 },
+      "delegated",
+    ],
     ["a menu whose embedded JSON does not parse", { t: "menu", value: "{oops" }, "value"],
     [
       "an outbound frame whose files are text",

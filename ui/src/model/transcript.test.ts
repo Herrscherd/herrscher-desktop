@@ -17,6 +17,7 @@ const user: Entry = {
   text: "Bonjour",
   at: null,
   origin: null,
+  delegated: false,
 };
 
 function tool(key: string, state: ToolState = "succeeded"): Entry {

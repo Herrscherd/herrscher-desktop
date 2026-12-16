@@ -4,6 +4,7 @@ import { formatDateTime } from "./format";
 import { type HealthSnapshot, type HealthState, type Notice, oneOf } from "./health";
 import type { Listing, Reading } from "./listing";
 import type { ModelOption } from "./models";
+import { vendorHealthGroup } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
 
 export const limitWindows = ["five-hour", "weekly", "monthly"] as const;
@@ -12,7 +13,6 @@ export type LimitWindowName = (typeof limitWindows)[number];
 export const limitStatuses = ["ready", "unavailable", "failed"] as const;
 export type LimitsStatusName = (typeof limitStatuses)[number];
 
-const backendsGroup = "backends";
 const unsetInstantPrefix = "0001-01-01T";
 
 export interface LimitRow {
@@ -129,7 +129,7 @@ export function buildProviderCards(
   models: readonly ModelOption[],
   limits: readonly AccountLimits[],
 ): ProviderCard[] {
-  const backends = snapshot.checks.filter((check) => check.group === backendsGroup);
+  const backends = snapshot.checks.filter((check) => check.group === vendorHealthGroup);
   return backends
     .filter((check) => check.account === "")
     .map((provider) => {

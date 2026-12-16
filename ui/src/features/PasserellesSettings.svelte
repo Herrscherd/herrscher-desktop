@@ -80,7 +80,7 @@ async function load() {
               <BrandMark name={gateway.name} size="md" letters={2} />
               <Stack direction="column" gap={0} grow>
                 <Stack direction="row" gap={2} align="center">
-                  <Text weight={500} tone="fg">{identityLabel(gateway)}</Text>
+                  <Text weight={500} tone="fg">{identityLabel(gateway, t)}</Text>
                   <Chip tone={stateChipTone(look.tone)}>{t(look.key)}</Chip>
                 </Stack>
                 {#if gateway.detail !== null}
@@ -96,7 +96,7 @@ async function load() {
               {/if}
             </Stack>
             {#if screen !== null}
-              <Card label={t("gateways.settingsOf", { name: identityLabel(gateway) })} bare>
+              <Card label={t("gateways.settingsOf", { name: identityLabel(gateway, t) })} bare>
                 <BlockScreen kind={screen.kind} root={screen.root} params={{}} {registry} />
                 <PluginSettingsForm kind={screen.kind} keys={screen.settings} />
               </Card>
