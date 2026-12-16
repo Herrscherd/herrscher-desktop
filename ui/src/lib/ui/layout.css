@@ -38,10 +38,19 @@
     flex-wrap: wrap;
     align-items: center;
     box-sizing: border-box;
-    column-gap: calc(var(--ui-unit) * 3);
-    row-gap: var(--ui-unit);
+    column-gap: calc(var(--ui-unit) * 2);
+    row-gap: 0;
     order: 1;
     padding-inline-start: var(--ui-indent);
+  }
+
+  .ui-meta-below > .ui-meta > * {
+    flex: 0 1 auto !important;
+  }
+
+  .ui-meta-below > .ui-meta .progress {
+    flex: 1 1 56px;
+    min-width: 40px;
   }
 
   .ui-stack[data-justify="narrow-end"] {
