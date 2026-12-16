@@ -41,22 +41,35 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: node --test fidelity/diff.test.ts fidelity/expected.test.ts fidelity/fonts.test.ts fidelity/viewport.test.ts
       - run: pnpm vite build --mode fidelity
-      - run: nohup pnpm vite preview --port 4173 --strictPort > fidelity-preview.log 2>&1 &
       - run: |
+          pnpm vite preview --host 127.0.0.1 --port 4173 --strictPort > fidelity-preview.log 2>&1 &
+          preview_pid=$!
           for attempt in $(seq 1 60); do
-            if curl -fsS http://localhost:4173/ > /dev/null; then
-              exit 0
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then
+              break
             fi
             sleep 1
           done
-          exit 1
-      - run: node fidelity/compare.ts
+          status=0
+          if ! curl -fsS http://127.0.0.1:4173/ > /dev/null; then
+            cat fidelity-preview.log
+            status=1
+          fi
+          FIDELITY_APP_URL=http://127.0.0.1:4173 node fidelity/compare.ts || status=$?
+          kill "$preview_pid" || true
+          exit "$status"
       - if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: fidelity-report
           path: fidelity/report
           if-no-files-found: warn
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: fidelity-preview-log
+          path: fidelity-preview.log
+          if-no-files-found: ignore
 
   rust:
     runs-on: ubuntu-latest

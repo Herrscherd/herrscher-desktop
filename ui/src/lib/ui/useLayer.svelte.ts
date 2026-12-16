@@ -1,6 +1,6 @@
 import { tick } from "svelte";
 import { dismissesOnKey } from "../../model/dialogFocus";
-import { firstConnected } from "./focusReturn";
+import { firstConnected, returnCandidates } from "./focusReturn";
 import { createLayerStack, type Dismiss, type LayerEntry, type LayerToken } from "./layers";
 
 export interface LayerOptions {
@@ -13,17 +13,17 @@ function focusedElement(): HTMLElement | null {
   return active instanceof HTMLElement && active !== document.body ? active : null;
 }
 
+const returnLookup = {
+  byId: (id: string) => document.getElementById(id),
+  activeRailItem: () => document.querySelector<HTMLElement>('.rail [aria-current="page"]'),
+};
+
 function restoreFocus(entry: LayerEntry) {
   void tick().then(() => {
     if (focusedElement() !== null) {
       return;
     }
-    const { returnTo, fallback } = entry;
-    firstConnected([
-      returnTo,
-      returnTo === null ? null : document.getElementById(returnTo.id),
-      fallback?.() ?? null,
-    ])?.focus();
+    firstConnected(returnCandidates(entry, returnLookup))?.focus();
   });
 }
 

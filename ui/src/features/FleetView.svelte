@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/context";
 import {
   ArrowDown,
   ArrowUp,
+  ariaSortOf,
   Bars,
   Button,
   Card,
@@ -221,10 +222,11 @@ const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColum
   cost: { key: "cost", label: "fleet.col.cost", width: "96px" },
 };
 
-function columnOf(column: SortableColumn): DataColumn {
+function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
   return {
     key: column.key,
     label: t(column.label),
+    sort: ariaSortOf(activeSort, column.key),
     width: column.width,
     compactWidth: column.compactWidth,
     hideWhenCompact: column.hideWhenCompact,
@@ -232,13 +234,13 @@ function columnOf(column: SortableColumn): DataColumn {
 }
 
 const columns = $derived<DataColumn[]>([
-  columnOf(sortableColumns.title),
-  columnOf(sortableColumns.kind),
-  columnOf(sortableColumns.model),
+  columnOf(sortableColumns.title, sort),
+  columnOf(sortableColumns.kind, sort),
+  columnOf(sortableColumns.model, sort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
   { key: "gateways", label: t("fleet.col.gateways"), width: "64px" },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
-  columnOf(sortableColumns.cost),
+  columnOf(sortableColumns.cost, sort),
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -342,7 +344,7 @@ function gatewaysOf(session: string): readonly string[] {
         placeholder={t("fleet.search")}
         width={220}
       />
-      <Button variant="primary" size="sm" icon={Plus} iconSize={13} tight onclick={onnew}>{t("newSession.open")}</Button>
+      <Button variant="primary" size="sm" icon={Plus} iconSize={13} onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
@@ -555,8 +557,6 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={ListFilter}
             iconSize={12}
-            pressed={sort.key === "kind"}
-            pressedFill={false}
             description={sortDescription("kind")}
             iconEnd={sortGlyph("kind")}
             fid="fleet-sort-kind"
@@ -567,9 +567,6 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={sortGlyph("activity") ?? ArrowUp}
             iconSize={12}
-            tight
-            pressed={sort.key === "activity"}
-            pressedFill={false}
             description={sortDescription("activity")}
             fid="fleet-sort-activity"
             onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button

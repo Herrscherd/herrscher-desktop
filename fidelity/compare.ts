@@ -8,6 +8,7 @@ import {
   type Divergence,
   describeDivergence,
   failsGate,
+  measuredStatus,
   type Snapshot,
   styleProperties,
 } from "./diff.ts";
@@ -379,7 +380,8 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
 }
 
 function markdownFor(result: ScreenResult): string {
-  const header = `## ${result.screen.name} (${result.screen.status})`;
+  const status = measuredStatus(result.screen.maxPixelsDiffering, result);
+  const header = `## ${result.screen.name} (${status})`;
   const note = result.screen.note === undefined ? [] : [result.screen.note, ""];
   const error = result.error === null ? [] : [`Erreur : ${result.error}`];
   const pixels =
@@ -392,9 +394,11 @@ function markdownFor(result: ScreenResult): string {
           `Polices app : ${result.fonts.app.map((font) => font.file).join(", ") || "aucune"}`,
         ];
   const body =
-    result.divergences.length === 0
-      ? ["Aucun écart structurel."]
-      : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
+    result.error !== null
+      ? []
+      : result.divergences.length === 0
+        ? ["Aucun écart structurel."]
+        : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
   return [header, "", ...note, ...error, ...pixels, ...fonts, ...body, ""].join("\n");
 }
 

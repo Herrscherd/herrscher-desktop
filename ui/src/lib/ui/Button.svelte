@@ -10,7 +10,6 @@ interface Props extends Fidable {
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
-  tight?: boolean;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
@@ -30,6 +29,7 @@ interface Props extends Fidable {
   pressed?: boolean | undefined;
   pressedFill?: boolean;
   description?: string | undefined;
+  keyshortcuts?: string | undefined;
   element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
@@ -39,7 +39,6 @@ let {
   size = "md",
   icon,
   iconSize,
-  tight = false,
   loose = false,
   iconBleed = false,
   insetStart = false,
@@ -59,6 +58,7 @@ let {
   pressed,
   pressedFill = true,
   description,
+  keyshortcuts,
   element = $bindable(),
   fid = undefined,
   children,
@@ -74,7 +74,6 @@ const descriptionId = `${uid}-description`;
   class="button"
   data-variant={variant}
   data-size={size}
-  class:tight={tight || size === "sm"}
   class:loose
   class:iconBleed
   class:insetStart
@@ -90,6 +89,7 @@ const descriptionId = `${uid}-description`;
   aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
+  aria-keyshortcuts={keyshortcuts}
   aria-describedby={description === undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
   data-fid={fid}
@@ -118,11 +118,12 @@ const descriptionId = `${uid}-description`;
     align-items: center;
     gap: 6px;
     flex: none;
-    font: 500 12.5px / 1 var(--font);
+    font: 500 12.5px / 1.45 var(--font);
     white-space: nowrap;
     color: var(--tx);
     background: none;
     cursor: pointer;
+    --tight-inset: -3px;
     transition:
       background-color var(--motion) ease-out,
       color var(--motion) ease-out,
@@ -134,6 +135,7 @@ const descriptionId = `${uid}-description`;
     padding: 0 8px;
     border-radius: 6px;
     font-size: 12px;
+    --tight-inset: -2px;
   }
 
   .button[data-size="row"] {
@@ -167,13 +169,12 @@ const descriptionId = `${uid}-description`;
     line-height: 17.4px;
   }
 
-  .button.tight > :global(.icon:first-child),
-  .button.tight > :global(.monogram:first-child) {
-    margin-left: -2px;
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {
+    margin-left: var(--tight-inset);
   }
 
-  .button.tight > :global(.icon:nth-last-child(1 of :not([hidden]))) {
-    margin-right: -2px;
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:nth-last-child(1 of :not([hidden]))) {
+    margin-right: var(--tight-inset);
   }
 
   .button.insetStart {

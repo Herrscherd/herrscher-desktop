@@ -358,6 +358,7 @@ onMount(() => {
         {sidebarOverlay}
         panelOpen={panes.panel}
         focused={panes.focusedView}
+        ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
         onshowsidebar={() => apply(afterListRequest(layout))}
         ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
         onopenpalette={() => (paletteOpen = true)}

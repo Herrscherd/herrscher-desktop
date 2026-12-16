@@ -75,6 +75,7 @@ export interface UIWidget {
 }
 
 export interface UIDeclaration {
+  brand?: string;
   rail: UIRailEntry[];
   views: UIView[];
   settings: UISettingsPage[];
@@ -114,6 +115,7 @@ function parseBundle(value: unknown): UIBundle | null {
   return {
     kind,
     declaration: {
+      brand: stringOf(declaration, "brand") ?? "",
       rail: parseRail(declaration, views),
       views,
       settings: parseSettings(declaration),

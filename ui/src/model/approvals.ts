@@ -49,38 +49,69 @@ export function parseApprovalRule(spec: string): ApprovalRule | null {
   return tool === "" ? null : { decision, tool, pattern: body.slice(open + 1, -1) };
 }
 
-export function parseApprovalRules(json: string): ApprovalRule[] | null {
+export interface ApprovalRecord {
+  rule: ApprovalRule;
+  origin: string;
+  date: string;
+}
+
+function parseApprovalRecord(value: unknown): ApprovalRecord | null {
+  if (!isRow(value) || typeof value.rule !== "string") {
+    return null;
+  }
+  const rule = parseApprovalRule(value.rule);
+  if (rule === null || typeof value.origin !== "string" || typeof value.date !== "string") {
+    return null;
+  }
+  return { rule, origin: value.origin, date: value.date };
+}
+
+export function parseApprovalRules(json: string): ApprovalRecord[] | null {
   const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
     return null;
   }
-  const rules: ApprovalRule[] = [];
+  const records: ApprovalRecord[] = [];
   for (const value of decoded) {
-    if (typeof value !== "string") {
+    const record = parseApprovalRecord(value);
+    if (record === null) {
       return null;
     }
-    const rule = parseApprovalRule(value);
-    if (rule === null) {
-      return null;
-    }
-    rules.push(rule);
+    records.push(record);
   }
-  return rules;
+  return records;
+}
+
+const originKeys = new Map<string, MessageKey>([
+  ["default", "approvals.origin.default"],
+  ["agreement", "approvals.origin.agreement"],
+  ["manual", "approvals.origin.manual"],
+  ["session", "approvals.origin.session"],
+  ["locked", "approvals.origin.locked"],
+]);
+
+export function ruleOriginKey(origin: string): MessageKey | null {
+  return originKeys.get(origin) ?? null;
 }
 
 export type RuleScope = { kind: "all" } | { kind: "session"; name: string };
 
-export interface ScopedRule {
-  rule: ApprovalRule;
+export interface ScopedRule extends ApprovalRecord {
   scope: RuleScope;
 }
 
-export function scopeGlobalRules(rules: readonly ApprovalRule[]): ScopedRule[] {
-  return rules.map((rule) => ({ rule, scope: { kind: "all" } }));
+export function scopeGlobalRules(records: readonly ApprovalRecord[]): ScopedRule[] {
+  return records.map((record) => ({ ...record, scope: { kind: "all" } }));
 }
 
-export function scopeSessionRules(name: string, rules: readonly ApprovalRule[]): ScopedRule[] {
-  return rules.map((rule) => ({ rule, scope: { kind: "session", name } }));
+export function scopeSessionRules(name: string, records: readonly ApprovalRecord[]): ScopedRule[] {
+  return records.map((record) => ({ ...record, scope: { kind: "session", name } }));
+}
+
+export function orderRulesByDecision<T extends { rule: ApprovalRule }>(rules: readonly T[]): T[] {
+  return [...rules].sort(
+    (left, right) => decisions.indexOf(left.rule.decision) - decisions.indexOf(right.rule.decision),
+  );
 }
 
 export function ruleRemovalArgv({ rule, scope }: ScopedRule): string[] {
@@ -158,4 +189,99 @@ export function spendGaps(report: SpendReport): SpendGap[] {
     });
   }
   return gaps;
+}
+
+export interface ProjectSpend {
+  project: string;
+  cost: number;
+}
+
+export interface MonthSpend {
+  cost: number;
+  projects: ProjectSpend[];
+}
+
+export interface ProjectShare {
+  project: string;
+  cost: number;
+  percent: number;
+}
+
+function parseProjectSpend(value: unknown): ProjectSpend | null {
+  if (!isRow(value) || typeof value.project !== "string") {
+    return null;
+  }
+  const cost = value.cost;
+  return typeof cost === "number" && Number.isFinite(cost) && cost >= 0
+    ? { project: value.project, cost }
+    : null;
+}
+
+export function parseMonthSpend(json: string): MonthSpend | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded) || !isRow(decoded.spend)) {
+    return null;
+  }
+  const { cost, projects = [] } = decoded.spend;
+  if (typeof cost !== "number" || !Number.isFinite(cost) || cost < 0 || !Array.isArray(projects)) {
+    return null;
+  }
+  const parsed: ProjectSpend[] = [];
+  for (const value of projects) {
+    const project = parseProjectSpend(value);
+    if (project === null) {
+      return null;
+    }
+    parsed.push(project);
+  }
+  return { cost, projects: parsed };
+}
+
+export function projectShares(spend: MonthSpend): ProjectShare[] {
+  const projects = spend.projects
+    .filter((project) => project.cost > 0)
+    .sort((left, right) => right.cost - left.cost);
+  const total = projects.reduce((sum, project) => sum + project.cost, 0);
+  if (total === 0) {
+    return [];
+  }
+  const exact = projects.map((project) => (project.cost / total) * 100);
+  const percents = exact.map((share) => Math.floor(share));
+  settleToHundred(percents, exact);
+  liftToOnePoint(percents, exact);
+  return projects.map((project, index) => ({
+    project: project.project,
+    cost: project.cost,
+    percent: percents[index] ?? 0,
+  }));
+}
+
+function settleToHundred(percents: number[], exact: number[]): void {
+  let surplus = 100 - percents.reduce((sum, percent) => sum + percent, 0);
+  const byRemainder = exact
+    .map((_, index) => index)
+    .sort((left, right) => fraction(exact[right] ?? 0) - fraction(exact[left] ?? 0));
+  for (let step = 0; surplus > 0; step += 1) {
+    const index = byRemainder[step % byRemainder.length] ?? 0;
+    percents[index] = (percents[index] ?? 0) + 1;
+    surplus -= 1;
+  }
+}
+
+function liftToOnePoint(percents: number[], exact: number[]): void {
+  exact.forEach((share, index) => {
+    if (share <= 0 || (percents[index] ?? 0) > 0) {
+      return;
+    }
+    const donor = percents.indexOf(Math.max(...percents));
+    if ((percents[donor] ?? 0) <= 1) {
+      return;
+    }
+    percents[donor] = (percents[donor] ?? 0) - 1;
+    percents[index] = 1;
+  });
+}
+
+function fraction(value: number): number {
+  return value - Math.floor(value);
 }

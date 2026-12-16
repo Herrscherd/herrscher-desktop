@@ -45,7 +45,7 @@ function choose(option: Option, close: () => void) {
   align="start"
 >
   {#snippet content()}
-    <Icon glyph={icon} size={13} tight={showLabel ? "start" : "both"} />
+    <Icon glyph={icon} size={13} />
     {#if showLabel}
       <Text tone="di" size="sm">{label}</Text>
     {/if}
