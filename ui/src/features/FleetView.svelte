@@ -344,7 +344,7 @@ function gatewaysOf(session: string): readonly string[] {
         placeholder={t("fleet.search")}
         width={220}
       />
-      <Button variant="primary" size="sm" icon={Plus} iconSize={13} onclick={onnew}>{t("newSession.open")}</Button>
+      <Button variant="primary" size="sm" icon={Plus} iconSize={13} fid="fleet-new" onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
@@ -557,6 +557,7 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={ListFilter}
             iconSize={12}
+            fid="fleet-sort-kind"
             description={sortDescription("kind")}
             iconEnd={sortGlyph("kind")}
             onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
@@ -566,6 +567,7 @@ function gatewaysOf(session: string): readonly string[] {
             size="sm"
             icon={sortGlyph("activity") ?? ArrowUp}
             iconSize={12}
+            fid="fleet-sort-activity"
             description={sortDescription("activity")}
             onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
           >
