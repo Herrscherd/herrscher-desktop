@@ -57,8 +57,8 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
   }
 
   .principal {
-    background: var(--claude-tile);
-    box-shadow: inset 0 0 0 1px var(--claude-edge);
+    background: var(--avatar);
+    box-shadow: inset 0 0 0 1px var(--avatar-edge);
   }
 
   .body {
