@@ -10,7 +10,7 @@ interface Props {
 let { letter = "", fill = "var(--tx)", mark = null }: Props = $props();
 </script>
 
-<span class="turn-avatar" class:principal={mark !== null} style:background={mark === null ? fill : undefined}>
+<span class="turn-avatar" class:avatar-principal={mark !== null} style:background={mark === null ? fill : undefined}>
   {#if mark !== null}
     <SvgMark svg={mark} size={16} />
   {:else}
@@ -29,10 +29,5 @@ let { letter = "", fill = "var(--tx)", mark = null }: Props = $props();
     flex: none;
     font: 600 var(--fs-13) / 1 var(--font);
     color: var(--on-fg);
-  }
-
-  .principal {
-    background: var(--claude-tile);
-    box-shadow: inset 0 0 0 1px var(--claude-edge);
   }
 </style>

@@ -17,7 +17,7 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
 <div class="row">
   <div class="gut">
     {#if mark !== null}
-      <span class="av principal" aria-hidden="true"><SvgMark svg={mark} size={16} /></span>
+      <span class="av avatar-principal" aria-hidden="true"><SvgMark svg={mark} size={16} /></span>
     {:else}
       <span class="av" aria-hidden="true" style:background={color}>{letter}</span>
     {/if}
@@ -54,11 +54,6 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
     flex-shrink: 0;
     font-size: var(--fs-13);
     color: var(--on-fg);
-  }
-
-  .principal {
-    background: var(--claude-tile);
-    box-shadow: inset 0 0 0 1px var(--claude-edge);
   }
 
   .body {

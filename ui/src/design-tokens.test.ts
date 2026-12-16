@@ -23,6 +23,10 @@ const libraryScripts = filesUnder(
   (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
 );
 const guardedFiles = [...styledFiles, ...libraryScripts];
+const scriptFiles = filesUnder(
+  sourceRoot,
+  (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
+);
 
 const colourLiteral = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/gi;
 const cssColourKeywords = [
@@ -198,6 +202,8 @@ const braceExpression = new RegExp(String.raw`\{${braceBody}\}`, "g");
 const sizedDeclaration =
   /(?<=^|[\s;{"'`])((?:font-size|font|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
 const pixelLength = /(?<![\w.-])-?\d*\.?\d+px\b/;
+const pixelInScriptString = /(?<=["'`][^"'`\n]*)(?<![\w.-])-?\d*\.?\d+px\b/g;
+const sharedAvatarTokens = /var\(--claude-(?:tile|edge)\)/g;
 
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
@@ -370,6 +376,18 @@ function sizeOffenders(path: string, text: string): string[] {
     );
 }
 
+function stringPixelOffenders(path: string, text: string): string[] {
+  return [...text.matchAll(pixelInScriptString)].map(
+    (match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`,
+  );
+}
+
+function avatarTokenOffenders(path: string, text: string): string[] {
+  return [...text.matchAll(sharedAvatarTokens)].map(
+    (match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`,
+  );
+}
+
 function offendersIn(
   check: (path: string, text: string) => string[],
   files: readonly string[],
@@ -388,6 +406,14 @@ describe("tokens de design dans les composants", () => {
 
   it("n'écrit aucune taille de police, marge, padding ou gap en px hors de la feuille de tokens", () => {
     expect(offendersIn(sizeOffenders, guardedFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune longueur en px dans une chaîne de script hors de la feuille de tokens", () => {
+    expect(offendersIn(stringPixelOffenders, scriptFiles)).toEqual([]);
+  });
+
+  it("n'écrit la teinte de l'avatar principal que dans sa classe partagée", () => {
+    expect(offendersIn(avatarTokenOffenders, styledFiles)).toEqual([]);
   });
 
   it("signale une couleur nommée posée en valeur, dans un style ou une feuille", () => {
@@ -554,5 +580,26 @@ describe("tokens de design dans les composants", () => {
       ),
     ).toEqual([]);
     expect(sizeOffenders(chip, `<span style="padding: {n}px"></span>`)).toEqual([]);
+  });
+
+  it("signale une longueur px dans une chaîne de script, pas une référence à un token", () => {
+    const settings = join(sourceRoot, "features", "settingsLayout.ts");
+    expect(stringPixelOffenders(settings, 'const stacked = "20px 16px 0";')).toEqual([
+      "features/settingsLayout.ts:1 20px",
+      "features/settingsLayout.ts:1 16px",
+    ]);
+    expect(
+      stringPixelOffenders(settings, 'const stacked = "var(--space-20) var(--space-16) 0";'),
+    ).toEqual([]);
+  });
+
+  it("signale la teinte de l'avatar principal recopiée hors de la classe partagée", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      avatarTokenOffenders(
+        chip,
+        "<style>\n  .chip {\n    background: var(--claude-tile);\n  }\n</style>",
+      ),
+    ).toEqual(["lib/ui/Chip.svelte:3 var(--claude-tile)"]);
   });
 });

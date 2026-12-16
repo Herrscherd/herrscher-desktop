@@ -17,7 +17,7 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
 <div class="roster">
   <span class="avatar">
     {#if mark !== null}
-      <span class="av principal" aria-hidden="true"><SvgMark svg={mark} size={14} /></span>
+      <span class="av avatar-principal" aria-hidden="true"><SvgMark svg={mark} size={14} /></span>
     {:else}
       <span class="av" aria-hidden="true" style:background={color}>{letter}</span>
     {/if}
@@ -54,11 +54,6 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
     justify-content: center;
     font-size: var(--fs-11);
     color: var(--on-fg);
-  }
-
-  .principal {
-    background: var(--claude-tile);
-    box-shadow: inset 0 0 0 1px var(--claude-edge);
   }
 
   .dot {

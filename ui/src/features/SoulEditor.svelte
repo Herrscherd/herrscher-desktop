@@ -59,7 +59,7 @@ async function save() {
 <Stack direction="column" grow>
   <Stack direction="row" gap={2} align="center" paddingX={3}>
     <Stack direction="row" gap={2} align="center" grow>
-      <Text mono size="sm" lineHeight="17.4px" tone="fg">{t("agents.soul.file")}</Text>
+      <Text mono size="sm" lineHeight="var(--lh-17-4)" tone="fg">{t("agents.soul.file")}</Text>
       {#if changed.length > 0}
         <Chip tone="ok" size="xs">{changedLabel(changed.length)}</Chip>
       {/if}

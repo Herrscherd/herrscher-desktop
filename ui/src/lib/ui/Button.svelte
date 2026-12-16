@@ -166,7 +166,7 @@ const descriptionId = `${uid}-description`;
   }
 
   .button.loose {
-    line-height: 17.4px;
+    line-height: var(--lh-17-4);
   }
 
   .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {

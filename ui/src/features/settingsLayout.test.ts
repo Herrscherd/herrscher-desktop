@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 
-const standard = { padding: "28px 40px 0", width: 840 };
+const standard = { padding: "var(--space-28) var(--space-40) 0", width: 840 };
 
 describe("settingsLayoutFor", () => {
   it.each(["appearance", "health", "apps", "hosts", "privacy", "surfaces"])(
@@ -22,8 +22,14 @@ describe("settingsLayoutFor", () => {
   });
 
   it("keeps skills and mcp full width", () => {
-    expect(settingsLayoutFor("skills")).toEqual({ padding: "28px 32px 0", width: "full" });
-    expect(settingsLayoutFor("mcp")).toEqual({ padding: "28px 32px 0", width: "full" });
+    expect(settingsLayoutFor("skills")).toEqual({
+      padding: "var(--space-28) var(--space-32) 0",
+      width: "full",
+    });
+    expect(settingsLayoutFor("mcp")).toEqual({
+      padding: "var(--space-28) var(--space-32) 0",
+      width: "full",
+    });
   });
 });
 
@@ -37,8 +43,14 @@ describe("stacksSettingsNav", () => {
   });
 
   it("gives stacked pages a 16px side gutter and a 20px top, and leaves bare pages unpadded", () => {
-    expect(settingsLayoutFor("appearance", true)).toEqual({ padding: "20px 16px 0", width: 840 });
-    expect(settingsLayoutFor("skills", true)).toEqual({ padding: "20px 16px 0", width: "full" });
+    expect(settingsLayoutFor("appearance", true)).toEqual({
+      padding: "var(--space-20) var(--space-16) 0",
+      width: 840,
+    });
+    expect(settingsLayoutFor("skills", true)).toEqual({
+      padding: "var(--space-20) var(--space-16) 0",
+      width: "full",
+    });
     expect(settingsLayoutFor("providers", true)).toEqual({ padding: "0", width: "full" });
     expect(settingsLayoutFor("appearance", false)).toEqual(standard);
   });
