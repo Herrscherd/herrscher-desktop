@@ -7,7 +7,7 @@ interface Props {
   sideWidth?: string;
 }
 
-let { side, children, sideWidth = "var(--space-132)" }: Props = $props();
+let { side, children, sideWidth = "var(--size-132)" }: Props = $props();
 </script>
 
 <div class="split" style:grid-template-columns="{sideWidth} minmax(0, 1fr)">

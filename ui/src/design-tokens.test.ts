@@ -211,9 +211,8 @@ const lineHeightProp = new RegExp(
   "g",
 );
 const sharedAvatarTokens = /var\(--claude-(?:tile|edge)\)/g;
-const lengthProps = ["paddingCss", "gapCss", "marginCss", "basisCss", "maxWidthCss", "minWidthCss"];
 const cssLengthPropNames = new RegExp(
-  String.raw`(?<![\w-])(?:${lengthProps.join("|")})\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  String.raw`(?<![\w-])\w+Css\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
   "g",
 );
 const fontSizeProp = new RegExp(
@@ -224,7 +223,7 @@ const heightProp = new RegExp(
   String.raw`(?<![\w-])(?:height|minHeight)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
   "g",
 );
-const tokenReference = /var\(--((?:space|fs)-[\w-]+)\)/g;
+const tokenReference = /var\(--((?:space|fs|size)-[\w-]+)\)/g;
 const scriptBlock = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
 
 function lineOf(text: string, index: number): number {
@@ -436,10 +435,36 @@ function lineHeightPropOffenders(path: string, text: string): string[] {
     .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
 }
 
-function pixelPropOffenders(pattern: RegExp, path: string, text: string): string[] {
+function propOffenders(
+  pattern: RegExp,
+  path: string,
+  text: string,
+  offends: (match: RegExpMatchArray) => boolean,
+): string[] {
   return [...text.matchAll(pattern)]
-    .filter((match) => pixelLength.test(propValue(match)))
+    .filter(offends)
     .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+}
+
+function pixelPropOffenders(pattern: RegExp, path: string, text: string): string[] {
+  return propOffenders(pattern, path, text, (match) => pixelLength.test(propValue(match)));
+}
+
+function codeOutsideStrings(expression: string): string {
+  return expression.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+}
+
+function isNumericExpression(match: RegExpMatchArray): boolean {
+  return match[3] !== undefined && /(?<![\w.$-])\d/.test(codeOutsideStrings(match[3]));
+}
+
+function sizedPropOffenders(pattern: RegExp, path: string, text: string): string[] {
+  return propOffenders(
+    pattern,
+    path,
+    text,
+    (match) => pixelLength.test(propValue(match)) || isNumericExpression(match),
+  );
 }
 
 function cssLengthPropOffenders(path: string, text: string): string[] {
@@ -447,19 +472,11 @@ function cssLengthPropOffenders(path: string, text: string): string[] {
 }
 
 function fontSizePropOffenders(path: string, text: string): string[] {
-  return pixelPropOffenders(fontSizeProp, path, text);
+  return sizedPropOffenders(fontSizeProp, path, text);
 }
 
-function codeOutsideStrings(expression: string): string {
-  return expression.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
-}
-
-function numericHeightOffenders(path: string, text: string): string[] {
-  return [...text.matchAll(heightProp)]
-    .filter(
-      (match) => match[3] !== undefined && /(?<![\w.$-])\d/.test(codeOutsideStrings(match[3])),
-    )
-    .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+function heightPropOffenders(path: string, text: string): string[] {
+  return sizedPropOffenders(heightProp, path, text);
 }
 
 function scriptBlocksOnly(text: string): string {
@@ -518,23 +535,23 @@ describe("tokens de design dans les composants", () => {
     expect(offendersIn(stringPixelOffenders, scriptFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune longueur px dans les props paddingCss, gapCss, marginCss, basisCss, maxWidthCss ou minWidthCss des composants Svelte", () => {
+  it("n'écrit aucune longueur px dans une prop dont le nom finit par Css des composants Svelte", () => {
     expect(offendersIn(cssLengthPropOffenders, svelteFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune taille de police px dans la prop fontSize des composants Svelte", () => {
+  it("n'écrit aucune taille de police px ni numérique dans la prop fontSize des composants Svelte", () => {
     expect(offendersIn(fontSizePropOffenders, svelteFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune hauteur numérique littérale dans les props height ou minHeight des composants Svelte", () => {
-    expect(offendersIn(numericHeightOffenders, svelteFiles)).toEqual([]);
+  it("n'écrit aucune hauteur px ni numérique dans les props height ou minHeight des composants Svelte, en chaîne ou en expression", () => {
+    expect(offendersIn(heightPropOffenders, svelteFiles)).toEqual([]);
   });
 
   it("n'écrit aucune longueur px dans une chaîne du bloc <script> des composants Svelte", () => {
     expect(offendersIn(scriptPixelOffenders, svelteFiles)).toEqual([]);
   });
 
-  it("ne référence que des jetons --space-* et --fs-* définis dans :root de theme.css", () => {
+  it("ne référence que des jetons --space-*, --size-* et --fs-* définis dans :root de theme.css", () => {
     expect(offendersIn(undefinedTokenOffenders, [...styledFiles, ...scriptFiles])).toEqual([]);
   });
 
@@ -804,7 +821,7 @@ describe("tokens de design dans les composants", () => {
   it("signale une hauteur numérique littérale dans height ou minHeight, y compris dans une expression", () => {
     const stack = join(libraryRoot, "Stack.svelte");
     expect(
-      numericHeightOffenders(stack, "<Stack height={24} minHeight={on ? undefined : 43}></Stack>"),
+      heightPropOffenders(stack, "<Stack height={24} minHeight={on ? undefined : 43}></Stack>"),
     ).toEqual([
       "lib/ui/Stack.svelte:1 height={24}",
       "lib/ui/Stack.svelte:1 minHeight={on ? undefined : 43}",
@@ -814,7 +831,7 @@ describe("tokens de design dans les composants", () => {
   it("ne signale pas une hauteur tokenisée, une variable ou un nombre dans une chaîne de height", () => {
     const stack = join(libraryRoot, "Stack.svelte");
     expect(
-      numericHeightOffenders(
+      heightPropOffenders(
         stack,
         '<Stack height="var(--space-24)" minHeight={rowHeight} style:height={h}></Stack>',
       ),
@@ -837,5 +854,33 @@ describe("tokens de design dans les composants", () => {
       "lib/ui/Card.svelte:1 var(--space-999)",
     ]);
     expect(undefinedTokenOffenders(card, '<Stack gapCss="var(--space-16)"></Stack>')).toEqual([]);
+  });
+
+  it("signale un jeton --size-* absent de :root", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(undefinedTokenOffenders(card, '<Stack height="var(--size-999)"></Stack>')).toEqual([
+      "lib/ui/Card.svelte:1 var(--size-999)",
+    ]);
+  });
+
+  it("signale une hauteur px en chaîne ou en template dans height et minHeight", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      heightPropOffenders(chip, '<Chip height="22px"></Chip>\n<Stack minHeight={`46px`}></Stack>'),
+    ).toEqual(['lib/ui/Chip.svelte:1 height="22px"', "lib/ui/Chip.svelte:2 minHeight={`46px`}"]);
+  });
+
+  it("signale une taille numérique dans fontSize", () => {
+    const badge = join(libraryRoot, "Badge.svelte");
+    expect(fontSizePropOffenders(badge, "<Badge fontSize={8} />")).toEqual([
+      "lib/ui/Badge.svelte:1 fontSize={8}",
+    ]);
+  });
+
+  it("signale une longueur px dans une prop Css quelconque, comme metaIndentCss", () => {
+    const provider = join(sourceRoot, "features", "ProvidersSettings.svelte");
+    expect(
+      cssLengthPropOffenders(provider, '<MetaBelow metaIndentCss="calc(22px + 12px)"></MetaBelow>'),
+    ).toEqual(['features/ProvidersSettings.svelte:1 metaIndentCss="calc(22px + 12px)"']);
   });
 });

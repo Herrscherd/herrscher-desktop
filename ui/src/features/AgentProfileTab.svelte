@@ -241,7 +241,7 @@ async function save() {
         </Field>
       </Stack>
     </Card>
-    <Stack direction="row" align="center" gap={2} height="var(--space-44)" paddingCss="0 var(--space-14) 0 var(--space-20)">
+    <Stack direction="row" align="center" gap={2} height="var(--size-44)" paddingCss="0 var(--space-14) 0 var(--space-20)">
       <Stack direction="row" grow>
         {#if refusal !== null}
           <Text size="sm" tone="err">{refusal}</Text>

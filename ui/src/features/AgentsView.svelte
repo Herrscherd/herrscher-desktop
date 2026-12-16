@@ -82,7 +82,7 @@ function closeCreation(created: string | null) {
           <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
         </Stack>
       {/snippet}
-      <Stack direction="row" gapCss="var(--space-5)" align="center" paddingCss="var(--space-8) var(--space-14) var(--space-3)" height="var(--space-26-9)">
+      <Stack direction="row" gapCss="var(--space-5)" align="center" paddingCss="var(--space-8) var(--space-14) var(--space-3)" height="var(--size-26-9)">
         <Stack grow>
           <Text size="xs" weight={500} tone="di" lineHeight="var(--lh-15-95)">{t("agents.listLabel")}</Text>
         </Stack>

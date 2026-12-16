@@ -851,10 +851,10 @@ function onkeydown(event: KeyboardEvent) {
                 {/if}
               {/if}
             </Stack>
-            <Footer minHeight="var(--space-52)" paddingX={4} fid="review-footer">
-              <Stack direction="row" gap={2} align="center" grow basisCss="var(--space-120)" minWidthCss="var(--space-140)">
+            <Footer minHeight="var(--size-52)" paddingX={4} fid="review-footer">
+              <Stack direction="row" gap={2} align="center" grow basisCss="var(--space-120)" minWidthCss="var(--size-140)">
                 <Text size="sm" tone="mu" wrap="nowrap">
-                  <Stack direction="row" gap={1} align="center" height="var(--space-16-67)" minWidthCss="0" fid="review-branch">
+                  <Stack direction="row" gap={1} align="center" height="var(--size-16-67)" minWidthCss="0" fid="review-branch">
                     <Icon glyph={GitBranch} size={13} tone="mu" />
                     <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
                   </Stack>

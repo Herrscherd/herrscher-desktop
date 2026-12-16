@@ -32,8 +32,8 @@ const startRead = latestRequests();
 
 const columns = $derived<DataColumn[]>([
   { key: "bot", label: t("bots.col.bot") },
-  { key: "model", label: t("bots.col.model"), width: "var(--space-150)" },
-  { key: "reply", label: t("bots.col.reply"), width: "var(--space-92)" },
+  { key: "model", label: t("bots.col.model"), width: "var(--size-150)" },
+  { key: "reply", label: t("bots.col.reply"), width: "var(--size-92)" },
 ]);
 
 $effect(() => {

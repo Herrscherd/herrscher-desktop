@@ -163,7 +163,7 @@ function closeDuplicate(created: string | null) {
 
 <Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow} gapCss="normal" fid="agent-detail">
   <Stack direction="column" grow>
-    <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : "var(--space-43)"} paddingCss={panelBelow ? "var(--space-8) var(--space-8) var(--space-8) var(--space-16)" : "0 var(--space-8) 0 var(--space-16)"}>
+    <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : "var(--size-43)"} paddingCss={panelBelow ? "var(--space-8) var(--space-8) var(--space-8) var(--space-16)" : "0 var(--space-8) 0 var(--space-16)"}>
       <Monogram letter={agentInitial(name)} />
       <Text as="h2" size="base" weight={500} tone="fg" wrap="nowrap">{name}</Text>
       <Stack direction="row" align="center" gap={2} grow scrollX basisCss={panelBelow ? "100%" : undefined}>

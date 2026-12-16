@@ -88,8 +88,8 @@ const shownKey = $derived(presented !== null && presentedFor === draftFingerprin
 const moveSessions = $derived(sessionRows?.ok ? sessionRows.items.filter((session) => session.status !== "archived") : []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
-  { key: "load", label: t("hosts.col.load"), width: "var(--space-162)", hideWhenCompact: true },
-  { key: "sessions", label: t("hosts.col.sessions"), width: "var(--space-118)", hideWhenCompact: true },
+  { key: "load", label: t("hosts.col.load"), width: "var(--size-162)", hideWhenCompact: true },
+  { key: "sessions", label: t("hosts.col.sessions"), width: "var(--size-118)", hideWhenCompact: true },
   { key: "actions", label: "", width: "var(--space-56)", hideWhenCompact: true },
 ]);
 const moveSessionGroups = $derived<SelectGroup[]>([
@@ -366,7 +366,7 @@ async function settleAction(argv: string[]) {
 
 <Stack direction="column" gap={4}>
   <Stack direction="row" gap={4} align="start" wrap>
-    <Stack grow basisCss="var(--space-320)">
+    <Stack grow basisCss="var(--size-320)">
       <Stack direction="column" gap={1}>
         <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("hosts.title")}</Text>
         <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>

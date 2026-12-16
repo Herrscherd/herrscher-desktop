@@ -468,7 +468,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   <Stack direction="row" gap={4} align="start">
     <Stack direction="column" gap={1} grow>
       <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("mcp.title")}</Text>
-      <Text size="md" tone="mu" maxWidthCss="var(--space-620)">{t("mcp.intro")}</Text>
+      <Text size="md" tone="mu" maxWidthCss="var(--size-620)">{t("mcp.intro")}</Text>
     </Stack>
     <Button size="sm" variant="outline" icon={Download} iconSize={13} loose disabled={busy} onclick={() => (dialog = "import")}>{t("mcp.open.import")}</Button>
     <Button size="sm" variant="primary" icon={Plus} iconSize={13} loose disabled={busy} onclick={() => (dialog = "add")}>{t("mcp.dialog.add")}</Button>
@@ -521,7 +521,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   {/if}
 
   <Stack direction="row" gap={5} wrap align="start">
-    <Stack direction="column" gap={2} basisCss="var(--space-380)">
+    <Stack direction="column" gap={2} basisCss="var(--size-380)">
       <Select bind:value={picked} label={t("mcp.agents.label")} groups={agentGroups} />
       <Stack direction="row" gap={2} align="center">
         <Stack direction="column" gap={0} grow>

@@ -268,7 +268,7 @@ async function loadList() {
           <Card label={repo.repo} bare>
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
-                <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize={8} />
+                <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize="var(--fs-8)" />
                 <Stack grow>
                   <Text size="md" weight={500} tone="fg" truncate>{repoShortName(repo.repo)}</Text>
                 </Stack>

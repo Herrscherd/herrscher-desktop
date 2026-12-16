@@ -253,9 +253,9 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColumn> = {
   title: { key: "title", label: "fleet.col.title" },
-  kind: { key: "kind", label: "fleet.col.kind", width: "var(--space-160)", compactWidth: "var(--space-76)" },
+  kind: { key: "kind", label: "fleet.col.kind", width: "var(--size-160)", compactWidth: "var(--size-76)" },
   model: { key: "model", label: "fleet.col.model", width: "18%", hideWhenCompact: true },
-  cost: { key: "cost", label: "fleet.col.cost", width: "var(--space-96)", compactWidth: "var(--space-72)" },
+  cost: { key: "cost", label: "fleet.col.cost", width: "var(--size-96)", compactWidth: "var(--size-72)" },
 };
 
 function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
@@ -274,7 +274,7 @@ const columns = $derived<DataColumn[]>([
   columnOf(sortableColumns.kind, sort),
   columnOf(sortableColumns.model, sort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
-  { key: "gateways", label: t("fleet.col.gateways"), width: "var(--space-64)", hideWhenCompact: true },
+  { key: "gateways", label: t("fleet.col.gateways"), width: "var(--size-64)", hideWhenCompact: true },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
   columnOf(sortableColumns.cost, sort),
 ]);
@@ -565,7 +565,7 @@ function gatewaysOf(session: string): readonly string[] {
           {:else}
             <Bars
               label={t("fleet.spend.title")}
-              height="var(--space-76)"
+              height="var(--size-76)"
               bars={spendBuckets.map((bucket) => ({
                 height: barHeight(bucket.cost, spendBuckets),
                 title: formatDollars(language, bucket.cost),

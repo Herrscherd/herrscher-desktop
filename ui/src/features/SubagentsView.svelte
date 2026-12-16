@@ -235,7 +235,7 @@ onDestroy(() => salon.close());
         {/if}
       {/snippet}
       <Stack direction="row" grow>
-        <Stack direction="column" basisCss="var(--space-220)" padding={2} gap={1}>
+        <Stack direction="column" basisCss="var(--size-220)" padding={2} gap={1}>
           <SectionLabel>{t("subagents.salons")}</SectionLabel>
           <ListItem active={focus === ""} onclick={() => onsalon(parent)}>
             <Text size="md" truncate>{t("salon.tab")}</Text>

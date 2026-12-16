@@ -51,7 +51,7 @@ const columns = $derived<DataColumn[]>([
 {/snippet}
 
 <Stack direction="column" grow>
-  <Stack direction="row" align="center" height="var(--space-46)" paddingCss="0 var(--space-14)">
+  <Stack direction="row" align="center" height="var(--size-46)" paddingCss="0 var(--space-14)">
     {#if current !== undefined}
       <Tabs
         id="agent-bots"
