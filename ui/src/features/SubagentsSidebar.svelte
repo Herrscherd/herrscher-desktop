@@ -25,6 +25,7 @@ import { subagentThread, subagentsOf } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import SubagentLine from "./SubagentLine.svelte";
+import { statusLook } from "./status";
 
 interface Props {
   workspace: Workspace;
@@ -110,7 +111,18 @@ const hostCount = $derived(workspace.hostRows.length);
     </SectionLabel>
     {#each salons as salon (salon.name)}
       <ListItem active={salon.name === parent && focus === ""} onclick={() => onsalon(salon.name)}>
-        <Text size="md" truncate>{titleOf(salon)}</Text>
+        <div class="th-l1">
+          <span class="grow trunc">{salon.project}</span>
+          <span>{t(statusLook[salon.status].label)}</span>
+        </div>
+        <div class="th-t trunc">{titleOf(salon)}</div>
+        <div class="th-l3">
+          <span class="grow trunc mono">{salon.branch}</span>
+          <span class="count">
+            <Icon glyph={Bot} size={12} tone="agent" />
+            {subagentsOf(workspace.sessions, salon.name).length}
+          </span>
+        </div>
       </ListItem>
     {/each}
     <SectionLabel>
@@ -142,6 +154,55 @@ const hostCount = $derived(workspace.hostRows.length);
 </Sidebar>
 
 <style>
+  .th-l1,
+  .th-l3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--di);
+    min-width: 0;
+  }
+
+  .th-l1 {
+    height: 16px;
+    font-size: 11.5px;
+  }
+
+  .th-t {
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--tx);
+  }
+
+  .th-l3 {
+    height: 17px;
+    gap: 7px;
+    font-size: 11px;
+  }
+
+  .grow {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mono {
+    font-family: var(--mono);
+    font-size: 10.5px;
+  }
+
+  .count {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+  }
+
+  .trunc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .branch {
     position: relative;
   }
