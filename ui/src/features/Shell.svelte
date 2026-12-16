@@ -244,6 +244,27 @@ onMount(() => {
 <ShellColumn>
 {#snippet children()}
 <Frame>
+  {#snippet sessionsPane()}
+    {#if panes.list}
+      <SessionList
+        {workspace}
+        version={workspace.version}
+        selected={workspace.selectedName}
+        turnRunning={workspace.turnRunning}
+        onselect={(name) => {
+          workspace.select(name);
+          if (sidebarOverlay) {
+            hideSidebar();
+          }
+        }}
+        overlay={sidebarOverlay}
+        onhide={hideSidebar}
+        onnew={() => {
+          newSessionOpen = true;
+        }}
+      />
+    {/if}
+  {/snippet}
   {#if !settingsOpen}
     <AppRail {registry} {running} firstRunEnabled={workspace.online} />
   {/if}
@@ -277,6 +298,7 @@ onMount(() => {
       }}
     />
   {:else if reviewOpen}
+    {@render sessionsPane()}
     <ReviewView {workspace} />
   {:else if agentsOpen}
     <AgentsView
@@ -308,25 +330,7 @@ onMount(() => {
       {registry}
     />
   {:else}
-    {#if panes.list}
-      <SessionList
-        {workspace}
-        version={workspace.version}
-        selected={workspace.selectedName}
-        turnRunning={workspace.turnRunning}
-        onselect={(name) => {
-          workspace.select(name);
-          if (sidebarOverlay) {
-            hideSidebar();
-          }
-        }}
-        overlay={sidebarOverlay}
-        onhide={hideSidebar}
-        onnew={() => {
-          newSessionOpen = true;
-        }}
-      />
-    {/if}
+    {@render sessionsPane()}
     {#if newSessionOpen}
       <NewSession
         {workspace}
