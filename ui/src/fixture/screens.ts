@@ -358,7 +358,7 @@ const schemaHunks = [
   "-\t}",
   "+\tspec, ok := s.kinds[msg.Kind]",
   "+\tif !ok {",
-  "+\t\treturn fmt.Errorf(\"%w: %s\", ErrUnknownKind, msg.Kind)",
+  '+\t\treturn fmt.Errorf("%w: %s", ErrUnknownKind, msg.Kind)',
   "+\t}",
   " \tfor _, field := range spec.Required {",
   " \t\tif _, ok := msg.Fields[field]; !ok {",
