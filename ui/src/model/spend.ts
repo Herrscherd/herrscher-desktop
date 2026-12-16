@@ -88,6 +88,36 @@ export function lastBuckets(buckets: readonly SpendBucket[], count: number): Spe
   return buckets.slice(Math.max(0, buckets.length - count));
 }
 
+const HOURLY_BUCKET_MS = 60 * 60 * 1000;
+
+function bucketStepOf(buckets: readonly SpendBucket[]): number {
+  const [first, second] = buckets;
+  return first !== undefined && second !== undefined
+    ? second.startsAt - first.startsAt
+    : HOURLY_BUCKET_MS;
+}
+
+export function spendSince(buckets: readonly SpendBucket[], since: number): number | null {
+  if (buckets.length === 0) {
+    return null;
+  }
+  const step = bucketStepOf(buckets);
+  return buckets.reduce(
+    (total, bucket) => (bucket.startsAt + step > since ? total + bucket.cost : total),
+    0,
+  );
+}
+
+export function startOfLocalDay(instant: number): number {
+  const day = new Date(instant);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
+export function spendOfLocalDay(buckets: readonly SpendBucket[], now: number): number | null {
+  return spendSince(buckets, startOfLocalDay(now));
+}
+
 export function barHeight(cost: number, buckets: readonly SpendBucket[]): number {
   const peak = Math.max(0, ...buckets.map((bucket) => bucket.cost));
   return peak === 0 ? 0 : cost / peak;

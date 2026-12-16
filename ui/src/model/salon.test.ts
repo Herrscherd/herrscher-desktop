@@ -229,6 +229,37 @@ describe("Salon", () => {
     }
   });
 
+  it("stamps each entry with the arrival of the frame that created it, not of the frames that extend it", () => {
+    const { opened, open } = fakeOpen();
+    const salon = new Salon(open);
+    salon.sync(["lead", "inventaire"]);
+    opened[0]?.onLine(chunk("lead", "bon", 1));
+    opened[1]?.onLine(chunk("inventaire", "liste", 1));
+    opened[0]?.onLine(chunk("lead", "jour", 2));
+    expect(Object.values(salon.arrivals.lead ?? {})).toEqual([1]);
+    expect(Object.values(salon.arrivals.inventaire ?? {})).toEqual([2]);
+  });
+
+  it("keeps the local arrival order of an agent across a replay after a reconnection", async () => {
+    vi.useFakeTimers();
+    try {
+      const { opened, open } = fakeOpen();
+      const salon = new Salon(open);
+      salon.sync(["lead"]);
+      opened[0]?.onLine(chunk("lead", "bon", 1));
+      const key = salon.transcripts.lead?.entries[0]?.key ?? "";
+      opened[0]?.finish(failure);
+      await flush();
+      await vi.advanceTimersByTimeAsync(1_000);
+      opened[1]?.onLine(caughtUp("lead"));
+      opened[1]?.onLine(chunk("lead", "bon", 1));
+      expect(salon.transcripts.lead?.entries[0]?.key).toBe(key);
+      expect(salon.arrivals.lead?.[key]).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reads an agent as working only while its turn is open", () => {
     const { opened, open } = fakeOpen();
     const salon = new Salon(open);

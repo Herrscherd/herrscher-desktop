@@ -1,4 +1,6 @@
+import type { Language, Translate } from "../i18n";
 import { byLaunch, type Session, type SessionStatus } from "./sessions";
+import { clockOfDay } from "./time";
 
 export interface SubagentEntry {
   name: string;
@@ -6,7 +8,8 @@ export interface SubagentEntry {
   status: SessionStatus;
   task: string;
   agent: string;
-  cost: number;
+  account: string;
+  cost: number | null;
   turns: number;
   toolCalls: number;
   messages: number;
@@ -58,6 +61,12 @@ function treeBelow(sessions: Session[], index: Map<string, Session>, root: strin
   return rows;
 }
 
+export function lastFlags(rows: readonly { depth: number }[]): boolean[] {
+  return rows.map(
+    (row, index) => index === rows.length - 1 || (rows[index + 1]?.depth ?? 0) < row.depth,
+  );
+}
+
 export function topLevel(sessions: Session[]): Session[] {
   const index = indexByName(sessions);
   return sessions.filter((session) => !isSubagent(index, session));
@@ -65,6 +74,17 @@ export function topLevel(sessions: Session[]): Session[] {
 
 export function subagentsOf(sessions: Session[], parent: string): Session[] {
   return subagentsIn(sessions, indexByName(sessions), parent);
+}
+
+export function subagentCounts(sessions: Session[]): Map<string, number> {
+  const index = indexByName(sessions);
+  const counts = new Map<string, number>();
+  for (const session of sessions) {
+    if (isSubagent(index, session)) {
+      counts.set(session.parent, (counts.get(session.parent) ?? 0) + 1);
+    }
+  }
+  return counts;
 }
 
 export function lineageRows(sessions: Session[]): SubagentRow[] {
@@ -108,7 +128,8 @@ function entryOf(session: Session, depth: number, daemonNow: number | null): Sub
     status: session.status,
     task: session.task,
     agent: session.agent,
-    cost: session.usage?.cost ?? 0,
+    account: session.account,
+    cost: session.usage?.cost ?? null,
     turns: session.usage?.turns ?? 0,
     toolCalls: session.usage?.toolCalls ?? 0,
     messages: session.usage?.messages ?? 0,
@@ -149,4 +170,24 @@ export function lineageOf(sessions: Session[], name: string): Lineage | null {
     return null;
   }
   return { root, parent, rows: treeBelow(sessions, indexByName(sessions), root.name) };
+}
+
+export function launchedByText(
+  sessions: Session[],
+  session: Session,
+  language: Language,
+  t: Translate,
+): string {
+  const lineage = lineageOf(sessions, session.name);
+  if (lineage === null) {
+    return "";
+  }
+  const startedAt = session.usage?.startedAt ?? null;
+  if (startedAt === null) {
+    return lineage.parent.name;
+  }
+  return t("subagents.launchedBy", {
+    name: lineage.parent.name,
+    time: clockOfDay(startedAt, language),
+  });
 }

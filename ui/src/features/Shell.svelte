@@ -10,6 +10,7 @@ import {
   markFirstRunSeen,
   shouldOpenFirstRun,
 } from "../model/firstRun";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import {
   afterFocusToggle,
   afterListRequest,
@@ -21,8 +22,10 @@ import {
   writeFocusFlag,
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
-import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute } from "../model/registry";
+import { paletteShortcutStep } from "../model/paletteShortcut";
+import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -40,6 +43,8 @@ import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
+import SubagentsSidebar from "./SubagentsSidebar.svelte";
+import SubagentsView from "./SubagentsView.svelte";
 import { afterEscape } from "./settingsNav";
 import ToastStack from "./ToastStack.svelte";
 
@@ -56,10 +61,12 @@ let layout = $state<FocusState>({
   sidebarOpen: true,
   panelOpen: true,
 });
-let newSessionOpen = $state(false);
+let newSessionOpen = $state(fixtureOverlay()?.newSession ?? false);
 let newSessionAgent = $state("");
+let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
+let subagentsSearch = $state<HTMLInputElement | null>(null);
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
@@ -69,6 +76,15 @@ const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
 const reviewTab = $derived(reviewTabOf(registry.route));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
+const subagentsScreen = $derived(
+  registry.route.source === "native" && registry.route.view === "subagents"
+    ? {
+        parent: registry.route.params.parent ?? "",
+        focus: registry.route.params.focus ?? "",
+        mode: subagentsModeOf(registry.route.params.mode),
+      }
+    : null,
+);
 let settingsNavOpen = $state(false);
 
 $effect(() => {
@@ -156,6 +172,16 @@ function openNewSessionFromFirstRun() {
   newSessionOpen = true;
 }
 
+async function createAppSession() {
+  const prompt = t("surfaces.createAppPrompt");
+  const draft = appSessionDraft(prompt, workspace.selected?.project ?? "", workspace.sessions);
+  if (draft !== null && (await workspace.createSession(draft)).kind === "created") {
+    return;
+  }
+  newSessionPrompt = prompt;
+  newSessionOpen = true;
+}
+
 $effect(() => {
   if (!firstRunChecked && workspace.online) {
     firstRunChecked = true;
@@ -215,10 +241,21 @@ function shortcutAction(event: KeyboardEvent): string | undefined {
 }
 
 function togglePaletteOnShortcut(event: KeyboardEvent) {
-  if (shortcutAction(event) === "palette" && !newSessionOpen && !firstRunOpen) {
-    event.preventDefault();
-    paletteOpen = !paletteOpen;
+  const step = paletteShortcutStep({
+    action: shortcutAction(event),
+    blocked: newSessionOpen || firstRunOpen,
+    searchAvailable: subagentsScreen !== null && subagentsSearch !== null,
+    paletteOpen,
+  });
+  if (step === "ignore") {
+    return;
   }
+  event.preventDefault();
+  if (step === "focus-search") {
+    subagentsSearch?.focus();
+    return;
+  }
+  paletteOpen = !paletteOpen;
 }
 
 function onkeydown(event: KeyboardEvent) {
@@ -316,6 +353,36 @@ onMount(() => {
         newSessionOpen = true;
       }}
     />
+  {:else if subagentsScreen !== null}
+    <SubagentsSidebar
+      bind:search={subagentsSearch}
+      {workspace}
+      parent={subagentsScreen.parent}
+      focus={subagentsScreen.focus}
+      mode={subagentsScreen.mode}
+      version={workspace.version}
+      overlay={sidebarOverlay}
+      onhide={hideSidebar}
+      onnew={() => {
+        newSessionOpen = true;
+      }}
+      onsalon={(parent) => registry.open(subagentsRoute(parent))}
+      onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
+      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
+    />
+    <SubagentsView
+      {workspace}
+      {registry}
+      parent={subagentsScreen.parent}
+      focus={subagentsScreen.focus}
+      mode={subagentsScreen.mode}
+      onconversation={() => {
+        workspace.select(subagentsScreen.parent);
+        registry.open(sessionsRoute);
+      }}
+      onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
+      onsalon={(parent) => registry.open(subagentsRoute(parent))}
+    />
   {:else if settingsOpen}
     <SettingsView
       {registry}
@@ -338,9 +405,11 @@ onMount(() => {
       <NewSession
         {workspace}
         presetAgent={newSessionAgent}
+        presetPrompt={newSessionPrompt}
         onclose={() => {
           newSessionOpen = false;
           newSessionAgent = "";
+          newSessionPrompt = "";
         }}
       />
     {:else}
@@ -353,6 +422,8 @@ onMount(() => {
         ontogglefocus={() => apply(afterFocusToggle(layout, hasSelection))}
         onshowsidebar={() => apply(afterListRequest(layout))}
         ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
+        onopenpalette={() => (paletteOpen = true)}
+        oncreateapp={createAppSession}
         {registry}
       />
     {/if}

@@ -114,7 +114,7 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: { url: string; ready: string; packagedFonts: boolean; viewport: Viewport },
+  target: { url: string; readySelector: string; packagedFonts: boolean; viewport: Viewport },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: target.viewport,
@@ -131,11 +131,37 @@ async function openPage(
         route.fulfill({ contentType: "text/css", body: "" }),
       );
     }
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(`pageerror: ${error.stack ?? error.message}`));
+    page.on("console", (message) => {
+      if (message.type() === "error" || message.type() === "warning") {
+        pageErrors.push(`console.${message.type()}: ${message.text()}`);
+      }
+    });
+    page.on("requestfailed", (request) =>
+      pageErrors.push(`requête échouée: ${request.url()} (${request.failure()?.errorText ?? "?"})`),
+    );
     await page.goto(target.url, { waitUntil: "load" });
     await page.addStyleTag({
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
-    await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
+    try {
+      await page.waitForSelector(target.readySelector, { timeout: 30_000 });
+    } catch (error) {
+      const fids = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
+      );
+      const dialogs = await page.evaluate(() =>
+        [...document.querySelectorAll("[role='dialog']")].map(
+          (node) =>
+            `${node.getAttribute("aria-label") ?? "sans nom"} ${node.outerHTML.slice(0, 240)}`,
+        ),
+      );
+      throw new Error(
+        `ready ${target.readySelector} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
+        { cause: error },
+      );
+    }
     await page.evaluate(() => document.fonts.ready);
     const families = fontFaces.map(({ family }) => `16px "${family}"`);
     const loaded = await page.evaluate(async (faces) => {
@@ -145,10 +171,44 @@ async function openPage(
     if (!loaded) {
       throw new Error(`polices non chargées : ${target.url}`);
     }
+    await waitForLayoutToSettle(page);
     return { page, fonts };
   } catch (error) {
     await page.context().close();
     throw error;
+  }
+}
+
+const settledFrames = 5;
+const maxSettleFrames = 120;
+
+async function waitForLayoutToSettle(page: Page): Promise<void> {
+  const settled = await page.evaluate(
+    async ({ stableFrames, maxFrames }) => {
+      const snapshot = () =>
+        JSON.stringify(
+          [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
+            const rect = element.getBoundingClientRect();
+            return [element.dataset.fid, rect.x, rect.y, rect.width, rect.height];
+          }),
+        );
+      let previous = snapshot();
+      let stable = 0;
+      for (let frame = 0; frame < maxFrames; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const current = snapshot();
+        stable = current === previous ? stable + 1 : 0;
+        previous = current;
+        if (stable >= stableFrames) {
+          return true;
+        }
+      }
+      return false;
+    },
+    { stableFrames: settledFrames, maxFrames: maxSettleFrames },
+  );
+  if (!settled) {
+    throw new Error(`mise en page instable après ${maxSettleFrames} images`);
   }
 }
 
@@ -251,7 +311,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
   try {
     const maquette = await openPage(browser, {
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
-      ready: screen.ready,
+      readySelector: screen.maquetteReady ?? `[data-fid="${screen.ready}"]`,
       packagedFonts: true,
       viewport,
     });
@@ -259,7 +319,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await assertWindowSize(maquette.page, screen);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
-      ready: screen.ready,
+      readySelector: `[data-fid="${screen.ready}"]`,
       packagedFonts: false,
       viewport,
     });

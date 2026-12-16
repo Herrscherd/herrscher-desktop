@@ -15,6 +15,7 @@ export type Text = { kind: null; key: MessageKey } | { kind: string; key: string
 export interface RailEntry {
   id: string;
   text: Text;
+  description: Text | null;
   icon: IconRef;
   route: Route;
   footer: boolean;
@@ -69,6 +70,16 @@ export function reviewTabOf(route: Route): ReviewTab {
   return reviewTabs.find((tab) => tab === route.params.tab) ?? "files";
 }
 
+export type SubagentsMode = "salon" | "fil" | "lignee";
+
+export function subagentsRoute(parent: string, focus = "", mode: SubagentsMode = "salon"): Route {
+  return { source: "native", view: "subagents", params: { parent, focus, mode } };
+}
+
+export function subagentsModeOf(value: string | undefined): SubagentsMode {
+  return value === "fil" || value === "lignee" ? value : "salon";
+}
+
 export function sameScreen(left: Route, right: Route): boolean {
   return left.source === right.source && left.view === right.view;
 }
@@ -79,12 +90,23 @@ interface RailDraft extends Omit<RailEntry, "icon" | "hidden"> {
 }
 
 const nativeRail: RailDraft[] = [
-  nativeEntry("sessions", "rail.sessions", "message-square", { hideable: false }),
-  nativeEntry("review", "rail.review", "file-pen"),
-  nativeEntry("fleet", "rail.fleet", "layout-grid"),
-  nativeEntry("agents", "rail.agents", "bot"),
-  nativeEntry("firstRun", "rail.firstRun", "compass", { footer: true, needsDaemon: true }),
-  nativeEntry("settings", "rail.settings", "settings", { footer: true, hideable: false }),
+  nativeEntry("sessions", "rail.sessions", "message-square", {
+    hideable: false,
+    description: "rail.sessions.description",
+  }),
+  nativeEntry("review", "rail.review", "file-pen", { description: "rail.review.description" }),
+  nativeEntry("fleet", "rail.fleet", "layout-grid", { description: "rail.fleet.description" }),
+  nativeEntry("agents", "rail.agents", "bot", { description: "rail.agents.description" }),
+  nativeEntry("firstRun", "rail.firstRun", "compass", {
+    footer: true,
+    needsDaemon: true,
+    description: "rail.firstRun.description",
+  }),
+  nativeEntry("settings", "rail.settings", "settings", {
+    footer: true,
+    hideable: false,
+    description: "rail.settings.description",
+  }),
 ];
 
 function routeOfNativeEntry(view: string): Route {
@@ -101,6 +123,7 @@ interface NativeOptions {
   footer?: boolean;
   hideable?: boolean;
   needsDaemon?: boolean;
+  description?: MessageKey;
 }
 
 function nativeEntry(
@@ -112,6 +135,8 @@ function nativeEntry(
   return {
     id: `native.${view}`,
     text: { kind: null, key },
+    description:
+      options.description === undefined ? null : { kind: null, key: options.description },
     iconName,
     pluginIcons: {},
     route: routeOfNativeEntry(view),
@@ -206,6 +231,7 @@ function pluginRail(bundles: UIBundle[]): RailDraft[] {
         draft: {
           id: entry.id,
           text: { kind: bundle.kind, key: entry.label },
+          description: entry.description ? { kind: bundle.kind, key: entry.description } : null,
           iconName: entry.icon,
           pluginIcons: bundle.icons,
           route: { source: "plugin" as const, view: entry.opens, params: {} },

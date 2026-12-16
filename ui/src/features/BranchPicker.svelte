@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Chip,
@@ -15,6 +16,7 @@ import {
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
 import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { type BranchList, type BranchOption, branchOptions } from "../model/worktrees";
 
 interface Props {
@@ -28,9 +30,15 @@ let { value = $bindable(""), branches, status }: Props = $props();
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
+const branchPopoverCenterOffset = 154;
 const list = new ListboxState();
+const openedByFixture = fixtureOverlay()?.branch ?? false;
 let open = $state(false);
 let query = $state("");
+
+onMount(() => {
+  open = openedByFixture;
+});
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const rows = $derived(rankBranches(options, query));
@@ -72,10 +80,12 @@ function commitTyped(close: () => void) {
   chevronSize={12}
   label={t("newSession.base")}
   triggerLabel={shownBase}
+  fid="branch-popover"
   bind:open
   width={460}
   chevron={false}
   align="start"
+  centerOffset={branchPopoverCenterOffset}
   {onopen}
 >
   {#snippet content()}

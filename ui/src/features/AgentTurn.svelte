@@ -23,11 +23,20 @@ import {
 import { formatDollars } from "../model/format";
 import { type InlineRun, inlineRuns, type MarkdownBlock, markdownBlocks, type TableBlock } from "../model/markdown";
 import { durationText, stepClock } from "../model/time";
-import { activeStep, finishedSpanMs, runningSpanMs, stepCount, type ToolEntry, type TurnItem } from "../model/transcript";
-import { toolLook, toolVerb } from "./toolLook";
+import {
+  activeStep,
+  finishedSpanMs,
+  runningSpanMs,
+  stepCount,
+  stepsSpan,
+  type ToolEntry,
+  type TurnItem,
+} from "../model/transcript";
+import { toolDoneTone, toolLook, toolVerb } from "./toolLook";
 
 interface Props {
   agent: string;
+  account: string;
   model: string;
   effort: string;
   items: TurnItem[];
@@ -35,7 +44,7 @@ interface Props {
   daemonNow: number | null;
 }
 
-let { agent, model, effort, items, live, daemonNow }: Props = $props();
+let { agent, account, model, effort, items, live, daemonNow }: Props = $props();
 
 const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
 
@@ -75,6 +84,20 @@ function durationOf(entry: ToolEntry): string {
   return span === null ? "" : durationText(span, t);
 }
 
+function stepsLabel(): string {
+  const span = stepsSpan(items);
+  if (span === null) {
+    return steps === 1 ? t("turn.stepOne") : t("turn.steps", { count: steps });
+  }
+  const duration = durationText(span.milliseconds, t);
+  if (span.running) {
+    return steps === 1
+      ? t("turn.stepOneRunning", { duration })
+      : t("turn.stepsRunning", { count: steps, duration });
+  }
+  return steps === 1 ? t("turn.stepOneDuration", { duration }) : t("turn.stepsDuration", { count: steps, duration });
+}
+
 const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
 
 function tableRows(block: TableBlock): TableRow[] {
@@ -111,10 +134,16 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 
 <Stack gap={2}>
   <Stack direction="row" align="center" gap={2}>
-    <Icon glyph={Bot} size={16} tone="agent" />
-    <Text size="md" weight={600} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
+    <Icon glyph={Bot} size={14} tone="agent" />
+    <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
     {#if meta !== ""}
       <Text size="xs" tone="di">{meta}</Text>
+    {/if}
+    {#if meta !== "" && account !== ""}
+      <Text size="xs" tone="di">·</Text>
+    {/if}
+    {#if account !== ""}
+      <Text size="xs" tone="di">{account}</Text>
     {/if}
     {#if live !== null}
       <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
@@ -127,7 +156,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
         icon={stepsOpen ? ChevronDown : ChevronRight}
         onclick={() => (stepsOpen = !stepsOpen)}
       >
-        {steps === 1 ? t("turn.stepOne") : t("turn.steps", { count: steps })}
+        {stepsLabel()}
       </Button>
     {/if}
   </Stack>
@@ -147,7 +176,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
                 {#snippet aside()}{entry.error}{/snippet}
               </Step>
             {:else}
-              <Step glyph={toolLook(entry.tool).glyph}>
+              <Step glyph={toolLook(entry.tool).glyph} tone={toolDoneTone(entry.tool)}>
                 {@render toolLabel(entry, false)}
                 {#snippet aside()}{durationOf(entry)}{/snippet}
               </Step>

@@ -1,20 +1,21 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 import { fitHeader } from "./headerFit";
 
-interface Props {
+interface Props extends Fidable {
   label: string;
   header?: Snippet;
   children: Snippet;
   fluidHeader?: boolean;
 }
 
-let { label, header, children, fluidHeader = false }: Props = $props();
+let { label, header, children, fluidHeader = false, fid = undefined }: Props = $props();
 </script>
 
 <main class="pane" aria-label={label}>
   {#if header}
-    <header class="top" class:fluid={fluidHeader} use:fitHeader>{@render header()}</header>
+    <header class="top" class:fluid={fluidHeader} data-fid={fid} use:fitHeader>{@render header()}</header>
   {/if}
   {@render children()}
 </main>
@@ -26,6 +27,7 @@ let { label, header, children, fluidHeader = false }: Props = $props();
     height: 100%;
     display: flex;
     flex-direction: column;
+    position: relative;
   }
 
   .top {

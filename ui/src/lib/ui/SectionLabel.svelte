@@ -4,14 +4,18 @@ import type { Snippet } from "svelte";
 interface Props {
   children: Snippet;
   aside?: Snippet | undefined;
+  lead?: Snippet | undefined;
   inset?: boolean;
   full?: boolean;
 }
 
-let { children, aside, inset = false, full = false }: Props = $props();
+let { children, aside, lead, inset = false, full = false }: Props = $props();
 </script>
 
-<h3 class="label" class:full data-inset={inset}>
+<h3 class="label" class:full class:led={lead !== undefined} data-inset={inset}>
+  {#if lead !== undefined}
+    <span class="lead">{@render lead()}</span>
+  {/if}
   <span class="title">{@render children()}</span>
   {#if aside !== undefined}
     <span class="aside">{@render aside()}</span>
@@ -32,6 +36,19 @@ let { children, aside, inset = false, full = false }: Props = $props();
     gap: 8px;
     padding: 6px 8px 3px;
     line-height: 1.45;
+  }
+
+  .label.led {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 14px 3px;
+    line-height: 1.45;
+  }
+
+  .lead {
+    display: inline-flex;
+    flex: none;
   }
 
   .title {

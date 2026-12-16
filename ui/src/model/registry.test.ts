@@ -12,6 +12,7 @@ import {
   settingsRoute,
   settingsScreenOf,
   shownRail,
+  subagentsModeOf,
   viewScreenOf,
   viewTextOf,
 } from "./registry";
@@ -268,5 +269,18 @@ describe("gatewaySettingsOf", () => {
         "discord",
       ),
     ).toBeNull();
+  });
+});
+
+describe("subagentsModeOf", () => {
+  it("keeps the two known modes", () => {
+    expect(subagentsModeOf("fil")).toBe("fil");
+    expect(subagentsModeOf("lignee")).toBe("lignee");
+  });
+
+  it("falls back to the salon for any other value", () => {
+    expect(subagentsModeOf("salon")).toBe("salon");
+    expect(subagentsModeOf("inconnu")).toBe("salon");
+    expect(subagentsModeOf(undefined)).toBe("salon");
   });
 });

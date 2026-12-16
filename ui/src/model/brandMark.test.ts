@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import claudeFixtureMark from "../fixture/claude-mark.svg?raw";
 import { brandMarkOf, isBrandMark, maxBrandMarkLength } from "./brandMark";
 import type { UIBundle } from "./contributions";
 
@@ -36,6 +37,28 @@ describe("isBrandMark", () => {
   it("accepts a plain mark, with its xml prolog and its trailing newline", () => {
     expect(isBrandMark(discord)).toBe(true);
     expect(isBrandMark(`<?xml version="1.0"?>\n${discord}\n`)).toBe(true);
+  });
+
+  it("accepts a textual title as first child, and the claude fixture with its title", () => {
+    const titled = `${open}<title>Discord</title><path d="M0 0" fill="#000"/></svg>`;
+    expect(isBrandMark(titled)).toBe(true);
+    expect(isBrandMark(claudeFixtureMark)).toBe(true);
+  });
+
+  it("refuses a title with an attribute, an empty one, or one not first", () => {
+    const titles = [
+      `${open}<title lang="fr">Discord</title><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<title>Discord</title foo="x"><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<title></title><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<title> </title><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<title>Discord<b>x</b></title><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<path d="M0 0" fill="#000"/><title>Discord</title></svg>`,
+      `${open}<title>Discord</title></svg>`,
+      `${open}<title>Discord</title><title>Discord</title><path d="M0 0" fill="#000"/></svg>`,
+    ];
+    for (const svg of titles) {
+      expect(isBrandMark(svg), svg).toBe(false);
+    }
   });
 
   it("accepts several paths of the same mark", () => {
@@ -121,6 +144,14 @@ describe("brandMarkOf", () => {
         "discord",
       ),
     ).toBeNull();
+  });
+
+  it("renders the claude mark the fixture declares", () => {
+    const claude = {
+      ...bundleWith("claude.svg", { "claude.svg": claudeFixtureMark }),
+      kind: "claude",
+    };
+    expect(brandMarkOf([claude], "claude")).toBe(claudeFixtureMark);
   });
 
   it("does not resolve inherited object properties as icons", () => {
