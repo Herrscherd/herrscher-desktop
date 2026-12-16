@@ -66,6 +66,7 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
     brief: "",
     parent: "",
     previousAgents: [],
+    pullRequest: null,
     usage: null,
     ...overrides,
   };

@@ -1,3 +1,4 @@
+import { type PullRequestState, pullRequestNumber } from "./pr";
 import { isRow, type Row, text } from "./wire";
 
 export type SessionStatus = "running" | "paused" | "archived";
@@ -29,6 +30,12 @@ export interface SessionUsage {
   lastReply: string;
 }
 
+export interface SessionPullRequest {
+  number: number;
+  state: PullRequestState | null;
+  draft: boolean | null;
+}
+
 export interface Session {
   name: string;
   agent: string;
@@ -45,6 +52,7 @@ export interface Session {
   parent: string;
   usage: SessionUsage | null;
   previousAgents: PreviousAgent[];
+  pullRequest: SessionPullRequest | null;
 }
 
 function instant(row: Row, key: string): number | null {
@@ -59,6 +67,8 @@ function instant(row: Row, key: string): number | null {
 const statuses: readonly SessionStatus[] = ["running", "paused", "archived"];
 
 const previousStatuses: readonly PreviousAgentStatus[] = ["replied", "interrupted", "open"];
+
+const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged", "unknown"];
 
 function count(row: Row, key: string): number {
   const value = row[key];
@@ -88,6 +98,25 @@ function parsePreviousAgent(value: unknown): PreviousAgent | null {
     endedAt: instant(value, "ended_at"),
     durationMilliseconds: count(value, "duration_ms"),
     cost: count(value, "cost"),
+  };
+}
+
+function parsePullRequestState(value: unknown): PullRequestState | null {
+  return pullRequestStates.find((state) => state === value) ?? null;
+}
+
+function parseSessionPullRequest(value: unknown): SessionPullRequest | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const number = pullRequestNumber(value);
+  if (number === null) {
+    return null;
+  }
+  return {
+    number,
+    state: parsePullRequestState(value.state),
+    draft: typeof value.draft === "boolean" ? value.draft : null,
   };
 }
 
@@ -146,6 +175,7 @@ function parseSession(value: unknown): Session | null {
     parent: text(value, "parent"),
     usage: parseUsage(value.usage),
     previousAgents: parsePreviousAgents(value.previousAgents),
+    pullRequest: parseSessionPullRequest(value.pullRequest),
   };
 }
 
@@ -220,4 +250,18 @@ const statusTones: Record<SessionStatus, StatusTone> = {
 
 export function statusTone(status: SessionStatus): StatusTone {
   return statusTones[status];
+}
+
+export interface PullRequestMark {
+  number: string;
+  tone: "sage" | "di";
+}
+
+export function pullRequestMarkOf(session: Session): PullRequestMark | null {
+  const pullRequest = session.pullRequest;
+  if (pullRequest === null) {
+    return null;
+  }
+  const open = pullRequest.state === "open" && pullRequest.draft !== true;
+  return { number: String(pullRequest.number), tone: open ? "sage" : "di" };
 }

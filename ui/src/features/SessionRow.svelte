@@ -7,6 +7,7 @@ import {
   CircleDashed,
   CirclePause,
   CircleQuestionMark,
+  GitPullRequest,
   Icon,
   IconButton,
   Laptop,
@@ -27,7 +28,7 @@ import { isCapPause } from "../model/cap";
 import { activityInstant, sessionBadge } from "../model/groups";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { Registry } from "../model/registry.svelte";
-import { type Session, titleOf } from "../model/sessions";
+import { pullRequestMarkOf, type Session, titleOf } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import { durationText, elapsedText as formatElapsed } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
@@ -68,6 +69,7 @@ const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWait
 const working = $derived(busy || badge.kind === "working");
 const subagents = $derived(subagentsOf(sessions, session.name).length);
 const hostLabel = $derived(session.host === "" ? t("fleet.host.local") : session.host);
+const pullRequest = $derived(pullRequestMarkOf(session));
 const agentMark = $derived(registry.brandMark(session.agent));
 </script>
 
@@ -120,10 +122,18 @@ const agentMark = $derived(registry.brandMark(session.agent));
             <Text size="xs" tone="agent" numeric>{subagents}</Text>
           </Stack>
         {/if}
+        {#if pullRequest !== null}
+          <Stack direction="row" gapCss="var(--space-3)" align="center">
+            <Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />
+            <Text size="xs" tone="di" numeric>{pullRequest.number}</Text>
+          </Stack>
+        {/if}
         {#each session.gateways as gateway (gateway)}
           <GatewayMark svg={registry.brandMark(gateway)} size={11} tone="di" label={t("gateway.named", { name: gateway })} />
         {/each}
-        <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} />
+        <Text as="span" title={hostLabel}>
+          <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} />
+        </Text>
         {#if agentMark !== null}
           <SvgMark svg={agentMark} size={11} label={session.agent} />
         {/if}

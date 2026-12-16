@@ -57,7 +57,7 @@ function secureLink(row: Row, key: string): string | null {
   }
 }
 
-function pullRequestNumber(row: Row): number | null {
+export function pullRequestNumber(row: Row): number | null {
   const number = row.number;
   return typeof number === "number" && Number.isInteger(number) && number > 0 ? number : null;
 }

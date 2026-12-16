@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isOpen,
   parseSessionList,
+  pullRequestMarkOf,
   type Session,
   sortRecent,
   statusTone,
@@ -61,6 +62,7 @@ describe("parseSessionList", () => {
         brief: "",
         parent: "",
         previousAgents: [],
+        pullRequest: null,
         usage: {
           cost: 0.42,
           tokensIn: 1200,
@@ -142,6 +144,46 @@ describe("parseSessionList", () => {
     ]);
   });
 
+  it("reads the pull request number, state and draft when the session has one", () => {
+    const [session] =
+      parseSessionList(
+        JSON.stringify([
+          {
+            ...row,
+            pullRequest: {
+              number: 276,
+              state: "open",
+              draft: true,
+              url: "https://example.test/pr/276",
+            },
+          },
+        ]),
+      ) ?? [];
+    expect(session?.pullRequest).toEqual({ number: 276, state: "open", draft: true });
+  });
+
+  it("reads no pull request when the daemon sends none", () => {
+    const [session] = parseSessionList(JSON.stringify([row])) ?? [];
+    expect(session?.pullRequest).toBeNull();
+  });
+
+  it("drops a pull request whose number is not a positive whole number", () => {
+    for (const number of [0, -3, 1.5, "276", null]) {
+      const [session] =
+        parseSessionList(JSON.stringify([{ ...row, pullRequest: { number, state: "open" } }])) ??
+        [];
+      expect(session?.pullRequest).toBeNull();
+    }
+  });
+
+  it("keeps the pull request number and nulls the state and draft it cannot read", () => {
+    const [session] =
+      parseSessionList(
+        JSON.stringify([{ ...row, pullRequest: { number: 12, state: "vide", draft: "oui" } }]),
+      ) ?? [];
+    expect(session?.pullRequest).toEqual({ number: 12, state: null, draft: null });
+  });
+
   it("keeps a session without agent or usage", () => {
     const bare = {
       name: "notes",
@@ -208,6 +250,36 @@ describe("statusTone", () => {
   });
 });
 
+describe("pullRequestMarkOf", () => {
+  function withPullRequest(pullRequest: Record<string, unknown>): Session {
+    const [session] =
+      parseSessionList(
+        JSON.stringify([{ ...row, pullRequest: { number: 276, ...pullRequest } }]),
+      ) ?? [];
+    if (session === undefined) {
+      throw new Error("fixture with a pull request did not parse");
+    }
+    return session;
+  }
+
+  it("shows an open pull request with its number in the sage tone", () => {
+    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: false }))).toEqual({
+      number: "276",
+      tone: "sage",
+    });
+  });
+
+  it("dims an open draft, a closed or a merged pull request", () => {
+    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }))?.tone).toBe("di");
+    expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }))?.tone).toBe("di");
+    expect(pullRequestMarkOf(withPullRequest({ state: "merged", draft: false }))?.tone).toBe("di");
+  });
+
+  it("shows nothing for a session without a pull request", () => {
+    expect(pullRequestMarkOf(sessionNamed("revue", {}))).toBeNull();
+  });
+});
+
 describe("titleOf", () => {
   it("prefers the task, and falls back to the session name", () => {
     expect(titleOf(sessionNamed("revue", {}))).toBe("revue");
@@ -251,5 +323,17 @@ describe("withTitles", () => {
   it("clears a title the daemon no longer reports", () => {
     const sessions = [{ ...sessionNamed("fix-auth", {}), title: "Ancien titre" }];
     expect(withTitles(sessions, () => "")[0]?.title).toBe("");
+  });
+
+  it("returns a new list in which only the retitled session is a new object", () => {
+    const untouched = { ...sessionNamed("revue", {}), title: "Relecture" };
+    const sessions = [{ ...sessionNamed("fix-auth", {}), title: "Ancien titre" }, untouched];
+    const titled = withTitles(sessions, (name) =>
+      name === "fix-auth" ? "Correction auth" : "Relecture",
+    );
+    expect(titled).not.toBe(sessions);
+    expect(titled[0]?.title).toBe("Correction auth");
+    expect(titled[1]).toBe(untouched);
+    expect(titled[0]).not.toBe(sessions[0]);
   });
 });
