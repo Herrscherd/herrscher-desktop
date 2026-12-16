@@ -213,16 +213,13 @@ function usageRow(row: ReturnType<typeof sessionRow>, usage: Record<string, unkn
 }
 
 const protocolRows = [
-  {
-    ...sessionRow(
-      "protocole-client",
-      "",
-      "running",
-      1.42,
-      "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
-    ),
-    task: "Inventaire du protocole client",
-  },
+  sessionRow(
+    "protocole-client",
+    "",
+    "running",
+    1.42,
+    "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
+  ),
   usageRow(
     sessionRow("inventaire-tui", "protocole-client", "running", 0.31, "lit les clients TUI et web"),
     { tool_calls: 3 },
