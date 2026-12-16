@@ -34,14 +34,14 @@ const contextShare = $derived(
 const modelLine = $derived(info === null ? "" : [info.model, info.effort].filter((part) => part !== "").join(", "));
 </script>
 
-<SidePanel label={t("subagents.lineage")} fid="sous-agents-lignee" flush>
+<SidePanel label={t("subagents.lineage")} flush>
   {#snippet header()}
     <Icon glyph={UsersGlyph} size={13} tone="di" />
     <Text size="xs" tone="fg" weight={600}>{t("subagents.lineage")}</Text>
     <Spacer />
     <Text size="xs" tone="di" numeric>{t("subagents.lineageRunning", { count: running })}</Text>
   {/snippet}
-  <Stack direction="column" gap={3} paddingCss="12px 14px">
+  <Stack direction="column" gap={3} paddingCss="12px 14px" fid="sous-agents-lignee">
     <Stack direction="column">
       {#each treeRows as row, index (row.session.name)}
         <Indent depth={row.depth}>
