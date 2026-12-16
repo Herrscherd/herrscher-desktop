@@ -433,23 +433,23 @@ function offendersIn(
 }
 
 describe("tokens de design dans les composants", () => {
-  it("n'écrit aucune couleur littérale hors de la feuille de tokens", () => {
+  it("n'écrit aucune couleur littérale dans les fichiers de style et les .ts de lib/ui, hors de la feuille de tokens", () => {
     expect(offendersIn(colourOffenders, guardedFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune couleur nommée en valeur CSS hors de la feuille de tokens", () => {
+  it("n'écrit aucune couleur nommée en valeur CSS dans les fichiers de style, hors de la feuille de tokens", () => {
     expect(offendersIn(namedColourOffenders, guardedFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune taille de police, marge, padding, gap ou hauteur de ligne en px hors de la feuille de tokens", () => {
+  it("n'écrit aucune taille de police, marge, padding, gap ou line-height en px dans les fichiers de style et les .ts de lib/ui, hors de la feuille de tokens", () => {
     expect(offendersIn(sizeOffenders, guardedFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune hauteur de ligne en px dans la prop lineHeight hors de la feuille de tokens", () => {
+  it("n'écrit aucune hauteur de ligne en px dans la prop lineHeight, dans les fichiers de style et les .ts de lib/ui, hors de la feuille de tokens", () => {
     expect(offendersIn(lineHeightPropOffenders, guardedFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune longueur en px dans un littéral de chaîne ou de template hors de la feuille de tokens", () => {
+  it("n'écrit aucune longueur en px dans un littéral de chaîne ou de template des .ts hors tests", () => {
     expect(offendersIn(stringPixelOffenders, scriptFiles)).toEqual([]);
   });
 
