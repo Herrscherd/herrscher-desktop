@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Column, EmptyState, MessageSquare, Pane, ScrollArea, Stack, Text } from "../lib/ui";
+import { Column, Crumb, EmptyState, MessageSquare, Pane, ScrollArea, Stack, Text } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import type { SubagentsMode } from "../model/registry";
 import { Salon } from "../model/salon.svelte";
@@ -51,7 +51,11 @@ onDestroy(() => salon.close());
 {#if threadShown && focusSession !== null}
   <Pane label={t("subagents.label")} fid="sous-agents-top">
     {#snippet header()}
-      <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
+      {#if focusInfo !== null && focusInfo.project !== ""}
+        <Crumb initials={focusInfo.project.slice(0, 2).toUpperCase()} project={focusInfo.project} title={titleOf(focusSession)} />
+      {:else}
+        <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
+      {/if}
     {/snippet}
     <Stack direction="row" grow fid="sous-agents-fil">
       <ScrollArea label={t("conversation.label")} stickToEnd>

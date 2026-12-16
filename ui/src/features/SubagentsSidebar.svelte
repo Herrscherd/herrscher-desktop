@@ -1,6 +1,24 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Chip, Indent, IconButton, ListItem, PanelLeft, SearchField, SectionLabel, Sidebar, SquarePen, Stack, Text } from "../lib/ui";
+import {
+  Bot,
+  Chip,
+  GitBranch,
+  Icon,
+  IconButton,
+  Indent,
+  Kbd,
+  ListFilter,
+  ListItem,
+  PanelLeft,
+  SearchField,
+  SectionLabel,
+  Sidebar,
+  SquarePen,
+  Stack,
+  Text,
+  Users,
+} from "../lib/ui";
 import type { SubagentsMode } from "../model/registry";
 import { titleOf } from "../model/sessions";
 import { subagentThread, subagentsOf } from "../model/subagents";
@@ -26,20 +44,45 @@ let { workspace, parent, focus, mode, version, overlay = false, onhide, onnew, o
 const { t } = useLocale();
 
 let query = $state("");
+let runningOnly = $state(false);
+let searchInput: HTMLInputElement | null = $state(null);
 const needle = $derived(query.trim().toLowerCase());
 
 function matches(label: string): boolean {
   return needle === "" || label.toLowerCase().includes(needle);
 }
 
-const hostCount = $derived(workspace.hostRows.length);
+function focusSearch(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    searchInput?.focus();
+  }
+}
+
+function toggleRunning() {
+  runningOnly = !runningOnly;
+}
+
 const salons = $derived(
   workspace.sessions.filter((session) => subagentsOf(workspace.sessions, session.name).length > 0 && matches(titleOf(session))),
 );
 const allThreads = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
-const threads = $derived(allThreads.filter((entry) => matches(entry.task === "" ? entry.name : entry.task)));
+const threads = $derived(
+  allThreads.filter(
+    (entry) => matches(entry.task === "" ? entry.name : entry.task) && (!runningOnly || entry.status === "running"),
+  ),
+);
+const threadRows = $derived(
+  threads.map((entry, index) => ({
+    entry,
+    last: index === threads.length - 1 || (threads[index + 1]?.depth ?? 0) <= entry.depth,
+  })),
+);
 const running = $derived(allThreads.filter((entry) => entry.status === "running").length);
+const hostCount = $derived(workspace.hostRows.length);
 </script>
+
+<svelte:window onkeydown={focusSearch} />
 
 <Sidebar label={t("subagents.label")} fid="sous-agents-sidebar" {overlay}>
   {#snippet header()}
@@ -52,25 +95,42 @@ const running = $derived(allThreads.filter((entry) => entry.status === "running"
   {/snippet}
   {#snippet children()}
     <Stack direction="row" align="center" gap={1} padding={2}>
-      <SearchField bind:value={query} label={t("sessions.searchLabel")} placeholder={t("sessions.search")} />
+      <SearchField bind:value={query} bind:ref={searchInput} label={t("sessions.searchLabel")} placeholder={t("sessions.search")}>
+        {#snippet hint()}
+          <Kbd decorative>{t("focus.modifier.ctrl")}</Kbd>
+          <Kbd decorative>K</Kbd>
+        {/snippet}
+      </SearchField>
+      <IconButton glyph={ListFilter} label={t("subagents.filter")} active={runningOnly} onclick={toggleRunning} />
       <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
     </Stack>
-    <SectionLabel>{t("subagents.salons")}</SectionLabel>
+    <SectionLabel>
+      {#snippet lead()}<Icon glyph={Users} size={11} tone="di" />{/snippet}
+      {t("subagents.salons")}
+    </SectionLabel>
     {#each salons as salon (salon.name)}
       <ListItem active={salon.name === parent && focus === ""} onclick={() => onsalon(salon.name)}>
         <Text size="md" truncate>{titleOf(salon)}</Text>
       </ListItem>
     {/each}
-    <SectionLabel>{t("lineage.label")}</SectionLabel>
+    <SectionLabel>
+      {#snippet lead()}<Icon glyph={GitBranch} size={11} tone="di" />{/snippet}
+      {t("lineage.label")}
+    </SectionLabel>
     <ListItem active={mode === "lignee"} onclick={() => onlignee(parent, focus)}>
       <Text size="md" truncate>{t("lineage.running", { count: running })}</Text>
     </ListItem>
-    <SectionLabel>{t("subagents.threads")}</SectionLabel>
-    {#each threads as entry (entry.name)}
-      <Indent depth={entry.depth}>
-        <ListItem active={entry.name === focus} onclick={() => onfil(parent, entry.name)}>
-          <SubagentLine name={entry.name} task={entry.task} status={entry.status} />
-        </ListItem>
+    <SectionLabel>
+      {#snippet lead()}<Icon glyph={Bot} size={11} tone="di" />{/snippet}
+      {t("subagents.threads")}
+    </SectionLabel>
+    {#each threadRows as row (row.entry.name)}
+      <Indent depth={row.entry.depth}>
+        <div class="branch" class:child={row.entry.depth > 0} class:last={row.last}>
+          <ListItem active={row.entry.name === focus} onclick={() => onfil(parent, row.entry.name)}>
+            <SubagentLine name={row.entry.name} task={row.entry.task} status={row.entry.status} />
+          </ListItem>
+        </div>
       </Indent>
     {/each}
   {/snippet}
@@ -80,3 +140,32 @@ const running = $derived(allThreads.filter((entry) => entry.status === "running"
     </Stack>
   {/snippet}
 </Sidebar>
+
+<style>
+  .branch {
+    position: relative;
+  }
+
+  .branch.child::before {
+    content: "";
+    position: absolute;
+    left: -13px;
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px solid var(--line3);
+  }
+
+  .branch.child.last::before {
+    bottom: auto;
+    height: 14px;
+  }
+
+  .branch.child::after {
+    content: "";
+    position: absolute;
+    left: -13px;
+    top: 13px;
+    width: 9px;
+    border-top: 1.5px solid var(--line3);
+  }
+</style>

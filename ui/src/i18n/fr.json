@@ -116,6 +116,7 @@
   "subagents.empty": "Aucun sous-agent dans cette session",
   "subagents.salons": "Salons",
   "subagents.threads": "Fils des sous-agents",
+  "subagents.filter": "Afficher seulement les fils en cours",
   "subagents.open": "Voir le fil",
   "subagents.openNamed": "Voir le fil de {name}",
   "subagents.previousTitle": "Agents précédents",

@@ -116,6 +116,7 @@
   "subagents.empty": "No sub-agent in this session",
   "subagents.salons": "Salons",
   "subagents.threads": "Sub-agent threads",
+  "subagents.filter": "Show only running threads",
   "subagents.open": "View thread",
   "subagents.openNamed": "View the thread of {name}",
   "subagents.previousTitle": "Previous agents",
