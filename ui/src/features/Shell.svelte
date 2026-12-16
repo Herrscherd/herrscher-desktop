@@ -323,6 +323,12 @@ onMount(() => {
       parent={subagentsScreen.parent}
       focus={subagentsScreen.focus}
       mode={subagentsScreen.mode}
+      onconversation={() => {
+        workspace.select(subagentsScreen.parent);
+        registry.open(sessionsRoute);
+      }}
+      onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
+      onsalon={(parent) => registry.open(subagentsRoute(parent))}
     />
   {:else if settingsOpen}
     <SettingsView

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Column, Crumb, EmptyState, Icon, MessageSquare, Pane, ScrollArea, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { Column, Crumb, EmptyState, Icon, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import { Salon } from "../model/salon.svelte";
@@ -11,6 +11,7 @@ import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import SalonFeed from "./SalonFeed.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
+import SubagentLine from "./SubagentLine.svelte";
 import { statusLook } from "./status";
 import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
@@ -19,9 +20,12 @@ interface Props {
   parent: string;
   focus: string;
   mode: SubagentsMode;
+  onconversation: () => void;
+  onfil: (parent: string, focus: string) => void;
+  onsalon: (parent: string) => void;
 }
 
-let { workspace, parent, focus, mode }: Props = $props();
+let { workspace, parent, focus, mode, onconversation, onfil, onsalon }: Props = $props();
 const { language, t } = useLocale();
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
@@ -90,12 +94,41 @@ onDestroy(() => salon.close());
     {#snippet header()}
       {#if parentSession !== null}
         <Text size="md" tone="tx" truncate>{titleOf(parentSession)}</Text>
+        <Segmented
+          label={t("conversation.label")}
+          options={[
+            { value: "conversation", label: t("conversation.tab") },
+            { value: "coulisses", label: t("salon.tab") },
+          ]}
+          value="coulisses"
+          onselect={(value) => {
+            if (value === "conversation") {
+              onconversation();
+            }
+          }}
+        />
       {/if}
     {/snippet}
-    {#if entries.length === 0}
-      <EmptyState glyph={MessageSquare} title={t("subagents.empty")} />
-    {:else}
-      <SalonFeed {salon} {workspace} agents={salonAgents} />
-    {/if}
+    <Stack direction="row" grow fid="sous-agents-salon">
+      <Stack direction="column" basisCss="220px" padding={2} gap={1}>
+        <SectionLabel>{t("subagents.salons")}</SectionLabel>
+        <ListItem active={focus === ""} onclick={() => onsalon(parent)}>
+          <Text size="md" truncate>{t("salon.tab")}</Text>
+          <Spacer />
+          <Text size="xs" tone="di" numeric>{entries.length}</Text>
+        </ListItem>
+        <SectionLabel>{t("subagents.threads")}</SectionLabel>
+        {#each entries as entry (entry.name)}
+          <ListItem active={entry.name === focus} onclick={() => onfil(parent, entry.name)}>
+            <SubagentLine name={entry.name} task={entry.task} status={entry.status} />
+          </ListItem>
+        {/each}
+      </Stack>
+      {#if entries.length === 0}
+        <EmptyState glyph={MessageSquare} title={t("subagents.empty")} />
+      {:else}
+        <SalonFeed {salon} {workspace} agents={salonAgents} />
+      {/if}
+    </Stack>
   </Pane>
 {/if}
