@@ -29,6 +29,11 @@ const salonAgents = $derived(parentSession === null ? [] : [parentSession, ...en
 const focusSession = $derived(focus === "" ? null : (workspace.sessions.find((session) => session.name === focus) ?? null));
 const focusEntry = $derived(entries.find((entry) => entry.name === focus) ?? null);
 const focusInfo = $derived(focusSession === null ? null : workspace.infoOf(focusSession.name));
+const contextLabel = $derived(
+  focusInfo === null || focusInfo.contextWindow <= 0
+    ? ""
+    : `${focusInfo.contextTokens.toLocaleString(language)} / ${focusInfo.contextWindow.toLocaleString(language)}`,
+);
 const threadShown = $derived(mode !== "salon" && focusSession !== null);
 const followed = $derived(
   threadShown ? [focus] : salonAgents.map((agent) => agent.name),
@@ -72,13 +77,21 @@ onDestroy(() => salon.close());
         {/if}
       </ScrollArea>
       {#if mode === "lignee" && focusEntry !== null}
-        <Column>
+        <Stack direction="column" fid="sous-agents-lignee">
           <Text size="xs" tone="di">{t("subagents.detail.title")}</Text>
-          <Text size="sm" tone="tx">{t("subagents.detail.agent", { name: focusSession.agent })}</Text>
-          <Text size="sm" tone="tx" numeric>{t("subagents.detail.turns", { count: focusEntry.turns })}</Text>
-          <Text size="sm" tone="tx" numeric>{t("subagents.detail.calls", { count: focusEntry.toolCalls })}</Text>
-          <Text size="sm" tone="tx" numeric>{t("subagents.detail.cost", { amount: formatDollars(language, focusEntry.cost) })}</Text>
-        </Column>
+          <Stack direction="row" gap={2}>
+            <Text size="xs" tone="di">{t("subagents.detail.model")}</Text>
+            <Text size="xs" tone="tx" truncate>{focusInfo?.model ?? ""}</Text>
+          </Stack>
+          <Stack direction="row" gap={2}>
+            <Text size="xs" tone="di">{t("subagents.detail.context")}</Text>
+            <Text size="xs" tone="tx" numeric>{contextLabel}</Text>
+          </Stack>
+          <Stack direction="row" gap={2}>
+            <Text size="xs" tone="di">{t("subagents.detail.cost")}</Text>
+            <Text size="xs" tone="tx" numeric>{formatDollars(language, focusEntry.cost)}</Text>
+          </Stack>
+        </Stack>
       {/if}
     </Stack>
   </Pane>
