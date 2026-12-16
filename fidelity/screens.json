@@ -47,6 +47,14 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "ReviewFooter",
+      "maquette": "design/maquettes/Revue.dc.html",
+      "route": "/?fixture=ReviewFooter",
+      "ready": "review-footer",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "Flotte",
       "maquette": "design/maquettes/Flotte.dc.html",
       "route": "/?fixture=Flotte",
@@ -59,6 +67,15 @@
       "maquette": "design/maquettes/Revue.dc.html",
       "route": "/?fixture=ReviewOpen",
       "ready": "review-counters",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "ModeRevue",
+      "maquette": "design/maquettes/ModeRevue.dc.html",
+      "route": "/?fixture=ModeRevue",
+      "ready": "review-footer",
+      "maquetteReady": "text=Commits 7",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -105,6 +122,15 @@
       "ready": "approvals-projects",
       "status": "en-cours",
       "maxPixelsDiffering": 0
+    }
+  ],
+  "boxChecks": [
+    {
+      "name": "ModeRevueAgeLong",
+      "route": "/?fixture=ModeRevueAgeLong",
+      "ready": "review-footer",
+      "inside": [{ "inner": "review-thread-resolve", "outer": "review-thread-card" }],
+      "untruncated": ["review-thread-resolve"]
     }
   ]
 }

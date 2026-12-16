@@ -59,6 +59,7 @@ export {
   FileCode,
   FilePen,
   FileText,
+  Folder,
   FolderGit2,
   FolderTree,
   GitBranch,

@@ -1,6 +1,7 @@
 import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
+import { reviewRoute } from "../model/registry";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { type FixtureFrame, salonTurns } from "./events";
 
@@ -13,7 +14,7 @@ interface FixtureScreenBase {
 export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
-  | { kind: "view"; view: string; session?: string }
+  | { kind: "view"; view: string; session?: string; params?: Record<string, string> }
   | { kind: "subagents"; parent: string; focus: string; mode: "salon" | "fil" | "lignee" };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
@@ -115,9 +116,10 @@ const modelList = {
 };
 
 const minuteMs = 60_000;
+const fixtureNowMs = Date.parse("2026-12-16T10:00:00Z");
 
 function minutesAgo(minutes: number): string {
-  return new Date(Date.now() - minutes * minuteMs).toISOString();
+  return new Date(fixtureNowMs - minutes * minuteMs).toISOString();
 }
 
 const profileRevision = "0".repeat(64);
@@ -389,7 +391,7 @@ const executionMonthSpend = {
   },
 };
 
-const reviewedSession = "revue-desk";
+const reviewedSession = "inventaire-protocole";
 
 const reviewedSessions = [
   {
@@ -402,41 +404,80 @@ const reviewedSessions = [
     branch: "session/revue-desk",
     account: "Personnel",
     gateways: [],
-    task: "Annuler un fichier depuis la revue",
+    task: "Inventaire du protocole client",
     parent: "",
     usage: null,
   },
 ];
 
-const discardedPatch = [
-  "diff --git a/src/app.txt b/src/app.txt",
-  "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
-  "--- a/src/app.txt",
-  "+++ b/src/app.txt",
-  "@@ -1,2 +1,2 @@",
-  " one",
-  "-two",
-  "+changed",
-  "",
-].join("\n");
+const schemaHunks = [
+  "@@ -41,18 +41,27 @@ func (s *Schema) Validate(msg Message) error {",
+  ' \tif msg.Kind == "" {',
+  " \t\treturn ErrMissingKind",
+  " \t}",
+  '-\tif s.legacy && msg.Kind == "status_v1" {',
+  "-\t\treturn s.validateLegacy(msg)",
+  "-\t}",
+  "+\tspec, ok := s.kinds[msg.Kind]",
+  "+\tif !ok {",
+  '+\t\treturn fmt.Errorf("%w: %s", ErrUnknownKind, msg.Kind)',
+  "+\t}",
+  " \tfor _, field := range spec.Required {",
+  " \t\tif _, ok := msg.Fields[field]; !ok {",
+  "-\t\t\treturn ErrMissingField",
+  "+\t\t\treturn &FieldError{Kind: msg.Kind, Field: field}",
+  " \t\t}",
+  " \t}",
+  " \treturn nil",
+  " }",
+  "+",
+  "+func (e *FieldError) Unwrap() error { return ErrMissingField }",
+  "@@ -88,9 +97,6 @@ func Load(path string) (*Schema, error) {",
+  " \ts := &Schema{kinds: map[string]Spec{}}",
+  '-\ts.legacy = os.Getenv("HERRSCHER_LEGACY") != ""',
+  " \treturn s, s.load(path)",
+];
+
+const plainHunk = ["@@ -1,2 +1,2 @@", " one", "-two", "+changed"];
+
+function reviewedFilePatch(path: string): string {
+  const body = path === "core/contracts/schema.go" ? schemaHunks : plainHunk;
+  return [
+    `diff --git a/${path} b/${path}`,
+    "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
+    `--- a/${path}`,
+    `+++ b/${path}`,
+    ...body,
+    "",
+  ].join("\n");
+}
+
+const reviewedFiles = [
+  { path: "core/contracts/schema.go", added: 96, removed: 31 },
+  { path: "core/contracts/schema_test.go", added: 10, removed: 3 },
+  { path: "core/contracts/session.go", added: 22, removed: 14 },
+  { path: "docs/protocol/inventory.md", added: 184, removed: 0 },
+];
 
 const reviewedChanges = {
   base: "main",
   head: "session/revue-desk",
-  files: [
-    {
-      path: "src/app.txt",
-      oldPath: null,
-      status: "modified",
-      binary: false,
-      added: 1,
-      removed: 1,
-      patch: discardedPatch,
-      truncated: false,
-      fingerprint: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
-    },
-  ],
-  totals: { files: 1, added: 1, removed: 1 },
+  files: reviewedFiles.map((file) => ({
+    path: file.path,
+    oldPath: null,
+    status: "modified",
+    binary: false,
+    added: file.added,
+    removed: file.removed,
+    patch: reviewedFilePatch(file.path),
+    truncated: false,
+    fingerprint: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+  })),
+  totals: {
+    files: reviewedFiles.length,
+    added: reviewedFiles.reduce((sum, file) => sum + file.added, 0),
+    removed: reviewedFiles.reduce((sum, file) => sum + file.removed, 0),
+  },
   truncated: false,
 };
 
@@ -501,7 +542,127 @@ const longReviewedBase =
 const longReviewedBranch =
   "session/revue-desk-correction-de-la-troncature-des-noms-de-branche-longs";
 
-function reviewReplies(base: string, branch: string, gitAvailable = true): Record<string, string> {
+const footerBase = "master";
+const footerBranch = "feat/protocol-schema";
+const footerThread = {
+  id: "footer-thread",
+  path: "core/contracts/schema.go",
+  line: 52,
+  resolved: false,
+  comments: [
+    {
+      author: "Toi",
+      body: "Garde le sentinel derrière FieldError pour que errors.Is marche encore côté passerelles.",
+      createdAt: minutesAgo(0),
+    },
+  ],
+};
+
+const footerThreadAgeLong = {
+  ...footerThread,
+  comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
+};
+
+const recordedPullRequestReplies: Record<string, string> = {
+  [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({
+    recorded: true,
+    number: 286,
+    url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
+    state: "open",
+    draft: false,
+    merge: "clean",
+    checks: "passed",
+    headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
+  }),
+  [`session pr status --name=${reviewedSession} --json`]: JSON.stringify({
+    title: "Schéma neutre du protocole client",
+    head: footerBranch,
+    base: footerBase,
+  }),
+  [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
+    {
+      name: "ui",
+      status: "completed",
+      conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+    {
+      name: "rust",
+      status: "completed",
+      conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+    {
+      name: "fidelity",
+      status: "completed",
+      conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+  ]),
+};
+
+const reviewedCommits = {
+  commits: [
+    {
+      sha: "7c3e91a0d4b2f6e8a1c5d9b3e7f0a2c4d6b8e0f1",
+      shortSha: "7c3e91a",
+      subject: "feat(protocole): schéma JSON des sessions",
+      author: "Akayashuu",
+      authoredAt: "2026-12-15T16:42:00Z",
+    },
+    {
+      sha: "a4f2d8c1e9b30716f5d2a8e4c9b1f7d3a6e02c58",
+      shortSha: "a4f2d8c",
+      subject: "feat(protocole): versions sur les messages",
+      author: "Akayashuu",
+      authoredAt: "2026-12-15T15:10:00Z",
+    },
+    {
+      sha: "d19b6e3f0a7c2854b8e1d4f9a63c0e7b5d2f1a96",
+      shortSha: "d19b6e3",
+      subject: "test(protocole): fixtures de compatibilité v1",
+      author: "Akayashuu",
+      authoredAt: "2026-12-15T11:37:00Z",
+    },
+    {
+      sha: "3e8c0b5a7d1f94e62c0a8b7d5f3e1a9c4b6d2e07",
+      shortSha: "3e8c0b5",
+      subject: "refactor(protocole): types générés depuis le schéma",
+      author: "Akayashuu",
+      authoredAt: "2026-12-14T18:05:00Z",
+    },
+    {
+      sha: "f6a1d9c4e2b07835a9d6c1f4e8b2a0d7c3e5f912",
+      shortSha: "f6a1d9c",
+      subject: "docs(protocole): décrire les champs obligatoires",
+      author: "Akayashuu",
+      authoredAt: "2026-12-14T14:23:00Z",
+    },
+    {
+      sha: "b02e7c9d5a4f1386e0b7d2c8a5f9e3b1d4c6a738",
+      shortSha: "b02e7c9",
+      subject: "fix(protocole): accepter les champs inconnus",
+      author: "Akayashuu",
+      authoredAt: "2026-12-14T10:51:00Z",
+    },
+    {
+      sha: "e5d3a8f1c6b29047d1e5a3c8f6b0d2e9a7c4f163",
+      shortSha: "e5d3a8f",
+      subject: "chore(protocole): retirer l’ancien parseur",
+      author: "Akayashuu",
+      authoredAt: "2026-12-13T17:08:00Z",
+    },
+  ],
+  total: 7,
+  truncated: false,
+};
+
+function reviewReplies(
+  base: string,
+  branch: string,
+  gitAvailable = true,
+  threads: readonly unknown[] = [],
+): Record<string, string> {
   return {
     ...shellReplies,
     "session list --json": JSON.stringify(reviewedSessions),
@@ -518,8 +679,16 @@ function reviewReplies(base: string, branch: string, gitAvailable = true): Recor
           }),
         }
       : {}),
+    [`session changes --name=${reviewedSession} --json --summary`]: JSON.stringify({
+      base,
+      head: reviewedChanges.head,
+      files: [],
+      totals: reviewedChanges.totals,
+      truncated: false,
+    }),
+    [`session commits --name=${reviewedSession} --json`]: JSON.stringify(reviewedCommits),
     [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
-    [`session pr comments --name=${reviewedSession} --json`]: "[]",
+    [`session pr comments --name=${reviewedSession} --json`]: JSON.stringify(threads),
     "approve list --json": "[]",
     "host list --json": "[]",
     "schedule list --json": "[]",
@@ -707,6 +876,22 @@ const fleetUsage = {
   },
 };
 
+const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => ({
+  name,
+  abbrev: "",
+  repos: [],
+}));
+
+const reviewSidebarRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
+
+const reviewSidebarReplies: Record<string, string> = {
+  "session list --json": JSON.stringify(reviewSidebarRows),
+  "session overview": JSON.stringify(fleetOverview),
+  "session info": JSON.stringify(fleetSessionInfos),
+  "usage --range 24h --json": JSON.stringify(fleetUsage),
+  "project list --json": JSON.stringify(fleetProjects),
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   SessionSuivre: {
     kind: "session",
@@ -772,6 +957,41 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: reviewedSession,
     replies: reviewReplies(longReviewedBase, longReviewedBranch),
   },
+  ReviewFooter: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("changes").params,
+    session: reviewedSession,
+    overlay: { nowMs: fixtureNowMs },
+    replies: {
+      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
+      ...reviewSidebarReplies,
+    },
+  },
+  ModeRevue: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: reviewedSession,
+    overlay: { nowMs: fixtureNowMs },
+    replies: {
+      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
+      ...reviewSidebarReplies,
+      ...recordedPullRequestReplies,
+    },
+  },
+  ModeRevueAgeLong: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: reviewedSession,
+    overlay: { nowMs: fixtureNowMs },
+    replies: {
+      ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
+      ...reviewSidebarReplies,
+      ...recordedPullRequestReplies,
+    },
+  },
   ReviewGitUnavailable: {
     kind: "session",
     session: reviewedSession,
@@ -780,8 +1000,13 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReviewOpen: {
     kind: "view",
     view: "review",
+    params: reviewRoute("changes").params,
     session: reviewedSession,
-    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
+    overlay: { nowMs: fixtureNowMs },
+    replies: {
+      ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
+      ...reviewSidebarReplies,
+    },
   },
   Flotte: {
     kind: "view",

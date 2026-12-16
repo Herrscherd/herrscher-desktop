@@ -25,7 +25,7 @@ import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
-import { nativeRoute, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
+import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -73,6 +73,8 @@ const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
 const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
+const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
+const reviewTab = $derived(reviewTabOf(registry.route));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
 const subagentsScreen = $derived(
   registry.route.source === "native" && registry.route.view === "subagents"
@@ -278,6 +280,27 @@ onMount(() => {
 
 <svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} onkeydown={onShortcutKeydown} onfocus={() => void registry.refresh()} />
 
+{#snippet sessionsPane()}
+  {#if panes.list}
+    <SessionList
+      {workspace}
+      version={workspace.version}
+      selected={workspace.selectedName}
+      turnRunning={workspace.turnRunning}
+      onselect={(name) => {
+        workspace.select(name);
+        if (sidebarOverlay) {
+          hideSidebar();
+        }
+      }}
+      overlay={sidebarOverlay}
+      onhide={hideSidebar}
+      onnew={() => {
+        newSessionOpen = true;
+      }}
+    />
+  {/if}
+{/snippet}
 <ShellColumn>
 {#snippet children()}
 <Frame>
@@ -315,7 +338,13 @@ onMount(() => {
       onrules={() => registry.open(settingsRoute("approvals"))}
     />
   {:else if reviewOpen}
-    <ReviewView {workspace} />
+    {@render sessionsPane()}
+    <ReviewView
+      {workspace}
+      reviewersPanel={reviewersPanel}
+      initialTab={reviewTab}
+      onconversation={() => registry.open(sessionsRoute)}
+    />
   {:else if agentsOpen}
     <AgentsView
       {workspace}
@@ -376,25 +405,7 @@ onMount(() => {
       {registry}
     />
   {:else}
-    {#if panes.list}
-      <SessionList
-        {workspace}
-        version={workspace.version}
-        selected={workspace.selectedName}
-        turnRunning={workspace.turnRunning}
-        onselect={(name) => {
-          workspace.select(name);
-          if (sidebarOverlay) {
-            hideSidebar();
-          }
-        }}
-        overlay={sidebarOverlay}
-        onhide={hideSidebar}
-        onnew={() => {
-          newSessionOpen = true;
-        }}
-      />
-    {/if}
+    {@render sessionsPane()}
     {#if newSessionOpen}
       <NewSession
         {workspace}

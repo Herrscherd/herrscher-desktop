@@ -42,8 +42,32 @@ export function settingsRoute(section: string): Route {
   return { source: "native", view: "settings", params: { section } };
 }
 
-export function nativeRoute(view: string): Route {
-  return { source: "native", view, params: {} };
+export function nativeRoute(view: string, params: Record<string, string> = {}): Route {
+  return { source: "native", view, params };
+}
+
+export const reviewScopes = ["revue", "changes"] as const;
+
+export type ReviewScope = (typeof reviewScopes)[number];
+
+export const reviewTabs = ["files", "conversation", "checks", "commits"] as const;
+
+export type ReviewTab = (typeof reviewTabs)[number];
+
+export function reviewRoute(scope: ReviewScope, options: { tab?: ReviewTab } = {}): Route {
+  const params: Record<string, string> = { scope };
+  if (options.tab !== undefined) {
+    params.tab = options.tab;
+  }
+  return nativeRoute("review", params);
+}
+
+export function reviewScopeOf(route: Route): ReviewScope {
+  return reviewScopes.find((scope) => scope === route.params.scope) ?? "revue";
+}
+
+export function reviewTabOf(route: Route): ReviewTab {
+  return reviewTabs.find((tab) => tab === route.params.tab) ?? "files";
 }
 
 export type SubagentsMode = "salon" | "fil" | "lignee";
@@ -85,6 +109,16 @@ const nativeRail: RailDraft[] = [
   }),
 ];
 
+function routeOfNativeEntry(view: string): Route {
+  if (view === "settings") {
+    return settingsRoute("hosts");
+  }
+  if (view === "review") {
+    return reviewRoute("revue");
+  }
+  return nativeRoute(view);
+}
+
 interface NativeOptions {
   footer?: boolean;
   hideable?: boolean;
@@ -105,7 +139,7 @@ function nativeEntry(
       options.description === undefined ? null : { kind: null, key: options.description },
     iconName,
     pluginIcons: {},
-    route: view === "settings" ? settingsRoute("hosts") : { source: "native", view, params: {} },
+    route: routeOfNativeEntry(view),
     footer: options.footer ?? false,
     hideable: options.hideable ?? true,
     needsDaemon: options.needsDaemon ?? false,

@@ -39,7 +39,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: node --test fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/viewport.test.ts
+      - run: node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/measure.test.ts fidelity/viewport.test.ts
       - run: pnpm vite build --mode fidelity
       - run: |
           pnpm vite preview --host 127.0.0.1 --port 4173 --strictPort > fidelity-preview.log 2>&1 &

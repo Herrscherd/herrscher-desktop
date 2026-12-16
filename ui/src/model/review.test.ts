@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  baseNameOf,
   type ChangedFile,
   fileCountKey,
   filterFiles,
   foldUnchanged,
+  groupByFolder,
   parseChanges,
   patchLines,
   readoutBranch,
@@ -135,7 +137,7 @@ describe("parseChanges", () => {
 });
 
 describe("patchLines", () => {
-  it("classifies the header, the hunks and the changed lines of a patch", () => {
+  it("hides the git header and keeps the hunks and the changed lines of a patch", () => {
     const lines = patchLines(
       [
         "diff --git a/x b/x",
@@ -148,16 +150,11 @@ describe("patchLines", () => {
         "+new",
       ].join("\n"),
     );
-    expect(lines.map((line) => line.kind)).toEqual([
-      "meta",
-      "meta",
-      "meta",
-      "meta",
-      "hunk",
-      "context",
-      "removed",
-      "added",
-    ]);
+    expect(lines.map((line) => line.kind)).toEqual(["hunk", "context", "removed", "added"]);
+  });
+
+  it("returns no line for an empty patch", () => {
+    expect(patchLines("")).toEqual([]);
   });
 
   it("keeps a removed line whose text starts with dashes as a changed line", () => {
@@ -298,5 +295,38 @@ describe("readoutBranch", () => {
 
   it("retombe sur le head quand session git a échoué", () => {
     expect(readoutBranch(null, "abc1234")).toBe("abc1234");
+  });
+});
+
+describe("groupByFolder", () => {
+  const file = (path: string): ChangedFile => ({
+    path,
+    oldPath: null,
+    status: "modified",
+    binary: false,
+    added: 1,
+    removed: 0,
+    patch: "",
+    truncated: false,
+    fingerprint: "",
+  });
+
+  it("groups the files by folder in first-seen order and keeps root files under an empty folder", () => {
+    const groups = groupByFolder([
+      file("core/contracts/schema.go"),
+      file("core/contracts/session.go"),
+      file("docs/protocol/inventory.md"),
+      file("README.md"),
+    ]);
+    expect(groups.map((group) => [group.folder, group.files.map((entry) => entry.path)])).toEqual([
+      ["core/contracts", ["core/contracts/schema.go", "core/contracts/session.go"]],
+      ["docs/protocol", ["docs/protocol/inventory.md"]],
+      ["", ["README.md"]],
+    ]);
+  });
+
+  it("gives the base name of a path", () => {
+    expect(baseNameOf("docs/protocol/inventory.md")).toBe("inventory.md");
+    expect(baseNameOf("README.md")).toBe("README.md");
   });
 });

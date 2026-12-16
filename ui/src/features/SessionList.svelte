@@ -81,7 +81,7 @@ let showArchived = $state(false);
 let showLineage = $state(true);
 </script>
 
-<Sidebar label={t("sessions.label")} {overlay}>
+<Sidebar label={t("sessions.label")} {overlay} width={288}>
   {#snippet header()}
     <IconButton glyph={PanelLeft} label={t("sessions.hide")} onclick={onhide} />
     <Text weight={600} tone="fg">{t("sidebar.brand")}</Text>

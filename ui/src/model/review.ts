@@ -112,6 +112,18 @@ export function loadChanges(name: string, language: Language): Promise<Reading<R
   );
 }
 
+export function loadChangesSummary(
+  name: string,
+  language: Language,
+): Promise<Reading<ReviewChanges>> {
+  return reading(
+    ["session", "changes", `--name=${name}`, "--json", "--summary"],
+    language,
+    parseChanges,
+    "session changes",
+  );
+}
+
 const hunkHeader = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 
 interface HunkCursor {
@@ -120,21 +132,46 @@ interface HunkCursor {
 }
 
 export function patchLines(patch: string): PatchLine[] {
-  if (patch === "") {
-    return [];
-  }
+  const lines: PatchLine[] = [];
   let cursor: HunkCursor | null = null;
-  return patch.split("\n").map((line) => {
+  for (const line of patch.split("\n")) {
     const header = hunkHeader.exec(line);
     if (header !== null) {
       cursor = { old: Number(header[1]), new: Number(header[2]) };
-      return { kind: "hunk", text: line, oldLine: null, newLine: null };
+      lines.push({ kind: "hunk", text: line, oldLine: null, newLine: null });
+    } else if (cursor !== null) {
+      lines.push(numberedLine(line, cursor));
     }
-    if (cursor === null) {
-      return { kind: "meta", text: line, oldLine: null, newLine: null };
+  }
+  return lines;
+}
+
+export interface FolderGroup {
+  folder: string;
+  files: ChangedFile[];
+}
+
+export function folderOf(path: string): string {
+  const cut = path.lastIndexOf("/");
+  return cut === -1 ? "" : path.slice(0, cut);
+}
+
+export function baseNameOf(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+export function groupByFolder(files: ChangedFile[]): FolderGroup[] {
+  const groups = new Map<string, ChangedFile[]>();
+  for (const file of files) {
+    const folder = folderOf(file.path);
+    const members = groups.get(folder);
+    if (members === undefined) {
+      groups.set(folder, [file]);
+    } else {
+      members.push(file);
     }
-    return numberedLine(line, cursor);
-  });
+  }
+  return [...groups].map(([folder, members]) => ({ folder, files: members }));
 }
 
 function numberedLine(line: string, cursor: HunkCursor): PatchLine {
@@ -180,6 +217,10 @@ export function readoutBranch(git: Pick<SessionGit, "branch"> | null, head: stri
 
 export function fileCountKey(files: number): "review.fileOne" | "review.fileCount" {
   return files === 1 ? "review.fileOne" : "review.fileCount";
+}
+
+export function commentCountKey(comments: number): "review.commentOne" | "review.commentCount" {
+  return comments === 1 ? "review.commentOne" : "review.commentCount";
 }
 
 export interface SplitRow {

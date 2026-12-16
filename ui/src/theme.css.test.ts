@@ -6,6 +6,7 @@ const layoutTokens = [
   "rail-width",
   "font",
   "mono",
+  "mono-key",
   "motion",
   "r-xs",
   "r-sm",
@@ -47,8 +48,9 @@ describe("theme tokens", () => {
     expect(colourTokensOf(lightByAttribute)).toEqual(colourTokensOf(dark));
   });
 
-  it("reprend la pile monospace de la maquette à la lettre", () => {
+  it("reprend les deux piles monospace de la maquette (--mono et --mono-key)", () => {
     expect(dark.mono).toBe('"JetBrains Mono", ui-monospace, monospace');
+    expect(dark["mono-key"]).toBe('"JetBrains Mono", monospace');
   });
 
   it("keeps the neutral skill tint in every theme", () => {

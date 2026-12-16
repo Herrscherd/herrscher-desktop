@@ -45,8 +45,9 @@ import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
-import { subagentsRoute } from "../model/registry";
+import { reviewRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import { loadChangesSummary } from "../model/review";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
@@ -143,6 +144,48 @@ const headerSignals = $derived({
   awaiting,
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
+const changesRefreshMilliseconds = 30_000;
+let changesFiles = $state<number | null>(null);
+$effect(() => {
+  const target = session?.name ?? null;
+  changesFiles = null;
+  if (target === null) {
+    return;
+  }
+  let stale = false;
+  const readChangesFiles = () => {
+    void loadChangesSummary(target, language).then((outcome) => {
+      if (!stale) {
+        changesFiles = outcome.ok ? outcome.value.totals.files : null;
+      }
+    });
+  };
+  const refreshWhenVisible = () => {
+    if (document.visibilityState === "visible") {
+      readChangesFiles();
+    }
+  };
+  readChangesFiles();
+  const timer = setInterval(() => {
+    if (document.visibilityState === "visible") {
+      readChangesFiles();
+    }
+  }, changesRefreshMilliseconds);
+  document.addEventListener("visibilitychange", refreshWhenVisible);
+  return () => {
+    stale = true;
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", refreshWhenVisible);
+  };
+});
+const changesLabel = $derived(
+  changesFiles === null ? t("conversation.view.changes") : t("conversation.view.changesCount", { count: changesFiles }),
+);
+const sessionViews = $derived([
+  { value: "conversation", label: t("conversation.view.conversation") },
+  { value: "changes", label: changesLabel },
+  { value: "checks", label: t("conversation.view.checks") },
+] as const);
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
 
@@ -170,6 +213,20 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {:else}
           <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
         {/if}
+      {/if}
+      {#if changesFiles !== null && changesFiles > 0}
+        <Segmented
+          label={t("conversation.views")}
+          options={sessionViews}
+          value="conversation"
+          onselect={(next) => {
+            if (next === "changes") {
+              registry.open(reviewRoute("changes"));
+            } else if (next === "checks") {
+              registry.open(reviewRoute("changes", { tab: "checks" }));
+            }
+          }}
+        />
       {/if}
       <Spacer />
       {#if thread.length > 0}
