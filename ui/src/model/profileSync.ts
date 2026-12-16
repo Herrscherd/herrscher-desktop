@@ -53,11 +53,13 @@ export interface Snapshot {
 export type WriteResult =
   | { kind: "saved"; revision: string }
   | { kind: "refused"; reason: string }
+  | { kind: "oversized" }
   | { kind: "failed" };
 
 export type ApplyResult =
   | { kind: "saved"; snapshot: Snapshot }
   | { kind: "refused"; reason: string }
+  | { kind: "oversized" }
   | { kind: "conflict"; snapshot: Snapshot }
   | { kind: "readonly"; snapshot: Snapshot }
   | { kind: "failed" };
@@ -76,20 +78,28 @@ export async function applyWithRevision(
     }
     const next = change(current.profile);
     const result = await write(next, current.revision);
-    if (result.kind === "saved") {
-      return {
-        kind: "saved",
-        snapshot: {
-          revision: result.revision,
-          profile: next,
-          writable: true,
-          issue: null,
-          ignoredShortcuts: [],
-        },
-      };
-    }
-    if (result.kind === "failed") {
-      return { kind: "failed" };
+    switch (result.kind) {
+      case "saved":
+        return {
+          kind: "saved",
+          snapshot: {
+            revision: result.revision,
+            profile: next,
+            writable: true,
+            issue: null,
+            ignoredShortcuts: [],
+          },
+        };
+      case "failed":
+        return { kind: "failed" };
+      case "oversized":
+        return { kind: "oversized" };
+      case "refused":
+        break;
+      default: {
+        const unhandled: never = result;
+        return unhandled;
+      }
     }
     const fresh = await read();
     if (fresh === null) {

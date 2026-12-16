@@ -29,7 +29,7 @@ function check(overrides: Partial<HealthCheck>): HealthCheck {
 }
 
 function snapshot(checks: HealthCheck[]): HealthSnapshot {
-  return { daemon: { pid: 1, version: "0.130.1", socket: "" }, checks };
+  return { daemon: { pid: 1, version: "0.130.1", socket: "" }, checks, selfTools: null };
 }
 
 function model(vendor: string, label: string): ModelOption {

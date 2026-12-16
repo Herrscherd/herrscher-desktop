@@ -467,7 +467,7 @@ export class Registry {
   async #write(next: UIProfile, known: string): Promise<WriteResult> {
     if (!fitsProfile(next)) {
       this.#refused = true;
-      return { kind: "refused", reason: "" };
+      return { kind: "oversized" };
     }
     this.#refused = false;
     const outcome = await runCommand(
@@ -513,9 +513,9 @@ export class Registry {
         this.#conflict = false;
         return;
       case "refused":
-        if (result.reason !== "") {
-          this.#saveFailure = { code: "command_refused", detail: result.reason };
-        }
+        this.#saveFailure = { code: "command_refused", detail: result.reason };
+        return;
+      case "oversized":
         return;
       case "readonly":
         this.#adopt(result.snapshot);

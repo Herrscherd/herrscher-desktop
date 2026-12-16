@@ -25,9 +25,10 @@ import {
 } from "../lib/ui";
 import type { SelectGroup } from "../lib/ui/Select.svelte";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
-import { loadHealthSnapshot, loadModels, loadUsageLimits } from "../model/creation";
+import { loadModels, loadUsageLimits } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import { type Notice as HealthNotice, identityLabel, noticeLook, remedyCommand, stateLook } from "../model/health";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import {
@@ -46,11 +47,12 @@ import BrandMark from "./BrandMark.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 
 interface Props {
+  health: HealthSource;
   registry: Registry;
   daemonOnline: boolean;
 }
 
-let { registry, daemonOnline }: Props = $props();
+let { registry, daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 let page = $state<ProviderPage | null>(null);
@@ -85,13 +87,13 @@ async function load() {
   await applyLatest(
     startLoad,
     async () => {
-      const [health, usage, models, accountFallback] = await Promise.all([
-        loadHealthSnapshot(language),
+      const [healthRead, usage, models, accountFallback] = await Promise.all([
+        health.readSnapshot(language),
         loadUsageLimits(language),
         loadModels(language),
         loadAccountFallback(language),
       ]);
-      return { page: providerPage(health, usage, models), fallback: accountFallback };
+      return { page: providerPage(healthRead, usage, models), fallback: accountFallback };
     },
     (next) => {
       page = next.page;

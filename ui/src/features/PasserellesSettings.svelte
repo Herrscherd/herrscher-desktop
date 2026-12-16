@@ -2,10 +2,10 @@
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, Notice, Stack, Text } from "../lib/ui";
-import { loadGatewayChecks } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import type { GatewayCheck } from "../model/gateways";
 import { identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import type { Registry } from "../model/registry.svelte";
@@ -14,11 +14,12 @@ import BrandMark from "./BrandMark.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 
 interface Props {
+  health: HealthSource;
   registry: Registry;
   daemonOnline: boolean;
 }
 
-let { registry, daemonOnline }: Props = $props();
+let { registry, daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 let gateways = $state<Reading<GatewayCheck[]> | null>(null);
@@ -38,7 +39,7 @@ $effect(() => {
 async function load() {
   await applyLatest(
     startRead,
-    () => loadGatewayChecks(language),
+    () => health.readGatewayChecks(language),
     (next) => {
       gateways = next;
       if (next.ok) {

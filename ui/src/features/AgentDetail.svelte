@@ -29,10 +29,11 @@ import {
   replyKey,
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
-import { loadGatewayChecks, loadSkills } from "../model/creation";
+import { loadSkills } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import { checkReady, stateLook } from "../model/health";
+import type { HealthSource } from "../model/health.svelte";
 import { overlaysPanel } from "../model/layout";
 import type { Listing } from "../model/listing";
 import { loadMCPRegistry, type MCPRegistryRow } from "../model/mcp";
@@ -50,6 +51,7 @@ import DuplicateAgent from "./DuplicateAgent.svelte";
 import SoulEditor from "./SoulEditor.svelte";
 
 interface Props {
+  health: HealthSource;
   name: string;
   sessions: Session[];
   agents: AgentOption[];
@@ -64,7 +66,7 @@ type Load =
   | { state: "ready"; profile: AgentProfile }
   | { state: "failed"; failure: Failure };
 
-let { name, sessions, agents, onopen, onduplicated, onnewsession }: Props = $props();
+let { name, sessions, agents, onopen, onduplicated, onnewsession, health }: Props = $props();
 
 const taken = $derived(agents.map((agent) => agent.name));
 
@@ -93,7 +95,7 @@ const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
 ]);
 
 onMount(() => {
-  void loadGatewayChecks(language).then((reading) => {
+  void health.readGatewayChecks(language).then((reading) => {
     if (reading.ok) {
       gatewayChecks = reading.value;
     }
