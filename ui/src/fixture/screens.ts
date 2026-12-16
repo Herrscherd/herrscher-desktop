@@ -930,13 +930,26 @@ const reviewSidebarRows = fleetSessionRows
     gateways: [],
   }));
 
-const reviewSidebarReplies: Record<string, string> = {
-  "session list --json": JSON.stringify(reviewSidebarRows),
-  "session overview": JSON.stringify(fleetOverview),
-  "session info": JSON.stringify(fleetSessionInfos),
-  "usage --range 24h --json": JSON.stringify(fleetUsage),
-  "project list --json": JSON.stringify(fleetProjects),
-};
+const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
+
+const reviewSidebarOverview = fleetOverview.map((overview) =>
+  overview.name === reviewedSession
+    ? { ...overview, title: "Schéma neutre du protocole client" }
+    : overview,
+);
+
+function reviewSidebarReplies(
+  rows: readonly unknown[],
+  overview: readonly unknown[],
+): Record<string, string> {
+  return {
+    "session list --json": JSON.stringify(rows),
+    "session overview": JSON.stringify(overview),
+    "session info": JSON.stringify(fleetSessionInfos),
+    "usage --range 24h --json": JSON.stringify(fleetUsage),
+    "project list --json": JSON.stringify(fleetProjects),
+  };
+}
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
   SessionSuivre: {
@@ -1011,7 +1024,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies,
+      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
     },
   },
   ModeRevue: {
@@ -1022,7 +1035,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies,
+      ...reviewSidebarReplies(reviewSidebarRows, reviewSidebarOverview),
       ...recordedPullRequestReplies,
     },
   },
@@ -1034,7 +1047,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
-      ...reviewSidebarReplies,
+      ...reviewSidebarReplies(reviewSidebarRows, reviewSidebarOverview),
       ...recordedPullRequestReplies,
     },
   },
@@ -1051,7 +1064,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
-      ...reviewSidebarReplies,
+      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
     },
   },
   Flotte: {
