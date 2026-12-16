@@ -2,6 +2,7 @@
 import { useLocale } from "../i18n/context";
 import {
   Bot,
+  Branch,
   Chip,
   GitBranch,
   Icon,
@@ -111,18 +112,18 @@ const hostCount = $derived(workspace.hostRows.length);
     </SectionLabel>
     {#each salons as salon (salon.name)}
       <ListItem active={salon.name === parent && focus === ""} onclick={() => onsalon(salon.name)}>
-        <div class="th-l1">
-          <span class="grow trunc">{salon.project}</span>
-          <span>{t(statusLook[salon.status].label)}</span>
-        </div>
-        <div class="th-t trunc">{titleOf(salon)}</div>
-        <div class="th-l3">
-          <span class="grow trunc mono">{salon.branch}</span>
-          <span class="count">
+        <Stack direction="row" align="center" justify="between" gapCss="6px" height={16}>
+          <Text size="xs" tone="di" fontSize="11.5px" truncate>{salon.project}</Text>
+          <Text size="xs" tone="di" fontSize="11.5px">{t(statusLook[salon.status].label)}</Text>
+        </Stack>
+        <Text tone="tx" fontSize="13px" lineHeight="19px" truncate>{titleOf(salon)}</Text>
+        <Stack direction="row" align="center" justify="between" gapCss="7px" height={17}>
+          <Text size="xs" tone="di" fontSize="10.5px" mono truncate>{salon.branch}</Text>
+          <Stack direction="row" align="center" gapCss="3px">
             <Icon glyph={Bot} size={12} tone="agent" />
-            {subagentsOf(workspace.sessions, salon.name).length}
-          </span>
-        </div>
+            <Text size="xs" tone="di" fontSize="11px" numeric>{subagentsOf(workspace.sessions, salon.name).length}</Text>
+          </Stack>
+        </Stack>
       </ListItem>
     {/each}
     <SectionLabel>
@@ -138,11 +139,11 @@ const hostCount = $derived(workspace.hostRows.length);
     </SectionLabel>
     {#each threadRows as row (row.entry.name)}
       <Indent depth={row.entry.depth}>
-        <div class="branch" class:child={row.entry.depth > 0} class:last={row.last}>
+        <Branch child={row.entry.depth > 0} last={row.last}>
           <ListItem active={row.entry.name === focus} onclick={() => onfil(parent, row.entry.name)}>
             <SubagentLine name={row.entry.name} task={row.entry.task} status={row.entry.status} />
           </ListItem>
-        </div>
+        </Branch>
       </Indent>
     {/each}
   {/snippet}
@@ -152,81 +153,3 @@ const hostCount = $derived(workspace.hostRows.length);
     </Stack>
   {/snippet}
 </Sidebar>
-
-<style>
-  .th-l1,
-  .th-l3 {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--di);
-    min-width: 0;
-  }
-
-  .th-l1 {
-    height: 16px;
-    font-size: 11.5px;
-  }
-
-  .th-t {
-    font-size: 13px;
-    line-height: 19px;
-    color: var(--tx);
-  }
-
-  .th-l3 {
-    height: 17px;
-    gap: 7px;
-    font-size: 11px;
-  }
-
-  .grow {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .mono {
-    font-family: var(--mono);
-    font-size: 10.5px;
-  }
-
-  .count {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    flex: none;
-  }
-
-  .trunc {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .branch {
-    position: relative;
-  }
-
-  .branch.child::before {
-    content: "";
-    position: absolute;
-    left: -13px;
-    top: 0;
-    bottom: 0;
-    border-left: 1.5px solid var(--line3);
-  }
-
-  .branch.child.last::before {
-    bottom: auto;
-    height: 14px;
-  }
-
-  .branch.child::after {
-    content: "";
-    position: absolute;
-    left: -13px;
-    top: 13px;
-    width: 9px;
-    border-top: 1.5px solid var(--line3);
-  }
-</style>

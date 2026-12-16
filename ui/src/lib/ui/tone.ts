@@ -8,7 +8,7 @@ export type Tone =
   | "err"
   | "info"
   | "agent"
-  | "claude"
+  | "terra"
   | "sage"
   | "pri"
   | "title";

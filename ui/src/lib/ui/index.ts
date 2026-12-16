@@ -2,6 +2,7 @@ export { default as AvatarGlyph } from "./AvatarGlyph.svelte";
 export { default as Badge } from "./Badge.svelte";
 export { default as Banner } from "./Banner.svelte";
 export { default as Bars } from "./Bars.svelte";
+export { default as Branch } from "./Branch.svelte";
 export { default as Break } from "./Break.svelte";
 export { default as Bubble } from "./Bubble.svelte";
 export { default as Button } from "./Button.svelte";

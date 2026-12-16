@@ -94,7 +94,7 @@ function stepsLabel(): string {
 }
 
 const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
-const agentTone = $derived(agent.trim().toLowerCase() === "claude" ? "claude" : "agent");
+const agentTone = $derived(agent.trim().toLowerCase() === "claude" ? "terra" : "agent");
 
 function tableRows(block: TableBlock): TableRow[] {
   return block.rows.map((cells, index) => ({ key: `${index}`, cells }));
