@@ -5,6 +5,7 @@ import {
   CircleAlert,
   CircleDashed,
   CirclePause,
+  CircleQuestionMark,
   type IconGlyph,
   LoaderCircle,
 } from "../lib/ui";
@@ -55,6 +56,7 @@ const turnLook: StatusLook = {
   spin: true,
 };
 const restLook: StatusLook = { label: "status.idle", glyph: Circle };
+const unknownLook: StatusLook = { label: "status.unknown", glyph: CircleQuestionMark };
 const awaitingLook: StatusLook = { label: "badge.awaiting", glyph: CircleAlert };
 
 const chipTones: Record<StatusTone, ChipTone> = {
@@ -96,6 +98,9 @@ export function sessionLook(session: Session, signals: SessionSignals): SessionL
   }
   if (signals.turnRunning || signals.overview === "working") {
     return lookIn(turnLook, statusTone("running"));
+  }
+  if (signals.overview === "unknown") {
+    return lookIn(unknownLook, "di");
   }
   return lookIn(restLook, "di");
 }
