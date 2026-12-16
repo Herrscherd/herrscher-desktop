@@ -11,6 +11,7 @@ import {
   readoutBranch,
   selectedFile,
   splitLines,
+  visibleFileOrder,
 } from "./review";
 
 const changes = {
@@ -328,5 +329,30 @@ describe("groupByFolder", () => {
   it("gives the base name of a path", () => {
     expect(baseNameOf("docs/protocol/inventory.md")).toBe("inventory.md");
     expect(baseNameOf("README.md")).toBe("README.md");
+  });
+});
+
+describe("visibleFileOrder", () => {
+  const file = (path: string): ChangedFile => ({
+    path,
+    oldPath: null,
+    status: "modified",
+    binary: false,
+    added: 1,
+    removed: 0,
+    patch: "",
+    truncated: false,
+    fingerprint: "",
+  });
+
+  it("orders the files the way the list displays them, folder by folder, so keyboard order matches the screen", () => {
+    const files = [file("a/x"), file("b/y"), file("a/z")];
+    expect(visibleFileOrder(files, "").map((entry) => entry.path)).toEqual(["a/x", "a/z", "b/y"]);
+  });
+
+  it("keeps the folder order when a query filters the files", () => {
+    const files = [file("a/x"), file("b/y"), file("a/z")];
+    expect(visibleFileOrder(files, "/").map((entry) => entry.path)).toEqual(["a/x", "a/z", "b/y"]);
+    expect(visibleFileOrder(files, "y").map((entry) => entry.path)).toEqual(["b/y"]);
   });
 });
