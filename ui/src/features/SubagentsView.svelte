@@ -83,8 +83,6 @@ onDestroy(() => salon.close());
                   effort={workspace.infoOf(parent)?.effort ?? ""}
                   liveActivity={null}
                   daemonNow={workspace.daemonNow}
-                  thread
-                  brand={brand}
                 />
               </Column>
             {/if}
