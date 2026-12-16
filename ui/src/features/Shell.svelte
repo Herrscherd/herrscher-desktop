@@ -241,30 +241,30 @@ onMount(() => {
 
 <svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} onkeydown={onShortcutKeydown} onfocus={() => void registry.refresh()} />
 
+{#snippet sessionsPane()}
+  {#if panes.list}
+    <SessionList
+      {workspace}
+      version={workspace.version}
+      selected={workspace.selectedName}
+      turnRunning={workspace.turnRunning}
+      onselect={(name) => {
+        workspace.select(name);
+        if (sidebarOverlay) {
+          hideSidebar();
+        }
+      }}
+      overlay={sidebarOverlay}
+      onhide={hideSidebar}
+      onnew={() => {
+        newSessionOpen = true;
+      }}
+    />
+  {/if}
+{/snippet}
 <ShellColumn>
 {#snippet children()}
 <Frame>
-  {#snippet sessionsPane()}
-    {#if panes.list}
-      <SessionList
-        {workspace}
-        version={workspace.version}
-        selected={workspace.selectedName}
-        turnRunning={workspace.turnRunning}
-        onselect={(name) => {
-          workspace.select(name);
-          if (sidebarOverlay) {
-            hideSidebar();
-          }
-        }}
-        overlay={sidebarOverlay}
-        onhide={hideSidebar}
-        onnew={() => {
-          newSessionOpen = true;
-        }}
-      />
-    {/if}
-  {/snippet}
   {#if !settingsOpen}
     <AppRail {registry} {running} firstRunEnabled={workspace.online} />
   {/if}
