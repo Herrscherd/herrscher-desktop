@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { translator } from "../i18n";
-import { clockOfDay, clockReading, durationText, elapsedSince, stepClock } from "./time";
+import {
+  clockOfDay,
+  clockReading,
+  durationText,
+  elapsedSince,
+  elapsedText,
+  stepClock,
+} from "./time";
 
 const now = new Date(2026, 11, 6, 15, 0).getTime();
 
@@ -38,6 +45,16 @@ describe("stepClock", () => {
 });
 
 describe("elapsedSince", () => {
+  it("writes seconds under one minute", () => {
+    expect(elapsedSince(now, now)).toEqual({ unit: "seconds", count: 0 });
+    expect(elapsedSince(now - 40_000, now)).toEqual({ unit: "seconds", count: 40 });
+    expect(elapsedSince(now - 59_000, now)).toEqual({ unit: "seconds", count: 59 });
+  });
+
+  it("switches to whole minutes at sixty seconds", () => {
+    expect(elapsedSince(now - 60_000, now)).toEqual({ unit: "minutes", count: 1 });
+  });
+
   it("counts whole minutes inside the first hour", () => {
     expect(elapsedSince(now - 12 * 60_000, now)).toEqual({ unit: "minutes", count: 12 });
   });
@@ -60,7 +77,14 @@ describe("elapsedSince", () => {
   });
 
   it("never reports a negative duration", () => {
-    expect(elapsedSince(now + 5 * 60_000, now)).toEqual({ unit: "minutes", count: 0 });
+    expect(elapsedSince(now + 5 * 60_000, now)).toEqual({ unit: "seconds", count: 0 });
+  });
+});
+
+describe("elapsedText", () => {
+  it("writes seconds in both languages", () => {
+    expect(elapsedText({ unit: "seconds", count: 40 }, translator("en"))).toBe("40 s");
+    expect(elapsedText({ unit: "seconds", count: 40 }, translator("fr"))).toBe("40 s");
   });
 });
 
@@ -79,6 +103,26 @@ function pinParisTimezone() {
     }
   });
 }
+
+describe("elapsedSince just after local midnight", () => {
+  const justAfterMidnight = new Date(2026, 11, 17, 0, 0, 20).getTime();
+
+  pinParisTimezone();
+
+  it("writes seconds, not yesterday, for an activity 40 s old across midnight", () => {
+    expect(elapsedSince(justAfterMidnight - 40_000, justAfterMidnight)).toEqual({
+      unit: "seconds",
+      count: 40,
+    });
+  });
+
+  it("writes minutes, not yesterday, for an activity 53 min old across midnight", () => {
+    expect(elapsedSince(justAfterMidnight - 53 * 60_000, justAfterMidnight)).toEqual({
+      unit: "minutes",
+      count: 53,
+    });
+  });
+});
 
 describe("elapsedSince outside a daylight-saving change", () => {
   const hour = 60 * 60_000;

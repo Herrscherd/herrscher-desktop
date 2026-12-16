@@ -1,11 +1,13 @@
 import type { Language, Translate } from "../i18n";
 
 export type Elapsed =
+  | { unit: "seconds"; count: number }
   | { unit: "minutes"; count: number }
   | { unit: "hours"; count: number }
   | { unit: "days"; count: number }
   | { unit: "yesterday" };
 
+const secondMs = 1000;
 const minuteMs = 60_000;
 const hourMs = 60 * minuteMs;
 
@@ -61,15 +63,18 @@ function wholeDaysBetween(startedAt: number, now: number, elapsed: number): numb
 
 export function elapsedSince(startedAt: number, now: number): Elapsed {
   const elapsed = Math.max(0, now - startedAt);
+  if (elapsed < minuteMs) {
+    return { unit: "seconds", count: Math.floor(elapsed / secondMs) };
+  }
+  if (elapsed < hourMs) {
+    return { unit: "minutes", count: Math.floor(elapsed / minuteMs) };
+  }
   const days = wholeDaysBetween(startedAt, now, elapsed);
   if (days === 1) {
     return { unit: "yesterday" };
   }
   if (days > 1) {
     return { unit: "days", count: days };
-  }
-  if (elapsed < hourMs) {
-    return { unit: "minutes", count: Math.floor(elapsed / minuteMs) };
   }
   return { unit: "hours", count: Math.floor(elapsed / hourMs) };
 }
