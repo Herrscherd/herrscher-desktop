@@ -79,7 +79,7 @@ import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
   workspace: Workspace;
-  reviewers?: boolean;
+  reviewersPanel?: boolean;
 }
 
 interface Review {
@@ -102,7 +102,7 @@ type View = "unified" | "split";
 
 const reviewRefreshMilliseconds = 30_000;
 
-let { workspace, reviewers = true }: Props = $props();
+let { workspace, reviewersPanel = true }: Props = $props();
 
 const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
@@ -497,7 +497,7 @@ function onkeydown(event: KeyboardEvent) {
           {filesShown ? t("review.files.hide") : t("review.files.show")}
         </Button>
       {/if}
-      {#if reviewers && tab === "files" && reviewersOverlay}
+      {#if reviewersPanel && tab === "files" && reviewersOverlay}
         <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
           {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
         </Button>
@@ -742,7 +742,7 @@ function onkeydown(event: KeyboardEvent) {
             </Dialog>
           {/if}
         </Stack>
-        {#if reviewers && (!reviewersOverlay || reviewersShown)}
+        {#if reviewersPanel && (!reviewersOverlay || reviewersShown)}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
           <Stack direction="column" gap={0}>
             <Stack paddingCss="0 0 6px">

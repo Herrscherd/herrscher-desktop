@@ -301,7 +301,7 @@ onMount(() => {
     />
   {:else if reviewOpen}
     {@render sessionsPane()}
-    <ReviewView {workspace} reviewers={reviewersPanel} />
+    <ReviewView {workspace} reviewersPanel={reviewersPanel} />
   {:else if agentsOpen}
     <AgentsView
       {workspace}
