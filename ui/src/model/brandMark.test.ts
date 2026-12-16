@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import antigravityMark from "../fixture/brands/antigravity.svg?raw";
+import codexMark from "../fixture/brands/codex.svg?raw";
+import grokMark from "../fixture/brands/grok.svg?raw";
 import claudeFixtureMark from "../fixture/claude-mark.svg?raw";
 import { brandMarkOf, isBrandMark, maxBrandMarkLength } from "./brandMark";
 import type { UIBundle } from "./contributions";
@@ -123,6 +126,65 @@ describe("isBrandMark", () => {
     const mark = markOfLength(maxBrandMarkLength + 1);
     expect(mark).toHaveLength(maxBrandMarkLength + 1);
     expect(isBrandMark(mark)).toBe(false);
+  });
+
+  it("accepts the codex, grok and antigravity marks of the fixture", () => {
+    expect(isBrandMark(codexMark)).toBe(true);
+    expect(isBrandMark(grokMark)).toBe(true);
+    expect(isBrandMark(antigravityMark)).toBe(true);
+  });
+
+  it("accepts a fill rule and a clip rule on a path", () => {
+    expect(
+      isBrandMark(
+        `${open}<path d="M0 0" fill="#000" fill-rule="nonzero" clip-rule="evenodd"/></svg>`,
+      ),
+    ).toBe(true);
+  });
+
+  it("accepts a gradient defined in the mark, with its stops and its geometry", () => {
+    const linear = `${open}<defs><linearGradient id="g" x1="0" y1="0" x2="24" y2="0" gradientUnits="userSpaceOnUse"><stop offset=".5" stop-color="#4285f4" stop-opacity="0.5"/><stop offset="1" stop-color="#ea4335"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`;
+    const radial = `${open}<defs><radialGradient id="r" cx="12" cy="12" r="12" fx="6" fy="6" gradientTransform="matrix(1 0 0 1 0 0)"><stop offset="0" stop-color="#000"/></radialGradient></defs><path d="M0 0" fill="url(#r)"/></svg>`;
+    expect(isBrandMark(linear)).toBe(true);
+    expect(isBrandMark(radial)).toBe(true);
+  });
+
+  it("refuses a paint that loads a gradient from elsewhere or from an absent id", () => {
+    const paints = [
+      `${open}<path d="M0 0" fill="url(https://example.com/g.svg#a)"/></svg>`,
+      `${open}<path d="M0 0" fill="url(#absent)"/></svg>`,
+      `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></defs><path d="M0 0" fill="url(#other)"/></svg>`,
+    ];
+    for (const svg of paints) {
+      expect(isBrandMark(svg), svg).toBe(false);
+    }
+  });
+
+  it("refuses a fill rule outside evenodd and nonzero", () => {
+    expect(isBrandMark(`${open}<path d="M0 0" fill="#000" fill-rule="inherit"/></svg>`)).toBe(
+      false,
+    );
+    expect(isBrandMark(`${open}<path d="M0 0" fill="#000" clip-rule="auto"/></svg>`)).toBe(false);
+  });
+
+  it("refuses what runs, loads or links inside a gradient or a defs", () => {
+    const hostile = [
+      `${open}<defs><linearGradient id="g" href="#h"><stop offset="0" stop-color="#000"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><linearGradient id="g" xlink:href="#h"><stop offset="0" stop-color="#000"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000" style="stop-color:red"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000" onload="x()"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"/><script>1</script></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><foreignObject><path d="M0 0" fill="#000"/></foreignObject></defs><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<defs><linearGradient id="g" gradientUnits="other"><stop offset="0" stop-color="#000"/></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><path d="M0 0" fill="#000"/></defs><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient><path d="M0 0" fill="#000"/></svg>`,
+      `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><linearGradient id="g"><stop offset="0" stop-color="#000"></stop></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+      `${open}<defs><linearGradient id="g"><g><stop offset="0" stop-color="#000"/></g></linearGradient></defs><path d="M0 0" fill="url(#g)"/></svg>`,
+    ];
+    for (const svg of hostile) {
+      expect(isBrandMark(svg), svg).toBe(false);
+    }
   });
 });
 
