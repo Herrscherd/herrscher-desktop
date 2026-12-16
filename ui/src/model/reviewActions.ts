@@ -38,7 +38,11 @@ export function replyToThread(
   );
 }
 
-export function resolveThread(name: string, threadId: string, language: Language): Promise<Failure | null> {
+export function resolveThread(
+  name: string,
+  threadId: string,
+  language: Language,
+): Promise<Failure | null> {
   return perform(["session", "pr", "resolve", `--name=${name}`, `--thread=${threadId}`], language);
 }
 
