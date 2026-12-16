@@ -13,12 +13,21 @@ interface Props {
 let { workspace, registry }: Props = $props();
 
 const { t } = useLocale();
+const saveNotice = $derived(registry.saveNotice);
 </script>
 
 <Toaster label={t("notifications.toastsLabel")}>
   {#if registry.zoomRefused}
     <Card tone="warn">
       <Text size="sm" tone="fg">{t("appearance.zoomRefused")}</Text>
+    </Card>
+  {/if}
+  {#if saveNotice !== null}
+    <Card tone="err">
+      <Stack gap={1}>
+        <Text weight={600} tone="fg">{saveNotice.lead}</Text>
+        <Text size="sm" tone="mu">{saveNotice.detail}</Text>
+      </Stack>
     </Card>
   {/if}
   {#if workspace.toastView.shown.length > 0}

@@ -10,7 +10,11 @@ vi.mock("../daemon", async (importOriginal) => ({
   runCommand: vi.fn(),
 }));
 
-const locale = { language: "en", tp: (_kind: string, key: string) => key } as unknown as Locale;
+const locale = {
+  language: "en",
+  t: (key: string) => key,
+  tp: (_kind: string, key: string) => key,
+} as unknown as Locale;
 
 const staleReason =
   "the interface profile changed since it was read: read it again, merge your changes, then retry";
@@ -303,6 +307,39 @@ describe("profile writes", () => {
     await registry.setAccent("teal");
     expect(registry.profileConflict).toBe(false);
     expect(registry.profile.appearance).toEqual({ density: "comfortable", accent: "teal" });
+  });
+
+  it.each([
+    ["the rail visibility", (registry: Registry) => registry.setHidden("sessions", true)],
+    ["the rail icon", (registry: Registry) => registry.setIcon("sessions", "S")],
+    ["a notice mute", (registry: Registry) => registry.setNoticeMuted("turns", true)],
+  ])(
+    "shows a failed write of %s in the global save notice, whichever screen issued it",
+    async (_, write) => {
+      const { registry, fake } = await loaded("");
+      fake.setFailure = { code: "daemon_unreachable", detail: "" };
+      await write(registry);
+      expect(registry.saveNotice).toEqual({
+        lead: "profile.saveFailed",
+        detail: "daemon.noDetail",
+      });
+    },
+  );
+
+  it("carries the daemon detail of a failed write into the global save notice", async () => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "socket closed" };
+    await registry.setNoticeMuted("turns", true);
+    expect(registry.saveNotice?.detail).toBe("socket closed");
+  });
+
+  it("clears the global save notice once a later write is saved", async () => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "" };
+    await registry.setNoticeMuted("turns", true);
+    expect(registry.saveNotice).not.toBeNull();
+    await registry.setDensity("compact");
+    expect(registry.saveNotice).toBeNull();
   });
 
   it("does not retry a refusal whose revision did not change, and reports it", async () => {
