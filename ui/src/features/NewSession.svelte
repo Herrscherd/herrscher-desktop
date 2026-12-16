@@ -21,6 +21,7 @@ import {
   Text,
   TextArea,
   TextField,
+  useLayer,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
 import {
@@ -216,11 +217,12 @@ async function launch() {
   }
 }
 
-function onWindowKeydown(event: KeyboardEvent) {
-  if (event.key === "Escape" && !event.defaultPrevented) {
-    onclose();
-  }
+function dismissOnEscape(): boolean {
+  onclose();
+  return true;
 }
+
+useLayer(undefined, { dismiss: dismissOnEscape });
 
 function onPromptKeydown(event: KeyboardEvent) {
   if (isLaunchKey(event)) {
@@ -230,7 +232,6 @@ function onPromptKeydown(event: KeyboardEvent) {
 }
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} />
 
 <Pane label={t("newSession.title")}>
   {#snippet header()}

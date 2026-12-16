@@ -1,22 +1,28 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import Reflow from "./Reflow.svelte";
+import { densitySpace } from "./density";
+import type { Gap } from "./tone";
 
 interface Props {
   children: Snippet;
+  height?: number;
+  paddingX?: Gap;
 }
 
-let { children }: Props = $props();
+let { children, height = 48, paddingX = 2 }: Props = $props();
 </script>
 
-<Reflow
-  gapCss="calc(8px * var(--density-scale, 1)) 0"
-  paddingCss="0 8px"
-  wrappedPaddingCss="calc(8px * var(--density-scale, 1)) 8px"
-  minHeight={48}
-  justify="start"
-  divided
-  background="var(--sb)"
->
-  {@render children()}
-</Reflow>
+<div class="footer" style:min-height={`${height}px`} style:padding={`0 ${densitySpace(paddingX)}`}>{@render children()}</div>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--line);
+    background: var(--sb);
+    display: flex;
+    align-items: center;
+    flex: none;
+    flex-wrap: wrap;
+    row-gap: calc(8px * var(--density-scale, 1));
+    min-width: 0;
+  }
+</style>

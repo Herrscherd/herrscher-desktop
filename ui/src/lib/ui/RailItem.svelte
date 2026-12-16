@@ -3,6 +3,7 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
+  id?: string | undefined;
   glyph?: IconGlyph | undefined;
   svg?: string | undefined;
   label: string;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 let {
+  id,
   glyph,
   svg,
   label,
@@ -30,6 +32,7 @@ let {
 </script>
 
 <button
+  {id}
   class="rail-item"
   class:active
   type="button"

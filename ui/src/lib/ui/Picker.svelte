@@ -5,7 +5,7 @@ import Button from "./Button.svelte";
 import { ChevronDown } from "./icons";
 import Popover from "./Popover.svelte";
 
-type Close = (restoreFocus: boolean) => void;
+type Close = () => void;
 
 interface Props {
   label: string;
@@ -40,14 +40,10 @@ let {
 }: Props = $props();
 
 let root: HTMLDivElement | undefined = $state();
-let triggerElement: HTMLButtonElement | undefined = $state();
 let keyboardMode = $state(false);
 
-const close: Close = (restoreFocus) => {
+const close: Close = () => {
   open = false;
-  if (restoreFocus) {
-    triggerElement?.focus();
-  }
 };
 
 function show() {
@@ -58,7 +54,7 @@ function show() {
 
 function toggle() {
   if (open) {
-    close(true);
+    close();
   } else {
     show();
   }
@@ -77,29 +73,19 @@ function onwindowpointer(event: PointerEvent) {
 function onwindowpointerdown(event: PointerEvent) {
   onwindowpointer(event);
   if (open && !within(event.target)) {
-    close(false);
+    close();
   }
 }
 
 function onwindowfocusout(event: FocusEvent) {
   if (open && within(event.target) && !within(event.relatedTarget)) {
-    close(false);
+    close();
   }
 }
 
 function onwindowkeydown(event: KeyboardEvent) {
-  if (!within(event.target)) {
-    return;
-  }
-  keyboardMode = true;
-  if (!open) {
-    return;
-  }
-  if (event.key === "Escape") {
-    event.preventDefault();
-    event.stopPropagation();
-    close(true);
-    return;
+  if (within(event.target)) {
+    keyboardMode = true;
   }
 }
 </script>
@@ -112,19 +98,17 @@ function onwindowkeydown(event: KeyboardEvent) {
 />
 
 <div class="picker" data-keyboard={keyboardMode || undefined} bind:this={root}>
-  <Popover {label} {open} {width} {align} {flush} fixed>
+  <Popover {label} {open} {width} {align} {flush} fixed onclose={close}>
     {#snippet trigger()}
       <Button
         {variant}
         size="sm"
-        tight={chevron && chevronSize === 12}
         label={triggerLabel}
         expanded={open}
         popup="dialog"
         iconEnd={chevron ? ChevronDown : undefined}
         iconSize={chevronSize}
         gap={triggerGap}
-        bind:element={triggerElement}
         onclick={toggle}
       >
         {@render content()}

@@ -50,7 +50,7 @@ const chosenMark = $derived(projectMarkOf(value, projects));
             roomy
             onchoose={() => {
               value = project.name;
-              close(true);
+              close();
             }}
           >
             <Monogram letter={projectMonogram(project)} />

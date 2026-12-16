@@ -22,7 +22,7 @@ export function failureOf(outcome: CommandOutcome): Failure | null {
   return null;
 }
 
-async function perform(argv: string[], language: Language): Promise<Failure | null> {
+export async function perform(argv: string[], language: Language): Promise<Failure | null> {
   return failureOf(await runCommand(argv, language));
 }
 

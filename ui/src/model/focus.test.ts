@@ -6,6 +6,7 @@ import {
   type FlagStorage,
   focusShortcutKeys,
   focusSummary,
+  launchShortcutKeys,
   readFocusFlag,
   shortcutModifier,
   visiblePanes,
@@ -25,7 +26,9 @@ function session(usage: Session["usage"]): Session {
     branch: "",
     account: "",
     task: "",
+    brief: "",
     parent: "",
+    previousAgents: [],
     usage,
   };
 }
@@ -80,6 +83,11 @@ describe("shortcutModifier", () => {
   it("names the same modifier in the accessible shortcut", () => {
     expect(focusShortcutKeys("meta")).toBe("Meta+.");
     expect(focusShortcutKeys("ctrl")).toBe("Control+.");
+  });
+
+  it("names the launch shortcut with the same modifier", () => {
+    expect(launchShortcutKeys("meta")).toBe("Meta+Enter");
+    expect(launchShortcutKeys("ctrl")).toBe("Control+Enter");
   });
 });
 

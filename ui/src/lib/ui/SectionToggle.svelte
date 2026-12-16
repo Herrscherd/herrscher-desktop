@@ -1,20 +1,24 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { ChevronDown } from "./icons";
+import DisclosureChevron from "./DisclosureChevron.svelte";
 
 interface Props {
   title: string;
   open?: boolean;
+  variant?: "section" | "row";
+  count?: string | undefined;
+  icon?: Snippet;
   children: Snippet;
 }
 
-let { title, open = $bindable(true), children }: Props = $props();
+let { title, open = $bindable(true), variant = "section", count = undefined, icon = undefined, children }: Props = $props();
 const id = $props.id();
 </script>
 
 <section class="section">
   <button
     class="toggle"
+    class:row={variant === "row"}
     type="button"
     aria-expanded={open}
     aria-controls={id}
@@ -22,10 +26,14 @@ const id = $props.id();
       open = !open;
     }}
   >
+    {#if icon !== undefined}
+      <span class="icon">{@render icon()}</span>
+    {/if}
     <span class="title">{title}</span>
-    <span class="chevron" data-open={open}>
-      <ChevronDown size={12} aria-hidden="true" />
-    </span>
+    {#if count !== undefined}
+      <span class="count">{count}</span>
+    {/if}
+    <DisclosureChevron {open} size={variant === "row" ? 13 : 12} />
   </button>
   {#if open}
     <div {id} class="content">{@render children()}</div>
@@ -58,13 +66,39 @@ const id = $props.id();
     flex: 1 1 auto;
   }
 
-  .chevron {
-    display: inline-flex;
-    transition: transform var(--motion) ease-out;
+  .toggle.row {
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    gap: 8px;
+    color: var(--di);
+    font: 400 12.5px / 1.25 var(--font);
   }
 
-  .chevron[data-open="false"] {
-    transform: rotate(-90deg);
+  .toggle.row:hover {
+    background: var(--hover);
+  }
+
+  .toggle.row .icon {
+    display: inline-flex;
+    width: 20px;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--mu);
+  }
+
+  .toggle.row .title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--lbl);
+  }
+
+  .count {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
 
   .content {

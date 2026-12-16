@@ -1,19 +1,21 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import DisclosureChevron from "./DisclosureChevron.svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
   size?: "sm" | "md" | "row" | "account";
-  icon?: IconGlyph;
+  icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
-  tight?: boolean;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
   gap?: 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
+  disclosureOpen?: boolean | undefined;
+  truncate?: boolean;
   width?: number | undefined;
   disabled?: boolean;
   type?: "button" | "submit";
@@ -21,8 +23,12 @@ interface Props {
   label?: string | undefined;
   title?: string | undefined;
   expanded?: boolean | undefined;
+  controls?: string | undefined;
   popup?: "dialog" | "listbox" | undefined;
   pressed?: boolean | undefined;
+  pressedFill?: boolean;
+  description?: string | undefined;
+  keyshortcuts?: string | undefined;
   element?: HTMLButtonElement | undefined;
   children: Snippet;
 }
@@ -32,12 +38,13 @@ let {
   size = "md",
   icon,
   iconSize,
-  tight = false,
   loose = false,
   iconBleed = false,
   insetStart = false,
   gap = undefined,
   iconEnd,
+  disclosureOpen,
+  truncate = false,
   width,
   disabled = false,
   type = "button",
@@ -45,13 +52,19 @@ let {
   label,
   title,
   expanded,
+  controls,
   popup,
   pressed,
+  pressedFill = true,
+  description,
+  keyshortcuts,
   element = $bindable(),
   children,
 }: Props = $props();
 
 const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
+const uid = $props.id();
+const descriptionId = `${uid}-description`;
 </script>
 
 <button
@@ -59,10 +72,10 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   class="button"
   data-variant={variant}
   data-size={size}
-  class:tight={tight || size === "sm"}
   class:loose
   class:iconBleed
   class:insetStart
+  class:truncate
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -71,15 +84,24 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
   aria-label={label}
   {title}
   aria-expanded={expanded}
+  aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
+  aria-keyshortcuts={keyshortcuts}
+  aria-describedby={description === undefined ? undefined : descriptionId}
+  data-pressed-fill={pressedFill}
 >
   {#if icon}
     <Icon glyph={icon} size={glyphSize} />
   {/if}
   {@render children()}
-  {#if iconEnd}
+  {#if disclosureOpen !== undefined}
+    <DisclosureChevron open={disclosureOpen} size={glyphSize} />
+  {:else if iconEnd}
     <Icon glyph={iconEnd} size={glyphSize} />
+  {/if}
+  {#if description !== undefined}
+    <span id={descriptionId} hidden>{description}</span>
   {/if}
 </button>
 
@@ -93,11 +115,12 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     align-items: center;
     gap: 6px;
     flex: none;
-    font: 500 12.5px / 1 var(--font);
+    font: 500 12.5px / 1.45 var(--font);
     white-space: nowrap;
     color: var(--tx);
     background: none;
     cursor: pointer;
+    --tight-inset: -3px;
     transition:
       background-color var(--motion) ease-out,
       color var(--motion) ease-out,
@@ -109,6 +132,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     padding: 0 8px;
     border-radius: 6px;
     font-size: 12px;
+    --tight-inset: -2px;
   }
 
   .button[data-size="row"] {
@@ -131,17 +155,23 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     font-weight: 400;
   }
 
+  .button.truncate {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+
   .button.loose {
     line-height: 17.4px;
   }
 
-  .button.tight > :global(.icon:first-child),
-  .button.tight > :global(.monogram:first-child) {
-    margin-left: -2px;
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {
+    margin-left: var(--tight-inset);
   }
 
-  .button.tight > :global(.icon:last-child) {
-    margin-right: -2px;
+  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:nth-last-child(1 of :not([hidden]))) {
+    margin-right: var(--tight-inset);
   }
 
   .button.insetStart {
@@ -204,7 +234,7 @@ const glyphSize = $derived(iconSize ?? (size === "md" ? 16 : 14));
     background: var(--hover);
   }
 
-  .button[aria-pressed="true"] {
+  .button[aria-pressed="true"][data-pressed-fill="true"] {
     color: var(--fg);
     background: var(--active);
   }

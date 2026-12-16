@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { densitySpace } from "./density";
 import type { Fidable } from "./fid";
 import { type Gap, type Wash, washTokens } from "./tone";
 
@@ -10,12 +11,14 @@ interface Props extends Fidable {
   justify?: "start" | "center" | "end" | "between";
   grow?: boolean;
   wrap?: boolean;
+  narrowWrap?: boolean;
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
   basisCss?: string | undefined;
   maxWidthCss?: string | undefined;
+  minWidthCss?: string | undefined;
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
@@ -27,6 +30,7 @@ interface Props extends Fidable {
   divided?: boolean;
   wash?: Wash | undefined;
   minHeight?: number | undefined;
+  id?: string | undefined;
   children: Snippet;
 }
 
@@ -38,12 +42,14 @@ let {
   justify = "start",
   grow = false,
   wrap = false,
+  narrowWrap = false,
   padding = 0,
   paddingX,
   paddingCss,
   gapCss = undefined,
   basisCss = undefined,
   maxWidthCss = undefined,
+  minWidthCss = undefined,
   gutter = false,
   height = undefined,
   sunk = false,
@@ -55,15 +61,26 @@ let {
   divided = false,
   wash = undefined,
   minHeight = undefined,
+  id = undefined,
   children,
 }: Props = $props();
+
+function revealFocused(event: FocusEvent) {
+  if (event.target instanceof HTMLElement) {
+    event.target.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }
+}
 </script>
 
+{#snippet stackBody()}
 <div
   class="stack"
+  {id}
   data-fid={fid}
+  onfocusin={scrollX ? revealFocused : undefined}
   class:grow
   class:wrap
+  class:narrowWrap
   class:sunk
   class:highlight
   class:relative
@@ -75,14 +92,15 @@ let {
   style:background={wash === undefined ? undefined : washTokens[wash]}
   style:height={height === undefined ? undefined : `${height}px`}
   style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
-  style:gap={gapCss ?? `calc(${gap * 4}px * var(--density-scale, 1))`}
+  style:gap={gapCss ?? densitySpace(gap)}
   style:flex-basis={basisCss}
-  style:padding={paddingCss ?? `calc(${padding * 4}px * var(--density-scale, 1))`}
+  style:padding={paddingCss ?? densitySpace(padding)}
   style:padding-inline={paddingX === undefined
     ? gutter
       ? "24px"
       : undefined
-    : `calc(${paddingX * 4}px * var(--density-scale, 1))`}
+    : densitySpace(paddingX)}
+  style:min-width={minWidthCss}
   style:max-width={maxWidthCss}
   style:width={maxWidthCss === undefined ? undefined : "100%"}
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
@@ -92,6 +110,13 @@ let {
 >
   {@render children()}
 </div>
+{/snippet}
+
+{#if narrowWrap}
+  <div class="reflow">{@render stackBody()}</div>
+{:else}
+  {@render stackBody()}
+{/if}
 
 <style>
   .stack {
@@ -107,6 +132,18 @@ let {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .reflow {
+    container: stack-reflow / inline-size;
+    flex: none;
+    min-width: 0;
+  }
+
+  @container stack-reflow (max-width: 517px) {
+    .narrowWrap {
+      flex-wrap: wrap;
+    }
   }
 
   .divided {
@@ -128,6 +165,7 @@ let {
 
   .scrollX {
     overflow-x: auto;
+    scroll-padding: 4px;
     scrollbar-width: thin;
   }
 

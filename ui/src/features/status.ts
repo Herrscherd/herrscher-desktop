@@ -5,12 +5,19 @@ import {
   CircleAlert,
   CircleDashed,
   CirclePause,
+  CircleQuestionMark,
   type IconGlyph,
   LoaderCircle,
 } from "../lib/ui";
 import { type CapKind, capKindOf } from "../model/cap";
 import type { OverviewState } from "../model/overview";
-import { type Session, type SessionStatus, type StatusTone, statusTone } from "../model/sessions";
+import {
+  type PreviousAgentStatus,
+  type Session,
+  type SessionStatus,
+  type StatusTone,
+  statusTone,
+} from "../model/sessions";
 
 export type ChipTone = "neutral" | "warn" | "info";
 
@@ -31,6 +38,12 @@ export const statusLook: Record<SessionStatus, StatusLook> = {
   archived: { label: "status.archived", glyph: CircleDashed },
 };
 
+export const previousStatusLabel: Record<PreviousAgentStatus, MessageKey> = {
+  replied: "subagents.previous.replied",
+  interrupted: "subagents.previous.interrupted",
+  open: "subagents.previous.open",
+};
+
 const capLooks: Record<CapKind, StatusLook> = {
   cost: { label: "status.capReached", short: "cap.badge", glyph: CirclePause },
   tokens: { label: "status.capReachedTokens", short: "cap.badge", glyph: CirclePause },
@@ -43,6 +56,7 @@ const turnLook: StatusLook = {
   spin: true,
 };
 const restLook: StatusLook = { label: "status.idle", glyph: Circle };
+const unknownLook: StatusLook = { label: "status.unknown", glyph: CircleQuestionMark };
 const awaitingLook: StatusLook = { label: "badge.awaiting", glyph: CircleAlert };
 
 const chipTones: Record<StatusTone, ChipTone> = {
@@ -84,6 +98,9 @@ export function sessionLook(session: Session, signals: SessionSignals): SessionL
   }
   if (signals.turnRunning || signals.overview === "working") {
     return lookIn(turnLook, statusTone("running"));
+  }
+  if (signals.overview === "unknown") {
+    return lookIn(unknownLook, "di");
   }
   return lookIn(restLook, "di");
 }

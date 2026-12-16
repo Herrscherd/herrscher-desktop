@@ -7,18 +7,20 @@ import {
   Card,
   Check,
   Chip,
+  Dialog,
   DiffView,
   FileCode,
   Footer,
   GitBranch,
+  GitPullRequest,
   Icon,
   Kbd,
   ListItem,
+  MessageSquare,
   Monogram,
   Notice,
   Pane,
   panelElementId,
-  Reflow,
   Reply,
   SearchField,
   Segmented,
@@ -32,12 +34,15 @@ import {
   Text,
   TextField,
   tabElementId,
+  Undo2,
   WandSparkles,
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { conclusionKey } from "../model/checkConclusion";
+import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
   loadPullRequestDetails,
@@ -54,9 +59,9 @@ import {
   loadChanges,
   patchLines,
   type ReviewChanges,
+  readoutBranch,
   renderedNewLines,
   selectedFile,
-  shortHead,
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../model/reviewActions";
 import { ageOf, reviewersOf } from "../model/reviewers";
@@ -69,6 +74,7 @@ import {
   threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
+import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -81,6 +87,8 @@ interface Review {
   pullRequest: PullRequest | null;
   details: PullRequestDetails | null;
   checks: PullRequestCheck[];
+  git: SessionGit | null;
+  gitFailure: Failure | null;
 }
 
 type Load =
@@ -106,6 +114,10 @@ let expanded = $state(false);
 const viewed = new SvelteSet<string>();
 let replying = $state<string | null>(null);
 let replyBody = $state("");
+let commitMessage = $state("");
+let discarding = $state<string | null>(null);
+let openingPr = $state(false);
+const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 let actionBusy = $state(false);
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
@@ -126,6 +138,8 @@ $effect(() => {
   tab = "files";
   viewed.clear();
   replying = null;
+  commitMessage = "";
+  discarding = null;
   actionFailure = null;
   let stale = false;
   const fetchReview = () => {
@@ -144,10 +158,11 @@ $effect(() => {
 });
 
 async function readReview(target: string): Promise<Load> {
-  const [changes, threads, show] = await Promise.all([
+  const [changes, threads, show, git] = await Promise.all([
     loadChanges(target, language),
     loadThreads(target, language),
     loadPullRequestShow(target, language),
+    loadSessionGit(target, language),
   ]);
   if (!changes.ok) {
     return { state: "failed", failure: changes.failure };
@@ -175,6 +190,8 @@ async function readReview(target: string): Promise<Load> {
       pullRequest,
       details: details.value,
       checks: checks.value,
+      git: git.ok ? git.value : null,
+      gitFailure: git.ok ? null : git.failure,
     },
   };
 }
@@ -214,6 +231,30 @@ function openRequest(target: string) {
   }
   void runAction(() => openPullRequest(target, title, language), target, () => {
     openTitle = "";
+  });
+}
+
+function commitChanges(target: string) {
+  const message = commitMessage.trim();
+  if (message === "") {
+    return;
+  }
+  void runAction(() => commitAll(target, message, language), target, () => {
+    commitMessage = "";
+  });
+}
+
+function pushChanges(target: string) {
+  void runAction(() => pushBranch(target, language), target);
+}
+
+function discardChange(target: string, file: ChangedFile) {
+  if (file.fingerprint === null) {
+    return;
+  }
+  const fingerprint = file.fingerprint;
+  void runAction(() => discardFile(target, file.path, fingerprint, language), target, () => {
+    discarding = null;
   });
 }
 
@@ -283,6 +324,12 @@ function openThreadsText(threads: ReviewThread[]): string {
   return open === 1 ? t("review.gate.openOne") : t("review.gate.openCount", { count: open });
 }
 
+function sendAgentLabel(threads: ReviewThread[]): string {
+  const open = openThreadCount(threads);
+  const count = open === 1 ? t("review.sendAgent.oneThread") : t("review.sendAgent.threads", { count: open });
+  return `${t("review.sendAgent")}, ${count}`;
+}
+
 function ageText(createdAt: string): string {
   const age = ageOf(Date.now(), createdAt);
   if (age === null) {
@@ -311,10 +358,20 @@ function moveFile(files: ChangedFile[], current: ChangedFile | null, step: numbe
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) {
+  if (event.defaultPrevented || event.altKey || isTyping(event.target)) {
     return;
   }
   if (load.state !== "ready" || tab !== "files") {
+    return;
+  }
+  if (isLaunchKey(event)) {
+    if (name !== null && load.review.pullRequest === null) {
+      event.preventDefault();
+      openingPr = true;
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey) {
     return;
   }
   const files = filterFiles(load.review.changes.files, query);
@@ -368,9 +425,9 @@ function onkeydown(event: KeyboardEvent) {
         <Card dense surface="raised">
           <Stack gap={2}>
             {#each thread.comments as comment, index (index)}
-              <Stack direction="row" gap={2} align="center">
-                <Text size="md" tone="fg" weight={500}>{comment.author}</Text>
-                <Text size="xs" tone="di" numeric title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
+              <Stack direction="row" gap={2} align="center" wrap>
+                <Text size="md" tone="fg" weight={500} truncate title={comment.author}>{comment.author}</Text>
+                <Text size="xs" tone="di" numeric wrap="nowrap" title={formatDateTime(language, comment.createdAt)}>{ageText(comment.createdAt)}</Text>
                 {#if thread.resolved && index === 0}
                   <Text size="xs" tone="ok">{t("review.thread.resolved")}</Text>
                 {/if}
@@ -409,13 +466,14 @@ function onkeydown(event: KeyboardEvent) {
     {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, renderedLines)}
     {@const reviewers = reviewersOf(review.threads)}
     {#snippet prFooter()}
-      {#if review.pullRequest === null}
-        <Stack direction="row" gap={2} align="end" wrap>
-          <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
-          <Button variant="primary" disabled={actionBusy || openTitle.trim() === ""} onclick={() => openRequest(name)}>
-            {t("review.openPr.send")}
-          </Button>
-        </Stack>
+      {#if name !== null && review.pullRequest === null}
+        <Button variant="accent" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} keyshortcuts={launchShortcutKeys(modifier)} onclick={() => { openingPr = true; }}>
+          {t("review.openPr.send")}
+          <Stack direction="row" gapCss="2px" align="center">
+            <Kbd decorative>{t(shortcutModifierKeys[modifier])}</Kbd>
+            <Kbd decorative>{t("keys.enter")}</Kbd>
+          </Stack>
+        </Button>
       {/if}
     {/snippet}
     <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX>
@@ -444,10 +502,6 @@ function onkeydown(event: KeyboardEvent) {
         </Button>
       {/if}
       <Spacer />
-      <Icon glyph={GitBranch} size={12} tone="mu" />
-      <Text size="xs" tone="mu" mono truncate minWidth="24px">{shortHead(changes.head)}</Text>
-      <Text size="xs" tone="di">→</Text>
-      <Text size="xs" tone="di" mono truncate minWidth="24px">{changes.base}</Text>
       {#if tab === "files"}
         <Stack direction="row" gap={1} align="center">
           <Kbd>J</Kbd><Kbd>K</Kbd>
@@ -496,6 +550,38 @@ function onkeydown(event: KeyboardEvent) {
               <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
             </Stack>
           {/snippet}
+          {#if name !== null && review.git !== null}
+            <Stack direction="column" gap={2} padding={3}>
+              <Stack direction="row" gap={2} align="center">
+                <Text size="sm" tone="tx" mono truncate>{review.git.branch}</Text>
+                <Text size="xs" tone="di" truncate>{t("review.git.base", { base: review.git.base })}</Text>
+              </Stack>
+              {#if review.git.ahead > 0}
+                <Text size="xs" tone="warn">{t("review.git.ahead", { count: review.git.ahead })}</Text>
+                {#each review.git.unpushed as commit (commit.sha)}
+                  <Text size="xs" tone="di" mono truncate>{commit.sha} {commit.subject}</Text>
+                {/each}
+              {/if}
+              <TextField bind:value={commitMessage} label={t("review.git.message")} placeholder={t("review.git.messagePlaceholder")} />
+              <Stack direction="row" gap={2} align="end">
+                <Button variant="primary" disabled={actionBusy || commitMessage.trim() === "" || changes.files.length === 0} onclick={() => commitChanges(name)}>
+                  {t("review.git.commit")}
+                </Button>
+                <Button variant="outline" disabled={actionBusy || (review.git.pushed && review.git.ahead === 0)} onclick={() => pushChanges(name)}>
+                  {t("review.git.push")}
+                </Button>
+              </Stack>
+            </Stack>
+            <Separator />
+          {:else if name !== null && review.gitFailure !== null}
+            <Stack padding={3}>
+              <Notice
+                lead={t("review.git.unavailable")}
+                detail={review.gitFailure.detail === "" ? t("daemon.noDetail") : review.gitFailure.detail}
+              />
+            </Stack>
+            <Separator />
+          {/if}
           {#if changes.truncated}
             <Text size="xs" tone="warn">{t("review.truncated")}</Text>
           {/if}
@@ -513,7 +599,7 @@ function onkeydown(event: KeyboardEvent) {
             }}>
               <Stack direction="row" gap={2} align="center">
                 <Text size="xs" tone="di">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
-                <Text size="sm" tone="tx" mono truncate>{fileLabel(file)}</Text>
+                <Text size="sm" tone="tx" mono truncate title={fileLabel(file)}>{fileLabel(file)}</Text>
                 <Text size="xs" tone="ok" numeric>+{file.added}</Text>
                 <Text size="xs" tone="err" numeric>−{file.removed}</Text>
               </Stack>
@@ -536,15 +622,25 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
         <Stack direction="column" grow>
           {#if current !== null}
-            <Reflow fid="review-file-bar" gapCss="calc(8px * var(--density-scale, 1))" paddingCss="0 16px" wrappedPaddingCss="calc(8px * var(--density-scale, 1)) 16px" minHeight={40} background="var(--sunk)">
+            <Stack direction="row" gap={2} align="center" paddingCss="0 16px" minHeight={40} narrowWrap sunk>
               <Icon glyph={FileCode} size={14} tone="warn" />
-              <Text size="sm" tone="fg" mono truncate>{fileLabel(current)}</Text>
+              <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
               <Stack direction="row" gap={1} align="center">
                 <Text size="xs" tone="ok" numeric>+{current.added}</Text>
                 <Text size="xs" tone="err" numeric>−{current.removed}</Text>
               </Stack>
               <Text size="xs" tone="di" numeric wrap="nowrap">{t("review.position", { index: visible.indexOf(current) + 1, total: visible.length })}</Text>
               <Spacer />
+              {#if name !== null && current.status === "modified" && current.fingerprint !== null}
+                {#if discarding === current.path}
+                  <Button variant="danger" size="sm" disabled={actionBusy} onclick={() => discardChange(name, current)}>
+                    {t("review.discard.confirm")}
+                  </Button>
+                  <Button variant="ghost" size="sm" onclick={() => { discarding = null; }}>
+                    {t("review.discard.cancel")}
+                  </Button>
+                {/if}
+              {/if}
               <Button variant="outline" size="sm" loose iconBleed icon={Check} iconSize={12} pressed={viewed.has(current.path)} onclick={() => {
                 if (viewed.has(current.path)) {
                   viewed.delete(current.path);
@@ -569,7 +665,12 @@ function onkeydown(event: KeyboardEvent) {
                   view = value;
                 }}
               />
-            </Reflow>
+            </Stack>
+            {#if discarding === current.path}
+              <Stack direction="column" padding={2} paddingX={4}>
+                <Text size="xs" tone="err" wrap="words">{t("review.discard.warning")}</Text>
+              </Stack>
+            {/if}
             <Separator />
           {/if}
           <Stack direction="column" gap={2} padding={3} grow>
@@ -597,14 +698,39 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          <Footer>
-            <Stack direction="row" gap={2} align="center">
-              <Button variant="outline" size="sm" disabled={actionBusy || openThreadCount(review.threads) === 0} onclick={() => askAgent(name, review.threads)}>
-                {t("review.sendAgent")}
-              </Button>
+          <Footer height={52} paddingX={4}>
+            <Stack direction="row" gap={2} align="center" grow basisCss="120px" minWidthCss="140px">
+              <Stack direction="row" gap={1} align="center" grow>
+                <Icon glyph={GitBranch} size={13} tone="mu" />
+                <Text size="caption" tone="mu" mono truncate minWidth="12ch">{readoutBranch(review.git, changes.head)}</Text>
+                <Text size="caption" tone="di">→</Text>
+                <Text size="caption" tone="di" mono truncate>{changes.base}</Text>
+              </Stack>
             </Stack>
-            {@render prFooter()}
+            <Stack direction="row" gap={2} align="center" paddingCss="4px" scrollX>
+              {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
+                <Button variant="ghost" size="sm" icon={Undo2} iconSize={13} disabled={actionBusy} onclick={() => { discarding = current.path; }}>
+                  {t("review.discard.file")}
+                </Button>
+              {/if}
+              <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={sendAgentLabel(review.threads)} onclick={() => askAgent(name, review.threads)}>
+                {t("review.sendAgent")}
+                <Chip tone="warn" size="xs">{openThreadCount(review.threads)}</Chip>
+              </Button>
+              {@render prFooter()}
+            </Stack>
           </Footer>
+          {#if openingPr && name !== null && review.pullRequest === null}
+            <Dialog title={t("review.openPr.dialogTitle")} closeLabel={t("review.openPr.close")} onclose={() => { openingPr = false; }}>
+              <TextField bind:value={openTitle} label={t("review.openPr.label")} placeholder={t("review.openPr.placeholder")} />
+              {#snippet footer()}
+                <Button variant="ghost" onclick={() => { openingPr = false; }}>{t("review.openPr.cancel")}</Button>
+                <Button variant="primary" disabled={actionBusy || openTitle.trim() === ""} onclick={() => { openingPr = false; openRequest(name); }}>
+                  {t("review.openPr.send")}
+                </Button>
+              {/snippet}
+            </Dialog>
+          {/if}
         </Stack>
         {#if !reviewersOverlay || reviewersShown}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>

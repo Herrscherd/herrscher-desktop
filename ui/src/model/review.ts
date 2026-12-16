@@ -1,5 +1,6 @@
 import type { Language } from "../i18n";
 import { type Reading, reading } from "./listing";
+import type { SessionGit } from "./sessionGit";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
 export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "unknown";
@@ -13,6 +14,7 @@ export interface ChangedFile {
   removed: number;
   patch: string;
   truncated: boolean;
+  fingerprint: string | null;
 }
 
 export interface ReviewTotals {
@@ -44,6 +46,11 @@ function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: 
   return known.find((candidate) => candidate === value) ?? fallback;
 }
 
+function optionalText(row: Row, key: string): string | null {
+  const value = text(row, key);
+  return value === "" ? null : value;
+}
+
 function changedFile(row: Row): ChangedFile | null {
   const path = text(row, "path");
   if (path === "") {
@@ -60,6 +67,7 @@ function changedFile(row: Row): ChangedFile | null {
     removed: positiveNumber(row, "removed"),
     patch: text(row, "patch"),
     truncated: row.truncated === true,
+    fingerprint: optionalText(row, "fingerprint"),
   };
 }
 
@@ -166,8 +174,8 @@ export function selectedFile(files: ChangedFile[], path: string | null): Changed
   return files.find((file) => file.path === path) ?? files[0] ?? null;
 }
 
-export function shortHead(head: string): string {
-  return head.slice(0, 7);
+export function readoutBranch(git: Pick<SessionGit, "branch"> | null, head: string): string {
+  return git?.branch ?? head;
 }
 
 export function fileCountKey(files: number): "review.fileOne" | "review.fileCount" {
