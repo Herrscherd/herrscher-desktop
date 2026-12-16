@@ -131,9 +131,9 @@ const agentMark = $derived(registry.brandMark(session.agent));
         {#each session.gateways as gateway (gateway)}
           <GatewayMark svg={registry.brandMark(gateway)} size={11} tone="di" label={t("gateway.named", { name: gateway })} />
         {/each}
-        <Text as="span" title={hostLabel}>
-          <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} />
-        </Text>
+        <span title={hostLabel}>
+          <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" />
+        </span>
         {#if agentMark !== null}
           <SvgMark svg={agentMark} size={11} label={session.agent} />
         {/if}
