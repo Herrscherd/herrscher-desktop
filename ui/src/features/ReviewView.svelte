@@ -428,9 +428,8 @@ function onkeydown(event: KeyboardEvent) {
   if (load.state !== "ready" || tab !== "files") {
     return;
   }
-  const files = visibleFileOrder(load.review.changes.files, query);
   const action = reviewKeyAction(listboxPressOf(event), {
-    count: files.length,
+    count: visibleFiles.length,
     dialogOpen: openingPr,
     canOpenPullRequest: name !== null && load.review.pullRequest === null,
   });
@@ -442,7 +441,7 @@ function onkeydown(event: KeyboardEvent) {
     openingPr = true;
     return;
   }
-  moveFile(files, selectedFile(files, picked), action);
+  moveFile(visibleFiles, activeFile, action);
 }
 </script>
 
