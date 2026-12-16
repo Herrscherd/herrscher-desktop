@@ -36,6 +36,7 @@ import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import { checkReady, type KindCheck, noticeLook, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { shellQuote } from "../model/shellQuote";
+import { vendorHealthGroup } from "../model/vendors";
 import ColorSwatches from "./ColorSwatches.svelte";
 
 interface Props {
@@ -133,7 +134,7 @@ async function loadChoices() {
   backendFailure = null;
   const [hostListing, backendReading] = await Promise.all([
     loadHosts(language),
-    health.readKinds(language, "backends"),
+    health.readKinds(language, vendorHealthGroup),
   ]);
   hosts = hostListing.ok ? hostListing.items : [];
   hostFailure = hostListing.ok ? null : hostListing.failure;

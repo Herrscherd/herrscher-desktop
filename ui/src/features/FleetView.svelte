@@ -90,6 +90,7 @@ import { sessionsAwaitingApproval } from "../model/overview";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
+import { vendorLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
 
@@ -579,7 +580,7 @@ function gatewaysOf(session: string): readonly string[] {
           {#each spendVendors as vendor (vendor.vendor)}
             <Stack direction="row" gap={2} align="center">
               <BrandMark name={vendor.vendor} size="sm" />
-              <Text size="xs" tone="mu">{vendor.vendor}</Text>
+              <Text size="xs" tone="mu">{vendorLabel(vendor.vendor, t)}</Text>
               <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
               <Spacer />
               <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>

@@ -30,6 +30,7 @@ import {
 } from "../model/models";
 import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
 import { type AccountLimits, maxUsedPercent } from "../model/providers";
+import { vendorLabel } from "../model/vendors";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
@@ -161,7 +162,7 @@ function pickVendor(name: string) {
             variant="ghost"
             size="row"
             pressed={vendor === name}
-            onclick={() => pickVendor(name)}>{name}</Button
+            onclick={() => pickVendor(name)}>{vendorLabel(name, t)}</Button
           >
         {/each}
       {/snippet}
@@ -179,7 +180,7 @@ function pickVendor(name: string) {
           {@const previousVendor = rows[index - 1]?.model?.vendor}
           {@const context = row.model === null ? "" : contextLabel(row.model.contextWindow)}
           {#if row.model !== null && row.model.vendor !== previousVendor}
-            <ListboxHeading>{row.model.vendor}</ListboxHeading>
+            <ListboxHeading>{vendorLabel(row.model.vendor, t)}</ListboxHeading>
           {/if}
           <ListboxOption
             id={optionId(index)}

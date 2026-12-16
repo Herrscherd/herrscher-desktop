@@ -1,5 +1,6 @@
 import type { MessageKey, MessageParams } from "../i18n";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
+import { vendorHealthGroup } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
@@ -8,7 +9,7 @@ export type HealthState = (typeof healthStates)[number];
 export const healthGroups = [
   "core",
   "gateways",
-  "backends",
+  vendorHealthGroup,
   "compaction",
   "memory",
   "keys",
@@ -241,7 +242,7 @@ export function stateChipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err
 export const healthGroupLooks = {
   core: "health.group.core",
   gateways: "health.group.gateways",
-  backends: "health.group.backends",
+  [vendorHealthGroup]: "health.group.backends",
   compaction: "health.group.compaction",
   memory: "health.group.memory",
   keys: "health.group.keys",
@@ -289,7 +290,7 @@ export function verdictLook(verdict: Verdict): VerdictLook {
 export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {
   return (
     snapshot?.checks.find(
-      (check) => check.group === "backends" && check.name === vendor && check.isDefault,
+      (check) => check.group === vendorHealthGroup && check.name === vendor && check.isDefault,
     )?.account ?? ""
   );
 }
