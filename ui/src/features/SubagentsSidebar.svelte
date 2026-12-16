@@ -17,7 +17,7 @@ import {
   SquarePen,
   Stack,
   Text,
-  Users,
+  UsersGlyph,
 } from "../lib/ui";
 import type { SubagentsMode } from "../model/registry";
 import { titleOf } from "../model/sessions";
@@ -106,7 +106,7 @@ const hostCount = $derived(workspace.hostRows.length);
       <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
     </Stack>
     <SectionLabel>
-      {#snippet lead()}<Icon glyph={Users} size={11} tone="di" />{/snippet}
+      {#snippet lead()}<Icon glyph={UsersGlyph} size={11} tone="di" />{/snippet}
       {t("subagents.salons")}
     </SectionLabel>
     {#each salons as salon (salon.name)}

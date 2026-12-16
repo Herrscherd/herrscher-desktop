@@ -149,11 +149,6 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/if}
       {/if}
       <Spacer />
-      {#if thread.length > 0}
-        <Button variant={salonShown ? "secondary" : "ghost"} size="sm" onclick={() => (view = salonShown ? "conversation" : "salon")}>
-          {t("salon.tab")}
-        </Button>
-      {/if}
       <FollowMenu {session} {registry} />
       <ToggleChip
         label={t("focus.label")}
