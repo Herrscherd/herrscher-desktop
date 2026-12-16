@@ -15,20 +15,22 @@ import {
   MenuList,
   Monitor,
   Popover,
-  Radio,
   Share2,
   SquareTerminal,
   Stack,
   Text,
 } from "../lib/ui";
 import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
+import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
+import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   session: Session;
+  registry: Registry;
 }
 
-let { session }: Props = $props();
+let { session, registry }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -121,7 +123,7 @@ async function copyCommand() {
       <CollapsibleLabel text={triggerLabel} />
       <Stack direction="row" align="center" gap={1}>
         {#each gatewayNames as name (name)}
-          <Icon glyph={Radio} size={12} tone="di" />
+          <GatewayMark svg={registry.brandMark(name)} size={12} tone="di" />
         {/each}
         <Icon glyph={Monitor} size={12} tone="mu" />
       </Stack>
@@ -143,7 +145,7 @@ async function copyCommand() {
       {:else if surface.kind === "gateway"}
         <MenuItem>
           {#snippet leading()}
-            <Icon glyph={Radio} size={14} tone="tx" />
+            <GatewayMark svg={registry.brandMark(surface.name)} size={15} tone="tx" />
           {/snippet}
           <Text tone="fg" size="md" weight={500}>{gatewayTitle(surface.name)}</Text>
           <Text size="xs" tone="di">{t("follow.gateway")}</Text>
