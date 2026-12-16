@@ -32,6 +32,7 @@ function session(overrides: Partial<Session> = {}): Session {
     account: "",
     gateways: [],
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],

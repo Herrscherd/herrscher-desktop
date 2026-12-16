@@ -40,6 +40,7 @@ export interface Session {
   account: string;
   gateways: string[];
   task: string;
+  title: string;
   brief: string;
   parent: string;
   usage: SessionUsage | null;
@@ -140,6 +141,7 @@ function parseSession(value: unknown): Session | null {
     account: text(value, "account"),
     gateways,
     task: text(value, "task"),
+    title: "",
     brief: text(value, "brief"),
     parent: text(value, "parent"),
     usage: parseUsage(value.usage),
@@ -185,7 +187,19 @@ export function byLaunch(left: Session, right: Session): number {
 }
 
 export function titleOf(session: Session): string {
+  if (session.title !== "") {
+    return session.title;
+  }
   return session.task === "" ? session.name : session.task;
+}
+
+export function withTitles(sessions: Session[], titleOfName: (name: string) => string): Session[] {
+  const titled = sessions.map((session) => {
+    const title = titleOfName(session.name);
+    return session.title === title ? session : { ...session, title };
+  });
+  const changed = titled.some((session, index) => session !== sessions[index]);
+  return changed ? titled : sessions;
 }
 
 export type StatusTone = "info" | "warn" | "di";

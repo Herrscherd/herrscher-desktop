@@ -6,7 +6,7 @@ import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
 import type { AccountLimits, LimitWindowName } from "./providers";
 import { filterSessions } from "./search";
-import type { Session } from "./sessions";
+import { type Session, titleOf } from "./sessions";
 import { topLevel } from "./subagents";
 import { durationText, elapsedSince, elapsedText } from "./time";
 import { vendorLabel } from "./vendors";
@@ -95,7 +95,7 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
   });
   return {
     name: session.name,
-    title: session.task === "" ? session.name : session.task,
+    title: titleOf(session),
     project: session.project,
     agent: session.agent,
     model: info?.model ?? "",

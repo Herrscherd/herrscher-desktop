@@ -3,6 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Dot, Spacer, Stack, Text } from "../lib/ui";
 import { awaitingAgeText } from "../model/fleet";
 import { bodyOfNotification, type NotificationItem } from "../model/notifications";
+import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -22,7 +23,7 @@ const session = $derived(workspace.sessions.find((candidate) => candidate.name =
 const meta = $derived(
   [
     session?.project ?? "",
-    session === null ? "" : session.task === "" ? session.name : session.task,
+    session === null ? "" : titleOf(session),
     awaitingAgeText(item.session, workspace.approvals, workspace.approvalsReadAt, workspace.now, t),
   ]
     .filter((part) => part !== "")

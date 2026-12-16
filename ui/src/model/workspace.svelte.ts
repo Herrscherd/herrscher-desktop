@@ -78,7 +78,7 @@ import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSchedules, type ScheduleRow } from "./schedules";
-import { parseSessionList, type Session } from "./sessions";
+import { parseSessionList, type Session, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, parseDailySpend, spendOfLocalDay } from "./spend";
 
@@ -745,6 +745,7 @@ export class Workspace {
     }
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
+      this.#retitle();
     });
     this.#settle("approvals", readSignal(approvals, parseApprovals, "approvals"), (list) => {
       this.approvalDetails = withoutVanished(this.approvalDetails, this.approvals, list);
@@ -758,6 +759,7 @@ export class Workspace {
     }
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
+      this.#retitle();
     });
     this.#settle("usage", readSignal(usage, parseDailySpend, "usage"), (spend) => {
       this.dailySpend = spend;
@@ -1043,6 +1045,14 @@ export class Workspace {
     return { kind: "loaded", details: read.value };
   }
 
+  #titleOfName(name: string): string {
+    return this.sessionInfos.get(name)?.title || this.overviews.get(name)?.title || "";
+  }
+
+  #retitle() {
+    this.sessions = withTitles(this.sessions, (name) => this.#titleOfName(name));
+  }
+
   async #loadSessions(): Promise<SessionFetch | null> {
     const generation = ++this.#sessionGeneration;
     const fetched = await this.#fetchSessions();
@@ -1064,7 +1074,7 @@ export class Workspace {
       this.#goOffline(fetched.failure);
       return;
     }
-    this.sessions = fetched.sessions;
+    this.sessions = withTitles(fetched.sessions, (name) => this.#titleOfName(name));
     this.#forgetVanishedPullRequests();
     const wasOnline = this.online;
     this.#goOnline();

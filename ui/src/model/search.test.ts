@@ -14,6 +14,7 @@ function session(overrides: Partial<Session>): Session {
     branch: "",
     account: "",
     task: "Inventaire du protocole client",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],

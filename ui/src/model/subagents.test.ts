@@ -28,6 +28,7 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
     branch: "",
     account: "",
     task: `tâche ${name}`,
+    title: "",
     brief: "",
     parent,
     previousAgents: [],

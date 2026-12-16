@@ -26,7 +26,7 @@ import { isCapPause } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { activityInstant, sessionBadge } from "../model/groups";
 import { projectMarkOf, projectMonogram } from "../model/projects";
-import type { Session } from "../model/sessions";
+import { type Session, titleOf } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import { elapsedText as formatElapsed } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
@@ -46,7 +46,7 @@ let { workspace, session, sessions, active, busy, pinned, onselect, ontogglepin 
 
 const { language, t } = useLocale();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
-const title = $derived(session.task === "" ? session.name : session.task);
+const title = $derived(titleOf(session));
 const overview = $derived(workspace.overviewOf(session.name));
 const badge = $derived(
   sessionBadge(session, { overview: overview?.state ?? null, awaiting: workspace.awaitingApproval(session.name) }),

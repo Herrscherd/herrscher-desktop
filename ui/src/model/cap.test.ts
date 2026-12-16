@@ -26,6 +26,7 @@ function sessionWith(
     branch: "",
     account: "",
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],

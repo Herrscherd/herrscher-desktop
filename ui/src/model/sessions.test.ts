@@ -6,6 +6,7 @@ import {
   sortRecent,
   statusTone,
   titleOf,
+  withTitles,
 } from "./sessions";
 
 const row = {
@@ -56,6 +57,7 @@ describe("parseSessionList", () => {
         branch: "",
         account: "",
         task: "",
+        title: "",
         brief: "",
         parent: "",
         previousAgents: [],
@@ -212,5 +214,42 @@ describe("titleOf", () => {
     expect(titleOf({ ...sessionNamed("revue", {}), task: "Relire le schéma" })).toBe(
       "Relire le schéma",
     );
+  });
+
+  it("shows the daemon title ahead of the task when the session has one", () => {
+    const session = {
+      ...sessionNamed("revue", {}),
+      task: "Relire le schéma",
+      title: "Inventaire du protocole client",
+    };
+    expect(titleOf(session)).toBe("Inventaire du protocole client");
+  });
+
+  it("falls back to the task when the title is empty, as when the daemon omits it", () => {
+    expect(titleOf({ ...sessionNamed("revue", {}), task: "Relire le schéma", title: "" })).toBe(
+      "Relire le schéma",
+    );
+  });
+
+  it("falls back to the session name when neither a title nor a task is set", () => {
+    expect(titleOf({ ...sessionNamed("revue", {}), task: "", title: "" })).toBe("revue");
+  });
+});
+
+describe("withTitles", () => {
+  it("gives each session the title the daemon reports for its name", () => {
+    const sessions = [sessionNamed("fix-auth", {}), sessionNamed("revue", {})];
+    const titled = withTitles(sessions, (name) => (name === "fix-auth" ? "Correction auth" : ""));
+    expect(titled.map((session) => session.title)).toEqual(["Correction auth", ""]);
+  });
+
+  it("keeps the same objects when no title changed, so nothing re-renders", () => {
+    const sessions = [{ ...sessionNamed("fix-auth", {}), title: "Correction auth" }];
+    expect(withTitles(sessions, () => "Correction auth")).toBe(sessions);
+  });
+
+  it("clears a title the daemon no longer reports", () => {
+    const sessions = [{ ...sessionNamed("fix-auth", {}), title: "Ancien titre" }];
+    expect(withTitles(sessions, () => "")[0]?.title).toBe("");
   });
 });

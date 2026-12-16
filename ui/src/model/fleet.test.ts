@@ -62,6 +62,7 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
     branch: "",
     account: "",
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],
@@ -78,6 +79,7 @@ function overview(name: string, overrides: Partial<Overview> = {}): Overview {
     lastTs: null,
     vendor: null,
     incomplete: false,
+    title: "",
     ...overrides,
   };
 }
@@ -91,6 +93,7 @@ function info(name: string, overrides: Partial<SessionInfo> = {}): SessionInfo {
     dir: "",
     contextTokens: 0,
     contextWindow: 0,
+    title: "",
     ...overrides,
   };
 }
