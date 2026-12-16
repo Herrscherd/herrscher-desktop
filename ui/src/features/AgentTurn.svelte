@@ -94,7 +94,6 @@ function stepsLabel(): string {
 }
 
 const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
-const agentTone = $derived(agent.trim().toLowerCase() === "claude" ? "terra" : "agent");
 
 function tableRows(block: TableBlock): TableRow[] {
   return block.rows.map((cells, index) => ({ key: `${index}`, cells }));
@@ -130,7 +129,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 
 <Stack gap={2}>
   <Stack direction="row" align="center" gap={2}>
-    <Icon glyph={Bot} size={14} tone={agentTone} />
+    <Icon glyph={Bot} size={14} tone="agent" />
     <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
     {#if meta !== ""}
       <Text size="xs" tone="di">{meta}</Text>
