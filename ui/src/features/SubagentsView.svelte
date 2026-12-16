@@ -3,6 +3,9 @@ import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
+import { loadModels } from "../model/creation";
+import { effortText } from "../model/efforts";
+import { type ModelOption, modelLabelOf } from "../model/models";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -31,8 +34,10 @@ interface Props {
 let { workspace, registry, parent, focus, mode, onconversation, onfil, onsalon }: Props = $props();
 let sideTab = $state<SideTab>("agents");
 const { language, t } = useLocale();
+let models = $state<ModelOption[]>([]);
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
+const parentInfo = $derived(workspace.infoOf(parent));
 const brand = $derived(registry.brandMark(parentSession?.agent ?? ""));
 const entries = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const salonAgents = $derived(parentSession === null ? [] : [parentSession, ...entries]);
@@ -57,6 +62,18 @@ function letterOf(name: string): string {
 $effect(() => {
   salon.sync(followed);
 });
+
+$effect(() => {
+  let stale = false;
+  void loadModels(language).then((listing) => {
+    if (!stale && listing.ok) {
+      models = listing.items;
+    }
+  });
+  return () => {
+    stale = true;
+  };
+});
 onDestroy(() => salon.close());
 </script>
 
@@ -79,8 +96,8 @@ onDestroy(() => salon.close());
                   blocks={parentBlocks}
                   agent={parentSession.agent}
                   account={parentSession.account}
-                  model={workspace.infoOf(parent)?.model ?? ""}
-                  effort={workspace.infoOf(parent)?.effort ?? ""}
+                  model={modelLabelOf(models, parentSession.agent, parentInfo?.model ?? "")}
+                  effort={effortText(parentInfo?.effort ?? "", t)}
                   liveActivity={null}
                   daemonNow={workspace.daemonNow}
                 />
@@ -140,8 +157,8 @@ onDestroy(() => salon.close());
                 {blocks}
                 agent={focusSession.agent}
                 account={focusSession.account}
-                model={focusInfo?.model ?? ""}
-                effort={focusInfo?.effort ?? ""}
+                model={modelLabelOf(models, focusSession.agent, focusInfo?.model ?? "")}
+                effort={effortText(focusInfo?.effort ?? "", t)}
                 liveActivity={null}
                 daemonNow={workspace.daemonNow}
                 thread
@@ -170,6 +187,7 @@ onDestroy(() => salon.close());
               sessions={workspace.sessions}
               session={focusSession}
               info={focusInfo}
+              {models}
               daemonNow={workspace.daemonNow}
               brand={brand}
               tab={sideTab}

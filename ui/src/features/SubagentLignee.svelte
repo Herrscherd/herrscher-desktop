@@ -2,7 +2,9 @@
 import { useLocale } from "../i18n/context";
 import { Branch, Button, Card, FileText, GitBranch, Icon, LineageAvatar, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
 import { agentColorOf } from "../model/channel";
+import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
+import { type ModelOption, modelLabelOf } from "../model/models";
 import type { SessionInfo } from "../model/overview";
 import { loadChanges, type ReviewChanges } from "../model/review";
 import { loadSessionGit, type SessionGit } from "../model/sessionGit";
@@ -15,6 +17,7 @@ interface Props {
   sessions: Session[];
   session: Session;
   info: SessionInfo | null;
+  models: ModelOption[];
   daemonNow: number | null;
   brand: string | null;
   tab: SideTab;
@@ -22,7 +25,7 @@ interface Props {
   onstop: (name: string) => void;
 }
 
-let { sessions, session, info, daemonNow, brand, tab, onbringback, onstop }: Props = $props();
+let { sessions, session, info, models, daemonNow, brand, tab, onbringback, onstop }: Props = $props();
 const { language, t } = useLocale();
 
 let changes = $state<ReviewChanges | null>(null);
@@ -58,11 +61,12 @@ const contextShare = $derived(
         window: `${Math.round(info.contextWindow / 1000)} k`,
       }),
 );
-const modelLine = $derived(info === null ? "" : [info.model, info.effort].filter((part) => part !== "").join(", "));
+const modelName = $derived(info === null ? "" : modelLabelOf(models, session.agent, info.model));
+const modelLine = $derived(info === null ? "" : [modelName, effortText(info.effort, t)].filter((part) => part !== "").join(", "));
 const changedSince = $derived(changes === null ? "" : t("subagents.changes.since", { base: changes.base }));
 
 function rootSubtitle(): string {
-  return [t("subagents.lineage.session"), info?.model ?? ""].filter((part) => part !== "").join(", ");
+  return [t("subagents.lineage.session"), modelName].filter((part) => part !== "").join(", ");
 }
 
 function rowElapsed(row: Session): string {

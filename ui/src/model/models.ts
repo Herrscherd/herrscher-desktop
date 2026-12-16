@@ -49,6 +49,10 @@ export function modelByKey(models: readonly ModelOption[], key: string): ModelOp
   return models.find((model) => modelKey(model) === key) ?? null;
 }
 
+export function modelLabelOf(models: readonly ModelOption[], vendor: string, id: string): string {
+  return models.find((model) => model.vendor === vendor && model.id === id)?.label ?? id;
+}
+
 export function vendorsOf(models: readonly ModelOption[]): string[] {
   return [...new Set(models.map((model) => model.vendor))];
 }
