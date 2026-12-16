@@ -392,6 +392,7 @@ const executionMonthSpend = {
 };
 
 const reviewedSession = "inventaire-protocole";
+const reviewedPullRequestTitle = "Schéma neutre du protocole client";
 
 const reviewedSessions = [
   {
@@ -575,7 +576,7 @@ const recordedPullRequestReplies: Record<string, string> = {
     headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
   }),
   [`session pr status --name=${reviewedSession} --json`]: JSON.stringify({
-    title: "Schéma neutre du protocole client",
+    title: reviewedPullRequestTitle,
     head: footerBranch,
     base: footerBase,
   }),
@@ -922,29 +923,23 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
   repos: [],
 }));
 
-const reviewSidebarRows = fleetSessionRows
-  .filter((row) => row.parent === "")
-  .map((row) => ({
-    ...row,
-    task: row.brief,
-    gateways: [],
-  }));
-
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
+const reviewSidebarRows = reviewFleetRows
+  .filter((row) => row.parent === "")
+  .map((row) => ({ ...row, gateways: [] }));
+
 const reviewSidebarOverview = fleetOverview.map((overview) =>
-  overview.name === reviewedSession
-    ? { ...overview, title: "Schéma neutre du protocole client" }
-    : overview,
+  overview.name === reviewedSession ? { ...overview, title: reviewedPullRequestTitle } : overview,
 );
 
 function reviewSidebarReplies(
   rows: readonly unknown[],
-  overview: readonly unknown[],
+  overviews: readonly unknown[],
 ): Record<string, string> {
   return {
     "session list --json": JSON.stringify(rows),
-    "session overview": JSON.stringify(overview),
+    "session overview": JSON.stringify(overviews),
     "session info": JSON.stringify(fleetSessionInfos),
     "usage --range 24h --json": JSON.stringify(fleetUsage),
     "project list --json": JSON.stringify(fleetProjects),
