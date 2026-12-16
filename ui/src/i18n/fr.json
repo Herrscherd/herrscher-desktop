@@ -337,6 +337,8 @@
   "providers.detect": "Redétecter",
   "providers.summary.one": "1 compte, {names}",
   "providers.summary.many": "{count} comptes, {names}",
+  "providers.projects.one": "{count} projet",
+  "providers.projects.many": "{count} projets",
   "providers.configure": "Configurer",
   "providers.reconnect": "Reconnecte le compte pour relancer la session en attente.",
   "providers.reconnect.action": "Se reconnecter",

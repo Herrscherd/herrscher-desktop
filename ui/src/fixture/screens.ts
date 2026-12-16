@@ -73,18 +73,19 @@ const health = { pid: 4242, version: "0.23.0", socket: "", checks: healthChecks 
 
 const unsetInstant = "0001-01-01T00:00:00Z";
 
-function usage(account: string, plan: string, usedPercent: number) {
+function usage(account: string, plan: string, usedPercent: number, projectCount?: number) {
   return {
     vendor: "claude",
     account,
     plan,
     status: "ready",
     limits: [{ window: "weekly", scope: "", usedPercent, resetsAt: unsetInstant }],
+    ...(projectCount === undefined ? {} : { projectCount }),
   };
 }
 
 const usageLimits = {
-  limits: [usage("Personnel", "Claude Max 20x", 62), usage("VSK Studio", "Claude Team", 18)],
+  limits: [usage("Personnel", "Claude Max 20x", 62), usage("VSK Studio", "Claude Team", 18, 2)],
 };
 
 function model(id: string, label: string) {
