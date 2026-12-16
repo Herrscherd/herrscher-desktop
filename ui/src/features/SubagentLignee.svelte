@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Branch, Button, GitBranch, Icon, Indent, Spacer, Stack, SvgMark, Text } from "../lib/ui";
+import { Branch, Button, GitBranch, Icon, Indent, LineageAvatar, Spacer, Stack, Text } from "../lib/ui";
 import { agentColorOf } from "../model/channel";
 import { formatDollars } from "../model/format";
 import type { SessionInfo } from "../model/overview";
@@ -58,22 +58,20 @@ function rowElapsed(row: Session): string {
       <Indent depth={row.depth}>
         <Branch child={row.depth > 0} last={lasts[index] ?? true}>
           <Stack direction="row" align="center" gap={2} height={40} paddingX={2} highlight={row.session.name === session.name}>
-            <span class="avatar">
-              {#if row.depth === 0 && brand !== null}
-                <span class="tile principal"><SvgMark svg={brand} size={12} /></span>
-              {:else}
-                <span class="tile" style:background={agentColorOf(row.session.name)}>{row.session.name.charAt(0).toUpperCase()}</span>
-              {/if}
-              <span class="dot" data-tone={statusTone(row.session.status)}></span>
-            </span>
-            <span class="lines">
-              <Text size="sm" fontSize="12.5px" tone={row.session.name === session.name ? "tx" : "mu"} truncate>
+            <LineageAvatar
+              letter={row.session.name.charAt(0).toUpperCase()}
+              color={agentColorOf(row.session.name)}
+              mark={row.depth === 0 ? brand : null}
+              tone={statusTone(row.session.status)}
+            />
+            <Stack direction="column" gap={0}>
+            <Text size="sm" fontSize="12.5px" tone={row.session.name === session.name ? "tx" : "mu"} truncate>
                 {row.depth === 0 ? titleOf(row.session) : row.session.name}
               </Text>
               <Text size="xs" fontSize="11px" tone="di" truncate>
                 {row.depth === 0 ? rootSubtitle() : row.session.task}
               </Text>
-            </span>
+            </Stack>
             <Text size="xs" tone="di" numeric>{rowElapsed(row.session)}</Text>
           </Stack>
         </Branch>
@@ -131,54 +129,3 @@ function rowElapsed(row: Session): string {
   {/if}
 </Stack>
 
-<style>
-  .avatar {
-    position: relative;
-    display: inline-flex;
-    flex: none;
-    width: 20px;
-    height: 20px;
-  }
-
-  .tile {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 8px;
-    color: var(--on-fg);
-  }
-
-  .principal {
-    background: var(--claude-tile);
-    box-shadow: inset 0 0 0 1px var(--claude-edge);
-  }
-
-  .dot {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--di);
-    box-shadow: 0 0 0 2px var(--sb);
-  }
-
-  .dot[data-tone="info"] {
-    background: var(--info);
-  }
-
-  .dot[data-tone="warn"] {
-    background: var(--warn);
-  }
-
-  .lines {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.25;
-  }
-</style>
