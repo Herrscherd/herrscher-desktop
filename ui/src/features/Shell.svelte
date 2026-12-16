@@ -62,6 +62,7 @@ let newSessionOpen = $state(false);
 let newSessionAgent = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
+let subagentsSearch = $state<HTMLInputElement | null>(null);
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
@@ -224,10 +225,15 @@ function shortcutAction(event: KeyboardEvent): string | undefined {
 }
 
 function togglePaletteOnShortcut(event: KeyboardEvent) {
-  if (shortcutAction(event) === "palette" && !newSessionOpen && !firstRunOpen) {
-    event.preventDefault();
-    paletteOpen = !paletteOpen;
+  if (shortcutAction(event) !== "palette" || newSessionOpen || firstRunOpen) {
+    return;
   }
+  event.preventDefault();
+  if (subagentsScreen !== null && !paletteOpen && subagentsSearch !== null) {
+    subagentsSearch.focus();
+    return;
+  }
+  paletteOpen = !paletteOpen;
 }
 
 function onkeydown(event: KeyboardEvent) {
@@ -304,6 +310,7 @@ onMount(() => {
     />
   {:else if subagentsScreen !== null}
     <SubagentsSidebar
+      bind:search={subagentsSearch}
       {workspace}
       parent={subagentsScreen.parent}
       focus={subagentsScreen.focus}

@@ -279,6 +279,16 @@ const executionRules = [
   { rule: "deny rm -rf ~ /", origin: "locked", date: "" },
 ];
 
+function dayWindowSpend(cost: number, now = new Date()) {
+  const currentHour = new Date(now);
+  currentHour.setMinutes(0, 0, 0);
+  const buckets = Array.from({ length: 24 }, (_, back) => ({
+    start: new Date(currentHour.getTime() - (23 - back) * 3_600_000).toISOString(),
+    cost: back === 23 ? cost : 0,
+  }));
+  return { spend: { cost, unpriced: [], buckets } };
+}
+
 const herrscherRules = [
   { rule: "allow scripts/check.sh", origin: "manual", date: "2026-11-20T18:02:00Z" },
 ];
@@ -402,7 +412,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
-      "usage --range=24h": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
+      "usage --range=24h": JSON.stringify(dayWindowSpend(6.42)),
       "usage --range=month": JSON.stringify(executionMonthSpend),
       "session list --json": JSON.stringify([
         { ...reviewedSessions[0], name: "herrscher", project: "herrscher", task: "" },

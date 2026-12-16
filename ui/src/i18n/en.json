@@ -131,6 +131,7 @@
   "subagents.detail.git": "Git",
   "subagents.footer.hosts.one": "{count} host",
   "subagents.footer.hosts.many": "{count} hosts",
+  "subagents.footer.today": "{amount} today",
   "subagents.thread": "Sub-agents",
   "subagents.label": "Sub-agents",
   "subagents.all": "Open the sub-agents",

@@ -23,4 +23,12 @@ describe("toolDoneTone", () => {
   it("falls back to the muted tone for an unknown tool", () => {
     expect(toolDoneTone("OutilInconnu")).toBe("mu");
   });
+
+  it("colours a finished write with the sage tone", () => {
+    expect(toolDoneTone("Write")).toBe("sage");
+  });
+
+  it("colours a finished edit with the sage tone", () => {
+    expect(toolDoneTone("Edit")).toBe("sage");
+  });
 });

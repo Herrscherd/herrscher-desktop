@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barHeight, lastBuckets, parseDailySpend, vendorTotals } from "./spend";
+import { barHeight, lastBuckets, parseDailySpend, spendSince, vendorTotals } from "./spend";
 
 const usage = JSON.stringify({
   at: "2026-12-12T10:30:00Z",
@@ -126,5 +126,25 @@ describe("barHeight", () => {
     expect(barHeight(1, buckets)).toBe(0.5);
     expect(barHeight(2, buckets)).toBe(1);
     expect(barHeight(0, [{ startsAt: 1, cost: 0 }])).toBe(0);
+  });
+});
+
+describe("spendSince", () => {
+  const buckets = [
+    { startsAt: Date.parse("2026-12-11T23:00:00Z"), cost: 4 },
+    { startsAt: Date.parse("2026-12-12T00:00:00Z"), cost: 1.5 },
+    { startsAt: Date.parse("2026-12-12T09:00:00Z"), cost: 2 },
+  ];
+
+  it("sums the buckets that start at or after the given instant", () => {
+    expect(spendSince(buckets, Date.parse("2026-12-12T00:00:00Z"))).toBe(3.5);
+  });
+
+  it("counts nothing when every bucket starts before the instant", () => {
+    expect(spendSince(buckets, Date.parse("2026-12-13T00:00:00Z"))).toBe(0);
+  });
+
+  it("reports no total when the daemon sent no buckets", () => {
+    expect(spendSince([], 0)).toBeNull();
   });
 });

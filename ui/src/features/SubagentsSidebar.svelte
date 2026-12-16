@@ -40,6 +40,7 @@ interface Props {
   mode: SubagentsMode;
   version: string;
   overlay?: boolean;
+  search?: HTMLInputElement | null;
   onhide: () => void;
   onnew: () => void;
   onsalon: (parent: string) => void;
@@ -47,7 +48,20 @@ interface Props {
   onlignee: (parent: string, focus: string) => void;
 }
 
-let { workspace, parent, focus, mode, version, overlay = false, onhide, onnew, onsalon, onfil, onlignee }: Props = $props();
+let {
+  workspace,
+  parent,
+  focus,
+  mode,
+  version,
+  overlay = false,
+  search = $bindable(null),
+  onhide,
+  onnew,
+  onsalon,
+  onfil,
+  onlignee,
+}: Props = $props();
 const { language, t } = useLocale();
 
 let query = $state("");
@@ -75,7 +89,7 @@ const threads = $derived(
 const lasts = $derived(lastFlags(threads));
 const threadRows = $derived(threads.map((entry, index) => ({ entry, last: lasts[index] ?? true })));
 const running = $derived(allThreads.filter((entry) => entry.status === "running").length);
-const spend = $derived(workspace.spend24h);
+const spend = $derived(workspace.spendToday);
 const hostCount = $derived(workspace.hostRows.length);
 </script>
 
@@ -98,7 +112,7 @@ const hostCount = $derived(workspace.hostRows.length);
   </ListItem>
 {/snippet}
 
-<Sidebar label={t("subagents.label")} fid="sous-agents-sidebar" {overlay}>
+<Sidebar label={t("subagents.label")} fid="sous-agents-sidebar" {overlay} flush>
   {#snippet header()}
     <IconButton glyph={PanelLeft} label={t("sessions.hide")} onclick={onhide} />
     <Text weight={600} tone="fg">{t("sidebar.brand")}</Text>
@@ -109,7 +123,7 @@ const hostCount = $derived(workspace.hostRows.length);
   {/snippet}
   {#snippet children()}
     <Stack direction="row" align="center" gap={1} padding={2}>
-      <SearchField bind:value={query} label={t("sessions.searchLabel")} placeholder={t("sessions.search")}>
+      <SearchField bind:value={query} bind:ref={search} label={t("sessions.searchLabel")} placeholder={t("sessions.search")}>
         {#snippet hint()}
           <Kbd decorative>{t("focus.modifier.ctrl")}</Kbd>
           <Kbd decorative>K</Kbd>
@@ -156,7 +170,7 @@ const hostCount = $derived(workspace.hostRows.length);
       <Text size="xs" tone="di" numeric>{t(hostCount === 1 ? "subagents.footer.hosts.one" : "subagents.footer.hosts.many", { count: hostCount })}</Text>
       <Spacer />
       {#if spend !== null}
-        <Text size="xs" tone="fg" numeric>{formatDollars(language, spend)}</Text>
+        <Text size="xs" tone="fg" numeric>{t("subagents.footer.today", { amount: formatDollars(language, spend) })}</Text>
       {/if}
     </Stack>
   {/snippet}

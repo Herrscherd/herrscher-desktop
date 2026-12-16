@@ -10,14 +10,14 @@ interface Props extends Fidable {
   overlay?: boolean;
   width?: number;
   footPadding?: string | undefined;
-  fill?: boolean;
+  flush?: boolean;
   element?: HTMLElement | undefined;
 }
 
-let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, fill = false, element = $bindable(), fid = undefined }: Props = $props();
+let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, flush = false, element = $bindable(), fid = undefined }: Props = $props();
 </script>
 
-<aside bind:this={element} class="sidebar" class:overlay class:fill style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
+<aside bind:this={element} class="sidebar" class:overlay class:flush style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
   <div class="head">{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
@@ -47,7 +47,7 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
   }
 
   .head {
-    height: 44px;
+    min-height: 44px;
     padding: 0 8px;
     display: flex;
     align-items: center;
@@ -59,21 +59,28 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-  }
-
-  .sidebar.fill .body {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    padding-bottom: 8px;
   }
 
   .foot {
-    height: 48px;
+    min-height: 48px;
     padding: 0 8px;
     border-top: 1px solid var(--line);
     display: flex;
     align-items: center;
     gap: 8px;
     flex: none;
+  }
+
+  .sidebar.flush .head {
+    height: 44px;
+  }
+
+  .sidebar.flush .body {
+    padding-bottom: 0;
+  }
+
+  .sidebar.flush .foot {
+    height: 48px;
   }
 </style>

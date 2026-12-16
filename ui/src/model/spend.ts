@@ -88,6 +88,16 @@ export function lastBuckets(buckets: readonly SpendBucket[], count: number): Spe
   return buckets.slice(Math.max(0, buckets.length - count));
 }
 
+export function spendSince(buckets: readonly SpendBucket[], since: number): number | null {
+  if (buckets.length === 0) {
+    return null;
+  }
+  return buckets.reduce(
+    (total, bucket) => (bucket.startsAt >= since ? total + bucket.cost : total),
+    0,
+  );
+}
+
 export function barHeight(cost: number, buckets: readonly SpendBucket[]): number {
   const peak = Math.max(0, ...buckets.map((bucket) => bucket.cost));
   return peak === 0 ? 0 : cost / peak;
