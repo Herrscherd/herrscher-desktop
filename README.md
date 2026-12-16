@@ -26,7 +26,7 @@ Every failure reaches the interface as `{ code, detail }`. The interface shows t
 
 Needs Rust (the toolchain is pinned in `rust-toolchain.toml`), Node 24, pnpm, and the WebKitGTK 4.1 development packages on Linux.
 
-The interface relies on the CSS `light-dark()` function, so the system web engine must support it: WebKitGTK 2.44 or later on Linux (2.44 is the first release published after WebKit enabled `light-dark()` by default, so this minimum is deduced from that date and not checked on a system), and macOS 14.5 (Sonoma) or later on macOS, whose WebKit (Safari 17.5) is the one WKWebView uses.
+The interface relies on the CSS `light-dark()` function, so the system web engine must support it. Both minimums are deduced and were not checked on a system. On Linux, WebKitGTK 2.44 or later: WebKit enabled `light-dark()` by default in January 2024, and WebKitGTK 2.44.0 was released on 16 March 2024. On macOS, 14.5 (Sonoma) or later: Safari 17.5 introduced `light-dark()`, and WKWebView uses the WebKit of the system, so 14.5 is deduced as the first Sonoma release shipped with Safari 17.5 (to verify).
 
 ```sh
 pnpm install
