@@ -457,7 +457,7 @@ function codeOutsideStrings(expression: string): string {
 }
 
 function isNumericExpression(match: RegExpMatchArray): boolean {
-  return match[3] !== undefined && /(?<![\w.$-])\d/.test(codeOutsideStrings(match[3]));
+  return match[3] !== undefined && /(?<![\w$])\d/.test(codeOutsideStrings(match[3]));
 }
 
 function unwrapInterpolations(text: string): string {
@@ -894,12 +894,14 @@ describe("tokens de design dans les composants", () => {
     expect(
       heightPropOffenders(
         stack,
-        `<Stack height={\`\${43}px\`}></Stack>\n<Stack height={"46" + "px"}></Stack>\n<Stack minHeight={'46' + 'px'}></Stack>`,
+        `<Stack height={\`\${43}px\`}></Stack>\n<Stack height={"46" + "px"}></Stack>\n<Stack minHeight={'46' + 'px'}></Stack>\n<Stack height={size * .5}></Stack>\n<Stack minHeight={size * -4}></Stack>`,
       ),
     ).toEqual([
       `lib/ui/Stack.svelte:1 height={\`\${43}px\`}`,
       'lib/ui/Stack.svelte:2 height={"46" + "px"}',
       "lib/ui/Stack.svelte:3 minHeight={'46' + 'px'}",
+      "lib/ui/Stack.svelte:4 height={size * .5}",
+      "lib/ui/Stack.svelte:5 minHeight={size * -4}",
     ]);
   });
 
