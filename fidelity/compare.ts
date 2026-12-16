@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page, type Response } from "playwright";
+import { probeCorners } from "./probe.ts";
 import {
   compareScreen,
   compareTextNodes,
@@ -330,6 +331,9 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await writeFile(resolve(screenDir, "app.png"), appShot);
     const pixels = await comparePixels(browser, maquetteShot, appShot);
     await writeFile(resolve(screenDir, "diff.png"), pixels.diff);
+    if (screen.name === "MainSuivre") {
+      await probeCorners(browser, screenDir, maquetteShot, appShot, maquette.page, app.page);
+    }
     const divergences = compareScreen(maquetteBlocks, appBlocks);
     await writeFile(resolve(screenDir, "divergences.json"), JSON.stringify(divergences, null, 2));
     const textDivergences = compareTextNodes(
