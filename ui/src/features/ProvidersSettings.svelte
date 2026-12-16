@@ -290,6 +290,8 @@ function remedyFor(card: ProviderCard): string | null {
                       label={t("providers.fallback.label")}
                       groups={fallbackGroups}
                       framed
+                      tooltip
+                      fid="provider-fallback-select"
                       width="200px"
                       bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
                     />
