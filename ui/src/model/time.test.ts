@@ -51,12 +51,24 @@ describe("elapsedSince", () => {
     expect(elapsedSince(now - 59_000, now)).toEqual({ unit: "seconds", count: 59 });
   });
 
+  it("truncates a partial second instead of rounding it up", () => {
+    expect(elapsedSince(now - 59_999, now)).toEqual({ unit: "seconds", count: 59 });
+  });
+
   it("switches to whole minutes at sixty seconds", () => {
     expect(elapsedSince(now - 60_000, now)).toEqual({ unit: "minutes", count: 1 });
   });
 
   it("counts whole minutes inside the first hour", () => {
     expect(elapsedSince(now - 12 * 60_000, now)).toEqual({ unit: "minutes", count: 12 });
+  });
+
+  it("keeps counting minutes up to the last second before one hour", () => {
+    expect(elapsedSince(now - 3_599_000, now)).toEqual({ unit: "minutes", count: 59 });
+  });
+
+  it("switches to whole hours at exactly one hour", () => {
+    expect(elapsedSince(now - 3_600_000, now)).toEqual({ unit: "hours", count: 1 });
   });
 
   it("counts whole hours on the same day", () => {
