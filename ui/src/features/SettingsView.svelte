@@ -16,6 +16,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
 import BlockScreen from "./BlockScreen.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
@@ -30,6 +31,7 @@ import {
 import { settingsPresentationOf } from "./settingsSections";
 
 interface Props {
+  health: HealthSource;
   registry: Registry;
   version: string;
   daemonOnline: boolean;
@@ -37,7 +39,7 @@ interface Props {
   navOpen?: boolean;
 }
 
-let { registry, version, daemonOnline, onclose, navOpen = $bindable(false) }: Props = $props();
+let { registry, version, daemonOnline, onclose, navOpen = $bindable(false), health }: Props = $props();
 
 const { language, label, t } = useLocale();
 const section = $derived(registry.route.params.section ?? "hosts");
@@ -150,7 +152,7 @@ onMount(() => {
   <Column width={layout.width} paddingCss={layout.padding}>
     {#if presentation !== null}
       {@const Page = presentation.page}
-      <Page {registry} {daemonOnline} />
+      <Page {registry} {daemonOnline} {health} />
     {:else}
       <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
       {#if pluginPage !== null}

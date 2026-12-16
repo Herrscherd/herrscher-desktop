@@ -15,23 +15,10 @@ import {
   scopeSessionRules,
 } from "./approvals";
 import { settleLimited } from "./concurrency";
-import { type GatewayCheck, parseGatewayChecks } from "./gateways";
-import {
-  type HealthGroup,
-  type HealthSnapshot,
-  type KindCheck,
-  parseHealth,
-  parseKinds,
-} from "./health";
 import { type HostRow, parseHostRows } from "./hosts";
 import { learnReadArgv, learnReadingOutcome } from "./learn";
 import { type Listing, listing, type Reading, reading } from "./listing";
-import {
-  type MCPServerRow,
-  parseMCPServers,
-  parseSelfToolsCheck,
-  type SelfToolsCheck,
-} from "./mcp";
+import { type MCPServerRow, parseMCPServers } from "./mcp";
 import { type ModelOption, parseModelList } from "./models";
 import {
   type ApprovalRequest,
@@ -100,22 +87,6 @@ export function sessionHostsOf(sessions: Listing<Session>): Listing<string> {
       .filter((session) => session.status !== "archived")
       .map((session) => session.host),
   };
-}
-
-export function loadKinds(language: Language, group: HealthGroup): Promise<Reading<KindCheck[]>> {
-  return reading(["health", "--json"], language, (json) => parseKinds(json, group), "health");
-}
-
-export function loadGatewayChecks(language: Language): Promise<Reading<GatewayCheck[]>> {
-  return reading(["health", "--json"], language, parseGatewayChecks, "health");
-}
-
-export function loadHealthSnapshot(language: Language): Promise<Reading<HealthSnapshot>> {
-  return reading(["health", "--json"], language, parseHealth, "health");
-}
-
-export function loadSelfToolsCheck(language: Language): Promise<Reading<SelfToolsCheck>> {
-  return reading(["health", "--json"], language, parseSelfToolsCheck, "health");
 }
 
 export function loadMCPServers(

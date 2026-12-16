@@ -32,8 +32,9 @@ import {
 import { agentHue } from "../model/agentFields";
 import type { AgentOption } from "../model/agents";
 import { agentInitial, currentAgent } from "../model/agents";
-import { loadAgents, loadMCPServers, loadSelfToolsCheck } from "../model/creation";
+import { loadAgents, loadMCPServers } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 import {
@@ -69,10 +70,11 @@ import {
 } from "../model/mcpActions";
 
 interface Props {
+  health: HealthSource;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { daemonOnline, health }: Props = $props();
 
 const RULE_WORDS: readonly MCPRuleWord[] = ["auto", "ask", "never"];
 
@@ -155,7 +157,7 @@ function markRead() {
 async function loadSelfTools() {
   await applyLatest(
     startSelfTools,
-    () => loadSelfToolsCheck(language),
+    () => health.readSelfTools(language),
     (next) => {
       selfTools = next;
       if (next.ok) {

@@ -128,10 +128,11 @@ function closeCreation(created: string | null) {
         {onopen}
         onduplicated={duplicated}
         {onnewsession}
+        health={workspace.health}
       />
     {/if}
   </Stack>
   {#if creating}
-    <NewAgent agents={list.agents} onclose={closeCreation} />
+    <NewAgent agents={list.agents} onclose={closeCreation} health={workspace.health} />
   {/if}
 </Pane>

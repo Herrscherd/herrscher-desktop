@@ -1,4 +1,5 @@
 import type { MessageKey, MessageParams } from "../i18n";
+import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
 import { decodeJson, isRow, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
@@ -55,6 +56,7 @@ export interface HealthDaemon {
 export interface HealthSnapshot {
   daemon: HealthDaemon;
   checks: HealthCheck[];
+  selfTools: SelfToolsCheck | null;
 }
 
 export function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null {
@@ -116,9 +118,8 @@ export interface KindCheck {
   remedy: Notice | null;
 }
 
-export function parseKinds(json: string, group: HealthGroup): KindCheck[] | null {
-  const checks = parseGroupChecks(json, group);
-  return checks === null ? null : kindsOf(checks);
+export function kindsOfGroup(snapshot: HealthSnapshot, group: HealthGroup): KindCheck[] {
+  return kindsOf(snapshot.checks.filter((check) => check.group === group));
 }
 
 function kindsOf(checks: HealthCheck[]): KindCheck[] {
@@ -157,12 +158,8 @@ export function parseHealth(json: string): HealthSnapshot | null {
       socket: text(decoded, "socket"),
     },
     checks,
+    selfTools: selfToolsCheckOf(decoded.checks),
   };
-}
-
-export function parseGroupChecks(json: string, group: HealthGroup): HealthCheck[] | null {
-  const snapshot = parseHealth(json);
-  return snapshot === null ? null : snapshot.checks.filter((check) => check.group === group);
 }
 
 export interface NoticeLook {

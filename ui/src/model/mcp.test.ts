@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseHealth } from "./health";
 import {
   agentServerState,
   exposureKey,
@@ -13,13 +14,16 @@ import {
   originOf,
   parseMCPRegistry,
   parseMCPServers,
-  parseSelfToolsCheck,
   resolveSelection,
   serverHost,
   serverNote,
   serverRowOf,
   serverTools,
 } from "./mcp";
+
+function parseSelfToolsCheck(json: string) {
+  return parseHealth(json)?.selfTools ?? null;
+}
 
 const selfToolsCheck =
   '{"group":"core","name":"self-tools","state":"ok","self_tools":{"enabled":true,"exposure":"core","tools":12,"schema_bytes":14200}}';

@@ -78,7 +78,7 @@ $effect(() => {
 });
 
 function accountOf(session: Session): string {
-  return session.account !== "" ? session.account : defaultAccountOf(workspace.healthSnapshot, session.agent);
+  return session.account !== "" ? session.account : defaultAccountOf(workspace.health.snapshot, session.agent);
 }
 onDestroy(() => salon.close());
 </script>

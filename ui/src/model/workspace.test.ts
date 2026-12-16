@@ -2516,8 +2516,8 @@ describe("Workspace daemon health", () => {
     scriptedReplies.health = replyWith(healthReply);
     await workspace.refresh();
     expect(workspace.version).toBe("0.22.0");
-    expect(workspace.healthSnapshot?.daemon.version).toBe("0.22.0");
-    expect(workspace.healthSnapshot?.checks).toHaveLength(2);
+    expect(workspace.health.snapshot?.daemon.version).toBe("0.22.0");
+    expect(workspace.health.snapshot?.checks).toHaveLength(2);
     expect(workspace.gatewayChecks).toEqual([
       { name: "discord", displayName: "Discord", state: "ok", account: "", detail: null },
     ]);
@@ -2533,12 +2533,26 @@ describe("Workspace daemon health", () => {
       }),
     );
     await workspace.refresh();
-    expect(workspace.healthSnapshot).toBeNull();
+    expect(workspace.health.snapshot).toBeNull();
     expect(workspace.gatewayChecks).toEqual([]);
     expect(workspace.version).toBe("");
     expect(workspace.signalFaults.health).toEqual({
       kind: "failed",
       failure: { code: "reply_unreadable", detail: "health" },
     });
+  });
+
+  it("raises the health fault when a screen's read fails, and clears it on the next good read", async () => {
+    scriptedReplies.health = unreachable;
+    const failed = await workspace.health.readSnapshot("fr");
+    expect(failed.ok).toBe(false);
+    expect(workspace.signalFaults.health).toEqual({
+      kind: "failed",
+      failure: { code: "daemon_unreachable", detail: "" },
+    });
+
+    scriptedReplies.health = replyWith(healthReply);
+    await workspace.health.readSnapshot("fr");
+    expect(workspace.signalFaults.health).toBeUndefined();
   });
 });

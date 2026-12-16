@@ -17,10 +17,11 @@ import {
   Switch,
   Text,
 } from "../lib/ui";
-import { loadHealthSnapshot, loadLearnSetting, loadSkills } from "../model/creation";
+import { loadLearnSetting, loadSkills } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import { learnWriteArgv } from "../model/learn";
 import type { Listing, Reading } from "../model/listing";
@@ -30,10 +31,11 @@ import { learnedSkills, learnedSkillsAwaitingApproval, type SkillOption } from "
 import { clockOfDay } from "../model/time";
 
 interface Props {
+  health: HealthSource;
   daemonOnline: boolean;
 }
 
-let { daemonOnline }: Props = $props();
+let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 let reading = $state<Reading<HealthSnapshot> | null>(null);
@@ -91,7 +93,7 @@ $effect(() => {
 async function load() {
   await applyLatest(
     startLoad,
-    () => loadHealthSnapshot(language),
+    () => health.readSnapshot(language),
     (next) => {
       reading = next;
       if (next.ok) {

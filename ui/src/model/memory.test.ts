@@ -17,7 +17,11 @@ function check(group: HealthCheck["group"], name: string): HealthCheck {
 }
 
 function snapshot(checks: HealthCheck[]): HealthSnapshot {
-  return { daemon: { pid: 1128, version: "v0.130.1", socket: "/run/x.sock" }, checks };
+  return {
+    daemon: { pid: 1128, version: "v0.130.1", socket: "/run/x.sock" },
+    checks,
+    selfTools: null,
+  };
 }
 
 const readSnapshot: Reading<HealthSnapshot> = {

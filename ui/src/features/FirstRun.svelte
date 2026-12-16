@@ -22,7 +22,6 @@ import {
   StepMark,
   Text,
 } from "../lib/ui";
-import { loadHealthSnapshot } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import {
   checksForStep,
@@ -69,7 +68,7 @@ const counts = $derived(stateCounts(stepChecks));
 const projectFault = $derived(workspace.signalFaults.projects);
 
 async function refresh() {
-  const read = await loadHealthSnapshot(language);
+  const read = await workspace.health.readSnapshot(language);
   load = read.ok ? { kind: "ready", snapshot: read.value } : { kind: "failed", failure: read.failure };
 }
 
