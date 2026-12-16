@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkConclusions,
   checkStatuses,
+  checksTone,
   knownValue,
   parseChecks,
   parsePullRequestDetails,
@@ -54,18 +55,34 @@ describe("parsePullRequestShow", () => {
     expect(parsePullRequestShow('{"recorded":false}')).toEqual({ recorded: false });
   });
 
-  it("names a value the UI does not know as unknown instead of guessing", () => {
+  it("names a state or merge value the UI does not know as unknown instead of guessing", () => {
     const read = parsePullRequestShow(
-      JSON.stringify({ ...recorded, state: "queued", merge: "exploded", checks: "" }),
+      JSON.stringify({ ...recorded, state: "queued", merge: "exploded" }),
     );
     expect(read).toEqual({
       recorded: true,
-      pullRequest: expect.objectContaining({
-        state: "unknown",
-        merge: "unknown",
-        checks: "unknown",
-      }),
+      pullRequest: expect.objectContaining({ state: "unknown", merge: "unknown" }),
     });
+  });
+
+  it("reads absent checks as unknown", () => {
+    const read = parsePullRequestShow(JSON.stringify({ ...recorded, checks: undefined }));
+    expect(read?.recorded && read.pullRequest.checks).toBe("unknown");
+  });
+
+  it.each(["", "queued", "PASSED", 3])("rejects a reply whose checks are %j", (checks) => {
+    expect(parsePullRequestShow(JSON.stringify({ ...recorded, checks }))).toBeNull();
+  });
+
+  it.each([
+    ["none", "di"],
+    ["pending", "info"],
+    ["passed", "sage"],
+    ["failed", "err"],
+    ["action_required", "warn"],
+    ["unknown", "di"],
+  ] as const)("tints checks %s in the %s tone", (checks, tone) => {
+    expect(checksTone(checks)).toBe(tone);
   });
 
   it("keeps the draft flag only when it is true", () => {

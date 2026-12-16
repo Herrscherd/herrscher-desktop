@@ -31,6 +31,7 @@ function sessionWith(
     parent: "",
     previousAgents: [],
     pullRequest: null,
+    issue: null,
     usage:
       usage === null
         ? null

@@ -19,6 +19,7 @@ function session(overrides: Partial<Session>): Session {
     parent: "",
     previousAgents: [],
     pullRequest: null,
+    issue: null,
     usage: null,
     ...overrides,
   };

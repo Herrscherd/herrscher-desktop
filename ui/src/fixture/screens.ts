@@ -721,6 +721,8 @@ interface FleetSession {
   state: "waiting" | "working" | "idle";
   activeSeconds: number;
   pullRequest?: number;
+  checks?: "none" | "pending" | "passed" | "failed" | "action_required";
+  issue?: { number: number; checked: number; total: number };
   gateways?: string[];
   parent?: string;
   agent?: string;
@@ -738,6 +740,8 @@ const fleetSessions: FleetSession[] = [
     state: "waiting",
     activeSeconds: 40,
     pullRequest: 286,
+    checks: "passed",
+    issue: { number: 276, checked: 3, total: 8 },
     gateways: ["discord"],
   },
   {
@@ -804,6 +808,8 @@ const fleetSessions: FleetSession[] = [
   {
     name: "clippy-vogt-interface",
     agent: "codex",
+    pullRequest: 284,
+    checks: "failed",
     gateways: ["discord"],
     brief: "Clippy sur vogt-interface",
     project: "vogt",
@@ -871,7 +877,13 @@ const fleetSessionRows = fleetSessions.map((session) => {
     pullRequest:
       session.pullRequest === undefined
         ? null
-        : { number: session.pullRequest, state: "open", draft: false },
+        : {
+            number: session.pullRequest,
+            state: "open",
+            draft: false,
+            checks: session.checks ?? "unknown",
+          },
+    issue: session.issue ?? null,
     usage: { ...row.usage, started_at: secondsAgo(session.activeSeconds) },
   };
 });
@@ -973,7 +985,13 @@ const reviewQueueRows = reviewQueue.map((session) => {
     pullRequest:
       session.pullRequest === undefined
         ? null
-        : { number: session.pullRequest, state: "open", draft: false },
+        : {
+            number: session.pullRequest,
+            state: "open",
+            draft: false,
+            checks: session.checks ?? "unknown",
+          },
+    issue: session.issue ?? null,
     task: session.brief,
     usage: { ...row.usage, started_at: null },
   };

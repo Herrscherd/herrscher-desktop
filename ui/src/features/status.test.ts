@@ -45,6 +45,7 @@ function sessionWith(status: Session["status"], pausedReason: string, costCap = 
     parent: "",
     previousAgents: [],
     pullRequest: null,
+    issue: null,
     usage,
   };
 }

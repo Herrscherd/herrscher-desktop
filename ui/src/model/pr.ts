@@ -47,6 +47,28 @@ function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: 
   return known.find((candidate) => candidate === value) ?? fallback;
 }
 
+export type ChecksTone = "sage" | "info" | "warn" | "err" | "di";
+
+const checksTones: Record<ChecksState, ChecksTone> = {
+  unknown: "di",
+  none: "di",
+  pending: "info",
+  passed: "sage",
+  failed: "err",
+  action_required: "warn",
+};
+
+export function checksTone(checks: ChecksState): ChecksTone {
+  return checksTones[checks];
+}
+
+export function checksStateOf(value: unknown): ChecksState | null {
+  if (value === undefined) {
+    return "unknown";
+  }
+  return checksStates.find((candidate) => candidate === value) ?? null;
+}
+
 function secureLink(row: Row, key: string): string | null {
   try {
     const link = new URL(text(row, key));
@@ -71,7 +93,8 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
     return { recorded: false };
   }
   const number = pullRequestNumber(decoded);
-  if (decoded.recorded !== true || number === null) {
+  const checks = checksStateOf(decoded.checks);
+  if (decoded.recorded !== true || number === null || checks === null) {
     return null;
   }
   return {
@@ -82,7 +105,7 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
       state: oneOf(pullRequestStates, decoded.state, "unknown"),
       draft: decoded.draft === true,
       merge: oneOf(mergeStates, decoded.merge, "unknown"),
-      checks: oneOf(checksStates, decoded.checks, "unknown"),
+      checks,
       headSha: text(decoded, "headSha"),
     },
   };

@@ -63,6 +63,7 @@ describe("parseSessionList", () => {
         parent: "",
         previousAgents: [],
         pullRequest: null,
+        issue: null,
         usage: {
           cost: 0.42,
           tokensIn: 1200,
@@ -159,7 +160,53 @@ describe("parseSessionList", () => {
           },
         ]),
       ) ?? [];
-    expect(session?.pullRequest).toEqual({ number: 276, state: "open", draft: true });
+    expect(session?.pullRequest).toEqual({
+      number: 276,
+      state: "open",
+      draft: true,
+      checks: "unknown",
+    });
+  });
+
+  it("reads the checks of the pull request, and nulls checks it cannot read", () => {
+    const pullRequestOf = (checks: unknown) =>
+      parseSessionList(
+        JSON.stringify([{ ...row, pullRequest: { number: 286, state: "open", checks } }]),
+      )?.[0]?.pullRequest;
+    expect(pullRequestOf("failed")?.checks).toBe("failed");
+    expect(pullRequestOf("action_required")?.checks).toBe("action_required");
+    expect(pullRequestOf("exploded")?.checks).toBeNull();
+    expect(pullRequestOf("")?.checks).toBeNull();
+  });
+
+  it("reads the issue of the session with its checked and total boxes", () => {
+    const [session] =
+      parseSessionList(
+        JSON.stringify([{ ...row, issue: { number: 276, checked: 3, total: 8 } }]),
+      ) ?? [];
+    expect(session?.issue).toEqual({ number: 276, checked: 3, total: 8 });
+  });
+
+  it("reads no issue when the daemon sends none or a zero one", () => {
+    const [absent] = parseSessionList(JSON.stringify([row])) ?? [];
+    const [zero] =
+      parseSessionList(JSON.stringify([{ ...row, issue: { number: 0, checked: 0, total: 0 } }])) ??
+      [];
+    expect(absent?.issue).toBeNull();
+    expect(zero?.issue).toBeNull();
+  });
+
+  it.each([
+    ["a fractional number", { number: 1.5, checked: 1, total: 2 }],
+    ["a negative count", { number: 276, checked: -1, total: 8 }],
+    ["more boxes checked than there are", { number: 276, checked: 9, total: 8 }],
+    ["a count that is not a number", { number: 276, checked: "3", total: 8 }],
+    ["a missing total", { number: 276, checked: 3 }],
+    ["a text instead of a block", "276"],
+  ])("drops an issue with %s and keeps the session", (_label, issue) => {
+    const [session] = parseSessionList(JSON.stringify([{ ...row, issue }])) ?? [];
+    expect(session?.name).toBe("fix-auth");
+    expect(session?.issue).toBeNull();
   });
 
   it("reads no pull request when the daemon sends none", () => {
@@ -181,7 +228,12 @@ describe("parseSessionList", () => {
       parseSessionList(
         JSON.stringify([{ ...row, pullRequest: { number: 12, state: "vide", draft: "oui" } }]),
       ) ?? [];
-    expect(session?.pullRequest).toEqual({ number: 12, state: null, draft: null });
+    expect(session?.pullRequest).toEqual({
+      number: 12,
+      state: null,
+      draft: null,
+      checks: "unknown",
+    });
   });
 
   it("keeps a session without agent or usage", () => {
@@ -273,6 +325,27 @@ describe("pullRequestMarkOf", () => {
     expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }))?.tone).toBe("di");
     expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }))?.tone).toBe("di");
     expect(pullRequestMarkOf(withPullRequest({ state: "merged", draft: false }))?.tone).toBe("di");
+  });
+
+  it.each([
+    ["passed", "sage"],
+    ["pending", "info"],
+    ["failed", "err"],
+    ["action_required", "warn"],
+    ["none", "sage"],
+  ] as const)("tints an open pull request whose checks are %s in the %s tone", (checks, tone) => {
+    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks }))?.tone).toBe(
+      tone,
+    );
+  });
+
+  it("dims a draft or closed pull request whatever its checks", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }))?.tone,
+    ).toBe("di");
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "closed", draft: false, checks: "failed" }))?.tone,
+    ).toBe("di");
   });
 
   it("shows nothing for a session without a pull request", () => {

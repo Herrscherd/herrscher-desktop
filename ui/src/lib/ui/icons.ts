@@ -47,6 +47,7 @@ export {
   CircleAlert,
   CircleCheck,
   CircleDashed,
+  CircleDot,
   CirclePause,
   CircleQuestionMark,
   CircleX,

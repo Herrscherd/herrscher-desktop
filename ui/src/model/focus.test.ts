@@ -29,6 +29,7 @@ function session(usage: Session["usage"]): Session {
     parent: "",
     previousAgents: [],
     pullRequest: null,
+    issue: null,
     usage,
   };
 }

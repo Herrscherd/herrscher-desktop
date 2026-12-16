@@ -1,4 +1,11 @@
-import { type PullRequestState, pullRequestNumber } from "./pr";
+import {
+  type ChecksState,
+  type ChecksTone,
+  checksStateOf,
+  checksTone,
+  type PullRequestState,
+  pullRequestNumber,
+} from "./pr";
 import { isRow, type Row, text } from "./wire";
 
 export type SessionStatus = "running" | "paused" | "archived";
@@ -34,6 +41,13 @@ export interface SessionPullRequest {
   number: number;
   state: PullRequestState | null;
   draft: boolean | null;
+  checks: ChecksState | null;
+}
+
+export interface SessionIssue {
+  number: number;
+  checked: number;
+  total: number;
 }
 
 export interface Session {
@@ -53,6 +67,7 @@ export interface Session {
   usage: SessionUsage | null;
   previousAgents: PreviousAgent[];
   pullRequest: SessionPullRequest | null;
+  issue: SessionIssue | null;
 }
 
 function instant(row: Row, key: string): number | null {
@@ -117,7 +132,26 @@ function parseSessionPullRequest(value: unknown): SessionPullRequest | null {
     number,
     state: parsePullRequestState(value.state),
     draft: typeof value.draft === "boolean" ? value.draft : null,
+    checks: checksStateOf(value.checks),
   };
+}
+
+function wholeCount(row: Row, key: string): number | null {
+  const value = row[key];
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+export function parseSessionIssue(value: unknown): SessionIssue | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const number = pullRequestNumber(value);
+  const checked = wholeCount(value, "checked");
+  const total = wholeCount(value, "total");
+  if (number === null || checked === null || total === null || checked > total) {
+    return null;
+  }
+  return { number, checked, total };
 }
 
 function parsePreviousAgents(value: unknown): PreviousAgent[] {
@@ -176,6 +210,7 @@ function parseSession(value: unknown): Session | null {
     usage: parseUsage(value.usage),
     previousAgents: parsePreviousAgents(value.previousAgents),
     pullRequest: parseSessionPullRequest(value.pullRequest),
+    issue: parseSessionIssue(value.issue),
   };
 }
 
@@ -254,7 +289,16 @@ export function statusTone(status: SessionStatus): StatusTone {
 
 export interface PullRequestMark {
   number: string;
-  tone: "sage" | "di";
+  tone: ChecksTone;
+}
+
+function markToneOf(pullRequest: SessionPullRequest): ChecksTone {
+  const open = pullRequest.state === "open" && pullRequest.draft !== true;
+  if (!open) {
+    return "di";
+  }
+  const tone = checksTone(pullRequest.checks ?? "unknown");
+  return tone === "di" ? "sage" : tone;
 }
 
 export function pullRequestMarkOf(session: Session): PullRequestMark | null {
@@ -262,6 +306,5 @@ export function pullRequestMarkOf(session: Session): PullRequestMark | null {
   if (pullRequest === null) {
     return null;
   }
-  const open = pullRequest.state === "open" && pullRequest.draft !== true;
-  return { number: String(pullRequest.number), tone: open ? "sage" : "di" };
+  return { number: String(pullRequest.number), tone: markToneOf(pullRequest) };
 }

@@ -5,6 +5,7 @@ import {
   Bot,
   Chip,
   CircleDashed,
+  CircleDot,
   CirclePause,
   CircleQuestionMark,
   GitPullRequest,
@@ -126,6 +127,12 @@ const agentMark = $derived(registry.brandMark(session.agent));
           <Stack direction="row" gapCss="var(--space-3)" align="center">
             <Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />
             <Text size="xs" tone="di" numeric>{pullRequest.number}</Text>
+          </Stack>
+        {/if}
+        {#if session.issue !== null}
+          <Stack direction="row" gapCss="var(--space-3)" align="center">
+            <Icon glyph={CircleDot} size={12} tone="sage" />
+            <Text size="xs" tone="di" numeric>#{session.issue.number}</Text>
           </Stack>
         {/if}
         {#each session.gateways as gateway (gateway)}

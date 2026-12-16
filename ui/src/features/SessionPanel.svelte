@@ -22,6 +22,7 @@ import { pausedReasonLabel } from "../model/cap";
 import { checkLabel } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
 import {
+  checksTone,
   type PanelTab,
   pullRequestWatchTarget,
 } from "../model/pr";
@@ -143,6 +144,18 @@ function dateTimeText(instant: number): string {
       {/if}
       {#if session.gateways.length > 0}
         <Field term={t("panel.gateways")}><Text size="md" tone="tx">{session.gateways.join(", ")}</Text></Field>
+      {/if}
+      {#if session.pullRequest !== null && session.pullRequest.checks !== null && session.pullRequest.checks !== "unknown"}
+        <Field term={t("panel.checksOf", { number: session.pullRequest.number })}>
+          <Text size="md" tone={checksTone(session.pullRequest.checks)}>{t(`git.checksState.${session.pullRequest.checks}`)}</Text>
+        </Field>
+      {/if}
+      {#if session.issue !== null}
+        <Field term={t("panel.issue")}>
+          <Text size="md" tone="sage" numeric>
+            {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
+          </Text>
+        </Field>
       {/if}
     </Fields>
     <ObjectSurfaces {registry} object="session" row={session} />
