@@ -13,7 +13,6 @@ import {
   PanelRightOpen,
   Popover,
   SearchField,
-  Separator,
   Stack,
   Text,
 } from "../lib/ui";
@@ -97,17 +96,19 @@ function onwindowpointerdown(event: PointerEvent) {
   label={t("surfaces.label")}
   fid="surface-popover"
   width={400}
-  padded
+  flush
   onclose={hide}
 >
   {#snippet trigger()}
     <IconButton glyph={PanelRightOpen} label={t("surfaces.open")} active={open} onclick={toggle} />
   {/snippet}
-  <Stack direction="row" align="center" gapCss="10px" height={36} paddingCss="0 10px">
-    <SearchField bind:value={query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
-    <Kbd>{t("composer.escape")}</Kbd>
-  </Stack>
-  <Separator />
+  {#snippet header()}
+    <Stack direction="row" align="center" gapCss="10px" grow>
+      <SearchField bind:value={query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
+      <Kbd>{t("composer.escape")}</Kbd>
+    </Stack>
+  {/snippet}
+  <Stack direction="column" paddingCss="4px">
   {#if inRail.length > 0}
     <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
   {/if}
@@ -156,6 +157,7 @@ function onwindowpointerdown(event: PointerEvent) {
   {#if matching.length === 0}
     <Text size="sm" tone="di">{t("surfaces.empty")}</Text>
   {/if}
+  </Stack>
   {#snippet footer()}
     <Stack direction="row" align="center" gapCss="8px">
       <Stack grow>

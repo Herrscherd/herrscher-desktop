@@ -17,6 +17,7 @@ interface Props {
   padded?: boolean | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
+  header?: Snippet | undefined;
   footer?: Snippet | undefined;
   children: Snippet;
 }
@@ -34,6 +35,7 @@ let {
   padded = false,
   onclose,
   trigger,
+  header,
   footer,
   children,
 }: Props = $props();
@@ -121,7 +123,11 @@ $effect(() => {
       tabindex="-1"
     >
       <div class="head">
-        <Text weight={500} tone="fg">{label}</Text>
+        {#if header}
+          {@render header()}
+        {:else}
+          <Text weight={500} tone="fg">{label}</Text>
+        {/if}
       </div>
       <div class="content" class:flush={flush || padded}>
         {@render children()}
