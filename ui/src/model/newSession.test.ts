@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { accountLimits } from "./accountLimits.testing";
 import {
   accountDetailOf,
-  appSessionDraft,
   approvalModeOf,
+  appSessionDraft,
   canLaunch,
   chosenAccountOf,
   isCostCap,
@@ -78,9 +78,7 @@ describe("projectsOf", () => {
 
 describe("appSessionDraft", () => {
   it("uses the selected project and keeps the prompt", () => {
-    const draftOfApp = appSessionDraft("Crée une app", "herrscher", [
-      session("zeta", "a"),
-    ]);
+    const draftOfApp = appSessionDraft("Crée une app", "herrscher", [session("zeta", "a")]);
     expect(draftOfApp).toMatchObject({
       prompt: "Crée une app",
       project: "herrscher",
