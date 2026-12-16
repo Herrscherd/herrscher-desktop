@@ -3,8 +3,16 @@ import type { Snippet } from "svelte";
 import Stack from "./Stack.svelte";
 import Text from "./Text.svelte";
 
+interface TitleAction {
+  label: string;
+  expanded: boolean;
+  controls?: string | undefined;
+  onclick: () => void;
+}
+
 interface Props {
   title: string;
+  titleAction?: TitleAction | undefined;
   description?: string;
   control?: Snippet;
   divided?: boolean;
@@ -12,7 +20,15 @@ interface Props {
   wrap?: boolean;
 }
 
-let { title, description, control, divided = false, titleCode = false, wrap = false }: Props = $props();
+let {
+  title,
+  titleAction = undefined,
+  description,
+  control,
+  divided = false,
+  titleCode = false,
+  wrap = false,
+}: Props = $props();
 </script>
 
 <div class="host" class:wrap>
@@ -29,6 +45,17 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
       <div class="text">
         {#if titleCode}
           <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
+        {:else if titleAction}
+          <button
+            type="button"
+            class="title-action"
+            aria-label={titleAction.label}
+            aria-expanded={titleAction.expanded}
+            aria-controls={titleAction.controls}
+            onclick={titleAction.onclick}
+          >
+            <Text weight={500} tone="fg">{title}</Text>
+          </button>
         {:else}
           <Text weight={500} tone="fg">{title}</Text>
         {/if}
@@ -56,6 +83,24 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
     font-size: 12px;
     line-height: 1.45;
     color: var(--di);
+  }
+
+  .title-action {
+    align-self: flex-start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .title-action:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 
   .control {

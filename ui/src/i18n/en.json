@@ -315,6 +315,7 @@
   "approvals.spend.share": "{percent}%",
   "approvals.budgets.window": "over a rolling 24 hours",
   "approvals.spend.detail": "Details",
+  "approvals.spend.projectDetail": "By project: details",
   "approvals.spend.shares": "{shares} this month.",
   "approvals.spend.noProject": "no project",
   "approvals.spend.noProjects": "No spending recorded this month.",

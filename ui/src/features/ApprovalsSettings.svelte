@@ -301,10 +301,7 @@ const projectsDescription = $derived(
 
 {#snippet projectsControl()}
   {#if monthShares.length > 0}
-    <Stack align="center" gap={2}>
-      <StackedBar fid="approvals-projects" label={t("approvals.spend.projects")} segments={projectSegments} />
-      <Button variant="outline" size="sm" expanded={projectDetail} controls={projectDetail ? "approvals-projects-detail" : undefined} onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
-    </Stack>
+    <StackedBar fid="approvals-projects" label={t("approvals.spend.projects")} segments={projectSegments} />
   {/if}
 {/snippet}
 
@@ -448,7 +445,20 @@ const projectsDescription = $derived(
           />
         </Stack>
       {:else}
-        <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
+        <SettingRow
+          title={t("approvals.spend.projects")}
+          titleAction={{
+            label: t("approvals.spend.projectDetail"),
+            expanded: projectDetail,
+            controls: projectDetail ? "approvals-projects-detail" : undefined,
+            onclick: () => {
+              projectDetail = !projectDetail;
+            },
+          }}
+          description={projectsDescription}
+          control={projectsControl}
+          divided={current !== null}
+        />
         {#if projectDetail}
           <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 14px 12px">
             {#each monthShares as share (share.project)}

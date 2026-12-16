@@ -315,6 +315,7 @@
   "approvals.spend.share": "{percent} %",
   "approvals.budgets.window": "sur 24 h glissantes",
   "approvals.spend.detail": "Détail",
+  "approvals.spend.projectDetail": "Par projet : détail",
   "approvals.spend.shares": "{shares} ce mois.",
   "approvals.spend.noProject": "sans projet",
   "approvals.spend.noProjects": "Aucune dépense ce mois.",
