@@ -11,10 +11,9 @@ interface Props {
   salon: Salon;
   parent: string;
   agents: SalonAgent[];
-  brand: string | null;
 }
 
-let { salon, parent, agents, brand }: Props = $props();
+let { salon, parent, agents }: Props = $props();
 const { t } = useLocale();
 
 const names = $derived(agents.map((agent) => agent.name));
@@ -36,9 +35,8 @@ function letterOf(name: string): string {
             name={message.name}
             letter={letterOf(message.name)}
             color={agentColorOf(message.name)}
-            principal={message.principal}
-            mark={message.principal ? brand : null}
-            badge={message.principal ? t("salon.principal") : ""}
+            claude={message.claude}
+            badge={message.claude ? t("salon.principal") : ""}
             text={message.text}
           />
         {/each}
@@ -58,8 +56,7 @@ function letterOf(name: string): string {
         name={agent.name}
         letter={letterOf(agent.name)}
         color={agentColorOf(agent.name)}
-        principal={agent.name === parent}
-        mark={agent.name === parent ? brand : null}
+        claude={agent.name === parent}
         dot={dotOf(agent.status)}
         detail={agent.task}
       />
