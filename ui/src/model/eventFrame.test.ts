@@ -258,7 +258,23 @@ describe("typed payloads", () => {
     const raw = { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' };
     expect(decodeEventFrame(raw)).toEqual({
       kind: "frame",
-      frame: { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' },
+      frame: { ...envelope, atMs: null, t: "approval_ask", value: '{"ID":"a1"}' },
+    });
+  });
+
+  it("reads the instant and the origin of a human frame", () => {
+    const raw = {
+      ...envelope,
+      t: "human",
+      who: "shan",
+      text: "salut",
+      attachments: [],
+      origin: "discord",
+      at_ms: 1786888920000,
+    };
+    expect(decodeEventFrame(raw)).toMatchObject({
+      kind: "frame",
+      frame: { atMs: 1786888920000, origin: "discord" },
     });
   });
 
