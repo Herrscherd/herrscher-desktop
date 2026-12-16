@@ -49,7 +49,7 @@ onDestroy(() => salon.close());
 </script>
 
 {#if threadShown && focusSession !== null}
-  <Stack direction="column" grow relative fid="sous-agents-fil">
+  <Stack direction="column" grow relative gapCss="normal" fid="sous-agents-fil">
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
         {#if focusInfo !== null && focusInfo.project !== ""}
@@ -88,13 +88,19 @@ onDestroy(() => salon.close());
           {/if}
         </ScrollArea>
         {#if mode === "lignee" && focusSession !== null}
-          <SubagentLignee sessions={workspace.sessions} session={focusSession} info={focusInfo} />
+          <SubagentLignee
+            sessions={workspace.sessions}
+            session={focusSession}
+            info={focusInfo}
+            onbringback={(name) => workspace.select(name)}
+            onstop={(name) => void workspace.interrupt(name)}
+          />
         {/if}
       </Stack>
     </Pane>
   </Stack>
 {:else}
-  <Stack direction="column" grow relative fid="sous-agents-salon">
+  <Stack direction="column" grow relative gapCss="normal" fid="sous-agents-salon">
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
         {#if parentSession !== null}

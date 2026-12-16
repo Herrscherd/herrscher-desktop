@@ -162,15 +162,17 @@ describe("spendSince", () => {
 });
 
 describe("spendOfLocalDay", () => {
-  const hour = 60 * 60 * 1000;
-  const now = Date.parse("2026-12-12T12:00:00Z");
-  const midnight = startOfLocalDay(now);
+  const now = new Date(2026, 11, 12, 0, 30).getTime();
 
-  it("counts the hours of the local day, including the one that crosses midnight", () => {
+  it("starts the day at the local midnight, not at the UTC one", () => {
+    expect(startOfLocalDay(now)).toBe(new Date(2026, 11, 12).getTime());
+  });
+
+  it("counts the hour that began before local midnight and runs past it", () => {
     const buckets = [
-      { startsAt: midnight - hour, cost: 4 },
-      { startsAt: midnight - hour / 2, cost: 1.5 },
-      { startsAt: midnight + 2 * hour, cost: 2 },
+      { startsAt: Date.parse("2026-12-11T22:00:00Z"), cost: 4 },
+      { startsAt: Date.parse("2026-12-11T23:00:00Z"), cost: 1.5 },
+      { startsAt: Date.parse("2026-12-12T00:00:00Z"), cost: 2 },
     ];
     expect(spendOfLocalDay(buckets, now)).toBe(3.5);
   });

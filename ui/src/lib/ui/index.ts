@@ -81,7 +81,6 @@ export { default as Select } from "./Select.svelte";
 export { default as Separator } from "./Separator.svelte";
 export { default as SettingRow } from "./SettingRow.svelte";
 export { default as ShellColumn } from "./ShellColumn.svelte";
-export { default as Side } from "./Side.svelte";
 export { default as Sidebar } from "./Sidebar.svelte";
 export { default as SidePanel } from "./SidePanel.svelte";
 export { default as SourceEditor } from "./SourceEditor.svelte";
