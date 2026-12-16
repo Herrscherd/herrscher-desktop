@@ -342,7 +342,7 @@ const reviewedSessions = [
     branch: "session/revue-desk",
     account: "Personnel",
     gateways: [],
-    task: "Annuler un fichier depuis la revue",
+    task: "Inventaire du protocole client",
     parent: "",
     usage: null,
   },

@@ -8,6 +8,7 @@ import {
   Card,
   Check,
   Chip,
+  Crumb,
   Dialog,
   DiffView,
   FileCode,
@@ -43,6 +44,7 @@ import { conclusionKey } from "../model/checkConclusion";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { projectMarkOf, projectMonogram } from "../model/projects";
 import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
@@ -110,6 +112,9 @@ let { workspace, reviewersPanel = true, initialTab = "files", onconversation }: 
 
 const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
+const session = $derived(workspace.selected);
+const sessionProject = $derived(session === null ? "" : session.project === "" ? t("session.noProject") : session.project);
+const sessionTaskTitle = $derived(session === null ? "" : session.task === "" ? session.name : session.task);
 let load = $state<Load>({ state: "loading" });
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const sessionViews = $derived([
@@ -405,7 +410,13 @@ function onkeydown(event: KeyboardEvent) {
 
 <Pane label={t("review.label")}>
   {#snippet header()}
-    {#if load.state === "ready" && load.review.pullRequest !== null}
+    {#if !reviewersPanel && session !== null}
+      <Crumb
+        initials={session.project === "" ? undefined : projectMonogram(projectMarkOf(session.project, workspace.projects))}
+        project={sessionProject}
+        title={sessionTaskTitle}
+      />
+    {:else if load.state === "ready" && load.review.pullRequest !== null}
       {#if name !== null}
         <Text size="xs" tone="di" mono truncate>{name}</Text>
       {/if}
