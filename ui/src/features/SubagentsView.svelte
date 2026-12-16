@@ -39,7 +39,7 @@ onDestroy(() => salon.close());
 </script>
 
 {#if focusSession !== null}
-  <Pane label={t("subagents.label")}>
+  <Pane label={t("subagents.label")} fid="sous-agents-top">
     {#snippet header()}
       <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
     {/snippet}
@@ -67,7 +67,7 @@ onDestroy(() => salon.close());
     </ScrollArea>
   </Pane>
 {:else}
-  <Pane label={t("subagents.label")}>
+  <Pane label={t("subagents.label")} fid="sous-agents-top">
     {#snippet header()}
       {#if parentSession !== null}
         <Text size="md" tone="tx" truncate>{titleOf(parentSession)}</Text>

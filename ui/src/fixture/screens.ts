@@ -7,7 +7,8 @@ interface FixtureScreenBase {
 export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
-  | { kind: "view"; view: string };
+  | { kind: "view"; view: string }
+  | { kind: "subagents"; parent: string; focus: string };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
@@ -383,5 +384,23 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: "refonte-api",
     replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
+  },
+  SubagentsSalon: {
+    kind: "subagents",
+    parent: "refonte-api",
+    focus: "",
+    replies: sessionReplies(maquetteProfile),
+  },
+  SubagentsFil: {
+    kind: "subagents",
+    parent: "refonte-api",
+    focus: "schema-draft",
+    replies: sessionReplies(maquetteProfile),
+  },
+  SubagentsLignee: {
+    kind: "subagents",
+    parent: "refonte-api",
+    focus: "",
+    replies: sessionReplies(maquetteProfile),
   },
 };

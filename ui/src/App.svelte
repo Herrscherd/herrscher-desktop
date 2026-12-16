@@ -5,7 +5,7 @@ import type { FixtureScreen } from "./fixture/screens";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
-import { nativeRoute, sessionsRoute, settingsRoute } from "./model/registry";
+import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
 import { Workspace } from "./model/workspace.svelte";
@@ -42,6 +42,12 @@ if (initialFixture !== null) {
       break;
     case "view":
       registry.open(nativeRoute(initialFixture.view));
+      break;
+    case "subagents":
+      registry.open(subagentsRoute(initialFixture.parent, initialFixture.focus));
+      if (initialFixture.focus !== "") {
+        workspace.selectedName = initialFixture.focus;
+      }
       break;
     case "section":
       registry.open(settingsRoute(initialFixture.section));

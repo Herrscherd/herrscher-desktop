@@ -18,6 +18,31 @@
       "note": "Écarts attendus : aucune maquette étroite n'existe encore, la référence est la maquette 1440 px.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SubagentsSalon",
+      "maquette": "design/maquettes/SousAgentsSalon.dc.html",
+      "route": "/?fixture=SubagentsSalon",
+      "ready": "sous-agents-top",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SubagentsFil",
+      "maquette": "design/maquettes/SousAgentsFil.dc.html",
+      "route": "/?fixture=SubagentsFil",
+      "ready": "sous-agents-top",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SubagentsLignee",
+      "maquette": "design/maquettes/SousAgentsLignee.dc.html",
+      "route": "/?fixture=SubagentsLignee",
+      "ready": "sous-agents-top",
+      "note": "La vue Lignée n'est pas encore construite : cette entrée compare le salon à la maquette Lignée et doit rester en-cours.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
     }
   ]
 }
