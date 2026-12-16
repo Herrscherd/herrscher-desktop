@@ -558,11 +558,11 @@ describe("tokens de design dans les composants", () => {
     expect(offendersIn(cssLengthPropOffenders, svelteFiles)).toEqual([]);
   });
 
-  it('n\'écrit aucune taille de police en px dans la prop fontSize des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression numérique', () => {
+  it('n\'écrit aucune taille de police en px dans la prop fontSize des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression qui contient un nombre littéral', () => {
     expect(offendersIn(fontSizePropOffenders, svelteFiles)).toEqual([]);
   });
 
-  it('n\'écrit aucune hauteur en px dans les props height ou minHeight des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression numérique', () => {
+  it('n\'écrit aucune hauteur en px dans les props height ou minHeight des composants Svelte : px littéral, template dont les interpolations sont des nombres littéraux, concaténation de "px" ou expression qui contient un nombre littéral', () => {
     expect(offendersIn(heightPropOffenders, svelteFiles)).toEqual([]);
   });
 
@@ -570,7 +570,7 @@ describe("tokens de design dans les composants", () => {
     expect(offendersIn(scriptPixelOffenders, svelteFiles)).toEqual([]);
   });
 
-  it("ne référence que des jetons --space-*, --size-* et --fs-* définis dans :root de theme.css", () => {
+  it("chaque jeton --space-*, --size-* ou --fs-* référencé est défini dans :root de theme.css", () => {
     expect(offendersIn(undefinedTokenOffenders, [...styledFiles, ...scriptFiles])).toEqual([]);
   });
 
