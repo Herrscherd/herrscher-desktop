@@ -110,13 +110,13 @@ let { workspace, reviewersPanel = true, initialTab = "files", onconversation }: 
 
 const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
+let load = $state<Load>({ state: "loading" });
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const sessionViews = $derived([
   { value: "conversation", label: t("conversation.view.conversation") },
   { value: "changes", label: t("conversation.view.changesCount", { count: changedFiles }) },
   { value: "checks", label: t("conversation.view.checks") },
 ] as const);
-let load = $state<Load>({ state: "loading" });
 let picked = $state<string | null>(null);
 let query = $state("");
 let tab = $state<Tab>(untrack(() => initialTab));
