@@ -40,6 +40,7 @@
       "maquette": "design/maquettes/MainSuivre.dc.html",
       "route": "/?fixture=SessionSuivre",
       "ready": "follow-popover",
+      "maquetteReady": "div.pop[aria-label=\"Suivre cette conversation\"]",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -48,6 +49,7 @@
       "maquette": "design/maquettes/MainApps.dc.html",
       "route": "/?fixture=SurfacePicker",
       "ready": "surface-popover",
+      "maquetteReady": "div.pop[aria-label=\"Ajouter une app\"]",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -56,6 +58,7 @@
       "maquette": "design/maquettes/NouvelleSessionBranche.dc.html",
       "route": "/?fixture=NouvelleSessionBranche",
       "ready": "branch-popover",
+      "maquetteReady": "div.pop[aria-label=\"Branche de départ\"]",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -64,6 +67,7 @@
       "maquette": "design/maquettes/AgentProfil.dc.html",
       "route": "/?fixture=AgentProfil",
       "ready": "agent-detail",
+      "maquetteReady": "div.main",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },

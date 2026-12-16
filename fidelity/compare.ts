@@ -114,7 +114,7 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: { url: string; ready: string; packagedFonts: boolean; viewport: Viewport },
+  target: { url: string; readySelector: string; packagedFonts: boolean; viewport: Viewport },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: target.viewport,
@@ -146,7 +146,7 @@ async function openPage(
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
     try {
-      await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
+      await page.waitForSelector(target.readySelector, { timeout: 30_000 });
     } catch (error) {
       const fids = await page.evaluate(() =>
         [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
@@ -158,7 +158,7 @@ async function openPage(
         ),
       );
       throw new Error(
-        `ready ${target.ready} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
+        `ready ${target.readySelector} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
         { cause: error },
       );
     }
@@ -311,7 +311,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
   try {
     const maquette = await openPage(browser, {
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
-      ready: screen.ready,
+      readySelector: screen.maquetteReady ?? `[data-fid="${screen.ready}"]`,
       packagedFonts: true,
       viewport,
     });
@@ -319,7 +319,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await assertWindowSize(maquette.page, screen);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
-      ready: screen.ready,
+      readySelector: `[data-fid="${screen.ready}"]`,
       packagedFonts: false,
       viewport,
     });
