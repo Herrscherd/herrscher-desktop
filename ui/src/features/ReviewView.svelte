@@ -51,7 +51,6 @@ import { fixtureOverlay } from "../model/fixtureOverlay";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { type ListboxMoveAction, moveActive, reviewKeyAction } from "../model/listbox";
-import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
   loadPullRequestDetails,
@@ -392,19 +391,20 @@ function onkeydown(event: KeyboardEvent) {
   if (load.state !== "ready" || tab !== "files") {
     return;
   }
-  if (isLaunchKey(event)) {
-    if (name !== null && load.review.pullRequest === null) {
-      event.preventDefault();
-      openingPr = true;
-    }
-    return;
-  }
   const files = filterFiles(load.review.changes.files, query);
-  const action = reviewKeyAction(listboxPressOf(event), { count: files.length, dialogOpen: openingPr });
+  const action = reviewKeyAction(listboxPressOf(event), {
+    count: files.length,
+    dialogOpen: openingPr,
+    canOpenPullRequest: name !== null && load.review.pullRequest === null,
+  });
   if (action === null) {
     return;
   }
   event.preventDefault();
+  if (action === "launch") {
+    openingPr = true;
+    return;
+  }
   moveFile(files, selectedFile(files, picked), action);
 }
 </script>

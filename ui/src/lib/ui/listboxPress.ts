@@ -1,4 +1,5 @@
 import type { ListboxKeyPress } from "../../model/listbox";
+import { isLaunchKey } from "../../model/newSession";
 
 const fieldTags = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
@@ -28,5 +29,6 @@ export function listboxPressOf(event: KeyboardPress): ListboxKeyPress {
     isComposing: event.isComposing,
     inField: isTextEntry(event.target),
     modified: event.altKey || event.ctrlKey || event.metaKey,
+    launch: isLaunchKey(event),
   };
 }

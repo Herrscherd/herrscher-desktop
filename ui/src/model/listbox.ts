@@ -9,11 +9,15 @@ export interface ListboxKeyPress {
   readonly isComposing: boolean;
   readonly inField: boolean;
   readonly modified: boolean;
+  readonly launch: boolean;
 }
+
+export type ReviewKeyAction = ListboxMoveAction | "launch";
 
 export interface ReviewKeyContext {
   readonly count: number;
   readonly dialogOpen: boolean;
+  readonly canOpenPullRequest: boolean;
 }
 
 const alwaysKeyActions = new Map<string, ListboxKeyAction>([
@@ -56,8 +60,14 @@ export function listboxKeyAction(press: ListboxKeyPress): ListboxKeyAction | nul
 export function reviewKeyAction(
   press: ListboxKeyPress,
   context: ReviewKeyContext,
-): ListboxMoveAction | null {
-  if (press.isComposing || press.inField || press.modified) {
+): ReviewKeyAction | null {
+  if (press.isComposing) {
+    return null;
+  }
+  if (press.launch) {
+    return press.inField || context.dialogOpen || !context.canOpenPullRequest ? null : "launch";
+  }
+  if (press.inField || press.modified) {
     return null;
   }
   if (context.dialogOpen || context.count === 0) {

@@ -19,7 +19,7 @@ function options(
 }
 
 function press(key: string, overrides: Partial<ListboxKeyPress> = {}): ListboxKeyPress {
-  return { key, isComposing: false, inField: false, modified: false, ...overrides };
+  return { key, isComposing: false, inField: false, modified: false, launch: false, ...overrides };
 }
 
 describe("listboxKeyAction", () => {
@@ -80,7 +80,7 @@ describe("listboxKeyAction", () => {
 });
 
 describe("reviewKeyAction", () => {
-  const context: ReviewKeyContext = { count: 3, dialogOpen: false };
+  const context: ReviewKeyContext = { count: 3, dialogOpen: false, canOpenPullRequest: true };
 
   it("moves to the next file on j and to the previous one on k", () => {
     expect(reviewKeyAction(press("j"), context)).toBe(1);
@@ -93,6 +93,48 @@ describe("reviewKeyAction", () => {
     expect(reviewKeyAction(press("Home"), context)).toBeNull();
     expect(reviewKeyAction(press("End"), context)).toBeNull();
     expect(reviewKeyAction(press("Enter"), context)).toBeNull();
+  });
+
+  it("opens the pull request dialog on the launch key outside a text field", () => {
+    expect(reviewKeyAction(press("Enter", { launch: true, modified: true }), context)).toBe(
+      "launch",
+    );
+  });
+
+  it("refuses the launch key while the focus is in a text field", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true, inField: true }), context),
+    ).toBeNull();
+  });
+
+  it("refuses the launch key while a dialog is already open", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true }), {
+        ...context,
+        dialogOpen: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("refuses the launch key when no branch or a pull request already exists", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true }), {
+        ...context,
+        canOpenPullRequest: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("refuses the launch key during an IME composition", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true, isComposing: true }), context),
+    ).toBeNull();
+  });
+
+  it("launches even when the file list is empty", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true }), { ...context, count: 0 }),
+    ).toBe("launch");
   });
 
   it("ignores j and k while the focus is in a text field", () => {
@@ -110,12 +152,18 @@ describe("reviewKeyAction", () => {
   });
 
   it("ignores j and k while a dialog is open over the review", () => {
-    expect(reviewKeyAction(press("j"), { count: 3, dialogOpen: true })).toBeNull();
+    expect(
+      reviewKeyAction(press("j"), { count: 3, dialogOpen: true, canOpenPullRequest: true }),
+    ).toBeNull();
   });
 
   it("ignores j and k when the file list is empty", () => {
-    expect(reviewKeyAction(press("j"), { count: 0, dialogOpen: false })).toBeNull();
-    expect(reviewKeyAction(press("k"), { count: 0, dialogOpen: false })).toBeNull();
+    expect(
+      reviewKeyAction(press("j"), { count: 0, dialogOpen: false, canOpenPullRequest: true }),
+    ).toBeNull();
+    expect(
+      reviewKeyAction(press("k"), { count: 0, dialogOpen: false, canOpenPullRequest: true }),
+    ).toBeNull();
   });
 
   it("ignores every other key", () => {

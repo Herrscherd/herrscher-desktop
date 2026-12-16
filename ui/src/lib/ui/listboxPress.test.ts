@@ -51,7 +51,26 @@ describe("listboxPressOf", () => {
       isComposing: true,
       inField: false,
       modified: false,
+      launch: false,
     });
+  });
+
+  it("marks Ctrl+Enter and Meta+Enter as the launch key", () => {
+    expect(listboxPressOf(keyboardPress({ key: "Enter", ctrlKey: true })).launch).toBe(true);
+    expect(listboxPressOf(keyboardPress({ key: "Enter", metaKey: true })).launch).toBe(true);
+  });
+
+  it("keeps Ctrl+Alt+Enter as the launch key, as the new session does", () => {
+    expect(
+      listboxPressOf(keyboardPress({ key: "Enter", ctrlKey: true, altKey: true })).launch,
+    ).toBe(true);
+  });
+
+  it("does not mark a plain Enter or a composing Ctrl+Enter as the launch key", () => {
+    expect(listboxPressOf(keyboardPress({ key: "Enter" })).launch).toBe(false);
+    expect(
+      listboxPressOf(keyboardPress({ key: "Enter", ctrlKey: true, isComposing: true })).launch,
+    ).toBe(false);
   });
 
   it("marks the press as in a field when the target is a text entry", () => {
