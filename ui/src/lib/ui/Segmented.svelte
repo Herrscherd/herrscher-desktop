@@ -142,7 +142,7 @@ function handleKey(event: KeyboardEvent, index: number) {
   }
 
   .seg.loose .option {
-    line-height: 17.4px;
+    line-height: var(--lh-17-4);
   }
 
   .seg.wrap {

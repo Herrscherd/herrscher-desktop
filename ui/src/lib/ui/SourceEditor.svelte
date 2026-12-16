@@ -59,14 +59,14 @@ const changedSet = $derived(new Set(changed));
 
   .num {
     height: 21px;
-    line-height: 21px;
+    line-height: var(--lh-21);
   }
 
   .num.mockup {
     box-sizing: border-box;
     width: 40px;
     padding: 0 var(--space-14) 0 0;
-    line-height: 18.125px;
+    line-height: var(--lh-18-125);
   }
 
   .num.changed {
@@ -85,7 +85,7 @@ const changedSet = $derived(new Set(changed));
     color: var(--diff-tx);
     font-family: var(--mono, ui-monospace, monospace);
     font-size: var(--fs-12-5);
-    line-height: 21px;
+    line-height: var(--lh-21);
     white-space: pre;
     overflow: auto;
     tab-size: 2;

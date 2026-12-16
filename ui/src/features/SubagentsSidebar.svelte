@@ -107,7 +107,7 @@ const hostCount = $derived(workspace.hostRows.length);
       <Spacer />
       <Text size="xs" tone="di" fontSize="11.5px">{t(statusLook[session.status].label)}</Text>
     </Stack>
-    <Text tone={session.name === parent ? "fg" : "title"} fontSize="13px" lineHeight="19px" truncate>{titleOf(session)}</Text>
+    <Text tone={session.name === parent ? "fg" : "title"} fontSize="13px" lineHeight="var(--lh-19)" truncate>{titleOf(session)}</Text>
     <Stack direction="row" align="center" justify="between" gapCss="7px" height={17}>
       <Text size="xs" tone="di" fontSize="10.5px" mono truncate>{session.branch}</Text>
       <Stack direction="row" align="center" gapCss="3px">

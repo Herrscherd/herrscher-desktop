@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const sourceRoot = new URL(".", import.meta.url).pathname;
@@ -23,6 +24,10 @@ const libraryScripts = filesUnder(
   (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
 );
 const guardedFiles = [...styledFiles, ...libraryScripts];
+const scriptFiles = filesUnder(
+  sourceRoot,
+  (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
+);
 
 const colourLiteral = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/gi;
 const cssColourKeywords = [
@@ -196,8 +201,14 @@ const styleDirective = new RegExp(
 );
 const braceExpression = new RegExp(String.raw`\{${braceBody}\}`, "g");
 const sizedDeclaration =
-  /(?<=^|[\s;{"'`])((?:font-size|font|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
+  /(?<=^|[\s;{"'`])((?:font-size|font|line-height|(?:padding|margin)(?:-[a-z]+)*|gap|row-gap|column-gap))(\s*:\s*)([^;{}"'\n]*)/gm;
 const pixelLength = /(?<![\w.-])-?\d*\.?\d+px\b/;
+const pixelInLiteral = /(?<![\w.-])-?\d*\.?\d+px\b/g;
+const lineHeightProp = new RegExp(
+  String.raw`(?<![\w-])lineHeight\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const sharedAvatarTokens = /var\(--claude-(?:tile|edge)\)/g;
 
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
@@ -370,6 +381,50 @@ function sizeOffenders(path: string, text: string): string[] {
     );
 }
 
+function isStringLiteralToken(node: ts.Node): boolean {
+  return (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateHead(node) ||
+    ts.isTemplateMiddle(node) ||
+    ts.isTemplateTail(node)
+  );
+}
+
+function stringPixelOffenders(path: string, text: string): string[] {
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const offenders: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (isStringLiteralToken(node)) {
+      const start = node.getStart(source);
+      for (const match of node.getText(source).matchAll(pixelInLiteral)) {
+        offenders.push(
+          `${relative(sourceRoot, path)}:${lineOf(text, start + (match.index ?? 0))} ${match[0]}`,
+        );
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return offenders;
+}
+
+function lineHeightValue([, doubleQuoted, singleQuoted, expression]: RegExpMatchArray): string {
+  return doubleQuoted ?? singleQuoted ?? literalStringContents(expression ?? "");
+}
+
+function lineHeightPropOffenders(path: string, text: string): string[] {
+  return [...text.matchAll(lineHeightProp)]
+    .filter((match) => pixelLength.test(lineHeightValue(match)))
+    .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+}
+
+function avatarTokenOffenders(path: string, text: string): string[] {
+  return [...text.matchAll(sharedAvatarTokens)].map(
+    (match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`,
+  );
+}
+
 function offendersIn(
   check: (path: string, text: string) => string[],
   files: readonly string[],
@@ -378,16 +433,28 @@ function offendersIn(
 }
 
 describe("tokens de design dans les composants", () => {
-  it("n'écrit aucune couleur littérale hors de la feuille de tokens", () => {
+  it("n'écrit aucune couleur littérale dans les fichiers de style et les .ts de lib/ui, hors de la feuille de tokens", () => {
     expect(offendersIn(colourOffenders, guardedFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune couleur nommée en valeur CSS hors de la feuille de tokens", () => {
+  it("n'écrit aucune couleur nommée en valeur CSS dans les fichiers de style, hors de la feuille de tokens", () => {
     expect(offendersIn(namedColourOffenders, guardedFiles)).toEqual([]);
   });
 
-  it("n'écrit aucune taille de police, marge, padding ou gap en px hors de la feuille de tokens", () => {
+  it("n'écrit aucune taille de police, marge, padding, gap ou line-height en px dans les fichiers de style et les .ts de lib/ui, hors de la feuille de tokens", () => {
     expect(offendersIn(sizeOffenders, guardedFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune hauteur de ligne en px dans la prop lineHeight, dans les fichiers de style et les .ts de lib/ui, hors de la feuille de tokens", () => {
+    expect(offendersIn(lineHeightPropOffenders, guardedFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune longueur en px dans un littéral de chaîne ou de template des .ts hors tests", () => {
+    expect(offendersIn(stringPixelOffenders, scriptFiles)).toEqual([]);
+  });
+
+  it("n'écrit la teinte de l'avatar principal que dans sa classe partagée", () => {
+    expect(offendersIn(avatarTokenOffenders, styledFiles)).toEqual([]);
   });
 
   it("signale une couleur nommée posée en valeur, dans un style ou une feuille", () => {
@@ -554,5 +621,64 @@ describe("tokens de design dans les composants", () => {
       ),
     ).toEqual([]);
     expect(sizeOffenders(chip, `<span style="padding: {n}px"></span>`)).toEqual([]);
+  });
+
+  it("signale une longueur px dans une chaîne de script, pas une référence à un token", () => {
+    const settings = join(sourceRoot, "features", "settingsLayout.ts");
+    expect(stringPixelOffenders(settings, 'const stacked = "20px 16px 0";')).toEqual([
+      "features/settingsLayout.ts:1 20px",
+      "features/settingsLayout.ts:1 16px",
+    ]);
+    expect(
+      stringPixelOffenders(settings, 'const stacked = "var(--space-20) var(--space-16) 0";'),
+    ).toEqual([]);
+  });
+
+  it("signale la teinte de l'avatar principal recopiée hors de la classe partagée", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      avatarTokenOffenders(
+        chip,
+        "<style>\n  .chip {\n    background: var(--claude-tile);\n  }\n</style>",
+      ),
+    ).toEqual(["lib/ui/Chip.svelte:3 var(--claude-tile)"]);
+  });
+
+  it("signale une hauteur de ligne en px dans un bloc CSS, et pas une hauteur tokenisée", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      sizeOffenders(chip, "<style>\n  .chip {\n    line-height: 17.4px;\n  }\n</style>"),
+    ).toEqual(["lib/ui/Chip.svelte:3 line-height: 17.4px"]);
+    expect(
+      sizeOffenders(chip, "<style>\n  .chip {\n    line-height: var(--lh-17-4);\n  }\n</style>"),
+    ).toEqual([]);
+  });
+
+  it("signale une hauteur de ligne px passée à la prop lineHeight, sur la ligne qui la porte", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(lineHeightPropOffenders(chip, '<Text lineHeight="17.4px"></Text>')).toEqual([
+      'lib/ui/Chip.svelte:1 lineHeight="17.4px"',
+    ]);
+    expect(lineHeightPropOffenders(chip, "<Text\n  lineHeight={'19px'}></Text>")).toEqual([
+      "lib/ui/Chip.svelte:2 lineHeight={'19px'}",
+    ]);
+  });
+
+  it("ne signale pas la prop lineHeight tokenisée ni sans unité", () => {
+    const chip = join(libraryRoot, "Chip.svelte");
+    expect(
+      lineHeightPropOffenders(
+        chip,
+        '<Text lineHeight="var(--lh-17-4)"></Text><Text lineHeight="1.55"></Text>',
+      ),
+    ).toEqual([]);
+  });
+
+  it("signale une longueur px sur la ligne suivante d'un template multiligne", () => {
+    const settings = join(sourceRoot, "features", "settingsLayout.ts");
+    expect(stringPixelOffenders(settings, "const stacked = `\n  28px 40px 0`;")).toEqual([
+      "features/settingsLayout.ts:2 28px",
+      "features/settingsLayout.ts:2 40px",
+    ]);
   });
 });

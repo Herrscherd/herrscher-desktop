@@ -112,7 +112,7 @@ let {
     color: var(--on-pri);
     font-size: var(--fs-9-5);
     font-weight: 600;
-    line-height: 15px;
+    line-height: var(--lh-15);
     text-align: center;
     box-shadow: 0 0 0 2px var(--rail);
   }
