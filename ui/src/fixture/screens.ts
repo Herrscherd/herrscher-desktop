@@ -759,8 +759,10 @@ const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => 
   repos: [],
 }));
 
+const reviewSidebarRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
+
 const reviewSidebarReplies: Record<string, string> = {
-  "session list --json": JSON.stringify(fleetSessionRows),
+  "session list --json": JSON.stringify(reviewSidebarRows),
   "session overview": JSON.stringify(fleetOverview),
   "session info": JSON.stringify(fleetSessionInfos),
   "usage --range 24h --json": JSON.stringify(fleetUsage),
