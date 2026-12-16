@@ -41,6 +41,8 @@
   "conversation.views": "Vue de la session",
   "conversation.view.conversation": "Conversation",
   "conversation.view.changes": "Changements",
+  "conversation.view.changesCount": "Changements {count}",
+  "conversation.view.checks": "Checks",
   "conversation.pick": "Choisissez une session",
   "conversation.pickHint": "Sa conversation s'affiche ici et se suit en direct.",
   "conversation.empty": "Rien dans le journal",

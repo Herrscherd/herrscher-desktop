@@ -49,12 +49,24 @@ export const reviewScopes = ["revue", "changes"] as const;
 
 export type ReviewScope = (typeof reviewScopes)[number];
 
-export function reviewRoute(scope: ReviewScope): Route {
-  return nativeRoute("review", { scope });
+export const reviewTabs = ["files", "conversation", "checks"] as const;
+
+export type ReviewTab = (typeof reviewTabs)[number];
+
+export function reviewRoute(scope: ReviewScope, options: { tab?: ReviewTab } = {}): Route {
+  const params: Record<string, string> = { scope };
+  if (options.tab !== undefined) {
+    params.tab = options.tab;
+  }
+  return nativeRoute("review", params);
 }
 
 export function reviewScopeOf(route: Route): ReviewScope {
   return reviewScopes.find((scope) => scope === route.params.scope) ?? "revue";
+}
+
+export function reviewTabOf(route: Route): ReviewTab {
+  return reviewTabs.find((tab) => tab === route.params.tab) ?? "files";
 }
 
 export function sameScreen(left: Route, right: Route): boolean {

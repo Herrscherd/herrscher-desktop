@@ -43,6 +43,7 @@ import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
 import { reviewRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import { loadChanges } from "../model/review";
 import { Salon } from "../model/salon.svelte";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
@@ -125,9 +126,36 @@ const headerSignals = $derived({
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
 let view = $state<"conversation" | "salon">("conversation");
+const changesRefreshMilliseconds = 30_000;
+let changesFiles = $state<number | null>(null);
+$effect(() => {
+  const target = session?.name ?? null;
+  changesFiles = null;
+  if (target === null) {
+    return;
+  }
+  let stale = false;
+  const readChangesFiles = () => {
+    void loadChanges(target, language).then((outcome) => {
+      if (!stale) {
+        changesFiles = outcome.ok ? outcome.value.totals.files : null;
+      }
+    });
+  };
+  readChangesFiles();
+  const timer = setInterval(readChangesFiles, changesRefreshMilliseconds);
+  return () => {
+    stale = true;
+    clearInterval(timer);
+  };
+});
+const changesLabel = $derived(
+  changesFiles === null ? t("conversation.view.changes") : t("conversation.view.changesCount", { count: changesFiles }),
+);
 const sessionViews = $derived([
   { value: "conversation", label: t("conversation.view.conversation") },
-  { value: "changes", label: t("conversation.view.changes") },
+  { value: "changes", label: changesLabel },
+  { value: "checks", label: t("conversation.view.checks") },
 ] as const);
 const salonShown = $derived(view === "salon" && thread.length > 0);
 const salonAgents = $derived(session ? [session, ...thread] : []);
@@ -171,6 +199,8 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         onselect={(next) => {
           if (next === "changes") {
             registry.open(reviewRoute("changes"));
+          } else if (next === "checks") {
+            registry.open(reviewRoute("changes", { tab: "checks" }));
           }
         }}
       />

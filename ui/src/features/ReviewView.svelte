@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
@@ -51,6 +52,7 @@ import {
   type PullRequestCheck,
   type PullRequestDetails,
 } from "../model/pr";
+import type { ReviewTab } from "../model/registry";
 import {
   type ChangedFile,
   type FileStatus,
@@ -80,6 +82,7 @@ import type { Workspace } from "../model/workspace.svelte";
 interface Props {
   workspace: Workspace;
   reviewersPanel?: boolean;
+  initialTab?: ReviewTab;
 }
 
 interface Review {
@@ -102,14 +105,14 @@ type View = "unified" | "split";
 
 const reviewRefreshMilliseconds = 30_000;
 
-let { workspace, reviewersPanel = true }: Props = $props();
+let { workspace, reviewersPanel = true, initialTab = "files" }: Props = $props();
 
 const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
 let load = $state<Load>({ state: "loading" });
 let picked = $state<string | null>(null);
 let query = $state("");
-let tab = $state<Tab>("files");
+let tab = $state<Tab>(untrack(() => initialTab));
 let view = $state<View>("unified");
 let expanded = $state(false);
 const viewed = new SvelteSet<string>();
@@ -129,6 +132,10 @@ const filesOverlay = $derived(collapsesSidebar(viewportWidth));
 const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 
 $effect(() => {
+  tab = initialTab;
+});
+
+$effect(() => {
   const target = name;
   if (target === null) {
     return;
@@ -136,7 +143,7 @@ $effect(() => {
   load = { state: "loading" };
   picked = null;
   query = "";
-  tab = "files";
+  tab = untrack(() => initialTab);
   viewed.clear();
   replying = null;
   commitMessage = "";

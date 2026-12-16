@@ -22,7 +22,7 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import type { PaletteChoice } from "../model/palette";
-import { nativeRoute, reviewScopeOf, sessionsRoute, settingsRoute } from "../model/registry";
+import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -67,6 +67,7 @@ const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
+const reviewTab = $derived(reviewTabOf(registry.route));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
 let settingsNavOpen = $state(false);
 
@@ -301,7 +302,7 @@ onMount(() => {
     />
   {:else if reviewOpen}
     {@render sessionsPane()}
-    <ReviewView {workspace} reviewersPanel={reviewersPanel} />
+    <ReviewView {workspace} reviewersPanel={reviewersPanel} initialTab={reviewTab} />
   {:else if agentsOpen}
     <AgentsView
       {workspace}
