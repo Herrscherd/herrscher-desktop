@@ -52,9 +52,9 @@ import FollowMenu from "./FollowMenu.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
-import SurfacePicker from "./SurfacePicker.svelte";
 import SalonFeed from "./SalonFeed.svelte";
 import SubagentThread from "./SubagentThread.svelte";
+import SurfacePicker from "./SurfacePicker.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import UserTurn from "./UserTurn.svelte";
 
