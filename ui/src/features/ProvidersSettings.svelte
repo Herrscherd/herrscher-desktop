@@ -253,10 +253,13 @@ function remedyFor(card: ProviderCard): string | null {
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
                       <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                       <Stack direction="column" grow gapCss="0">
-                        <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
+                        <Stack direction="row" align="center" gapCss="8px">
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
                           {#if account.isDefault}
                             <Chip outline>{t("health.default")}</Chip>
+                          {/if}
+                          {#if account.limits !== null && account.limits.projectCount > 0}
+                            <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
                           {/if}
                         </Stack>
                         {#if account.detail !== null}

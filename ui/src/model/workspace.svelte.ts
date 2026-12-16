@@ -6,11 +6,14 @@ import {
   type ApprovalScope,
   approvalAnswerArgv,
   approvalRemainingMs,
+  grantedArgv,
+  grantedTodayOf,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
   withoutVanished,
 } from "./approval";
+import { isDue } from "./cadence";
 import { raisedCostCap } from "./cap";
 import { DaemonClock } from "./clock";
 import {
@@ -127,6 +130,7 @@ export type PullRequestView =
 
 const signalPollMilliseconds = 5000;
 const projectListMilliseconds = 60000;
+const grantedMilliseconds = 60000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
@@ -186,6 +190,7 @@ export class Workspace {
   }
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
+  grantedToday = $state<number | null>(null);
   signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
@@ -228,7 +233,8 @@ export class Workspace {
   #pullRequestPoll: ReturnType<typeof setInterval> | null = null;
   #sessionGeneration = 0;
   #signalGeneration = 0;
-  #projectsFetchedAt = 0;
+  #projectsFetchedAt: number | null = null;
+  #grantedFetchedAt: number | null = null;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
   #watchedPullRequest: string | null = null;
@@ -358,6 +364,7 @@ export class Workspace {
       if (this.#outlived(lifetime)) {
         return;
       }
+      this.#grantedFetchedAt = null;
       await this.refresh();
     } finally {
       this.answeringApproval = null;
@@ -695,19 +702,34 @@ export class Workspace {
       const reply = await runCommand(args, language);
       return { reply, sentAt, receivedAt: Date.now() };
     };
-    const projectsDue = Date.now() - this.#projectsFetchedAt >= projectListMilliseconds;
-    const projectCall = projectsDue ? runCommand(["project", "list", "--json"], language) : null;
-    const [healthCall, overview, approvals, infos, usageCall, hosts, schedules, projectList] =
-      await Promise.all([
-        timed(["health", "--json"]),
-        runCommand(["session", "overview"], language),
-        runCommand(["approve", "list", "--json"], language),
-        runCommand(["session", "info"], language),
-        timed(["usage", "--range", "24h", "--json"]),
-        runCommand(["host", "list", "--json"], language),
-        runCommand(["schedule", "list", "--json"], language),
-        projectCall,
-      ]);
+    const now = Date.now();
+    const projectCall = isDue(this.#projectsFetchedAt, projectListMilliseconds, now)
+      ? runCommand(["project", "list", "--json"], language)
+      : null;
+    const grantedCall = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
+      ? runCommand(grantedArgv(), language)
+      : null;
+    const [
+      healthCall,
+      overview,
+      approvals,
+      granted,
+      infos,
+      usageCall,
+      hosts,
+      schedules,
+      projectList,
+    ] = await Promise.all([
+      timed(["health", "--json"]),
+      runCommand(["session", "overview"], language),
+      runCommand(["approve", "list", "--json"], language),
+      grantedCall,
+      runCommand(["session", "info"], language),
+      timed(["usage", "--range", "24h", "--json"]),
+      runCommand(["host", "list", "--json"], language),
+      runCommand(["schedule", "list", "--json"], language),
+      projectCall,
+    ]);
     const health = healthCall.reply;
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
@@ -728,6 +750,10 @@ export class Workspace {
       this.approvalsReadAt = Date.now();
       this.#announceApprovals();
     });
+    if (granted !== null) {
+      this.grantedToday = grantedTodayOf(granted);
+      this.#grantedFetchedAt = Date.now();
+    }
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
     });

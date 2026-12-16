@@ -42,6 +42,9 @@ if (initialFixture !== null) {
       break;
     case "view":
       registry.open(nativeRoute(initialFixture.view));
+      if (initialFixture.session !== undefined) {
+        workspace.selectedName = initialFixture.session;
+      }
       break;
     case "subagents":
       registry.open(subagentsRoute(initialFixture.parent, initialFixture.focus, initialFixture.mode));

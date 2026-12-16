@@ -9,7 +9,7 @@ interface FixtureScreenBase {
 export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
-  | { kind: "view"; view: string }
+  | { kind: "view"; view: string; session?: string }
   | { kind: "subagents"; parent: string; focus: string; mode: "salon" | "fil" | "lignee" };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
@@ -76,18 +76,19 @@ const health = { pid: 4242, version: "0.23.0", socket: "", checks: healthChecks 
 
 const unsetInstant = "0001-01-01T00:00:00Z";
 
-function usage(account: string, plan: string, usedPercent: number) {
+function usage(account: string, plan: string, usedPercent: number, projectCount?: number) {
   return {
     vendor: "claude",
     account,
     plan,
     status: "ready",
     limits: [{ window: "weekly", scope: "", usedPercent, resetsAt: unsetInstant }],
+    ...(projectCount === undefined ? {} : { projectCount }),
   };
 }
 
 const usageLimits = {
-  limits: [usage("Personnel", "Claude Max 20x", 62), usage("VSK Studio", "Claude Team", 18)],
+  limits: [usage("Personnel", "Claude Max 20x", 62), usage("VSK Studio", "Claude Team", 18, 2)],
 };
 
 function model(id: string, label: string) {
@@ -109,6 +110,27 @@ const modelList = {
   ],
 };
 
+const minuteMs = 60_000;
+
+function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * minuteMs).toISOString();
+}
+
+const buildHost = {
+  name: "build1",
+  ssh: "deploy@build1",
+  workspace: "/srv/herrscher",
+  load: 2.4,
+  loadat: minutesAgo(2 * 24 * 60),
+  cores: 8,
+  memorybytes: 68_719_476_736,
+  memoryusedbytes: 32_985_348_833,
+  maxsessions: 4,
+  reachable: true,
+  reachableat: minutesAgo(3 * 24 * 60),
+  resourcesat: minutesAgo(3 * 24 * 60),
+};
+
 const profileRevision = "0".repeat(64);
 
 const maquetteProfile = {
@@ -119,11 +141,6 @@ const maquetteProfile = {
 };
 
 const sessionStartedAt = "2026-12-15T08:00:00Z";
-const minuteMs = 60_000;
-
-function minutesAgo(minutes: number): string {
-  return new Date(Date.now() - minutes * minuteMs).toISOString();
-}
 
 function sessionRow(
   name: string,
@@ -436,6 +453,12 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: reviewedSession,
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
   },
+  ReviewOpen: {
+    kind: "view",
+    view: "review",
+    session: reviewedSession,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
+  },
   Flotte: {
     kind: "view",
     view: "fleet",
@@ -443,9 +466,10 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ...shellReplies,
       "session list --json": JSON.stringify(sessionRows),
       "usage --range 24h --json": JSON.stringify(usageLimits),
-      "host list --json": "[]",
+      "host list --json": JSON.stringify([buildHost]),
       "schedule list --json": "[]",
       "approve list --json": "[]",
+      "approve granted --json": JSON.stringify({ granted: 14 }),
     },
   },
   SessionSousAgents: {

@@ -5,6 +5,7 @@ import type { Fidable } from "./fid";
 interface Props extends Fidable {
   tone?: "neutral" | "warn" | "err";
   grow?: boolean;
+  fill?: boolean;
   dense?: boolean;
   flush?: boolean;
   bare?: boolean;
@@ -19,6 +20,7 @@ let {
   fid = undefined,
   tone = "neutral",
   grow = false,
+  fill = false,
   dense = false,
   flush = false,
   bare = false,
@@ -31,7 +33,7 @@ let {
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:dense class:flush class:bare class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}
@@ -48,6 +50,11 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card.grow {
     flex: 1 1 0;
+  }
+
+  .card.fill {
+    display: flex;
+    flex-direction: column;
   }
 
   .card[data-surface="raised"] {
@@ -100,5 +107,9 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   .card.bare .body {
     padding: 0;
     gap: 0;
+  }
+
+  .card.fill > .body {
+    flex: 1 1 auto;
   }
 </style>

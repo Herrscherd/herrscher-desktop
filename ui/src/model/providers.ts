@@ -28,6 +28,7 @@ export interface AccountLimits {
   plan: string;
   status: LimitsStatusName;
   limits: LimitRow[];
+  projectCount: number;
 }
 
 export function parseUsageLimits(json: string): AccountLimits[] | null {
@@ -61,7 +62,12 @@ function parseAccountLimits(value: unknown): AccountLimits | null {
     plan: text(value, "plan"),
     status,
     limits: parseLimitRows(value.limits),
+    projectCount: parseProjectCount(value.projectCount),
   };
+}
+
+function parseProjectCount(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
 }
 
 function parseLimitRows(value: unknown): LimitRow[] {

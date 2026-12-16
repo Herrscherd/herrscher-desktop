@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Language } from "../i18n";
+import { accountLimits } from "./accountLimits.testing";
 import type { HealthCheck, HealthSnapshot } from "./health";
 import { modelOption } from "./modelOption.testing";
 import type { ModelOption } from "./models";
@@ -68,17 +69,28 @@ describe("parseUsageLimits", () => {
         limits: [
           { window: "weekly", scope: "opus", usedPercent: 62, resetsAt: "2026-12-11T00:00:00Z" },
         ],
+        projectCount: 0,
       },
     ]);
+  });
+
+  it("reads the number of projects of an account, and no project when the daemon leaves it out", () => {
+    const parsed = parseUsageLimits(
+      usageJson([
+        { vendor: "claude", account: "studio", status: "ready", projectCount: 2 },
+        { vendor: "claude", account: "personnel", status: "ready" },
+        { vendor: "claude", account: "zero", status: "ready", projectCount: 0 },
+        { vendor: "claude", account: "fraction", status: "ready", projectCount: 1.5 },
+      ]),
+    );
+    expect(parsed?.map((entry) => entry.projectCount)).toEqual([2, 0, 0, 0]);
   });
 
   it("keeps an account whose reading failed, with no limit", () => {
     const parsed = parseUsageLimits(
       usageJson([{ vendor: "codex", status: "failed", readAt: "2026-12-07T10:00:00Z" }]),
     );
-    expect(parsed).toEqual([
-      { vendor: "codex", account: "", plan: "", status: "failed", limits: [] },
-    ]);
+    expect(parsed).toEqual([accountLimits({ vendor: "codex", account: "", status: "failed" })]);
   });
 
   it("reads no plan when the account does not report one", () => {
@@ -208,8 +220,8 @@ describe("buildProviderCards", () => {
 
   it("attaches each account's limits by vendor and account name", () => {
     const limits: AccountLimits[] = [
-      { vendor: "codex", account: "personal", plan: "", status: "failed", limits: [] },
-      { vendor: "claude", account: "personal", plan: "", status: "ready", limits: [] },
+      accountLimits({ vendor: "codex", account: "personal", status: "failed" }),
+      accountLimits({ vendor: "claude", account: "personal" }),
     ];
     const [card] = buildProviderCards(
       snapshot([check({ name: "claude" }), check({ name: "claude", account: "personal" })]),
@@ -224,7 +236,7 @@ describe("buildProviderCards", () => {
     const [card] = buildProviderCards(
       snapshot([check({ name: "claude" }), check({ name: "claude", account: "team" })]),
       [],
-      [{ vendor: "claude", account: "personal", plan: "", status: "ready", limits: [] }],
+      [accountLimits({ vendor: "claude", account: "personal" })],
     );
     expect(card?.accounts.map((account) => account.limits)).toEqual([null]);
   });
@@ -274,13 +286,8 @@ describe("providerPage", () => {
 const localInstant = new Date(2026, 11, 11, 13, 0).toISOString();
 
 describe("limitsView", () => {
-  const readyAccount = (limits: AccountLimits["limits"]): AccountLimits => ({
-    vendor: "claude",
-    account: "",
-    plan: "",
-    status: "ready",
-    limits,
-  });
+  const readyAccount = (limits: AccountLimits["limits"]): AccountLimits =>
+    accountLimits({ vendor: "claude", account: "", limits });
 
   it("says the quota is unreadable when the account has no reading", () => {
     expect(limitsView(null, "en")).toEqual({
