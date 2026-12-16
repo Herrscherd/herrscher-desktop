@@ -113,12 +113,12 @@ function onwindowpointerdown(event: PointerEvent) {
     {/if}
   {/snippet}
   {#snippet header()}
-    <Stack direction="row" align="center" gapCss="10px" grow>
+    <Stack direction="row" align="center" gapCss="var(--space-10)" grow>
       <SearchField bind:value={query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
       <Kbd>{t("composer.escape")}</Kbd>
     </Stack>
   {/snippet}
-  <Stack direction="column" paddingCss="4px">
+  <Stack direction="column" paddingCss="var(--space-4)">
   {#if inRail.length > 0}
     <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
   {/if}
@@ -128,7 +128,7 @@ function onwindowpointerdown(event: PointerEvent) {
         {#snippet leading()}
           <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
         {/snippet}
-        <Stack direction="column" gapCss="2px" minWidthCss="0">
+        <Stack direction="column" gapCss="var(--space-2)" minWidthCss="0">
           <Text tone="fg" size="md">{label(entry.text)}</Text>
           {#if entry.description}
             <Text size="xs" tone="di">{label(entry.description)}</Text>
@@ -149,7 +149,7 @@ function onwindowpointerdown(event: PointerEvent) {
           {#snippet leading()}
             <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
           {/snippet}
-          <Stack direction="column" gapCss="2px" minWidthCss="0">
+          <Stack direction="column" gapCss="var(--space-2)" minWidthCss="0">
             <Text tone="fg" size="md">{label(entry.text)}</Text>
             {#if entry.description}
               <Text size="xs" tone="di">{label(entry.description)}</Text>
@@ -169,7 +169,7 @@ function onwindowpointerdown(event: PointerEvent) {
   {/if}
   </Stack>
   {#snippet footer()}
-    <Stack direction="row" align="center" gapCss="8px">
+    <Stack direction="row" align="center" gapCss="var(--space-8)">
       <Stack grow>
         <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
       </Stack>

@@ -13,7 +13,7 @@ let { letter, color, mark = null, tone }: Props = $props();
 
 <span class="avatar">
   {#if mark !== null}
-    <span class="tile principal"><SvgMark svg={mark} size={12} /></span>
+    <span class="tile avatar-principal"><SvgMark svg={mark} size={12} /></span>
   {:else}
     <span class="tile" style:background={color}>{letter}</span>
   {/if}
@@ -38,11 +38,6 @@ let { letter, color, mark = null, tone }: Props = $props();
     justify-content: center;
     font-size: var(--fs-8);
     color: var(--on-fg);
-  }
-
-  .principal {
-    background: var(--claude-tile);
-    box-shadow: inset 0 0 0 1px var(--claude-edge);
   }
 
   .dot {

@@ -76,7 +76,7 @@ async function load() {
           {@const look = stateLook(gateway.state)}
           {@const screen = registry.gatewaySettings(gateway.name)}
           <Stack direction="column" gap={0}>
-            <Stack direction="row" gap={3} align="center" paddingCss="12px 14px">
+            <Stack direction="row" gap={3} align="center" paddingCss="var(--space-12) var(--space-14)">
               <BrandMark name={gateway.name} size="md" letters={2} />
               <Stack direction="column" gap={0} grow>
                 <Stack direction="row" gap={2} align="center">

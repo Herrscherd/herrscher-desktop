@@ -154,6 +154,17 @@
   --fs-19: 19px;
   --fs-20: 20px;
   --fs-24: 24px;
+  --lh-14-3: 14.3px;
+  --lh-15: 15px;
+  --lh-15-95: 15.95px;
+  --lh-16-25: 16.25px;
+  --lh-16-675: 16.675px;
+  --lh-17-4: 17.4px;
+  --lh-18-125: 18.125px;
+  --lh-19: 19px;
+  --lh-19-575: 19.575px;
+  --lh-20: 20px;
+  --lh-21: 21px;
   --space-1: 1px;
   --space-2: 2px;
   --space-3: 3px;
@@ -170,10 +181,49 @@
   --space-16: 16px;
   --space-18: 18px;
   --space-20: 20px;
+  --space-22: 22px;
   --space-24: 24px;
+  --space-28: 28px;
   --space-30: 30px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-44: 44px;
   --space-56: 56px;
   --space-120: 120px;
+  --size-16-67: 16.67px;
+  --size-17: 17px;
+  --size-22: 22px;
+  --size-26: 26px;
+  --size-26-9: 26.9px;
+  --size-34: 34px;
+  --size-36: 36px;
+  --size-43: 43px;
+  --size-44: 44px;
+  --size-46: 46px;
+  --size-48: 48px;
+  --size-50: 50px;
+  --size-51-8: 51.8px;
+  --size-52: 52px;
+  --size-64: 64px;
+  --size-72: 72px;
+  --size-76: 76px;
+  --size-84: 84px;
+  --size-92: 92px;
+  --size-96: 96px;
+  --size-110: 110px;
+  --size-118: 118px;
+  --size-132: 132px;
+  --size-140: 140px;
+  --size-150: 150px;
+  --size-160: 160px;
+  --size-162: 162px;
+  --size-220: 220px;
+  --size-320: 320px;
+  --size-380: 380px;
+  --size-492-890625: 492.890625px;
+  --size-620: 620px;
+  --size-640: 640px;
+  --size-840: 840px;
   --monogram-edge: rgba(255, 255, 255, 0.07);
 }
 @media (prefers-color-scheme: light) {
@@ -301,6 +351,11 @@ body {
 .text-field:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+.avatar-principal {
+  background: var(--claude-tile);
+  box-shadow: inset 0 0 0 1px var(--claude-edge);
 }
 
 :root[data-density="compact"] {

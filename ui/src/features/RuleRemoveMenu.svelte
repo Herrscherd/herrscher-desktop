@@ -23,7 +23,7 @@ function remove() {
   {#snippet trigger()}
     <IconButton glyph={Ellipsis} {label} size="sm" expanded={open} onclick={() => { open = !open; }} />
   {/snippet}
-  <Stack direction="column" paddingCss="8px">
+  <Stack direction="column" paddingCss="var(--space-8)">
     <Button variant="ghost" size="sm" onclick={remove}>{t("approvals.rules.remove")}</Button>
   </Stack>
 </Popover>

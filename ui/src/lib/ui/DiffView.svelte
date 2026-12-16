@@ -125,7 +125,7 @@ const pairs = $derived(splitLines(lines));
 
   .diff.review {
     font-size: var(--fs-12);
-    line-height: 20px;
+    line-height: var(--lh-20);
     color: var(--diff-tx);
     tab-size: 4;
     font-variant-ligatures: none;

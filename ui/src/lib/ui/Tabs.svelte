@@ -224,10 +224,10 @@ function moveFocus(event: KeyboardEvent, index: number) {
   }
 
   .list.underline.airy .tab {
-    line-height: 18.125px;
+    line-height: var(--lh-18-125);
   }
 
   .list.airy .count {
-    line-height: 15.95px;
+    line-height: var(--lh-15-95);
   }
 </style>

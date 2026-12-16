@@ -20,9 +20,9 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
     direction="row"
     align="center"
     {wrap}
-    gapCss={wrap ? "8px 24px" : "24px"}
-    paddingCss={wrap ? "10px 0" : "10px 14px"}
-    minHeight={50}
+    gapCss={wrap ? "var(--space-8) var(--space-24)" : "var(--space-24)"}
+    paddingCss={wrap ? "var(--space-10) 0" : "var(--space-10) var(--space-14)"}
+    minHeight="var(--size-50)"
     {divided}
   >
     {#snippet children()}

@@ -110,12 +110,12 @@ onMount(() => {
 {/snippet}
 
 {#snippet sectionList()}
-  <Stack paddingCss="0 8px 6px">
+  <Stack paddingCss="0 var(--space-8) var(--space-6)">
     <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
   </Stack>
-  <Stack paddingCss="0 8px" gapCss="normal" grow scrollY fid="nav">
+  <Stack paddingCss="0 var(--space-8)" gapCss="normal" grow scrollY fid="nav">
     {#each visibleGroups as group (group.key)}
-      <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
+      <Text size="xs" tone="di" weight={500} paddingCss="var(--space-8) var(--space-14) var(--space-3) var(--space-8)" gapCss="var(--space-5)">{t(group.key)}</Text>
       {#each group.sections as item (item.id)}
         {@const itemPresentation = settingsPresentationOf(item.id)}
         <ListItem

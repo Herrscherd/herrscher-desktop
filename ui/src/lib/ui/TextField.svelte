@@ -98,7 +98,7 @@ onMount(() => {
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     font-size: var(--fs-12-5);
-    line-height: 18.125px;
+    line-height: var(--lh-18-125);
   }
 
   .text-field-group {

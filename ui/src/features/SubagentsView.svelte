@@ -137,7 +137,7 @@ onDestroy(() => salon.close());
         </Stack>
       {:else}
       {#if mode !== "lignee"}
-        <Stack direction="row" align="center" gap={2} padding={2} height={40}>
+        <Stack direction="row" align="center" gap={2} padding={2} height="var(--space-40)">
           <Icon glyph={UsersGlyph} size={13} tone="agent" />
           <Text size="sm" tone="fg" weight={600} truncate>{titleOf(focusSession)}</Text>
           {#if focusLaunch !== ""}
@@ -235,7 +235,7 @@ onDestroy(() => salon.close());
         {/if}
       {/snippet}
       <Stack direction="row" grow>
-        <Stack direction="column" basisCss="220px" padding={2} gap={1}>
+        <Stack direction="column" basisCss="var(--size-220)" padding={2} gap={1}>
           <SectionLabel>{t("subagents.salons")}</SectionLabel>
           <ListItem active={focus === ""} onclick={() => onsalon(parent)}>
             <Text size="md" truncate>{t("salon.tab")}</Text>
