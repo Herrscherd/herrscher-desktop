@@ -303,7 +303,7 @@ const subagentProvider = {
 
 function subagentReplies(
   profile: typeof maquetteProfile,
-  rows: unknown[] = protocolRows,
+  rows: typeof protocolRows = protocolRows,
 ): Record<string, string> {
   return {
     ...sessionReplies(profile, rows),
