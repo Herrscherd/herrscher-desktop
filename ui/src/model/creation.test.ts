@@ -166,6 +166,31 @@ describe("loadConnectionJournal", () => {
 });
 
 describe("loadScopedApprovalRules", () => {
+  it("trie les règles chargées par décision : autorisées, demandées, refusées, à ordre reçu égal", async () => {
+    const record = (rule: string) => ({ rule, origin: "manual", date: "2026-11-20" });
+    const globalRules = [
+      record("deny Bash(git push --force origin master)"),
+      record("ask Bash(git push *)"),
+      record("allow Bash(go test ./...)"),
+      record("deny Bash(rm -rf ~ /)"),
+      record("allow Bash(scripts/check.sh)"),
+    ];
+    daemon.runCommand.mockImplementation(async (argv: string[]) =>
+      done(JSON.stringify(argv[0] === "approve" ? globalRules : [])),
+    );
+    const loaded = await loadScopedApprovalRules("fr");
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) {
+      return;
+    }
+    expect(loaded.value.rules.map((entry) => entry.rule.pattern)).toEqual([
+      "go test ./...",
+      "scripts/check.sh",
+      "git push *",
+      "git push --force origin master",
+      "rm -rf ~ /",
+    ]);
+  });
   it("reads the rules of open sessions four at a time", async () => {
     const sessions = Array.from({ length: 9 }, (_, index) => ({
       name: `s${index}`,
