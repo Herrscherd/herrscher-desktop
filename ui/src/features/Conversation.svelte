@@ -184,7 +184,7 @@ const changesLabel = $derived(
 const sessionViews = $derived([
   { value: "conversation", label: t("conversation.view.conversation") },
   { value: "changes", label: changesLabel },
-  { value: "checks", label: t("conversation.view.checks") },
+  { value: "checks", label: t("git.checks") },
 ] as const);
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
