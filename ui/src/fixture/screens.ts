@@ -705,6 +705,7 @@ interface FleetSession {
   cost: number;
   state: "waiting" | "working" | "idle";
   activeMinutes: number;
+  pullRequest?: number;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -718,6 +719,7 @@ const fleetSessions: FleetSession[] = [
     cost: 1.84,
     state: "waiting",
     activeMinutes: 1,
+    pullRequest: 286,
   },
   {
     name: "migration-etat-daemon",
@@ -805,6 +807,10 @@ const fleetSessionRows = fleetSessions.map((session) => {
     project: session.project,
     host: session.host,
     branch: session.branch,
+    pullRequest:
+      session.pullRequest === undefined
+        ? null
+        : { number: session.pullRequest, state: "open", draft: false },
     usage: { ...row.usage, started_at: minutesAgo(session.activeMinutes) },
   };
 });
