@@ -82,8 +82,8 @@ async function load() {
   {#if snapshot === null}
     {#if daemonOnline && pending}
       <LiveStatus message={t("daemon.checking")} glyph={LoaderCircle} tone="di" spin />
-    {:else if fault !== null}
-      <Notice lead={faultReason(fault, t)} detail={faultDetail(fault)} />
+    {:else if !pending && fault !== null}
+      <Notice lead={faultReason(fault, t)} detail={faultDetail(fault, t)} />
     {/if}
   {:else}
     <Stack direction="column" gap={1}>

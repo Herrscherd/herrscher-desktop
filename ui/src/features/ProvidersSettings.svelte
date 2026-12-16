@@ -26,6 +26,7 @@ import {
 import type { SelectGroup } from "../lib/ui/Select.svelte";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
 import { loadModels, loadUsageLimits } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { type Notice as HealthNotice, identityLabel, noticeLook, remedyCommand, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
@@ -198,14 +199,14 @@ function remedyFor(card: ProviderCard): string | null {
       {/if}
       {#if !page.ok}
         <Notice
-          lead={t(`failure.${page.failure.code}`)}
-          detail={page.failure.detail === "" ? t("daemon.noDetail") : page.failure.detail}
+          lead={failureLead(page.failure, t)}
+          detail={failureDetail(page.failure, t)}
         />
       {:else}
         {#if page.limitsFailure !== null}
           <Notice
             lead={t("providers.limits.failed")}
-            detail={page.limitsFailure.detail === "" ? t("daemon.noDetail") : page.limitsFailure.detail}
+            detail={failureDetail(page.limitsFailure, t)}
           />
         {/if}
         {#each cards as card, index (card.name)}
@@ -367,14 +368,14 @@ function remedyFor(card: ProviderCard): string | null {
         {/if}
         {#if fallback !== null && !fallback.ok}
           <Notice
-            lead={t(`failure.${fallback.failure.code}`)}
-            detail={fallback.failure.detail === "" ? t("daemon.noDetail") : fallback.failure.detail}
+            lead={failureLead(fallback.failure, t)}
+            detail={failureDetail(fallback.failure, t)}
           />
         {/if}
         {#if fallbackFailure !== null}
           <Notice
-            lead={t(`failure.${fallbackFailure.code}`)}
-            detail={fallbackFailure.detail === "" ? t("daemon.noDetail") : fallbackFailure.detail}
+            lead={failureLead(fallbackFailure, t)}
+            detail={failureDetail(fallbackFailure, t)}
           />
         {/if}
       {/if}

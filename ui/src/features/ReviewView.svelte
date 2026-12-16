@@ -42,8 +42,9 @@ import {
   Undo2,
 } from "../lib/ui";
 import { agentInitial } from "../model/agents";
-import { conclusionKey } from "../model/checkConclusion";
+import { checkLabel } from "../model/checkLabel";
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
+import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
@@ -138,7 +139,7 @@ const commentedPaths = $derived(
 const sessionViews = $derived([
   { value: "conversation", label: t("conversation.view.conversation") },
   { value: "changes", label: t("conversation.view.changesCount", { count: changedFiles }) },
-  { value: "checks", label: t("conversation.view.checks") },
+  { value: "checks", label: t("git.checks") },
 ] as const);
 let picked = $state<string | null>(null);
 let query = $state("");
@@ -336,16 +337,6 @@ function chipTone(checks: ChecksState): "ok" | "err" | "warn" | "neutral" {
   return tone === "di" ? "neutral" : tone;
 }
 
-function checkStatusLabel(status: string): string {
-  if (status === "queued") {
-    return t("review.checkStatus.queued");
-  }
-  if (status === "in_progress") {
-    return t("review.checkStatus.in_progress");
-  }
-  return t("review.checkStatus.completed");
-}
-
 function checkTone(conclusion: string, status: string): "ok" | "err" | "warn" | "di" {
   if (conclusion === "success") {
     return "ok";
@@ -475,8 +466,8 @@ function onkeydown(event: KeyboardEvent) {
   {:else if load.state === "failed"}
     <Stack padding={4}>
       <Notice
-        lead={t(`failure.${load.failure.code}`)}
-        detail={load.failure.detail === "" ? t("daemon.noDetail") : load.failure.detail}
+        lead={failureLead(load.failure, t)}
+        detail={failureDetail(load.failure, t)}
       />
     </Stack>
   {:else}
@@ -624,7 +615,7 @@ function onkeydown(event: KeyboardEvent) {
               <Stack padding={3}>
                 <Notice
                   lead={t("review.git.unavailable")}
-                  detail={review.gitFailure.detail === "" ? t("daemon.noDetail") : review.gitFailure.detail}
+                  detail={failureDetail(review.gitFailure, t)}
                 />
               </Stack>
               <Separator />
@@ -683,7 +674,7 @@ function onkeydown(event: KeyboardEvent) {
                 {#if review.pullRequest !== null}
                   <Stack direction="row" align="center" gap={2} height={24}>
                     <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
-                      {t("review.gate.checksLabel")}: {t(`git.checksState.${review.pullRequest.checks}`)}
+                      {t("git.checks")}: {t(`git.checksState.${review.pullRequest.checks}`)}
                     </Text>
                   </Stack>
                 {/if}
@@ -719,7 +710,7 @@ function onkeydown(event: KeyboardEvent) {
           {#each review.checks as check (check.name)}
             <Stack direction="row" gap={3} align="center">
               <Text size="sm" tone={checkTone(check.conclusion, check.status)} weight={600}>
-                {check.conclusion === "" ? checkStatusLabel(check.status) : t(conclusionKey(check.conclusion))}
+                {checkLabel(check, t)}
               </Text>
               <Text size="sm" tone="tx" mono truncate>{check.name}</Text>
             </Stack>
@@ -731,7 +722,7 @@ function onkeydown(event: KeyboardEvent) {
         {#if review.commitsFailure !== null}
           <Notice
             lead={t("review.commits.unavailable")}
-            detail={review.commitsFailure.detail === "" ? t("daemon.noDetail") : review.commitsFailure.detail}
+            detail={failureDetail(review.commitsFailure, t)}
           />
         {:else if review.commits !== null}
           {@const notice = truncationNotice(review.commits, t)}
@@ -900,8 +891,8 @@ function onkeydown(event: KeyboardEvent) {
     {#if actionFailure !== null}
       <Stack padding={3}>
         <Notice
-          lead={t(`failure.${actionFailure.code}`)}
-          detail={actionFailure.detail === "" ? t("daemon.noDetail") : actionFailure.detail}
+          lead={failureLead(actionFailure, t)}
+          detail={failureDetail(actionFailure, t)}
         />
       </Stack>
     {/if}

@@ -2,6 +2,7 @@
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, Notice, Stack, Text } from "../lib/ui";
+import { failureDetail, failureLead } from "../model/failure";
 import type { GatewayCheck } from "../model/gateways";
 import { identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
@@ -63,8 +64,8 @@ async function load() {
     <Text tone="di">{daemonOnline ? t("gateways.loading") : t("gateways.offline")}</Text>
   {:else if !gateways.ok}
     <Notice
-      lead={t(`failure.${gateways.failure.code}`)}
-      detail={gateways.failure.detail === "" ? t("daemon.noDetail") : gateways.failure.detail}
+      lead={failureLead(gateways.failure, t)}
+      detail={failureDetail(gateways.failure, t)}
     />
   {:else}
     {#if loaded.length === 0}

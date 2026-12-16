@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CommandOutcome, Failure } from "../daemon";
-import { faultDetail, readSignal, signalNames } from "./signals";
+import { translator } from "../i18n";
+import { faultDetail, faultReason, readSignal, signalNames } from "./signals";
+
+const translate = translator("fr");
 
 const parseNumber = (text: string) => (text === "7" ? 7 : null);
 
@@ -65,17 +68,44 @@ describe("signalNames", () => {
 describe("faultDetail", () => {
   it("gives the detail of a failed command", () => {
     expect(
-      faultDetail({ kind: "failed", failure: { code: "daemon_unreachable", detail: "socket" } }),
+      faultDetail(
+        { kind: "failed", failure: { code: "daemon_unreachable", detail: "socket" } },
+        translate,
+      ),
     ).toBe("socket");
   });
 
   it("gives no detail for an unreadable reply, whose detail only names the signal", () => {
     expect(
-      faultDetail({ kind: "failed", failure: { code: "reply_unreadable", detail: "projects" } }),
+      faultDetail(
+        { kind: "failed", failure: { code: "reply_unreadable", detail: "projects" } },
+        translate,
+      ),
     ).toBeUndefined();
   });
 
   it("gives no detail for a refusal, whose reason is already the lead", () => {
-    expect(faultDetail({ kind: "refused", reason: "no access" })).toBeUndefined();
+    expect(faultDetail({ kind: "refused", reason: "no access" }, translate)).toBeUndefined();
+  });
+
+  it("gives the fallback text when the failed command has no detail", () => {
+    expect(
+      faultDetail(
+        { kind: "failed", failure: { code: "daemon_unreachable", detail: "" } },
+        translate,
+      ),
+    ).toBe(translate("daemon.noDetail"));
+  });
+});
+
+describe("faultReason", () => {
+  it("gives the daemon's reason for a refusal that has one", () => {
+    expect(faultReason({ kind: "refused", reason: "no access" }, translate)).toBe("no access");
+  });
+
+  it("gives the fallback text for a refusal whose reason is empty", () => {
+    expect(faultReason({ kind: "refused", reason: "" }, translate)).toBe(
+      translate("daemon.noDetail"),
+    );
   });
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { type DataColumn, DataTable, Notice, Stack, Text } from "../lib/ui";
+import { failureDetail, failureLead } from "../model/failure";
 import type { Listing } from "../model/listing";
 import type { MCPRegistryRow } from "../model/mcp";
 
@@ -23,8 +24,8 @@ const columns = $derived<DataColumn[]>([
   <Text tone="di">{t("agents.loading")}</Text>
 {:else if !registry.ok}
   <Notice
-    lead={t(`failure.${registry.failure.code}`)}
-    detail={registry.failure.detail === "" ? t("daemon.noDetail") : registry.failure.detail}
+    lead={failureLead(registry.failure, t)}
+    detail={failureDetail(registry.failure, t)}
   />
 {:else}
   <Stack direction="column" gap={3} paddingCss="16px 20px" grow>

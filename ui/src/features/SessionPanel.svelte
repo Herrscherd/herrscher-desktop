@@ -19,14 +19,10 @@ import {
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
-import { conclusionKey } from "../model/checkConclusion";
+import { checkLabel } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
 import {
-  checkConclusions,
-  checkStatuses,
-  knownValue,
   type PanelTab,
-  type PullRequestCheck,
   pullRequestWatchTarget,
 } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
@@ -74,18 +70,6 @@ $effect(() => {
   untrack(() => workspace.watchPullRequests(target));
   return () => untrack(() => workspace.watchPullRequests(null));
 });
-
-function checkText(check: PullRequestCheck): string {
-  const conclusion = knownValue(checkConclusions, check.conclusion);
-  if (conclusion !== null) {
-    return t(conclusionKey(conclusion));
-  }
-  const status = knownValue(checkStatuses, check.status);
-  if (status !== null) {
-    return t(`git.checkStatus.${status}`);
-  }
-  return check.conclusion === "" ? check.status : check.conclusion;
-}
 
 function dateTimeText(instant: number): string {
   return new Date(instant).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
@@ -217,7 +201,7 @@ function dateTimeText(instant: number): string {
             {#each pullRequest.checks.checks as check, index (index)}
               <Stack direction="row" gap={2} align="center">
                 <Text size="md" tone="tx" truncate>{check.name}</Text>
-                <Text size="xs" tone="di">{checkText(check)}</Text>
+                <Text size="xs" tone="di">{checkLabel(check, t)}</Text>
                 {#if check.url !== null}
                   <Link href={check.url} label={t("git.openCheckLink", { name: check.name })}>{t("git.openLink")}</Link>
                 {/if}

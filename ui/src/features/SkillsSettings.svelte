@@ -17,6 +17,7 @@ import {
 } from "../lib/ui";
 import { wordInitials } from "../model/agents";
 import { loadSkills } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
@@ -127,8 +128,8 @@ function sharingLabel(approved: boolean): string {
     <Text tone="di">{daemonOnline ? t("skills.loading") : t("skills.offline")}</Text>
   {:else if !library.ok}
     <Notice
-      lead={t(`failure.${library.failure.code}`)}
-      detail={library.failure.detail === "" ? t("daemon.noDetail") : library.failure.detail}
+      lead={failureLead(library.failure, t)}
+      detail={failureDetail(library.failure, t)}
     />
   {:else}
     <Stack direction="row" gap={3}>

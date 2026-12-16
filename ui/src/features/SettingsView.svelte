@@ -3,50 +3,23 @@ import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   ArrowLeft,
-  Bot,
-  BotMessageSquare,
   Button,
-  CircleCheck,
   Column,
   Dot,
-  FileText,
-  GitBranch,
   Icon,
-  type IconGlyph,
   Kbd,
-  LayoutGrid,
   ListItem,
-  Lock,
   NavList,
-  nativeIcons,
-  Plug,
-  Radio,
   ScrollArea,
   SearchField,
-  Server,
   Sidebar,
   Stack,
   Text,
-  WandSparkles,
 } from "../lib/ui";
 import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
-import AppearanceSettings from "./AppearanceSettings.svelte";
-import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import BlockScreen from "./BlockScreen.svelte";
-import BotsSettings from "./BotsSettings.svelte";
-import EditorsSettings from "./EditorsSettings.svelte";
-import HealthSettings from "./HealthSettings.svelte";
-import HostsSettings from "./HostsSettings.svelte";
-import McpSettings from "./McpSettings.svelte";
-import MemorySettings from "./MemorySettings.svelte";
-import NotificationsSettings from "./NotificationsSettings.svelte";
-import PasserellesSettings from "./PasserellesSettings.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
-import PrivacySettings from "./PrivacySettings.svelte";
-import ProvidersSettings from "./ProvidersSettings.svelte";
-import SkillsSettings from "./SkillsSettings.svelte";
-import SurfacesSettings from "./SurfacesSettings.svelte";
 import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 import {
   focusNav,
@@ -55,8 +28,7 @@ import {
   reconcileNav,
   toggledNavOpen,
 } from "./settingsNav";
-import UserAppsSettings from "./UserAppsSettings.svelte";
-import WorktreesSettings from "./WorktreesSettings.svelte";
+import { settingsPresentationOf } from "./settingsSections";
 
 interface Props {
   health: HealthSource;
@@ -79,25 +51,7 @@ let navToggle = $state<HTMLButtonElement>();
 let sidebar = $state<HTMLElement>();
 let observedNav: NavSnapshot | undefined;
 
-const sectionIcons: Record<string, IconGlyph> = {
-  providers: Bot,
-  skills: WandSparkles,
-  mcp: Plug,
-  memory: FileText,
-  approvals: CircleCheck,
-  hosts: Server,
-  passerelles: Radio,
-  bots: BotMessageSquare,
-  worktrees: GitBranch,
-  privacy: Lock,
-  appearance: nativeIcons.palette,
-  notifications: nativeIcons.bell,
-  editors: nativeIcons["file-pen"],
-  surfaces: nativeIcons.terminal,
-  apps: LayoutGrid,
-  health: nativeIcons.shield,
-};
-
+const presentation = $derived(settingsPresentationOf(section));
 const layout = $derived(settingsLayoutFor(section, stacked));
 
 const needle = $derived(query.trim().toLocaleLowerCase(language));
@@ -163,6 +117,7 @@ onMount(() => {
     {#each visibleGroups as group (group.key)}
       <Text size="xs" tone="di" weight={500} paddingCss="8px 14px 3px 8px" gapCss="5px">{t(group.key)}</Text>
       {#each group.sections as item (item.id)}
+        {@const itemPresentation = settingsPresentationOf(item.id)}
         <ListItem
           dense
           size="md"
@@ -174,8 +129,8 @@ onMount(() => {
             }
           }}
         >
-          {#if sectionIcons[item.id] !== undefined}
-            <Icon glyph={sectionIcons[item.id]} size={15} tone={section === item.id ? "fg" : "mu"} />
+          {#if itemPresentation !== null}
+            <Icon glyph={itemPresentation.icon} size={15} tone={section === item.id ? "fg" : "mu"} />
           {/if}
           <Text size="md" tone="tx">{label(item.text)}</Text>
         </ListItem>
@@ -195,38 +150,9 @@ onMount(() => {
 
 {#snippet column()}
   <Column width={layout.width} paddingCss={layout.padding}>
-    {#if section === "providers"}
-      <ProvidersSettings {registry} {daemonOnline} {health} />
-    {:else if section === "skills"}
-      <SkillsSettings {daemonOnline} />
-    {:else if section === "memory"}
-      <MemorySettings {daemonOnline} {health} />
-    {:else if section === "mcp"}
-      <McpSettings {daemonOnline} {health} />
-    {:else if section === "approvals"}
-      <ApprovalsSettings />
-    {:else if section === "hosts"}
-      <HostsSettings {daemonOnline} />
-    {:else if section === "worktrees"}
-      <WorktreesSettings {daemonOnline} />
-    {:else if section === "passerelles"}
-      <PasserellesSettings {registry} {daemonOnline} {health} />
-    {:else if section === "bots"}
-      <BotsSettings {daemonOnline} {health} />
-    {:else if section === "privacy"}
-      <PrivacySettings {daemonOnline} />
-    {:else if section === "health"}
-      <HealthSettings {daemonOnline} {health} />
-    {:else if section === "appearance"}
-      <AppearanceSettings {registry} />
-    {:else if section === "notifications"}
-      <NotificationsSettings {registry} />
-    {:else if section === "editors"}
-      <EditorsSettings />
-    {:else if section === "surfaces"}
-      <SurfacesSettings />
-    {:else if section === "apps"}
-      <UserAppsSettings {registry} {daemonOnline} />
+    {#if presentation !== null}
+      {@const Page = presentation.page}
+      <Page {registry} {daemonOnline} {health} />
     {:else}
       <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
       {#if pluginPage !== null}
@@ -252,7 +178,7 @@ onMount(() => {
         bind:element={navToggle}
         variant="ghost"
         size="sm"
-        icon={sectionIcons[section]}
+        icon={presentation?.icon}
         disclosureOpen={navOpen}
         expanded={navOpen}
         controls={navOpen ? "settings-nav" : undefined}

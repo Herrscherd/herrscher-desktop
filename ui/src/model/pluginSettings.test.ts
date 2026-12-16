@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
+import { translator } from "../i18n";
 import {
   type FormDrafts,
   failedSaves,
@@ -299,7 +300,7 @@ describe("saveOutcome", () => {
       ok: true,
       reply: { kind: "done", text: "", notice: null, output: null },
     };
-    expect(saveOutcome("interval", true, outcome)).toEqual({
+    expect(saveOutcome("interval", true, outcome, translator("fr"))).toEqual({
       key: "interval",
       ok: true,
       restart: true,
@@ -311,10 +312,22 @@ describe("saveOutcome", () => {
       ok: true,
       reply: { kind: "refused", reason: "only the owner sets a setting", notice: null },
     };
-    expect(saveOutcome("token", false, outcome)).toEqual({
+    expect(saveOutcome("token", false, outcome, translator("fr"))).toEqual({
       key: "token",
       ok: false,
       detail: "only the owner sets a setting",
+    });
+  });
+
+  it("gives the fallback text to a refusal without reason", () => {
+    const outcome: CommandOutcome = {
+      ok: true,
+      reply: { kind: "refused", reason: "", notice: null },
+    };
+    expect(saveOutcome("token", false, outcome, translator("fr"))).toEqual({
+      key: "token",
+      ok: false,
+      detail: translator("fr")("daemon.noDetail"),
     });
   });
 
@@ -323,10 +336,22 @@ describe("saveOutcome", () => {
       ok: false,
       failure: { code: "daemon_unreachable", detail: "no socket" },
     };
-    expect(saveOutcome("remote", false, outcome)).toEqual({
+    expect(saveOutcome("remote", false, outcome, translator("fr"))).toEqual({
       key: "remote",
       ok: false,
       detail: "no socket",
+    });
+  });
+
+  it("gives the fallback text to a failure without detail", () => {
+    const outcome: CommandOutcome = {
+      ok: false,
+      failure: { code: "daemon_unreachable", detail: "" },
+    };
+    expect(saveOutcome("remote", false, outcome, translator("fr"))).toEqual({
+      key: "remote",
+      ok: false,
+      detail: translator("fr")("daemon.noDetail"),
     });
   });
 });

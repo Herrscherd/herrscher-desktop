@@ -257,27 +257,26 @@ function ordered(drafts: RailDraft[], order: string[]): RailDraft[] {
     .map((item) => item.draft);
 }
 
+const nativeSettingGroups = [
+  { key: "settings.group.agents", ids: ["providers", "skills", "mcp", "memory"] },
+  { key: "settings.group.execution", ids: ["approvals", "hosts", "worktrees", "surfaces"] },
+  { key: "settings.group.connections", ids: ["passerelles", "bots", "editors"] },
+  { key: "settings.group.sharing", ids: ["privacy"] },
+  { key: "settings.group.interface", ids: ["notifications", "appearance", "apps"] },
+  { key: "settings.group.system", ids: ["health"] },
+] as const satisfies readonly { key: MessageKey; ids: readonly string[] }[];
+
+export type NativeSettingId = (typeof nativeSettingGroups)[number]["ids"][number];
+
+export function isNativeSettingId(id: string): id is NativeSettingId {
+  return nativeSettingGroups.some((group) => (group.ids as readonly string[]).includes(id));
+}
+
 export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
-  const groups: SettingsGroup[] = [
-    {
-      key: "settings.group.agents",
-      sections: [native("providers"), native("skills"), native("mcp"), native("memory")],
-    },
-    {
-      key: "settings.group.execution",
-      sections: [native("approvals"), native("hosts"), native("worktrees"), native("surfaces")],
-    },
-    {
-      key: "settings.group.connections",
-      sections: [native("passerelles"), native("bots"), native("editors")],
-    },
-    { key: "settings.group.sharing", sections: [native("privacy")] },
-    {
-      key: "settings.group.interface",
-      sections: [native("notifications"), native("appearance"), native("apps")],
-    },
-    { key: "settings.group.system", sections: [native("health")] },
-  ];
+  const groups: SettingsGroup[] = nativeSettingGroups.map((group) => ({
+    key: group.key,
+    sections: group.ids.map(native),
+  }));
   const pages = bundles
     .flatMap((bundle) =>
       bundle.declaration.settings.map((page) => ({

@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { type MessageKey, translator } from "../i18n";
+import { checkLabel, checkLabelKey } from "./checkLabel";
+import type { PullRequestCheck } from "./pr";
+
+function check(overrides: Partial<PullRequestCheck>): PullRequestCheck {
+  return { name: "ci", url: null, status: "completed", conclusion: "", ...overrides };
+}
+
+describe("checkLabel", () => {
+  it.each([
+    ["queued", "En file", "Queued"],
+    ["in_progress", "En cours", "In progress"],
+    ["completed", "Terminé", "Completed"],
+  ])("gives the status %s the same label wherever it is read", (status, fr, en) => {
+    const pending = check({ status, conclusion: "" });
+    expect(checkLabel(pending, translator("fr"))).toBe(fr);
+    expect(checkLabel(pending, translator("en"))).toBe(en);
+  });
+
+  it("prefers a known conclusion over the status", () => {
+    const finished = check({ status: "completed", conclusion: "failure" });
+    expect(checkLabelKey(finished)).toBe("review.conclusion.failure");
+    expect(checkLabel(finished, translator("fr"))).toBe("Échec");
+  });
+
+  it("falls back to the unknown label when neither the status nor the conclusion is known", () => {
+    const fr = translator("fr");
+    const en = translator("en");
+    expect(checkLabel(check({ status: "waiting", conclusion: "" }), fr)).toBe("Inconnu");
+    expect(checkLabel(check({ status: "waiting", conclusion: "exploded" }), fr)).toBe("Inconnu");
+    expect(checkLabel(check({ status: "waiting", conclusion: "" }), en)).toBe("Unknown");
+    expect(checkLabel(check({ status: "waiting", conclusion: "exploded" }), en)).toBe("Unknown");
+  });
+
+  it("falls back to the status label when the conclusion is unknown", () => {
+    const en = translator("en");
+    const exploded = check({ status: "completed", conclusion: "exploded" });
+    expect(checkLabel(exploded, en)).toBe("Completed");
+  });
+
+  it("only resolves keys that exist in both catalogs", () => {
+    const statuses = ["queued", "in_progress", "completed"];
+    const conclusions = [
+      "success",
+      "failure",
+      "cancelled",
+      "skipped",
+      "neutral",
+      "timed_out",
+      "action_required",
+      "other",
+    ];
+    const keys = [
+      ...statuses.map((status) => checkLabelKey(check({ status, conclusion: "" }))),
+      ...conclusions.map((conclusion) => checkLabelKey(check({ conclusion }))),
+    ];
+    for (const key of keys) {
+      expect(key).not.toBeNull();
+      expect(translator("fr")(key as MessageKey)).not.toBe(key);
+      expect(translator("en")(key as MessageKey)).not.toBe(key);
+    }
+  });
+});
