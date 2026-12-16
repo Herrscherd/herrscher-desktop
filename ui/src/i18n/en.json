@@ -913,8 +913,6 @@
   "newSession.branchDelete": "Delete",
   "newSession.branchCreateFrom": "Create {name} from {base}",
   "newSession.branchCreateHint": ", in a new worktree",
-  "newSession.branchAheadTitle": "{count} commits ahead of the base",
-  "newSession.branchBehindTitle": "{count} commits behind the base",
   "newSession.branchFootChoose": "choose",
   "newSession.branchFootNavigate": "navigate",
   "newSession.branchFootClose": "close",
