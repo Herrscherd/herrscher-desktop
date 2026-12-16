@@ -29,10 +29,11 @@ interface Props {
   registry: Registry;
   oncreateapp: () => void;
   side?: "below" | "right" | undefined;
+  edge?: HTMLElement | undefined;
   trigger?: Snippet<[TriggerState]> | undefined;
 }
 
-let { registry, oncreateapp, side = "below", trigger: customTrigger }: Props = $props();
+let { registry, oncreateapp, side = "below", edge = undefined, trigger: customTrigger }: Props = $props();
 
 const { t, label } = useLocale();
 let open = $state(untrack(() => side === "right") && (fixtureOverlay()?.surfaces ?? false));
@@ -104,6 +105,7 @@ function onwindowpointerdown(event: PointerEvent) {
   fid="surface-popover"
   width={400}
   {side}
+  {edge}
   flush
   onclose={hide}
 >

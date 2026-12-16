@@ -13,6 +13,7 @@ interface Props {
 }
 
 let { registry, running, firstRunEnabled, oncreateapp }: Props = $props();
+let railElement: HTMLElement | undefined = $state();
 
 const { t, label } = useLocale();
 let menuFor = $state<string | null>(null);
@@ -88,11 +89,11 @@ function hide(entry: RailEntry) {
   {/if}
 {/snippet}
 
-<Rail label={t("rail.label")}>
+<Rail label={t("rail.label")} bind:element={railElement}>
   {#each top as entry (entry.id)}
     {@render item(entry)}
   {/each}
-  <SurfacePicker {registry} {oncreateapp} side="right">
+  <SurfacePicker {registry} {oncreateapp} side="right" edge={railElement}>
     {#snippet trigger(picker)}
       <RailItem
         id="rail-add-app"

@@ -30,6 +30,7 @@ let { value = $bindable(""), branches, status }: Props = $props();
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
+const branchPopoverCenterOffset = 154;
 const list = new ListboxState();
 const openedByFixture = fixtureOverlay()?.branch ?? false;
 let open = $state(false);
@@ -84,6 +85,7 @@ function commitTyped(close: () => void) {
   width={460}
   chevron={false}
   align="start"
+  centerOffset={branchPopoverCenterOffset}
   {onopen}
 >
   {#snippet content()}

@@ -13,6 +13,8 @@ interface Props {
   width?: number | undefined;
   align?: "start" | "end" | undefined;
   side?: "below" | "right" | undefined;
+  edge?: HTMLElement | undefined;
+  centerOffset?: number | undefined;
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
   padded?: boolean | undefined;
@@ -32,6 +34,8 @@ let {
   width = 352,
   align = "end",
   side = "below",
+  edge = undefined,
+  centerOffset = undefined,
   fixed = false,
   flush = false,
   padded = false,
@@ -56,13 +60,29 @@ function dismissOnEscape(): boolean {
 
 const isTopLayer = useLayer(() => open && dismissible, { dismiss: dismissOnEscape });
 
+function centerX(host: HTMLDivElement, anchor: DOMRect): number {
+  const container = host.offsetParent;
+  const box = container instanceof HTMLElement ? container.getBoundingClientRect() : anchor;
+  return box.left + box.width / 2;
+}
+
+function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
+  if (side === "right") {
+    return (edge?.getBoundingClientRect().right ?? anchor.right) + sideGap;
+  }
+  if (centerOffset !== undefined) {
+    return centerX(host, anchor) - centerOffset;
+  }
+  return align === "start" ? anchor.left : anchor.right - width;
+}
+
 function place() {
   if (wrapper === undefined) {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
   const beside = side === "right";
-  const aligned = beside ? anchor.right + sideGap : align === "start" ? anchor.left : anchor.right - width;
+  const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
   const top = beside ? anchor.top : anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
