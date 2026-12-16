@@ -411,6 +411,14 @@ body {
   color: var(--agent);
 }
 
+[data-tone="claude"] {
+  color: var(--claude);
+}
+
+[data-tone="sage"] {
+  color: var(--sage);
+}
+
 [data-tone="pri"] {
   color: var(--pri);
 }

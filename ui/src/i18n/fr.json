@@ -92,6 +92,8 @@
   "sessions.noMatchHint": "Essayez un autre nom de projet, de tâche, de branche ou d'agent.",
   "turn.steps": "{count} étapes",
   "turn.stepOne": "1 étape",
+  "turn.stepOneDuration": "1 étape, {duration}",
+  "turn.stepsDuration": "{count} étapes, {duration}",
   "turn.durationSeconds": "{seconds} s",
   "turn.durationMinutes": "{minutes} min {seconds}",
   "duration.hour.one": "{count} heure",
