@@ -25,7 +25,7 @@ let { children, aside, lead, inset = false, full = false }: Props = $props();
 <style>
   .label {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-weight: 500;
     color: var(--di);
   }
@@ -33,16 +33,16 @@ let { children, aside, lead, inset = false, full = false }: Props = $props();
   .label[data-inset="true"] {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px 3px;
+    gap: var(--space-8);
+    padding: var(--space-6) var(--space-8) var(--space-3);
     line-height: 1.45;
   }
 
   .label.led {
     display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 8px 14px 3px;
+    gap: var(--space-5);
+    padding: var(--space-8) var(--space-14) var(--space-3);
     line-height: 1.45;
   }
 

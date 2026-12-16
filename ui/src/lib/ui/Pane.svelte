@@ -32,11 +32,11 @@ let { label, header, children, fluidHeader = false, fid = undefined }: Props = $
 
   .top {
     height: 44px;
-    padding: 0 8px 0 16px;
+    padding: 0 var(--space-8) 0 var(--space-16);
     border-bottom: 1px solid var(--line);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     flex: none;
     min-width: 0;
   }
@@ -44,7 +44,7 @@ let { label, header, children, fluidHeader = false, fid = undefined }: Props = $
   .top.fluid {
     height: auto;
     min-height: 44px;
-    padding: 8px 8px 8px 16px;
+    padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
     border-bottom: 0;
     box-shadow: inset 0 -1px 0 var(--line);
     flex-wrap: wrap;

@@ -35,7 +35,7 @@ let { initials, project, title, quiet = false }: Props = $props();
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .project {
@@ -43,7 +43,7 @@ let { initials, project, title, quiet = false }: Props = $props();
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .task {

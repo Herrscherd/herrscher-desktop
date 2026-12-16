@@ -16,7 +16,7 @@ let { fid = undefined, children, decorative = false }: Props = $props();
   .kbd {
     height: 17px;
     min-width: 17px;
-    padding: 0 4px;
+    padding: 0 var(--space-4);
     border-radius: 4px;
     display: inline-flex;
     align-items: center;
@@ -24,7 +24,7 @@ let { fid = undefined, children, decorative = false }: Props = $props();
     flex: none;
     background: var(--kbd);
     box-shadow: inset 0 -1px 0 var(--kbd-edge);
-    font: 500 10px var(--mono-key);
+    font: 500 var(--fs-10) var(--mono-key);
     color: var(--mu);
   }
 </style>

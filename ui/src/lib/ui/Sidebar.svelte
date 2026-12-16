@@ -49,10 +49,10 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
 
   .head {
     min-height: 44px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     flex: none;
   }
 
@@ -60,16 +60,16 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding-bottom: 8px;
+    padding-bottom: var(--space-8);
   }
 
   .foot {
     min-height: 48px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-top: 1px solid var(--line);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     flex: none;
   }
 

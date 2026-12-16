@@ -45,14 +45,14 @@ const id = $props.id();
     width: 100%;
     margin: 0;
     height: auto;
-    padding: 8px 14px 3px 11px;
+    padding: var(--space-8) var(--space-14) var(--space-3) var(--space-11);
     border: 0;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: var(--space-5);
     background: none;
     color: var(--di);
-    font: 500 11px / 1.45 var(--font);
+    font: 500 var(--fs-11) / 1.45 var(--font);
     text-align: left;
     cursor: pointer;
     transition: color var(--motion) ease-out;
@@ -68,11 +68,11 @@ const id = $props.id();
 
   .toggle.row {
     height: 30px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
-    gap: 8px;
+    gap: var(--space-8);
     color: var(--di);
-    font: 400 12.5px / 1.25 var(--font);
+    font: 400 var(--fs-12-5) / 1.25 var(--font);
   }
 
   .toggle.row:hover {
@@ -97,7 +97,7 @@ const id = $props.id();
 
   .count {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-variant-numeric: tabular-nums;
   }
 

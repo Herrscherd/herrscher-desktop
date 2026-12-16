@@ -13,7 +13,7 @@ let { label, placeholder }: Props = $props();
 
 <style>
   .wrap {
-    padding: 8px 14px 14px;
+    padding: var(--space-8) var(--space-14) var(--space-14);
     flex-shrink: 0;
   }
 
@@ -22,14 +22,14 @@ let { label, placeholder }: Props = $props();
     box-sizing: border-box;
     width: 100%;
     height: 42px;
-    padding: 0 12px;
+    padding: 0 var(--space-12);
     border: 0;
     border-radius: 10px;
     background: var(--pop);
     box-shadow: inset 0 0 0 1px var(--line2);
     color: var(--fg);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--fs-13);
     opacity: 0.6;
     outline: none;
   }

@@ -32,11 +32,11 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
 <style>
   .roster {
     height: 40px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .avatar {
@@ -52,7 +52,7 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--on-fg);
   }
 
@@ -80,7 +80,7 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
   }
 
   .name {
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
@@ -88,7 +88,7 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
   }
 
   .detail {
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--di);
     white-space: nowrap;
     overflow: hidden;

@@ -19,13 +19,13 @@ let { title, children }: Props = $props();
   .fields {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-6);
   }
 
   .list {
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-2);
   }
 </style>

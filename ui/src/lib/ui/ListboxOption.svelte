@@ -91,12 +91,12 @@ $effect(() =>
   .option {
     width: 100%;
     margin: 0;
-    padding: 6px 8px;
+    padding: var(--space-6) var(--space-8);
     border: 0;
     border-radius: 6px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-10);
     background: none;
     font: inherit;
     text-align: left;
@@ -106,14 +106,14 @@ $effect(() =>
 
   .option.roomy {
     min-height: 44px;
-    padding: 6px 10px;
-    gap: 10px;
+    padding: var(--space-6) var(--space-10);
+    gap: var(--space-10);
   }
 
   .option.compact {
     height: 34px;
-    padding: 0 8px;
-    gap: 8px;
+    padding: 0 var(--space-8);
+    gap: var(--space-8);
   }
 
   .option:disabled {
@@ -123,8 +123,8 @@ $effect(() =>
 
   .option.row {
     height: 28px;
-    padding: 0 8px;
-    gap: 8px;
+    padding: 0 var(--space-8);
+    gap: var(--space-8);
     border-radius: 6px;
     transition: background-color var(--motion) ease-out;
   }
@@ -150,6 +150,6 @@ $effect(() =>
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 </style>

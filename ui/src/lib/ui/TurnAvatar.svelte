@@ -27,7 +27,7 @@ let { letter = "", fill = "var(--tx)", mark = null }: Props = $props();
     align-items: center;
     justify-content: center;
     flex: none;
-    font: 600 13px / 1 var(--font);
+    font: 600 var(--fs-13) / 1 var(--font);
     color: var(--on-fg);
   }
 

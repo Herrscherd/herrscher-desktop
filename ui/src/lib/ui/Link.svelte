@@ -41,7 +41,7 @@ async function open(event: MouseEvent) {
   .link {
     flex: none;
     color: var(--info);
-    font-size: 12px;
+    font-size: var(--fs-12);
     text-decoration: none;
   }
 
@@ -58,6 +58,6 @@ async function open(event: MouseEvent) {
   .failure {
     flex: none;
     color: var(--warn);
-    font-size: 12px;
+    font-size: var(--fs-12);
   }
 </style>

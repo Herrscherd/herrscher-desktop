@@ -75,10 +75,10 @@ function handleKey(event: KeyboardEvent, index: number) {
     margin: 0;
     border: 0;
     height: 26px;
-    padding: 2px;
+    padding: var(--space-2);
     border-radius: var(--r-sm);
     display: inline-flex;
-    gap: 2px;
+    gap: var(--space-2);
     flex: none;
     background: var(--seg);
   }
@@ -86,12 +86,12 @@ function handleKey(event: KeyboardEvent, index: number) {
   .option {
     position: relative;
     height: 22px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: var(--r-xs);
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-size: 12px;
+    gap: var(--space-5);
+    font-size: var(--fs-12);
     color: var(--mu);
     cursor: pointer;
     transition:
@@ -117,11 +117,11 @@ function handleKey(event: KeyboardEvent, index: number) {
 
   .seg.boxed .option > span {
     height: 22px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: var(--r-xs);
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: var(--space-5);
   }
 
   .seg.boxed .option.on > span {

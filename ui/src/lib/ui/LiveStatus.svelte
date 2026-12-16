@@ -34,14 +34,14 @@ let { message, tone = "tx", glyph, fieldInset = false, spin = false }: Props = $
   .status {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .status.filled {
-    padding: 4px 10px 6px;
+    padding: var(--space-4) var(--space-10) var(--space-6);
   }
 
   .status.field-inset.filled {
-    padding: 4px var(--field-inset) 6px;
+    padding: var(--space-4) var(--field-inset) var(--space-6);
   }
 </style>

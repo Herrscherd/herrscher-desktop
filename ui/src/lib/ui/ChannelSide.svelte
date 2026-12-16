@@ -35,32 +35,32 @@ let { title, count, basis = 260, children }: Props = $props();
 
   .side-h {
     height: 44px;
-    padding: 0 10px 0 14px;
+    padding: 0 var(--space-10) 0 var(--space-14);
     border-bottom: 1px solid var(--line);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     flex-shrink: 0;
   }
 
   .title {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     font-weight: 500;
     color: var(--fg);
   }
 
   .count {
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--di);
   }
 
   .sections {
-    padding: 12px 14px;
+    padding: var(--space-12) var(--space-14);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-2);
     overflow: hidden;
   }
 </style>

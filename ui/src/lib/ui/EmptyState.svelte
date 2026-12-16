@@ -30,11 +30,11 @@ let { glyph, title, description, tone = "neutral", spin = false, actions }: Prop
   .empty {
     margin: auto;
     max-width: 380px;
-    padding: 24px;
+    padding: var(--space-24);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     text-align: center;
   }
 
@@ -48,7 +48,7 @@ let { glyph, title, description, tone = "neutral", spin = false, actions }: Prop
     background: var(--card);
     box-shadow: inset 0 0 0 1px var(--line);
     color: var(--mu);
-    margin-bottom: 4px;
+    margin-bottom: var(--space-4);
   }
 
   .empty[data-variant="err"] .badge {
@@ -58,20 +58,20 @@ let { glyph, title, description, tone = "neutral", spin = false, actions }: Prop
 
   .title {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--fs-14);
     font-weight: 500;
     color: var(--fg);
   }
 
   .description {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     color: var(--mu);
   }
 
   .actions {
-    margin-top: 8px;
+    margin-top: var(--space-8);
     display: flex;
-    gap: 8px;
+    gap: var(--space-8);
   }
 </style>

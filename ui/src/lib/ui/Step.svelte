@@ -28,8 +28,8 @@ let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
     min-height: 26px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: var(--space-8);
+    font-size: var(--fs-12-5);
     color: var(--tx);
     min-width: 0;
   }
@@ -52,7 +52,7 @@ let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
 
   .aside {
     flex: none;
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--di);
     font-variant-numeric: tabular-nums;
   }

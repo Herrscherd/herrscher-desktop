@@ -186,7 +186,7 @@ $effect(() => {
   }
 
   .pop.padded {
-    padding: 4px;
+    padding: var(--space-4);
   }
 
   .pop:focus {
@@ -202,14 +202,14 @@ $effect(() => {
 
   .head {
     height: 44px;
-    padding: 0 10px 0 14px;
+    padding: 0 var(--space-10) 0 var(--space-14);
     display: flex;
     align-items: center;
     border-bottom: 1px solid var(--line);
   }
 
   .content {
-    padding: 4px;
+    padding: var(--space-4);
   }
 
   .content.flush {
@@ -218,13 +218,13 @@ $effect(() => {
 
   .foot {
     min-height: 34px;
-    padding: 6px 10px 6px 14px;
+    padding: var(--space-6) var(--space-10) var(--space-6) var(--space-14);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-12);
     border-top: 1px solid var(--line);
     background: var(--foot);
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--di);
   }
 </style>

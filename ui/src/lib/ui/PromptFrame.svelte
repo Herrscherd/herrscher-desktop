@@ -31,8 +31,8 @@ let { body, foot, end }: Props = $props();
   .foot {
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 6px 8px 8px;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-8) var(--space-8);
   }
 
   .choices {
@@ -41,13 +41,13 @@ let { body, foot, end }: Props = $props();
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-2);
   }
 
   .end {
     flex: none;
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-2);
   }
 </style>

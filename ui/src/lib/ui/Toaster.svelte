@@ -23,6 +23,6 @@ let { label, children }: Props = $props();
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: var(--space-8);
   }
 </style>

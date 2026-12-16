@@ -23,11 +23,11 @@ let { leading, trailing, current = false, children, ...rest }: Props = $props();
 <style>
   .row {
     min-height: 30px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .row:hover {

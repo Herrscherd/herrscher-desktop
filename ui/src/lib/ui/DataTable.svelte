@@ -110,14 +110,14 @@ $effect(() => {
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
   }
 
   th {
     height: 30px;
-    padding: 0 10px;
+    padding: 0 var(--space-10);
     color: var(--di);
-    font-size: 11.5px;
+    font-size: var(--fs-11-5);
     font-weight: 400;
     text-align: left;
     white-space: nowrap;
@@ -125,7 +125,7 @@ $effect(() => {
 
   td {
     height: var(--row-height, 38px);
-    padding: 0 10px;
+    padding: 0 var(--space-10);
     border-top: 1px solid var(--line);
     vertical-align: middle;
     white-space: nowrap;
@@ -140,12 +140,12 @@ $effect(() => {
 
   th:first-child,
   td:first-child {
-    padding-left: var(--first-pad-left, 14px);
+    padding-left: var(--first-pad-left, var(--space-14));
   }
 
   th:last-child,
   td:last-child {
-    padding-right: 10px;
+    padding-right: var(--space-10);
   }
 
   table.wrap {
@@ -173,13 +173,13 @@ $effect(() => {
     height: auto;
     padding: 0;
     color: var(--di);
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-weight: 500;
     line-height: 1.45;
   }
 
   table.labelHeader th:first-child {
-    padding-left: var(--first-pad-left, 14px);
+    padding-left: var(--first-pad-left, var(--space-14));
   }
 
   table.labelHeader th:last-child {
