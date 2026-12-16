@@ -59,13 +59,6 @@ const tone = $derived(fill === "auto" ? autoTone : fill);
     min-width: 0;
   }
 
-  @container ui-narrow (max-width: 516px) {
-    .progress.fluid {
-      flex: 1 1 calc(var(--ui-unit) * 14);
-      min-width: calc(var(--ui-unit) * 10);
-    }
-  }
-
   .fill {
     display: block;
     height: 100%;

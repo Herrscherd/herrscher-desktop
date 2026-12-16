@@ -43,4 +43,9 @@
   .ui-meta-below > .ui-meta > .ui-stack {
     flex: 0 1 auto;
   }
+
+  .progress.fluid {
+    flex: 1 1 calc(var(--ui-unit) * 14);
+    min-width: calc(var(--ui-unit) * 10);
+  }
 }

@@ -103,7 +103,7 @@ function revealFocused(event: FocusEvent) {
   class:relative
   class:scrollX
   class:scrollY
-  class:divided
+  class:ui-divided={divided}
   style:flex-direction={direction}
   style:margin={marginCss}
   style:background={wash === undefined ? undefined : washTokens[wash]}
@@ -163,10 +163,6 @@ function revealFocused(event: FocusEvent) {
     .narrowWrap {
       flex-wrap: wrap;
     }
-  }
-
-  .divided {
-    border-top: 1px solid var(--line);
   }
 
   .sunk {

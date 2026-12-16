@@ -214,8 +214,8 @@ function remedyFor(card: ProviderCard): string | null {
               <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
                 <BrandMark name={card.name} size="card" reserve />
                 <Stack direction="column" grow gapCss="1px">
-                  <Stack direction="row" align="center" gapCss="8px">
-                    <Text size="base" weight={500} tone="fg">{identityLabel(card)}</Text>
+                  <Stack direction="row" align="center" gapCss="8px" wrap>
+                    <Text size="base" weight={500} tone="fg" wrap="nowrap">{identityLabel(card)}</Text>
                     <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
                       <Chip outline>{t("health.default")}</Chip>
@@ -265,7 +265,7 @@ function remedyFor(card: ProviderCard): string | null {
                         <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                         <Stack direction="column" grow basisCss="0" gapCss="0">
                           <Stack direction="row" align="center" gapCss="8px">
-                            <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
+                            <Text size="md" weight={500} tone="fg" wrap="anywhere">{accountName(account)}</Text>
                             {#if account.isDefault}
                               <Chip outline>{t("health.default")}</Chip>
                             {/if}
