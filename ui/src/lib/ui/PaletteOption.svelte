@@ -65,7 +65,7 @@ let {
     min-width: 0;
     overflow: hidden;
     color: var(--tx);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -75,7 +75,7 @@ let {
   }
 
   .detail {
-    margin-left: 8px;
+    margin-left: var(--space-8);
     color: var(--di);
   }
 
@@ -83,14 +83,14 @@ let {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     color: var(--info);
-    font-size: 11px;
+    font-size: var(--fs-11);
   }
 
   .note {
     flex: none;
     color: var(--di);
-    font-size: 11px;
+    font-size: var(--fs-11);
   }
 </style>

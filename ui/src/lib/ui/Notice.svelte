@@ -18,12 +18,12 @@ let { lead, detail }: Props = $props();
 
 <style>
   .notice {
-    padding: 10px 12px;
+    padding: var(--space-10) var(--space-12);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-6);
     border-radius: 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     color: var(--err-soft);
     background: var(--err-wash);
     box-shadow: inset 0 0 0 1px var(--err-edge);

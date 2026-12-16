@@ -55,7 +55,7 @@ let {
     align-items: center;
     justify-content: center;
     flex: none;
-    font: 500 12px / 1 var(--font);
+    font: 500 var(--fs-12) / 1 var(--font);
     color: var(--tx);
     background: var(--tile);
     box-shadow: inset 0 0 0 1px var(--line2);
@@ -64,62 +64,62 @@ let {
   .monogram[data-size="xxs"] {
     width: 18px;
     height: 18px;
-    font-size: 8px;
+    font-size: var(--fs-8);
     font-weight: 600;
   }
 
   .monogram[data-size="xs"] {
     width: 18px;
     height: 18px;
-    font-size: 9.5px;
+    font-size: var(--fs-9-5);
   }
 
   .monogram[data-size="sm"] {
     width: 16px;
     height: 16px;
-    font-size: 10px;
+    font-size: var(--fs-10);
   }
 
   .monogram[data-size="row"] {
     width: 22px;
     height: 22px;
-    font-size: 10px;
+    font-size: var(--fs-10);
   }
 
   .monogram[data-size="mini"] {
     width: 14px;
     height: 14px;
-    font-size: 6px;
+    font-size: var(--fs-6);
   }
 
   .monogram[data-size="mark"] {
     width: 13px;
     height: 13px;
-    font-size: 7px;
+    font-size: var(--fs-7);
   }
 
   .monogram[data-size="logo"] {
     width: 12px;
     height: 12px;
-    font-size: 6px;
+    font-size: var(--fs-6);
   }
 
   .monogram[data-size="lg"] {
     width: 28px;
     height: 28px;
-    font-size: 10px;
+    font-size: var(--fs-10);
   }
 
   .monogram[data-size="card"] {
     width: 30px;
     height: 30px;
-    font-size: 11px;
+    font-size: var(--fs-11);
   }
 
   .monogram[data-size="xl"] {
     width: 40px;
     height: 40px;
-    font-size: 13px;
+    font-size: var(--fs-13);
   }
 
   .monogram[data-tone="skill"] {
@@ -127,7 +127,7 @@ let {
     font-weight: 600;
     letter-spacing: 0.02em;
     background: var(--strong-fill);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    box-shadow: inset 0 0 0 1px var(--monogram-edge);
   }
 
   .monogram[data-tone="avatar"] {
@@ -144,7 +144,7 @@ let {
 
   .monogram[data-tone="project"] {
     border-radius: 4px;
-    font: 600 8px / 1 var(--font);
+    font: 600 var(--fs-8) / 1 var(--font);
     letter-spacing: 0.02em;
     color: var(--title);
     background: var(--tile);

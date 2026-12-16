@@ -106,11 +106,11 @@ let {
     right: 1px;
     min-width: 15px;
     height: 15px;
-    padding: 0 4px;
+    padding: 0 var(--space-4);
     border-radius: 8px;
     background: var(--pri);
     color: var(--on-pri);
-    font-size: 9.5px;
+    font-size: var(--fs-9-5);
     font-weight: 600;
     line-height: 15px;
     text-align: center;

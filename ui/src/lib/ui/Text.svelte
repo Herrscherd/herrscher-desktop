@@ -91,13 +91,13 @@ let {
 <style>
   .text {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--fs-13);
     line-height: 1.45;
     min-width: 0;
   }
 
   .text[data-size="xs"] {
-    font-size: 11px;
+    font-size: var(--fs-11);
   }
 
   .text.loose {
@@ -105,19 +105,19 @@ let {
   }
 
   .text[data-size="caption"] {
-    font-size: 11.5px;
+    font-size: var(--fs-11-5);
   }
 
   .text[data-size="sm"] {
-    font-size: 12px;
+    font-size: var(--fs-12);
   }
 
   .text[data-size="md"] {
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
   }
 
   .text[data-size="lg"] {
-    font-size: 16px;
+    font-size: var(--fs-16);
     line-height: 1.6;
   }
 
@@ -134,47 +134,47 @@ let {
   }
 
   .text[data-size="xl"] {
-    font-size: 20px;
+    font-size: var(--fs-20);
     line-height: 1.3;
     letter-spacing: -0.015em;
   }
 
   .text[data-size="kpi"] {
-    font-size: 18px;
+    font-size: var(--fs-18);
     line-height: 1.45;
   }
 
   .text[data-size="figure"] {
-    font-size: 17px;
+    font-size: var(--fs-17);
     line-height: 1.45;
   }
 
   .text[data-size="subhead"] {
-    font-size: 15px;
+    font-size: var(--fs-15);
   }
 
   .text[data-size="display"] {
-    font-size: 24px;
+    font-size: var(--fs-24);
     line-height: 1.25;
     letter-spacing: -0.02em;
   }
 
   .text[data-size="heading"] {
-    font-size: 19px;
+    font-size: var(--fs-19);
     letter-spacing: -0.015em;
   }
 
   .text[data-size="dialog"] {
-    font-size: 14px;
+    font-size: var(--fs-14);
   }
 
   .text[data-size="title"] {
-    font-size: 18px;
+    font-size: var(--fs-18);
     letter-spacing: -0.015em;
   }
 
   .text[data-size="reply"] {
-    font-size: 13.5px;
+    font-size: var(--fs-13-5);
     line-height: 1.6;
   }
 

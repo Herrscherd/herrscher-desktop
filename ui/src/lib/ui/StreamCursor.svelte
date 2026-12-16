@@ -5,7 +5,7 @@
     display: inline-block;
     width: 7px;
     height: 1em;
-    margin-left: 2px;
+    margin-left: var(--space-2);
     vertical-align: -2px;
     border-radius: 1px;
     background: var(--info);

@@ -36,7 +36,7 @@ let { letter, color, mark = null, tone }: Props = $props();
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 8px;
+    font-size: var(--fs-8);
     color: var(--on-fg);
   }
 

@@ -54,18 +54,18 @@ let { label, header, footer, children, overlay = false, stacked = false, flush =
 
   .head {
     height: 44px;
-    padding: 0 10px 0 14px;
+    padding: 0 var(--space-10) 0 var(--space-14);
     border-bottom: 1px solid var(--line);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     flex: none;
   }
 
   .body {
     flex: 1 1 auto;
     overflow-y: auto;
-    padding: 12px 14px;
+    padding: var(--space-12) var(--space-14);
   }
 
   .body.flush {
@@ -74,10 +74,10 @@ let { label, header, footer, children, overlay = false, stacked = false, flush =
 
   .foot {
     min-height: 48px;
-    padding: 8px 10px 8px 14px;
+    padding: var(--space-8) var(--space-10) var(--space-8) var(--space-14);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     border-top: 1px solid var(--line);
     flex: none;
   }

@@ -382,7 +382,7 @@ describe("preset colours and theme tokens", () => {
   const darkHues = Object.fromEntries(
     [...darkBlock.matchAll(/^\s*--(hue-[\w-]+):\s*(.+);$/gm)].map(([, name = "", value = ""]) => [
       name,
-      value,
+      value.replace(/^light-dark\([^,]+, (.+)\)$/, "$1"),
     ]),
   );
 

@@ -6,7 +6,7 @@
   .rail-separator {
     width: 20px;
     height: 1px;
-    margin: 4px 0;
+    margin: var(--space-4) 0;
     border: 0;
     background: var(--line);
   }

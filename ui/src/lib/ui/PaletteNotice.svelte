@@ -13,14 +13,14 @@ let { text, tone = "tx" }: Props = $props();
 
 <style>
   .notice {
-    margin: 6px 0 0;
+    margin: var(--space-6) 0 0;
     max-height: 160px;
-    padding: 10px 10px;
+    padding: var(--space-10) var(--space-10);
     border-top: 1px solid var(--line);
     overflow: auto;
     color: var(--mu);
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--fs-12);
     white-space: pre-wrap;
   }
 

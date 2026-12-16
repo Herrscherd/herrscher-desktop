@@ -14,7 +14,7 @@ let { label, children }: Props = $props();
 <style>
   .pill {
     height: 24px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
     display: inline-flex;
     align-items: center;

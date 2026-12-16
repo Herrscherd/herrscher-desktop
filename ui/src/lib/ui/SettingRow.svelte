@@ -52,8 +52,8 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
   }
 
   .description {
-    margin-top: 1px;
-    font-size: 12px;
+    margin-top: var(--space-1);
+    font-size: var(--fs-12);
     line-height: 1.45;
     color: var(--di);
   }
@@ -62,7 +62,7 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
     flex: none;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .host.wrap {

@@ -86,10 +86,10 @@ const selectedLabel = $derived(
   .select {
     height: 24px;
     max-width: 180px;
-    padding: 0 6px;
+    padding: 0 var(--space-6);
     border: 0;
     border-radius: 6px;
-    font: 500 12px / 1 var(--font);
+    font: 500 var(--fs-12) / 1 var(--font);
     color: var(--tx);
     background: var(--secondary);
     color-scheme: dark;
@@ -110,9 +110,9 @@ const selectedLabel = $derived(
     height: 28px;
     max-width: none;
     flex: none;
-    padding: 0 9px;
+    padding: 0 var(--space-9);
     border-radius: 7px;
-    font: 400 12.5px / 1 var(--font);
+    font: 400 var(--fs-12-5) / 1 var(--font);
     background: var(--field-fill);
     box-shadow: inset 0 0 0 1px var(--input);
   }
@@ -135,7 +135,7 @@ const selectedLabel = $derived(
     width: 100%;
     max-width: none;
     appearance: none;
-    padding-right: 30px;
+    padding-right: var(--space-30);
     text-overflow: ellipsis;
   }
 

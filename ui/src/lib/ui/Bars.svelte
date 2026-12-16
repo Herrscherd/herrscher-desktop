@@ -18,7 +18,7 @@ let { label, bars, height = 56 }: Props = $props();
   .bars {
     display: flex;
     align-items: flex-end;
-    gap: 4px;
+    gap: var(--space-4);
   }
 
   .bar {

@@ -27,7 +27,7 @@ let { state, number }: Props = $props();
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-weight: 600;
     line-height: 1;
     color: var(--di);

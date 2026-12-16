@@ -13,12 +13,12 @@ let { children }: Props = $props();
 <style>
   .note {
     min-height: 44px;
-    padding: 0 14px;
+    padding: 0 var(--space-14);
     display: flex;
     align-items: center;
     border-radius: 10px;
     border: 1px dashed var(--line2);
     color: var(--mu);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
   }
 </style>

@@ -16,11 +16,11 @@ let { dense = false, children }: Props = $props();
 
 <style>
   .heading {
-    padding: 8px 8px 4px;
+    padding: var(--space-8) var(--space-8) var(--space-4);
   }
 
   .heading.dense {
-    padding: 6px 8px 3px;
+    padding: var(--space-6) var(--space-8) var(--space-3);
   }
 
   .heading.dense :global(.text) {

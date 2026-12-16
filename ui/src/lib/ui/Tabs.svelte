@@ -80,15 +80,15 @@ function moveFocus(event: KeyboardEvent, index: number) {
   .list {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: var(--space-4);
   }
 
   .tab {
     height: 24px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border: 0;
     border-radius: 6px;
-    font: 400 12px / 1 var(--font);
+    font: 400 var(--fs-12) / 1 var(--font);
     white-space: nowrap;
     color: var(--mu);
     background: none;
@@ -115,10 +115,10 @@ function moveFocus(event: KeyboardEvent, index: number) {
 
   .list.bar {
     height: 26px;
-    padding: 2px;
+    padding: var(--space-2);
     box-sizing: border-box;
     flex-wrap: nowrap;
-    gap: 2px;
+    gap: var(--space-2);
     flex: none;
     align-items: center;
     border-radius: var(--r-sm);
@@ -128,10 +128,10 @@ function moveFocus(event: KeyboardEvent, index: number) {
   .list.underline {
     max-width: 100%;
     height: 38px;
-    padding: 0 14px;
+    padding: 0 var(--space-14);
     box-sizing: border-box;
     flex-wrap: nowrap;
-    gap: 2px;
+    gap: var(--space-2);
     flex: none;
     align-items: center;
     overflow-x: auto;
@@ -151,39 +151,39 @@ function moveFocus(event: KeyboardEvent, index: number) {
 
   .list.pill {
     flex-wrap: nowrap;
-    gap: 4px;
+    gap: var(--space-4);
     flex: none;
     align-items: center;
   }
 
   .list.pill .tab {
     height: 30px;
-    padding: 0 10px;
+    padding: 0 var(--space-10);
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-7);
     border-radius: 7px;
-    font: 400 12.5px / 1 var(--font);
+    font: 400 var(--fs-12-5) / 1 var(--font);
     color: var(--mu);
   }
 
   .list.bar .tab {
     height: 22px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: var(--r-xs);
-    font: 400 12px / 17.4px var(--font);
+    font: 400 var(--fs-12) / var(--fs-17-4) var(--font);
     color: var(--mu);
     background: none;
   }
 
   .list.underline .tab {
     height: 38px;
-    padding: 0 10px;
+    padding: 0 var(--space-10);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     border-radius: 0;
-    font: 400 12.5px / 1 var(--font);
+    font: 400 var(--fs-12-5) / 1 var(--font);
     color: var(--di);
   }
 
@@ -209,7 +209,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
   }
 
   .count {
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-variant-numeric: tabular-nums;
     color: var(--di);
   }

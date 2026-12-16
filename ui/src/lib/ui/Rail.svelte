@@ -27,8 +27,8 @@ let { label, children, footer }: Props = $props();
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 8px 0;
-    gap: 4px;
+    padding: var(--space-8) 0;
+    gap: var(--space-4);
   }
 
   .push {

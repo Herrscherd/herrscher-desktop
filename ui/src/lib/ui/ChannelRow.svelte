@@ -35,13 +35,13 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
 
 <style>
   .row {
-    padding: 8px 0 2px;
+    padding: var(--space-8) 0 var(--space-2);
   }
 
   .gut {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    gap: var(--space-12);
   }
 
   .av {
@@ -52,7 +52,7 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--on-fg);
   }
 
@@ -69,28 +69,28 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
   .who {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     height: 20px;
   }
 
   .name {
-    font-size: 13px;
+    font-size: var(--fs-13);
     font-weight: 600;
   }
 
   .badge {
-    padding: 0 5px;
+    padding: 0 var(--space-5);
     height: 15px;
     line-height: 15px;
     border-radius: 4px;
     background: var(--agent-tint);
     color: var(--agent-soft);
-    font-size: 10px;
+    font-size: var(--fs-10);
     font-weight: 600;
   }
 
   .text {
-    font-size: 13px;
+    font-size: var(--fs-13);
     line-height: 1.55;
     color: var(--tx);
     overflow-wrap: anywhere;

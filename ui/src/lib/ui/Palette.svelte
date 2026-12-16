@@ -85,7 +85,7 @@ onMount(() => {
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 120px 16px 16px;
+    padding: var(--space-120) var(--space-16) var(--space-16);
     background: var(--scrim);
   }
 
@@ -118,7 +118,7 @@ onMount(() => {
   }
 
   .body {
-    padding: 4px;
+    padding: var(--space-4);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -127,14 +127,14 @@ onMount(() => {
 
   .foot {
     min-height: 34px;
-    padding: 6px 10px 6px 14px;
+    padding: var(--space-6) var(--space-10) var(--space-6) var(--space-14);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-12);
     border-top: 1px solid var(--line);
     background: var(--foot);
     color: var(--di);
-    font-size: 11px;
+    font-size: var(--fs-11);
     flex: none;
   }
 </style>

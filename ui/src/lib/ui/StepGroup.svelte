@@ -12,8 +12,8 @@ let { children }: Props = $props();
 
 <style>
   .group {
-    margin-left: 6px;
-    padding-left: 12px;
+    margin-left: var(--space-6);
+    padding-left: var(--space-12);
     border-left: 1px solid var(--line);
     display: flex;
     flex-direction: column;

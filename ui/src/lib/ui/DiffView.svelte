@@ -90,7 +90,7 @@ const pairs = $derived(splitLines(lines));
     min-height: 0;
     overflow: auto;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: var(--fs-11-5);
     line-height: 1.5;
     color: var(--tx);
   }
@@ -98,7 +98,7 @@ const pairs = $derived(splitLines(lines));
   .line {
     display: block;
     white-space: pre;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
   }
 
   .added {
@@ -124,7 +124,7 @@ const pairs = $derived(splitLines(lines));
   }
 
   .diff.review {
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 20px;
     color: var(--diff-tx);
     tab-size: 4;
@@ -150,7 +150,7 @@ const pairs = $derived(splitLines(lines));
 
   .review .gutter {
     flex: 0 0 44px;
-    padding-right: 10px;
+    padding-right: var(--space-10);
     text-align: right;
     color: var(--diff-gutter);
     user-select: none;
@@ -216,7 +216,7 @@ const pairs = $derived(splitLines(lines));
 
   .review .after {
     font-family: var(--font);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     color: var(--tx);
     white-space: normal;
   }

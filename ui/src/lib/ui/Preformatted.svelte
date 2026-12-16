@@ -14,7 +14,7 @@ let { text }: Props = $props();
     max-height: 160px;
     overflow: auto;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: var(--fs-11-5);
     line-height: 1.5;
     color: var(--tx);
     white-space: pre-wrap;

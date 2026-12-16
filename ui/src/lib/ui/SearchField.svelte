@@ -53,15 +53,15 @@ function clearOnEscape(event: KeyboardEvent) {
     flex: 1 1 auto;
     min-width: 0;
     height: 28px;
-    padding: 0 4px 0 8px;
+    padding: 0 var(--space-4) 0 var(--space-8);
     border-radius: 7px;
     border: 1px solid var(--search-line);
     background: var(--search);
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-7);
     color: var(--di);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     transition: box-shadow var(--motion) ease-out;
   }
 
@@ -92,7 +92,7 @@ function clearOnEscape(event: KeyboardEvent) {
 
   .hint {
     display: inline-flex;
-    gap: 2px;
+    gap: var(--space-2);
     flex: none;
   }
 

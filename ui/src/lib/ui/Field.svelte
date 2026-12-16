@@ -39,20 +39,20 @@ let {
     display: grid;
     grid-template-columns: 92px 1fr;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     min-height: 26px;
   }
 
   .field.form {
     grid-template-columns: 120px 1fr;
-    gap: 12px;
+    gap: var(--space-12);
     min-height: 44px;
-    padding: 6px 0;
+    padding: var(--space-6) 0;
   }
 
   .field.row {
     grid-template-columns: 120px minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-12);
     min-height: 36px;
   }
 
@@ -65,7 +65,7 @@ let {
     gap: 0;
     height: 22px;
     min-height: 22px;
-    font-size: 12px;
+    font-size: var(--fs-12);
   }
 
   .field.row:not(:first-child) {
@@ -73,7 +73,7 @@ let {
   }
 
   .term {
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     color: var(--di);
   }
 
@@ -82,7 +82,7 @@ let {
   }
 
   .field.form .term {
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--mu);
   }
 
@@ -91,17 +91,17 @@ let {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
+    gap: var(--space-6);
+    font-size: var(--fs-12-5);
     color: var(--tx);
   }
 
   .field.compact .term {
-    font-size: 12px;
+    font-size: var(--fs-12);
   }
 
   .field.compact .value {
     display: block;
-    font-size: 12px;
+    font-size: var(--fs-12);
   }
 </style>

@@ -26,10 +26,10 @@ let { announcement, lead, detail, actions, tone = "warn", wrap = false }: Props 
 <style>
   .banner {
     height: 40px;
-    padding: 0 10px 0 16px;
+    padding: 0 var(--space-10) 0 var(--space-16);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-12);
     flex-shrink: 0;
     border-bottom: 1px solid var(--warn-line);
     background: var(--warn-wash);
@@ -57,14 +57,14 @@ let { announcement, lead, detail, actions, tone = "warn", wrap = false }: Props 
   .banner.wrap {
     height: auto;
     min-height: 40px;
-    padding-block: 6px;
+    padding-block: var(--space-6);
     flex-wrap: wrap;
   }
 
   .text {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -91,6 +91,6 @@ let { announcement, lead, detail, actions, tone = "warn", wrap = false }: Props 
     flex: none;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 </style>

@@ -17,9 +17,9 @@ let { title, description }: Props = $props();
 
 <style>
   .head {
-    padding: 18px 0 10px;
+    padding: var(--space-18) 0 var(--space-10);
     border-bottom: 1px solid var(--line);
-    margin-bottom: 6px;
+    margin-bottom: var(--space-6);
   }
 
   .mark {
@@ -33,15 +33,15 @@ let { title, description }: Props = $props();
   }
 
   .title {
-    font-size: 20px;
+    font-size: var(--fs-20);
     font-weight: 600;
-    margin-top: 10px;
+    margin-top: var(--space-10);
     color: var(--fg);
   }
 
   .desc {
-    font-size: 13px;
-    margin-top: 2px;
+    font-size: var(--fs-13);
+    margin-top: var(--space-2);
     color: var(--mu);
   }
 </style>

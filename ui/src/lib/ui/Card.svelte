@@ -83,12 +83,12 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .head {
     height: 38px;
-    padding: 0 10px 0 14px;
+    padding: 0 var(--space-10) 0 var(--space-14);
     border-bottom: 1px solid var(--line);
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: var(--space-8);
+    font-size: var(--fs-12-5);
     font-weight: 500;
     color: var(--fg);
   }
@@ -97,23 +97,23 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     height: auto;
     min-height: 38px;
     flex-wrap: wrap;
-    padding-block: 5px;
+    padding-block: var(--space-5);
   }
 
   .body {
-    padding: 12px 14px;
+    padding: var(--space-12) var(--space-14);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .card.dense .body {
-    padding: 10px 12px;
-    gap: 4px;
+    padding: var(--space-10) var(--space-12);
+    gap: var(--space-4);
   }
 
   .card.flush .body {
-    padding: 4px 14px;
+    padding: var(--space-4) var(--space-14);
     gap: 0;
   }
 
@@ -122,8 +122,8 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   }
 
   .card.snug .body {
-    padding: 0 10px;
-    font-size: 12px;
+    padding: 0 var(--space-10);
+    font-size: var(--fs-12);
   }
 
   .card.bare .body {
