@@ -11,6 +11,7 @@ function transcriptOf(keys: string[]): Transcript {
     text: key,
     at: null,
     origin: null,
+    delegated: false,
   }));
   return transcript;
 }

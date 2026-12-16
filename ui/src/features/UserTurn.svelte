@@ -11,14 +11,23 @@ interface Props {
   author?: string;
   at?: number | null;
   origin?: string | null;
+  delegated?: boolean;
   checks?: GatewayCheck[];
   thread?: boolean;
   brand?: string | null;
 }
 
-let { text, author = "", at = null, origin = null, checks = [], thread = false, brand = null }: Props = $props();
+let {
+  text,
+  author = "",
+  at = null,
+  origin = null,
+  delegated = false,
+  checks = [],
+  thread = false,
+  brand = null,
+}: Props = $props();
 const parts = $derived(textParts(text));
-const principal = $derived(author === "Claude");
 const { language, t } = useLocale();
 const sentFrom = $derived(
   origin === null || at === null
@@ -36,11 +45,11 @@ const sentFrom = $derived(
 
 {#if thread}
   <Stack direction="row" gap={3} align="start" paddingCss="8px 0 2px">
-    <TurnAvatar letter={author.charAt(0).toUpperCase()} mark={principal ? brand : null} />
+    <TurnAvatar letter={author.charAt(0).toUpperCase()} mark={delegated ? brand : null} />
     <Stack gap={0} minWidthCss="0">
       <Stack direction="row" align="center" gap={2} height={20}>
-        <Text fontSize="13px" weight={600} tone={principal ? "fg" : "tx"}>{author}</Text>
-        {#if principal}
+        <Text fontSize="13px" weight={600} tone={delegated ? "fg" : "tx"}>{author}</Text>
+        {#if delegated}
           <Chip tone="agent" size="xs">{t("turn.principal")}</Chip>
         {/if}
       </Stack>
