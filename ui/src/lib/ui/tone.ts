@@ -6,6 +6,7 @@ export type Tone =
   | "ok"
   | "warn"
   | "err"
+  | "ci-failed"
   | "info"
   | "agent"
   | "sage"

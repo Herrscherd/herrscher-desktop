@@ -36,6 +36,7 @@ export type PullRequestShow = { recorded: false } | { recorded: true; pullReques
 const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
 const mergeStates: readonly MergeState[] = ["clean", "conflicting", "blocked", "behind", "draft"];
 const checksStates: readonly ChecksState[] = [
+  "unknown",
   "none",
   "pending",
   "passed",
@@ -47,14 +48,14 @@ function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: 
   return known.find((candidate) => candidate === value) ?? fallback;
 }
 
-export type ChecksTone = "sage" | "info" | "warn" | "err" | "di";
+export type ChecksTone = "sage" | "info" | "warn" | "ci-failed" | "di";
 
 const checksTones: Record<ChecksState, ChecksTone> = {
   unknown: "di",
   none: "di",
   pending: "info",
   passed: "sage",
-  failed: "err",
+  failed: "ci-failed",
   action_required: "warn",
 };
 
@@ -186,5 +187,5 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
 export type PanelTab = "session" | "git" | "agents";
 
 export function pullRequestWatchTarget(tab: PanelTab, name: string): string | null {
-  return tab === "git" ? name : null;
+  return tab === "git" || tab === "session" ? name : null;
 }

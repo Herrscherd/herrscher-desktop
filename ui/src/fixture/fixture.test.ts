@@ -252,6 +252,19 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     expect(rows.get("clippy-vogt-interface")?.pullRequest).toMatchObject({ checks: "failed" });
   });
 
+  it("pose la PR en cours et son issue sur l'écran EtatEnCours", () => {
+    const rows = rowsOf(fixtureScreens.EtatEnCours?.replies["session list --json"]);
+    expect(rows.get("inventaire-protocole")).toMatchObject({
+      issue: { number: 276, checked: 3, total: 8 },
+      pullRequest: { number: 286, checks: "pending" },
+    });
+    const checks = JSON.parse(
+      fixtureScreens.EtatEnCours?.replies["session pr checks --name=inventaire-protocole --json"] ??
+        "[]",
+    ) as { status: string }[];
+    expect(checks.map((check) => check.status)).toEqual(["completed", "in_progress", "queued"]);
+  });
+
   it("garde ReviewOpen et ReviewFooter sur la sidebar de la flotte", () => {
     const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
     for (const screen of [fixtureScreens.ReviewOpen, fixtureScreens.ReviewFooter]) {

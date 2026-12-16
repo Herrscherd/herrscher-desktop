@@ -578,17 +578,21 @@ const footerThreadAgeLong = {
   comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
 };
 
-const recordedPullRequestReplies: Record<string, string> = {
-  [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({
+function recordedPullRequestShow(checks: string): string {
+  return JSON.stringify({
     recorded: true,
     number: 286,
     url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
     state: "open",
     draft: false,
     merge: "clean",
-    checks: "passed",
+    checks,
     headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
-  }),
+  });
+}
+
+const recordedPullRequestReplies: Record<string, string> = {
+  [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("passed"),
   [`session pr status --name=${reviewedSession} --json`]: JSON.stringify({
     title: reviewedPullRequestTitle,
     head: footerBranch,
@@ -611,6 +615,30 @@ const recordedPullRequestReplies: Record<string, string> = {
       name: "fidelity",
       status: "completed",
       conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+  ]),
+};
+
+const pendingPullRequestReplies: Record<string, string> = {
+  [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("pending"),
+  [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
+    {
+      name: "lint et vet",
+      status: "completed",
+      conclusion: "success",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+    {
+      name: "tests, ubuntu",
+      status: "in_progress",
+      conclusion: "",
+      url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+    },
+    {
+      name: "release dry run",
+      status: "queued",
+      conclusion: "",
       url: "https://github.com/Herrscherd/herrscher-desktop/actions",
     },
   ]),
@@ -1026,6 +1054,21 @@ function reviewSidebarReplies(
 }
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
+  EtatEnCours: {
+    kind: "session",
+    session: reviewedSession,
+    replies: {
+      ...followedSessionReplies,
+      "session list --json": JSON.stringify([
+        {
+          ...followedSession,
+          pullRequest: { number: 286, state: "open", draft: false, checks: "pending" },
+          issue: { number: 276, checked: 3, total: 8 },
+        },
+      ]),
+      ...pendingPullRequestReplies,
+    },
+  },
   SessionSuivre: {
     kind: "session",
     session: "inventaire-protocole",

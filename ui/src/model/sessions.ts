@@ -2,7 +2,6 @@ import {
   type ChecksState,
   type ChecksTone,
   checksStateOf,
-  checksTone,
   type PullRequestState,
   pullRequestNumber,
 } from "./pr";
@@ -46,8 +45,8 @@ export interface SessionPullRequest {
 
 export interface SessionIssue {
   number: number;
-  checked: number;
-  total: number;
+  checked: number | null;
+  total: number | null;
 }
 
 export interface Session {
@@ -146,9 +145,15 @@ export function parseSessionIssue(value: unknown): SessionIssue | null {
     return null;
   }
   const number = pullRequestNumber(value);
+  if (number === null) {
+    return null;
+  }
   const checked = wholeCount(value, "checked");
   const total = wholeCount(value, "total");
-  if (number === null || checked === null || total === null || checked > total) {
+  if (checked === null || total === null) {
+    return { number, checked: null, total: null };
+  }
+  if (checked > total) {
     return null;
   }
   return { number, checked, total };
@@ -290,15 +295,27 @@ export function statusTone(status: SessionStatus): StatusTone {
 export interface PullRequestMark {
   number: string;
   tone: ChecksTone;
+  failing: boolean;
+}
+
+const markTones: Record<ChecksState, ChecksTone> = {
+  unknown: "di",
+  none: "sage",
+  pending: "info",
+  passed: "sage",
+  failed: "ci-failed",
+  action_required: "warn",
+};
+
+function isPullRequestOpen(pullRequest: SessionPullRequest): boolean {
+  return pullRequest.state === "open" && pullRequest.draft !== true;
 }
 
 function markToneOf(pullRequest: SessionPullRequest): ChecksTone {
-  const open = pullRequest.state === "open" && pullRequest.draft !== true;
-  if (!open) {
+  if (!isPullRequestOpen(pullRequest)) {
     return "di";
   }
-  const tone = checksTone(pullRequest.checks ?? "unknown");
-  return tone === "di" ? "sage" : tone;
+  return markTones[pullRequest.checks ?? "unknown"];
 }
 
 export function pullRequestMarkOf(session: Session): PullRequestMark | null {
@@ -306,5 +323,9 @@ export function pullRequestMarkOf(session: Session): PullRequestMark | null {
   if (pullRequest === null) {
     return null;
   }
-  return { number: String(pullRequest.number), tone: markToneOf(pullRequest) };
+  return {
+    number: String(pullRequest.number),
+    tone: markToneOf(pullRequest),
+    failing: isPullRequestOpen(pullRequest) && pullRequest.checks === "failed",
+  };
 }

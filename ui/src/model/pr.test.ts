@@ -70,6 +70,11 @@ describe("parsePullRequestShow", () => {
     expect(read?.recorded && read.pullRequest.checks).toBe("unknown");
   });
 
+  it("reads checks the daemon names unknown as an unknown state, not as a broken reply", () => {
+    const read = parsePullRequestShow(JSON.stringify({ ...recorded, checks: "unknown" }));
+    expect(read?.recorded && read.pullRequest.checks).toBe("unknown");
+  });
+
   it.each(["", "queued", "PASSED", 3])("rejects a reply whose checks are %j", (checks) => {
     expect(parsePullRequestShow(JSON.stringify({ ...recorded, checks }))).toBeNull();
   });
@@ -78,7 +83,7 @@ describe("parsePullRequestShow", () => {
     ["none", "di"],
     ["pending", "info"],
     ["passed", "sage"],
-    ["failed", "err"],
+    ["failed", "ci-failed"],
     ["action_required", "warn"],
     ["unknown", "di"],
   ] as const)("tints checks %s in the %s tone", (checks, tone) => {
@@ -191,11 +196,11 @@ describe("knownValue", () => {
 });
 
 describe("pull request watch target", () => {
-  it("watches the session only while the git tab is open", () => {
-    expect(pullRequestWatchTarget("git", "alpha")).toBe("alpha");
+  it.each(["git", "session"] as const)("watches the session on the %s tab", (tab) => {
+    expect(pullRequestWatchTarget(tab, "alpha")).toBe("alpha");
   });
 
-  it.each(["session", "agents"] as const)("watches nothing on the %s tab", (tab) => {
-    expect(pullRequestWatchTarget(tab, "alpha")).toBeNull();
+  it("watches nothing on the agents tab", () => {
+    expect(pullRequestWatchTarget("agents", "alpha")).toBeNull();
   });
 });

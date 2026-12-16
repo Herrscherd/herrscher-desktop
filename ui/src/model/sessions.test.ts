@@ -179,6 +179,22 @@ describe("parseSessionList", () => {
     expect(pullRequestOf("")?.checks).toBeNull();
   });
 
+  it.each([
+    ["a negative count", { number: 276, checked: -1, total: 8 }],
+    ["a count that is not a number", { number: 276, checked: "3", total: 8 }],
+  ])("keeps the issue number and drops the boxes for %s", (_label, issue) => {
+    const [session] = parseSessionList(JSON.stringify([{ ...row, issue }])) ?? [];
+    expect(session?.issue).toEqual({ number: 276, checked: null, total: null });
+  });
+
+  it("reads an issue with its number alone when the daemon omits the boxes", () => {
+    const [omitted] = parseSessionList(JSON.stringify([{ ...row, issue: { number: 276 } }])) ?? [];
+    const [half] =
+      parseSessionList(JSON.stringify([{ ...row, issue: { number: 276, checked: 3 } }])) ?? [];
+    expect(omitted?.issue).toEqual({ number: 276, checked: null, total: null });
+    expect(half?.issue).toEqual({ number: 276, checked: null, total: null });
+  });
+
   it("reads the issue of the session with its checked and total boxes", () => {
     const [session] =
       parseSessionList(
@@ -198,10 +214,9 @@ describe("parseSessionList", () => {
 
   it.each([
     ["a fractional number", { number: 1.5, checked: 1, total: 2 }],
-    ["a negative count", { number: 276, checked: -1, total: 8 }],
+    ["a zero number", { number: 0 }],
+    ["a negative number", { number: -276 }],
     ["more boxes checked than there are", { number: 276, checked: 9, total: 8 }],
-    ["a count that is not a number", { number: 276, checked: "3", total: 8 }],
-    ["a missing total", { number: 276, checked: 3 }],
     ["a text instead of a block", "276"],
   ])("drops an issue with %s and keeps the session", (_label, issue) => {
     const [session] = parseSessionList(JSON.stringify([{ ...row, issue }])) ?? [];
@@ -315,9 +330,12 @@ describe("pullRequestMarkOf", () => {
   }
 
   it("shows an open pull request with its number in the sage tone", () => {
-    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: false }))).toEqual({
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" })),
+    ).toEqual({
       number: "276",
       tone: "sage",
+      failing: false,
     });
   });
 
@@ -330,13 +348,36 @@ describe("pullRequestMarkOf", () => {
   it.each([
     ["passed", "sage"],
     ["pending", "info"],
-    ["failed", "err"],
+    ["failed", "ci-failed"],
     ["action_required", "warn"],
     ["none", "sage"],
+    ["unknown", "di"],
   ] as const)("tints an open pull request whose checks are %s in the %s tone", (checks, tone) => {
     expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks }))?.tone).toBe(
       tone,
     );
+  });
+
+  it("keeps an open pull request with no checks field in the neutral tone", () => {
+    const session = withPullRequest({ state: "open", draft: false });
+    const withoutChecks = {
+      ...session,
+      pullRequest: session.pullRequest === null ? null : { ...session.pullRequest, checks: null },
+    };
+    expect(pullRequestMarkOf(withoutChecks)?.tone).toBe("di");
+  });
+
+  it("flags an open pull request whose checks failed, and only that one, as failing", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "failed" })),
+    ).toEqual({ number: "276", tone: "ci-failed", failing: true });
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }))?.failing,
+    ).toBe(false);
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" }))
+        ?.failing,
+    ).toBe(false);
   });
 
   it("dims a draft or closed pull request whatever its checks", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type MessageKey, translator } from "../i18n";
-import { checkLabel, checkLabelKey } from "./checkLabel";
+import { checkLabel, checkLabelKey, checkMarkOf } from "./checkLabel";
 import type { PullRequestCheck } from "./pr";
 
 function check(overrides: Partial<PullRequestCheck>): PullRequestCheck {
@@ -60,5 +60,19 @@ describe("checkLabel", () => {
       expect(translator("fr")(key as MessageKey)).not.toBe(key);
       expect(translator("en")(key as MessageKey)).not.toBe(key);
     }
+  });
+});
+
+describe("checkMarkOf", () => {
+  it.each([
+    [{ status: "completed", conclusion: "success" }, "passed"],
+    [{ status: "in_progress", conclusion: "" }, "running"],
+    [{ status: "queued", conclusion: "" }, "queued"],
+    [{ status: "completed", conclusion: "failure" }, "failed"],
+    [{ status: "completed", conclusion: "timed_out" }, "failed"],
+    [{ status: "completed", conclusion: "skipped" }, "queued"],
+    [{ status: "weird", conclusion: "" }, "queued"],
+  ] as const)("marks %j as %s", (check, mark) => {
+    expect(checkMarkOf(check)).toBe(mark);
   });
 });

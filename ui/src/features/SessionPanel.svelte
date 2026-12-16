@@ -3,9 +3,15 @@ import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  CirclePause,
   Code,
   Field,
   Fields,
+  Icon,
   IconButton,
   Indent,
   Link,
@@ -15,17 +21,14 @@ import {
   Spacer,
   Stack,
   Text,
+  type Tone,
   UsersGlyph,
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
-import { checkLabel } from "../model/checkLabel";
+import { type CheckMark, checkLabel, checkMarkOf } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
-import {
-  checksTone,
-  type PanelTab,
-  pullRequestWatchTarget,
-} from "../model/pr";
+import { type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
 import { previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
@@ -46,6 +49,18 @@ interface Props {
 let { registry, workspace, session, onclose, overlay }: Props = $props();
 
 const { language, t } = useLocale();
+const checkGlyphs = {
+  passed: CircleCheck,
+  running: CircleDashed,
+  queued: CirclePause,
+  failed: CircleAlert,
+} as const;
+const checkTones: Record<CheckMark, Tone> = {
+  passed: "sage",
+  running: "info",
+  queued: "di",
+  failed: "ci-failed",
+};
 const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
@@ -95,6 +110,19 @@ function dateTimeText(instant: number): string {
     <IconButton glyph={X} label={t("panel.hide")} size="sm" onclick={onclose} />
   {/snippet}
   {#if tab === "session"}
+    {#if pullRequest?.kind === "loaded" && pullRequest.checks.kind === "loaded" && pullRequest.checks.checks.length > 0}
+      <Fields title={t("panel.checksOf", { number: pullRequest.pr.number })}>
+        {#each pullRequest.checks.checks as check, index (index)}
+          {@const mark = checkMarkOf(check)}
+          <Stack direction="row" gap={2} align="center">
+            <Icon glyph={checkGlyphs[mark]} size={13} tone={checkTones[mark]} />
+            <Text size="sm" tone={mark === "queued" ? "mu" : "tx"} truncate>{check.name}</Text>
+            <Spacer />
+            <Text size="sm" tone="di" numeric>{checkLabel(check, t)}</Text>
+          </Stack>
+        {/each}
+      </Fields>
+    {/if}
     <Fields title={t("panel.session")}>
       {#if info === null}
         <Text size="md" tone="di">{t("panel.infoMissing")}</Text>
@@ -145,16 +173,18 @@ function dateTimeText(instant: number): string {
       {#if session.gateways.length > 0}
         <Field term={t("panel.gateways")}><Text size="md" tone="tx">{session.gateways.join(", ")}</Text></Field>
       {/if}
-      {#if session.pullRequest !== null && session.pullRequest.checks !== null && session.pullRequest.checks !== "unknown"}
-        <Field term={t("panel.checksOf", { number: session.pullRequest.number })}>
-          <Text size="md" tone={checksTone(session.pullRequest.checks)}>{t(`git.checksState.${session.pullRequest.checks}`)}</Text>
-        </Field>
-      {/if}
       {#if session.issue !== null}
         <Field term={t("panel.issue")}>
-          <Text size="md" tone="sage" numeric>
-            {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
-          </Text>
+          <Stack direction="row" gapCss="var(--space-4)" align="center">
+            <Icon glyph={CircleDot} size={12} tone="sage" />
+            {#if session.issue.checked === null || session.issue.total === null}
+              <Text size="md" tone="tx" numeric>{t("panel.issueNumber", { number: session.issue.number })}</Text>
+            {:else}
+              <Text size="md" tone="tx" numeric>
+                {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
+              </Text>
+            {/if}
+          </Stack>
         </Field>
       {/if}
     </Fields>

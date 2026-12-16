@@ -34,6 +34,7 @@
   --ok: light-dark(#15803d, #3fb950);
   --warn: light-dark(#b45309, #fbbf24);
   --err: light-dark(#c2362b, #f85149);
+  --ci-failed: light-dark(#c2362b, #f87171);
   --info: light-dark(#1d6fd1, #60a5fa);
   --agent: light-dark(#7c3aed, #a78bfa);
   --hue-rose: light-dark(#be4d4d, #fca5a5);
@@ -296,6 +297,10 @@ body {
 
 [data-tone="err"] {
   color: var(--err);
+}
+
+[data-tone="ci-failed"] {
+  color: var(--ci-failed);
 }
 
 [data-tone="info"] {
