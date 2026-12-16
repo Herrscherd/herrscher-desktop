@@ -59,6 +59,7 @@ import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { ReviewTab } from "../model/registry";
 import {
   baseNameOf,
+  commentCountKey,
   type ChangedFile,
   type FileStatus,
   fileCountKey,
@@ -122,6 +123,7 @@ const sessionTaskTitle = $derived(session === null ? "" : session.task === "" ? 
 let load = $state<Load>({ state: "loading" });
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const fileGroups = $derived(load.state === "ready" ? groupByFolder(load.review.changes.files) : []);
+const openThreads = $derived(load.state === "ready" ? openThreadCount(load.review.threads) : 0);
 const commentedPaths = $derived(
   new Set(
     load.state === "ready"
@@ -538,7 +540,7 @@ function onkeydown(event: KeyboardEvent) {
                   <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
                 </Stack>
                 <Stack direction="row" align="center" paddingCss="4px 12px 6px" marginCss="0 -8px" gapCss="normal" fid="review-counters">
-                  <Text size="xs" tone="di" weight={500} numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+                  <Text size="xs" tone="di" weight={500} numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}, {t(commentCountKey(openThreads), { count: openThreads })}</Text>
                   <Spacer />
                   <Stack marginCss="0 0 0 6px">
                     <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>

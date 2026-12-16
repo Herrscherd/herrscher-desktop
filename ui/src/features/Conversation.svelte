@@ -46,7 +46,7 @@ import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
 import { reviewRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
-import { loadChanges } from "../model/review";
+import { loadChangesSummary } from "../model/review";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
@@ -151,7 +151,7 @@ $effect(() => {
   }
   let stale = false;
   const readChangesFiles = () => {
-    void loadChanges(target, language).then((outcome) => {
+    void loadChangesSummary(target, language).then((outcome) => {
       if (!stale) {
         changesFiles = outcome.ok ? outcome.value.totals.files : null;
       }

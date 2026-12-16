@@ -112,6 +112,15 @@ export function loadChanges(name: string, language: Language): Promise<Reading<R
   );
 }
 
+export function loadChangesSummary(name: string, language: Language): Promise<Reading<ReviewChanges>> {
+  return reading(
+    ["session", "changes", `--name=${name}`, "--json", "--summary"],
+    language,
+    parseChanges,
+    "session changes",
+  );
+}
+
 const hunkHeader = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 
 interface HunkCursor {
@@ -205,6 +214,10 @@ export function readoutBranch(git: Pick<SessionGit, "branch"> | null, head: stri
 
 export function fileCountKey(files: number): "review.fileOne" | "review.fileCount" {
   return files === 1 ? "review.fileOne" : "review.fileCount";
+}
+
+export function commentCountKey(comments: number): "review.commentOne" | "review.commentCount" {
+  return comments === 1 ? "review.commentOne" : "review.commentCount";
 }
 
 export interface SplitRow {

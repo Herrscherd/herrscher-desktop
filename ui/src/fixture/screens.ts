@@ -505,6 +505,13 @@ function reviewReplies(
           }),
         }
       : {}),
+    [`session changes --name=${reviewedSession} --json --summary`]: JSON.stringify({
+      base,
+      head: reviewedChanges.head,
+      files: [],
+      totals: reviewedChanges.totals,
+      truncated: false,
+    }),
     [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
     [`session pr comments --name=${reviewedSession} --json`]: JSON.stringify(threads),
     "approve list --json": "[]",

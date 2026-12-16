@@ -911,6 +911,8 @@
   "review.none": "No changes against the base branch.",
   "review.fileOne": "1 file",
   "review.fileCount": "{files} files",
+  "review.commentOne": "{count} comment",
+  "review.commentCount": "{count} comments",
   "review.filesLabel": "Changed files",
   "review.rename": "{from} → {to}",
   "review.status.added": "Added",
