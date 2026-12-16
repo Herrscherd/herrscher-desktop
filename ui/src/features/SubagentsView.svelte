@@ -49,7 +49,7 @@ onDestroy(() => salon.close());
 </script>
 
 {#if threadShown && focusSession !== null}
-  <div class="main" data-fid="sous-agents-fil">
+  <Stack direction="column" grow relative fid="sous-agents-fil">
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
         {#if focusInfo !== null && focusInfo.project !== ""}
@@ -92,9 +92,9 @@ onDestroy(() => salon.close());
         {/if}
       </Stack>
     </Pane>
-  </div>
+  </Stack>
 {:else}
-  <div class="main" data-fid="sous-agents-salon">
+  <Stack direction="column" grow relative fid="sous-agents-salon">
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
         {#if parentSession !== null}
@@ -136,16 +136,5 @@ onDestroy(() => salon.close());
         {/if}
       </Stack>
     </Pane>
-  </div>
+  </Stack>
 {/if}
-
-<style>
-  .main {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-  }
-</style>

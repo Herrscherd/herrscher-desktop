@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Branch, GitBranch, Icon, Indent, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { Branch, GitBranch, Icon, Indent, Side, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
 import { formatDollars } from "../model/format";
 import type { SessionInfo } from "../model/overview";
 import { type Session, statusTone, titleOf } from "../model/sessions";
@@ -32,10 +32,8 @@ const contextShare = $derived(
 const modelLine = $derived(info === null ? "" : [info.model, info.effort].filter((part) => part !== "").join(", "));
 </script>
 
-<aside class="side" aria-label={t("subagents.lineage")}>
-  <div class="side-h"></div>
-  <div class="side-sec" data-fid="sous-agents-lignee">
-    <Stack direction="column" gap={3}>
+<Side label={t("subagents.lineage")}>
+  <Stack direction="column" gap={3} paddingCss="12px 14px" fid="sous-agents-lignee">
       <Stack direction="row" align="center" gap={2}>
         <Icon glyph={UsersGlyph} size={13} tone="di" />
         <Text size="xs" tone="fg" weight={600}>{t("subagents.lineage")}</Text>
@@ -98,28 +96,4 @@ const modelLine = $derived(info === null ? "" : [info.model, info.effort].filter
         </Stack>
       {/if}
     </Stack>
-  </div>
-</aside>
-
-<style>
-  .side {
-    flex: 0 0 344px;
-    min-width: 0;
-    border-left: 1px solid var(--line);
-    background: var(--sb);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .side-h {
-    height: 44px;
-    border-bottom: 1px solid var(--line);
-    flex-shrink: 0;
-  }
-
-  .side-sec {
-    padding: 12px 14px;
-    overflow: hidden;
-  }
-</style>
+</Side>
