@@ -276,7 +276,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
       ready: screen.ready,
-      opener: screen.opener,
+      ...(screen.opener === undefined ? {} : { opener: screen.opener }),
       packagedFonts: false,
       viewport,
     });

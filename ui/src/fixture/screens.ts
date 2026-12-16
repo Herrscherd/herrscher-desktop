@@ -36,7 +36,7 @@ function commandRemedy(command: string): string {
 interface CheckRow {
   group: string;
   name: string;
-  displayName?: string;
+  display_name?: string;
   account: string;
   default: boolean;
   state: "ok" | "degraded" | "down" | "off";
@@ -77,7 +77,7 @@ function gateway(name: string, displayName: string, state: CheckRow["state"]): C
   return {
     group: "gateways",
     name,
-    displayName,
+    display_name: displayName,
     account: "",
     default: false,
     state,
