@@ -1,7 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { fixtureEventLines } from "./fixture/events";
 import { fixtureRequested, loadFixture } from "./fixture/gate";
-import { currentFixture } from "./fixture/mode";
 import type { Language } from "./i18n";
 
 export type FailureCode =
@@ -89,9 +87,8 @@ export function followEvents(
   onEvent: (line: string) => void,
 ): EventFollow {
   if (fixtureRequested()) {
-    const turns = currentFixture()?.events;
-    const lines = turns === undefined ? [] : fixtureEventLines(turns, cursor?.session ?? "");
-    queueMicrotask(() => lines.forEach(onEvent));
+    const session = cursor?.session ?? "";
+    void loadFixture().then((fixture) => fixture?.fixtureEvents(session).forEach(onEvent));
     return { ended: new Promise<FollowEnd>(() => undefined), stop: () => Promise.resolve(true) };
   }
   const events = new Channel<string>(onEvent);
