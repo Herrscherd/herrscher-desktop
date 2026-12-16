@@ -70,9 +70,10 @@ function anchoredPlacement(): { top: number; left: number } | undefined {
 }
 
 function insetPlacement(edges: { top: number; right: number }): { top: number; left: number } {
+  const frame = pop?.offsetParent?.getBoundingClientRect() ?? { top: 0, left: 0 };
   const maxLeft = window.innerWidth - width - edgeGap;
-  const left = Math.max(edgeGap, Math.min(window.innerWidth - edges.right - width, maxLeft));
-  return { top: edges.top, left };
+  const viewportLeft = Math.max(edgeGap, Math.min(window.innerWidth - edges.right - width, maxLeft));
+  return { top: edges.top - frame.top, left: viewportLeft - frame.left };
 }
 
 function place() {
@@ -131,7 +132,8 @@ $effect(() => {
       {id}
       class="pop"
       class:start={align === "start"}
-      class:fixed={pinned}
+      class:fixed={fixed}
+      class:placed={inset !== undefined}
       class:compact={compactHead}
       data-fid={fid}
       style:top={pinned ? `${placement.top}px` : undefined}
@@ -185,6 +187,11 @@ $effect(() => {
 
   .pop.fixed {
     position: fixed;
+    right: auto;
+    z-index: 30;
+  }
+
+  .pop.placed {
     right: auto;
     z-index: 30;
   }
