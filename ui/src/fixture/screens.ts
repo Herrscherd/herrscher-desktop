@@ -1,7 +1,9 @@
 import { defaultAppearance } from "../model/profile";
+import { type FixtureFrame, salonTurns } from "./events";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  events?: Record<string, FixtureFrame[]>;
 }
 
 export type FixtureNavigation =
@@ -466,6 +468,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "",
     mode: "salon",
+    events: salonTurns,
     replies: sessionReplies(maquetteProfile, protocolRows),
   },
   SubagentsFil: {
@@ -473,6 +476,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "fil",
+    events: salonTurns,
     replies: sessionReplies(maquetteProfile, protocolRows),
   },
   SubagentsLignee: {

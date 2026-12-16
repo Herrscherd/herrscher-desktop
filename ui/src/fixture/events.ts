@@ -1,6 +1,6 @@
 import { PROTOCOL_VERSION } from "../model/eventFrame";
 
-type FixtureFrame = { t: string } & Record<string, unknown>;
+export type FixtureFrame = { t: string } & Record<string, unknown>;
 
 function human(who: string, text: string): FixtureFrame {
   return { t: "human", who, text, attachments: [] };
@@ -14,7 +14,7 @@ function reply(text: string, cost: number): FixtureFrame {
   return { t: "reply", text, done: true, outcome: "", cost };
 }
 
-const fixtureTurns: Record<string, FixtureFrame[]> = {
+export const salonTurns: Record<string, FixtureFrame[]> = {
   "protocole-client": [
     human(
       "Shan",
@@ -46,12 +46,11 @@ const fixtureTurns: Record<string, FixtureFrame[]> = {
   ],
 };
 
-export function fixtureEventFrames(session: string): FixtureFrame[] {
-  return fixtureTurns[session] ?? [];
-}
-
-export function fixtureEventLines(session: string): string[] {
-  return fixtureEventFrames(session).map((frame, index) =>
+export function fixtureEventLines(
+  turns: Record<string, FixtureFrame[]>,
+  session: string,
+): string[] {
+  return (turns[session] ?? []).map((frame, index) =>
     JSON.stringify({ protocol: PROTOCOL_VERSION, session, seq: index + 1, ...frame }),
   );
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { decodeEventLine } from "../model/eventFrame";
 import { emptyTranscript, foldEvent } from "../model/events";
-import { fixtureEventLines } from "./events";
+import { fixtureEventLines, salonTurns } from "./events";
 
 function transcriptOf(session: string) {
   const transcript = emptyTranscript();
-  for (const line of fixtureEventLines(session)) {
+  for (const line of fixtureEventLines(salonTurns, session)) {
     const decoded = decodeEventLine(line);
     if (decoded.kind !== "frame") {
       throw new Error(`frame refusée : ${line}`);
@@ -34,6 +34,6 @@ describe("fixtureEventLines", () => {
   });
 
   it("sends nothing for a session the fixture does not know", () => {
-    expect(fixtureEventLines("inconnue")).toEqual([]);
+    expect(fixtureEventLines(salonTurns, "inconnue")).toEqual([]);
   });
 });
