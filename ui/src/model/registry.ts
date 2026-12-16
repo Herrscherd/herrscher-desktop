@@ -41,8 +41,8 @@ export function settingsRoute(section: string): Route {
   return { source: "native", view: "settings", params: { section } };
 }
 
-export function nativeRoute(view: string): Route {
-  return { source: "native", view, params: {} };
+export function nativeRoute(view: string, params: Record<string, string> = {}): Route {
+  return { source: "native", view, params };
 }
 
 export function sameScreen(left: Route, right: Route): boolean {

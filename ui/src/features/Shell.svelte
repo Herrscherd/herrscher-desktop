@@ -66,6 +66,7 @@ const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
 const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
+const reviewersPanel = $derived(registry.route.params.scope !== "changes");
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
 let settingsNavOpen = $state(false);
 
@@ -300,7 +301,7 @@ onMount(() => {
     />
   {:else if reviewOpen}
     {@render sessionsPane()}
-    <ReviewView {workspace} />
+    <ReviewView {workspace} reviewers={reviewersPanel} />
   {:else if agentsOpen}
     <AgentsView
       {workspace}

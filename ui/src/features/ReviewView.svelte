@@ -79,6 +79,7 @@ import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
   workspace: Workspace;
+  reviewers?: boolean;
 }
 
 interface Review {
@@ -101,7 +102,7 @@ type View = "unified" | "split";
 
 const reviewRefreshMilliseconds = 30_000;
 
-let { workspace }: Props = $props();
+let { workspace, reviewers = true }: Props = $props();
 
 const { language, t } = useLocale();
 const name = $derived(workspace.selectedName);
@@ -496,7 +497,7 @@ function onkeydown(event: KeyboardEvent) {
           {filesShown ? t("review.files.hide") : t("review.files.show")}
         </Button>
       {/if}
-      {#if tab === "files" && reviewersOverlay}
+      {#if reviewers && tab === "files" && reviewersOverlay}
         <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
           {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
         </Button>
@@ -705,10 +706,12 @@ function onkeydown(event: KeyboardEvent) {
           </Stack>
           <Footer minHeight={52} paddingX={4} fid="review-footer">
             <Stack direction="row" gap={2} align="center" grow basisCss="120px" minWidthCss="140px">
-              <Stack direction="row" gap={1} align="center" height={16.67} minWidthCss="0" fid="review-branch">
-                <Icon glyph={GitBranch} size={13} tone="mu" />
-                <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
-              </Stack>
+              <Text size="sm" tone="mu" wrap="nowrap" fid="review-branch">
+                <Stack direction="row" gap={1} align="center" height={16.67} minWidthCss="0">
+                  <Icon glyph={GitBranch} size={13} tone="mu" />
+                  <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
+                </Stack>
+              </Text>
               <Text tone="di" fid="review-arrow">→</Text>
               <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
             </Stack>
@@ -739,7 +742,7 @@ function onkeydown(event: KeyboardEvent) {
             </Dialog>
           {/if}
         </Stack>
-        {#if !reviewersOverlay || reviewersShown}
+        {#if reviewers && (!reviewersOverlay || reviewersShown)}
         <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
           <Stack direction="column" gap={0}>
             <Stack paddingCss="0 0 6px">
