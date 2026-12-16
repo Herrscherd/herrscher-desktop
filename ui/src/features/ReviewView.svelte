@@ -44,8 +44,8 @@ import { conclusionKey } from "../model/checkConclusion";
 import { launchShortcutKeys, shortcutModifier, shortcutModifierKeys } from "../model/focus";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
-import { projectMarkOf, projectMonogram } from "../model/projects";
 import { isLaunchKey } from "../model/newSession";
+import { projectMarkOf, projectMonogram } from "../model/projects";
 import {
   type ChecksState,
   loadPullRequestDetails,
