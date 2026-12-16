@@ -544,10 +544,12 @@ function onkeydown(event: KeyboardEvent) {
         {#if !filesOverlay || filesShown}
         <Sidebar label={t("review.filesLabel")} width={264}>
           {#snippet header()}
-            <Stack direction="column" gap={2} grow>
-              <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
-              <Stack direction="row" align="center" paddingCss="4px 12px 6px" marginCss="0 -8px" fid="review-counters">
-                <Text size="sm" tone="tx" numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+            <Stack direction="column" grow>
+              <Stack paddingCss="10px 0 6px">
+                <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
+              </Stack>
+              <Stack direction="row" align="center" paddingCss="4px 12px 6px" marginCss="0 -8px" gapCss="normal" fid="review-counters">
+                <Text size="xs" tone="di" weight={500} numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
                 <Spacer />
                 <Stack marginCss="0 0 0 6px">
                   <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
@@ -706,8 +708,8 @@ function onkeydown(event: KeyboardEvent) {
           </Stack>
           <Footer minHeight={52} paddingX={4} fid="review-footer">
             <Stack direction="row" gap={2} align="center" grow basisCss="120px" minWidthCss="140px">
-              <Text size="sm" tone="mu" wrap="nowrap" fid="review-branch">
-                <Stack direction="row" gap={1} align="center" height={16.67} minWidthCss="0">
+              <Text size="sm" tone="mu" wrap="nowrap">
+                <Stack direction="row" gap={1} align="center" height={16.67} minWidthCss="0" fid="review-branch">
                   <Icon glyph={GitBranch} size={13} tone="mu" />
                   <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
                 </Stack>

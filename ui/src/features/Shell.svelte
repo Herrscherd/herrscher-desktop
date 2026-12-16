@@ -22,7 +22,7 @@ import {
 } from "../model/focus";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import type { PaletteChoice } from "../model/palette";
-import { nativeRoute, sessionsRoute, settingsRoute } from "../model/registry";
+import { nativeRoute, reviewScopeOf, sessionsRoute, settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -66,7 +66,7 @@ const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
 const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
-const reviewersPanel = $derived(registry.route.params.scope !== "changes");
+const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
 let settingsNavOpen = $state(false);
 

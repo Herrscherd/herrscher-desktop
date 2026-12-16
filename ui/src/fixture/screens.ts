@@ -1,3 +1,4 @@
+import { reviewRoute } from "../model/registry";
 import { defaultAppearance } from "../model/profile";
 
 interface FixtureScreenBase {
@@ -419,7 +420,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReviewFooter: {
     kind: "view",
     view: "review",
-    params: { scope: "changes" },
+    params: reviewRoute("changes").params,
     session: reviewedSession,
     replies: reviewReplies(footerBase, footerBranch, true, [footerThread]),
   },
@@ -431,6 +432,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReviewOpen: {
     kind: "view",
     view: "review",
+    params: reviewRoute("changes").params,
     session: reviewedSession,
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
   },

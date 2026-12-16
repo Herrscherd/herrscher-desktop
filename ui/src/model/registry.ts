@@ -45,6 +45,18 @@ export function nativeRoute(view: string, params: Record<string, string> = {}): 
   return { source: "native", view, params };
 }
 
+export const reviewScopes = ["revue", "changes"] as const;
+
+export type ReviewScope = (typeof reviewScopes)[number];
+
+export function reviewRoute(scope: ReviewScope): Route {
+  return nativeRoute("review", { scope });
+}
+
+export function reviewScopeOf(route: Route): ReviewScope {
+  return reviewScopes.find((scope) => scope === route.params.scope) ?? "revue";
+}
+
 export function sameScreen(left: Route, right: Route): boolean {
   return left.source === right.source && left.view === right.view;
 }
@@ -63,6 +75,16 @@ const nativeRail: RailDraft[] = [
   nativeEntry("settings", "rail.settings", "settings", { footer: true, hideable: false }),
 ];
 
+function routeOfNativeEntry(view: string): Route {
+  if (view === "settings") {
+    return settingsRoute("hosts");
+  }
+  if (view === "review") {
+    return reviewRoute("revue");
+  }
+  return nativeRoute(view);
+}
+
 interface NativeOptions {
   footer?: boolean;
   hideable?: boolean;
@@ -80,7 +102,7 @@ function nativeEntry(
     text: { kind: null, key },
     iconName,
     pluginIcons: {},
-    route: view === "settings" ? settingsRoute("hosts") : { source: "native", view, params: {} },
+    route: routeOfNativeEntry(view),
     footer: options.footer ?? false,
     hideable: options.hideable ?? true,
     needsDaemon: options.needsDaemon ?? false,

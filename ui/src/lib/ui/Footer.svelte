@@ -1,11 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { densitySpace } from "./density";
+import type { Fidable } from "./fid";
 import type { Gap } from "./tone";
 
-interface Props {
+interface Props extends Fidable {
   children: Snippet;
-  fid?: string;
   minHeight?: number;
   paddingX?: Gap;
 }
