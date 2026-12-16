@@ -74,8 +74,8 @@ function rowElapsed(row: Session): string {
 <Stack direction="column" gap={3} paddingCss="12px 14px" fid="sous-agents-lignee">
   {#if tab === "agents"}
     {#if changes !== null}
-      <Card flush fid="lignee-changements">
-        <Stack direction="row" align="center" gap={2} height={36} paddingCss="0 10px">
+      <Card bare fid="lignee-changements">
+        <Stack direction="row" align="center" gap={2} height={34} paddingCss="0 10px">
           <Icon glyph={FileText} size={13} tone="mu" />
           <Text size="xs" fontSize="12px" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
           <Text size="xs" fontSize="12px" tone="di" truncate>{changedSince}</Text>
