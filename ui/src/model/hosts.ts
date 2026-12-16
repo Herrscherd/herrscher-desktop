@@ -217,6 +217,18 @@ export function memoryUsedPercent(host: HostRow): number | null {
   return Math.round(Math.min(1, host.memoryUsedBytes / host.memoryBytes) * 100);
 }
 
+export function measuredRamPercent(host: HostRow): number | null {
+  return host.resourcesAt === null ? null : memoryUsedPercent(host);
+}
+
+export function measuredLoadRatio(host: HostRow): number | null {
+  return host.loadAt === null ? null : loadRatio(host);
+}
+
+export function measuredLoadText(host: HostRow, language: Language): string | null {
+  return host.loadAt === null ? null : loadText(host, language);
+}
+
 const reachLooks: Record<"reachable" | "unreachable", HostStateLook> = {
   reachable: { key: "fleet.hosts.reachable", tone: "ok" },
   unreachable: { key: "fleet.hosts.unreachable", tone: "err" },

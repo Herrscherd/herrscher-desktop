@@ -77,10 +77,10 @@ import { checkReady, identityLabel, noticeLook, stateChipTone, stateLook } from 
 import {
   hostState,
   hostTable,
-  loadRatio,
-  loadText,
   measuredAgoText,
-  memoryUsedPercent,
+  measuredLoadRatio,
+  measuredLoadText,
+  measuredRamPercent,
   reachLookOf,
   sessionsOnHost,
 } from "../model/hosts";
@@ -156,7 +156,10 @@ const hostCards = $derived(
     sessions: sessionsOnHost(host, rows.map((row) => row.session.host)),
     reach: reachLookOf(host),
     reachAge: measuredAgoText(host.reachableAt, clock, t),
-    ramPercent: host.resourcesAt === null ? null : memoryUsedPercent(host),
+    loadRatio: measuredLoadRatio(host),
+    loadText: measuredLoadText(host, language),
+    loadAge: measuredAgoText(host.loadAt, clock, t),
+    ramPercent: measuredRamPercent(host),
     resourcesAge: measuredAgoText(host.resourcesAt, clock, t),
   })),
 );
@@ -507,12 +510,13 @@ function gatewaysOf(session: string): readonly string[] {
                 {/if}
               </Stack>
               <Stack direction="column" gap={1}>
-                {#if card.host.load !== null}
+                {#if card.loadText !== null}
                   <Stack direction="row" gap={2} align="center">
-                    {#if loadRatio(card.host) !== null}
-                      <Progress value={loadRatio(card.host) ?? 0} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
+                    {#if card.loadRatio !== null}
+                      <Progress value={card.loadRatio} label={t("fleet.hosts.loadMeter")} width={72} fill="mu" />
                     {/if}
-                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: loadText(card.host, language) ?? "" })}</Text>
+                    <Text size="xs" tone="di" numeric>{t("fleet.hosts.load", { load: card.loadText ?? "" })}</Text>
+                    <Text size="xs" tone="di" numeric>{card.loadAge}</Text>
                   </Stack>
                 {/if}
                 {#if card.ramPercent !== null}

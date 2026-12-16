@@ -106,19 +106,25 @@ const modelList = {
   ],
 };
 
+const minuteMs = 60_000;
+
+function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * minuteMs).toISOString();
+}
+
 const buildHost = {
   name: "build1",
   ssh: "deploy@build1",
   workspace: "/srv/herrscher",
   load: 2.4,
-  loadat: "2026-12-15T08:00:00Z",
+  loadat: minutesAgo(2 * 60),
   cores: 8,
   memorybytes: 68_719_476_736,
   memoryusedbytes: 32_985_348_833,
   maxsessions: 4,
   reachable: true,
-  reachableat: "2026-12-15T08:00:00Z",
-  resourcesat: "2026-12-15T08:00:00Z",
+  reachableat: minutesAgo(3 * 24 * 60),
+  resourcesat: minutesAgo(3 * 24 * 60),
 };
 
 const profileRevision = "0".repeat(64);
@@ -131,11 +137,6 @@ const maquetteProfile = {
 };
 
 const sessionStartedAt = "2026-12-15T08:00:00Z";
-const minuteMs = 60_000;
-
-function minutesAgo(minutes: number): string {
-  return new Date(Date.now() - minutes * minuteMs).toISOString();
-}
 
 function sessionRow(
   name: string,

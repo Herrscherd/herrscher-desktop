@@ -22,6 +22,9 @@ import {
   loadText,
   localHost,
   measuredAgoText,
+  measuredLoadRatio,
+  measuredLoadText,
+  measuredRamPercent,
   memoryText,
   memoryUsedPercent,
   parseHostRows,
@@ -358,6 +361,38 @@ describe("measuredAgoText", () => {
 
   it("says yesterday for a measure taken the day before", () => {
     expect(measuredAgoText(now - 24 * 60 * 60 * 1000, now, translator("fr"))).toBe("vérifié hier");
+  });
+});
+
+describe("measuredRamPercent", () => {
+  it("shows no RAM use when the daemon never dated the resources, even with figures", () => {
+    expect(
+      measuredRamPercent(remote({ memoryBytes: 100, memoryUsedBytes: 50, resourcesAt: null })),
+    ).toBeNull();
+  });
+
+  it("keeps an old RAM measure visible, so its date can say how old it is", () => {
+    expect(
+      measuredRamPercent(
+        remote({ memoryBytes: 100, memoryUsedBytes: 50, resourcesAt: threeDaysAgo }),
+      ),
+    ).toBe(50);
+    expect(measuredAgoText(threeDaysAgo, now, translator("fr"))).toBe("vérifié il y a 3 j");
+  });
+});
+
+describe("measuredLoadRatio and measuredLoadText", () => {
+  it("shows no load when the daemon never dated the load, even with figures", () => {
+    const undated = remote({ load: 2.4, cores: 8, loadAt: null });
+    expect(measuredLoadRatio(undated)).toBeNull();
+    expect(measuredLoadText(undated, "en")).toBeNull();
+  });
+
+  it("keeps an old load measure visible, so its date can say how old it is", () => {
+    const dated = remote({ load: 2.4, cores: 8, loadAt: threeDaysAgo });
+    expect(measuredLoadRatio(dated)).toBe(0.3);
+    expect(measuredLoadText(dated, "en")).toBe("2.4");
+    expect(measuredAgoText(threeDaysAgo, now, translator("en"))).toBe("checked 3 d ago");
   });
 });
 
