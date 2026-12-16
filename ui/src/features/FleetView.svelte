@@ -3,7 +3,9 @@ import { untrack } from "svelte";
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
+  ArrowDown,
   ArrowUp,
+  ariaSortOf,
   Bars,
   Button,
   Card,
@@ -12,6 +14,7 @@ import {
   CircleAlert,
   CircleDashed,
   CirclePause,
+  CircleQuestionMark,
   Coins,
   type DataColumn,
   DataTable,
@@ -23,6 +26,7 @@ import {
   Kpi,
   Laptop,
   LayoutGrid,
+  ListFilter,
   LiveStatus,
   LoaderCircle,
   Monogram,
@@ -230,6 +234,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
   idle: { label: "status.idle", glyph: Circle, tone: "di" },
   paused: { label: "status.paused", glyph: CirclePause, tone: "warn" },
   archived: { label: "status.archived", glyph: CircleDashed, tone: "di" },
+  unknown: { label: "status.unknown", glyph: CircleQuestionMark, tone: "mu" },
 };
 
 const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColumn> = {
@@ -239,10 +244,11 @@ const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColum
   cost: { key: "cost", label: "fleet.col.cost", width: "96px" },
 };
 
-function columnOf(column: SortableColumn): DataColumn {
+function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
   return {
     key: column.key,
     label: t(column.label),
+    sort: ariaSortOf(activeSort, column.key),
     width: column.width,
     compactWidth: column.compactWidth,
     hideWhenCompact: column.hideWhenCompact,
@@ -250,13 +256,13 @@ function columnOf(column: SortableColumn): DataColumn {
 }
 
 const columns = $derived<DataColumn[]>([
-  columnOf(sortableColumns.title),
-  columnOf(sortableColumns.kind),
-  columnOf(sortableColumns.model),
+  columnOf(sortableColumns.title, sort),
+  columnOf(sortableColumns.kind, sort),
+  columnOf(sortableColumns.model, sort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
   { key: "gateways", label: t("fleet.col.gateways"), width: "64px" },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
-  columnOf(sortableColumns.cost),
+  columnOf(sortableColumns.cost, sort),
 ]);
 
 function countOf(kind: FleetFilter): number {
@@ -267,11 +273,18 @@ function sortBy(key: FleetSortKey) {
   sort = toggleSort(sort, key);
 }
 
-function sortMarker(key: FleetSortKey): string {
+function sortGlyph(key: FleetSortKey): IconGlyph | undefined {
   if (sort.key !== key) {
-    return "";
+    return undefined;
   }
-  return sort.direction === "ascending" ? " ↑" : " ↓";
+  return sort.direction === "ascending" ? ArrowUp : ArrowDown;
+}
+
+function sortDescription(key: FleetSortKey): string | undefined {
+  if (sort.key !== key) {
+    return undefined;
+  }
+  return t(sort.direction === "ascending" ? "fleet.sort.ascending" : "fleet.sort.descending");
 }
 
 function gatewaysOf(session: string): readonly string[] {
@@ -301,7 +314,9 @@ function gatewaysOf(session: string): readonly string[] {
         <Text size="md" tone={statusTone} numeric>
           {row.kind === "awaiting"
             ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
-            : activityText(row, workspace.daemonNow, language, t)}
+            : row.kind === "unknown"
+              ? t("fleet.readIncomplete")
+              : activityText(row, workspace.daemonNow, language, t)}
         </Text>
       {/if}
     </Stack>
@@ -318,7 +333,7 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "branch"}
     <Text size="caption" tone="mu" mono title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
-    <Text size="md" tone="tx" numeric>{costText(row, language)}</Text>
+    <Text size="md" tone="tx" numeric>{costText(row, language, t)}</Text>
   {:else}
     {@const strip = gatewayStrip(row.gateways)}
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
@@ -353,11 +368,11 @@ function gatewaysOf(session: string): readonly string[] {
         placeholder={t("fleet.search")}
         width={220}
       />
-      <Button variant="primary" size="sm" icon={Plus} iconSize={13} tight onclick={onnew}>{t("newSession.open")}</Button>
+      <Button variant="primary" size="sm" icon={Plus} iconSize={13} onclick={onnew}>{t("newSession.open")}</Button>
     </Stack>
   {/snippet}
   <Stack direction="column" gap={3} padding={4} paddingX={5}>
-    <Stack direction="row" gap={3} wrap>
+    <Grid gap={3} minColumn={140}>
       <Kpi
         dense
         label={t("fleet.kpi.working")}
@@ -381,7 +396,7 @@ function gatewaysOf(session: string): readonly string[] {
           hint={`${quota.vendor}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`}
         />
       {/if}
-    </Stack>
+    </Grid>
     {#if gatewayFailure !== null}
       <Notice
         lead={t(`failure.${gatewayFailure.code}`)}
@@ -569,18 +584,35 @@ function gatewaysOf(session: string): readonly string[] {
     {/if}
     <Card>
       {#snippet header()}
-        <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.sessionsTable")}</Text>
+        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
         <Spacer />
-        <Button variant="ghost" size="sm" onclick={() => sortBy("kind")}>{t("fleet.col.kind")}{sortMarker("kind")}</Button>
-        <Button variant="ghost" size="sm" icon={ArrowUp} iconSize={12} tight onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}{sortMarker("activity")}</Button>
-        <Segmented
-          label={t("fleet.filter.label")}
-          options={filterOptions}
-          value={filter}
-          onselect={(option) => {
-            filter = option;
-          }}
-        />
+        <Stack direction="row" gap={2} align="center" scrollX paddingCss="4px" marginCss="-4px">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={ListFilter}
+            iconSize={12}
+            description={sortDescription("kind")}
+            iconEnd={sortGlyph("kind")}
+            onclick={() => sortBy("kind")}>{t("fleet.col.kind")}</Button
+          >
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={sortGlyph("activity") ?? ArrowUp}
+            iconSize={12}
+            description={sortDescription("activity")}
+            onclick={() => sortBy("activity")}>{t("fleet.sort.activity")}</Button
+          >
+          <Segmented
+            label={t("fleet.filter.label")}
+            options={filterOptions}
+            value={filter}
+            onselect={(option) => {
+              filter = option;
+            }}
+          />
+        </Stack>
       {/snippet}
       {#if visible.length === 0}
         <Text tone="di">

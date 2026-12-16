@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import Stack from "./Stack.svelte";
 import Text from "./Text.svelte";
 
 interface Props {
@@ -8,40 +9,41 @@ interface Props {
   control?: Snippet;
   divided?: boolean;
   titleCode?: boolean;
+  wrap?: boolean;
 }
 
-let { title, description, control, divided = false, titleCode = false }: Props = $props();
+let { title, description, control, divided = false, titleCode = false, wrap = false }: Props = $props();
 </script>
 
-<div class="row" class:divided>
-  <div class="text">
-    {#if titleCode}
-      <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
-    {:else}
-      <Text weight={500} tone="fg">{title}</Text>
-    {/if}
-    {#if description}
-      <span class="description">{description}</span>
-    {/if}
-  </div>
-  {#if control}
-    <div class="control">{@render control()}</div>
-  {/if}
+<div class="host" class:wrap>
+  <Stack
+    direction="row"
+    align="center"
+    {wrap}
+    gapCss={wrap ? "8px 24px" : "24px"}
+    paddingCss={wrap ? "10px 0" : "10px 14px"}
+    minHeight={50}
+    {divided}
+  >
+    {#snippet children()}
+      <div class="text">
+        {#if titleCode}
+          <Text as="span" size="sm" mono weight={500} tone="fg">{title}</Text>
+        {:else}
+          <Text weight={500} tone="fg">{title}</Text>
+        {/if}
+        {#if description}
+          <span class="description">{description}</span>
+        {/if}
+      </div>
+      {#if control}
+        <div class="control">{@render control()}</div>
+      {/if}
+    {/snippet}
+  </Stack>
 </div>
 
 <style>
-  .row {
-    min-height: 50px;
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-  }
-
-  .row.divided {
-    border-top: 1px solid var(--line);
-  }
-
   .text {
     flex: 1 1 auto;
     min-width: 0;
@@ -61,5 +63,24 @@ let { title, description, control, divided = false, titleCode = false }: Props =
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .host.wrap {
+    container-type: inline-size;
+  }
+
+  .host.wrap .text {
+    flex-basis: 220px;
+  }
+
+  .host.wrap .control {
+    max-width: 100%;
+  }
+
+  @container (max-width: 520px) {
+    .host.wrap .text,
+    .host.wrap .control {
+      flex-basis: 100%;
+    }
   }
 </style>

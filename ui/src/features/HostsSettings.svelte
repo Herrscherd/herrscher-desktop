@@ -371,8 +371,8 @@ async function settleAction(argv: string[]) {
         <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
       </Stack>
     </Stack>
-    <Button variant="outline" size="sm" tight loose icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
-    <Button variant="primary" size="sm" tight loose icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
+    <Button variant="outline" size="sm" loose icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
+    <Button variant="primary" size="sm" loose icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
   </Stack>
   {#if showTerminal}
     <Card>

@@ -1,19 +1,21 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { densitySpace } from "./density";
+import type { Gap } from "./tone";
 
 interface Props {
   children: Snippet;
+  height?: number;
+  paddingX?: Gap;
 }
 
-let { children }: Props = $props();
+let { children, height = 48, paddingX = 2 }: Props = $props();
 </script>
 
-<div class="footer">{@render children()}</div>
+<div class="footer" style:height={`${height}px`} style:padding={`0 ${densitySpace(paddingX)}`}>{@render children()}</div>
 
 <style>
   .footer {
-    height: 48px;
-    padding: 0 8px;
     border-top: 1px solid var(--line);
     background: var(--sb);
     display: flex;

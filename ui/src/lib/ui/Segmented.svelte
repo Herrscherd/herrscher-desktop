@@ -14,9 +14,10 @@ interface Props {
   selectOnEnter?: boolean;
   loose?: boolean;
   boxedLabels?: boolean;
+  wrap?: boolean;
 }
 
-let { label, options, value, onselect, selectOnEnter, loose = false, boxedLabels = false }: Props = $props();
+let { label, options, value, onselect, selectOnEnter, loose = false, boxedLabels = false, wrap = false }: Props = $props();
 
 let inputs: (HTMLInputElement | undefined)[] = $state([]);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
@@ -49,7 +50,7 @@ function handleKey(event: KeyboardEvent, index: number) {
 }
 </script>
 
-<fieldset class="seg" class:loose class:boxed={boxedLabels} aria-label={label}>
+<fieldset class="seg" class:loose class:boxed={boxedLabels} class:wrap aria-label={label}>
   {#each options as option, index (option.value)}
     <label class="option" class:on={index === selectedIndex}>
       <input
@@ -142,5 +143,15 @@ function handleKey(event: KeyboardEvent, index: number) {
 
   .seg.loose .option {
     line-height: 17.4px;
+  }
+
+  .seg.wrap {
+    height: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .seg.wrap .option {
+    white-space: nowrap;
   }
 </style>

@@ -52,19 +52,19 @@ function onopen() {
   list.rest("none");
 }
 
-function choose(option: BranchOption, close: (restoreFocus: boolean) => void) {
+function choose(option: BranchOption, close: () => void) {
   query = "";
   value = option.name;
-  close(true);
+  close();
 }
 
-function commitTyped(close: (restoreFocus: boolean) => void) {
+function commitTyped(close: () => void) {
   const resolved = resolveTypedBranch(query, options);
   query = "";
   if (resolved !== null) {
     value = resolved;
   }
-  close(true);
+  close();
 }
 </script>
 

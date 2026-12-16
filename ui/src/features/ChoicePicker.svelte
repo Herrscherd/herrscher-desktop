@@ -28,9 +28,9 @@ function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
 
-function choose(option: Option, close: (restoreFocus: boolean) => void) {
+function choose(option: Option, close: () => void) {
   value = option.value;
-  close(true);
+  close();
 }
 </script>
 
@@ -45,7 +45,7 @@ function choose(option: Option, close: (restoreFocus: boolean) => void) {
   align="start"
 >
   {#snippet content()}
-    <Icon glyph={icon} size={13} tight={showLabel ? "start" : "both"} />
+    <Icon glyph={icon} size={13} />
     {#if showLabel}
       <Text tone="di" size="sm">{label}</Text>
     {/if}

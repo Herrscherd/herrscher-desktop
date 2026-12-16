@@ -26,7 +26,9 @@ function sessionWith(
     branch: "",
     account: "",
     task: "",
+    brief: "",
     parent: "",
+    previousAgents: [],
     usage:
       usage === null
         ? null
