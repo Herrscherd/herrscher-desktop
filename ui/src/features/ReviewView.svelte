@@ -698,12 +698,12 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             {/if}
           </Stack>
-          <Footer height={52} paddingX={4} fid="review-footer">
+          <Footer height={52} paddingX={4} gap={2} fid="review-footer">
             <Stack direction="row" gap={2} align="center" grow minWidthCss="0">
-              <Stack direction="row" gap={1} align="center" minWidthCss="0" fid="review-branch">
+              <span class="branch-readout" data-fid="review-branch">
                 <Icon glyph={GitBranch} size={13} tone="mu" />
                 <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
-              </Stack>
+              </span>
               <Text tone="di" fid="review-arrow">→</Text>
               <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
               <Stack direction="row" gap={2} align="center" grow justify="end" minWidthCss="0" scrollX>
@@ -770,3 +770,15 @@ function onkeydown(event: KeyboardEvent) {
     {/if}
   {/if}
 </Pane>
+
+<style>
+  .branch-readout {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--mu);
+    white-space: nowrap;
+  }
+</style>

@@ -24,7 +24,7 @@ let { fid = undefined, children, decorative = false }: Props = $props();
     flex: none;
     background: var(--kbd);
     box-shadow: inset 0 -1px 0 var(--kbd-edge);
-    font: 500 10px var(--mono);
+    font: 500 10px "JetBrains Mono", monospace;
     color: var(--mu);
   }
 </style>
