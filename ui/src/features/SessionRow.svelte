@@ -23,7 +23,6 @@ import {
 } from "../lib/ui";
 import { activityLabel, activityReading } from "../model/activity";
 import { isCapPause } from "../model/cap";
-import { formatDollars } from "../model/format";
 import { activityInstant, sessionBadge } from "../model/groups";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { type Session, titleOf } from "../model/sessions";
@@ -67,9 +66,9 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
 <RowWithAction revealed={pinned}>
   {#snippet main()}
     <ListItem {active} onclick={() => onselect(session.name)}>
-      <Stack direction="row" gap={2} align="center">
+      <Stack direction="row" gapCss="var(--space-6)" align="center" height={16}>
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
-        <Text size="xs" tone="di" truncate>{project}</Text>
+        <Text size="caption" tone="di" truncate>{project}</Text>
         <Spacer />
         {#if busy}
           <Icon glyph={LoaderCircle} size={12} tone="info" spin />
@@ -91,28 +90,26 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
         {#if isCapPause(session)}
           <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
         {:else if elapsedText !== ""}
-          <Text size="xs" tone={busy ? "info" : badge.kind === "paused" ? "warn" : "di"} numeric truncate>
+          <Text size="caption" tone={busy ? "info" : badge.kind === "paused" ? "warn" : "di"} numeric truncate>
             {elapsedText}
           </Text>
         {/if}
       </Stack>
       <Text tone={active ? "fg" : "title"} weight={active ? 500 : 400} truncate>{title}</Text>
-      <Stack direction="row" gap={2} align="center">
-        {#if session.agent !== ""}
-          <Text size="xs" tone="di" truncate>{session.agent}</Text>
-        {/if}
-        {#if session.usage !== null}
-          <Text size="xs" tone="di" numeric>{formatDollars(language, session.usage.cost)}</Text>
-        {/if}
-        <Spacer />
-        {#if subagents > 0}
-          <Icon glyph={Bot} size={12} tone="agent" />
-          <Text size="xs" tone="agent" numeric>{subagents}</Text>
-        {/if}
-        {#each session.gateways as gateway (gateway)}
-          <Icon glyph={Radio} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
-        {/each}
-      </Stack>
+      {#if session.branch !== ""}
+        <Stack direction="row" gapCss="var(--space-7)" align="center" height={17}>
+          <Text tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
+          {#if subagents > 0}
+            <Stack direction="row" gapCss="var(--space-3)" align="center">
+              <Icon glyph={Bot} size={12} tone="agent" />
+              <Text size="xs" tone="agent" numeric>{subagents}</Text>
+            </Stack>
+          {/if}
+          {#each session.gateways as gateway (gateway)}
+            <Icon glyph={Radio} size={12} tone="di" label={t("gateway.named", { name: gateway })} />
+          {/each}
+        </Stack>
+      {/if}
     </ListItem>
   {/snippet}
   {#snippet action()}

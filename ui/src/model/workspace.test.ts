@@ -1487,6 +1487,35 @@ describe("Workspace signals", () => {
     expect(workspace.spend24h).toBe(3.5);
   });
 
+  it("titles a session from its overview when the session info has no title", async () => {
+    scriptedReplies.overview = replyWith(
+      JSON.stringify([
+        { name: sessionName, state: "idle", cost: 0, last_ts: null, title: "Vue seule" },
+      ]),
+    );
+    await workspace.refresh();
+    expect(workspace.sessions[0]?.title).toBe("Vue seule");
+  });
+
+  it("glues a title that arrives after the session list was loaded", async () => {
+    let releaseOverview!: (outcome: CommandOutcome) => void;
+    scriptedReplies.overview = new Promise<CommandOutcome>((resolve) => {
+      releaseOverview = resolve;
+    });
+    const pending = workspace.refresh();
+    await settle();
+    expect(workspace.sessions[0]?.title).toBe("");
+    releaseOverview(
+      replyWith(
+        JSON.stringify([
+          { name: sessionName, state: "idle", cost: 0, last_ts: null, title: "Titre tardif" },
+        ]),
+      ),
+    );
+    await pending;
+    expect(workspace.sessions[0]?.title).toBe("Titre tardif");
+  });
+
   it("reports a refused signal with the daemon's reason", async () => {
     scriptedReplies.overview = refusedWith("pas de session");
     await workspace.refresh();
