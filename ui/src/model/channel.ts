@@ -42,7 +42,7 @@ export interface ChannelMessage {
   key: string;
   name: string;
   text: string;
-  claude: boolean;
+  principal: boolean;
 }
 
 export function channelMessages(rows: readonly ChannelRow[], parent: string): ChannelMessage[] {
@@ -56,7 +56,7 @@ export function channelMessages(rows: readonly ChannelRow[], parent: string): Ch
       key: `${row.name}:${entry.key}`,
       name: entry.kind === "user" ? entry.author : row.name,
       text: entry.text,
-      claude: entry.kind === "assistant" && row.name === parent,
+      principal: entry.kind === "assistant" && row.name === parent,
     });
   }
   return messages;

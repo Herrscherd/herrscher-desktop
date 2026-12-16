@@ -335,6 +335,7 @@ onMount(() => {
     />
     <SubagentsView
       {workspace}
+      {registry}
       parent={subagentsScreen.parent}
       focus={subagentsScreen.focus}
       mode={subagentsScreen.mode}

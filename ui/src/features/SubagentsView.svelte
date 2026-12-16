@@ -5,6 +5,7 @@ import { ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, Icon,
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
+import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { statusTone, titleOf } from "../model/sessions";
 import { launchedByText, subagentThread } from "../model/subagents";
@@ -18,6 +19,7 @@ import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
 interface Props {
   workspace: Workspace;
+  registry: Registry;
   parent: string;
   focus: string;
   mode: SubagentsMode;
@@ -26,10 +28,11 @@ interface Props {
   onsalon: (parent: string) => void;
 }
 
-let { workspace, parent, focus, mode, onconversation, onfil, onsalon }: Props = $props();
+let { workspace, registry, parent, focus, mode, onconversation, onfil, onsalon }: Props = $props();
 const { language, t } = useLocale();
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
+const brand = $derived(registry.brandMark(parentSession?.agent ?? ""));
 const entries = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const salonAgents = $derived(parentSession === null ? [] : [parentSession, ...entries]);
 const focusSession = $derived(focus === "" ? null : (workspace.sessions.find((session) => session.name === focus) ?? null));
@@ -93,7 +96,8 @@ onDestroy(() => salon.close());
                   name={message.name}
                   letter={letterOf(message.name)}
                   color={agentColorOf(message.name)}
-                  claude={message.claude}
+                  principal={message.principal}
+                  mark={message.principal ? brand : null}
                   text={message.text}
                 />
               {/each}
@@ -183,7 +187,7 @@ onDestroy(() => salon.close());
         {#if entries.length === 0}
           <EmptyState glyph={MessageSquare} title={t("subagents.empty")} />
         {:else}
-          <SalonChannel {salon} parent={parent} agents={salonAgents} />
+          <SalonChannel {salon} parent={parent} agents={salonAgents} {brand} />
         {/if}
       </Stack>
     </Pane>

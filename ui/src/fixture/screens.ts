@@ -1,5 +1,6 @@
 import { defaultAppearance } from "../model/profile";
 import { type FixtureFrame, salonTurns } from "./events";
+import { claudeBrandMark } from "./brand";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
@@ -250,6 +251,30 @@ const protocolRows = [
   ),
 ];
 
+const subagentProvider = {
+  kind: "claude",
+  declaration: {
+    brand: "claude.svg",
+    rail: [],
+    views: [],
+    settings: [],
+    panels: [],
+    menus: [],
+    palette: [],
+    status: [],
+    notices: [],
+    widgets: [],
+  },
+  icons: { "claude.svg": claudeBrandMark },
+};
+
+function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
+  return {
+    ...sessionReplies(profile, protocolRows),
+    "ui contributions --json": JSON.stringify([subagentProvider]),
+  };
+}
+
 function sessionReplies(
   profile: typeof maquetteProfile,
   rows: unknown[] = sessionRows,
@@ -297,16 +322,6 @@ const executionRules = [
   { rule: "deny git push --force origin master", origin: "locked", date: "" },
   { rule: "deny rm -rf ~ /", origin: "locked", date: "" },
 ];
-
-function dayWindowSpend(cost: number, now = new Date()) {
-  const currentHour = new Date(now);
-  currentHour.setMinutes(0, 0, 0);
-  const buckets = Array.from({ length: 24 }, (_, back) => ({
-    start: new Date(currentHour.getTime() - (23 - back) * 3_600_000).toISOString(),
-    cost: back === 23 ? cost : 0,
-  }));
-  return { spend: { cost, unpriced: [], buckets } };
-}
 
 const herrscherRules = [
   { rule: "allow scripts/check.sh", origin: "manual", date: "2026-11-20T18:02:00Z" },
@@ -431,7 +446,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
-      "usage --range=24h": JSON.stringify(dayWindowSpend(6.42)),
+      "usage --range=24h": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
       "usage --range=month": JSON.stringify(executionMonthSpend),
       "session list --json": JSON.stringify([
         { ...reviewedSessions[0], name: "herrscher", project: "herrscher", task: "" },
@@ -474,18 +489,18 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   SessionSousAgents: {
     kind: "session",
-    session: "protocole-client",
-    replies: sessionReplies(maquetteProfile, protocolRows),
+    session: "refonte-api",
+    replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentDetail: {
     kind: "session",
     session: "schema-draft",
-    replies: sessionReplies(maquetteProfile, protocolRows),
+    replies: sessionReplies(maquetteProfile),
   },
   SessionSousAgentsClair: {
     kind: "session",
-    session: "protocole-client",
-    replies: sessionReplies({ ...maquetteProfile, theme: "light" }, protocolRows),
+    session: "refonte-api",
+    replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
   },
   SubagentsSalon: {
     kind: "subagents",
@@ -493,7 +508,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     focus: "",
     mode: "salon",
     events: salonTurns,
-    replies: sessionReplies(maquetteProfile, protocolRows),
+    replies: subagentReplies(maquetteProfile),
   },
   SubagentsFil: {
     kind: "subagents",
@@ -501,13 +516,13 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     focus: "inventaire-tui",
     mode: "fil",
     events: salonTurns,
-    replies: sessionReplies(maquetteProfile, protocolRows),
+    replies: subagentReplies(maquetteProfile),
   },
   SubagentsLignee: {
     kind: "subagents",
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "lignee",
-    replies: sessionReplies(maquetteProfile, protocolRows),
+    replies: subagentReplies(maquetteProfile),
   },
 };
