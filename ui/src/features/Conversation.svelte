@@ -44,7 +44,6 @@ import type { Registry } from "../model/registry.svelte";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
-import AgentTurn from "./AgentTurn.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
@@ -54,7 +53,7 @@ import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
-import UserTurn from "./UserTurn.svelte";
+import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -188,21 +187,15 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
       {:else}
         <Column>
-          {#each blocks as block, index (block.key)}
-            {#if block.kind === "user"}
-              <UserTurn text={block.entry.text} />
-            {:else}
-              <AgentTurn
-                agent={session.agent}
-                account={session.account}
-                model={selectedInfo?.model ?? ""}
-                effort={selectedInfo?.effort ?? ""}
-                items={block.items}
-                live={running && !offline && index === blocks.length - 1 ? activity : null}
-                daemonNow={workspace.daemonNow}
-              />
-            {/if}
-          {/each}
+          <TranscriptBlocks
+            {blocks}
+            agent={session.agent}
+            account={session.account}
+            model={selectedInfo?.model ?? ""}
+            effort={selectedInfo?.effort ?? ""}
+            liveActivity={running && !offline ? activity : null}
+            daemonNow={workspace.daemonNow}
+          />
           <SubagentThread
             entries={thread}
             onopen={(name) => workspace.select(name)}

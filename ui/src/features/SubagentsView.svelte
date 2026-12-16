@@ -9,10 +9,9 @@ import { titleOf } from "../model/sessions";
 import { subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
-import AgentTurn from "./AgentTurn.svelte";
 import SalonFeed from "./SalonFeed.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
-import UserTurn from "./UserTurn.svelte";
+import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -58,21 +57,15 @@ onDestroy(() => salon.close());
           <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
         {:else}
           <Column>
-            {#each blocks as block (block.key)}
-              {#if block.kind === "user"}
-                <UserTurn text={block.entry.text} />
-              {:else}
-                <AgentTurn
-                  agent={focusSession.agent}
-                  account={focusSession.account}
-                  model={focusInfo?.model ?? ""}
-                  effort={focusInfo?.effort ?? ""}
-                  items={block.items}
-                  live={null}
-                  daemonNow={workspace.daemonNow}
-                />
-              {/if}
-            {/each}
+            <TranscriptBlocks
+              {blocks}
+              agent={focusSession.agent}
+              account={focusSession.account}
+              model={focusInfo?.model ?? ""}
+              effort={focusInfo?.effort ?? ""}
+              liveActivity={null}
+              daemonNow={workspace.daemonNow}
+            />
           </Column>
         {/if}
       </ScrollArea>
