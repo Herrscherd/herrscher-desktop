@@ -5,13 +5,12 @@ interface Props {
   label: string;
   children: Snippet;
   footer?: Snippet;
-  element?: HTMLElement | undefined;
 }
 
-let { label, children, footer, element = $bindable(undefined) }: Props = $props();
+let { label, children, footer }: Props = $props();
 </script>
 
-<nav class="rail" aria-label={label} bind:this={element}>
+<nav class="rail" aria-label={label}>
   {@render children()}
   {#if footer}
     <span class="push"></span>
