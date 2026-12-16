@@ -96,7 +96,7 @@ onMount(() => {
   .text-field.airy {
     height: 28px;
     border-radius: 7px;
-    background: var(--field-tint);
+    background: var(--field-tint, var(--field-fill));
     font-size: var(--fs-12-5);
     line-height: 18.125px;
   }
@@ -111,7 +111,7 @@ onMount(() => {
     min-width: 0;
     padding: 0 var(--field-inset, var(--space-8));
     border-radius: 7px;
-    background: var(--field-tint);
+    background: var(--field-tint, var(--field-fill));
     box-shadow: inset 0 0 0 1px var(--input);
     font: var(--fs-12-5) / 1 var(--font);
     color: var(--tx);
