@@ -169,11 +169,29 @@ async function openPage(
         route.fulfill({ contentType: "text/css", body: "" }),
       );
     }
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(`pageerror: ${error.stack ?? error.message}`));
+    page.on("console", (message) => {
+      if (message.type() === "error" || message.type() === "warning") {
+        pageErrors.push(`console.${message.type()}: ${message.text()}`);
+      }
+    });
     await page.goto(target.url, { waitUntil: "load" });
     await page.addStyleTag({
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
-    await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
+    try {
+      await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
+    } catch (error) {
+      const fids = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
+      );
+      const dialogs = await page.evaluate(() => document.querySelectorAll("[role='dialog']").length);
+      throw new Error(
+        `ready ${target.ready} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${dialogs})\n${pageErrors.join("\n")}`,
+        { cause: error },
+      );
+    }
     await page.evaluate(() => document.fonts.ready);
     const families = fontFaces.map(({ family }) => `16px "${family}"`);
     const loaded = await page.evaluate(async (faces) => {
