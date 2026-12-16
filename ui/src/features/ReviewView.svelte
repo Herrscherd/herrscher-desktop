@@ -715,7 +715,7 @@ function onkeydown(event: KeyboardEvent) {
               <Text tone="di" fid="review-arrow">→</Text>
               <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
             </Stack>
-            <Stack direction="row" gap={2} align="center" paddingCss="4px" scrollX>
+            <Stack direction="row" gap={2} align="center" scrollX>
               {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
                 <Button variant="ghost" size="sm" icon={Undo2} iconSize={13} disabled={actionBusy} fid="review-discard" onclick={() => { discarding = current.path; }}>
                   {t("review.discard.file")}

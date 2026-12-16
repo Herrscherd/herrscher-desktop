@@ -13,7 +13,7 @@ interface Props {
 let { fid = undefined, children, minHeight = 48, paddingX = 2 }: Props = $props();
 </script>
 
-<div class="footer" data-fid={fid} style:min-height={`${minHeight}px`} style:padding={`0 ${densitySpace(paddingX)}`} style:row-gap={densitySpace(2)}>{@render children()}</div>
+<div class="footer" data-fid={fid} style:min-height={`${minHeight}px`} style:padding={`0 ${densitySpace(paddingX)}`} style:gap={densitySpace(2)}>{@render children()}</div>
 <style>
   .footer {
     border-top: 1px solid var(--line);
