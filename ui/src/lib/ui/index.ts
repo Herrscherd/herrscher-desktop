@@ -47,6 +47,7 @@ export { default as LiveStatus } from "./LiveStatus.svelte";
 export { ListboxState } from "./listboxState.svelte";
 export { default as MenuItem } from "./MenuItem.svelte";
 export { default as MenuList } from "./MenuList.svelte";
+export { default as MetaBelow } from "./MetaBelow.svelte";
 export { default as Monogram } from "./Monogram.svelte";
 export { default as NavList } from "./NavList.svelte";
 export { default as Notice } from "./Notice.svelte";
