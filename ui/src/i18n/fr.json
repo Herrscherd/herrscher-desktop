@@ -1434,5 +1434,12 @@
   "gateways.stale": "Le daemon est hors ligne. Ce qui suit vient de la dernière lecture.",
   "gateways.none": "Aucune passerelle déclarée. Une passerelle apparaît quand un plugin la fournit.",
   "gateways.settings": "Réglages",
-  "gateways.settingsOf": "Réglages de {name}"
+  "gateways.settingsOf": "Réglages de {name}",
+  "subagents.changes.label": "Changements",
+  "subagents.changes.since": "depuis {base}",
+  "subagents.git.branch": "Branche",
+  "subagents.git.base": "Base",
+  "subagents.git.ahead": "En avance sur la base",
+  "subagents.git.unpushed": "Commits non poussés",
+  "subagents.git.none": "Aucun commit non poussé"
 }

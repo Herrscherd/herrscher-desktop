@@ -1434,5 +1434,12 @@
   "gateways.stale": "The daemon is offline. What follows comes from the last reading.",
   "gateways.none": "No gateway declared. A gateway appears when a plugin provides it.",
   "gateways.settings": "Settings",
-  "gateways.settingsOf": "Settings of {name}"
+  "gateways.settingsOf": "Settings of {name}",
+  "subagents.changes.label": "Changes",
+  "subagents.changes.since": "since {base}",
+  "subagents.git.branch": "Branch",
+  "subagents.git.base": "Base",
+  "subagents.git.ahead": "Ahead of base",
+  "subagents.git.unpushed": "Unpushed commits",
+  "subagents.git.none": "No unpushed commit"
 }

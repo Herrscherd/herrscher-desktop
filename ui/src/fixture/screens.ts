@@ -300,6 +300,23 @@ function subagentReplies(profile: typeof maquetteProfile): Record<string, string
   return {
     ...sessionReplies(profile, protocolRows),
     "session info": JSON.stringify(protocolInfos),
+    "session changes --name=inventaire-tui --json": JSON.stringify({
+      base: "master",
+      head: "inventaire-tui",
+      files: [],
+      totals: { files: 7, added: 312, removed: 48 },
+      truncated: false,
+    }),
+    "session git --name=inventaire-tui --json": JSON.stringify({
+      branch: "session/inventaire-tui",
+      base: "master",
+      pushed: false,
+      ahead: 2,
+      unpushed: [
+        { sha: "4f1c9a2e7b10", subject: "feat(protocole): inventaire des clients TUI" },
+        { sha: "9d03be6a51c4", subject: "test(protocole): cas des clients web" },
+      ],
+    }),
     "ui contributions --json": JSON.stringify([subagentProvider]),
   };
 }

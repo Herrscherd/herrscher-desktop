@@ -8,7 +8,7 @@ import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { statusTone, titleOf } from "../model/sessions";
-import { launchedByText, subagentThread } from "../model/subagents";
+import { launchedByText, type SideTab, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import SalonChannel from "./SalonChannel.svelte";
@@ -29,6 +29,7 @@ interface Props {
 }
 
 let { workspace, registry, parent, focus, mode, onconversation, onfil, onsalon }: Props = $props();
+let sideTab = $state<SideTab>("agents");
 const { language, t } = useLocale();
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
@@ -157,8 +158,8 @@ onDestroy(() => salon.close());
                   { value: "git", label: t("subagents.detail.git") },
                   { value: "agents", label: t("subagents.side.agents") },
                 ]}
-                value="agents"
-                onselect={() => {}}
+                value={sideTab}
+                onselect={(value) => (sideTab = value)}
               />
               <Spacer />
               <IconButton glyph={X} label={t("subagents.side.close")} onclick={() => onfil(parent, focus)} />
@@ -169,6 +170,7 @@ onDestroy(() => salon.close());
               info={focusInfo}
               daemonNow={workspace.daemonNow}
               brand={brand}
+              tab={sideTab}
               onbringback={(name) => workspace.select(name)}
               onstop={(name) => void workspace.interrupt(name)}
             />

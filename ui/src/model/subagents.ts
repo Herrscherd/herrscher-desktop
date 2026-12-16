@@ -191,3 +191,5 @@ export function launchedByText(
     time: clockOfDay(startedAt, language),
   });
 }
+
+export type SideTab = "context" | "git" | "agents";
