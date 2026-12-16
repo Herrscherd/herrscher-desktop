@@ -66,7 +66,7 @@ let { children, aside, lead, inset = false, full = false }: Props = $props();
   .label.full {
     display: block;
     width: 100%;
-    line-height: 15.95px;
+    line-height: var(--lh-15-95);
   }
 
   .label.full .title {

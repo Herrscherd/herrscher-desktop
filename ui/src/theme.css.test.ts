@@ -13,6 +13,16 @@ function declarationsOf(selector: string): Record<string, string> {
   return Object.fromEntries(declarations);
 }
 
+function propertiesOf(selector: string): Record<string, string> {
+  const start = css.indexOf(`${selector} {`);
+  expect(start, `bloc ${selector}`).toBeGreaterThan(-1);
+  const body = css.slice(start, css.indexOf("\n}", start));
+  const properties = [...body.matchAll(/^\s*([\w-]+):\s*(.+);$/gm)].map(
+    ([, name = "", value = ""]) => [name, value],
+  );
+  return Object.fromEntries(properties);
+}
+
 const root = declarationsOf(":root");
 
 describe("theme tokens", () => {
@@ -60,13 +70,11 @@ describe("theme tokens", () => {
     expect(root["lh-17-4"]).toBe("17.4px");
   });
 
-  it("range la teinte de l'avatar principal dans les palettes et la partage en une seule classe", () => {
-    expect(root["claude-tile"]).toBe("light-dark(#1f1a17, #1f1a17)");
-    expect(root["claude-edge"]).toBe(
-      "light-dark(rgba(217, 119, 87, 0.35), rgba(217, 119, 87, 0.35))",
-    );
-    expect(css).toContain(
-      ".avatar-principal {\n  background: var(--claude-tile);\n  box-shadow: inset 0 0 0 1px var(--claude-edge);\n}",
-    );
+  it("porte la teinte de l'avatar principal en valeur simple et la partage en une seule classe", () => {
+    expect(root["claude-tile"]).toBe("#1f1a17");
+    expect(root["claude-edge"]).toBe("rgba(217, 119, 87, 0.35)");
+    const avatar = propertiesOf(".avatar-principal");
+    expect(avatar.background).toBe("var(--claude-tile)");
+    expect(avatar["box-shadow"]).toBe("inset 0 0 0 1px var(--claude-edge)");
   });
 });

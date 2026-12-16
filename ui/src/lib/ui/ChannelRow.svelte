@@ -76,7 +76,7 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
   .badge {
     padding: 0 var(--space-5);
     height: 15px;
-    line-height: 15px;
+    line-height: var(--lh-15);
     border-radius: 4px;
     background: var(--agent-tint);
     color: var(--agent-soft);

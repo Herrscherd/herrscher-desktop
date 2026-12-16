@@ -51,8 +51,8 @@
   --tile: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
   --avatar: light-dark(#e2e2df, #262626);
   --avatar-edge: light-dark(#d0d0cc, #3a3a3a);
-  --claude-tile: light-dark(#1f1a17, #1f1a17);
-  --claude-edge: light-dark(rgba(217, 119, 87, 0.35), rgba(217, 119, 87, 0.35));
+  --claude-tile: #1f1a17;
+  --claude-edge: rgba(217, 119, 87, 0.35);
   --kbd: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
   --kbd-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.06));
   --code: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
@@ -152,7 +152,17 @@
   --fs-19: 19px;
   --fs-20: 20px;
   --fs-24: 24px;
+  --lh-14-3: 14.3px;
+  --lh-15: 15px;
+  --lh-15-95: 15.95px;
+  --lh-16-25: 16.25px;
+  --lh-16-675: 16.675px;
   --lh-17-4: 17.4px;
+  --lh-18-125: 18.125px;
+  --lh-19: 19px;
+  --lh-19-575: 19.575px;
+  --lh-20: 20px;
+  --lh-21: 21px;
   --space-1: 1px;
   --space-2: 2px;
   --space-3: 3px;
