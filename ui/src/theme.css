@@ -234,8 +234,6 @@
     --card-raised: #ffffff;
     --avatar: #e2e2df;
     --avatar-edge: #d0d0cc;
-    --claude-tile: #1f1a17;
-    --claude-edge: rgba(217, 119, 87, 0.35);
     --swatch-ink: #0a0a0a;
     --avatar-tile: #ece8f3;
   }
@@ -347,8 +345,6 @@
   --card-raised: #ffffff;
   --avatar: #e2e2df;
   --avatar-edge: #d0d0cc;
-  --claude-tile: #1f1a17;
-  --claude-edge: rgba(217, 119, 87, 0.35);
   --swatch-ink: #0a0a0a;
   --avatar-tile: #ece8f3;
 }
