@@ -1636,6 +1636,17 @@ describe("Workspace signals", () => {
     expect(workspace.pullRequests[sessionName]).toEqual({ kind: "unavailable", reason: null });
   });
 
+  it("gives the fallback text when a refused pull request has no reason", async () => {
+    scriptedReplies["pr show"] = refusedWith("");
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await workspace.loadPullRequest(sessionName);
+    expect(workspace.pullRequests[sessionName]).toEqual({
+      kind: "unavailable",
+      reason: translator("fr")("daemon.noDetail"),
+    });
+  });
+
   it("keeps the recorded state and the checks when the status is refused, with the reason", async () => {
     scriptedReplies["pr show"] = replyWith(pullRequestJson);
     scriptedReplies["pr status"] = refusedWith("statut indisponible");

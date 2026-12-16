@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { type DataColumn, DataTable, Notice, SearchField, Stack, Text } from "../lib/ui";
+import { failureDetail, failureLead } from "../model/failure";
 import type { Listing } from "../model/listing";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
 
@@ -44,8 +45,8 @@ $effect(() => {
     <Text tone="di">{t("agents.loading")}</Text>
   {:else if !found.ok}
     <Notice
-      lead={t(`failure.${found.failure.code}`)}
-      detail={found.failure.detail === "" ? t("daemon.noDetail") : found.failure.detail}
+      lead={failureLead(found.failure, t)}
+      detail={failureDetail(found.failure, t)}
     />
   {:else if found.items.length === 0}
     <Text tone="di">{t("agents.memory.none")}</Text>

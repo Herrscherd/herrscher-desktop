@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CommandOutcome } from "../daemon";
+import { translator } from "../i18n";
 import { actionOutcome, type BlockToast, dismissToast, maxToasts, pushToast } from "./blockToasts";
+
+const translate = translator("fr");
 
 function toast(id: number): BlockToast {
   return { id, tone: "ok", text: `t${id}` };
@@ -30,7 +33,7 @@ describe("actionOutcome", () => {
       ok: true,
       reply: { kind: "done", text: "fait", notice: "", output: "" },
     } as CommandOutcome;
-    expect(actionOutcome(outcome, "ok")).toEqual({ tone: "ok", text: "fait" });
+    expect(actionOutcome(outcome, "ok", translate)).toEqual({ tone: "ok", text: "fait" });
   });
 
   it("falls back to the notice, then to the default text, when the reply has no text", () => {
@@ -42,8 +45,11 @@ describe("actionOutcome", () => {
       ok: true,
       reply: { kind: "done", text: "", notice: "", output: "" },
     } as CommandOutcome;
-    expect(actionOutcome(withNotice, "ok")).toEqual({ tone: "ok", text: "rien à faire" });
-    expect(actionOutcome(bare, "ok")).toEqual({ tone: "ok", text: "ok" });
+    expect(actionOutcome(withNotice, "ok", translate)).toEqual({
+      tone: "ok",
+      text: "rien à faire",
+    });
+    expect(actionOutcome(bare, "ok", translate)).toEqual({ tone: "ok", text: "ok" });
   });
 
   it("turns a refusal into an error with its reason", () => {
@@ -51,7 +57,7 @@ describe("actionOutcome", () => {
       ok: true,
       reply: { kind: "refused", reason: "interdit", notice: "" },
     } as CommandOutcome;
-    expect(actionOutcome(outcome, "ok")).toEqual({ tone: "err", text: "interdit" });
+    expect(actionOutcome(outcome, "ok", translate)).toEqual({ tone: "err", text: "interdit" });
   });
 
   it("turns a daemon failure into an error with its detail", () => {
@@ -59,6 +65,25 @@ describe("actionOutcome", () => {
       ok: false,
       failure: { code: "daemon_unreachable", detail: "hors ligne" },
     } as CommandOutcome;
-    expect(actionOutcome(outcome, "ok")).toEqual({ tone: "err", text: "hors ligne" });
+    expect(actionOutcome(outcome, "ok", translate)).toEqual({ tone: "err", text: "hors ligne" });
+  });
+
+  it("gives the fallback text to a refusal or a failure without detail", () => {
+    const refused = {
+      ok: true,
+      reply: { kind: "refused", reason: "", notice: "" },
+    } as CommandOutcome;
+    const failed = {
+      ok: false,
+      failure: { code: "daemon_unreachable", detail: "" },
+    } as CommandOutcome;
+    expect(actionOutcome(refused, "ok", translate)).toEqual({
+      tone: "err",
+      text: translate("daemon.noDetail"),
+    });
+    expect(actionOutcome(failed, "ok", translate)).toEqual({
+      tone: "err",
+      text: translate("daemon.noDetail"),
+    });
   });
 });
