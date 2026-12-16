@@ -125,6 +125,76 @@ const maquetteProfile = {
   rail: { order: [], hidden: [], icons: {} },
 };
 
+function appIcon(body: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+
+const contributedRail = [
+  {
+    id: "mails",
+    label: "Mails",
+    icon: appIcon(
+      '<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" />',
+    ),
+    opens: "mails",
+    order: 1,
+  },
+  {
+    id: "artefacts",
+    label: "Artefacts",
+    icon: appIcon(
+      '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z" /><rect x="3" y="14" width="7" height="7" rx="1" /><circle cx="17.5" cy="17.5" r="3.5" />',
+    ),
+    opens: "artefacts",
+    order: 2,
+  },
+  {
+    id: "images",
+    label: "Images",
+    icon: appIcon(
+      '<path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" /><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" /><circle cx="13" cy="7" r="1" fill="currentColor" /><rect x="8" y="2" width="14" height="14" rx="2" />',
+    ),
+    opens: "images",
+    order: 3,
+  },
+  {
+    id: "fichiers",
+    label: "Fichiers",
+    icon: appIcon(
+      '<path d="M10 16h.01" /><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /><path d="M21.946 12.013H2.054" /><path d="M6 16h.01" />',
+    ),
+    opens: "fichiers",
+    order: 4,
+  },
+  {
+    id: "agenda",
+    label: "Agenda",
+    icon: appIcon(
+      '<path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" />',
+    ),
+    opens: "agenda",
+    order: 5,
+  },
+];
+
+const contributedAppsReplies = {
+  "ui contributions --json": JSON.stringify([
+    {
+      kind: "fixture",
+      declaration: {
+        brand: "",
+        rail: contributedRail,
+        views: contributedRail.map((entry) => ({
+          id: entry.opens,
+          title: entry.label,
+          params: [],
+        })),
+      },
+      icons: {},
+    },
+  ]),
+};
+
 const sessionStartedAt = "2026-12-15T08:00:00Z";
 
 function sessionRow(
@@ -332,6 +402,7 @@ const followedSession = {
 
 const followedSessionReplies = {
   ...sessionReplies(maquetteProfile),
+  ...contributedAppsReplies,
   "session list --json": JSON.stringify([followedSession]),
 };
 
@@ -381,6 +452,7 @@ const longReviewedBranch =
 function reviewReplies(base: string, branch: string, gitAvailable = true): Record<string, string> {
   return {
     ...shellReplies,
+    ...contributedAppsReplies,
     "session list --json": JSON.stringify(reviewedSessions),
     [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
       ...reviewedChanges,
@@ -612,6 +684,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { agent: "Rin" },
     replies: {
       ...sessionReplies(maquetteProfile),
+      ...contributedAppsReplies,
       "agent list --json": JSON.stringify(agentChoices),
       "agent show --name=Rin --json": JSON.stringify(rinProfile),
     },
@@ -665,6 +738,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "fleet",
     replies: {
       ...shellReplies,
+      ...contributedAppsReplies,
       "session list --json": JSON.stringify(fleetSessionRows),
       "session overview": JSON.stringify(fleetOverview),
       "session info": JSON.stringify(fleetSessionInfos),
