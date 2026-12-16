@@ -111,7 +111,7 @@ function sharingLabel(approved: boolean): string {
 <Stack direction="column" gap={6}>
   <Stack direction="column" gap={1}>
     <Text as="h2" size="lg" weight={600} tone="fg">{t("skills.title")}</Text>
-    <Text size="md" tone="mu" maxWidthCss="640px">{t("skills.intro")}</Text>
+    <Text size="md" tone="mu" maxWidthCss="var(--space-640)">{t("skills.intro")}</Text>
   </Stack>
 
   {#if stale}
@@ -153,13 +153,13 @@ function sharingLabel(approved: boolean): string {
     </Stack>
 
     <Stack direction="row" gap={5} align="start" wrap>
-      <Stack direction="column" gapCss="2px" basisCss="380px">
-        <Stack direction="row" gap={2} align="center" height={30}>
+      <Stack direction="column" gapCss="var(--space-2)" basisCss="var(--space-380)">
+        <Stack direction="row" gap={2} align="center" height="var(--space-30)">
           <SearchField
             bind:value={query}
             label={t("skills.searchLabel")}
             placeholder={t("skills.search")}
-            height={28}
+            height="var(--space-28)"
           />
           <Segmented
             label={t("skills.filter.label")}
@@ -177,7 +177,7 @@ function sharingLabel(approved: boolean): string {
           {#each visible as skill (skill.name)}
             <ListItem
               flush
-              height={52}
+              height="var(--space-52)"
               active={selected?.name === skill.name}
               onclick={() => {
                 picked = skill.name;
@@ -185,7 +185,7 @@ function sharingLabel(approved: boolean): string {
             >
               <Stack direction="row" gap={3} align="center" paddingX={1}>
                 <Monogram letter={wordInitials(skill.name)} size="lg" tone="skill" tint={skillTint(skill.name)} />
-                <Stack direction="column" gapCss="3px" grow>
+                <Stack direction="column" gapCss="var(--space-3)" grow>
                   <Stack direction="row" gap={2} align="center">
                     <Text weight={500} tone="fg" truncate minWidth="0" dense>{skill.name}</Text>
                     <Chip size="xs" tone={stateTone(skill)}>{stateLabel(skill)}</Chip>
@@ -205,7 +205,7 @@ function sharingLabel(approved: boolean): string {
       </Stack>
 
       {#if selected !== null}
-        <Stack direction="column" gap={3} grow basisCss="320px" paddingCss="0 0 20px">
+        <Stack direction="column" gap={3} grow basisCss="var(--space-320)" paddingCss="0 0 var(--space-20)">
           <Stack direction="row" gap={3} align="center">
             <Monogram letter={wordInitials(selected.name)} size="xl" tone="skill" tint={skillTint(selected.name)} />
             <Stack direction="column" gap={0} grow>

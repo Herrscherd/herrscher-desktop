@@ -8,7 +8,7 @@ interface Props {
   label: string;
   placeholder: string;
   width?: number;
-  height?: number;
+  height?: string;
   hint?: Snippet;
   ref?: HTMLInputElement | null;
 }
@@ -28,7 +28,7 @@ function clearOnEscape(event: KeyboardEvent) {
   class:sized={height !== undefined}
   style:width={width === undefined ? undefined : `${width}px`}
   style:flex={width === undefined ? undefined : "none"}
-  style:height={height === undefined ? undefined : `${height}px`}
+  style:height={height}
 >
   <Icon glyph={Search} size={14} tone="di" />
   <input

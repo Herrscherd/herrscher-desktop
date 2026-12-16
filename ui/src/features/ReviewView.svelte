@@ -550,7 +550,7 @@ function onkeydown(event: KeyboardEvent) {
       {#if name !== null && review.pullRequest === null}
         <Button variant="accent" size="sm" icon={GitPullRequest} iconSize={13} disabled={actionBusy} keyshortcuts={launchShortcut} fid="review-open-pr" onclick={() => { openingPr = true; }}>
           {t("review.openPr.send")}
-          <Stack direction="row" gapCss="8px" align="center">
+          <Stack direction="row" gapCss="var(--space-8)" align="center">
             <Kbd decorative fid="review-open-pr-ctrl">{launchKeys[0]}</Kbd>
             <Kbd decorative fid="review-open-pr-enter">{launchKeys[1]}</Kbd>
           </Stack>
@@ -559,7 +559,7 @@ function onkeydown(event: KeyboardEvent) {
     {/snippet}
     <Stack direction="column" grow relative>
       {#if reviewersPanel || changedFiles === 0 || filesOverlay}
-      <Stack direction="row" gap={2} align="center" paddingCss="0 16px" height={40} scrollX fid="review-tabs-bar">
+      <Stack direction="row" gap={2} align="center" paddingCss="0 var(--space-16)" height="var(--space-40)" scrollX fid="review-tabs-bar">
         <Tabs
           variant="bar"
           id="review-tabs"
@@ -599,14 +599,14 @@ function onkeydown(event: KeyboardEvent) {
       {#if tab === "files" && (!filesOverlay || filesShown)}
           {#snippet fileRows(folder: string, shown: FileRow[])}
           {#if folder !== ""}
-            <Stack direction="row" align="center" gap={2} height={28} paddingCss="0 8px">
+            <Stack direction="row" align="center" gap={2} height="var(--space-28)" paddingCss="0 var(--space-8)">
               <Icon glyph={Folder} size={13} tone="mu" />
               <Text size="sm" tone="tx" mono truncate>{folder}</Text>
             </Stack>
           {/if}
           {#each shown as { file, index } (file.path)}
             <ListboxOption id={optionId(index)} {index} selected={current?.path === file.path} row onchoose={() => chooseFile(file.path)}>
-              <Stack direction="row" gap={2} align="center" paddingCss={folder === "" ? undefined : "0 0 0 14px"}>
+              <Stack direction="row" gap={2} align="center" paddingCss={folder === "" ? undefined : "0 0 0 var(--space-14)"}>
                     <Icon glyph={file.path.endsWith(".md") ? FileText : FileCode} size={13} tone={file.path.endsWith(".md") ? "ok" : "warn"} />
                     {#if commentedPaths.has(file.path)}
                       <Icon glyph={MessageSquare} size={11} tone="warn" />
@@ -628,16 +628,16 @@ function onkeydown(event: KeyboardEvent) {
           <Sidebar label={t("review.filesLabel")} width={264}>
             {#snippet header()}
               <Stack direction="column" grow>
-                <Stack paddingCss="10px 0 6px">
+                <Stack paddingCss="var(--space-10) 0 var(--space-6)">
                   <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
                 </Stack>
-                <Stack direction="row" align="center" paddingCss="4px 12px 6px" marginCss="0 -8px" gapCss="normal" fid="review-counters">
+                <Stack direction="row" align="center" paddingCss="var(--space-4) var(--space-12) var(--space-6)" marginCss="0 calc(var(--space-8) * -1)" gapCss="normal" fid="review-counters">
                   <Text size="xs" tone="di" weight={500} numeric wrap="nowrap">{t(fileCountKey(changes.totals.files), { files: changes.totals.files })}, {t(commentCountKey(openThreads), { count: openThreads })}</Text>
                   <Spacer />
-                  <Stack marginCss="0 0 0 6px">
+                  <Stack marginCss="0 0 0 var(--space-6)">
                     <Text size="xs" tone="ok" numeric>+{changes.totals.added}</Text>
                   </Stack>
-                  <Stack marginCss="0 0 0 6px">
+                  <Stack marginCss="0 0 0 var(--space-6)">
                     <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
                   </Stack>
                 </Stack>
@@ -684,7 +684,7 @@ function onkeydown(event: KeyboardEvent) {
               <Text size="xs" tone="di">{t("review.noMatch")}</Text>
             {/if}
             <Listbox id={listId} label={t("review.filesLabel")} list={fileList} unbounded>
-            <Stack direction="column" paddingCss="0 4px">
+            <Stack direction="column" paddingCss="0 var(--space-4)">
               {#each visibleFolders as group (group.folder)}
                 {#if group.folder === ""}
                   {@render fileRows(group.folder, group.files)}
@@ -698,17 +698,17 @@ function onkeydown(event: KeyboardEvent) {
             </Listbox>
             {#snippet footer()}
               <Stack direction="column" gap={0} padding={3}>
-                <Stack paddingCss="0 0 6px">
+                <Stack paddingCss="0 0 var(--space-6)">
                   <Text size="xs" tone="di">{t("review.gate.label")}</Text>
                 </Stack>
                 {#if review.pullRequest !== null}
-                  <Stack direction="row" align="center" gap={2} height={24}>
+                  <Stack direction="row" align="center" gap={2} height="var(--space-24)">
                     <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
                       {t("git.checks")}: {t(`git.checksState.${review.pullRequest.checks}`)}
                     </Text>
                   </Stack>
                 {/if}
-                <Stack direction="row" align="center" gap={2} height={24}>
+                <Stack direction="row" align="center" gap={2} height="var(--space-24)">
                   {#if openThreads > 0}
                     <Icon glyph={CircleAlert} size={14} tone="warn" />
                   {/if}
@@ -777,7 +777,7 @@ function onkeydown(event: KeyboardEvent) {
       <Stack direction="row" align="stretch" grow>
           <Stack direction="column" grow>
             {#if current !== null}
-              <Stack direction="row" gap={1.5} align="center" paddingCss="0 16px" minHeight={40} narrowWrap sunk>
+              <Stack direction="row" gap={1.5} align="center" paddingCss="0 var(--space-16)" minHeight="var(--space-40)" narrowWrap sunk>
                 <Icon glyph={FileCode} size={14} tone="warn" />
                 <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
                 <Text size="xs" tone="ok" numeric>+{current.added}</Text>
@@ -851,10 +851,10 @@ function onkeydown(event: KeyboardEvent) {
                 {/if}
               {/if}
             </Stack>
-            <Footer minHeight={52} paddingX={4} fid="review-footer">
-              <Stack direction="row" gap={2} align="center" grow basisCss="120px" minWidthCss="140px">
+            <Footer minHeight="var(--space-52)" paddingX={4} fid="review-footer">
+              <Stack direction="row" gap={2} align="center" grow basisCss="var(--space-120)" minWidthCss="var(--space-140)">
                 <Text size="sm" tone="mu" wrap="nowrap">
-                  <Stack direction="row" gap={1} align="center" height={16.67} minWidthCss="0" fid="review-branch">
+                  <Stack direction="row" gap={1} align="center" height="var(--space-16-67)" minWidthCss="0" fid="review-branch">
                     <Icon glyph={GitBranch} size={13} tone="mu" />
                     <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
                   </Stack>
@@ -870,7 +870,7 @@ function onkeydown(event: KeyboardEvent) {
                 {/if}
                 <Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={actionBusy || openThreadCount(review.threads) === 0} label={sendAgentLabel(review.threads)} fid="review-send-agent" onclick={() => askAgent(name, review.threads)}>
                   {t("review.sendAgent")}
-                  <Stack direction="row" align="center" marginCss="0 0 0 2px">
+                  <Stack direction="row" align="center" marginCss="0 0 0 var(--space-2)">
                     <Chip tone="warn" size="xs" fid="review-send-agent-count">{openThreadCount(review.threads)}</Chip>
                   </Stack>
                 </Button>
@@ -892,7 +892,7 @@ function onkeydown(event: KeyboardEvent) {
           {#if reviewersPanel && (!reviewersOverlay || reviewersShown)}
           <SidePanel label={t("review.reviewers.label")} overlay={reviewersOverlay}>
             <Stack direction="column" gap={0}>
-              <Stack paddingCss="0 0 6px">
+              <Stack paddingCss="0 0 var(--space-6)">
                 <Text size="xs" tone="di" weight={500}>{t("review.reviewers.label")}</Text>
               </Stack>
               <Stack direction="column" gap={4}>

@@ -163,7 +163,7 @@ function closeDuplicate(created: string | null) {
 
 <Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow} gapCss="normal" fid="agent-detail">
   <Stack direction="column" grow>
-    <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : 43} paddingCss={panelBelow ? "8px 8px 8px 16px" : "0 8px 0 16px"}>
+    <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : "var(--space-43)"} paddingCss={panelBelow ? "var(--space-8) var(--space-8) var(--space-8) var(--space-16)" : "0 var(--space-8) 0 var(--space-16)"}>
       <Monogram letter={agentInitial(name)} />
       <Text as="h2" size="base" weight={500} tone="fg" wrap="nowrap">{name}</Text>
       <Stack direction="row" align="center" gap={2} grow scrollX basisCss={panelBelow ? "100%" : undefined}>
@@ -250,16 +250,16 @@ function closeDuplicate(created: string | null) {
           <AgentEngineCard profile={load.profile} onsaved={reload} />
           <Separator />
         {/if}
-        <Stack direction="column" gap={2} paddingCss="12px 14px">
+        <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
           <SectionLabel full>{t("agents.side.inHerrscher")}</SectionLabel>
-          <Stack direction="row" align="center" gap={2} highlight paddingCss="7px 8px">
+          <Stack direction="row" align="center" gap={2} highlight paddingCss="var(--space-7) var(--space-8)">
             <Monogram letter={previewGlyph} />
             <Stack direction="column" grow>
               <Text tone="fg" size="sm" truncate>{previewName}</Text>
               <Text size="xs" tone="di" truncate>{previewDescription}</Text>
             </Stack>
           </Stack>
-          <Stack direction="row" align="center" gap={2} paddingCss="0 8px">
+          <Stack direction="row" align="center" gap={2} paddingCss="0 var(--space-8)">
             <Monogram letter={previewGlyph} size="xs" />
             <Text size="sm" tone="fg">{previewName}</Text>
             {#each load.profile.tags as tag (tag)}
@@ -270,7 +270,7 @@ function closeDuplicate(created: string | null) {
         </Stack>
         {#each gateways as gateway (gateway.kind)}
           <Separator />
-          <Stack direction="column" gap={2} paddingCss="12px 14px">
+          <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
             <SectionLabel>
               <BrandMark name={gateway.kind} size="xxs" />
               {t("agents.side.onGateway", { gateway: gatewayTitle(gatewayChecks, gateway.kind, gatewayLabel(gateway.kind)) })}
@@ -280,7 +280,7 @@ function closeDuplicate(created: string | null) {
               <Text size="xs" tone="di">{t(stateLook(state).key)}</Text>
             {/if}
             {#if gateway.linked}
-              <Stack direction="row" align="center" gap={2} paddingCss="8px 10px">
+              <Stack direction="row" align="center" gap={2} paddingCss="var(--space-8) var(--space-10)">
                 <Monogram letter={previewGlyph} size="sm" />
                 <Stack direction="column" grow>
                   <Text tone="fg" size="sm" truncate>{previewName}</Text>

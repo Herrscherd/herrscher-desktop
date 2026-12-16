@@ -46,25 +46,25 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
 
 <SettingsPageHead title={t("settings.nav.notifications")} description={t("notices.description")} descriptionWidth="560px" />
 
-<Stack direction="row" align="center" gap={2} marginCss="22px 0 8px">
+<Stack direction="row" align="center" gap={2} marginCss="var(--space-22) 0 var(--space-8)">
   <Text as="h2" size="md" weight={500} tone="mu" leading="body">{t("notifications.byEvent")}</Text>
   <Text size="xs" tone="di">{t("notifications.byEventHint")}</Text>
 </Stack>
 
 <Card flush>
-  <Stack direction="row" align="center" height={36} paddingCss="0 14px" sunk>
+  <Stack direction="row" align="center" height="var(--space-36)" paddingCss="0 var(--space-14)" sunk>
     <Stack grow>
       <Text size="xs" tone="mu">{t("notifications.column.event")}</Text>
     </Stack>
-    <Stack basisCss="84px" align="center" justify="center" direction="row" gap={1}>
+    <Stack basisCss="var(--space-84)" align="center" justify="center" direction="row" gap={1}>
       <Icon glyph={Monitor} size={12} tone="di" />
       <Text size="xs" tone="mu">{t("notifications.column.desktop")}</Text>
     </Stack>
   </Stack>
   {#each builtinNotices as category (category)}
     {@const hint = noticeHints[category]}
-    <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px" divided>
-      <Stack basisCss="26px" align="center" justify="center">
+    <Stack direction="row" align="center" minHeight="var(--space-48)" paddingCss="var(--space-7) var(--space-14)" divided>
+      <Stack basisCss="var(--space-26)" align="center" justify="center">
         <Icon glyph={noticeGlyphs[category]} size={14} tone={noticeTones[category]} />
       </Stack>
       <Stack grow>
@@ -73,7 +73,7 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
           <Text size="xs" tone="di">{t(hint)}</Text>
         {/if}
       </Stack>
-      <Stack basisCss="84px" align="center" justify="center">
+      <Stack basisCss="var(--space-84)" align="center" justify="center">
         <Switch
           checked={!registry.mutedNotices.includes(category)}
           label={t(noticeLabels[category])}
@@ -84,14 +84,14 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
   {/each}
 </Card>
 
-<Stack marginCss="14px 0 0">
+<Stack marginCss="var(--space-14) 0 0">
   <Card flush>
-    <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px">
+    <Stack direction="row" align="center" minHeight="var(--space-48)" paddingCss="var(--space-7) var(--space-14)">
       <Stack grow>
         <Text tone="fg" leading="body">{t("notifications.away.title")}</Text>
         <Text size="xs" tone="di">{t("notifications.away.hint")}</Text>
       </Stack>
-      <Stack basisCss="84px" align="center" justify="center">
+      <Stack basisCss="var(--space-84)" align="center" justify="center">
         <Switch
           checked={registry.turnsOnlyWhenAway}
           label={t("notifications.away.title")}
@@ -99,12 +99,12 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
         />
       </Stack>
     </Stack>
-    <Stack direction="row" align="center" minHeight={48} paddingCss="7px 14px" divided>
+    <Stack direction="row" align="center" minHeight="var(--space-48)" paddingCss="var(--space-7) var(--space-14)" divided>
       <Stack grow>
         <Text tone="fg" leading="body">{t("notifications.quiet.title")}</Text>
         <Text size="xs" tone="di">{t("notifications.quiet.hint")}</Text>
       </Stack>
-      <Stack basisCss="84px" align="center" justify="center">
+      <Stack basisCss="var(--space-84)" align="center" justify="center">
         <Switch
           checked={registry.quietHours}
           label={t("notifications.quiet.title")}

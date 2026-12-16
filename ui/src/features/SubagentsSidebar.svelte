@@ -101,18 +101,18 @@ const hostCount = $derived(workspace.hostRows.length);
 
 {#snippet sessionRow(session: (typeof roots)[number])}
   <ListItem active={session.name === parent && focus === ""} onclick={() => onsalon(session.name)}>
-    <Stack direction="row" align="center" gapCss="6px" height={16}>
-      <Text size="xs" tone="di" fontSize="8px" weight={600}>{projectMonogram(projectMarkOf(session.project, workspace.projects))}</Text>
-      <Text size="xs" tone="di" fontSize="11.5px" truncate>{session.project}</Text>
+    <Stack direction="row" align="center" gapCss="var(--space-6)" height="var(--space-16)">
+      <Text size="xs" tone="di" fontSize="var(--fs-8)" weight={600}>{projectMonogram(projectMarkOf(session.project, workspace.projects))}</Text>
+      <Text size="xs" tone="di" fontSize="var(--fs-11-5)" truncate>{session.project}</Text>
       <Spacer />
-      <Text size="xs" tone="di" fontSize="11.5px">{t(statusLook[session.status].label)}</Text>
+      <Text size="xs" tone="di" fontSize="var(--fs-11-5)">{t(statusLook[session.status].label)}</Text>
     </Stack>
-    <Text tone={session.name === parent ? "fg" : "title"} fontSize="13px" lineHeight="var(--lh-19)" truncate>{titleOf(session)}</Text>
-    <Stack direction="row" align="center" justify="between" gapCss="7px" height={17}>
-      <Text size="xs" tone="di" fontSize="10.5px" mono truncate>{session.branch}</Text>
-      <Stack direction="row" align="center" gapCss="3px">
+    <Text tone={session.name === parent ? "fg" : "title"} fontSize="var(--fs-13)" lineHeight="var(--lh-19)" truncate>{titleOf(session)}</Text>
+    <Stack direction="row" align="center" justify="between" gapCss="var(--space-7)" height="var(--space-17)">
+      <Text size="xs" tone="di" fontSize="var(--fs-10-5)" mono truncate>{session.branch}</Text>
+      <Stack direction="row" align="center" gapCss="var(--space-3)">
         <Icon glyph={Bot} size={12} tone="agent" />
-        <Text size="xs" tone="di" fontSize="11px" numeric>{countsByParent.get(session.name) ?? 0}</Text>
+        <Text size="xs" tone="di" fontSize="var(--fs-11)" numeric>{countsByParent.get(session.name) ?? 0}</Text>
       </Stack>
     </Stack>
   </ListItem>

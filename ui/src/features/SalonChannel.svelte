@@ -30,7 +30,7 @@ function letterOf(name: string): string {
   <Stack direction="column" grow>
     <ChannelHead title={t("salon.channel")} description={t("salon.description")} />
     <ScrollArea label={t("salon.channel")} stickToEnd>
-      <Stack direction="column" paddingCss="0 20px 8px">
+      <Stack direction="column" paddingCss="0 var(--space-20) var(--space-8)">
         {#each messages as message (message.key)}
           <ChannelRow
             name={message.name}
@@ -45,7 +45,7 @@ function letterOf(name: string): string {
       </Stack>
     </ScrollArea>
     {#if active > 0}
-      <Stack paddingCss="0 0 0 44px">
+      <Stack paddingCss="0 0 0 var(--space-44)">
         <Text size="xs" tone="di">{t("salon.typing")}</Text>
       </Stack>
     {/if}

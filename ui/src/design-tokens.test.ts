@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { declarationsOf } from "./fixture/themeCss";
 
 const sourceRoot = new URL(".", import.meta.url).pathname;
 const libraryRoot = join(sourceRoot, "lib", "ui");
@@ -24,6 +25,7 @@ const libraryScripts = filesUnder(
   (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
 );
 const guardedFiles = [...styledFiles, ...libraryScripts];
+const svelteFiles = styledFiles.filter((path) => path.endsWith(".svelte"));
 const scriptFiles = filesUnder(
   sourceRoot,
   (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
@@ -209,6 +211,21 @@ const lineHeightProp = new RegExp(
   "g",
 );
 const sharedAvatarTokens = /var\(--claude-(?:tile|edge)\)/g;
+const lengthProps = ["paddingCss", "gapCss", "marginCss", "basisCss", "maxWidthCss", "minWidthCss"];
+const cssLengthPropNames = new RegExp(
+  String.raw`(?<![\w-])(?:${lengthProps.join("|")})\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const fontSizeProp = new RegExp(
+  String.raw`(?<![\w-])fontSize\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const heightProp = new RegExp(
+  String.raw`(?<![\w-])(?:height|minHeight)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{(${braceBody})\})`,
+  "g",
+);
+const tokenReference = /var\(--((?:space|fs)-[\w-]+)\)/g;
+const scriptBlock = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
 
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
@@ -409,13 +426,61 @@ function stringPixelOffenders(path: string, text: string): string[] {
   return offenders;
 }
 
-function lineHeightValue([, doubleQuoted, singleQuoted, expression]: RegExpMatchArray): string {
+function propValue([, doubleQuoted, singleQuoted, expression]: RegExpMatchArray): string {
   return doubleQuoted ?? singleQuoted ?? literalStringContents(expression ?? "");
 }
 
 function lineHeightPropOffenders(path: string, text: string): string[] {
   return [...text.matchAll(lineHeightProp)]
-    .filter((match) => pixelLength.test(lineHeightValue(match)))
+    .filter((match) => pixelLength.test(propValue(match)))
+    .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+}
+
+function pixelPropOffenders(pattern: RegExp, path: string, text: string): string[] {
+  return [...text.matchAll(pattern)]
+    .filter((match) => pixelLength.test(propValue(match)))
+    .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+}
+
+function cssLengthPropOffenders(path: string, text: string): string[] {
+  return pixelPropOffenders(cssLengthPropNames, path, text);
+}
+
+function fontSizePropOffenders(path: string, text: string): string[] {
+  return pixelPropOffenders(fontSizeProp, path, text);
+}
+
+function codeOutsideStrings(expression: string): string {
+  return expression.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+}
+
+function numericHeightOffenders(path: string, text: string): string[] {
+  return [...text.matchAll(heightProp)]
+    .filter(
+      (match) => match[3] !== undefined && /(?<![\w.$-])\d/.test(codeOutsideStrings(match[3])),
+    )
+    .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
+}
+
+function scriptBlocksOnly(text: string): string {
+  const visible: string[] = text.split("").map((char) => (char === "\n" ? "\n" : " "));
+  for (const match of text.matchAll(scriptBlock)) {
+    const start = (match.index ?? 0) + match[0].indexOf(">") + 1;
+    for (let index = 0; index < (match[1] ?? "").length; index++) {
+      visible[start + index] = text[start + index] ?? " ";
+    }
+  }
+  return visible.join("");
+}
+
+function scriptPixelOffenders(path: string, text: string): string[] {
+  return stringPixelOffenders(path, scriptBlocksOnly(text));
+}
+
+function undefinedTokenOffenders(path: string, text: string): string[] {
+  const tokens = declarationsOf(":root");
+  return [...text.matchAll(tokenReference)]
+    .filter((match) => tokens[match[1] ?? ""] === undefined)
     .map((match) => `${relative(sourceRoot, path)}:${lineOf(text, match.index)} ${match[0]}`);
 }
 
@@ -451,6 +516,26 @@ describe("tokens de design dans les composants", () => {
 
   it("n'écrit aucune longueur en px dans un littéral de chaîne ou de template des .ts hors tests", () => {
     expect(offendersIn(stringPixelOffenders, scriptFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune longueur px dans les props paddingCss, gapCss, marginCss, basisCss, maxWidthCss ou minWidthCss des composants Svelte", () => {
+    expect(offendersIn(cssLengthPropOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune taille de police px dans la prop fontSize des composants Svelte", () => {
+    expect(offendersIn(fontSizePropOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune hauteur numérique littérale dans les props height ou minHeight des composants Svelte", () => {
+    expect(offendersIn(numericHeightOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it("n'écrit aucune longueur px dans une chaîne du bloc <script> des composants Svelte", () => {
+    expect(offendersIn(scriptPixelOffenders, svelteFiles)).toEqual([]);
+  });
+
+  it("ne référence que des jetons --space-* et --fs-* définis dans :root de theme.css", () => {
+    expect(offendersIn(undefinedTokenOffenders, [...styledFiles, ...scriptFiles])).toEqual([]);
   });
 
   it("n'écrit la teinte de l'avatar principal que dans sa classe partagée", () => {
@@ -680,5 +765,77 @@ describe("tokens de design dans les composants", () => {
       "features/settingsLayout.ts:2 28px",
       "features/settingsLayout.ts:2 40px",
     ]);
+  });
+
+  it("signale une longueur px dans paddingCss ou maxWidthCss, littérale ou dans une expression", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(
+      cssLengthPropOffenders(
+        card,
+        '<Stack paddingCss="8px 0" gapCss={on ? "4px" : "var(--space-4)"}></Stack>',
+      ),
+    ).toEqual([
+      'lib/ui/Card.svelte:1 paddingCss="8px 0"',
+      'lib/ui/Card.svelte:1 gapCss={on ? "4px" : "var(--space-4)"}',
+    ]);
+    expect(cssLengthPropOffenders(card, "<Stack maxWidthCss={'-4px'}></Stack>")).toEqual([
+      "lib/ui/Card.svelte:1 maxWidthCss={'-4px'}",
+    ]);
+  });
+
+  it("ne signale pas paddingCss ou marginCss tokenisés, ni la valeur 0", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(
+      cssLengthPropOffenders(
+        card,
+        '<Stack paddingCss="var(--space-8) 0" marginCss="calc(var(--space-4) * -1) 0 0"></Stack>',
+      ),
+    ).toEqual([]);
+  });
+
+  it("signale une taille px dans la prop fontSize d'un composant Svelte", () => {
+    const text = join(libraryRoot, "Text.svelte");
+    expect(fontSizePropOffenders(text, '<Text fontSize="13.5px" weight={600}></Text>')).toEqual([
+      'lib/ui/Text.svelte:1 fontSize="13.5px"',
+    ]);
+    expect(fontSizePropOffenders(text, '<Text fontSize="var(--fs-13-5)"></Text>')).toEqual([]);
+  });
+
+  it("signale une hauteur numérique littérale dans height ou minHeight, y compris dans une expression", () => {
+    const stack = join(libraryRoot, "Stack.svelte");
+    expect(
+      numericHeightOffenders(stack, "<Stack height={24} minHeight={on ? undefined : 43}></Stack>"),
+    ).toEqual([
+      "lib/ui/Stack.svelte:1 height={24}",
+      "lib/ui/Stack.svelte:1 minHeight={on ? undefined : 43}",
+    ]);
+  });
+
+  it("ne signale pas une hauteur tokenisée, une variable ou un nombre dans une chaîne de height", () => {
+    const stack = join(libraryRoot, "Stack.svelte");
+    expect(
+      numericHeightOffenders(
+        stack,
+        '<Stack height="var(--space-24)" minHeight={rowHeight} style:height={h}></Stack>',
+      ),
+    ).toEqual([]);
+  });
+
+  it("signale une longueur px dans une chaîne du bloc <script> d'un composant, pas dans son balisage", () => {
+    const picker = join(libraryRoot, "PickerSplit.svelte");
+    expect(
+      scriptPixelOffenders(
+        picker,
+        '<script lang="ts">\nconst columns = [{ width: "150px" }];\n</script>\n<div style="width: 10px"></div>',
+      ),
+    ).toEqual(["lib/ui/PickerSplit.svelte:2 150px"]);
+  });
+
+  it("signale un jeton --space-* ou --fs-* absent de :root", () => {
+    const card = join(libraryRoot, "Card.svelte");
+    expect(undefinedTokenOffenders(card, '<Stack gapCss="var(--space-999)"></Stack>')).toEqual([
+      "lib/ui/Card.svelte:1 var(--space-999)",
+    ]);
+    expect(undefinedTokenOffenders(card, '<Stack gapCss="var(--space-16)"></Stack>')).toEqual([]);
   });
 });

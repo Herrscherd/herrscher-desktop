@@ -186,7 +186,7 @@ async function loadLearnedSkills() {
       />
     {:else}
       <Card grow>
-        <Stack direction="column" gap={1} paddingCss="10px 14px">
+        <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
           <Text size="xs" tone="di">{t("memory.kpi.skills")}</Text>
           <Stack direction="row" gap={2} align="center">
             <Text size="kpi" weight={600} numeric>{learned}</Text>
@@ -201,7 +201,7 @@ async function loadLearnedSkills() {
       <Text size="md" weight={500} tone="mu">{t("memory.recall.title")}</Text>
       <Card flush>
         {#if learnFailure !== null}
-          <Stack paddingCss="12px 14px">
+          <Stack paddingCss="var(--space-12) var(--space-14)">
             <Notice lead={failureLead(learnFailure, t)} detail={failureDetail(learnFailure, t)} />
           </Stack>
         {/if}
@@ -212,7 +212,7 @@ async function loadLearnedSkills() {
             {/snippet}
           </SettingRow>
         {:else}
-          <Stack paddingCss="12px 14px">
+          <Stack paddingCss="var(--space-12) var(--space-14)">
             <Notice
               lead={failureLead(learn.failure, t)}
               detail={failureDetail(learn.failure, t)}
@@ -228,18 +228,18 @@ async function loadLearnedSkills() {
       <SearchField bind:value={query} label={t("memory.search.label")} placeholder={t("memory.search.label")} width={180} />
     {/snippet}
     {#if searched === ""}
-      <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.search.hint")}</Text></Stack>
+      <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.search.hint")}</Text></Stack>
     {:else if found === null}
-      <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.search.loading")}</Text></Stack>
+      <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.search.loading")}</Text></Stack>
     {:else if !found.ok}
-      <Stack paddingCss="12px 14px">
+      <Stack paddingCss="var(--space-12) var(--space-14)">
         <Notice
           lead={failureLead(found.failure, t)}
           detail={failureDetail(found.failure, t)}
         />
       </Stack>
     {:else if found.items.length === 0}
-      <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.search.none")}</Text></Stack>
+      <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.search.none")}</Text></Stack>
     {:else}
       <DataTable label={t("memory.table.title")} columns={memoryColumns} rows={found.items} rowKey={(hit) => hit.key}>
         {#snippet cell(hit: MemoryHit, key: string)}
@@ -259,10 +259,10 @@ async function loadLearnedSkills() {
         <Chip tone="warn">{awaiting.length}</Chip>
       {/snippet}
       {#if awaiting.length === 0}
-        <Stack paddingCss="12px 14px"><Text size="sm" tone="di">{t("memory.skills.none")}</Text></Stack>
+        <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.skills.none")}</Text></Stack>
       {:else}
         {#each awaiting as skill (skill.name)}
-          <Stack direction="row" gap={3} align="center" paddingCss="10px 14px">
+          <Stack direction="row" gap={3} align="center" paddingCss="var(--space-10) var(--space-14)">
             <Monogram letter="/" size="sm" />
             <Stack direction="column" grow>
               <Text size="sm" tone="fg" mono>{skill.name}</Text>

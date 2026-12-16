@@ -253,9 +253,9 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColumn> = {
   title: { key: "title", label: "fleet.col.title" },
-  kind: { key: "kind", label: "fleet.col.kind", width: "160px", compactWidth: "76px" },
+  kind: { key: "kind", label: "fleet.col.kind", width: "var(--space-160)", compactWidth: "var(--space-76)" },
   model: { key: "model", label: "fleet.col.model", width: "18%", hideWhenCompact: true },
-  cost: { key: "cost", label: "fleet.col.cost", width: "96px", compactWidth: "72px" },
+  cost: { key: "cost", label: "fleet.col.cost", width: "var(--space-96)", compactWidth: "var(--space-72)" },
 };
 
 function columnOf(column: SortableColumn, activeSort: FleetSort): DataColumn {
@@ -274,7 +274,7 @@ const columns = $derived<DataColumn[]>([
   columnOf(sortableColumns.kind, sort),
   columnOf(sortableColumns.model, sort),
   { key: "host", label: t("fleet.col.host"), width: "10%", hideWhenCompact: true },
-  { key: "gateways", label: t("fleet.col.gateways"), width: "64px", hideWhenCompact: true },
+  { key: "gateways", label: t("fleet.col.gateways"), width: "var(--space-64)", hideWhenCompact: true },
   { key: "branch", label: t("fleet.col.branch"), width: "16%", hideWhenCompact: true },
   columnOf(sortableColumns.cost, sort),
 ]);
@@ -434,7 +434,7 @@ function gatewaysOf(session: string): readonly string[] {
           <Icon glyph={CircleAlert} size={13} tone={workspace.approvals.length > 0 ? "warn" : "mu"} />
           <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.approvals.title", { count: workspace.approvals.length })}</Text>
         {/snippet}
-        <Stack direction="column" gap={2} grow paddingCss="12px 14px">
+        <Stack direction="column" gap={2} grow paddingCss="var(--space-12) var(--space-14)">
           {#if workspace.approvals.length === 0}
             <Text size="xs" tone="di">{t("fleet.approvals.none")}</Text>
           {/if}
@@ -477,7 +477,7 @@ function gatewaysOf(session: string): readonly string[] {
               {/if}
           {/each}
         </Stack>
-        <Stack direction="row" gap={2} align="center" paddingCss="9px 12px" marginCss="auto 0 0" divided>
+        <Stack direction="row" gap={2} align="center" paddingCss="var(--space-9) var(--space-12)" marginCss="auto 0 0" divided>
           <Icon glyph={History} size={12} tone="di" />
           {#if grantedLabel !== null}
             <Text size="xs" tone="di" numeric>{grantedLabel}</Text>
@@ -523,10 +523,10 @@ function gatewaysOf(session: string): readonly string[] {
                   </Stack>
                 {/if}
                 {#if card.ramPercent !== null}
-                  <Stack direction="row" gap={2} align="center" marginCss="4px 0 0">
+                  <Stack direction="row" gap={2} align="center" marginCss="var(--space-4) 0 0">
                     <Text size="xs" tone="di" width="28px">{t("fleet.hosts.ramMeter")}</Text>
                     <Progress value={card.ramPercent / 100} label={t("fleet.hosts.ramMeter")} grow fill="mu" />
-                    <Stack direction="row" justify="end" minWidthCss="30px">
+                    <Stack direction="row" justify="end" minWidthCss="var(--space-30)">
                       <Text size="xs" tone="di" numeric>{percentText(card.ramPercent, language)}</Text>
                     </Stack>
                   </Stack>
@@ -565,7 +565,7 @@ function gatewaysOf(session: string): readonly string[] {
           {:else}
             <Bars
               label={t("fleet.spend.title")}
-              height={76}
+              height="var(--space-76)"
               bars={spendBuckets.map((bucket) => ({
                 height: barHeight(bucket.cost, spendBuckets),
                 title: formatDollars(language, bucket.cost),
@@ -617,7 +617,7 @@ function gatewaysOf(session: string): readonly string[] {
       {#snippet header()}
         <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content" fid="fleet-sessions-title">{t("fleet.sessionsTable")}</Text>
         <Spacer />
-        <Stack direction="row" gap={2} align="center" wrap paddingCss="4px" marginCss="-4px">
+        <Stack direction="row" gap={2} align="center" wrap paddingCss="var(--space-4)" marginCss="calc(var(--space-4) * -1)">
           <Button
             variant="ghost"
             size="sm"

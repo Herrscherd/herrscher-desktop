@@ -21,7 +21,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
 
 <SettingsPageHead title={t("settings.nav.editors")} description={t("editors.description")} descriptionWidth="560px" />
 
-<Stack gap={2} marginCss="16px 0 0">
+<Stack gap={2} marginCss="var(--space-16) 0 0">
   <Card bare>
     <SettingRow title={t("editors.mcp.title")} description={t("editors.mcp.description")}>
       {#snippet control()}

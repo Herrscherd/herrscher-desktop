@@ -137,14 +137,14 @@ async function save() {
 }
 </script>
 
-<Stack direction="column" gapCss="14px" paddingCss="16px 20px 0" grow>
+<Stack direction="column" gapCss="var(--space-14)" paddingCss="var(--space-16) var(--space-20) 0" grow>
     <Card flush>
       {#snippet header()}
         {t("agents.field.avatar")}
       {/snippet}
-      <Stack direction="row" gapCss="18px" paddingCss="14px" align="start">
+      <Stack direction="row" gapCss="var(--space-18)" paddingCss="var(--space-14)" align="start">
         <AvatarGlyph glyph={glyph} />
-        <Stack direction="column" gapCss="10px" grow>
+        <Stack direction="column" gapCss="var(--space-10)" grow>
           <Field variant="row" tall term={t("agents.field.avatar")}>
             <TextField
               bind:value={() => current.avatar, (next) => update("avatar", next)}
@@ -155,9 +155,9 @@ async function save() {
         </Stack>
       </Stack>
       <Separator />
-      <Stack direction="row" align="center" gapCss="18px" paddingCss="10px 14px" wrap>
+      <Stack direction="row" align="center" gapCss="var(--space-18)" paddingCss="var(--space-10) var(--space-14)" wrap>
         {#each renderSizes as size (size.px)}
-          <Stack direction="row" align="center" gapCss="8px">
+          <Stack direction="row" align="center" gapCss="var(--space-8)">
             <AvatarGlyph glyph={glyph} px={size.px} />
             <Text size="xs" tone="di">{size.label}</Text>
           </Stack>
@@ -174,7 +174,7 @@ async function save() {
           <Text size="caption" weight={400} lineHeight="var(--lh-16-675)" tone="di">{t("agents.section.identityHint")}</Text>
         </Stack>
       {/snippet}
-      <Stack direction="column" paddingCss="0 14px">
+      <Stack direction="column" paddingCss="0 var(--space-14)">
         <Field variant="row" tall term={t("agents.field.name")}>
           <TextField
             bind:value={() => current.name, (next) => update("name", next)}
@@ -228,7 +228,7 @@ async function save() {
       {#snippet header()}
         {t("agents.section.behavior")}
       {/snippet}
-      <Stack direction="column" paddingCss="4px 14px">
+      <Stack direction="column" paddingCss="var(--space-4) var(--space-14)">
         <Field variant="row" tall term={t("agents.field.reply")}>
           <Select
             framed
@@ -241,7 +241,7 @@ async function save() {
         </Field>
       </Stack>
     </Card>
-    <Stack direction="row" align="center" gap={2} height={44} paddingCss="0 14px 0 20px">
+    <Stack direction="row" align="center" gap={2} height="var(--space-44)" paddingCss="0 var(--space-14) 0 var(--space-20)">
       <Stack direction="row" grow>
         {#if refusal !== null}
           <Text size="sm" tone="err">{refusal}</Text>

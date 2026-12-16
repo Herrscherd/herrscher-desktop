@@ -123,7 +123,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 {/snippet}
 
 {#snippet threadStep(entry: ToolEntry)}
-  <Stack direction="row" align="center" gap={2} height={24}>
+  <Stack direction="row" align="center" gap={2} height="var(--space-24)">
     {#if entry.key === activeKey}
       <Icon glyph={LoaderCircle} size={12} tone="info" spin />
     {:else if entry.state === "failed"}
@@ -131,7 +131,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
     {:else}
       <Icon glyph={toolLook(entry.tool).glyph} size={12} tone="mu" />
     {/if}
-    <Text fontSize="12px" tone="mu">{@render toolLabel(entry, entry.key === activeKey)}</Text>
+    <Text fontSize="var(--fs-12)" tone="mu">{@render toolLabel(entry, entry.key === activeKey)}</Text>
   </Stack>
 {/snippet}
 
@@ -163,7 +163,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
           {/snippet}
         </DataTable>
       {:else if thread}
-        <Text fontSize="13px" lineHeight="1.55" tone="tx" wrap="pre">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
+        <Text fontSize="var(--fs-13)" lineHeight="1.55" tone="tx" wrap="pre">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
       {:else}
         <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
       {/if}
@@ -187,7 +187,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
   {#each items as item (item.key)}
     {#if item.kind === "steps"}
       {#if thread}
-        <Stack sunk rounded paddingCss="6px 10px" marginCss="2px 0 0">
+        <Stack sunk rounded paddingCss="var(--space-6) var(--space-10)" marginCss="var(--space-2) 0 0">
           {#each item.entries as entry (entry.key)}
             {@render threadStep(entry)}
           {/each}
@@ -221,11 +221,11 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 {/snippet}
 
 {#if thread}
-  <Stack direction="row" gap={3} align="start" paddingCss="8px 0 2px">
+  <Stack direction="row" gap={3} align="start" paddingCss="var(--space-8) 0 var(--space-2)">
     <TurnAvatar letter={agent.charAt(0).toUpperCase()} fill="var(--agent)" />
     <Stack gap={0} minWidthCss="0">
-      <Stack direction="row" align="center" gap={2} height={20}>
-        <Text fontSize="13px" weight={600} tone="agent">{agent === "" ? t("session.noAgent") : agent}</Text>
+      <Stack direction="row" align="center" gap={2} height="var(--space-20)">
+        <Text fontSize="var(--fs-13)" weight={600} tone="agent">{agent === "" ? t("session.noAgent") : agent}</Text>
         {#if model !== ""}
           <Chip tone="neutral" size="xs">{model}</Chip>
         {/if}

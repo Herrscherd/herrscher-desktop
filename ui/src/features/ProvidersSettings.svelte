@@ -180,17 +180,17 @@ function remedyFor(card: ProviderCard): string | null {
 }
 </script>
 
-<Stack direction="column" gapCss="0" maxWidthCss="840px" marginCss="0 auto" paddingCss="28px 40px 0">
-  <Stack direction="row" align="start" gapCss="16px" marginCss="0 0 4px" fid="header">
-    <Stack direction="column" grow gapCss="4px">
-      <Text as="h1" fontSize="16px" weight={600} tone="fg">{t("providers.title")}</Text>
-      <Text as="p" size="md" tone="mu" maxWidthCss="492.890625px" fid="provider-intro">{t("providers.intro")}</Text>
+<Stack direction="column" gapCss="0" maxWidthCss="var(--space-840)" marginCss="0 auto" paddingCss="var(--space-28) var(--space-40) 0">
+  <Stack direction="row" align="start" gapCss="var(--space-16)" marginCss="0 0 var(--space-4)" fid="header">
+    <Stack direction="column" grow gapCss="var(--space-4)">
+      <Text as="h1" fontSize="var(--fs-16)" weight={600} tone="fg">{t("providers.title")}</Text>
+      <Text as="p" size="md" tone="mu" maxWidthCss="var(--space-492-890625)" fid="provider-intro">{t("providers.intro")}</Text>
     </Stack>
     <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void load()}>{t("providers.detect")}</Button>
     <Spacer width={addProviderSlotPx} />
   </Stack>
 
-  <Stack direction="column" gapCss="0" marginCss="16px 0 0">
+  <Stack direction="column" gapCss="0" marginCss="var(--space-16) 0 0">
     {#if page === null}
       <Text as="p" size="sm" tone="di">{daemonOnline ? t("providers.loading") : t("providers.offline")}</Text>
     {:else}
@@ -212,12 +212,12 @@ function remedyFor(card: ProviderCard): string | null {
         {#each cards as card, index (card.name)}
           {@const open = isOpen(card, index)}
           {@const summary = summaryOf(card)}
-          <Stack marginCss="0 0 8px">
+          <Stack marginCss="0 0 var(--space-8)">
             <Card bare clip fid={`provider-${card.name}`}>
-              <Stack direction="row" align="center" gapCss="12px" paddingCss="12px 14px">
+              <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-12) var(--space-14)">
                 <BrandMark name={card.name} size="card" reserve />
-                <Stack direction="column" grow gapCss="1px">
-                  <Stack direction="row" align="center" gapCss="8px" wrap>
+                <Stack direction="column" grow gapCss="var(--space-1)">
+                  <Stack direction="row" align="center" gapCss="var(--space-8)" wrap>
                     <Text size="base" weight={500} tone="fg" wrap="anywhere">{identityLabel(card, t)}</Text>
                     <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                     {#if hasDefaultAccount(card)}
@@ -245,13 +245,13 @@ function remedyFor(card: ProviderCard): string | null {
               {#if open}
                 <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
                   <Stack wash="foot">
-                    <MetaBelow gapCss="0px" paddingCss="6px 14px" metaIndentCss={`calc(${avatarSlotPx}px + 12px)`} divided>
+                    <MetaBelow gapCss="0" paddingCss="var(--space-6) var(--space-14)" metaIndentCss={`calc(${avatarSlotPx}px + 12px)`} divided>
                       {#snippet lead()}
                         <Stack grow basisCss="0"><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
                       {/snippet}
                       {#snippet meta()}
-                        <Stack basisCss="110px"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
-                        <Stack basisCss="120px"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
+                        <Stack basisCss="var(--space-110)"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
+                        <Stack basisCss="var(--space-120)"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
                       {/snippet}
                       {#snippet trail()}
                         <Spacer width={actionSlotPx} />
@@ -263,11 +263,11 @@ function remedyFor(card: ProviderCard): string | null {
                     {#snippet accountBadge(letter: string)}
                       <Badge text={letter} size={22} shape="round" fontSize={10} fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
                     {/snippet}
-                    <MetaBelow gapCss="12px" paddingCss="8px 14px" metaIndentCss={`calc(${avatarSlotPx}px + 12px)`} divided>
+                    <MetaBelow gapCss="var(--space-12)" paddingCss="var(--space-8) var(--space-14)" metaIndentCss={`calc(${avatarSlotPx}px + 12px)`} divided>
                       {#snippet lead()}
                         <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                         <Stack direction="column" grow basisCss="0" gapCss="0">
-                          <Stack direction="row" align="center" gapCss="8px">
+                          <Stack direction="row" align="center" gapCss="var(--space-8)">
                             <Text size="md" weight={500} tone="fg" wrap="anywhere">{accountName(account)}</Text>
                             {#if account.isDefault}
                               <Chip outline>{t("health.default")}</Chip>
@@ -283,11 +283,11 @@ function remedyFor(card: ProviderCard): string | null {
                         </Stack>
                       {/snippet}
                       {#snippet meta()}
-                        <Stack basisCss="110px"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
-                        <Stack direction="row" align="center" gapCss="8px" basisCss="120px">
+                        <Stack basisCss="var(--space-110)"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
+                        <Stack direction="row" align="center" gapCss="var(--space-8)" basisCss="var(--space-120)">
                           {#if weekly !== undefined}
                             <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow fluid />
-                            <Stack basisCss="30px" justify="end">
+                            <Stack basisCss="var(--space-30)" justify="end">
                               <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
                             </Stack>
                           {:else}
@@ -302,7 +302,7 @@ function remedyFor(card: ProviderCard): string | null {
                   {/each}
                 </Stack>
                 {#if index === 0 && fallback !== null}
-                  <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
+                  <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" minHeight="var(--space-51-8)" divided>
                     <Spacer />
                     <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
                     <Select
@@ -318,10 +318,10 @@ function remedyFor(card: ProviderCard): string | null {
                 {/if}
               {/if}
               {#if open && card.models.length > 0}
-                <Stack direction="row" align="center" gapCss="24px" paddingCss="10px 14px" divided fid={`provider-${card.name}-models`}>
-                  <Stack direction="column" grow gapCss="6px">
+                <Stack direction="row" align="center" gapCss="var(--space-24)" paddingCss="var(--space-10) var(--space-14)" divided fid={`provider-${card.name}-models`}>
+                  <Stack direction="column" grow gapCss="var(--space-6)">
                     <Text size="base" tone="fg" weight={500}>{t("providers.models")}</Text>
-                    <Stack direction="row" wrap gapCss="4px">
+                    <Stack direction="row" wrap gapCss="var(--space-4)">
                       {#each card.models as model (model.id)}
                         <Chip outline height="22px" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
                       {/each}
@@ -331,7 +331,7 @@ function remedyFor(card: ProviderCard): string | null {
               {/if}
 
               {#if card.remedy !== null}
-                <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" divided wash="warn-faint">
+                <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" divided wash="warn-faint">
                   <Icon glyph={TriangleAlert} size={13} tone="warn" />
                   <Stack grow>
                     <Text size="sm" tone="warn">{isWarning(card) ? t("providers.reconnect") : noticeText(card.remedy)}</Text>
@@ -339,7 +339,7 @@ function remedyFor(card: ProviderCard): string | null {
                   <Button variant="primary" size="sm" onclick={() => toggleReconnect(card.name)}>{t("providers.reconnect.action")}</Button>
                 </Stack>
                 {#if reconnecting === card.name && remedyFor(card) !== null}
-                  <Stack direction="column" gapCss="8px" paddingCss="8px 14px">
+                  <Stack direction="column" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)">
                     <Preformatted text={remedyFor(card) ?? ""} />
                   </Stack>
                 {/if}
@@ -349,10 +349,10 @@ function remedyFor(card: ProviderCard): string | null {
         {/each}
 
         {#if compactCards.length > 0}
-          <Stack marginCss="0 0 8px">
+          <Stack marginCss="0 0 var(--space-8)">
             <Card bare clip>
               {#each compactCards as card, index (card.name)}
-                <Stack direction="row" align="center" gapCss="12px" paddingCss="9px 14px" divided={index > 0} fid={`provider-${card.name}`}>
+                <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-9) var(--space-14)" divided={index > 0} fid={`provider-${card.name}`}>
                   <BrandMark name={card.name} size="md" reserve />
                   <Stack grow><Text size="md" weight={500} tone="fg">{identityLabel(card, t)}</Text></Stack>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>

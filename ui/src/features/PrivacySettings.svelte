@@ -222,7 +222,7 @@ async function removeShare(share: ConnectionShare) {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={6} paddingCss="28px clamp(16px, 4vw, 40px) 0" maxWidthCss="840px">
+<Stack direction="column" gap={6} paddingCss="var(--space-28) clamp(var(--space-16), 4vw, var(--space-40)) 0" maxWidthCss="var(--space-840)">
   <Stack direction="column" gap={1}>
     <Text as="h2" size="lg" weight={600} tone="fg">{t("privacy.title")}</Text>
     <Text size="md" tone="mu">{t("privacy.intro")}</Text>

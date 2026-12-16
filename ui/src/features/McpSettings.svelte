@@ -338,7 +338,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         <Text size="xs" tone="di" mono truncate>{serverHost(server)}</Text>
       </Stack>
       <Stack direction="column" gap={0} align="end">
-        <Stack direction="row" gap={0} gapCss="3px">
+        <Stack direction="row" gap={0} gapCss="var(--space-3)">
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
             <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} />
           {/each}
@@ -363,7 +363,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     <Text tone="di">{t("mcp.self.absent")}</Text>
   {:else}
     <Card>
-      <Stack direction="column" gap={2} paddingCss="14px">
+      <Stack direction="column" gap={2} paddingCss="var(--space-14)">
         <Stack direction="row" gap={3} align="center">
           <Monogram glyph={Plug} size="xl" tone="tile" />
           <Stack direction="column" gap={0} grow>
@@ -407,7 +407,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     {/if}
     {#if needsConnection(server)}
       <Card tone="warn">
-        <Stack direction="row" gap={3} align="center" paddingCss="14px">
+        <Stack direction="row" gap={3} align="center" paddingCss="var(--space-14)">
           <Stack direction="column" gap={0} grow>
             <Text size="sm" weight={500} tone="fg">{t("mcp.connect.title")}</Text>
           </Stack>
@@ -424,7 +424,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       {/snippet}
       <Stack direction="column" gap={0} divided>
         {#each agentNames as agent (agent)}
-          <Stack direction="row" gap={3} align="center" paddingCss="8px 14px">
+          <Stack direction="row" gap={3} align="center" paddingCss="var(--space-8) var(--space-14)">
             <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} />
             <Text size="sm" tone="tx">{agent}</Text>
             <Switch
@@ -448,7 +448,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       {/snippet}
       <Stack direction="column" gap={0} divided>
         {#each serverTools(server) as tool (tool)}
-          <Stack direction="row" gap={3} align="center" paddingCss="8px 14px">
+          <Stack direction="row" gap={3} align="center" paddingCss="var(--space-8) var(--space-14)">
             <Text size="xs" tone="fg" mono truncate>{tool}</Text>
             <Segmented
               label={t("mcp.rule.label", { tool })}
@@ -468,7 +468,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   <Stack direction="row" gap={4} align="start">
     <Stack direction="column" gap={1} grow>
       <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("mcp.title")}</Text>
-      <Text size="md" tone="mu" maxWidthCss="620px">{t("mcp.intro")}</Text>
+      <Text size="md" tone="mu" maxWidthCss="var(--space-620)">{t("mcp.intro")}</Text>
     </Stack>
     <Button size="sm" variant="outline" icon={Download} iconSize={13} loose disabled={busy} onclick={() => (dialog = "import")}>{t("mcp.open.import")}</Button>
     <Button size="sm" variant="primary" icon={Plus} iconSize={13} loose disabled={busy} onclick={() => (dialog = "add")}>{t("mcp.dialog.add")}</Button>
@@ -513,7 +513,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 
   {#if importedBanner !== null}
     <Card>
-      <Stack direction="row" gap={3} align="center" paddingCss="10px 14px">
+      <Stack direction="row" gap={3} align="center" paddingCss="var(--space-10) var(--space-14)">
         <Icon glyph={Download} size={15} tone="tx" />
         <Text size="md" tone="tx">{t(importedBannerKey(importedBanner.count), { count: formatCount(language, importedBanner.count), from: importedBanner.from })}</Text>
       </Stack>
@@ -521,7 +521,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   {/if}
 
   <Stack direction="row" gap={5} wrap align="start">
-    <Stack direction="column" gap={2} basisCss="380px">
+    <Stack direction="column" gap={2} basisCss="var(--space-380)">
       <Select bind:value={picked} label={t("mcp.agents.label")} groups={agentGroups} />
       <Stack direction="row" gap={2} align="center">
         <Stack direction="column" gap={0} grow>
@@ -559,7 +559,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       {/each}
     </Stack>
 
-    <Stack direction="column" gap={3} grow paddingCss="0 0 20px">
+    <Stack direction="column" gap={3} grow paddingCss="0 0 var(--space-20)">
       {#if selectedServer !== undefined}
         {@render serverDetail(selectedServer)}
       {:else}
