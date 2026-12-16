@@ -60,6 +60,27 @@ describe("sélection de la fixture", () => {
   });
 });
 
+describe("fixtures de la Revue", () => {
+  it("choisit ReviewLongBranch, dont la branche dépasse la largeur du pied", () => {
+    const longBranch = fixtureScreens.ReviewLongBranch;
+    expect(fixtureOf("?fixture=ReviewLongBranch")).toBe(longBranch);
+    const gitKey = Object.keys(longBranch?.replies ?? {}).find((key) =>
+      key.startsWith("session git"),
+    );
+    const git = JSON.parse(gitKey === undefined ? "{}" : (longBranch?.replies[gitKey] ?? "{}"));
+    expect(git.branch.length).toBeGreaterThan(60);
+  });
+
+  it("choisit ReviewGitUnavailable, sans aucune réponse à session git", () => {
+    const unavailable = fixtureScreens.ReviewGitUnavailable;
+    expect(fixtureOf("?fixture=ReviewGitUnavailable")).toBe(unavailable);
+    const gitKeys = Object.keys(unavailable?.replies ?? {}).filter((key) =>
+      key.startsWith("session git"),
+    );
+    expect(gitKeys).toEqual([]);
+  });
+});
+
 describe("zoom de la fixture", () => {
   it("accepte un niveau de zoom valide", async () => {
     expect(await acceptZoom(100)).toBe(true);

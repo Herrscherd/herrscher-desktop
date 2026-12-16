@@ -225,12 +225,40 @@ const shellReplies = {
 };
 
 const executionDefaults = {
-  wait: "5m0s",
+  wait: "10m0s",
   wait_min: "1m0s",
   wait_max: "13m30s",
-  mode: "ask",
-  session_cost: 0,
+  mode: "accept-edits",
+  session_cost: 5,
   session_cost_max: 1000,
+  day_cost: 25,
+  day_cost_max: 1000,
+  subagents: true,
+  subscriptions: true,
+};
+
+const executionRules = [
+  { rule: "allow go test ./...", origin: "agreement", date: "2026-12-01T09:14:00Z" },
+  { rule: "ask git push *", origin: "default", date: "" },
+  { rule: "deny git push --force origin master", origin: "locked", date: "" },
+  { rule: "deny rm -rf ~ /", origin: "locked", date: "" },
+];
+
+const herrscherRules = [
+  { rule: "allow scripts/check.sh", origin: "manual", date: "2026-11-20T18:02:00Z" },
+];
+
+const executionMonthSpend = {
+  spend: {
+    cost: 80,
+    unpriced: [],
+    projects: [
+      { project: "neublox", cost: 32, tokens: 0 },
+      { project: "herrscher", cost: 28, tokens: 0 },
+      { project: "vogt", cost: 12, tokens: 0 },
+      { project: "karamon", cost: 8, tokens: 0 },
+    ],
+  },
 };
 
 const reviewedSession = "revue-desk";
@@ -292,17 +320,35 @@ const reviewedGit = {
   unpushed: [],
 };
 
-const reviewReplies: Record<string, string> = {
-  ...shellReplies,
-  "session list --json": JSON.stringify(reviewedSessions),
-  [`session changes --name=${reviewedSession} --json`]: JSON.stringify(reviewedChanges),
-  [`session git --name=${reviewedSession} --json`]: JSON.stringify(reviewedGit),
-  [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
-  [`session pr comments --name=${reviewedSession} --json`]: "[]",
-  "approve list --json": "[]",
-  "host list --json": "[]",
-  "schedule list --json": "[]",
-};
+const longReviewedBase =
+  "release/2026.12-refonte-de-la-liste-des-fichiers-et-des-commentaires-en-ligne";
+const longReviewedBranch =
+  "session/revue-desk-correction-de-la-troncature-des-noms-de-branche-longs";
+
+function reviewReplies(base: string, branch: string, gitAvailable = true): Record<string, string> {
+  return {
+    ...shellReplies,
+    "session list --json": JSON.stringify(reviewedSessions),
+    [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
+      ...reviewedChanges,
+      base,
+    }),
+    ...(gitAvailable
+      ? {
+          [`session git --name=${reviewedSession} --json`]: JSON.stringify({
+            ...reviewedGit,
+            base,
+            branch,
+          }),
+        }
+      : {}),
+    [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
+    [`session pr comments --name=${reviewedSession} --json`]: "[]",
+    "approve list --json": "[]",
+    "host list --json": "[]",
+    "schedule list --json": "[]",
+  };
+}
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
@@ -319,19 +365,41 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: {
       ...shellReplies,
       "approve defaults --json": JSON.stringify(executionDefaults),
-      "approve rules --json": "[]",
-      "usage --range=24h": JSON.stringify({ spend: { cost: 0, unpriced: [] } }),
-      "session list --json": "[]",
+      "approve rules --json": JSON.stringify(executionRules),
+      "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
+      "usage --range=24h": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
+      "usage --range=month": JSON.stringify(executionMonthSpend),
+      "session list --json": JSON.stringify([
+        { ...reviewedSessions[0], name: "herrscher", project: "herrscher", task: "" },
+      ]),
     },
   },
-  ReviewDiscard: { kind: "section", section: "sessions", replies: reviewReplies },
-  ReviewOpen: { kind: "view", view: "review", session: reviewedSession, replies: reviewReplies },
+  ReviewDiscard: {
+    kind: "section",
+    section: "sessions",
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
+  },
+  ReviewLongBranch: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(longReviewedBase, longReviewedBranch),
+  },
+  ReviewGitUnavailable: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
+  },
+  ReviewOpen: {
+    kind: "session",
+    session: reviewedSession,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
+  },
   Flotte: {
     kind: "view",
     view: "fleet",
     replies: {
       ...shellReplies,
-      "session list --json": "[]",
+      "session list --json": JSON.stringify(sessionRows),
       "usage --range 24h --json": JSON.stringify(usageLimits),
       "host list --json": "[]",
       "schedule list --json": "[]",

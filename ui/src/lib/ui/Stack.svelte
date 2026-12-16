@@ -17,6 +17,7 @@ interface Props extends Fidable {
   gapCss?: string | undefined;
   basisCss?: string | undefined;
   maxWidthCss?: string | undefined;
+  minWidthCss?: string | undefined;
   gutter?: boolean;
   height?: number | undefined;
   sunk?: boolean;
@@ -28,6 +29,7 @@ interface Props extends Fidable {
   divided?: boolean;
   wash?: Wash | undefined;
   minHeight?: number | undefined;
+  id?: string | undefined;
   children: Snippet;
 }
 
@@ -45,6 +47,7 @@ let {
   gapCss = undefined,
   basisCss = undefined,
   maxWidthCss = undefined,
+  minWidthCss = undefined,
   gutter = false,
   height = undefined,
   sunk = false,
@@ -56,6 +59,7 @@ let {
   divided = false,
   wash = undefined,
   minHeight = undefined,
+  id = undefined,
   children,
 }: Props = $props();
 
@@ -68,6 +72,7 @@ function revealFocused(event: FocusEvent) {
 
 <div
   class="stack"
+  {id}
   data-fid={fid}
   onfocusin={scrollX ? revealFocused : undefined}
   class:grow
@@ -91,6 +96,7 @@ function revealFocused(event: FocusEvent) {
       ? "24px"
       : undefined
     : densitySpace(paddingX)}
+  style:min-width={minWidthCss}
   style:max-width={maxWidthCss}
   style:width={maxWidthCss === undefined ? undefined : "100%"}
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
