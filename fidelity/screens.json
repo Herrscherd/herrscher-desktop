@@ -43,6 +43,14 @@
       "note": "La vue Lignée est construite et routée ; les écarts pixel restent à réaliser, l'entrée reste en-cours jusqu'à un rapport vert.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
+    },
+    {
+      "name": "ReglagesExecution",
+      "maquette": "design/maquettes/ReglagesExecution.dc.html",
+      "route": "/?fixture=ReglagesExecution",
+      "ready": "approvals-projects",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
     }
   ]
 }
