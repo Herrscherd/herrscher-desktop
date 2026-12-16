@@ -253,7 +253,7 @@ function remedyFor(card: ProviderCard): string | null {
                     <Stack direction="row" align="center" gapCss="12px" paddingCss="8px 14px" divided>
                       <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
                       <Stack direction="column" grow gapCss="0">
-                        <Stack direction="row" align="center" gapCss="8px" minHeight={19}>
+                        <Stack direction="row" align="center" gapCss="8px">
                           <Text size="md" weight={500} tone="fg">{accountName(account)}</Text>
                           {#if account.isDefault}
                             <Chip outline>{t("health.default")}</Chip>
@@ -282,12 +282,12 @@ function remedyFor(card: ProviderCard): string | null {
                 {#if index === 0 && fallback !== null}
                   <Stack direction="row" align="center" gapCss="8px" paddingCss="8px 14px" minHeight={51.8} divided>
                     <Spacer />
-                    <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
+                    <Text size="sm" tone="di" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
                     <Select
                       label={t("providers.fallback.label")}
                       groups={fallbackGroups}
                       framed
-                      width="190px"
+                      width="200px"
                       bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
                     />
                   </Stack>
