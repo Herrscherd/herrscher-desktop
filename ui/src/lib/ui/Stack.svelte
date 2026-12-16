@@ -19,6 +19,7 @@ interface BaseProps extends Fidable {
   gutter?: boolean;
   sunk?: boolean;
   highlight?: boolean;
+  rounded?: boolean;
   relative?: boolean;
   scrollY?: boolean;
   divided?: boolean;
@@ -71,6 +72,7 @@ let {
   height = undefined,
   sunk = false,
   highlight = false,
+  rounded = false,
   relative = false,
   scrollX = false,
   scrollY = false,
@@ -100,6 +102,7 @@ function revealFocused(event: FocusEvent) {
   class:narrowWrap
   class:sunk
   class:highlight
+  class:rounded
   class:relative
   class:scrollX
   class:scrollY
@@ -172,6 +175,10 @@ function revealFocused(event: FocusEvent) {
   .highlight {
     background: var(--active);
     border-radius: 8px;
+  }
+
+  .rounded {
+    border-radius: 6px;
   }
 
   .relative {

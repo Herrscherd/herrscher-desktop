@@ -32,6 +32,7 @@ import {
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
+import { effortText } from "../model/efforts";
 import { isTurnRunning } from "../model/events";
 import {
   focusShortcutKeys,
@@ -101,6 +102,8 @@ async function copyTerminal() {
 }
 
 const { language, t } = useLocale();
+
+const gatewayChecks = $derived(workspace.gatewayChecks);
 const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
@@ -111,7 +114,7 @@ const contextPercent = $derived.by(() => {
   return ratio === null ? null : Math.round(ratio * 100);
 });
 const toolbarModel = $derived(
-  [selectedInfo?.model ?? "", selectedInfo?.effort ?? ""].filter((part) => part !== "").join(", "),
+  [selectedInfo?.model ?? "", effortText(selectedInfo?.effort ?? "", t)].filter((part) => part !== "").join(", "),
 );
 const transcript = $derived(workspace.transcript);
 const blocks = $derived(groupTranscript(transcript.entries));
@@ -232,9 +235,10 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
             agent={session.agent}
             account={session.account}
             model={selectedInfo?.model ?? ""}
-            effort={selectedInfo?.effort ?? ""}
+            effort={effortText(selectedInfo?.effort ?? "", t)}
             liveActivity={running && !offline ? activity : null}
             daemonNow={workspace.daemonNow}
+            {gatewayChecks}
           />
           <SubagentThread
             entries={thread}

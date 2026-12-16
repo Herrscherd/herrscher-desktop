@@ -120,6 +120,7 @@ async function openPage(
     viewport: target.viewport,
     deviceScaleFactor: 1,
     locale: maquetteLocale,
+    timezoneId: "UTC",
   });
   try {
     const fonts = watchFonts(page);

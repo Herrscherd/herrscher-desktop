@@ -99,6 +99,7 @@ interface Envelope {
   protocol: number | null;
   session: string;
   seq: number;
+  atMs: number | null;
 }
 
 type Frame<T extends EventType, Payload extends object = object> = Envelope & {
@@ -120,7 +121,7 @@ export type EventFrame =
   | Frame<"project", { project: string | null }>
   | Frame<"backend_notice", { value: string | null }>
   | Frame<"input", { value: string | null }>
-  | Frame<"human", { who: string; text: string; attachments: string[] }>
+  | Frame<"human", { who: string; text: string; attachments: string[]; origin: string | null }>
   | Frame<"paused">
   | Frame<"interrupt">
   | Frame<"pick", { value: string | null }>
@@ -238,7 +239,7 @@ const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   project: { project: isText },
   backend_notice: { value: isText },
   input: { value: isText },
-  human: { who: isText, text: isText, attachments: arrayOf(isText) },
+  human: { who: isText, text: isText, attachments: arrayOf(isText), origin: isText },
   paused: {},
   interrupt: {},
   pick: { value: isText },
@@ -447,6 +448,7 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         who: textOf(fields.who),
         text: textOf(fields.text),
         attachments: listOf(fields.attachments, stringOf),
+        origin: nullableText(fields.origin),
       };
     case "paused":
     case "interrupt":
@@ -513,6 +515,7 @@ export function decodeEventFrame(raw: unknown): DecodedEvent {
     protocol: integerOf(raw.protocol),
     session: textOf(raw.session),
     seq: integerOf(raw.seq) ?? 0,
+    atMs: integerOf(raw.at_ms),
   };
   if (!isEventType(t)) {
     return { kind: "unknown", t, session: envelope.session, protocol: envelope.protocol, raw };

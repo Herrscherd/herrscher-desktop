@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkReady,
   checksByGroup,
+  defaultAccountOf,
   type HealthCheck,
   type HealthSnapshot,
   type HealthState,
@@ -117,6 +118,32 @@ describe("parseHealth", () => {
       snapshotJson('{"group":"backends","name":"claude","default":"yes","state":"ok"}'),
     );
     expect(snapshot?.checks[0]).toMatchObject({ isDefault: false });
+  });
+});
+
+describe("defaultAccountOf", () => {
+  const backend = (name: string, account: string, isDefault: boolean) =>
+    `{"group":"backends","name":"${name}","account":"${account}","default":${isDefault},"state":"ok"}`;
+
+  it("gives the account of the default backend of the vendor", () => {
+    const snapshot = parseHealth(
+      snapshotJson([backend("claude", "perso", false), backend("claude", "work", true)].join(",")),
+    );
+    expect(defaultAccountOf(snapshot, "claude")).toBe("work");
+  });
+
+  it("gives no account when no backend of the vendor is the default", () => {
+    const snapshot = parseHealth(snapshotJson(backend("claude", "work", false)));
+    expect(defaultAccountOf(snapshot, "claude")).toBe("");
+  });
+
+  it("ignores the default backend of another vendor", () => {
+    const snapshot = parseHealth(snapshotJson(backend("codex", "work", true)));
+    expect(defaultAccountOf(snapshot, "claude")).toBe("");
+  });
+
+  it("gives no account without a health snapshot", () => {
+    expect(defaultAccountOf(null, "claude")).toBe("");
   });
 });
 

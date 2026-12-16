@@ -9,11 +9,15 @@ interface Props extends Fidable {
   dense?: boolean;
   flush?: boolean;
   bare?: boolean;
+  snug?: boolean;
   clip?: boolean;
   surface?: "card" | "raised";
   label?: string;
   header?: Snippet;
   wrapHead?: boolean;
+  paddingCss?: string | undefined;
+  gapCss?: string | undefined;
+  fontSize?: string | undefined;
   children: Snippet;
 }
 
@@ -25,17 +29,21 @@ let {
   dense = false,
   flush = false,
   bare = false,
+  snug = false,
   clip = false,
   surface = "card",
   label,
   header,
   wrapHead = false,
+  paddingCss = undefined,
+  gapCss = undefined,
+  fontSize = undefined,
   children,
 }: Props = $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:padding={paddingCss} style:gap={gapCss} style:font-size={fontSize} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
@@ -111,6 +119,11 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card.clip {
     overflow: hidden;
+  }
+
+  .card.snug .body {
+    padding: 0 10px;
+    font-size: 12px;
   }
 
   .card.bare .body {

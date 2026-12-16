@@ -1,14 +1,18 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, Icon, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
+import { Button, ChannelInput, ChannelRow, ChannelSide, Chip, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
+import { loadModels } from "../model/creation";
+import { effortText } from "../model/efforts";
+import { defaultAccountOf } from "../model/health";
+import { type ModelOption, modelLabelOf } from "../model/models";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
-import { statusTone, titleOf } from "../model/sessions";
-import { launchedByText, subagentThread } from "../model/subagents";
+import { type Session, statusTone, titleOf } from "../model/sessions";
+import { launchedByText, type SideTab, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import SalonChannel from "./SalonChannel.svelte";
@@ -29,10 +33,14 @@ interface Props {
 }
 
 let { workspace, registry, parent, focus, mode, onconversation, onfil, onsalon }: Props = $props();
+let sideTab = $state<SideTab>("agents");
 const { language, t } = useLocale();
+let models = $state<ModelOption[]>([]);
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
+const parentInfo = $derived(workspace.infoOf(parent));
 const brand = $derived(registry.brandMark(parentSession?.agent ?? ""));
+const parentAwaiting = $derived(workspace.awaitingApproval(parent));
 const entries = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const salonAgents = $derived(parentSession === null ? [] : [parentSession, ...entries]);
 const focusSession = $derived(focus === "" ? null : (workspace.sessions.find((session) => session.name === focus) ?? null));
@@ -56,6 +64,22 @@ function letterOf(name: string): string {
 $effect(() => {
   salon.sync(followed);
 });
+
+$effect(() => {
+  let stale = false;
+  void loadModels(language).then((listing) => {
+    if (!stale && listing.ok) {
+      models = listing.items;
+    }
+  });
+  return () => {
+    stale = true;
+  };
+});
+
+function accountOf(session: Session): string {
+  return session.account !== "" ? session.account : defaultAccountOf(workspace.healthSnapshot, session.agent);
+}
 onDestroy(() => salon.close());
 </script>
 
@@ -63,11 +87,16 @@ onDestroy(() => salon.close());
   <Stack direction="column" grow relative gapCss="normal" fid="sous-agents-fil">
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
-        {#if focusInfo !== null && focusInfo.project !== ""}
-          <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(focusSession)} />
-        {:else}
-          <Text size="md" tone="tx" truncate>{titleOf(focusSession)}</Text>
-        {/if}
+        <Stack direction="row" align="center" gap={2}>
+          {#if focusInfo !== null && focusInfo.project !== ""}
+            <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(parentSession ?? focusSession)} quiet />
+          {:else}
+            <Text size="md" tone="tx" truncate>{titleOf(parentSession ?? focusSession)}</Text>
+          {/if}
+          {#if parentAwaiting}
+            <Chip tone="warn" size="xs">{t("subagents.awaiting")}</Chip>
+          {/if}
+        </Stack>
       {/snippet}
       {#if mode === "fil"}
         <Stack direction="row" grow>
@@ -77,11 +106,12 @@ onDestroy(() => salon.close());
                 <TranscriptBlocks
                   blocks={parentBlocks}
                   agent={parentSession.agent}
-                  account={parentSession.account}
-                  model={workspace.infoOf(parent)?.model ?? ""}
-                  effort={workspace.infoOf(parent)?.effort ?? ""}
+                  account={accountOf(parentSession)}
+                  model={modelLabelOf(models, parentSession.agent, parentInfo?.model ?? "")}
+                  effort={effortText(parentInfo?.effort ?? "", t)}
                   liveActivity={null}
                   daemonNow={workspace.daemonNow}
+                  gatewayChecks={workspace.gatewayChecks}
                 />
               </Column>
             {/if}
@@ -119,6 +149,18 @@ onDestroy(() => salon.close());
       {/if}
       <Stack direction="row" grow>
         <ScrollArea label={t("conversation.label")} stickToEnd>
+          {#if mode === "lignee" && parentSession !== null && focusSession !== null}
+            <Column>
+              <Stack direction="row" align="center" gap={3} padding={3}>
+                <Icon glyph={GitBranch} size={14} tone="agent" />
+                <Stack direction="column" grow gap={1}>
+                  <Text size="sm" tone="tx">{t("subagents.launchCard.title", { launch: focusLaunch, title: titleOf(parentSession) })}</Text>
+                  <Text size="xs" tone="di">{t("subagents.launchCard.hint", { name: titleOf(focusSession) })}</Text>
+                </Stack>
+                <Button variant="secondary" size="sm" onclick={onconversation}>{t("subagents.launchCard.back")}</Button>
+              </Stack>
+            </Column>
+          {/if}
           {#if blocks.length === 0}
             <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
           {:else}
@@ -126,23 +168,46 @@ onDestroy(() => salon.close());
               <TranscriptBlocks
                 {blocks}
                 agent={focusSession.agent}
-                account={focusSession.account}
-                model={focusInfo?.model ?? ""}
-                effort={focusInfo?.effort ?? ""}
+                account={accountOf(focusSession)}
+                model={modelLabelOf(models, focusSession.agent, focusInfo?.model ?? "")}
+                effort={effortText(focusInfo?.effort ?? "", t)}
                 liveActivity={null}
                 daemonNow={workspace.daemonNow}
+                gatewayChecks={workspace.gatewayChecks}
+                thread
+                {brand}
               />
             </Column>
           {/if}
         </ScrollArea>
         {#if mode === "lignee" && focusSession !== null}
-          <SubagentLignee
-            sessions={workspace.sessions}
-            session={focusSession}
-            info={focusInfo}
-            onbringback={(name) => workspace.select(name)}
-            onstop={(name) => void workspace.interrupt(name)}
-          />
+          <SidePanel label={t("subagents.lineage")} flush>
+            {#snippet header()}
+              <Segmented
+                label={t("subagents.lineage")}
+                options={[
+                  { value: "context", label: t("subagents.side.context") },
+                  { value: "git", label: t("subagents.detail.git") },
+                  { value: "agents", label: t("subagents.side.agents") },
+                ]}
+                value={sideTab}
+                onselect={(value) => (sideTab = value)}
+              />
+              <Spacer />
+              <IconButton glyph={X} label={t("subagents.side.close")} onclick={() => onfil(parent, focus)} />
+            {/snippet}
+            <SubagentLignee
+              sessions={workspace.sessions}
+              session={focusSession}
+              info={focusInfo}
+              {models}
+              daemonNow={workspace.daemonNow}
+              brand={brand}
+              tab={sideTab}
+              onbringback={(name) => workspace.select(name)}
+              onstop={(name) => void workspace.interrupt(name)}
+            />
+          </SidePanel>
         {/if}
       </Stack>
       {/if}

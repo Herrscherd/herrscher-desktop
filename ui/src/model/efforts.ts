@@ -1,9 +1,10 @@
-import type { MessageKey } from "../i18n";
+import type { MessageKey, Translate } from "../i18n";
 
 const effortLabelKeys = {
   low: "newSession.effort.low",
   medium: "newSession.effort.medium",
   high: "newSession.effort.high",
+  xhigh: "newSession.effort.xhigh",
   max: "newSession.effort.max",
 } as const satisfies Record<string, MessageKey>;
 
@@ -19,4 +20,8 @@ export function knownEfforts(levels: readonly string[]): Effort[] {
 
 export function effortLabelKey(level: Effort): MessageKey {
   return effortLabelKeys[level];
+}
+
+export function effortText(level: string, translate: Translate): string {
+  return isEffort(level) ? translate(effortLabelKey(level)) : level;
 }

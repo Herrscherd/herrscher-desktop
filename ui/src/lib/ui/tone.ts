@@ -14,9 +14,10 @@ export type Tone =
 
 export type Gap = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 
-export type Wash = "foot" | "warn-faint";
+export type Wash = "foot" | "line" | "warn-faint";
 
 export const washTokens: Record<Wash, string> = {
   foot: "var(--foot)",
+  line: "var(--line)",
   "warn-faint": "var(--warn-faint)",
 };

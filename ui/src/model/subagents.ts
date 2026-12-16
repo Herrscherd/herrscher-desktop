@@ -113,7 +113,7 @@ export function parentChain(sessions: Session[], name: string): Session[] {
   return chain.reverse();
 }
 
-function runningFor(session: Session, daemonNow: number | null): number | null {
+export function runningFor(session: Session, daemonNow: number | null): number | null {
   const startedAt = session.usage?.startedAt ?? null;
   if (session.status !== "running" || startedAt === null || daemonNow === null) {
     return null;
@@ -191,3 +191,5 @@ export function launchedByText(
     time: clockOfDay(startedAt, language),
   });
 }
+
+export type SideTab = "context" | "git" | "agents";

@@ -16,10 +16,14 @@ function reply(text: string, cost: number): FixtureFrame {
 
 export const salonTurns: Record<string, FixtureFrame[]> = {
   "protocole-client": [
-    human(
-      "Shan",
-      "Fais l’inventaire de tout ce que le client lit du protocole et propose le schéma JSON neutre. Pas de code tant que je n’ai pas validé la liste.",
-    ),
+    {
+      ...human(
+        "Shan",
+        "Fais l’inventaire de tout ce que le client lit du protocole et propose le schéma JSON neutre. Pas de code tant que je n’ai pas validé la liste.",
+      ),
+      at_ms: Date.UTC(2026, 11, 16, 14, 2),
+      origin: "discord",
+    },
     chunk(
       "Je découpe : @inventaire-tui lit les clients, @schema-draft prépare le schéma dès que la liste est figée. @revue-schema relira à la fin.",
     ),

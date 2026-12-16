@@ -10,7 +10,14 @@ import {
   type ToolEntry,
 } from "./transcript";
 
-const user: Entry = { kind: "user", key: "u1", author: "Shan", text: "Bonjour" };
+const user: Entry = {
+  kind: "user",
+  key: "u1",
+  author: "Shan",
+  text: "Bonjour",
+  at: null,
+  origin: null,
+};
 
 function tool(key: string, state: ToolState = "succeeded"): Entry {
   return {

@@ -8,9 +8,10 @@ interface Props {
   initials?: string | undefined;
   project: string;
   title: string;
+  quiet?: boolean;
 }
 
-let { initials, project, title }: Props = $props();
+let { initials, project, title, quiet = false }: Props = $props();
 </script>
 
 <div class="crumb">
@@ -18,10 +19,10 @@ let { initials, project, title }: Props = $props();
     {#if initials !== undefined}
       <Badge text={initials} />
     {/if}
-    <Text tone="mu" truncate title={project}>{project}</Text>
+    <Text tone={quiet ? "di" : "mu"} size={quiet ? "sm" : "base"} truncate title={project}>{project}</Text>
   </span>
   <span class="chevron" data-collapse-at="3">
-    <Icon glyph={ChevronRight} size={14} tone="di" />
+    <Icon glyph={ChevronRight} size={quiet ? 12 : 14} tone="di" />
   </span>
   <span class="task" data-fit-title>
     <Text tone="fg" weight={500} truncate title={title}>{title}</Text>

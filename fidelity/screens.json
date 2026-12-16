@@ -33,7 +33,7 @@
       "maquette": "design/maquettes/SousAgentsFil.dc.html",
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
-      "note": "En cours : le fil du sous-agent, avec la conversation parente et le panneau, est rendu à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et de l'en-tête. Les heures ne viennent pas des trames (horodatage local de réception) : la maquette affiche l'heure de l'événement, non fournie par la fixture.",
+      "note": "En cours : le fil du sous-agent, avec la conversation parente et le panneau, est rendu à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et de l'en-tête. Le message humain affiche « envoyé depuis » avec la passerelle d'origine et l'heure de l'événement (at_ms et origin du daemon).",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -42,7 +42,7 @@
       "maquette": "design/maquettes/SousAgentsLignee.dc.html",
       "route": "/?fixture=SubagentsLignee",
       "ready": "sous-agents-top",
-      "note": "La vue Lignée est construite et routée ; les écarts pixel restent à réaliser, l'entrée reste en-cours jusqu'à un rapport vert. La carte « Changements depuis master » de la maquette manque : le daemon ne fournit pas les ajouts et suppressions par session, donc la carte n'est pas inventée.",
+      "note": "En cours : la vue Lignée est rendue à partir de l'arbre des sessions, du modèle issu du catalogue et de la carte Changements (session changes). Les écarts structurels mesurés sur la carte et sur l'arbre (padding, police, hauteur de ligne, gap) sont corrigés ; les écarts pixel restants restent à mesurer au banc.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
