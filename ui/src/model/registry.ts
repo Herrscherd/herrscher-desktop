@@ -91,7 +91,8 @@ function nativeEntry(
   return {
     id: `native.${view}`,
     text: { kind: null, key },
-    description: options.description === undefined ? null : { kind: null, key: options.description },
+    description:
+      options.description === undefined ? null : { kind: null, key: options.description },
     iconName,
     pluginIcons: {},
     route: view === "settings" ? settingsRoute("hosts") : { source: "native", view, params: {} },
@@ -186,7 +187,8 @@ function pluginRail(bundles: UIBundle[]): RailDraft[] {
         draft: {
           id: entry.id,
           text: { kind: bundle.kind, key: entry.label },
-          description: entry.description === "" ? null : { kind: bundle.kind, key: entry.description },
+          description:
+            entry.description === "" ? null : { kind: bundle.kind, key: entry.description },
           iconName: entry.icon,
           pluginIcons: bundle.icons,
           route: { source: "plugin" as const, view: entry.opens, params: {} },

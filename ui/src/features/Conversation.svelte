@@ -33,8 +33,8 @@ import {
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
 import { isTurnRunning } from "../model/events";
-import { terminalCommand } from "../model/follow";
 import { focusSummary, shortcutModifier, shortcutModifierKeys } from "../model/focus";
+import { terminalCommand } from "../model/follow";
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";

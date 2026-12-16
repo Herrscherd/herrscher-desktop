@@ -186,7 +186,9 @@ async function openPage(
       const fids = await page.evaluate(() =>
         [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
       );
-      const dialogs = await page.evaluate(() => document.querySelectorAll("[role='dialog']").length);
+      const dialogs = await page.evaluate(
+        () => document.querySelectorAll("[role='dialog']").length,
+      );
       throw new Error(
         `ready ${target.ready} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${dialogs})\n${pageErrors.join("\n")}`,
         { cause: error },
