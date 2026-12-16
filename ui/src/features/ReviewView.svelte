@@ -700,12 +700,14 @@ function onkeydown(event: KeyboardEvent) {
           </Stack>
           <Footer height={52} paddingX={4} gap={2} fid="review-footer">
             <Stack direction="row" gap={2} align="center" grow minWidthCss="0">
-              <Text size="sm" tone="mu" wrap="nowrap" fid="review-branch">
-                <Icon glyph={GitBranch} size={13} tone="mu" />{" "}<Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
-              </Text>
+              <Stack direction="row" gap={1} align="center" height={16.67} minWidthCss="0" fid="review-branch">
+                <Icon glyph={GitBranch} size={13} tone="mu" />
+                <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
+              </Stack>
               <Text tone="di" fid="review-arrow">→</Text>
               <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
-              <Stack direction="row" gap={2} align="center" grow justify="end" minWidthCss="0" scrollX>
+              <Spacer />
+              <Stack direction="row" gap={2} align="center" minWidthCss="0" scrollX>
                 {#if name !== null && current !== null && current.status === "modified" && current.fingerprint !== null && discarding !== current.path}
                   <Button variant="ghost" size="sm" icon={Undo2} iconSize={13} disabled={actionBusy} fid="review-discard" onclick={() => { discarding = current.path; }}>
                     {t("review.discard.file")}
