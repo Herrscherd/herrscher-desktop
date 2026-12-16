@@ -30,6 +30,7 @@ interface Props extends Fidable {
   wash?: Wash | undefined;
   minHeight?: number | undefined;
   busy?: boolean | undefined;
+  id?: string | undefined;
   children: Snippet;
 }
 
@@ -60,6 +61,7 @@ let {
   wash = undefined,
   minHeight = undefined,
   busy = undefined,
+  id = undefined,
   children,
 }: Props = $props();
 
@@ -72,6 +74,7 @@ function revealFocused(event: FocusEvent) {
 
 <div
   class="stack"
+  {id}
   data-fid={fid}
   onfocusin={scrollX ? revealFocused : undefined}
   class:grow
