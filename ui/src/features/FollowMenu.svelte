@@ -214,7 +214,9 @@ async function copyCommand() {
   open={open}
   label={t("follow.label")}
   fid="follow-menu"
+  headFid="follow-head"
   compactHead
+  inset={{ top: 40, right: 160 }}
   onclose={hide}
 >
   {#snippet trigger()}
@@ -239,8 +241,8 @@ async function copyCommand() {
     </Button>
   {/snippet}
   {#snippet head()}
-    <Stack direction="row" align="center" gapCss="8px" grow fid="follow-head">
-      <Text weight={500} tone="fg">{t("follow.label")}</Text>
+    <Stack direction="row" align="center" grow>
+      <Text weight={500} tone="fg" fontSize="13px">{t("follow.label")}</Text>
       <Spacer />
       <Segmented
         label={t("follow.modeLabel")}

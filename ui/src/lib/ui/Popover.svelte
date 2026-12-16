@@ -14,6 +14,8 @@ interface Props {
   fixed?: boolean | undefined;
   flush?: boolean | undefined;
   compactHead?: boolean | undefined;
+  headFid?: string | undefined;
+  inset?: { top: number; right: number } | undefined;
   onclose?: (() => void) | undefined;
   fid?: string | undefined;
   trigger: Snippet;
@@ -32,6 +34,8 @@ let {
   fixed = false,
   flush = false,
   compactHead = false,
+  headFid,
+  inset,
   onclose,
   fid,
   trigger,
@@ -45,6 +49,7 @@ const anchorGap = 6;
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
 const dismissible = $derived(onclose !== undefined);
+const pinned = $derived(fixed || inset !== undefined);
 function dismissOnEscape(): boolean {
   onclose?.();
   return true;
@@ -52,18 +57,30 @@ function dismissOnEscape(): boolean {
 
 const isTopLayer = useLayer(() => open && dismissible, { dismiss: dismissOnEscape });
 
-function place() {
+function anchoredPlacement(): { top: number; left: number } | undefined {
   if (wrapper === undefined) {
-    return;
+    return undefined;
   }
   const anchor = wrapper.getBoundingClientRect();
   const aligned = align === "start" ? anchor.left : anchor.right - width;
   const maxLeft = window.innerWidth - width - edgeGap;
   const top = anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
+  return { top, left };
+}
+
+function insetPlacement(edges: { top: number; right: number }): { top: number; left: number } {
+  return { top: edges.top, left: window.innerWidth - edges.right - width };
+}
+
+function place() {
+  const next = inset === undefined ? anchoredPlacement() : insetPlacement(inset);
+  if (next === undefined) {
+    return;
+  }
   const current = untrack(() => placement);
-  if (top !== current.top || left !== current.left) {
-    placement = { top, left };
+  if (next.top !== current.top || next.left !== current.left) {
+    placement = next;
   }
 }
 
@@ -78,7 +95,7 @@ function dismissOnPress(event: MouseEvent) {
 }
 
 $effect(() => {
-  if (!open || !fixed) {
+  if (!open || !pinned) {
     return;
   }
   place();
@@ -112,16 +129,17 @@ $effect(() => {
       {id}
       class="pop"
       class:start={align === "start"}
-      class:fixed
+      class:fixed={pinned}
+      class:compact={compactHead}
       data-fid={fid}
-      style:top={fixed ? `${placement.top}px` : undefined}
-      style:left={fixed ? `${placement.left}px` : undefined}
+      style:top={pinned ? `${placement.top}px` : undefined}
+      style:left={pinned ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
       aria-label={label}
       tabindex="-1"
     >
-      <div class="head" class:compact={compactHead}>
+      <div class="head" class:compact={compactHead} data-fid={headFid}>
         {#if head}
           {@render head()}
         {:else}
@@ -169,6 +187,10 @@ $effect(() => {
     z-index: 30;
   }
 
+  .pop.compact {
+    padding: 4px;
+  }
+
   .pop:focus {
     outline: none;
   }
@@ -191,10 +213,15 @@ $effect(() => {
   .head.compact {
     height: 40px;
     padding: 0 6px 0 10px;
+    border-bottom: 0;
   }
 
   .content {
     padding: 4px;
+  }
+
+  .pop.compact .content {
+    padding: 0;
   }
 
   .content.flush {
