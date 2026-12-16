@@ -278,27 +278,6 @@ onMount(() => {
   {:else if firstRunOpen}
     <FirstRun {workspace} onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
   {:else if fleetOpen}
-    {#if panes.list}
-      <SessionList
-        {workspace}
-        version={workspace.version}
-        selected={workspace.selectedName}
-        turnRunning={workspace.turnRunning}
-        onselect={(name) => {
-          workspace.select(name);
-          registry.open(sessionsRoute);
-          if (sidebarOverlay) {
-            hideSidebar();
-          }
-        }}
-        overlay={sidebarOverlay}
-        onhide={hideSidebar}
-        onnew={() => {
-          registry.open(sessionsRoute);
-          newSessionOpen = true;
-        }}
-      />
-    {/if}
     <FleetView
       {workspace}
       onopen={(name) => {

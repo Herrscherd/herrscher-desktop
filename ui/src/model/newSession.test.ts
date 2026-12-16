@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { accountLimits } from "./accountLimits.testing";
 import {
   accountDetailOf,
+  appSessionDraft,
   approvalModeOf,
   canLaunch,
   chosenAccountOf,
@@ -72,6 +73,40 @@ describe("projectsOf", () => {
       session("zeta", "d"),
     ];
     expect(projectsOf(sessions)).toEqual(["alpha", "zeta"]);
+  });
+});
+
+describe("appSessionDraft", () => {
+  it("uses the selected project and keeps the prompt", () => {
+    const draftOfApp = appSessionDraft("Crée une app", "herrscher", [
+      session("zeta", "a"),
+    ]);
+    expect(draftOfApp).toMatchObject({
+      prompt: "Crée une app",
+      project: "herrscher",
+      approvals: "ask",
+    });
+  });
+
+  it("treats a blank selection as no selection", () => {
+    const draftOfApp = appSessionDraft("Crée une app", "   ", [
+      session("zeta", "a"),
+      session("alpha", "b"),
+    ]);
+    expect(draftOfApp?.project).toBe("alpha");
+  });
+
+  it("falls back to the first known project when none is selected", () => {
+    const draftOfApp = appSessionDraft("Crée une app", "", [
+      session("zeta", "a"),
+      session("alpha", "b"),
+    ]);
+    expect(draftOfApp?.project).toBe("alpha");
+  });
+
+  it("has no draft without any project", () => {
+    expect(appSessionDraft("Crée une app", "", [])).toBeNull();
+    expect(appSessionDraft("Crée une app", "", [session("", "a")])).toBeNull();
   });
 });
 
