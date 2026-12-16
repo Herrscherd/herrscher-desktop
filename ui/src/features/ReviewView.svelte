@@ -526,7 +526,7 @@ function onkeydown(event: KeyboardEvent) {
     {:else}
       <Stack direction="row" align="stretch" grow relative>
         {#if !filesOverlay || filesShown}
-        <Sidebar label={t("review.filesLabel")}>
+        <Sidebar label={t("review.filesLabel")} width={264}>
           {#snippet header()}
             <SearchField bind:value={query} label={t("review.searchLabel")} placeholder={t("review.search")} />
             <Stack direction="row" gap={2} align="center">
