@@ -116,21 +116,6 @@ function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * minuteMs).toISOString();
 }
 
-const buildHost = {
-  name: "build1",
-  ssh: "deploy@build1",
-  workspace: "/srv/herrscher",
-  load: 2.4,
-  loadat: minutesAgo(2 * 24 * 60),
-  cores: 8,
-  memorybytes: 68_719_476_736,
-  memoryusedbytes: 32_985_348_833,
-  maxsessions: 4,
-  reachable: true,
-  reachableat: minutesAgo(3 * 24 * 60),
-  resourcesat: minutesAgo(3 * 24 * 60),
-};
-
 const profileRevision = "0".repeat(64);
 
 const maquetteProfile = {
