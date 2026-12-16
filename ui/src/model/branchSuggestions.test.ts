@@ -3,7 +3,6 @@ import { keepHighlight, rankBranches, resolveTypedBranch } from "./branchSuggest
 import { branchOptions } from "./worktrees";
 
 const options = branchOptions({
-  project: "p",
   current: "main-old",
   default: "main",
   checkedOut: ["fix/État"],
@@ -57,13 +56,12 @@ describe("resolveTypedBranch", () => {
   });
 
   it("keeps the typed text when two branches differ only by case", () => {
-    const twins = branchOptions({ project: "p", current: "Main", default: "main", checkedOut: [] });
+    const twins = branchOptions({ current: "Main", default: "main", checkedOut: [] });
     expect(resolveTypedBranch("MAIN", twins)).toBe("MAIN");
   });
 
   it("keeps the typed text when two branches differ only by accents", () => {
     const twins = branchOptions({
-      project: "p",
       current: "fix/État",
       default: "fix/etat",
       checkedOut: [],

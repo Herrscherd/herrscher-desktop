@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Icon, Picker, Text } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
@@ -25,7 +26,7 @@ let { value = $bindable(""), branches, status, ondelete, startOpen = false }: Pr
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
-let open = $state(startOpen);
+let open = $state(untrack(() => startOpen));
 let query = $state("");
 let active = $state(0);
 

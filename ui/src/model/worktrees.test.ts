@@ -143,7 +143,6 @@ describe("parseBranches", () => {
 describe("branchOptions", () => {
   it("lists current, default and checked-out branches once each, with their flags", () => {
     const options = branchOptions({
-      project: "p",
       current: "master",
       default: "master",
       checkedOut: ["fix/a", "master"],
@@ -155,7 +154,7 @@ describe("branchOptions", () => {
   });
 
   it("drops empty names and never invents branches", () => {
-    const options = branchOptions({ project: "p", current: "", default: "main", checkedOut: [] });
+    const options = branchOptions({ current: "", default: "main", checkedOut: [] });
     expect(options.map((option) => option.name)).toEqual(["main"]);
   });
 });

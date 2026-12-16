@@ -69,7 +69,7 @@ let { workspace, onclose, presetAgent = "" }: Props = $props();
 const { language, t } = useLocale();
 const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
 let prompt = $state("");
-let project = $state(workspace.fixtureOverlay?.project ?? "");
+let project = $state(untrack(() => workspace.fixtureOverlay?.project ?? ""));
 let base = $state("");
 let agent = $derived(presetAgent);
 let modelChoice = $state("");
