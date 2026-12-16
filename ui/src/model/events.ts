@@ -166,7 +166,7 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
         key: keyOf(frame.seq, transcript),
         author: frame.who,
         text: frame.text,
-        at: frame.atMs,
+        at: null,
         origin: frame.origin,
       });
       break;
