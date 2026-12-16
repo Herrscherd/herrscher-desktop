@@ -336,4 +336,15 @@ describe("withTitles", () => {
     expect(titled[1]).toBe(untouched);
     expect(titled[0]).not.toBe(sessions[0]);
   });
+
+  it("keeps an untouched session that comes before the first retitled one", () => {
+    const untouched = { ...sessionNamed("revue", {}), title: "Relecture" };
+    const sessions = [untouched, { ...sessionNamed("fix-auth", {}), title: "Ancien titre" }];
+    const titled = withTitles(sessions, (name) =>
+      name === "fix-auth" ? "Correction auth" : "Relecture",
+    );
+    expect(titled[0]).toBe(untouched);
+    expect(titled[1]?.title).toBe("Correction auth");
+    expect(titled[1]).not.toBe(sessions[1]);
+  });
 });
