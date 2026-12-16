@@ -749,13 +749,12 @@ export class Workspace {
         health,
         (json) => {
           const snapshot = parseHealth(json);
-          return snapshot !== null && snapshot.daemon.version !== "" ? snapshot : null;
+          return snapshot;
         },
         "health",
       ),
       (snapshot) => {
         this.version = snapshot.daemon.version;
-        this.healthSnapshot = snapshot;
       },
     );
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
