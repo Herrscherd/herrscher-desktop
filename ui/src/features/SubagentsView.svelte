@@ -2,7 +2,6 @@
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Column, Crumb, EmptyState, MessageSquare, Pane, ScrollArea, Stack, Text } from "../lib/ui";
-import { formatDollars } from "../model/format";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import { Salon } from "../model/salon.svelte";
@@ -12,6 +11,7 @@ import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentTurn from "./AgentTurn.svelte";
 import SalonFeed from "./SalonFeed.svelte";
+import SubagentLignee from "./SubagentLignee.svelte";
 import UserTurn from "./UserTurn.svelte";
 
 interface Props {
@@ -22,19 +22,13 @@ interface Props {
 }
 
 let { workspace, parent, focus, mode }: Props = $props();
-const { language, t } = useLocale();
+const { t } = useLocale();
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
 const entries = $derived(subagentThread(workspace.sessions, parent, workspace.daemonNow));
 const salonAgents = $derived(parentSession === null ? [] : [parentSession, ...entries]);
 const focusSession = $derived(focus === "" ? null : (workspace.sessions.find((session) => session.name === focus) ?? null));
-const focusEntry = $derived(entries.find((entry) => entry.name === focus) ?? null);
 const focusInfo = $derived(focusSession === null ? null : workspace.infoOf(focusSession.name));
-const contextLabel = $derived(
-  focusInfo === null || focusInfo.contextWindow <= 0
-    ? ""
-    : `${focusInfo.contextTokens.toLocaleString(language)} / ${focusInfo.contextWindow.toLocaleString(language)}`,
-);
 const threadShown = $derived(mode !== "salon" && focusSession !== null);
 const followed = $derived(
   threadShown ? [focus] : salonAgents.map((agent) => agent.name),
@@ -82,24 +76,8 @@ onDestroy(() => salon.close());
           </Column>
         {/if}
       </ScrollArea>
-      {#if mode === "lignee" && focusEntry !== null}
-        <Stack direction="column" fid="sous-agents-lignee">
-          <Text size="xs" tone="di">{t("subagents.detail.title")}</Text>
-          <Stack direction="row" gap={2}>
-            <Text size="xs" tone="di">{t("subagents.detail.model")}</Text>
-            <Text size="xs" tone="tx" truncate>{focusInfo?.model ?? ""}</Text>
-          </Stack>
-          <Stack direction="row" gap={2}>
-            <Text size="xs" tone="di">{t("subagents.detail.context")}</Text>
-            <Text size="xs" tone="tx" numeric>{contextLabel}</Text>
-          </Stack>
-          {#if focusEntry.cost !== null}
-            <Stack direction="row" gap={2}>
-              <Text size="xs" tone="di">{t("subagents.detail.cost")}</Text>
-              <Text size="xs" tone="tx" numeric>{formatDollars(language, focusEntry.cost)}</Text>
-            </Stack>
-          {/if}
-        </Stack>
+      {#if mode === "lignee" && focusSession !== null}
+        <SubagentLignee sessions={workspace.sessions} session={focusSession} info={focusInfo} />
       {/if}
     </Stack>
   </Pane>
