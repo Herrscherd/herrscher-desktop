@@ -32,7 +32,7 @@ describe("boxFailures", () => {
       ["review-thread-resolve", button(300, 380)],
     ]);
     assert.deepEqual(boxFailures(check, measured), [
-      "review-thread-resolve sort de review-thread-card",
+      "review-thread-resolve sort de review-thread-card : à droite de 32 px",
     ]);
   });
 

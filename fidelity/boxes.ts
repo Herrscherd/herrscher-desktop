@@ -23,6 +23,19 @@ function isInside(inner: BoxRect, outer: BoxRect): boolean {
   );
 }
 
+function overflowOf(inner: BoxRect, outer: BoxRect): string {
+  const sides = [
+    ["à gauche", outer.left - inner.left],
+    ["en haut", outer.top - inner.top],
+    ["à droite", inner.right - outer.right],
+    ["en bas", inner.bottom - outer.bottom],
+  ] as const;
+  return sides
+    .filter(([, pixels]) => pixels > tolerance)
+    .map(([side, pixels]) => `${side} de ${Math.round(pixels)} px`)
+    .join(", ");
+}
+
 export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMeasure>): string[] {
   const containment = check.inside.flatMap(({ inner, outer }) => {
     const innerRect = measured.get(inner)?.rect ?? null;
@@ -30,7 +43,10 @@ export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMe
     if (innerRect === null || outerRect === null) {
       return [`${inner} ou ${outer} absent de la page`];
     }
-    return isInside(innerRect, outerRect) ? [] : [`${inner} sort de ${outer}`];
+    if (isInside(innerRect, outerRect)) {
+      return [];
+    }
+    return [`${inner} sort de ${outer} : ${overflowOf(innerRect, outerRect)}`];
   });
   const labels = check.untruncated.flatMap((fid) => {
     const box = measured.get(fid);
