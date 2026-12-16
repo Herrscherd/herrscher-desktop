@@ -3,12 +3,13 @@ import type { Snippet } from "svelte";
 
 interface Props {
   children: Snippet;
+  decorative?: boolean;
 }
 
-let { children }: Props = $props();
+let { children, decorative = false }: Props = $props();
 </script>
 
-<kbd class="kbd">{@render children()}</kbd>
+<kbd class="kbd" aria-hidden={decorative ? "true" : undefined}>{@render children()}</kbd>
 
 <style>
   .kbd {

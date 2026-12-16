@@ -1,8 +1,9 @@
 <script lang="ts">
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Frame, Pane, ShellColumn } from "../lib/ui";
+import { Frame, Pane, ShellColumn, useLayer } from "../lib/ui";
 import { builtinShortcutTargets, commandForPress, zoomActionOf } from "../model/commandShortcuts";
+import { ignoreConsumed } from "../model/consumedKeys";
 import {
   firstRunStorage,
   hasSeenFirstRun,
@@ -39,6 +40,7 @@ import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
+import { afterEscape } from "./settingsNav";
 import ToastStack from "./ToastStack.svelte";
 
 interface Props {
@@ -59,13 +61,19 @@ let newSessionAgent = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
 let viewportWidth = $state(window.innerWidth);
-let opener: HTMLElement | null = null;
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
 const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
+let settingsNavOpen = $state(false);
+
+$effect(() => {
+  if (!settingsOpen) {
+    settingsNavOpen = false;
+  }
+});
 const pluginRoute = $derived(registry.route.source === "plugin" ? registry.route : null);
 const pluginText = $derived(pluginRoute === null ? null : registry.viewText(pluginRoute.view));
 const pluginScreen = $derived(pluginRoute === null ? null : registry.viewScreen(pluginRoute.view));
@@ -83,51 +91,42 @@ function apply(next: FocusState) {
   if (next.focused !== layout.focused) {
     writeFocusFlag(focusStorage(), next.focused);
   }
-  if ((next.panelOpen && !layout.panelOpen) || (next.sidebarOpen && !layout.sidebarOpen)) {
-    rememberOpener();
-  }
   layout = next;
-}
-
-function rememberOpener() {
-  if (document.activeElement instanceof HTMLElement) {
-    opener = document.activeElement;
-  }
-}
-
-function restoreOpener() {
-  opener?.focus();
-  opener = null;
 }
 
 function hideSidebar() {
   layout = { ...layout, sidebarOpen: false };
-  restoreOpener();
 }
 
 function hidePanel() {
   layout = { ...layout, panelOpen: false };
-  restoreOpener();
 }
 
 function isComposerEntry(target: EventTarget | null): boolean {
   return target instanceof HTMLTextAreaElement;
 }
 
-function closeOverlayOnEscape(event: KeyboardEvent): boolean {
-  if (event.key !== "Escape" || isComposerEntry(event.target)) {
+function dismissOverlay(event: KeyboardEvent, hide: () => void): boolean {
+  if (firstRunOpen || isComposerEntry(event.target)) {
     return false;
   }
-  if (panelOverlay && panes.panel) {
-    hidePanel();
-    return true;
-  }
-  if (sidebarOverlay && panes.list) {
-    hideSidebar();
-    return true;
-  }
-  return false;
+  hide();
+  return true;
 }
+
+useLayer(() => sidebarOverlay && panes.list, { dismiss: (event) => dismissOverlay(event, hideSidebar) });
+useLayer(() => panelOverlay && panes.panel, { dismiss: (event) => dismissOverlay(event, hidePanel) });
+
+function closeSettingsOnEscape(): boolean {
+  const outcome = afterEscape(settingsNavOpen);
+  settingsNavOpen = outcome.navOpen;
+  if (outcome.leaveSettings) {
+    registry.open(sessionsRoute);
+  }
+  return true;
+}
+
+useLayer(() => settingsOpen, { dismiss: closeSettingsOnEscape });
 
 $effect(() => {
   if (sidebarOverlay) {
@@ -216,9 +215,6 @@ function shortcutAction(event: KeyboardEvent): string | undefined {
 function togglePaletteOnShortcut(event: KeyboardEvent) {
   if (shortcutAction(event) === "palette" && !newSessionOpen && !firstRunOpen) {
     event.preventDefault();
-    if (!paletteOpen) {
-      rememberOpener();
-    }
     paletteOpen = !paletteOpen;
   }
 }
@@ -232,12 +228,10 @@ function onkeydown(event: KeyboardEvent) {
   } else if (!paletteOpen && command === "focus") {
     event.preventDefault();
     apply(afterFocusToggle(layout, hasSelection));
-  } else if (settingsOpen && !paletteOpen && event.key === "Escape") {
-    registry.open(sessionsRoute);
-  } else if (!paletteOpen && !newSessionOpen && !firstRunOpen && closeOverlayOnEscape(event)) {
-    event.preventDefault();
   }
 }
+
+const onShortcutKeydown = ignoreConsumed(onkeydown);
 
 onMount(() => {
   void workspace.refresh();
@@ -245,7 +239,7 @@ onMount(() => {
 });
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} {onkeydown} onfocus={() => void registry.refresh()} />
+<svelte:window bind:innerWidth={viewportWidth} onkeydowncapture={togglePaletteOnShortcut} onkeydown={onShortcutKeydown} onfocus={() => void registry.refresh()} />
 
 <ShellColumn>
 {#snippet children()}
@@ -303,6 +297,7 @@ onMount(() => {
       version={workspace.version}
       daemonOnline={workspace.online}
       onclose={() => registry.open(sessionsRoute)}
+      bind:navOpen={settingsNavOpen}
     />
   {:else if pluginRoute !== null}
     <PluginView

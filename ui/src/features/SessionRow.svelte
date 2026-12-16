@@ -7,6 +7,7 @@ import {
   Chip,
   CircleAlert,
   CirclePause,
+  CircleQuestionMark,
   Icon,
   IconButton,
   ListItem,
@@ -17,6 +18,7 @@ import {
   RowWithAction,
   Spacer,
   Stack,
+  StatusMark,
   Text,
 } from "../lib/ui";
 import { activityLabel, activityReading } from "../model/activity";
@@ -49,7 +51,7 @@ const overview = $derived(workspace.overviewOf(session.name));
 const badge = $derived(
   sessionBadge(session, { overview: overview?.state ?? null, awaiting: workspace.awaitingApproval(session.name) }),
 );
-const activityAt = $derived(activityInstant(session, overview?.lastTs ?? null));
+const activityAt = $derived(activityInstant(session, overview ?? null));
 const activity = $derived(activityReading(activityAt, workspace.daemonNow));
 const elapsedText = $derived.by(() => {
   if (activity.kind !== "elapsed") {
@@ -77,6 +79,14 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
           <Icon glyph={CirclePause} size={12} tone="warn" />
         {:else if badge.kind === "working"}
           <Icon glyph={ActiveDot} size={12} tone="di" />
+        {:else if badge.kind === "unknown"}
+          <StatusMark
+            glyph={CircleQuestionMark}
+            tone="mu"
+            textTone="mu"
+            label={t("status.unknown")}
+            compact
+          />
         {/if}
         {#if isCapPause(session)}
           <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>

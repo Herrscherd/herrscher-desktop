@@ -6,8 +6,8 @@ import {
   foldUnchanged,
   parseChanges,
   patchLines,
+  readoutBranch,
   selectedFile,
-  shortHead,
   splitLines,
 } from "./review";
 
@@ -56,6 +56,7 @@ describe("parseChanges", () => {
           removed: 1,
           patch: "@@ -1 +1 @@\n-a\n+b",
           truncated: false,
+          fingerprint: null,
         },
         {
           path: "img/logo.png",
@@ -66,11 +67,25 @@ describe("parseChanges", () => {
           removed: 0,
           patch: "",
           truncated: false,
+          fingerprint: null,
         },
       ],
       totals: { files: 2, added: 4, removed: 1 },
       truncated: false,
     });
+  });
+
+  it("reads the fingerprint of a file and keeps it null when absent", () => {
+    const parsed = parseChanges(
+      JSON.stringify({
+        ...changes,
+        files: [
+          { path: "a.go", status: "modified", binary: false, fingerprint: "9f2c" },
+          { path: "b.go", status: "modified", binary: false, fingerprint: "" },
+        ],
+      }),
+    );
+    expect(parsed?.files.map((file) => file.fingerprint)).toEqual(["9f2c", null]);
   });
 
   it("keeps an old path only for a renamed file", () => {
@@ -218,12 +233,6 @@ describe("selectedFile", () => {
   });
 });
 
-describe("shortHead", () => {
-  it("keeps the seven first characters of the head", () => {
-    expect(shortHead("9c1d2e3f4a5b")).toBe("9c1d2e3");
-  });
-});
-
 describe("fileCountKey", () => {
   it("picks the singular message for exactly one file", () => {
     expect(fileCountKey(1)).toBe("review.fileOne");
@@ -279,5 +288,15 @@ describe("foldUnchanged", () => {
     const items = foldUnchanged(patchLines("@@ -1,2 +1,2 @@\n a\n-b\n+c"));
     expect(items.every((item) => item.kind === "line")).toBe(true);
     expect(items).toHaveLength(4);
+  });
+});
+
+describe("readoutBranch", () => {
+  it("prend la branche de session git quand elle est disponible", () => {
+    expect(readoutBranch({ branch: "session/alpha" }, "abc1234")).toBe("session/alpha");
+  });
+
+  it("retombe sur le head quand session git a échoué", () => {
+    expect(readoutBranch(null, "abc1234")).toBe("abc1234");
   });
 });

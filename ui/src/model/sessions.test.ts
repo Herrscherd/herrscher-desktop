@@ -56,7 +56,9 @@ describe("parseSessionList", () => {
         branch: "",
         account: "",
         task: "",
+        brief: "",
         parent: "",
+        previousAgents: [],
         usage: {
           cost: 0.42,
           tokensIn: 1200,
@@ -99,6 +101,43 @@ describe("parseSessionList", () => {
       lastTurnMs: 161000,
       lastReply: "six dans le TUI, huit dans le web",
     });
+  });
+
+  it("reads the brief and the agents closed under a parent, keeping the ones it can show", () => {
+    const [session] =
+      parseSessionList(
+        JSON.stringify([
+          {
+            ...row,
+            brief: "lis le client TUI et liste chaque message du protocole",
+            previousAgents: [
+              {
+                name: "inventaire-web",
+                status: "replied",
+                ended_at: "2026-12-06T10:00:00Z",
+                duration_ms: 161000,
+                cost: 0.31,
+              },
+              { name: "sans-date", status: "open" },
+              { name: "fin-vide", status: "interrupted", ended_at: "" },
+              { name: "", status: "replied" },
+              { name: "statut-inconnu", status: "vide" },
+            ],
+          },
+        ]),
+      ) ?? [];
+    expect(session?.brief).toBe("lis le client TUI et liste chaque message du protocole");
+    expect(session?.previousAgents).toEqual([
+      {
+        name: "inventaire-web",
+        status: "replied",
+        endedAt: Date.parse("2026-12-06T10:00:00Z"),
+        durationMilliseconds: 161000,
+        cost: 0.31,
+      },
+      { name: "sans-date", status: "open", endedAt: null, durationMilliseconds: 0, cost: 0 },
+      { name: "fin-vide", status: "interrupted", endedAt: null, durationMilliseconds: 0, cost: 0 },
+    ]);
   });
 
   it("keeps a session without agent or usage", () => {

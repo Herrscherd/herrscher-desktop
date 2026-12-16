@@ -15,20 +15,22 @@ import {
   MenuList,
   Monitor,
   Popover,
-  Radio,
   Share2,
   SquareTerminal,
   Stack,
   Text,
 } from "../lib/ui";
 import { followSurfaces, gatewayTitle, surfaceKey, terminalCommand } from "../model/follow";
+import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
+import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   session: Session;
+  registry: Registry;
 }
 
-let { session }: Props = $props();
+let { session, registry }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -48,7 +50,6 @@ const namedLabel = $derived(
 
 let open = $state(false);
 let copyState = $state<CopyState>("idle");
-let triggerButton = $state<HTMLButtonElement | undefined>(undefined);
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
 const copyMessage = $derived(
@@ -65,17 +66,14 @@ function show() {
   void tick().then(() => firstAction()?.focus());
 }
 
-function hide(restoreFocus: boolean) {
+function hide() {
   open = false;
   copyState = "idle";
-  if (restoreFocus) {
-    triggerButton?.focus();
-  }
 }
 
 function toggle() {
   if (open) {
-    hide(true);
+    hide();
   } else {
     show();
   }
@@ -87,20 +85,13 @@ function within(target: EventTarget | null): boolean {
 
 function onwindowpointerdown(event: PointerEvent) {
   if (open && !within(event.target)) {
-    hide(false);
+    hide();
   }
 }
 
 function onwindowfocusout(event: FocusEvent) {
   if (open && within(event.target) && !within(event.relatedTarget)) {
-    hide(false);
-  }
-}
-
-function onwindowkeydown(event: KeyboardEvent) {
-  if (open && event.key === "Escape") {
-    event.preventDefault();
-    hide(true);
+    hide();
   }
 }
 
@@ -114,9 +105,9 @@ async function copyCommand() {
 }
 </script>
 
-<svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} onkeydown={onwindowkeydown} />
+<svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")}>
+<Popover bind:wrapper open={open} label={t("follow.label")} onclose={hide}>
   {#snippet trigger()}
     <Button
       variant="strong"
@@ -125,7 +116,6 @@ async function copyCommand() {
       title={namedLabel ?? triggerLabel}
       expanded={open}
       popup="dialog"
-      bind:element={triggerButton}
       onclick={toggle}
       iconEnd={ChevronDown}
     >
@@ -133,7 +123,7 @@ async function copyCommand() {
       <CollapsibleLabel text={triggerLabel} />
       <Stack direction="row" align="center" gap={1}>
         {#each gatewayNames as name (name)}
-          <Icon glyph={Radio} size={12} tone="di" />
+          <GatewayMark svg={registry.brandMark(name)} size={12} tone="di" />
         {/each}
         <Icon glyph={Monitor} size={12} tone="mu" />
       </Stack>
@@ -155,7 +145,7 @@ async function copyCommand() {
       {:else if surface.kind === "gateway"}
         <MenuItem>
           {#snippet leading()}
-            <Icon glyph={Radio} size={14} tone="tx" />
+            <GatewayMark svg={registry.brandMark(surface.name)} size={15} tone="tx" />
           {/snippet}
           <Text tone="fg" size="md" weight={500}>{gatewayTitle(surface.name)}</Text>
           <Text size="xs" tone="di">{t("follow.gateway")}</Text>
