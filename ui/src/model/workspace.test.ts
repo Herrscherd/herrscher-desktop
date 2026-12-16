@@ -2472,3 +2472,62 @@ describe("Workspace follow identity", () => {
     expect(JSON.stringify(workspace.transcript.entries)).not.toContain("perime");
   });
 });
+
+describe("Workspace daemon health", () => {
+  const healthReply = JSON.stringify({
+    pid: 4242,
+    version: "0.22.0",
+    socket: "/run/herrscher.sock",
+    checks: [
+      {
+        group: "gateways",
+        name: "discord",
+        display_name: "Discord",
+        state: "ok",
+        account: "",
+        detail: "",
+        remedy: "",
+      },
+      {
+        group: "backends",
+        name: "claude",
+        display_name: "Claude",
+        state: "ok",
+        account: "perso",
+        default: true,
+        detail: "",
+        remedy: "",
+      },
+    ],
+  });
+
+  it("keeps the snapshot, the version and the gateway checks from one health reply", async () => {
+    scriptedReplies.health = replyWith(healthReply);
+    await workspace.refresh();
+    expect(workspace.version).toBe("0.22.0");
+    expect(workspace.healthSnapshot?.daemon.version).toBe("0.22.0");
+    expect(workspace.healthSnapshot?.checks).toHaveLength(2);
+    expect(workspace.gatewayChecks).toEqual([
+      { name: "discord", displayName: "Discord", state: "ok", account: "", detail: null },
+    ]);
+    expect(daemon.runCommand.mock.calls.filter(([argv]) => argv[0] === "health")).toHaveLength(1);
+  });
+
+  it("stores no snapshot and reports the health signal as unreadable when the version is missing", async () => {
+    scriptedReplies.health = replyWith(
+      JSON.stringify({
+        pid: 4242,
+        version: "",
+        checks: [{ group: "gateways", name: "discord", display_name: "Discord", state: "ok" }],
+      }),
+    );
+    await workspace.refresh();
+    expect(workspace.healthSnapshot).toBeNull();
+    expect(workspace.gatewayChecks).toEqual([]);
+    expect(workspace.version).toBe("");
+    expect(workspace.signalFaults.health).toEqual({
+      kind: "failed",
+      failure: { code: "reply_unreadable", detail: "health" },
+    });
+  });
+});
