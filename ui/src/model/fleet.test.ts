@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
+import { accountLimits } from "./accountLimits.testing";
 import {
   activityText,
   awaitingAgeText,
@@ -284,20 +285,18 @@ describe("usageQuotaOf", () => {
 
   it("returns the most used window across the accounts the daemon reports, whatever the vendor", () => {
     const accounts: AccountLimits[] = [
-      {
+      accountLimits({
         vendor: "claude",
         account: "Personnel",
-        plan: "",
         status: "ready",
         limits: [limit(62, "weekly"), limit(20, "five-hour")],
-      },
-      {
+      }),
+      accountLimits({
         vendor: "codex",
         account: "Work",
-        plan: "",
         status: "ready",
         limits: [limit(95, "weekly")],
-      },
+      }),
     ];
     expect(usageQuotaOf(accounts)).toEqual({
       vendor: "codex",
@@ -309,13 +308,12 @@ describe("usageQuotaOf", () => {
 
   it("reads the quota of a vendor the app has never named", () => {
     const accounts: AccountLimits[] = [
-      {
+      accountLimits({
         vendor: "mistral",
         account: "Labo",
-        plan: "",
         status: "ready",
         limits: [limit(41, "five-hour")],
-      },
+      }),
     ];
     expect(usageQuotaOf(accounts)).toEqual({
       vendor: "mistral",
@@ -326,20 +324,18 @@ describe("usageQuotaOf", () => {
   });
 
   it("breaks a tie on the account name, whatever the order of the accounts", () => {
-    const personal: AccountLimits = {
+    const personal = accountLimits({
       vendor: "claude",
       account: "Personnel",
-      plan: "",
       status: "ready",
       limits: [limit(50, "weekly")],
-    };
-    const work: AccountLimits = {
+    });
+    const work = accountLimits({
       vendor: "claude",
       account: "Travail",
-      plan: "",
       status: "ready",
       limits: [limit(50, "weekly")],
-    };
+    });
     const expected = { vendor: "claude", usedPercent: 50, account: "Personnel", window: "weekly" };
     expect(usageQuotaOf([work, personal])).toEqual(expected);
     expect(usageQuotaOf([personal, work])).toEqual(expected);
@@ -348,9 +344,7 @@ describe("usageQuotaOf", () => {
   it("is null without an account that reports a window", () => {
     expect(usageQuotaOf([])).toBeNull();
     expect(
-      usageQuotaOf([
-        { vendor: "claude", account: "Personnel", plan: "", status: "failed", limits: [] },
-      ]),
+      usageQuotaOf([accountLimits({ vendor: "claude", account: "Personnel", status: "failed" })]),
     ).toBeNull();
   });
 });
