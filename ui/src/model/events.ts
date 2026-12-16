@@ -12,6 +12,7 @@ export type Entry =
       text: string;
       at: number | null;
       origin: string | null;
+      delegated: boolean;
     }
   | {
       kind: "tool";
@@ -168,6 +169,7 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
         text: frame.text,
         at: frame.atMs,
         origin: frame.origin,
+        delegated: frame.delegated,
       });
       break;
     case "status":

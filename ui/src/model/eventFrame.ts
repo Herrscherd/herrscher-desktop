@@ -121,7 +121,16 @@ export type EventFrame =
   | Frame<"project", { project: string | null }>
   | Frame<"backend_notice", { value: string | null }>
   | Frame<"input", { value: string | null }>
-  | Frame<"human", { who: string; text: string; attachments: string[]; origin: string | null }>
+  | Frame<
+      "human",
+      {
+        who: string;
+        text: string;
+        attachments: string[];
+        origin: string | null;
+        delegated: boolean;
+      }
+    >
   | Frame<"paused">
   | Frame<"interrupt">
   | Frame<"pick", { value: string | null }>
@@ -239,7 +248,13 @@ const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   project: { project: isText },
   backend_notice: { value: isText },
   input: { value: isText },
-  human: { who: isText, text: isText, attachments: arrayOf(isText), origin: isText },
+  human: {
+    who: isText,
+    text: isText,
+    attachments: arrayOf(isText),
+    origin: isText,
+    delegated: isFlag,
+  },
   paused: {},
   interrupt: {},
   pick: { value: isText },
@@ -449,6 +464,7 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         text: textOf(fields.text),
         attachments: listOf(fields.attachments, stringOf),
         origin: nullableText(fields.origin),
+        delegated: fields.delegated === true,
       };
     case "paused":
     case "interrupt":

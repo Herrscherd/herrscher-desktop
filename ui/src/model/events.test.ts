@@ -272,6 +272,20 @@ describe("human turn origin and instant", () => {
     });
   });
 
+  it("marks a human turn delegated only when the daemon flags it", () => {
+    const transcript = fold([
+      { t: "human", seq: 1, who: "Claude", text: "tâche", attachments: [], delegated: true },
+    ]);
+    expect(transcript.entries[0]).toMatchObject({ kind: "user", delegated: true });
+  });
+
+  it("does not mark a turn delegated because its author is named Claude", () => {
+    const transcript = fold([
+      { t: "human", seq: 1, who: "Claude", text: "salut", attachments: [] },
+    ]);
+    expect(transcript.entries[0]).toMatchObject({ kind: "user", delegated: false });
+  });
+
   it("leaves the instant and the origin unknown when the daemon sends neither", () => {
     const transcript = fold([{ t: "human", seq: 1, who: "shan", text: "salut", attachments: [] }]);
     expect(transcript.entries[0]).toMatchObject({ kind: "user", at: null, origin: null });
