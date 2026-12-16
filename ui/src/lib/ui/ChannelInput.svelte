@@ -25,9 +25,9 @@ let { label, placeholder }: Props = $props();
     padding: 0 12px;
     border: 0;
     border-radius: 10px;
-    background: #141414;
+    background: var(--pop);
     box-shadow: inset 0 0 0 1px var(--line2);
-    color: #f5f5f5;
+    color: var(--fg);
     font: inherit;
     font-size: 13px;
     opacity: 0.6;
@@ -35,6 +35,6 @@ let { label, placeholder }: Props = $props();
   }
 
   .field::placeholder {
-    color: #8f8f8f;
+    color: var(--di);
   }
 </style>

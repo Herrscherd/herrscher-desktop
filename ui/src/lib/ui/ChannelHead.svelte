@@ -9,7 +9,7 @@ let { title, description }: Props = $props();
 
 <div class="head">
   <span class="mark" aria-hidden="true">
-    <svg role="img" aria-label={title} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4d4d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="4" x2="20" y1="9" y2="9" /><line x1="4" x2="20" y1="15" y2="15" /><line x1="10" x2="8" y1="3" y2="21" /><line x1="16" x2="14" y1="3" y2="21" /></svg>
+    <svg role="img" aria-label={title} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;stroke:var(--lbl)"><line x1="4" x2="20" y1="9" y2="9" /><line x1="4" x2="20" y1="15" y2="15" /><line x1="10" x2="8" y1="3" y2="21" /><line x1="16" x2="14" y1="3" y2="21" /></svg>
   </span>
   <div class="title">{title}</div>
   <div class="desc">{description}</div>
@@ -26,7 +26,7 @@ let { title, description }: Props = $props();
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--chip);
     display: inline-flex;
     align-items: center;
     justify-content: center;
