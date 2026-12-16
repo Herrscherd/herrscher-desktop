@@ -889,7 +889,7 @@ describe("tokens de design dans les composants", () => {
     ).toEqual(['lib/ui/Chip.svelte:1 height="22px"', "lib/ui/Chip.svelte:2 minHeight={`46px`}"]);
   });
 
-  it('signale une hauteur px interpolée dans un template ou construite par concaténation de "px"', () => {
+  it('signale une hauteur px interpolée dans un template, construite par concaténation de "px" ou calculée avec un nombre littéral', () => {
     const stack = join(libraryRoot, "Stack.svelte");
     expect(
       heightPropOffenders(
