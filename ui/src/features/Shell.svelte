@@ -308,6 +308,12 @@ onMount(() => {
       parent={subagentsScreen.parent}
       focus={subagentsScreen.focus}
       mode={subagentsScreen.mode}
+      version={workspace.version}
+      overlay={sidebarOverlay}
+      onhide={hideSidebar}
+      onnew={() => {
+        newSessionOpen = true;
+      }}
       onsalon={(parent) => registry.open(subagentsRoute(parent))}
       onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
       onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
