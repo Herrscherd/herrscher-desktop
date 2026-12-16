@@ -197,7 +197,13 @@ describe("isBrandMark", () => {
     }
   });
 
-  it("refuses a stop colour or a stop opacity that loads, runs or leaves its grammar", () => {
+  it("refuses a stop offset, colour or opacity that loads, runs or leaves its grammar", () => {
+    for (const value of [...loadingValues, "url(x)", "0;alert(1)", "0(1)"]) {
+      expect(
+        isBrandMark(gradientMark(`id="g"`, `<stop offset="${value}" stop-color="#000"/>`)),
+        value,
+      ).toBe(false);
+    }
     for (const value of [...loadingValues, "#000;alert(1)", "#000(1)"]) {
       expect(isBrandMark(stopMark(`stop-color="${value}"`)), value).toBe(false);
     }
