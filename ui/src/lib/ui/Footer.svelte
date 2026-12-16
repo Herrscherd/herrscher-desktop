@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { Fidable } from "./fid";
 import { densitySpace } from "./density";
+import type { Fidable } from "./fid";
 import type { Gap } from "./tone";
 
 interface Props extends Fidable {
