@@ -6,6 +6,7 @@ const layoutTokens = [
   "rail-width",
   "font",
   "mono",
+  "mono-key",
   "motion",
   "r-xs",
   "r-sm",
