@@ -41,7 +41,7 @@ import {
   tabElementId,
   Undo2,
 } from "../lib/ui";
-import { isTextEntry, listboxPressOf } from "../lib/ui/listboxPress";
+import { listboxPressOf } from "../lib/ui/listboxPress";
 import { agentInitial } from "../model/agents";
 import { checkLabel } from "../model/checkLabel";
 import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShortcuts";
@@ -50,7 +50,7 @@ import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
-import { enabledSlots, type ListboxMoveAction, listboxKeyAction, moveEnabledActive } from "../model/listbox";
+import { type ListboxMoveAction, moveActive, reviewKeyAction } from "../model/listbox";
 import { isLaunchKey } from "../model/newSession";
 import {
   type ChecksState,
@@ -379,14 +379,14 @@ function remarksText(count: number): string {
 
 function moveFile(files: ChangedFile[], current: ChangedFile | null, action: ListboxMoveAction) {
   const index = files.findIndex((file) => file.path === current?.path);
-  const next = files[moveEnabledActive(enabledSlots(files.length), index, action, false)];
+  const next = files[moveActive(files.length, index, action, false)];
   if (next !== undefined) {
     picked = next.path;
   }
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented || event.altKey || isTextEntry(event.target)) {
+  if (event.defaultPrevented) {
     return;
   }
   if (load.state !== "ready" || tab !== "files") {
@@ -399,15 +399,12 @@ function onkeydown(event: KeyboardEvent) {
     }
     return;
   }
-  if (event.ctrlKey || event.metaKey) {
-    return;
-  }
-  const action = listboxKeyAction(listboxPressOf(event));
-  if (action === null || action === "choose") {
+  const files = filterFiles(load.review.changes.files, query);
+  const action = reviewKeyAction(listboxPressOf(event), { count: files.length, dialogOpen: openingPr });
+  if (action === null) {
     return;
   }
   event.preventDefault();
-  const files = filterFiles(load.review.changes.files, query);
   moveFile(files, selectedFile(files, picked), action);
 }
 </script>

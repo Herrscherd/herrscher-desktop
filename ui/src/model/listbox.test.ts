@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   activateId,
-  enabledSlots,
   type ListboxKeyPress,
   type ListboxOptionState,
   listboxKeyAction,
+  moveActive,
   moveEnabledActive,
+  type ReviewKeyContext,
   resolveActiveId,
+  reviewKeyAction,
   stepActiveId,
 } from "./listbox";
 
@@ -77,10 +79,76 @@ describe("listboxKeyAction", () => {
   });
 });
 
-describe("enabledSlots", () => {
-  it("lists every slot as enabled", () => {
-    expect(enabledSlots(3)).toEqual([true, true, true]);
-    expect(enabledSlots(0)).toEqual([]);
+describe("reviewKeyAction", () => {
+  const context: ReviewKeyContext = { count: 3, dialogOpen: false };
+
+  it("moves to the next file on j and to the previous one on k", () => {
+    expect(reviewKeyAction(press("j"), context)).toBe(1);
+    expect(reviewKeyAction(press("k"), context)).toBe(-1);
+  });
+
+  it("leaves the arrows, Home, End and Enter to the diff and the page", () => {
+    expect(reviewKeyAction(press("ArrowDown"), context)).toBeNull();
+    expect(reviewKeyAction(press("ArrowUp"), context)).toBeNull();
+    expect(reviewKeyAction(press("Home"), context)).toBeNull();
+    expect(reviewKeyAction(press("End"), context)).toBeNull();
+    expect(reviewKeyAction(press("Enter"), context)).toBeNull();
+  });
+
+  it("ignores j and k while the focus is in a text field", () => {
+    expect(reviewKeyAction(press("j", { inField: true }), context)).toBeNull();
+    expect(reviewKeyAction(press("k", { inField: true }), context)).toBeNull();
+  });
+
+  it("ignores j and k with a modifier held", () => {
+    expect(reviewKeyAction(press("j", { modified: true }), context)).toBeNull();
+    expect(reviewKeyAction(press("k", { modified: true }), context)).toBeNull();
+  });
+
+  it("ignores j and k while an IME composition is open", () => {
+    expect(reviewKeyAction(press("j", { isComposing: true }), context)).toBeNull();
+  });
+
+  it("ignores j and k while a dialog is open over the review", () => {
+    expect(reviewKeyAction(press("j"), { count: 3, dialogOpen: true })).toBeNull();
+  });
+
+  it("ignores j and k when the file list is empty", () => {
+    expect(reviewKeyAction(press("j"), { count: 0, dialogOpen: false })).toBeNull();
+    expect(reviewKeyAction(press("k"), { count: 0, dialogOpen: false })).toBeNull();
+  });
+
+  it("ignores every other key", () => {
+    expect(reviewKeyAction(press("a"), context)).toBeNull();
+    expect(reviewKeyAction(press("J"), context)).toBeNull();
+  });
+});
+
+describe("moveActive", () => {
+  it("moves through every slot of a list of the given size", () => {
+    expect(moveActive(3, 0, 1)).toBe(1);
+    expect(moveActive(3, 2, -1)).toBe(1);
+  });
+
+  it("starts on the first slot going down and on the last going up when none is active", () => {
+    expect(moveActive(3, -1, 1)).toBe(0);
+    expect(moveActive(3, -1, -1)).toBe(2);
+  });
+
+  it("jumps to the first and last slot", () => {
+    expect(moveActive(4, 2, "first")).toBe(0);
+    expect(moveActive(4, 1, "last")).toBe(3);
+  });
+
+  it("stops at the ends without wrapping", () => {
+    expect(moveActive(3, 2, 1, false)).toBe(2);
+    expect(moveActive(3, 0, -1, false)).toBe(0);
+  });
+
+  it("has no slot in an empty list", () => {
+    expect(moveActive(0, -1, 1)).toBe(-1);
+    expect(moveActive(0, -1, "first")).toBe(-1);
+    expect(moveActive(0, -1, "last")).toBe(-1);
   });
 });
 

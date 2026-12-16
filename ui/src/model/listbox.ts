@@ -11,6 +11,11 @@ export interface ListboxKeyPress {
   readonly modified: boolean;
 }
 
+export interface ReviewKeyContext {
+  readonly count: number;
+  readonly dialogOpen: boolean;
+}
+
 const alwaysKeyActions = new Map<string, ListboxKeyAction>([
   ["ArrowDown", 1],
   ["ArrowUp", -1],
@@ -48,8 +53,17 @@ export function listboxKeyAction(press: ListboxKeyPress): ListboxKeyAction | nul
   return letterKeyActions.get(press.key) ?? null;
 }
 
-export function enabledSlots(count: number): boolean[] {
-  return Array.from({ length: count }, () => true);
+export function reviewKeyAction(
+  press: ListboxKeyPress,
+  context: ReviewKeyContext,
+): ListboxMoveAction | null {
+  if (press.isComposing || press.inField || press.modified) {
+    return null;
+  }
+  if (context.dialogOpen || context.count === 0) {
+    return null;
+  }
+  return letterKeyActions.get(press.key) ?? null;
 }
 
 export function moveEnabledActive(
@@ -58,12 +72,30 @@ export function moveEnabledActive(
   action: ListboxMoveAction,
   wrap = true,
 ): number {
-  const count = enabled.length;
+  return moveSlots(enabled.length, (index) => enabled[index] === true, active, action, wrap);
+}
+
+export function moveActive(
+  count: number,
+  active: number,
+  action: ListboxMoveAction,
+  wrap = true,
+): number {
+  return moveSlots(count, () => true, active, action, wrap);
+}
+
+function moveSlots(
+  count: number,
+  isEnabled: (index: number) => boolean,
+  active: number,
+  action: ListboxMoveAction,
+  wrap: boolean,
+): number {
   if (action === "first") {
-    return enabled.indexOf(true);
+    return firstEnabledSlot(count, isEnabled);
   }
   if (action === "last") {
-    return enabled.lastIndexOf(true);
+    return lastEnabledSlot(count, isEnabled);
   }
   const origin = active >= 0 && active < count ? active : action === 1 ? -1 : count;
   for (let distance = 1; distance <= count; distance++) {
@@ -72,12 +104,30 @@ export function moveEnabledActive(
       break;
     }
     const candidate = ((raw % count) + count) % count;
-    if (enabled[candidate]) {
+    if (isEnabled(candidate)) {
       return candidate;
     }
   }
-  if (!wrap && active >= 0 && active < count && enabled[active]) {
+  if (!wrap && active >= 0 && active < count && isEnabled(active)) {
     return active;
+  }
+  return -1;
+}
+
+function firstEnabledSlot(count: number, isEnabled: (index: number) => boolean): number {
+  for (let index = 0; index < count; index++) {
+    if (isEnabled(index)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function lastEnabledSlot(count: number, isEnabled: (index: number) => boolean): number {
+  for (let index = count - 1; index >= 0; index--) {
+    if (isEnabled(index)) {
+      return index;
+    }
   }
   return -1;
 }
@@ -121,11 +171,10 @@ export function stepActiveId(
   options: readonly ListboxOptionState[],
   activeId: string | undefined,
   action: ListboxMoveAction,
-  wrap = true,
 ): string | undefined {
   const enabled = options.map((option) => !option.disabled);
   const activeIndex = options.findIndex((option) => option.id === activeId);
-  return optionIdAt(options, moveEnabledActive(enabled, activeIndex, action, wrap));
+  return optionIdAt(options, moveEnabledActive(enabled, activeIndex, action));
 }
 
 export function activateId(
