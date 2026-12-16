@@ -65,7 +65,7 @@ onDestroy(() => salon.close());
     <Pane label={t("subagents.label")} fid="sous-agents-top">
       {#snippet header()}
         {#if focusInfo !== null && focusInfo.project !== ""}
-          <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(parentSession ?? focusSession)} />
+          <Crumb initials={projectMonogram(projectMarkOf(focusInfo.project, workspace.projects))} project={focusInfo.project} title={titleOf(parentSession ?? focusSession)} quiet />
         {:else}
           <Text size="md" tone="tx" truncate>{titleOf(parentSession ?? focusSession)}</Text>
         {/if}
