@@ -1008,6 +1008,7 @@
   "review.gate.openCount": "{count} commentaires à corriger",
   "review.gate.none": "Aucun commentaire ouvert.",
   "review.thread.resolved": "Résolu",
+  "review.thread.resolve": "Résoudre",
   "review.thread.fileLevel": "Commentaires sur le fichier",
   "review.tabsLabel": "Vue de la revue",
   "review.tab.conversation": "Conversation {count}",

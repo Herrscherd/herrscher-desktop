@@ -72,7 +72,7 @@ import {
   renderedNewLines,
   selectedFile,
 } from "../model/review";
-import { loadChecks, openPullRequest, replyToThread, sendToAgent } from "../model/reviewActions";
+import { loadChecks, openPullRequest, replyToThread, resolveThread, sendToAgent } from "../model/reviewActions";
 import { ageOf, reviewersOf } from "../model/reviewers";
 import {
   fileLevelThreads,
@@ -256,6 +256,10 @@ function sendReply(target: string, threadId: string) {
     replying = null;
     replyBody = "";
   });
+}
+
+function resolveThreadRequest(target: string, threadId: string) {
+  void runAction(() => resolveThread(target, threadId, language), target);
 }
 
 function openRequest(target: string) {
@@ -486,6 +490,9 @@ function onkeydown(event: KeyboardEvent) {
                   <Spacer />
                   <Button variant="ghost" size="sm" loose iconBleed icon={Reply} iconSize={12} onclick={() => { replying = thread.id; replyBody = ""; actionFailure = null; }}>
                     {t("review.reply.open")}
+                  </Button>
+                  <Button variant="ghost" size="sm" loose iconBleed icon={Check} iconSize={12} disabled={actionBusy} onclick={() => resolveThreadRequest(name, thread.id)}>
+                    {t("review.thread.resolve")}
                   </Button>
                 {/if}
               </Stack>
