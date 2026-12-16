@@ -6,6 +6,7 @@ import {
   Chip,
   Icon,
   IconButton,
+  Kbd,
   MenuItem,
   MenuList,
   nativeIcons,
@@ -85,13 +86,16 @@ function onwindowpointerdown(event: PointerEvent) {
   {#snippet trigger()}
     <IconButton glyph={PanelRightOpen} label={t("surfaces.open")} active={open} onclick={toggle} />
   {/snippet}
-  <input
-    class="search"
-    type="search"
-    aria-label={t("surfaces.search")}
-    placeholder={t("surfaces.search")}
-    bind:value={query}
-  />
+  <div class="head">
+    <input
+      class="search"
+      type="search"
+      aria-label={t("surfaces.search")}
+      placeholder={t("surfaces.search")}
+      bind:value={query}
+    />
+    <Kbd>{t("composer.escape")}</Kbd>
+  </div>
   {#if inRail.length > 0}
     <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
   {/if}
@@ -101,7 +105,12 @@ function onwindowpointerdown(event: PointerEvent) {
         {#snippet leading()}
           <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
         {/snippet}
-        <Text tone="fg" size="md">{label(entry.text)}</Text>
+        <span class="copy">
+          <Text tone="fg" size="md">{label(entry.text)}</Text>
+          {#if entry.description}
+            <Text size="xs" tone="di">{label(entry.description)}</Text>
+          {/if}
+        </span>
         {#snippet trailing()}
           <Button variant="ghost" size="sm" onclick={() => openSurface(entry)}>{t("surfaces.openRow")}</Button>
           <Chip tone="ok" size="xs">{t("surfaces.inRail")}</Chip>
@@ -117,7 +126,12 @@ function onwindowpointerdown(event: PointerEvent) {
           {#snippet leading()}
             <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
           {/snippet}
-          <Text tone="fg" size="md">{label(entry.text)}</Text>
+          <span class="copy">
+            <Text tone="fg" size="md">{label(entry.text)}</Text>
+            {#if entry.description}
+              <Text size="xs" tone="di">{label(entry.description)}</Text>
+            {/if}
+          </span>
           {#snippet trailing()}
             <Button variant="outline" size="sm" disabled={!registry.persistent} onclick={() => add(entry)}>
               {t("surfaces.add")}
@@ -130,19 +144,35 @@ function onwindowpointerdown(event: PointerEvent) {
   {#if matching.length === 0}
     <Text size="sm" tone="di">{t("surfaces.empty")}</Text>
   {/if}
+  <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
 </Popover>
 
 <style>
-  .search {
-    width: 100%;
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     height: 36px;
-    padding: 0 14px;
-    border: 0;
+    padding: 0 10px;
     border-bottom: 1px solid var(--line);
+  }
+
+  .search {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
     background: transparent;
     color: var(--fg);
     font: inherit;
     font-size: 12.5px;
     outline: none;
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 </style>
