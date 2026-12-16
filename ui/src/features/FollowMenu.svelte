@@ -4,6 +4,7 @@ import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { loadFixture } from "../fixture/gate";
 import { useLocale } from "../i18n/context";
 import {
+  ArrowUpRight,
   Button,
   Check,
   ChevronDown,
@@ -317,7 +318,7 @@ async function copyCommand() {
     <Stack direction="row" align="center" gapCss="8px" paddingCss="6px 8px 4px" fid="follow-foot">
       <Text size="caption" tone="di">{t("follow.defaultsHint")}</Text>
       <Spacer />
-      <Button variant="ghost" size="sm" label={t("follow.configure")} onclick={onconfigure}>
+      <Button variant="ghost" size="sm" label={t("follow.configure")} iconEnd={ArrowUpRight} onclick={onconfigure}>
         {t("follow.configure")}
       </Button>
     </Stack>

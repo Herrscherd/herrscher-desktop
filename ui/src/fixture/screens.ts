@@ -37,6 +37,7 @@ function commandRemedy(command: string): string {
 interface CheckRow {
   group: string;
   name: string;
+  displayName?: string;
   account: string;
   default: boolean;
   state: "ok" | "degraded" | "down" | "off";
@@ -73,10 +74,11 @@ const healthChecks: CheckRow[] = [
 
 const health = { pid: 4242, version: "0.23.0", socket: "", checks: healthChecks };
 
-function gateway(name: string, state: CheckRow["state"]): CheckRow {
+function gateway(name: string, displayName: string, state: CheckRow["state"]): CheckRow {
   return {
     group: "gateways",
     name,
+    displayName,
     account: "",
     default: false,
     state,
@@ -87,7 +89,11 @@ function gateway(name: string, state: CheckRow["state"]): CheckRow {
 
 const followHealth = {
   ...health,
-  checks: [...healthChecks, gateway("discord", "ok"), gateway("telegram", "off")],
+  checks: [
+    ...healthChecks,
+    gateway("discord", "Discord #protocole", "ok"),
+    gateway("telegram", "Telegram @herrscher_bot", "off"),
+  ],
 };
 
 const unsetInstant = "0001-01-01T00:00:00Z";
