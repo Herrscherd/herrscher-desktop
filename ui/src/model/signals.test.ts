@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CommandOutcome, Failure } from "../daemon";
 import { translator } from "../i18n";
-import { faultDetail, readSignal, signalNames } from "./signals";
+import { faultDetail, faultReason, readSignal, signalNames } from "./signals";
 
 const translate = translator("fr");
 
@@ -95,5 +95,17 @@ describe("faultDetail", () => {
         translate,
       ),
     ).toBe(translate("daemon.noDetail"));
+  });
+});
+
+describe("faultReason", () => {
+  it("gives the daemon's reason for a refusal that has one", () => {
+    expect(faultReason({ kind: "refused", reason: "no access" }, translate)).toBe("no access");
+  });
+
+  it("gives the fallback text for a refusal whose reason is empty", () => {
+    expect(faultReason({ kind: "refused", reason: "" }, translate)).toBe(
+      translate("daemon.noDetail"),
+    );
   });
 });
