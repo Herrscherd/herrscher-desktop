@@ -18,7 +18,7 @@ interface Props extends Fidable {
   minWidth?: string | undefined;
   maxWidthCss?: string | undefined;
   title?: string | undefined;
-  wrap?: "normal" | "pre" | "nowrap" | "words";
+  wrap?: "normal" | "pre" | "nowrap" | "words" | "anywhere";
   loose?: boolean;
   fontSize?: string | undefined;
   lineHeight?: string | undefined;
@@ -197,6 +197,11 @@ let {
 
   .text[data-wrap="words"] {
     white-space: normal;
+  }
+
+  .text[data-wrap="anywhere"] {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .text[data-wrap="nowrap"] {

@@ -2,6 +2,7 @@
 import type { Snippet } from "svelte";
 import { densitySpace } from "./density";
 import type { Fidable } from "./fid";
+import "./layout.css";
 import { type Gap, type Wash, washTokens } from "./tone";
 
 interface BaseProps extends Fidable {
@@ -90,7 +91,7 @@ function revealFocused(event: FocusEvent) {
 
 {#snippet stackBody()}
 <div
-  class="stack"
+  class="stack ui-stack"
   {id}
   data-fid={fid}
   onfocusin={scrollX ? revealFocused : undefined}
@@ -102,14 +103,14 @@ function revealFocused(event: FocusEvent) {
   class:relative
   class:scrollX
   class:scrollY
-  class:divided
+  class:ui-divided={divided}
   style:flex-direction={direction}
   style:margin={marginCss}
   style:background={wash === undefined ? undefined : washTokens[wash]}
   style:height={height === undefined ? undefined : `${height}px`}
   style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
   style:gap={gapCss ?? densitySpace(gap)}
-  style:flex-basis={basisCss}
+  style:--stack-basis={basisCss ?? "auto"}
   style:padding={paddingCss ?? densitySpace(padding)}
   style:padding-inline={paddingX === undefined
     ? gutter
@@ -139,6 +140,7 @@ function revealFocused(event: FocusEvent) {
     display: flex;
     min-width: 0;
     align-items: stretch;
+    flex-basis: var(--stack-basis);
   }
 
   .grow {
@@ -161,10 +163,6 @@ function revealFocused(event: FocusEvent) {
     .narrowWrap {
       flex-wrap: wrap;
     }
-  }
-
-  .divided {
-    border-top: 1px solid var(--line);
   }
 
   .sunk {
