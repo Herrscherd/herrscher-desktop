@@ -288,3 +288,11 @@ const verdictLooks: Record<Verdict, VerdictLook> = {
 export function verdictLook(verdict: Verdict): VerdictLook {
   return verdictLooks[verdict];
 }
+
+export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {
+  return (
+    snapshot?.checks.find(
+      (check) => check.group === "backends" && check.name === vendor && check.isDefault,
+    )?.account ?? ""
+  );
+}

@@ -2,21 +2,35 @@
 import { useLocale } from "../i18n/context";
 import { Bubble, Chip, Stack, Text, TurnAvatar } from "../lib/ui";
 import { textParts } from "../model/mentions";
+import { clockOfDay } from "../model/time";
 
 interface Props {
   text: string;
   author?: string;
+  at?: number | null;
+  origin?: string | null;
   thread?: boolean;
   brand?: string | null;
 }
 
-let { text, author = "", thread = false, brand = null }: Props = $props();
+let { text, author = "", at = null, origin = null, thread = false, brand = null }: Props = $props();
 const parts = $derived(textParts(text));
 const principal = $derived(author === "Claude");
-const { t } = useLocale();
+const { language, t } = useLocale();
+const sentFrom = $derived(
+  origin === null || at === null
+    ? ""
+    : t("turn.sentFrom", { gateway: gatewayName(origin), time: clockOfDay(at, language) }),
+);
+
+function gatewayName(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 </script>
 
 {#snippet body()}{#each parts as part, index (index)}{#if part.mention}<Text tone="info" weight={500}>{part.text}</Text>{:else}{part.text}{/if}{/each}{/snippet}
+
+{#snippet sender()}{#if sentFrom !== ""}<Text size="xs" tone="di">{sentFrom}</Text>{/if}{/snippet}
 
 {#if thread}
   <Stack direction="row" gap={3} align="start" paddingCss="8px 0 2px">
@@ -29,10 +43,12 @@ const { t } = useLocale();
         {/if}
       </Stack>
       <Text fontSize="13px" lineHeight="1.55" tone="tx" wrap="pre">{@render body()}</Text>
+      {@render sender()}
     </Stack>
   </Stack>
 {:else}
   <Bubble>
     <Text wrap="pre" tone="tx">{@render body()}</Text>
+    {@render sender()}
   </Bubble>
 {/if}

@@ -4,6 +4,7 @@ const effortLabelKeys = {
   low: "newSession.effort.low",
   medium: "newSession.effort.medium",
   high: "newSession.effort.high",
+  xhigh: "newSession.effort.xhigh",
   max: "newSession.effort.max",
 } as const satisfies Record<string, MessageKey>;
 

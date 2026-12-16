@@ -3,14 +3,15 @@ import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, ChannelInput, ChannelRow, ChannelSide, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
 import { agentColorOf, channelMessages, channelRows } from "../model/channel";
-import { loadModels } from "../model/creation";
+import { loadHealthSnapshot, loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
+import { defaultAccountOf, type HealthSnapshot } from "../model/health";
 import { type ModelOption, modelLabelOf } from "../model/models";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
-import { statusTone, titleOf } from "../model/sessions";
+import { type Session, statusTone, titleOf } from "../model/sessions";
 import { launchedByText, type SideTab, subagentThread } from "../model/subagents";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
@@ -35,6 +36,7 @@ let { workspace, registry, parent, focus, mode, onconversation, onfil, onsalon }
 let sideTab = $state<SideTab>("agents");
 const { language, t } = useLocale();
 let models = $state<ModelOption[]>([]);
+let health = $state<HealthSnapshot | null>(null);
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
 const parentInfo = $derived(workspace.infoOf(parent));
@@ -65,15 +67,25 @@ $effect(() => {
 
 $effect(() => {
   let stale = false;
-  void loadModels(language).then((listing) => {
-    if (!stale && listing.ok) {
+  void Promise.all([loadModels(language), loadHealthSnapshot(language)]).then(([listing, healthReading]) => {
+    if (stale) {
+      return;
+    }
+    if (listing.ok) {
       models = listing.items;
+    }
+    if (healthReading.ok) {
+      health = healthReading.value;
     }
   });
   return () => {
     stale = true;
   };
 });
+
+function accountOf(session: Session): string {
+  return session.account !== "" ? session.account : defaultAccountOf(health, session.agent);
+}
 onDestroy(() => salon.close());
 </script>
 
@@ -95,7 +107,7 @@ onDestroy(() => salon.close());
                 <TranscriptBlocks
                   blocks={parentBlocks}
                   agent={parentSession.agent}
-                  account={parentSession.account}
+                  account={accountOf(parentSession)}
                   model={modelLabelOf(models, parentSession.agent, parentInfo?.model ?? "")}
                   effort={effortText(parentInfo?.effort ?? "", t)}
                   liveActivity={null}
@@ -156,7 +168,7 @@ onDestroy(() => salon.close());
               <TranscriptBlocks
                 {blocks}
                 agent={focusSession.agent}
-                account={focusSession.account}
+                account={accountOf(focusSession)}
                 model={modelLabelOf(models, focusSession.agent, focusInfo?.model ?? "")}
                 effort={effortText(focusInfo?.effort ?? "", t)}
                 liveActivity={null}

@@ -20,7 +20,7 @@ let { blocks, agent, account, model, effort, liveActivity, daemonNow, thread = f
 
 {#each blocks as block, index (block.key)}
   {#if block.kind === "user"}
-    <UserTurn text={block.entry.text} author={block.entry.author} {thread} {brand} />
+    <UserTurn text={block.entry.text} author={block.entry.author} at={block.entry.at} origin={block.entry.origin} {thread} {brand} />
   {:else}
     <AgentTurn
       {agent}

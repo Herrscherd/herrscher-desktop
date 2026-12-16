@@ -5,7 +5,14 @@ export type { ToolState } from "./eventFrame";
 export type TurnOutcome = "completed" | "failed" | "interrupted";
 
 export type Entry =
-  | { kind: "user"; key: string; author: string; text: string }
+  | {
+      kind: "user";
+      key: string;
+      author: string;
+      text: string;
+      at: number | null;
+      origin: string | null;
+    }
   | {
       kind: "tool";
       key: string;
@@ -159,6 +166,8 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
         key: keyOf(frame.seq, transcript),
         author: frame.who,
         text: frame.text,
+        at: frame.atMs,
+        origin: frame.origin,
       });
       break;
     case "status":

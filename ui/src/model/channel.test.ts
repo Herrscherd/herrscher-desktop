@@ -4,7 +4,14 @@ import { emptyTranscript, type Transcript } from "./events";
 
 function transcriptOf(keys: string[]): Transcript {
   const transcript = emptyTranscript();
-  transcript.entries = keys.map((key) => ({ kind: "user", key, author: "Shan", text: key }));
+  transcript.entries = keys.map((key) => ({
+    kind: "user",
+    key,
+    author: "Shan",
+    text: key,
+    at: null,
+    origin: null,
+  }));
   return transcript;
 }
 
