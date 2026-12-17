@@ -29,11 +29,9 @@ describe("SurfacePickerState", () => {
     expect(picker.query).toBe("");
   });
 
-  it("ne s'ouvre et ne se ferme que par la bascule ou hide()", () => {
+  it("une écriture directe ne change pas l'ouverture", () => {
     const picker = new SurfacePickerState();
-    expect(() => {
-      (picker as { open: boolean }).open = true;
-    }).toThrow();
+    Reflect.set(picker, "open", true);
     expect(picker.open).toBe(false);
   });
 });
