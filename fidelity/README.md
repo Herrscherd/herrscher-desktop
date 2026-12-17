@@ -19,8 +19,9 @@ Le rapport est écrit dans `fidelity/report/` (`summary.md`, captures, écarts p
 `fidelity/screens.json` liste les écrans. Chaque écran porte un `status` :
 
 - `conforme` : aucun écart structurel et au plus `maxPixelsDiffering` pixels différents. Tout
-  écart fait échouer le job.
-- `en-cours` : les écarts sont mesurés et affichés dans le rapport, sans faire échouer le job.
+  écart, et toute mesure de pixels impossible, fait échouer le job.
+- `en-cours` : les écarts mesurés sont affichés dans le rapport sans faire échouer le job. Une
+  erreur de mesure ou un `data-fid` dupliqué le fait échouer, quel que soit le statut.
 
 ## Contrôles de boîtes
 
