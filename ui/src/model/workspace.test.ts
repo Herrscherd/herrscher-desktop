@@ -1682,6 +1682,19 @@ describe("Workspace signals", () => {
     expect(pullRequestCalls("show")).toBe(3);
   });
 
+  it("stops the poll when the session loses its pull request", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.watchPullRequests(sessionName, true);
+    workspace.watchPullRequests(sessionName, false);
+    const before = pullRequestCalls("show");
+    await vi.advanceTimersByTimeAsync(90000);
+    expect(pullRequestCalls("show")).toBe(before);
+  });
+
   it("loads the watched pull request again when the daemon comes back", async () => {
     scriptedReplies["pr show"] = replyWith(pullRequestJson);
     scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
