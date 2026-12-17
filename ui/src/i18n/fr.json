@@ -1473,5 +1473,15 @@
   "subagents.git.branch": "Branche",
   "subagents.git.base": "Base",
   "subagents.git.ahead": "En avance sur la base",
-  "subagents.git.none": "Aucun commit non poussé"
+  "subagents.git.none": "Aucun commit non poussé",
+  "vendors.claudeProduct": "Claude Code",
+  "panel.changeHost": "Changer",
+  "panel.changed": "Modifiés",
+  "panel.commitOne": "1 commit",
+  "panel.commitCount": "{count} commits",
+  "panel.ahead": "{count} à pousser",
+  "panel.draftWord": "brouillon",
+  "panel.commitAction": "Commit",
+  "panel.readyAction": "Prête",
+  "panel.actionFailed": "L'action n'a pas abouti."
 }

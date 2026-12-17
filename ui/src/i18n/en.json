@@ -1473,5 +1473,15 @@
   "subagents.git.branch": "Branch",
   "subagents.git.base": "Base",
   "subagents.git.ahead": "Ahead of base",
-  "subagents.git.none": "No unpushed commit"
+  "subagents.git.none": "No unpushed commit",
+  "vendors.claudeProduct": "Claude Code",
+  "panel.changeHost": "Change",
+  "panel.changed": "Changed",
+  "panel.commitOne": "1 commit",
+  "panel.commitCount": "{count} commits",
+  "panel.ahead": "{count} to push",
+  "panel.draftWord": "draft",
+  "panel.commitAction": "Commit",
+  "panel.readyAction": "Ready",
+  "panel.actionFailed": "The action did not complete."
 }

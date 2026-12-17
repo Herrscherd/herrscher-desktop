@@ -3,6 +3,7 @@ import {
   baseNameOf,
   type ChangedFile,
   fileCountKey,
+  fileStatusLetter,
   filterFiles,
   foldUnchanged,
   groupByFolder,
@@ -392,5 +393,15 @@ describe("visibleFolderRows", () => {
       ],
       ["a/b", [["a/b/x", 2]]],
     ]);
+  });
+});
+
+describe("fileStatusLetter", () => {
+  it("gives the git letter of each status", () => {
+    expect(fileStatusLetter("added")).toBe("A");
+    expect(fileStatusLetter("modified")).toBe("M");
+    expect(fileStatusLetter("deleted")).toBe("D");
+    expect(fileStatusLetter("renamed")).toBe("R");
+    expect(fileStatusLetter("unknown")).toBe("?");
   });
 });

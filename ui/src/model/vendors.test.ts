@@ -9,6 +9,7 @@ import {
   vendorDeclarations,
   vendorHealthGroup,
   vendorLabel,
+  vendorProductLabel,
 } from "./vendors";
 
 const vendorIds = Object.keys(vendorDeclarations) as VendorId[];
@@ -45,6 +46,13 @@ describe("vendor registry", () => {
     expect(vendorLabel("codex", translator("en"))).toBe("Codex");
     expect(vendorLabel("grok", translate)).toBe("grok");
     expect(vendorLabel("toString", translate)).toBe("toString");
+  });
+
+  it("names the product a vendor is sold as, falling back to the vendor label", () => {
+    expect(vendorProductLabel("claude", translate)).toBe("Claude Code");
+    expect(vendorProductLabel("claude", translator("en"))).toBe("Claude Code");
+    expect(vendorProductLabel("codex", translate)).toBe("Codex");
+    expect(vendorProductLabel("grok", translate)).toBe("grok");
   });
 
   it("names the health group that lists vendor backends", () => {

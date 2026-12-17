@@ -18,6 +18,7 @@ import {
   Link,
   Progress,
   SectionToggle,
+  Separator,
   SidePanel,
   Spacer,
   Stack,
@@ -28,15 +29,20 @@ import {
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
 import { type CheckMark, checkLabel, checkMarkOf, checkShownText } from "../model/checkLabel";
-import { formatDollars } from "../model/format";
+import { formatDollars, formatPanelDollars } from "../model/format";
+import { sessionMoveArgv } from "../model/hosts";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
+import { perform } from "../model/reviewActions";
 import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
+import { vendorProductLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
+import HostPicker from "./HostPicker.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
+import SessionGitBlock from "./SessionGitBlock.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 import { previousStatusLabel } from "./status";
 
@@ -73,6 +79,11 @@ const hasAgents = $derived(subagents.length > 0 || lineage !== null || session.p
 const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
+const pullRequestSummary = $derived(pullRequest?.kind === "loaded" ? { number: pullRequest.pr.number, draft: pullRequest.pr.draft } : null);
+const hostText = $derived(session.host === "" ? t("newSession.hostLocal") : session.host);
+let changingHost = $state(false);
+let hostDraft = $state("");
+let hostFailed = $state(false);
 const listedChecks = $derived(listedChecksOf(session));
 const memoryText = $derived(injectedMemoryText(workspace.transcript.memoryItems, language, t));
 let requestedTab = $state<PanelTab>("session");
@@ -93,6 +104,26 @@ $effect(() => {
   untrack(() => workspace.watchPullRequests(target, hasPullRequest));
   return () => untrack(() => workspace.watchPullRequests(null, false));
 });
+
+function startHostChange(): void {
+  hostDraft = session.host;
+  changingHost = true;
+}
+
+$effect(() => {
+  const target = hostDraft;
+  if (!changingHost || target === session.host) {
+    return;
+  }
+  untrack(() => {
+    changingHost = false;
+    void moveHost(target);
+  });
+});
+
+async function moveHost(target: string): Promise<void> {
+  hostFailed = (await perform(sessionMoveArgv(session.name, target), language)) !== null;
+}
 
 function dateTimeText(instant: number): string {
   return new Date(instant).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
@@ -117,8 +148,14 @@ function dateTimeText(instant: number): string {
     <IconButton glyph={X} label={t("panel.hide")} size="sm" onclick={onclose} />
   {/snippet}
   {#if tab === "session"}
+    <Stack direction="column" gapCss="var(--space-14)">
+    <SessionGitBlock name={session.name} pr={pullRequestSummary} />
+    <Stack direction="column" paddingCss="var(--space-4) 0">
+      <Separator />
+    </Stack>
     {#if pullRequest?.kind === "loaded" && pullRequest.checks.kind === "loaded" && pullRequest.checks.checks.length > 0}
       <Fields title={t("panel.checksOf", { number: pullRequest.pr.number })}>
+        <Stack direction="column" gap={2}>
         {#each pullRequest.checks.checks as check, index (index)}
           {@const mark = checkMarkOf(check)}
           <Stack direction="row" gap={2} align="center">
@@ -128,30 +165,47 @@ function dateTimeText(instant: number): string {
             <Text size="sm" tone="di" numeric>{checkShownText(check, t)}</Text>
           </Stack>
         {/each}
+        </Stack>
       </Fields>
+      <Stack direction="column" paddingCss="var(--space-4) 0">
+        <Separator />
+      </Stack>
     {:else if listedChecks !== null}
       <Fields title={t("panel.checksOf", { number: listedChecks.number })}>
         <Text size="md" tone={checksTone(listedChecks.checks)}>{t(`git.checksState.${listedChecks.checks}`)}</Text>
       </Fields>
+      <Stack direction="column" paddingCss="var(--space-4) 0">
+        <Separator />
+      </Stack>
     {/if}
     <Fields title={t("panel.session")} variant="flow">
       <Field variant="flow" term={t("panel.provider")}>
-        <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}{session.account === "" ? "" : `, ${session.account}`}</Text>
+        <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : vendorProductLabel(session.agent, t)}{session.account === "" ? "" : `, ${session.account}`}</Text>
       </Field>
-      {#if session.host !== ""}
-        <Field variant="flow" term={t("panel.host")}><Text size="sm" tone="tx">{session.host}</Text></Field>
-      {/if}
+      <Field variant="flow" term={t("panel.host")}>
+        <Stack direction="row" gap={2} align="center">
+          <Text size="sm" tone="tx">{hostText}</Text>
+          <Spacer />
+          <Button variant="ghost" size="sm" onclick={startHostChange}>{t("panel.changeHost")}</Button>
+        </Stack>
+        {#if changingHost}
+          <HostPicker bind:value={hostDraft} hosts={workspace.hostRows} />
+        {/if}
+        {#if hostFailed}
+          <Text size="xs" tone="err">{t("panel.actionFailed")}</Text>
+        {/if}
+      </Field>
       {#if usage}
         <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
           {#if usage.costCap > 0}
             <Stack direction="row" align="center">
               <Text size="sm" numeric width="100%">
-                {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
+                {t("panel.costOf", { cost: formatPanelDollars(usage.cost), cap: formatPanelDollars(usage.costCap) })}
               </Text>
               <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
             </Stack>
           {:else}
-            <Text size="sm" numeric>{formatDollars(language, usage.cost)}</Text>
+            <Text size="sm" numeric>{formatPanelDollars(usage.cost)}</Text>
           {/if}
         </Field>
       {/if}
@@ -209,6 +263,7 @@ function dateTimeText(instant: number): string {
         <Field variant="flow" term={t("panel.gateways")}><Text size="sm" tone="tx">{session.gateways.join(", ")}</Text></Field>
       {/if}
     </Fields>
+    </Stack>
     <ObjectSurfaces {registry} object="session" row={session} />
   {:else if tab === "git"}
     <Fields title={t("panel.tabGit")}>

@@ -9,6 +9,10 @@ export const vendorDeclarations = {
 
 export type VendorId = keyof typeof vendorDeclarations;
 
+const productDeclarations: Partial<Record<VendorId, MessageKey>> = {
+  claude: "vendors.claudeProduct",
+};
+
 export const vendorHealthGroup = "backends" as const;
 
 export function isVendorId(name: string): name is VendorId {
@@ -17,4 +21,12 @@ export function isVendorId(name: string): name is VendorId {
 
 export function vendorLabel(name: string, translate: Translate): string {
   return isVendorId(name) ? translate(vendorDeclarations[name].label) : name;
+}
+
+export function vendorProductLabel(name: string, translate: Translate): string {
+  if (!isVendorId(name)) {
+    return name;
+  }
+  const product = productDeclarations[name];
+  return product === undefined ? translate(vendorDeclarations[name].label) : translate(product);
 }
