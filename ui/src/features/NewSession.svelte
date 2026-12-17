@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount, untrack } from "svelte";
+import { onMount, type Snippet, untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -64,9 +64,10 @@ interface Props {
   onclose: () => void;
   presetAgent?: string;
   presetPrompt?: string;
+  side?: Snippet | undefined;
 }
 
-let { workspace, onclose, presetAgent = "", presetPrompt = "" }: Props = $props();
+let { workspace, onclose, presetAgent = "", presetPrompt = "", side }: Props = $props();
 
 const { language, t } = useLocale();
 const platform = globalThis.navigator?.platform ?? "";
@@ -236,7 +237,7 @@ function onPromptKeydown(event: KeyboardEvent) {
 </script>
 
 
-<Pane label={t("newSession.title")}>
+<Pane label={t("newSession.title")} {side}>
   {#snippet header()}
     <Text size="base" weight={500} tone="fg">{t("newSession.title")}</Text>
     <Spacer />
