@@ -14,7 +14,7 @@ const REDACTED: &str = "<redacted>";
 
 const DEFAULT_COMMAND_PATIENCE: Duration = Duration::from_secs(60);
 
-const SLOW_COMMAND_PATIENCE: Duration = Duration::from_secs(900);
+const SLOW_COMMAND_PATIENCE: Duration = Duration::from_mins(15);
 
 const SLOW_VERBS: &[&[&str]] = &[
     &["session", "create"],
@@ -226,7 +226,7 @@ mod tests {
     }
 
     async fn wait_for_pid(file: &Path) -> u32 {
-        let deadline = time::Instant::now() + Duration::from_secs(5);
+        let started = time::Instant::now();
         loop {
             if let Some(pid) = fs::read_to_string(file)
                 .ok()
@@ -235,7 +235,7 @@ mod tests {
                 return pid;
             }
             assert!(
-                time::Instant::now() < deadline,
+                started.elapsed() < Duration::from_secs(5),
                 "the fake daemon never wrote its pid"
             );
             time::sleep(Duration::from_millis(10)).await;
@@ -243,9 +243,9 @@ mod tests {
     }
 
     async fn wait_until_gone(pid: u32) -> bool {
-        let deadline = time::Instant::now() + Duration::from_secs(5);
+        let started = time::Instant::now();
         while process_alive(pid) {
-            if time::Instant::now() >= deadline {
+            if started.elapsed() >= Duration::from_secs(5) {
                 return false;
             }
             time::sleep(Duration::from_millis(20)).await;
