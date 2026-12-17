@@ -122,6 +122,15 @@
       "ready": "approvals-projects",
       "status": "en-cours",
       "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SessionMemoire",
+      "maquette": "design/maquettes/Main.dc.html",
+      "route": "/?fixture=SessionMemoire",
+      "ready": "session-memory",
+      "note": "En cours : la ligne « Mémoire » du panneau de session sert de point de mesure (data-fid session-memory, posé dans la maquette et dans l'app). La fixture porte un tour terminé avec un bloc skills puis un bloc memory à 12 rappels, pour que la ligne apparaisse.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
     }
   ],
   "boxChecks": [

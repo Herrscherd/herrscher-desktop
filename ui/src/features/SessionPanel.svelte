@@ -172,7 +172,7 @@ function dateTimeText(instant: number): string {
         {/if}
       {/if}
       {#if memoryText !== null}
-        <Field variant="compact" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
+        <Field variant="flow" fid="session-memory" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
       {/if}
       {#if info && info.contextWindow > 0}
         <Field term={t("panel.context")}>

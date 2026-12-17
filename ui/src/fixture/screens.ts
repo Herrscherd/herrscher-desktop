@@ -1054,6 +1054,24 @@ function reviewSidebarReplies(
   };
 }
 
+const memoryTurns: Record<string, FixtureFrame[]> = {
+  "refonte-api": [
+    { t: "human", who: "Shan", text: "Résume le protocole client.", attachments: [] },
+    { t: "chunk", text: "Je lis le protocole et je reviens avec le résumé." },
+    {
+      t: "reply",
+      text: "",
+      done: true,
+      outcome: "",
+      cost: 1.84,
+      injected: [
+        { part: "skills", tokens: 40, items: 5 },
+        { part: "memory", tokens: 2100, items: 12 },
+      ],
+    },
+  ],
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -1252,5 +1270,11 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     mode: "lignee",
     events: salonTurns,
     replies: subagentReplies(maquetteProfile),
+  },
+  SessionMemoire: {
+    kind: "session",
+    session: "refonte-api",
+    events: memoryTurns,
+    replies: sessionReplies(maquetteProfile),
   },
 };
