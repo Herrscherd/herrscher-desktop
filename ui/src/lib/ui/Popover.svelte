@@ -198,11 +198,12 @@ $effect(() => {
   }
 
   .pop.beside {
-    top: auto;
+    position: fixed;
+    top: var(--popover-beside-top);
     right: auto;
-    bottom: 0;
-    left: calc(100% + var(--space-16));
-    transform-origin: bottom left;
+    left: calc(var(--rail-width) + var(--space-8));
+    z-index: 30;
+    transform-origin: top left;
   }
 
   .pop.padded {
