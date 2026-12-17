@@ -21,7 +21,17 @@ const SLOW_VERBS: &[&[&str]] = &[
     &["session", "move"],
     &["session", "commit"],
     &["session", "push"],
-    &["session", "pr"],
+    &["session", "pr", "open"],
+    &["session", "pr", "status"],
+    &["session", "pr", "checks"],
+    &["session", "pr", "comments"],
+    &["session", "pr", "reply"],
+    &["session", "pr", "approve"],
+    &["session", "pr", "request-changes"],
+    &["session", "pr", "merge"],
+    &["session", "pr", "ready"],
+    &["session", "pr", "resolve"],
+    &["session", "pr", "comment-line"],
     &["session", "resume"],
     &["host", "check"],
     &["host", "provision"],
@@ -188,7 +198,6 @@ mod tests {
         &["session", "commit", "--name=a", "--message=m", "--all"],
         &["session", "push", "--name=a"],
         &["session", "pr", "open", "--name=a", "--title=t"],
-        &["session", "pr", "show", "--name=a", "--json"],
         &["session", "pr", "status", "--name=a"],
         &["session", "pr", "checks", "--name=a"],
         &["session", "pr", "comments", "--name=a"],
@@ -202,6 +211,17 @@ mod tests {
         ],
         &["session", "pr", "resolve", "--name=a", "--thread=t"],
         &["session", "pr", "ready", "--name=a"],
+        &["session", "pr", "approve", "--name=a"],
+        &["session", "pr", "request-changes", "--name=a"],
+        &["session", "pr", "merge", "--name=a"],
+        &[
+            "session",
+            "pr",
+            "comment-line",
+            "--name=a",
+            "--file=f",
+            "--text=x",
+        ],
         &["session", "resume", "--name=a"],
         &["host", "check", "--name=h"],
         &["host", "provision", "--name=h"],
@@ -210,6 +230,7 @@ mod tests {
 
     const QUICK_CALLS: &[&[&str]] = &[
         &["session", "list"],
+        &["session", "pr", "show", "--name=a", "--json"],
         &["session", "send", "--name=a", "--text=bonjour"],
         &["session", "interrupt", "--name=a"],
         &["agent", "create", "--name=a"],
@@ -271,7 +292,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_daemon_given_up_on_is_killed_with_its_proxy() {
+    async fn a_proxy_given_up_on_is_killed() {
         let scratch = Scratch::new("command-killed");
         let pid_file = scratch.path().join("daemon.pid");
         let script = format!(
