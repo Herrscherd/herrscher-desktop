@@ -3,7 +3,7 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, GitBranch, Icon, Spacer, Stack, Text, TextField } from "../lib/ui";
 import { loadCommits, type SessionCommits } from "../model/commits";
-import { fileCountKey, fileStatusLetter, loadChangesSummary, type ReviewChanges } from "../model/review";
+import { fileCountKey, fileStatusLetter, loadChanges, type ReviewChanges } from "../model/review";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch, type SessionGit } from "../model/sessionGit";
 
 const refreshMilliseconds = 30_000;
@@ -36,7 +36,7 @@ async function refresh(target: string): Promise<void> {
   const [gitReading, commitsReading, changesReading] = await Promise.all([
     loadSessionGit(target, language),
     loadCommits(target, language),
-    loadChangesSummary(target, language),
+    loadChanges(target, language),
   ]);
   git = gitReading.ok ? gitReading.value : null;
   commits = commitsReading.ok ? commitsReading.value : null;
@@ -79,7 +79,8 @@ function markReady(): Promise<boolean> {
 }
 </script>
 
-<Stack direction="column" gap={2}>
+<Stack direction="column" gapCss="var(--space-14)">
+  <Stack direction="column" gap={2}>
   <Stack direction="row" gap={2} align="center">
     <Icon glyph={GitBranch} size={12} tone="mu" />
     <Text size="sm" mono truncate>{git?.branch ?? ""}</Text>
@@ -93,27 +94,28 @@ function markReady(): Promise<boolean> {
   {/if}
   <Stack direction="row" gap={2} align="center">
     {#if git !== null && git.ahead > 0}
-      <Chip tone="warn" size="xs">{t("panel.ahead", { count: git.ahead })}</Chip>
+      <Chip tone="warn">{t("panel.ahead", { count: git.ahead })}</Chip>
     {/if}
     {#if commits !== null}
-      <Chip size="xs">{commits.total === 1 ? t("panel.commitOne") : t("panel.commitCount", { count: commits.total })}</Chip>
+      <Chip>{commits.total === 1 ? t("panel.commitOne") : t("panel.commitCount", { count: commits.total })}</Chip>
     {/if}
     {#if pr !== null}
-      <Chip tone="ok" size="xs">#{pr.number}{pr.draft ? ` ${t("panel.draftWord")}` : ""}</Chip>
+      <Chip tone="ok">#{pr.number}{pr.draft ? ` ${t("panel.draftWord")}` : ""}</Chip>
     {/if}
   </Stack>
+  </Stack>
   {#if changes !== null}
-    <Card>
-      <Stack direction="row" gap={2} align="center">
-        <Text size="sm" weight={500}>{t("panel.changed")}, {t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+    <Card flush>
+      <Stack direction="row" gap={2} align="center" paddingCss="var(--space-4) 0">
+        <Text size="xs" weight={500}>{t("panel.changed")}, {t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
         <Spacer />
         <Text size="xs" tone="sage" numeric>+{changes.totals.added}</Text>
         <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
       </Stack>
       {#each changes.files as file (file.path)}
-        <Stack direction="row" gap={2} align="center">
+        <Stack direction="row" gap={2} align="center" paddingCss="var(--space-5) 0">
           <Text size="xs" mono tone="di">{fileStatusLetter(file.status)}</Text>
-          <Text size="sm" mono truncate>{file.path}</Text>
+          <Text size="xs" mono truncate>{file.path}</Text>
           <Spacer />
           <Text size="xs" tone="sage" numeric>+{file.added}</Text>
           <Text size="xs" tone="err" numeric>−{file.removed}</Text>

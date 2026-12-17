@@ -20,7 +20,7 @@ let { title, variant = "default", children }: Props = $props();
   .fields {
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
+    gap: var(--space-8);
   }
 
   .list {

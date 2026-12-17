@@ -1305,7 +1305,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
         ahead: 3,
         unpushed: reviewedCommits.commits.slice(0, 3).map(({ sha, subject }) => ({ sha, subject })),
       }),
-      "session changes --name=refonte-api --json --summary": JSON.stringify({
+      "session changes --name=refonte-api --json": JSON.stringify({
         base: "master",
         head: "feat/protocol-schema",
         files: [
