@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Failure } from "../daemon";
-import { runSessionAction } from "./sessionAction";
+import { applyLatest, latestRequests } from "./latestRequests";
+import { runSessionAction, settleSessionAction } from "./sessionAction";
 
 const refused: Failure = { code: "command_refused", detail: "x" };
 
@@ -54,5 +55,25 @@ describe("runSessionAction", () => {
     ).rejects.toThrow("boom");
     const after = await runSessionAction("refonte-api", async () => null);
     expect(after).toEqual({ status: "done", failure: null });
+  });
+});
+
+describe("settleSessionAction", () => {
+  it("refreshes the session on screen after an action that ran on another one", async () => {
+    const onScreen = "B";
+    const shown: string[] = [];
+    const start = latestRequests();
+    const answers: Array<() => void> = [];
+    const load = (name: string) =>
+      new Promise<string>((resolve) => answers.push(() => resolve(name)));
+    const refresh = (name: string) =>
+      applyLatest(start, () => load(name), (value) => shown.push(value));
+    const pendingOnScreen = refresh(onScreen);
+    const settled = settleSessionAction("A", () => onScreen, null, refresh, () => {});
+    for (const answer of answers.reverse()) {
+      answer();
+    }
+    await Promise.all([pendingOnScreen, settled]);
+    expect(shown).toEqual(["B"]);
   });
 });

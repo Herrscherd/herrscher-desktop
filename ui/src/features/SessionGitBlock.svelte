@@ -6,7 +6,7 @@ import { loadCommits, type SessionCommits } from "../model/commits";
 import { failureDetail, failureLead } from "../model/failure";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import { fileCountKey, fileStatusLetter, loadChangesSummary, type ReviewChanges } from "../model/review";
-import { runSessionAction } from "../model/sessionAction";
+import { runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch, type SessionGit } from "../model/sessionGit";
 
 const refreshMilliseconds = 30_000;
@@ -75,10 +75,10 @@ async function act(action: () => Promise<Failure | null>): Promise<boolean> {
   if (outcome.status === "busy") {
     return false;
   }
-  if (target === name) {
-    failure = outcome.failure;
-  }
-  await refresh(target);
+  const showFailure = (next: Failure | null) => {
+    failure = next;
+  };
+  await settleSessionAction(target, () => name, outcome.failure, refresh, showFailure);
   return outcome.failure === null;
 }
 

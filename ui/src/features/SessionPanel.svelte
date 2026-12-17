@@ -103,6 +103,12 @@ function launchedText(parent: Session, instant: number): string {
 }
 
 $effect(() => {
+  void session.name;
+  changingHost = false;
+  hostFailure = null;
+});
+
+$effect(() => {
   const hasPullRequest = session.pullRequest !== null;
   const target = pullRequestWatchTarget(tab, session.name, hasPullRequest);
   untrack(() => workspace.watchPullRequests(target, hasPullRequest));
@@ -121,10 +127,15 @@ function cancelHostChange(): void {
 }
 
 async function confirmHostChange(): Promise<void> {
+  const target = session.name;
   hostBusy = true;
-  hostFailure = await perform(sessionMoveArgv(session.name, hostDraft), language);
+  const failure = await perform(sessionMoveArgv(target, hostDraft), language);
   hostBusy = false;
-  if (hostFailure === null) {
+  if (target !== session.name) {
+    return;
+  }
+  hostFailure = failure;
+  if (failure === null) {
     changingHost = false;
   }
 }
