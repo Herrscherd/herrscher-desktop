@@ -40,6 +40,7 @@ impl fmt::Debug for CommandRequest {
         f.debug_struct("CommandRequest")
             .field("argv", &shown)
             .field("lang", &self.lang)
+            .field("patience", &self.patience)
             .finish()
     }
 }
