@@ -1,11 +1,97 @@
 import { describe, expect, it } from "vitest";
 import { type MessageKey, translator } from "../i18n";
-import { checkLabel, checkLabelKey, checkMarkOf } from "./checkLabel";
+import {
+  checkDurationText,
+  checkLabel,
+  checkLabelKey,
+  checkMarkOf,
+  checkShownText,
+} from "./checkLabel";
 import type { PullRequestCheck } from "./pr";
 
 function check(overrides: Partial<PullRequestCheck>): PullRequestCheck {
-  return { name: "ci", url: null, status: "completed", conclusion: "", ...overrides };
+  return {
+    name: "ci",
+    url: null,
+    status: "completed",
+    conclusion: "",
+    durationSeconds: null,
+    ...overrides,
+  };
 }
+
+describe("checkDurationText", () => {
+  const fr = translator("fr");
+
+  it("writes the duration of a successful check in minutes and padded seconds", () => {
+    expect(checkDurationText(check({ conclusion: "success", durationSeconds: 62 }), fr)).toBe(
+      "1 min 02",
+    );
+  });
+
+  it("writes a short duration in seconds only", () => {
+    expect(
+      checkDurationText(check({ conclusion: "success", durationSeconds: 38 }), translator("en")),
+    ).toBe("38 s");
+  });
+
+  it("writes nothing when the daemon gives no duration", () => {
+    expect(
+      checkDurationText(check({ conclusion: "success", durationSeconds: null }), fr),
+    ).toBeNull();
+  });
+
+  it.each(["in_progress", "queued"])(
+    "writes nothing for a check that is %s, so its status label stays in place",
+    (status) => {
+      expect(
+        checkDurationText(check({ status, conclusion: "success", durationSeconds: 62 }), fr),
+      ).toBeNull();
+    },
+  );
+
+  it.each(["failure", "skipped", "exploded", ""])(
+    "writes nothing for a completed check whose conclusion is %j, so its label stays in place",
+    (conclusion) => {
+      expect(checkDurationText(check({ conclusion, durationSeconds: 62 }), fr)).toBeNull();
+    },
+  );
+});
+
+describe("checkShownText, the text shown for a check in the session panel", () => {
+  const fr = translator("fr");
+  const shownText = (target: PullRequestCheck) => checkShownText(target, fr);
+
+  it("replaces the label by the duration only for a successful completed check", () => {
+    expect(
+      shownText(check({ status: "completed", conclusion: "success", durationSeconds: 62 })),
+    ).toBe("1 min 02");
+  });
+
+  it("keeps the failure label on a failed check, even with a duration", () => {
+    expect(
+      shownText(check({ status: "completed", conclusion: "failure", durationSeconds: 62 })),
+    ).toBe("Échec");
+  });
+
+  it("keeps the skipped label on a skipped check, even with a duration", () => {
+    expect(
+      shownText(check({ status: "completed", conclusion: "skipped", durationSeconds: 62 })),
+    ).toBe("Ignoré");
+  });
+
+  it("keeps the status label on a check with an unknown conclusion, even with a duration", () => {
+    expect(
+      shownText(check({ status: "completed", conclusion: "exploded", durationSeconds: 62 })),
+    ).toBe("Terminé");
+  });
+
+  it("keeps the status label on a completed check with an empty conclusion, even with a duration", () => {
+    expect(shownText(check({ status: "completed", conclusion: "", durationSeconds: 62 }))).toBe(
+      "Terminé",
+    );
+  });
+});
 
 describe("checkLabel", () => {
   it.each([

@@ -628,6 +628,7 @@ const pendingPullRequestReplies: Record<string, string> = {
       status: "completed",
       conclusion: "success",
       url: "https://github.com/Herrscherd/herrscher-desktop/actions",
+      durationSeconds: 62,
     },
     {
       name: "tests, ubuntu",

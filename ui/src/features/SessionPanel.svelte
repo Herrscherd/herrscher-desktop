@@ -27,7 +27,7 @@ import {
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
-import { type CheckMark, checkLabel, checkMarkOf } from "../model/checkLabel";
+import { type CheckMark, checkLabel, checkMarkOf, checkShownText } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
@@ -123,7 +123,7 @@ function dateTimeText(instant: number): string {
             <Icon glyph={checkGlyphs[mark]} size={13} tone={checkTones[mark]} />
             <Text size="sm" tone={mark === "queued" || mark === "neutral" ? "mu" : "tx"} truncate>{check.name}</Text>
             <Spacer />
-            <Text size="sm" tone="di" numeric>{checkLabel(check, t)}</Text>
+            <Text size="sm" tone="di" numeric>{checkShownText(check, t)}</Text>
           </Stack>
         {/each}
       </Fields>

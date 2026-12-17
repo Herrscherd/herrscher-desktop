@@ -209,4 +209,9 @@ describe("durationText", () => {
   it("writes a longer duration in minutes and seconds", () => {
     expect(durationText(161_000, t)).toBe("2 min 41");
   });
+
+  it("pads the seconds of a minute to two digits in both languages", () => {
+    expect(durationText(62_000, translator("en"))).toBe("1 min 02");
+    expect(durationText(62_000, translator("fr"))).toBe("1 min 02");
+  });
 });
