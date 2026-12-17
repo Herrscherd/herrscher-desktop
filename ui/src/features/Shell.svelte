@@ -319,6 +319,17 @@ onMount(() => {
     />
   {/if}
 {/snippet}
+{#snippet sessionDetails()}
+  {#if panes.panel && workspace.selected}
+    <SessionPanel
+      {registry}
+      {workspace}
+      session={workspace.selected}
+      overlay={panelOverlay}
+      onclose={hidePanel}
+    />
+  {/if}
+{/snippet}
 <ShellColumn>
 {#snippet children()}
 <Frame>
@@ -436,6 +447,7 @@ onMount(() => {
           newSessionAgent = "";
           newSessionPrompt = "";
         }}
+        side={sessionDetails}
       />
     {:else}
       <Conversation
@@ -450,15 +462,7 @@ onMount(() => {
         onopenpalette={() => (paletteOpen = true)}
         oncreateapp={createAppSession}
         {registry}
-      />
-    {/if}
-    {#if panes.panel && workspace.selected}
-      <SessionPanel
-        {registry}
-        {workspace}
-        session={workspace.selected}
-        overlay={panelOverlay}
-        onclose={hidePanel}
+        side={sessionDetails}
       />
     {/if}
   {/if}
