@@ -4,7 +4,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, GitBranch, Icon, Notice, Spacer, Stack, Text, TextField } from "../lib/ui";
 import { loadCommits, type SessionCommits } from "../model/commits";
 import { failureDetail, failureLead } from "../model/failure";
-import { applyLatest, latestRequests } from "../model/latestRequests";
+import { latestReads } from "../model/latestRequests";
 import { fileCountKey, fileStatusLetter, loadChangesSummary, type ReviewChanges } from "../model/review";
 import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch, type SessionGit } from "../model/sessionGit";
@@ -35,11 +35,10 @@ let failure = $state<Failure | null>(null);
 const busy = $derived(isSessionBusy(name));
 const pushed = $derived(git?.pushed === true && git.ahead === 0);
 const nothingToCommit = $derived(changes === null || changes.totals.files === 0);
-const startRefresh = latestRequests();
+const reads = latestReads();
 
 function refresh(target: string): Promise<void> {
-  return applyLatest(
-    startRefresh,
+  return reads.apply(
     () =>
       Promise.all([
         loadSessionGit(target, language),
@@ -63,7 +62,7 @@ $effect(() => {
   confirmingReady = false;
   failure = null;
   void refresh(target);
-  const timer = setInterval(() => void refresh(target), refreshMilliseconds);
+  const timer = setInterval(() => reads.whenIdle(() => void refresh(target)), refreshMilliseconds);
   return () => clearInterval(timer);
 });
 
