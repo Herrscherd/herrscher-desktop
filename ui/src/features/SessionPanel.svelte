@@ -161,6 +161,11 @@ function dateTimeText(instant: number): string {
             <Text size="md" numeric>{formatDollars(language, usage.cost)}</Text>
           {/if}
         </Field>
+      {/if}
+      {#if memoryText !== null}
+        <Field variant="flow" fid="session-memory" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
+      {/if}
+      {#if usage}
         <Field term={t("panel.tokens")}>
           <Text size="md" numeric>
             {t("panel.tokensValue", { input: usage.tokensIn.toLocaleString(language), output: usage.tokensOut.toLocaleString(language) })}
@@ -170,9 +175,6 @@ function dateTimeText(instant: number): string {
         {#if usage.startedAt !== null}
           <Field term={t("panel.started")}><Text size="md" numeric>{dateTimeText(usage.startedAt)}</Text></Field>
         {/if}
-      {/if}
-      {#if memoryText !== null}
-        <Field variant="flow" fid="session-memory" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
       {/if}
       {#if info && info.contextWindow > 0}
         <Field term={t("panel.context")}>
