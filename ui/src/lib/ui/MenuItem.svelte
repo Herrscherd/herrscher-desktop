@@ -6,13 +6,14 @@ interface Props extends HTMLLiAttributes {
   leading: Snippet;
   trailing?: Snippet;
   current?: boolean;
+  density?: "default" | "picker";
   children: Snippet;
 }
 
-let { leading, trailing, current = false, children, ...rest }: Props = $props();
+let { leading, trailing, current = false, density = "default", children, ...rest }: Props = $props();
 </script>
 
-<li class="row" class:current {...rest}>
+<li class="row" class:current class:picker={density === "picker"} {...rest}>
   <span class="logo">{@render leading()}</span>
   <div class="body">{@render children()}</div>
   {#if trailing}
@@ -36,6 +37,11 @@ let { leading, trailing, current = false, children, ...rest }: Props = $props();
 
   .row.current {
     background: var(--active);
+  }
+
+  .row.picker {
+    min-height: var(--space-44);
+    padding: var(--space-6) var(--space-8);
   }
 
   .logo {

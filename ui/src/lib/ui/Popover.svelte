@@ -218,28 +218,6 @@ $effect(() => {
     z-index: 30;
   }
 
-  .pop.beside {
-    position: fixed;
-    right: auto;
-    left: calc(var(--rail-width) + var(--space-8));
-    z-index: 30;
-    transform-origin: top left;
-    display: flex;
-    flex-direction: column;
-    max-height: var(--popover-beside-max-height);
-  }
-
-  .pop.beside > .head,
-  .pop.beside > .foot {
-    flex: none;
-  }
-
-  .pop.beside > .content {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-  }
-
   .pop.padded {
     padding: var(--space-4);
   }
@@ -281,5 +259,27 @@ $effect(() => {
     background: var(--foot);
     font-size: var(--fs-11);
     color: var(--di);
+  }
+
+  .pop.beside {
+    position: fixed;
+    right: auto;
+    left: calc(var(--rail-width) + var(--space-8));
+    z-index: 30;
+    transform-origin: top left;
+    display: flex;
+    flex-direction: column;
+    max-height: var(--popover-beside-max-height);
+  }
+
+  .pop.beside > .head,
+  .pop.beside > .foot {
+    flex: none;
+  }
+
+  .pop.beside > .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 </style>

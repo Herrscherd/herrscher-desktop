@@ -11,6 +11,7 @@ import {
   nativeIcons,
   Plus,
   Popover,
+  Puzzle,
   RailItem,
   SearchField,
   Stack,
@@ -56,13 +57,6 @@ $effect(() => {
   }
 });
 
-function openSurface(entry: RailEntry) {
-  hide();
-  if (!registry.isRouteActive(entry.route)) {
-    registry.open(entry.route);
-  }
-}
-
 function add(entry: RailEntry) {
   void registry.setHidden(entry.id, false);
 }
@@ -104,11 +98,13 @@ function createApp() {
   {/snippet}
   <Stack direction="column" paddingCss="var(--space-4)">
   {#if inRail.length > 0}
-    <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
+    <Stack paddingCss="var(--space-6) var(--space-8) var(--space-3)">
+      <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
+    </Stack>
   {/if}
   <MenuList>
     {#each inRail as entry (entry.id)}
-      <MenuItem>
+      <MenuItem density="picker">
         {#snippet leading()}
           <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
         {/snippet}
@@ -119,17 +115,18 @@ function createApp() {
           {/if}
         </Stack>
         {#snippet trailing()}
-          <Button variant="ghost" size="sm" onclick={() => openSurface(entry)}>{t("surfaces.openRow")}</Button>
-          <Chip tone="ok" size="xs">{t("surfaces.inRail")}</Chip>
+          <Chip tone="ok" size="xs">{t("surfaces.inRailChip")}</Chip>
         {/snippet}
       </MenuItem>
     {/each}
   </MenuList>
   {#if available.length > 0}
-    <Text size="xs" tone="di">{t("surfaces.available")}</Text>
+    <Stack paddingCss="var(--space-6) var(--space-8) var(--space-3)">
+      <Text size="xs" tone="di">{t("surfaces.available")}</Text>
+    </Stack>
     <MenuList>
       {#each available as entry (entry.id)}
-        <MenuItem>
+        <MenuItem density="picker">
           {#snippet leading()}
             <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
           {/snippet}
@@ -157,7 +154,7 @@ function createApp() {
       <Stack grow>
         <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
       </Stack>
-      <Button variant="ghost" size="sm" onclick={createApp}>{t("surfaces.createApp")}</Button>
+      <Button variant="ghost" size="sm" icon={Puzzle} iconSize={12} onclick={createApp}>{t("surfaces.createApp")}</Button>
     </Stack>
   {/snippet}
 </Popover>

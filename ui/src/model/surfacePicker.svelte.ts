@@ -1,25 +1,29 @@
 import { fixtureOverlay } from "./fixtureOverlay";
 
 export class SurfacePickerState {
-  open = $state(fixtureOverlay()?.surfaces ?? false);
+  #requested = $state(fixtureOverlay()?.surfaces ?? false);
+  #railShown: () => boolean;
   query = $state("");
+
+  constructor(railShown: () => boolean) {
+    this.#railShown = railShown;
+  }
+
+  get open() {
+    return this.#requested && this.#railShown();
+  }
 
   toggle() {
     if (this.open) {
       this.hide();
     } else {
-      this.open = true;
+      this.#requested = true;
+      this.query = "";
     }
   }
 
   hide() {
-    this.open = false;
+    this.#requested = false;
     this.query = "";
-  }
-
-  follow(railShown: boolean) {
-    if (!railShown) {
-      this.hide();
-    }
   }
 }

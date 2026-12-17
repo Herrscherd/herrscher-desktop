@@ -69,7 +69,6 @@ let newSessionAgent = $state("");
 let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
-const surfaces = new SurfacePickerState();
 let subagentsSearch = $state<HTMLInputElement | null>(null);
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
@@ -80,7 +79,7 @@ const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
 const reviewTab = $derived(reviewTabOf(registry.route));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
-$effect(() => surfaces.follow(!settingsOpen));
+const surfaces = new SurfacePickerState(() => !settingsOpen);
 const subagentsScreen = $derived(
   registry.route.source === "native" && registry.route.view === "subagents"
     ? {

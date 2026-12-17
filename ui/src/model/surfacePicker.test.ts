@@ -3,7 +3,7 @@ import { SurfacePickerState } from "./surfacePicker.svelte";
 
 describe("SurfacePickerState", () => {
   it("ouvre puis referme au second basculement", () => {
-    const picker = new SurfacePickerState();
+    const picker = new SurfacePickerState(() => true);
     picker.toggle();
     expect(picker.open).toBe(true);
     picker.toggle();
@@ -11,7 +11,7 @@ describe("SurfacePickerState", () => {
   });
 
   it("vide la recherche en se fermant", () => {
-    const picker = new SurfacePickerState();
+    const picker = new SurfacePickerState(() => true);
     picker.toggle();
     picker.query = "mails";
     picker.hide();
@@ -20,18 +20,16 @@ describe("SurfacePickerState", () => {
   });
 
   it("reste ouvert tant que le rail est affiché", () => {
-    const picker = new SurfacePickerState();
+    const picker = new SurfacePickerState(() => true);
     picker.toggle();
-    picker.follow(true);
     expect(picker.open).toBe(true);
   });
 
-  it("se ferme et vide la recherche quand le rail disparaît pour les réglages", () => {
-    const picker = new SurfacePickerState();
+  it("reste fermé quand le rail disparaît pour les réglages", () => {
+    let railShown = true;
+    const picker = new SurfacePickerState(() => railShown);
     picker.toggle();
-    picker.query = "mails";
-    picker.follow(false);
+    railShown = false;
     expect(picker.open).toBe(false);
-    expect(picker.query).toBe("");
   });
 });
