@@ -322,10 +322,11 @@ export function pullRequestMarkOf(
     return null;
   }
   const failing = isPullRequestOpen(pullRequest) && pullRequest.checks === "failed";
+  const showsCiFailed = failing && !awaitingApproval;
   return {
-    number: failing ? null : String(pullRequest.number),
+    number: showsCiFailed ? null : String(pullRequest.number),
     tone: markToneOf(pullRequest),
-    showsCiFailed: failing && !awaitingApproval,
+    showsCiFailed,
   };
 }
 

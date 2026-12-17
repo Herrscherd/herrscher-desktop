@@ -392,6 +392,15 @@ describe("pullRequestMarkOf", () => {
     expect(pullRequestMarkOf(failed, true)?.showsCiFailed).toBe(false);
   });
 
+  it("keeps the number of a pull request whose failed checks an approval takes over", () => {
+    const failed = withPullRequest({ state: "open", draft: false, checks: "failed" });
+    expect(pullRequestMarkOf(failed, true)).toEqual({
+      number: "276",
+      tone: "ci-failed",
+      showsCiFailed: false,
+    });
+  });
+
   it("shows failed checks when no approval waits", () => {
     const failed = withPullRequest({ state: "open", draft: false, checks: "failed" });
     expect(pullRequestMarkOf(failed, false)?.showsCiFailed).toBe(true);
