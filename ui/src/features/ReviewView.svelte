@@ -52,6 +52,7 @@ import { loadCommits, type SessionCommits, truncationNotice } from "../model/com
 import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { formatDateTime } from "../model/format";
+import { applyLatest, applyLatestOnScreen, latestRequests } from "../model/latestRequests";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { type ListboxMoveAction, moveActive, reviewKeyAction } from "../model/listbox";
 import {
@@ -89,7 +90,7 @@ import {
   threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
-import { applyIfOnScreen, isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
+import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
 import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
@@ -134,6 +135,7 @@ const session = $derived(workspace.selected);
 const sessionProject = $derived(session === null ? "" : session.project === "" ? t("session.noProject") : session.project);
 const sessionTaskTitle = $derived(session === null ? "" : titleOf(session));
 let load = $state<Load>({ state: "loading" });
+const startReview = latestRequests();
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const openThreads = $derived(load.state === "ready" ? openThreadCount(load.review.threads) : 0);
 const commentedPaths = $derived(
@@ -204,7 +206,7 @@ $effect(() => {
   actionFailure = null;
   let stale = false;
   const fetchReview = () => {
-    void readReview(target).then((outcome) => {
+    void applyLatest(startReview, () => readReview(target), (outcome) => {
       if (!stale) {
         load = outcome;
       }
@@ -261,7 +263,8 @@ async function readReview(target: string): Promise<Load> {
 }
 
 async function refresh(target: string) {
-  await applyIfOnScreen(
+  await applyLatestOnScreen(
+    startReview,
     target,
     () => name ?? "",
     () => readReview(target),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyLatest, latestRequests } from "./latestRequests";
+import { applyLatest, applyLatestOnScreen, latestRequests } from "./latestRequests";
 
 function controlledLoad() {
   let resolve: (value: string) => void = () => {};
@@ -63,5 +63,67 @@ describe("latestRequests", () => {
       },
     );
     expect(applied).toEqual(["only"]);
+  });
+  it("applyLatestOnScreen drops an older reading that resolves after a newer one", async () => {
+    const start = latestRequests();
+    const olderLoad = controlledLoad();
+    const newerLoad = controlledLoad();
+    const applied: string[] = [];
+    const apply = (value: string) => {
+      applied.push(value);
+    };
+    const older = applyLatestOnScreen(
+      start,
+      "alpha",
+      () => "alpha",
+      () => olderLoad.promise,
+      apply,
+    );
+    const newer = applyLatestOnScreen(
+      start,
+      "alpha",
+      () => "alpha",
+      () => newerLoad.promise,
+      apply,
+    );
+    newerLoad.resolve("newer");
+    await newer;
+    olderLoad.resolve("older");
+    await older;
+    expect(applied).toEqual(["newer"]);
+  });
+
+  it("applyLatestOnScreen does not apply a reading whose session left the screen", async () => {
+    const start = latestRequests();
+    const applied: string[] = [];
+    let onScreen = "alpha";
+    await applyLatestOnScreen(
+      start,
+      "alpha",
+      () => onScreen,
+      async () => {
+        onScreen = "beta";
+        return "stale";
+      },
+      (value) => {
+        applied.push(value);
+      },
+    );
+    expect(applied).toEqual([]);
+  });
+
+  it("applyLatestOnScreen applies the latest reading while its session is on screen", async () => {
+    const start = latestRequests();
+    const applied: string[] = [];
+    await applyLatestOnScreen(
+      start,
+      "alpha",
+      () => "alpha",
+      async () => "fresh",
+      (value) => {
+        applied.push(value);
+      },
+    );
+    expect(applied).toEqual(["fresh"]);
   });
 });
