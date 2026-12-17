@@ -80,6 +80,45 @@ describe("isSessionBusy", () => {
 });
 
 describe("settleSessionAction", () => {
+  it("runs the after step only when the action succeeded on the session on screen", async () => {
+    const steps: string[] = [];
+    await settleSessionAction(
+      "A",
+      () => "A",
+      null,
+      async () => {},
+      () => {},
+      () => steps.push("after"),
+    );
+    expect(steps).toEqual(["after"]);
+  });
+
+  it("does not run the after step when the session on screen is another one", async () => {
+    const steps: string[] = [];
+    await settleSessionAction(
+      "A",
+      () => "B",
+      null,
+      async () => {},
+      () => {},
+      () => steps.push("after"),
+    );
+    expect(steps).toEqual([]);
+  });
+
+  it("does not run the after step when the action failed", async () => {
+    const steps: string[] = [];
+    await settleSessionAction(
+      "A",
+      () => "A",
+      refused,
+      async () => {},
+      () => {},
+      () => steps.push("after"),
+    );
+    expect(steps).toEqual([]);
+  });
+
   it("refreshes the session on screen after an action that ran on another one", async () => {
     const onScreen = "B";
     const shown: string[] = [];

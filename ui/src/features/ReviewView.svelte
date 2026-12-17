@@ -89,7 +89,7 @@ import {
   threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
-import { isSessionBusy, runSessionAction } from "../model/sessionAction";
+import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
 import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
@@ -264,16 +264,27 @@ async function refresh(target: string) {
   load = await readReview(target);
 }
 
+async function refreshSelected(target: string) {
+  if (target !== "") {
+    await refresh(target);
+  }
+}
+
 async function runAction(action: () => Promise<Failure | null>, target: string, after: () => void = () => {}) {
   const outcome = await runSessionAction(target, action);
   if (outcome.status === "busy") {
     return;
   }
-  actionFailure = outcome.failure;
-  if (actionFailure === null) {
-    after();
-    await refresh(target);
-  }
+  await settleSessionAction(
+    target,
+    () => name ?? "",
+    outcome.failure,
+    refreshSelected,
+    (failure) => {
+      actionFailure = failure;
+    },
+    after,
+  );
 }
 
 function sendReply(target: string, threadId: string) {

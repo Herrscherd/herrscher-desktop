@@ -15,9 +15,13 @@ export async function settleSessionAction(
   failure: Failure | null,
   refresh: (name: string) => Promise<void>,
   showFailure: (failure: Failure | null) => void,
+  after: () => void = () => {},
 ): Promise<void> {
   if (target === current()) {
     showFailure(failure);
+    if (failure === null) {
+      after();
+    }
   }
   await refresh(current());
 }
