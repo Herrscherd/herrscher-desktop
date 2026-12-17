@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeEventLine } from "../model/eventFrame";
 import { emptyTranscript, foldEvent } from "../model/events";
-import { fixtureEventLines, interleavedLines, salonTurns } from "./events";
+import { type FixtureFrame, fixtureEventLines, interleavedLines, salonTurns } from "./events";
 
 function transcriptOf(session: string) {
   const transcript = emptyTranscript();
@@ -66,5 +66,37 @@ describe("fixtureEventLines", () => {
       const lines = delivered.filter(([name]) => name === session).map(([, line]) => line);
       expect(lines).toEqual(fixtureEventLines(salonTurns, session));
     }
+  });
+
+  it("delivers a session the delivery order does not list, memory count included", () => {
+    const turns: Record<string, FixtureFrame[]> = {
+      "refonte-api": [
+        { t: "human", who: "Shan", text: "Résume le protocole client.", attachments: [] },
+        {
+          t: "reply",
+          text: "",
+          done: true,
+          outcome: "",
+          cost: 1.84,
+          injected: [
+            { part: "skills", tokens: 40, items: 5 },
+            { part: "memory", tokens: 2100, items: 12 },
+          ],
+        },
+      ],
+    };
+    const delivered = interleavedLines(turns);
+    expect(delivered).toEqual(
+      fixtureEventLines(turns, "refonte-api").map((line) => ["refonte-api", line]),
+    );
+    const transcript = emptyTranscript();
+    for (const [, line] of delivered) {
+      const decoded = decodeEventLine(line);
+      if (decoded.kind !== "frame") {
+        throw new Error(`frame refusée : ${line}`);
+      }
+      foldEvent(transcript, decoded.frame, null);
+    }
+    expect(transcript.memoryItems).toBe(12);
   });
 });
