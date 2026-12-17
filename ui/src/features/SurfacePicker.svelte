@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { onDestroy, tick } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -65,6 +65,8 @@ function createApp() {
   hide();
   oncreateapp();
 }
+
+onDestroy(() => picker.hide());
 </script>
 
 <Popover
@@ -108,10 +110,10 @@ function createApp() {
         {#snippet leading()}
           <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
         {/snippet}
-        <Stack direction="column" gapCss="var(--space-2)" minWidthCss="0">
-          <Text tone="fg" size="md">{label(entry.text)}</Text>
+        <Stack direction="column" gapCss="0" minWidthCss="0">
+          <Text tone="fg" size="md" lineHeight="var(--lh-16-25)">{label(entry.text)}</Text>
           {#if entry.description}
-            <Text size="xs" tone="di">{label(entry.description)}</Text>
+            <Text size="xs" tone="di" lineHeight="var(--lh-14-3)">{label(entry.description)}</Text>
           {/if}
         </Stack>
         {#snippet trailing()}
@@ -130,10 +132,10 @@ function createApp() {
           {#snippet leading()}
             <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
           {/snippet}
-          <Stack direction="column" gapCss="var(--space-2)" minWidthCss="0">
-            <Text tone="fg" size="md">{label(entry.text)}</Text>
+          <Stack direction="column" gapCss="0" minWidthCss="0">
+            <Text tone="fg" size="md" lineHeight="var(--lh-16-25)">{label(entry.text)}</Text>
             {#if entry.description}
-              <Text size="xs" tone="di">{label(entry.description)}</Text>
+              <Text size="xs" tone="di" lineHeight="var(--lh-14-3)">{label(entry.description)}</Text>
             {/if}
           </Stack>
           {#snippet trailing()}
