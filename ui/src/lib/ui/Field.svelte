@@ -73,8 +73,8 @@ let {
   }
 
   .field.flow {
-    grid-template-columns: var(--size-92) minmax(0, 1fr);
-    gap: 0;
+    display: flex;
+    gap: normal;
     min-height: 0;
     font-size: var(--fs-12);
   }
@@ -116,5 +116,13 @@ let {
   .field.flow .value {
     display: block;
     font-size: var(--fs-12);
+  }
+
+  .field.flow .term {
+    flex: 0 0 var(--size-92);
+  }
+
+  .field.flow .value {
+    flex: 1 1 auto;
   }
 </style>
