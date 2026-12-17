@@ -1,44 +1,37 @@
 <script lang="ts">
-import { type Snippet, tick } from "svelte";
+import { tick } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
   Chip,
   Icon,
-  IconButton,
   Kbd,
   MenuItem,
   MenuList,
   nativeIcons,
-  PanelRightOpen,
+  Plus,
   Popover,
+  RailItem,
   SearchField,
   Stack,
   Text,
 } from "../lib/ui";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { RailEntry } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
-
-interface TriggerState {
-  open: boolean;
-  toggle: () => void;
-}
+import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 
 interface Props {
   registry: Registry;
+  picker: SurfacePickerState;
   oncreateapp: () => void;
-  trigger?: Snippet<[TriggerState]> | undefined;
 }
 
-let { registry, oncreateapp, trigger: customTrigger }: Props = $props();
+let { registry, picker, oncreateapp }: Props = $props();
 
 const { t, label } = useLocale();
-let open = $state(fixtureOverlay()?.surfaces ?? false);
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
-let query = $state("");
 
-const needle = $derived(query.trim().toLocaleLowerCase());
+const needle = $derived(picker.query.trim().toLocaleLowerCase());
 const matching = $derived(
   registry.rail.filter((entry) => label(entry.text).toLocaleLowerCase().includes(needle)),
 );
@@ -54,15 +47,12 @@ function svgOf(entry: RailEntry) {
 }
 
 function hide() {
-  open = false;
-  query = "";
+  picker.hide();
 }
 
 function toggle() {
-  if (open) {
-    hide();
-  } else {
-    open = true;
+  picker.toggle();
+  if (picker.open) {
     void tick().then(() => wrapper?.querySelector<HTMLElement>("[role='dialog'] input")?.focus());
   }
 }
@@ -82,39 +72,34 @@ function createApp() {
   hide();
   oncreateapp();
 }
-
-function within(target: EventTarget | null): boolean {
-  return target instanceof Node && wrapper !== undefined && wrapper.contains(target);
-}
-
-function onwindowpointerdown(event: PointerEvent) {
-  if (open && !within(event.target)) {
-    hide();
-  }
-}
 </script>
-
-<svelte:window onpointerdown={onwindowpointerdown} />
 
 <Popover
   bind:wrapper
-  open={open}
+  id="surface-picker"
+  open={picker.open}
   label={t("surfaces.label")}
   fid="surface-popover"
   width={400}
   flush
+  beside
   onclose={hide}
 >
   {#snippet trigger()}
-    {#if customTrigger}
-      {@render customTrigger({ open, toggle })}
-    {:else}
-      <IconButton glyph={PanelRightOpen} label={t("surfaces.open")} active={open} onclick={toggle} />
-    {/if}
+    <RailItem
+      id="rail-surfaces"
+      glyph={Plus}
+      label={t("surfaces.label")}
+      active={picker.open}
+      expanded={picker.open}
+      popup
+      controls="surface-picker"
+      onclick={toggle}
+    />
   {/snippet}
   {#snippet header()}
     <Stack direction="row" align="center" gapCss="var(--space-10)" grow>
-      <SearchField bind:value={query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
+      <SearchField bind:value={picker.query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
       <Kbd>{t("composer.escape")}</Kbd>
     </Stack>
   {/snippet}

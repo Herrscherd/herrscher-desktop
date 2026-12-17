@@ -29,6 +29,7 @@ import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
 import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import { SurfacePickerState } from "../model/surfacePicker.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
 import AppRail from "./AppRail.svelte";
@@ -68,6 +69,7 @@ let newSessionAgent = $state("");
 let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(false);
+const surfaces = new SurfacePickerState();
 let subagentsSearch = $state<HTMLInputElement | null>(null);
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
@@ -323,7 +325,7 @@ onMount(() => {
 {#snippet children()}
 <Frame>
   {#if !settingsOpen}
-    <AppRail {registry} {running} firstRunEnabled={workspace.online} />
+    <AppRail {registry} {running} firstRunEnabled={workspace.online} picker={surfaces} oncreateapp={createAppSession} />
   {/if}
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
@@ -448,7 +450,7 @@ onMount(() => {
         onshowsidebar={() => apply(afterListRequest(layout))}
         ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
         onopenpalette={() => (paletteOpen = true)}
-        oncreateapp={createAppSession}
+        {surfaces}
         {registry}
       />
     {/if}

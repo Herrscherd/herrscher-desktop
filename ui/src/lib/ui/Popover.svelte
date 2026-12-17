@@ -14,6 +14,7 @@ interface Props {
   align?: "start" | "end" | undefined;
   centerOffset?: number | undefined;
   fixed?: boolean | undefined;
+  beside?: boolean | undefined;
   flush?: boolean | undefined;
   padded?: boolean | undefined;
   onclose?: (() => void) | undefined;
@@ -33,6 +34,7 @@ let {
   align = "end",
   centerOffset = undefined,
   fixed = false,
+  beside = false,
   flush = false,
   padded = false,
   onclose,
@@ -86,8 +88,17 @@ function keepFocusInside(event: KeyboardEvent) {
   trapTab(event, pop, isTopLayer);
 }
 
+function controlledByTarget(target: EventTarget | null): boolean {
+  return id !== undefined && target instanceof Element && target.closest(`[aria-controls="${id}"]`) !== null;
+}
+
 function dismissOnPress(event: MouseEvent) {
-  if (onclose !== undefined && wrapper !== undefined && !wrapper.contains(event.target as Node)) {
+  if (
+    onclose !== undefined &&
+    wrapper !== undefined &&
+    !wrapper.contains(event.target as Node) &&
+    !controlledByTarget(event.target)
+  ) {
     onclose();
   }
 }
@@ -129,6 +140,7 @@ $effect(() => {
       class="pop"
       class:start={align === "start"}
       class:fixed
+      class:beside
       class:padded
       style:top={fixed ? `${placement.top}px` : undefined}
       style:left={fixed ? `${placement.left}px` : undefined}
@@ -183,6 +195,14 @@ $effect(() => {
     position: fixed;
     right: auto;
     z-index: 30;
+  }
+
+  .pop.beside {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: calc(100% + var(--space-16));
+    transform-origin: bottom left;
   }
 
   .pop.padded {
