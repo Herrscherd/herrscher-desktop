@@ -6,7 +6,7 @@ import { loadCommits, type SessionCommits } from "../model/commits";
 import { failureDetail, failureLead } from "../model/failure";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import { fileCountKey, fileStatusLetter, loadChangesSummary, type ReviewChanges } from "../model/review";
-import { runSessionAction, settleSessionAction } from "../model/sessionAction";
+import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch, type SessionGit } from "../model/sessionGit";
 
 const refreshMilliseconds = 30_000;
@@ -30,9 +30,9 @@ let changes = $state<ReviewChanges | null>(null);
 let composing = $state(false);
 let confirmingReady = $state(false);
 let message = $state("");
-let busy = $state(false);
 let failure = $state<Failure | null>(null);
 
+const busy = $derived(isSessionBusy(name));
 const pushed = $derived(git?.pushed === true && git.ahead === 0);
 const nothingToCommit = $derived(changes === null || changes.totals.files === 0);
 const startRefresh = latestRequests();
@@ -69,9 +69,7 @@ $effect(() => {
 
 async function act(action: () => Promise<Failure | null>): Promise<boolean> {
   const target = name;
-  busy = true;
   const outcome = await runSessionAction(target, action);
-  busy = false;
   if (outcome.status === "busy") {
     return false;
   }

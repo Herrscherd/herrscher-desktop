@@ -38,6 +38,7 @@ import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
 import { perform } from "../model/reviewActions";
+import { isSessionBusy, runSessionAction } from "../model/sessionAction";
 import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
@@ -86,7 +87,7 @@ const pullRequestSummary = $derived(pullRequest?.kind === "loaded" ? { number: p
 const hostText = $derived(session.host === "" ? t("newSession.hostLocal") : session.host);
 let changingHost = $state(false);
 let hostDraft = $state("");
-let hostBusy = $state(false);
+const hostBusy = $derived(isSessionBusy(session.name));
 let hostFailure = $state<Failure | null>(null);
 const listedChecks = $derived(listedChecksOf(session));
 const memoryText = $derived(injectedMemoryText(workspace.transcript.memoryItems, language, t));
@@ -128,14 +129,12 @@ function cancelHostChange(): void {
 
 async function confirmHostChange(): Promise<void> {
   const target = session.name;
-  hostBusy = true;
-  const failure = await perform(sessionMoveArgv(target, hostDraft), language);
-  hostBusy = false;
-  if (target !== session.name) {
+  const outcome = await runSessionAction(target, () => perform(sessionMoveArgv(target, hostDraft), language));
+  if (outcome.status === "busy" || target !== session.name) {
     return;
   }
-  hostFailure = failure;
-  if (failure === null) {
+  hostFailure = outcome.failure;
+  if (outcome.failure === null) {
     changingHost = false;
   }
 }

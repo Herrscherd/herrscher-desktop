@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Failure } from "../daemon";
 import { applyLatest, latestRequests } from "./latestRequests";
-import { runSessionAction, settleSessionAction } from "./sessionAction";
+import { isSessionBusy, runSessionAction, settleSessionAction } from "./sessionAction";
 
 const refused: Failure = { code: "command_refused", detail: "x" };
 
@@ -55,6 +55,27 @@ describe("runSessionAction", () => {
     ).rejects.toThrow("boom");
     const after = await runSessionAction("refonte-api", async () => null);
     expect(after).toEqual({ status: "done", failure: null });
+  });
+});
+
+describe("isSessionBusy", () => {
+  it("is true for the session whose action runs, and for no other", async () => {
+    const first = controlled();
+    const running = runSessionAction("busy-a", () => first.gate.then(() => null));
+    expect(isSessionBusy("busy-a")).toBe(true);
+    expect(isSessionBusy("busy-b")).toBe(false);
+    first.finish();
+    await running;
+    expect(isSessionBusy("busy-a")).toBe(false);
+  });
+
+  it("stays busy for a session whose action still runs when another one ends first", async () => {
+    const first = controlled();
+    const running = runSessionAction("busy-c", () => first.gate.then(() => null));
+    await runSessionAction("busy-d", async () => null);
+    expect(isSessionBusy("busy-c")).toBe(true);
+    first.finish();
+    await running;
   });
 });
 

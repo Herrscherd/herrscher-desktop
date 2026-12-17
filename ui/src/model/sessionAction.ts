@@ -1,6 +1,11 @@
+import { SvelteSet } from "svelte/reactivity";
 import type { Failure } from "../daemon";
 
-const running = new Set<string>();
+const running = new SvelteSet<string>();
+
+export function isSessionBusy(name: string): boolean {
+  return running.has(name);
+}
 
 export type SessionActionOutcome = { status: "busy" } | { status: "done"; failure: Failure | null };
 
