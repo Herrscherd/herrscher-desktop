@@ -1,4 +1,4 @@
-import type { EventFrame, TodoItem, ToolCall } from "./eventFrame";
+import type { EventFrame, InjectedBlock, TodoItem, ToolCall } from "./eventFrame";
 
 export type { ToolState } from "./eventFrame";
 
@@ -40,10 +40,15 @@ export interface Transcript {
   activity: string;
   lastSeq: number;
   todos: TodoItem[];
+  memoryItems: number | null;
 }
 
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0, todos: [] };
+  return { entries: [], activity: "", lastSeq: 0, todos: [], memoryItems: null };
+}
+
+function memoryItemsOf(injected: InjectedBlock[]): number | null {
+  return injected.find((block) => block.part === "memory")?.items ?? null;
 }
 
 function openAnswer(transcript: Transcript): Extract<Entry, { kind: "assistant" }> | null {
@@ -195,6 +200,7 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
           cost: frame.cost,
           outcome: frame.outcome ?? "completed",
         });
+        transcript.memoryItems = memoryItemsOf(frame.injected);
       }
       break;
     case "todos":

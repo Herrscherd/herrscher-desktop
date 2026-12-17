@@ -143,6 +143,21 @@ describe("foldEvent", () => {
     expect(transcript.entries).toHaveLength(0);
   });
 
+  it("keeps the memory items of the last completed turn", () => {
+    const transcript = fold([
+      { t: "reply", done: true, seq: 1, injected: [{ part: "memory", tokens: 300, items: 12 }] },
+      { t: "reply", done: true, seq: 2, injected: [{ part: "memory", tokens: 0, items: 0 }] },
+    ]);
+    expect(transcript.memoryItems).toBe(0);
+  });
+
+  it("leaves the memory items unknown when the reply carries no memory block", () => {
+    const transcript = fold([
+      { t: "reply", done: true, seq: 1, injected: [{ part: "skills", tokens: 40 }] },
+    ]);
+    expect(transcript.memoryItems).toBeNull();
+  });
+
   it("does not open a turn on a frame that is not work", () => {
     const transcript = fold([
       { t: "caught_up", value: "idle", seq: 1 },

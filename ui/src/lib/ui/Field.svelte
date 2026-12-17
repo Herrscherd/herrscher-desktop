@@ -37,7 +37,7 @@ let {
 <style>
   .field {
     display: grid;
-    grid-template-columns: 92px 1fr;
+    grid-template-columns: var(--size-92) 1fr;
     align-items: center;
     gap: var(--space-8);
     min-height: 26px;
@@ -61,7 +61,7 @@ let {
   }
 
   .field.compact {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: var(--size-92) minmax(0, 1fr);
     gap: 0;
     height: 22px;
     min-height: 22px;

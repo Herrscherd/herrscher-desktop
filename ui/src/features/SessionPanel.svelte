@@ -29,6 +29,7 @@ import {
 import { pausedReasonLabel } from "../model/cap";
 import { type CheckMark, checkLabel, checkMarkOf, checkShownText } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
+import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
 import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
@@ -73,6 +74,7 @@ const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 const listedChecks = $derived(listedChecksOf(session));
+const memoryText = $derived(injectedMemoryText(workspace.transcript.memoryItems, language, t));
 let requestedTab = $state<PanelTab>("session");
 let showPrevious = $state(false);
 const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);
@@ -168,6 +170,9 @@ function dateTimeText(instant: number): string {
         {#if usage.startedAt !== null}
           <Field term={t("panel.started")}><Text size="md" numeric>{dateTimeText(usage.startedAt)}</Text></Field>
         {/if}
+      {/if}
+      {#if memoryText !== null}
+        <Field variant="compact" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
       {/if}
       {#if info && info.contextWindow > 0}
         <Field term={t("panel.context")}>
