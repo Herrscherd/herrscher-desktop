@@ -74,6 +74,7 @@ let {
 
   .field.flow {
     display: flex;
+    align-items: center;
     gap: normal;
     min-height: 0;
     font-size: var(--fs-12);

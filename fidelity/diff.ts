@@ -33,6 +33,7 @@ export const boxTolerancePx = 0.5;
 export const boxFields: readonly (keyof Box)[] = ["x", "y", "width", "height"];
 
 export const styleProperties: readonly string[] = [
+  "display",
   "font-family",
   "font-size",
   "font-weight",

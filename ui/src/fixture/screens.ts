@@ -224,6 +224,10 @@ function usageRow(row: ReturnType<typeof sessionRow>, usage: Record<string, unkn
   return { ...row, usage: { ...row.usage, ...usage } };
 }
 
+const memorySessionRows = sessionRows.map((row) =>
+  row.name === "refonte-api" ? usageRow(row, { cost: 1.84, cost_cap: 5 }) : row,
+);
+
 const protocolRows = [
   {
     ...sessionRow(
@@ -1275,6 +1279,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: "refonte-api",
     events: memoryTurns,
-    replies: sessionReplies(maquetteProfile),
+    replies: sessionReplies(maquetteProfile, memorySessionRows),
   },
 };
