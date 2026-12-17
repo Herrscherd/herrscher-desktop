@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyLatest, applyLatestOnScreen, latestRequests } from "./latestRequests";
+import { applyLatest, applyLatestOnScreen, latestReads, latestRequests } from "./latestRequests";
 
 function controlledLoad() {
   let resolve: (value: string) => void = () => {};
@@ -125,5 +125,58 @@ describe("latestRequests", () => {
       },
     );
     expect(applied).toEqual(["fresh"]);
+  });
+});
+
+describe("latestReads", () => {
+  it("applies a read that outlasts the refresh interval", async () => {
+    const reads = latestReads();
+    const slow = controlledLoad();
+    const applied: string[] = [];
+    const selection = reads.apply(
+      () => slow.promise,
+      (value) => {
+        applied.push(value);
+      },
+    );
+    reads.whenIdle(() => {
+      void reads.apply(
+        async () => "tick",
+        (value) => {
+          applied.push(value);
+        },
+      );
+    });
+    slow.resolve("slow");
+    await selection;
+    expect(applied).toEqual(["slow"]);
+  });
+
+  it("runs the refresh once no read is in flight", async () => {
+    const reads = latestReads();
+    await reads.apply(
+      async () => "done",
+      () => {},
+    );
+    let ran = 0;
+    reads.whenIdle(() => {
+      ran += 1;
+    });
+    expect(ran).toBe(1);
+  });
+
+  it("keeps the refresh idle while a read is in flight", () => {
+    const reads = latestReads();
+    const slow = controlledLoad();
+    void reads.apply(
+      () => slow.promise,
+      () => {},
+    );
+    let ran = 0;
+    reads.whenIdle(() => {
+      ran += 1;
+    });
+    expect(ran).toBe(0);
+    slow.resolve("done");
   });
 });
