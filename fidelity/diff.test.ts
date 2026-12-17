@@ -55,6 +55,14 @@ describe("styles", () => {
     assert.equal(normalizeStyle("  12px   solid  "), "12px solid");
   });
 
+  it("compare la propriété display", () => {
+    const maquette: Snapshot = { box: base.box, styles: { display: "block" } };
+    const app: Snapshot = { box: base.box, styles: { display: "flex" } };
+    assert.deepEqual(compareSnapshots("a", maquette, app), [
+      { kind: "style", fid: "a", property: "display", maquette: "block", app: "flex" },
+    ]);
+  });
+
   it("ignore une propriété absente des deux côtés et compare les autres", () => {
     const maquette: Snapshot = { box: base.box, styles: { "font-size": "12px" } };
     const app: Snapshot = { box: base.box, styles: { "font-size": "13px" } };
