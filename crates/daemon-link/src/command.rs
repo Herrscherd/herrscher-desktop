@@ -16,11 +16,20 @@ const DEFAULT_COMMAND_PATIENCE: Duration = Duration::from_secs(60);
 
 const SLOW_COMMAND_PATIENCE: Duration = Duration::from_mins(15);
 
+const LONG_COMMAND_PATIENCE: Duration = Duration::from_mins(35);
+
+const FAMILY_ADD_WORD: &str = "add";
+
+const LONG_VERBS: &[&[&str]] = &[&["session", "move"]];
+
 const SLOW_VERBS: &[&[&str]] = &[
     &["session", "create"],
-    &["session", "move"],
     &["session", "commit"],
     &["session", "push"],
+    &["session", "end"],
+    &["session", "compact"],
+    &["session", "seed"],
+    &["session", "handoff"],
     &["session", "pr", "open"],
     &["session", "pr", "status"],
     &["session", "pr", "checks"],
@@ -32,10 +41,17 @@ const SLOW_VERBS: &[&[&str]] = &[
     &["session", "pr", "ready"],
     &["session", "pr", "resolve"],
     &["session", "pr", "comment-line"],
+    &["session", "issue", "list"],
+    &["session", "issue", "show"],
+    &["session", "issue", "open"],
+    &["session", "issue", "comment"],
     &["session", "resume"],
+    &["schedule", "run"],
+    &["service", "update"],
     &["host", "check"],
     &["host", "provision"],
     &["mcp", "connect"],
+    &["mcp", "restart"],
 ];
 
 /// One operator command for the daemon: its arguments, the language of the answer and how long to wait for it.
@@ -72,11 +88,7 @@ impl fmt::Debug for CommandRequest {
 impl CommandRequest {
     /// A command made of `argv`, answered in `lang`, given the patience its verb needs.
     pub fn new(argv: Vec<String>, lang: Language) -> Self {
-        let patience = if SLOW_VERBS.iter().any(|verb| starts_with_verb(&argv, verb)) {
-            SLOW_COMMAND_PATIENCE
-        } else {
-            DEFAULT_COMMAND_PATIENCE
-        };
+        let patience = patience_for(&argv);
         Self {
             argv,
             lang,
@@ -122,6 +134,20 @@ struct WireReply {
     notice: String,
     #[serde(default)]
     output: String,
+}
+
+fn patience_for(argv: &[String]) -> Duration {
+    if LONG_VERBS.iter().any(|verb| starts_with_verb(argv, verb)) {
+        LONG_COMMAND_PATIENCE
+    } else if SLOW_VERBS.iter().any(|verb| starts_with_verb(argv, verb)) || is_family_add(argv) {
+        SLOW_COMMAND_PATIENCE
+    } else {
+        DEFAULT_COMMAND_PATIENCE
+    }
+}
+
+fn is_family_add(argv: &[String]) -> bool {
+    argv.get(1).is_some_and(|word| word == FAMILY_ADD_WORD)
 }
 
 fn starts_with_verb(argv: &[String], verb: &[&str]) -> bool {
@@ -194,9 +220,23 @@ mod tests {
 
     const SLOW_CALLS: &[&[&str]] = &[
         &["session", "create", "--name=a", "--project=p"],
-        &["session", "move", "--name=a", "--host=b"],
         &["session", "commit", "--name=a", "--message=m", "--all"],
         &["session", "push", "--name=a"],
+        &["session", "end", "--name=a"],
+        &["session", "compact", "--name=a"],
+        &["session", "seed", "--name=a", "--task=t"],
+        &["session", "handoff", "--name=a"],
+        &["session", "issue", "list", "--name=a"],
+        &["session", "issue", "show", "--name=a", "--number=1"],
+        &["session", "issue", "open", "--name=a", "--title=t"],
+        &[
+            "session",
+            "issue",
+            "comment",
+            "--name=a",
+            "--number=1",
+            "--text=x",
+        ],
         &["session", "pr", "open", "--name=a", "--title=t"],
         &["session", "pr", "status", "--name=a"],
         &["session", "pr", "checks", "--name=a"],
@@ -223,10 +263,15 @@ mod tests {
             "--text=x",
         ],
         &["session", "resume", "--name=a"],
+        &["schedule", "run", "--name=s"],
+        &["service", "update"],
         &["host", "check", "--name=h"],
         &["host", "provision", "--name=h"],
         &["mcp", "connect", "--name=m"],
+        &["mcp", "restart", "--name=m"],
     ];
+
+    const LONG_CALLS: &[&[&str]] = &[&["session", "move", "--name=a", "--host=b"]];
 
     const QUICK_CALLS: &[&[&str]] = &[
         &["session", "list"],
@@ -330,6 +375,20 @@ mod tests {
                 "{verb:?} has no call in SLOW_CALLS"
             );
         }
+    }
+
+    #[test]
+    fn every_long_verb_gets_the_long_patience() {
+        for call in LONG_CALLS {
+            let request = CommandRequest::new(owned(call), Language::Fr);
+            assert_eq!(request.patience, LONG_COMMAND_PATIENCE, "{call:?}");
+        }
+    }
+
+    #[test]
+    fn a_connector_family_add_gets_the_slow_patience() {
+        let request = CommandRequest::new(owned(&["gdrive", "add", "--name=g"]), Language::Fr);
+        assert_eq!(request.patience, SLOW_COMMAND_PATIENCE);
     }
 
     #[test]
