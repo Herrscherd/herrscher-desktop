@@ -87,6 +87,8 @@
   "panel.hide": "Masquer les détails",
   "panel.session": "Session",
   "panel.agent": "Agent",
+  "panel.provider": "Provider",
+  "panel.host": "Hôte",
   "panel.worktree": "Worktree",
   "panel.pausedReason": "Pause",
   "panel.pausedReason.cost": "Plafond de dépense",

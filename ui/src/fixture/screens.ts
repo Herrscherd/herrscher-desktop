@@ -225,7 +225,16 @@ function usageRow(row: ReturnType<typeof sessionRow>, usage: Record<string, unkn
 }
 
 const memorySessionRows = sessionRows.map((row) =>
-  row.name === "refonte-api" ? usageRow(row, { cost: 1.84, cost_cap: 5 }) : row,
+  row.name === "refonte-api"
+    ? {
+        ...usageRow(row, { cost: 1.84, cost_cap: 5 }),
+        branch: "feat/protocol-schema",
+        host: "local",
+        account: "Personnel",
+        pullRequest: { number: 286, state: "open", draft: true, checks: "pending" },
+        issue: { number: 276, checked: 3, total: 8 },
+      }
+    : row,
 );
 
 const protocolRows = [
@@ -648,6 +657,13 @@ const pendingPullRequestReplies: Record<string, string> = {
     },
   ]),
 };
+
+const memoryPullRequestReplies = Object.fromEntries(
+  Object.entries(pendingPullRequestReplies).map(([key, reply]) => [
+    key.replace(`--name=${reviewedSession}`, "--name=refonte-api"),
+    reply,
+  ]),
+);
 
 const reviewedCommits = {
   commits: [
@@ -1279,6 +1295,20 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: "refonte-api",
     events: memoryTurns,
-    replies: sessionReplies(maquetteProfile, memorySessionRows),
+    replies: {
+      ...sessionReplies(maquetteProfile, memorySessionRows),
+      ...memoryPullRequestReplies,
+      "session info": JSON.stringify([
+        {
+          Name: "refonte-api",
+          Model: "claude-opus-5-5",
+          Effort: "high",
+          Project: "herrscher",
+          Dir: "/w/refonte-api",
+          ContextTokens: 0,
+          ContextWindow: 0,
+        },
+      ]),
+    },
   },
 };

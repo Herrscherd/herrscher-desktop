@@ -135,20 +135,11 @@ function dateTimeText(instant: number): string {
       </Fields>
     {/if}
     <Fields title={t("panel.session")} variant="flow">
-      {#if info === null}
-        <Text size="sm" tone="di">{t("panel.infoMissing")}</Text>
-      {/if}
-      {#if usage && usage.pausedReason !== ""}
-        <Field variant="flow" term={t("panel.pausedReason")}><Text size="sm" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
-      {/if}
-      <Field variant="flow" term={t("panel.agent")}>
-        <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
+      <Field variant="flow" term={t("panel.provider")}>
+        <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}{session.account === "" ? "" : `, ${session.account}`}</Text>
       </Field>
-      {#if info && info.model !== ""}
-        <Field variant="flow" term={t("panel.model")}><Text size="sm" tone="tx">{info.model}</Text></Field>
-      {/if}
-      {#if info && info.effort !== ""}
-        <Field variant="flow" term={t("panel.effort")}><Text size="sm" tone="tx">{info.effort}</Text></Field>
+      {#if session.host !== ""}
+        <Field variant="flow" term={t("panel.host")}><Text size="sm" tone="tx">{session.host}</Text></Field>
       {/if}
       {#if usage}
         <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
@@ -166,6 +157,32 @@ function dateTimeText(instant: number): string {
       {/if}
       {#if memoryText !== null}
         <Field variant="flow" fid="session-memory" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
+      {/if}
+      {#if session.issue !== null}
+        <Field variant="flow" term={t("panel.issue")}>
+          <Stack direction="row" gapCss="var(--space-4)" align="center">
+            <Icon glyph={CircleDot} size={12} tone="sage" />
+            {#if session.issue.checked === null || session.issue.total === null}
+              <Text size="sm" tone="tx" numeric>{t("panel.issueNumber", { number: session.issue.number })}</Text>
+            {:else}
+              <Text size="sm" tone="tx" numeric>
+                {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
+              </Text>
+            {/if}
+          </Stack>
+        </Field>
+      {/if}
+      {#if info === null}
+        <Text size="sm" tone="di">{t("panel.infoMissing")}</Text>
+      {/if}
+      {#if usage && usage.pausedReason !== ""}
+        <Field variant="flow" term={t("panel.pausedReason")}><Text size="sm" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
+      {/if}
+      {#if info && info.model !== ""}
+        <Field variant="flow" term={t("panel.model")}><Text size="sm" tone="tx">{info.model}</Text></Field>
+      {/if}
+      {#if info && info.effort !== ""}
+        <Field variant="flow" term={t("panel.effort")}><Text size="sm" tone="tx">{info.effort}</Text></Field>
       {/if}
       {#if usage}
         <Field variant="flow" term={t("panel.tokens")}>
@@ -190,20 +207,6 @@ function dateTimeText(instant: number): string {
       {/if}
       {#if session.gateways.length > 0}
         <Field variant="flow" term={t("panel.gateways")}><Text size="sm" tone="tx">{session.gateways.join(", ")}</Text></Field>
-      {/if}
-      {#if session.issue !== null}
-        <Field variant="flow" term={t("panel.issue")}>
-          <Stack direction="row" gapCss="var(--space-4)" align="center">
-            <Icon glyph={CircleDot} size={12} tone="sage" />
-            {#if session.issue.checked === null || session.issue.total === null}
-              <Text size="sm" tone="tx" numeric>{t("panel.issueNumber", { number: session.issue.number })}</Text>
-            {:else}
-              <Text size="sm" tone="tx" numeric>
-                {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
-              </Text>
-            {/if}
-          </Stack>
-        </Field>
       {/if}
     </Fields>
     <ObjectSurfaces {registry} object="session" row={session} />
