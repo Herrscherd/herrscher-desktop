@@ -1,6 +1,7 @@
 import type { Translate } from "../i18n";
 import { type ConclusionKey, conclusionKey } from "./checkConclusion";
 import { checkConclusions, checkStatuses, knownValue, type PullRequestCheck } from "./pr";
+import { durationText } from "./time";
 
 type CheckStatusKey =
   | "git.checkStatus.queued"
@@ -30,6 +31,16 @@ export function checkLabelKey(
 
 export function checkLabel(check: PullRequestCheck, t: Translate): string {
   return t(checkLabelKey(check) ?? "review.conclusion.unknown");
+}
+
+export function checkDurationText(
+  check: Pick<PullRequestCheck, "status" | "durationSeconds">,
+  t: Translate,
+): string | null {
+  if (check.durationSeconds === null || knownValue(checkStatuses, check.status) !== "completed") {
+    return null;
+  }
+  return durationText(check.durationSeconds * 1000, t);
 }
 
 const failedConclusions = ["failure", "timed_out", "cancelled", "action_required"];

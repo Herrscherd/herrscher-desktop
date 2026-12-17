@@ -138,14 +138,83 @@ describe("parsePullRequestDetails", () => {
 });
 
 describe("parseChecks", () => {
-  it("keeps each check with its name, status, conclusion and link", () => {
+  it("keeps each check with its name, status, conclusion, link and duration", () => {
     expect(
       parseChecks(
         JSON.stringify([
-          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+          {
+            name: "build",
+            status: "completed",
+            conclusion: "success",
+            url: "https://ci/1",
+            durationSeconds: 62,
+          },
         ]),
       ),
-    ).toEqual([{ name: "build", status: "completed", conclusion: "success", url: "https://ci/1" }]);
+    ).toEqual([
+      {
+        name: "build",
+        status: "completed",
+        conclusion: "success",
+        url: "https://ci/1",
+        durationSeconds: 62,
+      },
+    ]);
+  });
+
+  it("reads a check without a duration as one with an unknown duration", () => {
+    expect(
+      parseChecks(JSON.stringify([{ name: "lint", status: "in_progress", conclusion: "" }])),
+    ).toEqual([
+      {
+        name: "lint",
+        status: "in_progress",
+        conclusion: "",
+        url: null,
+        durationSeconds: null,
+      },
+    ]);
+  });
+
+  it.each([
+    ["a fraction of a second", 1.5],
+    ["a negative number", -3],
+    ["a text", "62"],
+    ["null", null],
+  ])("drops a duration that is %s", (_label, durationSeconds) => {
+    expect(
+      parseChecks(
+        JSON.stringify([
+          { name: "lint", status: "completed", conclusion: "success", durationSeconds },
+        ]),
+      ),
+    ).toEqual([
+      {
+        name: "lint",
+        status: "completed",
+        conclusion: "success",
+        url: null,
+        durationSeconds: null,
+      },
+    ]);
+  });
+
+  it("keeps a zero duration, which the daemon writes for a check that finished at once", () => {
+    expect(
+      parseChecks(
+        JSON.stringify([
+          { name: "lint", status: "completed", conclusion: "success", durationSeconds: 0 },
+        ]),
+      ),
+    ).toEqual([
+      {
+        name: "lint",
+        status: "completed",
+        conclusion: "success",
+        url: null,
+        durationSeconds: 0,
+      },
+    ]);
   });
 
   it("returns an empty list when the pull request has no checks", () => {
@@ -159,7 +228,9 @@ describe("parseChecks", () => {
   it("skips a row that is not a check", () => {
     expect(
       parseChecks(JSON.stringify([1, { name: "lint", status: "queued", conclusion: "" }])),
-    ).toEqual([{ name: "lint", status: "queued", conclusion: "", url: null }]);
+    ).toEqual([
+      { name: "lint", status: "queued", conclusion: "", url: null, durationSeconds: null },
+    ]);
   });
 
   it("drops an unsafe check link and keeps the check", () => {
@@ -169,7 +240,15 @@ describe("parseChecks", () => {
           { name: "build", status: "completed", conclusion: "success", url: "javascript:void(0)" },
         ]),
       ),
-    ).toEqual([{ name: "build", status: "completed", conclusion: "success", url: null }]);
+    ).toEqual([
+      {
+        name: "build",
+        status: "completed",
+        conclusion: "success",
+        url: null,
+        durationSeconds: null,
+      },
+    ]);
   });
 });
 

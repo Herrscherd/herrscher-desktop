@@ -29,6 +29,7 @@ export interface PullRequestCheck {
   status: string;
   conclusion: string;
   url: string | null;
+  durationSeconds: number | null;
 }
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
@@ -165,6 +166,11 @@ export function parsePullRequestDetails(json: string): PullRequestDetails | null
   };
 }
 
+function wholeSeconds(row: Row, key: string): number | null {
+  const value = row[key];
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
 export function parseChecks(json: string): PullRequestCheck[] | null {
   const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
@@ -178,6 +184,7 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
             status: text(row, "status"),
             conclusion: text(row, "conclusion"),
             url: secureLink(row, "url"),
+            durationSeconds: wholeSeconds(row, "durationSeconds"),
           },
         ]
       : [],

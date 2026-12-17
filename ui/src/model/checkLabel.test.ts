@@ -1,11 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { type MessageKey, translator } from "../i18n";
-import { checkLabel, checkLabelKey, checkMarkOf } from "./checkLabel";
+import { checkDurationText, checkLabel, checkLabelKey, checkMarkOf } from "./checkLabel";
 import type { PullRequestCheck } from "./pr";
 
 function check(overrides: Partial<PullRequestCheck>): PullRequestCheck {
-  return { name: "ci", url: null, status: "completed", conclusion: "", ...overrides };
+  return {
+    name: "ci",
+    url: null,
+    status: "completed",
+    conclusion: "",
+    durationSeconds: null,
+    ...overrides,
+  };
 }
+
+describe("checkDurationText", () => {
+  const fr = translator("fr");
+
+  it("writes the duration of a completed check in minutes and padded seconds", () => {
+    expect(checkDurationText(check({ durationSeconds: 62 }), fr)).toBe("1 min 02");
+  });
+
+  it("writes a short duration in seconds only", () => {
+    expect(checkDurationText(check({ durationSeconds: 38 }), translator("en"))).toBe("38 s");
+  });
+
+  it("writes nothing when the daemon gives no duration", () => {
+    expect(checkDurationText(check({ durationSeconds: null }), fr)).toBeNull();
+  });
+
+  it.each(["in_progress", "queued"])(
+    "writes nothing for a check that is %s, so its status label stays in place",
+    (status) => {
+      expect(checkDurationText(check({ status, durationSeconds: 62 }), fr)).toBeNull();
+    },
+  );
+});
 
 describe("checkLabel", () => {
   it.each([

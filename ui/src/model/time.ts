@@ -44,7 +44,7 @@ export function durationText(milliseconds: number, t: Translate): string {
   const { minutes, seconds } = clockReading(milliseconds);
   return minutes === 0
     ? t("turn.durationSeconds", { seconds })
-    : t("turn.durationMinutes", { minutes, seconds });
+    : t("turn.durationMinutes", { minutes, seconds: String(seconds).padStart(2, "0") });
 }
 
 function crossesDaylightChange(startedAt: number, now: number): boolean {

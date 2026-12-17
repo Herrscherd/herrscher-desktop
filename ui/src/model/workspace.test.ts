@@ -1596,7 +1596,13 @@ describe("Workspace signals", () => {
       checks: {
         kind: "loaded",
         checks: [
-          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+          {
+            name: "build",
+            status: "completed",
+            conclusion: "success",
+            url: "https://ci/1",
+            durationSeconds: null,
+          },
         ],
       },
     });
@@ -1748,7 +1754,13 @@ describe("Workspace signals", () => {
       checks: {
         kind: "loaded",
         checks: [
-          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+          {
+            name: "build",
+            status: "completed",
+            conclusion: "success",
+            url: "https://ci/1",
+            durationSeconds: null,
+          },
         ],
       },
     });
