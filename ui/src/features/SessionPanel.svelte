@@ -134,7 +134,7 @@ function dateTimeText(instant: number): string {
         <Text size="md" tone={checksTone(listedChecks.checks)}>{t(`git.checksState.${listedChecks.checks}`)}</Text>
       </Fields>
     {/if}
-    <Fields title={t("panel.session")}>
+    <Fields title={t("panel.session")} variant="flow">
       {#if info === null}
         <Text size="sm" tone="di">{t("panel.infoMissing")}</Text>
       {/if}
@@ -153,7 +153,7 @@ function dateTimeText(instant: number): string {
       {#if usage}
         <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
           {#if usage.costCap > 0}
-            <Stack direction="row" align="center">
+            <Stack direction="row" align="center" grow>
               <Text size="sm" numeric width="100%">
                 {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
               </Text>
