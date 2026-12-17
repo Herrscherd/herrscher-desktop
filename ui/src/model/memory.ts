@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n";
+import type { Language, MessageKey, Translate } from "../i18n";
 import type { HealthCheck, HealthSnapshot } from "./health";
 import type { Reading } from "./listing";
 
@@ -13,4 +13,21 @@ export function staleMemoryKey(
   reading: Reading<HealthSnapshot> | null,
 ): MessageKey | null {
   return reading?.ok === true && !daemonOnline ? "memory.stale" : null;
+}
+
+export function injectedMemoryText(
+  items: number | null,
+  language: Language,
+  t: Translate,
+): string | null {
+  if (items === null) {
+    return null;
+  }
+  if (items === 0) {
+    return t("memory.injected.none");
+  }
+  if (items === 1) {
+    return t("memory.injected.one");
+  }
+  return t("memory.injected.other", { count: items.toLocaleString(language) });
 }

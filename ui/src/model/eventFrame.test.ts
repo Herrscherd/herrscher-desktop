@@ -168,6 +168,81 @@ describe("typed payloads", () => {
     });
   });
 
+  it("reads the injected blocks of a reply, an absent item count staying unknown", () => {
+    expect(
+      decodedFrameOf({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [
+          { part: "memory", tokens: 420, items: 12 },
+          { part: "identity", tokens: 30 },
+          { part: "memory", tokens: 0, items: 0 },
+        ],
+      }),
+    ).toMatchObject({
+      injected: [
+        { part: "memory", tokens: 420, items: 12 },
+        { part: "identity", tokens: 30, items: null },
+        { part: "memory", tokens: 0, items: 0 },
+      ],
+    });
+  });
+
+  it("reads no injected block from a reply that sends none", () => {
+    expect(decodedFrameOf({ ...envelope, t: "reply", done: true })).toMatchObject({
+      injected: [],
+    });
+  });
+
+  it("refuses an injected block whose item count is text", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: 1, items: "12" }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
+  it("refuses an injected block whose item count is negative", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: 1, items: -3 }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
+  it("refuses an injected block whose token count is negative", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: -1, items: 2 }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
   it("reads the todos and the subagent", () => {
     expect(decodedFrameOf(examples.todos)).toMatchObject({
       todos: [

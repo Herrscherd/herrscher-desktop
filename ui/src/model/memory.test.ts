@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import type { HealthCheck, HealthSnapshot } from "./health";
 import type { Reading } from "./listing";
-import { memoryBackends, staleMemoryKey } from "./memory";
+import { injectedMemoryText, memoryBackends, staleMemoryKey } from "./memory";
 
 function check(group: HealthCheck["group"], name: string): HealthCheck {
   return {
@@ -67,5 +68,25 @@ describe("staleMemoryKey", () => {
 
   it("says nothing when the last reading failed", () => {
     expect(staleMemoryKey(false, failedRead)).toBeNull();
+  });
+});
+
+describe("injectedMemoryText", () => {
+  it("says nothing when the daemon sent no count", () => {
+    expect(injectedMemoryText(null, "fr", translator("fr"))).toBeNull();
+  });
+
+  it("names the three states in French", () => {
+    const t = translator("fr");
+    expect(injectedMemoryText(0, "fr", t)).toBe("Aucun rappel injecté");
+    expect(injectedMemoryText(1, "fr", t)).toBe("1 rappel injecté");
+    expect(injectedMemoryText(12, "fr", t)).toBe("12 rappels injectés");
+  });
+
+  it("names the three states in English", () => {
+    const t = translator("en");
+    expect(injectedMemoryText(0, "en", t)).toBe("No memory injected");
+    expect(injectedMemoryText(1, "en", t)).toBe("1 memory injected");
+    expect(injectedMemoryText(12, "en", t)).toBe("12 memories injected");
   });
 });

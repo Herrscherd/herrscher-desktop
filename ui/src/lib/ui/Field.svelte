@@ -3,11 +3,12 @@ import type { Snippet } from "svelte";
 
 interface Props {
   term: string;
-  variant?: "default" | "form" | "row" | "compact";
+  variant?: "default" | "form" | "row" | "compact" | "flow";
   termWidth?: string | undefined;
   tall?: boolean;
   termTone?: "mu" | "di" | undefined;
   termSize?: string | undefined;
+  fid?: string | undefined;
   children: Snippet;
 }
 
@@ -18,6 +19,7 @@ let {
   tall = false,
   termTone = undefined,
   termSize = undefined,
+  fid = undefined,
   children,
 }: Props = $props();
 </script>
@@ -27,7 +29,9 @@ let {
   class:form={variant === "form"}
   class:row={variant === "row"}
   class:compact={variant === "compact"}
+  class:flow={variant === "flow"}
   class:tall
+  data-fid={fid}
   style:grid-template-columns={termWidth === undefined ? undefined : `${termWidth} minmax(0, 1fr)`}
 >
   <dt class="term" style:color={termTone === undefined ? undefined : `var(--${termTone})`} style:font-size={termSize}>{term}</dt>
@@ -37,7 +41,7 @@ let {
 <style>
   .field {
     display: grid;
-    grid-template-columns: 92px 1fr;
+    grid-template-columns: var(--size-92) 1fr;
     align-items: center;
     gap: var(--space-8);
     min-height: 26px;
@@ -61,10 +65,17 @@ let {
   }
 
   .field.compact {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: var(--size-92) minmax(0, 1fr);
     gap: 0;
     height: 22px;
     min-height: 22px;
+    font-size: var(--fs-12);
+  }
+
+  .field.flow {
+    display: flex;
+    gap: normal;
+    min-height: 0;
     font-size: var(--fs-12);
   }
 
@@ -96,12 +107,22 @@ let {
     color: var(--tx);
   }
 
-  .field.compact .term {
+  .field.compact .term,
+  .field.flow .term {
     font-size: var(--fs-12);
   }
 
-  .field.compact .value {
+  .field.compact .value,
+  .field.flow .value {
     display: block;
     font-size: var(--fs-12);
+  }
+
+  .field.flow .term {
+    flex: 0 0 var(--size-92);
+  }
+
+  .field.flow .value {
+    flex: 1 1 auto;
   }
 </style>

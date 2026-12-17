@@ -439,6 +439,26 @@ describe("Workspace during a running turn", () => {
     expect(workspace.pending).toEqual([]);
   });
 
+  it("has no memory count for a session selected without a completed turn", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    expect(workspace.transcript.memoryItems).toBeNull();
+  });
+
+  it("clears the memory count when another session is opened", async () => {
+    listed = [row, otherRow];
+    await openRunningTurn();
+    follows[0]?.emit({
+      t: "reply",
+      done: true,
+      seq: 2,
+      injected: [{ part: "memory", tokens: 300, items: 12 }],
+    });
+    expect(workspace.transcript.memoryItems).toBe(12);
+    workspace.select("other");
+    expect(workspace.transcript.memoryItems).toBeNull();
+  });
+
   it("forgets the waiting messages when another session is opened", async () => {
     listed = [row, { ...row, id: "other", name: "other", task: "" }];
     await openRunningTurn();

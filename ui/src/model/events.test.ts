@@ -143,6 +143,67 @@ describe("foldEvent", () => {
     expect(transcript.entries).toHaveLength(0);
   });
 
+  it("keeps the memory items of the last completed turn", () => {
+    const transcript = fold([
+      { t: "reply", done: true, seq: 1, injected: [{ part: "memory", tokens: 300, items: 12 }] },
+      { t: "reply", done: true, seq: 2, injected: [{ part: "memory", tokens: 0, items: 0 }] },
+    ]);
+    expect(transcript.memoryItems).toBe(0);
+  });
+
+  it("leaves the memory items unknown when the reply carries no memory block", () => {
+    const transcript = fold([
+      { t: "reply", done: true, seq: 1, injected: [{ part: "skills", tokens: 40 }] },
+    ]);
+    expect(transcript.memoryItems).toBeNull();
+  });
+
+  it("reads the memory block wherever it sits among the injected blocks", () => {
+    const transcript = fold([
+      {
+        t: "reply",
+        done: true,
+        seq: 1,
+        injected: [
+          { part: "skills", tokens: 40, items: 5 },
+          { part: "memory", tokens: 300, items: 12 },
+        ],
+      },
+    ]);
+    expect(transcript.memoryItems).toBe(12);
+  });
+
+  it("starts with no memory count", () => {
+    expect(emptyTranscript().memoryItems).toBeNull();
+  });
+
+  it("keeps the last completed count while a new turn runs", () => {
+    const transcript = fold([
+      { t: "reply", done: true, seq: 1, injected: [{ part: "memory", tokens: 300, items: 12 }] },
+      { t: "human", who: "shan", text: "encore", seq: 2 },
+      { t: "chunk", text: "Oui", seq: 3 },
+    ]);
+    expect(transcript.memoryItems).toBe(12);
+  });
+
+  it("keeps the count across a reset until the next completed turn replaces it", () => {
+    const transcript = fold([
+      { t: "reply", done: true, seq: 1, injected: [{ part: "memory", tokens: 300, items: 12 }] },
+      { t: "reset", seq: 2 },
+    ]);
+    expect(transcript.memoryItems).toBe(12);
+    foldEvent(
+      transcript,
+      frameOf({
+        t: "reply",
+        done: true,
+        seq: 3,
+        injected: [{ part: "memory", tokens: 60, items: 1 }],
+      }),
+    );
+    expect(transcript.memoryItems).toBe(1);
+  });
+
   it("does not open a turn on a frame that is not work", () => {
     const transcript = fold([
       { t: "caught_up", value: "idle", seq: 1 },

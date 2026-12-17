@@ -78,8 +78,15 @@ export function interleavedLines(turns: Record<string, FixtureFrame[]>): Array<[
   const lines = new Map(
     Object.keys(turns).map((session) => [session, fixtureEventLines(turns, session)] as const),
   );
-  return salonDelivery.flatMap(([session, index]): Array<[string, string]> => {
+  const scheduled = salonDelivery.flatMap(([session, index]): Array<[string, string]> => {
     const line = lines.get(session)?.[index];
     return line === undefined ? [] : [[session, line]];
   });
+  const planned = new Set(salonDelivery.map(([session, index]) => `${session}:${index}`));
+  const unscheduled = [...lines].flatMap(([session, sessionLines]) =>
+    sessionLines
+      .filter((_, index) => !planned.has(`${session}:${index}`))
+      .map((line): [string, string] => [session, line]),
+  );
+  return [...scheduled, ...unscheduled];
 }
