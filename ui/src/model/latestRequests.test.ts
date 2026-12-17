@@ -129,6 +129,49 @@ describe("latestRequests", () => {
 });
 
 describe("latestReads", () => {
+  it("stops waiting on a read that never settles once the abandon bound has passed", () => {
+    let clock = 0;
+    const reads = latestReads(() => clock);
+    void reads.apply(
+      () => new Promise<string>(() => {}),
+      () => {},
+    );
+    let ran = 0;
+    clock = 89_999;
+    reads.whenIdle(() => {
+      ran += 1;
+    });
+    expect(ran).toBe(0);
+    clock = 90_000;
+    reads.whenIdle(() => {
+      ran += 1;
+    });
+    expect(ran).toBe(1);
+  });
+
+  it("keeps a 35 s read ahead of the 30 s tick", async () => {
+    let clock = 0;
+    const reads = latestReads(() => clock);
+    const slow = controlledLoad();
+    const applied: string[] = [];
+    const selection = reads.apply(
+      () => slow.promise,
+      (value) => {
+        applied.push(value);
+      },
+    );
+    clock = 30_000;
+    let ticks = 0;
+    reads.whenIdle(() => {
+      ticks += 1;
+    });
+    expect(ticks).toBe(0);
+    clock = 35_000;
+    slow.resolve("slow");
+    await selection;
+    expect(applied).toEqual(["slow"]);
+  });
+
   it("applies a read that outlasts the refresh interval", async () => {
     const reads = latestReads();
     const slow = controlledLoad();

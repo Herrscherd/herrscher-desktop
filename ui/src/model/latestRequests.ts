@@ -41,17 +41,25 @@ export async function applyLatestOnScreen<T>(
   await applyIfOnScreen(target, current, load, admit);
 }
 
-export function latestReads() {
+export const readAbandonMilliseconds = 90_000;
+
+export function latestReads(
+  now: () => number = () => Date.now(),
+  abandonAfter = readAbandonMilliseconds,
+) {
   const start = latestRequests();
-  let inFlight = 0;
+  const startedAt = new Map<number, number>();
+  let nextRead = 0;
   const counted =
     <T>(read: () => Promise<T>) =>
     async () => {
-      inFlight += 1;
+      const id = nextRead;
+      nextRead += 1;
+      startedAt.set(id, now());
       try {
         return await read();
       } finally {
-        inFlight -= 1;
+        startedAt.delete(id);
       }
     };
   return {
@@ -64,7 +72,9 @@ export function latestReads() {
       apply: (value: T) => void,
     ) => applyLatestOnScreen(start, target, current, counted(load), apply),
     whenIdle: (run: () => void) => {
-      if (inFlight === 0) {
+      const cutoff = now() - abandonAfter;
+      const someReadIsFresh = [...startedAt.values()].some((since) => since > cutoff);
+      if (!someReadIsFresh) {
         run();
       }
     },
