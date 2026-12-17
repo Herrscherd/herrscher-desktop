@@ -28,4 +28,12 @@ describe("SurfacePickerState", () => {
     expect(picker.open).toBe(true);
     expect(picker.query).toBe("");
   });
+
+  it("ne s'ouvre et ne se ferme que par la bascule ou hide()", () => {
+    const picker = new SurfacePickerState();
+    expect(() => {
+      (picker as { open: boolean }).open = true;
+    }).toThrow();
+    expect(picker.open).toBe(false);
+  });
 });
