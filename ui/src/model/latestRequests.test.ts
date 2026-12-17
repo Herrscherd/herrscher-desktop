@@ -152,6 +152,21 @@ describe("latestReads", () => {
     expect(applied).toEqual(["slow"]);
   });
 
+  it("releases the refresh when a read rejects", async () => {
+    const reads = latestReads();
+    await reads
+      .apply(
+        () => Promise.reject(new Error("x")),
+        () => {},
+      )
+      .catch(() => {});
+    let ran = 0;
+    reads.whenIdle(() => {
+      ran += 1;
+    });
+    expect(ran).toBe(1);
+  });
+
   it("runs the refresh once no read is in flight", async () => {
     const reads = latestReads();
     await reads.apply(
