@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Failure } from "../daemon";
 import { applyLatest, latestRequests } from "./latestRequests";
-import { isSessionBusy, runSessionAction, settleSessionAction } from "./sessionAction";
+import {
+  applyIfOnScreen,
+  isSessionBusy,
+  runSessionAction,
+  settleSessionAction,
+} from "./sessionAction";
 
 const refused: Failure = { code: "command_refused", detail: "x" };
 
@@ -80,6 +85,34 @@ describe("isSessionBusy", () => {
 });
 
 describe("settleSessionAction", () => {
+  it("refreshes the session on screen after a failed action too", async () => {
+    const refreshed: string[] = [];
+    await settleSessionAction(
+      "A",
+      () => "A",
+      refused,
+      async (name) => {
+        refreshed.push(name);
+      },
+      () => {},
+    );
+    expect(refreshed).toEqual(["A"]);
+  });
+
+  it("does not refresh when no session is on screen", async () => {
+    const refreshed: string[] = [];
+    await settleSessionAction(
+      "A",
+      () => "",
+      null,
+      async (name) => {
+        refreshed.push(name);
+      },
+      () => {},
+    );
+    expect(refreshed).toEqual([]);
+  });
+
   it("runs the after step only when the action succeeded on the session on screen", async () => {
     const steps: string[] = [];
     await settleSessionAction(
@@ -172,5 +205,38 @@ describe("settleSessionAction", () => {
       },
     );
     expect(shown).toEqual([refused]);
+  });
+});
+
+describe("applyIfOnScreen", () => {
+  it("applies the value when the session on screen is still the one that was loaded", async () => {
+    const applied: string[] = [];
+    await applyIfOnScreen(
+      "B",
+      () => "B",
+      async () => "data-B",
+      (value) => {
+        applied.push(value);
+      },
+    );
+    expect(applied).toEqual(["data-B"]);
+  });
+
+  it("drops the value when another session came on screen while loading", async () => {
+    const applied: string[] = [];
+    let onScreen = "B";
+    const loading = controlled();
+    const applying = applyIfOnScreen(
+      "B",
+      () => onScreen,
+      () => loading.gate.then(() => "data-B"),
+      (value) => {
+        applied.push(value);
+      },
+    );
+    onScreen = "C";
+    loading.finish();
+    await applying;
+    expect(applied).toEqual([]);
   });
 });

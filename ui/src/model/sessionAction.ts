@@ -23,7 +23,22 @@ export async function settleSessionAction(
       after();
     }
   }
-  await refresh(current());
+  const onScreen = current();
+  if (onScreen !== "") {
+    await refresh(onScreen);
+  }
+}
+
+export async function applyIfOnScreen<T>(
+  target: string,
+  current: () => string,
+  load: () => Promise<T>,
+  apply: (value: T) => void,
+): Promise<void> {
+  const value = await load();
+  if (target === current()) {
+    apply(value);
+  }
 }
 
 export async function runSessionAction(

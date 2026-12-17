@@ -89,7 +89,7 @@ import {
   threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
-import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
+import { applyIfOnScreen, isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
 import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
@@ -261,13 +261,14 @@ async function readReview(target: string): Promise<Load> {
 }
 
 async function refresh(target: string) {
-  load = await readReview(target);
-}
-
-async function refreshSelected(target: string) {
-  if (target !== "") {
-    await refresh(target);
-  }
+  await applyIfOnScreen(
+    target,
+    () => name ?? "",
+    () => readReview(target),
+    (next) => {
+      load = next;
+    },
+  );
 }
 
 async function runAction(action: () => Promise<Failure | null>, target: string, after: () => void = () => {}) {
@@ -279,7 +280,7 @@ async function runAction(action: () => Promise<Failure | null>, target: string, 
     target,
     () => name ?? "",
     outcome.failure,
-    refreshSelected,
+    refresh,
     (failure) => {
       actionFailure = failure;
     },
