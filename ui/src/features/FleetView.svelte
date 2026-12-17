@@ -91,6 +91,7 @@ import type { Reading } from "../model/listing";
 import { sessionsAwaitingApproval } from "../model/overview";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
+import { pullRequestMarkOf } from "../model/sessions";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
 import { vendorLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
@@ -314,24 +315,32 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "kind"}
     {@const look = kindLook[row.kind]}
     {@const statusTone = row.kind === "awaiting" ? "warn" : look.tone === "info" ? "info" : "tx"}
+    {@const showsCiFailed = pullRequestMarkOf(row.session, row.kind === "awaiting")?.showsCiFailed ?? false}
     <Stack direction="row" gap={2} align="center">
-      <StatusMark
-        glyph={look.glyph}
-        tone={look.tone}
-        textTone={statusTone}
-        textSize="md"
-        spin={look.spin ?? false}
-        label={t(look.label)}
-        {compact}
-      />
-      {#if !compact}
-        <Text size="md" tone={statusTone} numeric>
-          {row.kind === "awaiting"
-            ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
-            : row.kind === "unknown"
-              ? t("fleet.readIncomplete")
-              : activityText(row, workspace.daemonNow, language, t)}
-        </Text>
+      {#if showsCiFailed}
+        <Stack direction="row" gapCss="var(--space-4)" align="center">
+          <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
+          <Text size="md" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
+        </Stack>
+      {:else}
+        <StatusMark
+          glyph={look.glyph}
+          tone={look.tone}
+          textTone={statusTone}
+          textSize="md"
+          spin={look.spin ?? false}
+          label={t(look.label)}
+          {compact}
+        />
+        {#if !compact}
+          <Text size="md" tone={statusTone} numeric>
+            {row.kind === "awaiting"
+              ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
+              : row.kind === "unknown"
+                ? t("fleet.readIncomplete")
+                : activityText(row, workspace.daemonNow, language, t)}
+          </Text>
+        {/if}
       {/if}
     </Stack>
   {:else if key === "model"}

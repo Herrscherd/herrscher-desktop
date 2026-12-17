@@ -31,3 +31,27 @@ export function checkLabelKey(
 export function checkLabel(check: PullRequestCheck, t: Translate): string {
   return t(checkLabelKey(check) ?? "review.conclusion.unknown");
 }
+
+const failedConclusions = ["failure", "timed_out", "cancelled", "action_required"];
+const neutralConclusions = ["skipped", "neutral"];
+
+export type CheckMark = "passed" | "running" | "queued" | "neutral" | "failed";
+
+export function checkMarkOf(check: Pick<PullRequestCheck, "status" | "conclusion">): CheckMark {
+  if (knownValue(checkStatuses, check.status) === "in_progress") {
+    return "running";
+  }
+  if (knownValue(checkStatuses, check.status) !== "completed") {
+    return "queued";
+  }
+  if (check.conclusion === "success") {
+    return "passed";
+  }
+  if (failedConclusions.some((conclusion) => conclusion === check.conclusion)) {
+    return "failed";
+  }
+  if (neutralConclusions.some((conclusion) => conclusion === check.conclusion)) {
+    return "neutral";
+  }
+  return "queued";
+}

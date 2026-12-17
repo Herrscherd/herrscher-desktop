@@ -4,7 +4,9 @@ import {
   Badge,
   Bot,
   Chip,
+  CircleAlert,
   CircleDashed,
+  CircleDot,
   CirclePause,
   CircleQuestionMark,
   GitPullRequest,
@@ -69,7 +71,7 @@ const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWait
 const working = $derived(busy || badge.kind === "working");
 const subagents = $derived(subagentsOf(sessions, session.name).length);
 const hostLabel = $derived(session.host === "" ? t("fleet.host.local") : session.host);
-const pullRequest = $derived(pullRequestMarkOf(session));
+const pullRequest = $derived(pullRequestMarkOf(session, badge.kind === "awaiting"));
 const agentMark = $derived(registry.brandMark(session.agent));
 </script>
 
@@ -80,7 +82,12 @@ const agentMark = $derived(registry.brandMark(session.agent));
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
         <Text size="caption" tone="di" truncate>{project}</Text>
         <Spacer />
-        {#if badge.kind === "awaiting"}
+        {#if pullRequest?.showsCiFailed}
+          <Stack direction="row" gapCss="var(--space-4)" align="center">
+            <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
+            <Text size="caption" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
+          </Stack>
+        {:else if badge.kind === "awaiting"}
           <Icon glyph={Shield} size={12} tone="warn" />
           <Text size="caption" tone="warn" numeric truncate>
             {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
@@ -122,10 +129,16 @@ const agentMark = $derived(registry.brandMark(session.agent));
             <Text size="xs" tone="agent" numeric>{subagents}</Text>
           </Stack>
         {/if}
-        {#if pullRequest !== null}
+        {#if pullRequest?.number}
           <Stack direction="row" gapCss="var(--space-3)" align="center">
             <Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />
             <Text size="xs" tone="di" numeric>{pullRequest.number}</Text>
+          </Stack>
+        {/if}
+        {#if session.issue !== null}
+          <Stack direction="row" gapCss="var(--space-3)" align="center">
+            <Icon glyph={CircleDot} size={12} tone="sage" />
+            <Text size="xs" tone="di" numeric>#{session.issue.number}</Text>
           </Stack>
         {/if}
         {#each session.gateways as gateway (gateway)}

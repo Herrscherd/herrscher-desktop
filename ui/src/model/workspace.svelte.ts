@@ -250,6 +250,7 @@ export class Workspace {
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
   #watchedPullRequest: string | null = null;
+  #watchedSessionHasPullRequest = false;
   #refreshesInFlight = 0;
   #eventRefreshing = false;
   #eventRefreshPending = false;
@@ -304,8 +305,9 @@ export class Workspace {
     }
   }
 
-  watchPullRequests(name: string | null) {
+  watchPullRequests(name: string | null, sessionHasPullRequest: boolean) {
     this.#watchedPullRequest = name;
+    this.#watchedSessionHasPullRequest = sessionHasPullRequest;
     this.#stopPullRequestPoll();
     if (name === null || !this.online) {
       return;
@@ -1243,7 +1245,7 @@ export class Workspace {
   }
 
   #startPullRequestPoll() {
-    if (this.#pullRequestPoll === null) {
+    if (this.#pullRequestPoll === null && this.#watchedSessionHasPullRequest) {
       this.#pullRequestPoll = setInterval(() => {
         const name = this.#watchedPullRequest;
         if (name !== null && this.online) {

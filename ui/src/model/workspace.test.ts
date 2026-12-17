@@ -1402,7 +1402,7 @@ describe("Workspace signals", () => {
 
   it("stops every poll when the workspace is disposed", async () => {
     await workspace.refresh();
-    workspace.watchPullRequests(sessionName);
+    workspace.watchPullRequests(sessionName, true);
     workspace.dispose();
     const callsBefore = daemon.runCommand.mock.calls.length;
     await vi.advanceTimersByTimeAsync(60000);
@@ -1562,7 +1562,7 @@ describe("Workspace signals", () => {
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.refresh();
     workspace.select(sessionName);
-    workspace.watchPullRequests(sessionName);
+    workspace.watchPullRequests(sessionName, true);
     await settle();
     expect(workspace.pullRequests[sessionName]).toMatchObject({
       kind: "loaded",
@@ -1608,7 +1608,7 @@ describe("Workspace signals", () => {
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.refresh();
     workspace.select(sessionName);
-    workspace.watchPullRequests(sessionName);
+    workspace.watchPullRequests(sessionName, true);
     await vi.advanceTimersByTimeAsync(90000);
     expect(pullRequestCalls("show")).toBe(4);
     expect(pullRequestCalls("checks")).toBe(4);
@@ -1646,13 +1646,53 @@ describe("Workspace signals", () => {
     await workspace.refresh();
     await vi.advanceTimersByTimeAsync(30000);
     expect(pullRequestCalls("show")).toBe(0);
-    workspace.watchPullRequests(sessionName);
+    workspace.watchPullRequests(sessionName, true);
     expect(pullRequestCalls("show")).toBe(1);
     await vi.advanceTimersByTimeAsync(30000);
     expect(pullRequestCalls("show")).toBe(2);
-    workspace.watchPullRequests(null);
+    workspace.watchPullRequests(null, false);
     await vi.advanceTimersByTimeAsync(60000);
     expect(pullRequestCalls("show")).toBe(2);
+  });
+
+  it("reads a session without a pull request once, and starts no poll for it", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.watchPullRequests(sessionName, false);
+    expect(pullRequestCalls("show")).toBe(1);
+    await vi.advanceTimersByTimeAsync(90000);
+    expect(pullRequestCalls("show")).toBe(1);
+    await settle();
+    expect(workspace.pullRequests[sessionName]).toMatchObject({ kind: "loaded" });
+  });
+
+  it("starts the poll and reads again once the session's pull request appears", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.watchPullRequests(sessionName, false);
+    workspace.watchPullRequests(sessionName, true);
+    expect(pullRequestCalls("show")).toBe(2);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(pullRequestCalls("show")).toBe(3);
+  });
+
+  it("stops the poll when the session loses its pull request", async () => {
+    scriptedReplies["pr show"] = replyWith(pullRequestJson);
+    scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
+    scriptedReplies["pr checks"] = replyWith(checksJson("success"));
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.watchPullRequests(sessionName, true);
+    workspace.watchPullRequests(sessionName, false);
+    const before = pullRequestCalls("show");
+    await vi.advanceTimersByTimeAsync(90000);
+    expect(pullRequestCalls("show")).toBe(before);
   });
 
   it("loads the watched pull request again when the daemon comes back", async () => {
@@ -1660,7 +1700,7 @@ describe("Workspace signals", () => {
     scriptedReplies["pr status"] = replyWith(pullRequestStatusJson);
     scriptedReplies["pr checks"] = replyWith(checksJson("success"));
     await workspace.refresh();
-    workspace.watchPullRequests(sessionName);
+    workspace.watchPullRequests(sessionName, true);
     up = false;
     await workspace.refresh();
     up = true;

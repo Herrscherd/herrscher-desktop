@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isOpen,
+  listedChecksOf,
   parseSessionList,
   pullRequestMarkOf,
   type Session,
@@ -63,6 +64,7 @@ describe("parseSessionList", () => {
         parent: "",
         previousAgents: [],
         pullRequest: null,
+        issue: null,
         usage: {
           cost: 0.42,
           tokensIn: 1200,
@@ -159,7 +161,68 @@ describe("parseSessionList", () => {
           },
         ]),
       ) ?? [];
-    expect(session?.pullRequest).toEqual({ number: 276, state: "open", draft: true });
+    expect(session?.pullRequest).toEqual({
+      number: 276,
+      state: "open",
+      draft: true,
+      checks: "unknown",
+    });
+  });
+
+  it("reads the checks of the pull request, and nulls checks it cannot read", () => {
+    const pullRequestOf = (checks: unknown) =>
+      parseSessionList(
+        JSON.stringify([{ ...row, pullRequest: { number: 286, state: "open", checks } }]),
+      )?.[0]?.pullRequest;
+    expect(pullRequestOf("failed")?.checks).toBe("failed");
+    expect(pullRequestOf("action_required")?.checks).toBe("action_required");
+    expect(pullRequestOf("exploded")?.checks).toBeNull();
+    expect(pullRequestOf("")?.checks).toBeNull();
+  });
+
+  it.each([
+    ["a negative count", { number: 276, checked: -1, total: 8 }],
+    ["a count that is not a number", { number: 276, checked: "3", total: 8 }],
+  ])("keeps the issue number and drops the boxes for %s", (_label, issue) => {
+    const [session] = parseSessionList(JSON.stringify([{ ...row, issue }])) ?? [];
+    expect(session?.issue).toEqual({ number: 276, checked: null, total: null });
+  });
+
+  it("reads an issue with its number alone when the daemon omits the boxes", () => {
+    const [omitted] = parseSessionList(JSON.stringify([{ ...row, issue: { number: 276 } }])) ?? [];
+    const [half] =
+      parseSessionList(JSON.stringify([{ ...row, issue: { number: 276, checked: 3 } }])) ?? [];
+    expect(omitted?.issue).toEqual({ number: 276, checked: null, total: null });
+    expect(half?.issue).toEqual({ number: 276, checked: null, total: null });
+  });
+
+  it("reads the issue of the session with its checked and total boxes", () => {
+    const [session] =
+      parseSessionList(
+        JSON.stringify([{ ...row, issue: { number: 276, checked: 3, total: 8 } }]),
+      ) ?? [];
+    expect(session?.issue).toEqual({ number: 276, checked: 3, total: 8 });
+  });
+
+  it("reads no issue when the daemon sends none or a zero one", () => {
+    const [absent] = parseSessionList(JSON.stringify([row])) ?? [];
+    const [zero] =
+      parseSessionList(JSON.stringify([{ ...row, issue: { number: 0, checked: 0, total: 0 } }])) ??
+      [];
+    expect(absent?.issue).toBeNull();
+    expect(zero?.issue).toBeNull();
+  });
+
+  it.each([
+    ["a fractional number", { number: 1.5, checked: 1, total: 2 }],
+    ["a zero number", { number: 0 }],
+    ["a negative number", { number: -276 }],
+    ["more boxes checked than there are", { number: 276, checked: 9, total: 8 }],
+    ["a text instead of a block", "276"],
+  ])("drops an issue with %s and keeps the session", (_label, issue) => {
+    const [session] = parseSessionList(JSON.stringify([{ ...row, issue }])) ?? [];
+    expect(session?.name).toBe("fix-auth");
+    expect(session?.issue).toBeNull();
   });
 
   it("reads no pull request when the daemon sends none", () => {
@@ -181,7 +244,12 @@ describe("parseSessionList", () => {
       parseSessionList(
         JSON.stringify([{ ...row, pullRequest: { number: 12, state: "vide", draft: "oui" } }]),
       ) ?? [];
-    expect(session?.pullRequest).toEqual({ number: 12, state: null, draft: null });
+    expect(session?.pullRequest).toEqual({
+      number: 12,
+      state: null,
+      draft: null,
+      checks: "unknown",
+    });
   });
 
   it("keeps a session without agent or usage", () => {
@@ -250,33 +318,144 @@ describe("statusTone", () => {
   });
 });
 
-describe("pullRequestMarkOf", () => {
-  function withPullRequest(pullRequest: Record<string, unknown>): Session {
-    const [session] =
-      parseSessionList(
-        JSON.stringify([{ ...row, pullRequest: { number: 276, ...pullRequest } }]),
-      ) ?? [];
-    if (session === undefined) {
-      throw new Error("fixture with a pull request did not parse");
-    }
-    return session;
+function withPullRequest(pullRequest: Record<string, unknown>): Session {
+  const [session] =
+    parseSessionList(JSON.stringify([{ ...row, pullRequest: { number: 276, ...pullRequest } }])) ??
+    [];
+  if (session === undefined) {
+    throw new Error("fixture with a pull request did not parse");
   }
+  return session;
+}
 
+describe("pullRequestMarkOf", () => {
   it("shows an open pull request with its number in the sage tone", () => {
-    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: false }))).toEqual({
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" }), false),
+    ).toEqual({
       number: "276",
       tone: "sage",
+      showsCiFailed: false,
     });
   });
 
   it("dims an open draft, a closed or a merged pull request", () => {
-    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }))?.tone).toBe("di");
-    expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }))?.tone).toBe("di");
-    expect(pullRequestMarkOf(withPullRequest({ state: "merged", draft: false }))?.tone).toBe("di");
+    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }), false)?.tone).toBe(
+      "di",
+    );
+    expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }), false)?.tone).toBe(
+      "di",
+    );
+    expect(pullRequestMarkOf(withPullRequest({ state: "merged", draft: false }), false)?.tone).toBe(
+      "di",
+    );
+  });
+
+  it.each([
+    ["passed", "sage"],
+    ["pending", "info"],
+    ["failed", "ci-failed"],
+    ["action_required", "warn"],
+    ["none", "sage"],
+    ["unknown", "di"],
+  ] as const)("tints an open pull request whose checks are %s in the %s tone", (checks, tone) => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks }), false)?.tone,
+    ).toBe(tone);
+  });
+
+  it("keeps an open pull request with no checks field in the neutral tone", () => {
+    const session = withPullRequest({ state: "open", draft: false });
+    const withoutChecks = {
+      ...session,
+      pullRequest: session.pullRequest === null ? null : { ...session.pullRequest, checks: null },
+    };
+    expect(pullRequestMarkOf(withoutChecks, false)?.tone).toBe("di");
+  });
+
+  it("flags an open pull request whose checks failed, and only that one, as showing its failed checks", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "failed" }), false),
+    ).toEqual({ number: null, tone: "ci-failed", showsCiFailed: true });
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }), false)
+        ?.showsCiFailed,
+    ).toBe(false);
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" }), false)
+        ?.showsCiFailed,
+    ).toBe(false);
+  });
+
+  it("lets a pending approval take the row over failed checks", () => {
+    const failed = withPullRequest({ state: "open", draft: false, checks: "failed" });
+    expect(pullRequestMarkOf(failed, true)?.showsCiFailed).toBe(false);
+  });
+
+  it("keeps the number of a pull request whose failed checks an approval takes over", () => {
+    const failed = withPullRequest({ state: "open", draft: false, checks: "failed" });
+    expect(pullRequestMarkOf(failed, true)).toEqual({
+      number: "276",
+      tone: "ci-failed",
+      showsCiFailed: false,
+    });
+  });
+
+  it("shows failed checks when no approval waits", () => {
+    const failed = withPullRequest({ state: "open", draft: false, checks: "failed" });
+    expect(pullRequestMarkOf(failed, false)?.showsCiFailed).toBe(true);
+  });
+
+  it("shows neither when the checks did not fail, whether or not an approval waits", () => {
+    const passed = withPullRequest({ state: "open", draft: false, checks: "passed" });
+    expect(pullRequestMarkOf(passed, false)?.showsCiFailed).toBe(false);
+    expect(pullRequestMarkOf(passed, true)?.showsCiFailed).toBe(false);
+  });
+
+  it("dims a draft or closed pull request whatever its checks", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }), false)
+        ?.tone,
+    ).toBe("di");
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "closed", draft: false, checks: "failed" }), false)
+        ?.tone,
+    ).toBe("di");
   });
 
   it("shows nothing for a session without a pull request", () => {
-    expect(pullRequestMarkOf(sessionNamed("revue", {}))).toBeNull();
+    expect(pullRequestMarkOf(sessionNamed("revue", {}), false)).toBeNull();
+  });
+
+  it("keeps the number of a pull request whose checks did not fail", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "pending" }), false)
+        ?.number,
+    ).toBe("276");
+  });
+});
+
+describe("listedChecksOf", () => {
+  it("lists the checks state of the pull request as the list carries it", () => {
+    expect(
+      listedChecksOf(withPullRequest({ state: "open", draft: false, checks: "failed" })),
+    ).toEqual({
+      number: 276,
+      checks: "failed",
+    });
+  });
+
+  it("lists an unknown checks state when the list carries an unrecognised one", () => {
+    expect(
+      listedChecksOf(withPullRequest({ state: "open", draft: false, checks: "exploded" })),
+    ).toEqual({
+      number: 276,
+      checks: "unknown",
+    });
+  });
+
+  it("lists nothing for a session without a pull request", () => {
+    expect(listedChecksOf(sessionNamed("revue", {}))).toBeNull();
   });
 });
 

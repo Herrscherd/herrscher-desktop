@@ -33,6 +33,7 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
     parent,
     previousAgents: [],
     pullRequest: null,
+    issue: null,
     usage: {
       cost: 0.31,
       tokensIn: 1200,
