@@ -21,7 +21,7 @@ const SLOW_VERBS: &[&[&str]] = &[
     &["session", "move"],
     &["session", "commit"],
     &["session", "push"],
-    &["session", "pr", "open"],
+    &["session", "pr"],
     &["session", "resume"],
     &["host", "check"],
     &["host", "provision"],
@@ -75,6 +75,7 @@ impl CommandRequest {
     }
 
     /// The same command, given up on when the daemon has not answered after `patience`.
+    #[cfg(test)]
     #[must_use]
     pub fn with_patience(self, patience: Duration) -> Self {
         Self { patience, ..self }
@@ -176,7 +177,6 @@ impl ProxyProgram {
 mod tests {
     use std::fs;
     use std::path::Path;
-    use std::process;
 
     use super::*;
     use crate::FailureCode;
@@ -188,6 +188,20 @@ mod tests {
         &["session", "commit", "--name=a", "--message=m", "--all"],
         &["session", "push", "--name=a"],
         &["session", "pr", "open", "--name=a", "--title=t"],
+        &["session", "pr", "show", "--name=a", "--json"],
+        &["session", "pr", "status", "--name=a"],
+        &["session", "pr", "checks", "--name=a"],
+        &["session", "pr", "comments", "--name=a"],
+        &[
+            "session",
+            "pr",
+            "reply",
+            "--name=a",
+            "--thread=t",
+            "--text=x",
+        ],
+        &["session", "pr", "resolve", "--name=a", "--thread=t"],
+        &["session", "pr", "ready", "--name=a"],
         &["session", "resume", "--name=a"],
         &["host", "check", "--name=h"],
         &["host", "provision", "--name=h"],
@@ -198,7 +212,6 @@ mod tests {
         &["session", "list"],
         &["session", "send", "--name=a", "--text=bonjour"],
         &["session", "interrupt", "--name=a"],
-        &["session", "pr", "show", "--name=a", "--json"],
         &["agent", "create", "--name=a"],
         &["host", "rm", "--name=h"],
         &["usage", "--json"],
@@ -213,16 +226,20 @@ mod tests {
     }
 
     fn process_alive(pid: u32) -> bool {
-        process::Command::new("ps")
-            .args(["-o", "stat=", "-p", &pid.to_string()])
-            .output()
-            .is_ok_and(|output| {
-                String::from_utf8_lossy(&output.stdout)
-                    .trim()
-                    .chars()
-                    .next()
-                    .is_some_and(|state| state != 'Z')
-            })
+        assert!(
+            Path::new("/proc/self/stat").exists(),
+            "procfs is needed to tell whether the daemon survived"
+        );
+        match fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Ok(stat) => {
+                let state = stat
+                    .rsplit_once(')')
+                    .and_then(|(_, fields)| fields.trim_start().chars().next())
+                    .expect("a stat line carries the state after the command name");
+                state != 'Z'
+            }
+            Err(_) => false,
+        }
     }
 
     async fn wait_for_pid(file: &Path) -> u32 {
@@ -262,7 +279,7 @@ mod tests {
             pid_file.display()
         );
         let proxy = ProxyProgram::shell(&script);
-        let request = session_list().with_patience(Duration::from_millis(200));
+        let request = session_list().with_patience(Duration::from_secs(2));
         let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&request))
             .await
             .expect("run_command must give up before the test bound");
@@ -378,7 +395,7 @@ mod tests {
     #[tokio::test]
     async fn a_daemon_that_never_answers_is_given_up_on_at_the_patience() {
         let proxy = ProxyProgram::shell("read line; exec sleep 30");
-        let request = session_list().with_patience(Duration::from_millis(200));
+        let request = session_list().with_patience(Duration::from_secs(2));
         let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&request))
             .await
             .expect("run_command must give up before the test bound");
