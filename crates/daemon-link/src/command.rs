@@ -14,6 +14,20 @@ const REDACTED: &str = "<redacted>";
 
 const DEFAULT_COMMAND_PATIENCE: Duration = Duration::from_secs(60);
 
+const SLOW_COMMAND_PATIENCE: Duration = Duration::from_secs(900);
+
+const SLOW_VERBS: &[&[&str]] = &[
+    &["session", "create"],
+    &["session", "move"],
+    &["session", "commit"],
+    &["session", "push"],
+    &["session", "pr", "open"],
+    &["session", "resume"],
+    &["host", "check"],
+    &["host", "provision"],
+    &["mcp", "connect"],
+];
+
 /// One operator command for the daemon: its arguments, the language of the answer and how long to wait for it.
 #[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct CommandRequest {
@@ -46,12 +60,17 @@ impl fmt::Debug for CommandRequest {
 }
 
 impl CommandRequest {
-    /// A command made of `argv`, answered in `lang`, given up on after the default patience.
+    /// A command made of `argv`, answered in `lang`, given the patience its verb needs.
     pub fn new(argv: Vec<String>, lang: Language) -> Self {
+        let patience = if SLOW_VERBS.iter().any(|verb| starts_with_verb(&argv, verb)) {
+            SLOW_COMMAND_PATIENCE
+        } else {
+            DEFAULT_COMMAND_PATIENCE
+        };
         Self {
             argv,
             lang,
-            patience: DEFAULT_COMMAND_PATIENCE,
+            patience,
         }
     }
 
@@ -92,6 +111,14 @@ struct WireReply {
     notice: String,
     #[serde(default)]
     output: String,
+}
+
+fn starts_with_verb(argv: &[String], verb: &[&str]) -> bool {
+    argv.len() >= verb.len()
+        && argv
+            .iter()
+            .zip(verb)
+            .all(|(arg, word)| arg.as_str() == *word)
 }
 
 fn present(text: String) -> Option<String> {
@@ -147,11 +174,132 @@ impl ProxyProgram {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::path::Path;
+    use std::process;
+
     use super::*;
     use crate::FailureCode;
+    use crate::scratch::Scratch;
+
+    const SLOW_CALLS: &[&[&str]] = &[
+        &["session", "create", "--name=a", "--project=p"],
+        &["session", "move", "--name=a", "--host=b"],
+        &["session", "commit", "--name=a", "--message=m", "--all"],
+        &["session", "push", "--name=a"],
+        &["session", "pr", "open", "--name=a", "--title=t"],
+        &["session", "resume", "--name=a"],
+        &["host", "check", "--name=h"],
+        &["host", "provision", "--name=h"],
+        &["mcp", "connect", "--name=m"],
+    ];
+
+    const QUICK_CALLS: &[&[&str]] = &[
+        &["session", "list"],
+        &["session", "send", "--name=a", "--text=bonjour"],
+        &["session", "interrupt", "--name=a"],
+        &["session", "pr", "show", "--name=a", "--json"],
+        &["agent", "create", "--name=a"],
+        &["host", "rm", "--name=h"],
+        &["usage", "--json"],
+    ];
+
+    fn owned(words: &[&str]) -> Vec<String> {
+        words.iter().map(|word| (*word).to_owned()).collect()
+    }
 
     fn session_list() -> CommandRequest {
-        CommandRequest::new(vec!["session".to_owned(), "list".to_owned()], Language::Fr)
+        CommandRequest::new(owned(&["session", "list"]), Language::Fr)
+    }
+
+    fn process_alive(pid: u32) -> bool {
+        process::Command::new("ps")
+            .args(["-o", "stat=", "-p", &pid.to_string()])
+            .output()
+            .is_ok_and(|output| {
+                String::from_utf8_lossy(&output.stdout)
+                    .trim()
+                    .chars()
+                    .next()
+                    .is_some_and(|state| state != 'Z')
+            })
+    }
+
+    async fn wait_for_pid(file: &Path) -> u32 {
+        let deadline = time::Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(pid) = fs::read_to_string(file)
+                .ok()
+                .and_then(|text| text.trim().parse().ok())
+            {
+                return pid;
+            }
+            assert!(
+                time::Instant::now() < deadline,
+                "the fake daemon never wrote its pid"
+            );
+            time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    async fn wait_until_gone(pid: u32) -> bool {
+        let deadline = time::Instant::now() + Duration::from_secs(5);
+        while process_alive(pid) {
+            if time::Instant::now() >= deadline {
+                return false;
+            }
+            time::sleep(Duration::from_millis(20)).await;
+        }
+        true
+    }
+
+    #[tokio::test]
+    async fn a_daemon_given_up_on_is_killed_with_its_proxy() {
+        let scratch = Scratch::new("command-killed");
+        let pid_file = scratch.path().join("daemon.pid");
+        let script = format!(
+            "read line; echo $$ > '{}'; exec sleep 30",
+            pid_file.display()
+        );
+        let proxy = ProxyProgram::shell(&script);
+        let request = session_list().with_patience(Duration::from_millis(200));
+        let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&request))
+            .await
+            .expect("run_command must give up before the test bound");
+        assert_eq!(outcome.unwrap_err().code(), FailureCode::CommandSilent);
+        let pid = wait_for_pid(&pid_file).await;
+        assert!(
+            wait_until_gone(pid).await,
+            "daemon process {pid} outlived its proxy"
+        );
+    }
+
+    #[test]
+    fn every_slow_verb_gets_the_slow_patience() {
+        for call in SLOW_CALLS {
+            let request = CommandRequest::new(owned(call), Language::Fr);
+            assert_eq!(request.patience, SLOW_COMMAND_PATIENCE, "{call:?}");
+        }
+    }
+
+    #[test]
+    fn every_slow_verb_has_a_call_in_the_table() {
+        for verb in SLOW_VERBS {
+            assert!(
+                SLOW_CALLS
+                    .iter()
+                    .any(|call| starts_with_verb(&owned(call), verb)),
+                "{verb:?} has no call in SLOW_CALLS"
+            );
+        }
+    }
+
+    #[test]
+    fn a_quick_verb_gets_the_default_patience() {
+        for call in QUICK_CALLS {
+            let request = CommandRequest::new(owned(call), Language::Fr);
+            assert_eq!(request.patience, DEFAULT_COMMAND_PATIENCE, "{call:?}");
+        }
     }
 
     #[tokio::test]
