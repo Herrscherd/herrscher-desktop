@@ -89,6 +89,7 @@ import {
   threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
+import { applyIfOnScreen, isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
 import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
@@ -161,7 +162,7 @@ let openingPr = $state(false);
 const platform = globalThis.navigator?.platform ?? "";
 const launchShortcut = launchShortcutOf(platform);
 const launchKeys = $derived(shortcutKeysOf(launchShortcut, t));
-let actionBusy = $state(false);
+const actionBusy = $derived(name !== null && isSessionBusy(name));
 let actionFailure = $state<Failure | null>(null);
 let openTitle = $state("");
 let viewportWidth = $state(window.innerWidth);
@@ -260,20 +261,31 @@ async function readReview(target: string): Promise<Load> {
 }
 
 async function refresh(target: string) {
-  load = await readReview(target);
+  await applyIfOnScreen(
+    target,
+    () => name ?? "",
+    () => readReview(target),
+    (next) => {
+      load = next;
+    },
+  );
 }
 
 async function runAction(action: () => Promise<Failure | null>, target: string, after: () => void = () => {}) {
-  if (actionBusy) {
+  const outcome = await runSessionAction(target, action);
+  if (outcome.status === "busy") {
     return;
   }
-  actionBusy = true;
-  actionFailure = await action();
-  actionBusy = false;
-  if (actionFailure === null) {
-    after();
-    await refresh(target);
-  }
+  await settleSessionAction(
+    target,
+    () => name ?? "",
+    outcome.failure,
+    refresh,
+    (failure) => {
+      actionFailure = failure;
+    },
+    after,
+  );
 }
 
 function sendReply(target: string, threadId: string) {

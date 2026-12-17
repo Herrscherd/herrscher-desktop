@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatDollars, formatMemory, formatSeconds } from "./format";
+import {
+  formatDateTime,
+  formatDollars,
+  formatMemory,
+  formatPanelDollars,
+  formatSeconds,
+} from "./format";
 
 describe("formatMemory", () => {
   it("prints a total in gibibytes without decimals", () => {
@@ -86,5 +92,12 @@ describe("formatDateTime", () => {
 
   it("keeps an empty value empty", () => {
     expect(formatDateTime("fr", "")).toBe("");
+  });
+});
+
+describe("formatPanelDollars", () => {
+  it("imposes the fixed dollar format of the maquette, whatever the language", () => {
+    expect(formatPanelDollars(1.84)).toBe("$1.84");
+    expect(formatPanelDollars(5)).toBe("$5");
   });
 });

@@ -225,7 +225,16 @@ function usageRow(row: ReturnType<typeof sessionRow>, usage: Record<string, unkn
 }
 
 const memorySessionRows = sessionRows.map((row) =>
-  row.name === "refonte-api" ? usageRow(row, { cost: 1.84, cost_cap: 5 }) : row,
+  row.name === "refonte-api"
+    ? {
+        ...usageRow(row, { cost: 1.84, cost_cap: 5 }),
+        branch: "feat/protocol-schema",
+        host: "local",
+        account: "Personnel",
+        pullRequest: { number: 286, state: "open", draft: true, checks: "pending" },
+        issue: { number: 276, checked: 3, total: 8 },
+      }
+    : row,
 );
 
 const protocolRows = [
@@ -513,11 +522,6 @@ const followedSession = {
   gateways: ["discord"],
 };
 
-const followedSessionReplies = {
-  ...sessionReplies(maquetteProfile),
-  "session list --json": JSON.stringify([followedSession]),
-};
-
 const branchChoices = {
   project: "herrscher",
   current: "master",
@@ -649,6 +653,13 @@ const pendingPullRequestReplies: Record<string, string> = {
   ]),
 };
 
+const memoryPullRequestReplies = Object.fromEntries(
+  Object.entries(pendingPullRequestReplies).map(([key, reply]) => [
+    key.replace(`--name=${reviewedSession}`, "--name=refonte-api"),
+    reply,
+  ]),
+);
+
 const reviewedCommits = {
   commits: [
     {
@@ -703,6 +714,77 @@ const reviewedCommits = {
   ],
   total: 7,
   truncated: false,
+};
+
+function protocolGitReplies(name: string): Record<string, string> {
+  return {
+    [`session git --name=${name} --json`]: JSON.stringify({
+      branch: "feat/protocol-schema",
+      base: "master",
+      pushed: false,
+      ahead: 3,
+      unpushed: reviewedCommits.commits.slice(0, 3).map(({ sha, subject }) => ({ sha, subject })),
+    }),
+    [`session changes --name=${name} --json --summary`]: JSON.stringify({
+      base: "master",
+      head: "feat/protocol-schema",
+      files: [
+        {
+          path: "docs/protocol/inventory.md",
+          oldPath: null,
+          status: "added",
+          binary: false,
+          added: 184,
+          removed: 0,
+          patch: "",
+          truncated: false,
+          fingerprint: "",
+        },
+        {
+          path: "core/contracts/schema.go",
+          oldPath: null,
+          status: "modified",
+          binary: false,
+          added: 96,
+          removed: 31,
+          patch: "",
+          truncated: false,
+          fingerprint: "",
+        },
+        {
+          path: "core/contracts/session.go",
+          oldPath: null,
+          status: "modified",
+          binary: false,
+          added: 22,
+          removed: 14,
+          patch: "",
+          truncated: false,
+          fingerprint: "",
+        },
+        {
+          path: "core/contracts/schema_test.go",
+          oldPath: null,
+          status: "modified",
+          binary: false,
+          added: 10,
+          removed: 3,
+          patch: "",
+          truncated: false,
+          fingerprint: "",
+        },
+      ],
+      totals: { files: 4, added: 312, removed: 48 },
+      truncated: false,
+    }),
+    [`session commits --name=${name} --json`]: JSON.stringify({ ...reviewedCommits, total: 7 }),
+  };
+}
+
+const followedSessionReplies = {
+  ...sessionReplies(maquetteProfile),
+  "session list --json": JSON.stringify([followedSession]),
+  ...protocolGitReplies(followedSession.name),
 };
 
 function reviewReplies(
@@ -1279,6 +1361,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: "refonte-api",
     events: memoryTurns,
-    replies: sessionReplies(maquetteProfile, memorySessionRows),
+    replies: {
+      ...sessionReplies(maquetteProfile, memorySessionRows),
+      ...memoryPullRequestReplies,
+      ...protocolGitReplies("refonte-api"),
+      "session info": JSON.stringify([
+        {
+          Name: "refonte-api",
+          Model: "claude-opus-5-5",
+          Effort: "high",
+          Project: "herrscher",
+          Dir: "/w/refonte-api",
+          ContextTokens: 0,
+          ContextWindow: 0,
+        },
+      ]),
+    },
   },
 };

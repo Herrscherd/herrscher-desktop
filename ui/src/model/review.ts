@@ -329,3 +329,18 @@ function visibleLines(lines: PatchLine[], folded: boolean): PatchLine[] {
   }
   return foldUnchanged(lines).flatMap((item) => (item.kind === "line" ? [item.line] : []));
 }
+
+export function fileStatusLetter(status: FileStatus): string {
+  switch (status) {
+    case "added":
+      return "A";
+    case "modified":
+      return "M";
+    case "deleted":
+      return "D";
+    case "renamed":
+      return "R";
+    case "unknown":
+      return "?";
+  }
+}

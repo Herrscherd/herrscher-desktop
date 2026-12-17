@@ -7,12 +7,13 @@ interface Props {
   lead?: Snippet | undefined;
   inset?: boolean;
   full?: boolean;
+  fid?: string | undefined;
 }
 
-let { children, aside, lead, inset = false, full = false }: Props = $props();
+let { children, aside, lead, inset = false, full = false, fid = undefined }: Props = $props();
 </script>
 
-<h3 class="label" class:full class:led={lead !== undefined} data-inset={inset}>
+<h3 class="label" class:full class:led={lead !== undefined} data-inset={inset} data-fid={fid}>
   {#if lead !== undefined}
     <span class="lead">{@render lead()}</span>
   {/if}
