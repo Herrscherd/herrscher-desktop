@@ -296,7 +296,7 @@ export function statusTone(status: SessionStatus): StatusTone {
 export interface PullRequestMark {
   number: string | null;
   tone: ChecksTone;
-  failing: boolean;
+  showsCiFailed: boolean;
 }
 
 function isPullRequestOpen(pullRequest: SessionPullRequest): boolean {
@@ -313,7 +313,10 @@ function markToneOf(pullRequest: SessionPullRequest): ChecksTone {
   return checksTone(pullRequest.checks ?? "unknown");
 }
 
-export function pullRequestMarkOf(session: Session): PullRequestMark | null {
+export function pullRequestMarkOf(
+  session: Session,
+  awaitingApproval: boolean,
+): PullRequestMark | null {
   const pullRequest = session.pullRequest;
   if (pullRequest === null) {
     return null;
@@ -322,7 +325,7 @@ export function pullRequestMarkOf(session: Session): PullRequestMark | null {
   return {
     number: failing ? null : String(pullRequest.number),
     tone: markToneOf(pullRequest),
-    failing,
+    showsCiFailed: failing && !awaitingApproval,
   };
 }
 

@@ -331,18 +331,24 @@ function withPullRequest(pullRequest: Record<string, unknown>): Session {
 describe("pullRequestMarkOf", () => {
   it("shows an open pull request with its number in the sage tone", () => {
     expect(
-      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" })),
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" }), false),
     ).toEqual({
       number: "276",
       tone: "sage",
-      failing: false,
+      showsCiFailed: false,
     });
   });
 
   it("dims an open draft, a closed or a merged pull request", () => {
-    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }))?.tone).toBe("di");
-    expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }))?.tone).toBe("di");
-    expect(pullRequestMarkOf(withPullRequest({ state: "merged", draft: false }))?.tone).toBe("di");
+    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }), false)?.tone).toBe(
+      "di",
+    );
+    expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }), false)?.tone).toBe(
+      "di",
+    );
+    expect(pullRequestMarkOf(withPullRequest({ state: "merged", draft: false }), false)?.tone).toBe(
+      "di",
+    );
   });
 
   it.each([
@@ -353,9 +359,9 @@ describe("pullRequestMarkOf", () => {
     ["none", "sage"],
     ["unknown", "di"],
   ] as const)("tints an open pull request whose checks are %s in the %s tone", (checks, tone) => {
-    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks }))?.tone).toBe(
-      tone,
-    );
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks }), false)?.tone,
+    ).toBe(tone);
   });
 
   it("keeps an open pull request with no checks field in the neutral tone", () => {
@@ -364,38 +370,57 @@ describe("pullRequestMarkOf", () => {
       ...session,
       pullRequest: session.pullRequest === null ? null : { ...session.pullRequest, checks: null },
     };
-    expect(pullRequestMarkOf(withoutChecks)?.tone).toBe("di");
+    expect(pullRequestMarkOf(withoutChecks, false)?.tone).toBe("di");
   });
 
-  it("flags an open pull request whose checks failed, and only that one, as failing", () => {
+  it("flags an open pull request whose checks failed, and only that one, as showing its failed checks", () => {
     expect(
-      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "failed" })),
-    ).toEqual({ number: null, tone: "ci-failed", failing: true });
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "failed" }), false),
+    ).toEqual({ number: null, tone: "ci-failed", showsCiFailed: true });
     expect(
-      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }))?.failing,
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }), false)
+        ?.showsCiFailed,
     ).toBe(false);
     expect(
-      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" }))
-        ?.failing,
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "passed" }), false)
+        ?.showsCiFailed,
     ).toBe(false);
+  });
+
+  it("lets a pending approval take the row over failed checks", () => {
+    const failed = withPullRequest({ state: "open", draft: false, checks: "failed" });
+    expect(pullRequestMarkOf(failed, true)?.showsCiFailed).toBe(false);
+  });
+
+  it("shows failed checks when no approval waits", () => {
+    const failed = withPullRequest({ state: "open", draft: false, checks: "failed" });
+    expect(pullRequestMarkOf(failed, false)?.showsCiFailed).toBe(true);
+  });
+
+  it("shows neither when the checks did not fail, whether or not an approval waits", () => {
+    const passed = withPullRequest({ state: "open", draft: false, checks: "passed" });
+    expect(pullRequestMarkOf(passed, false)?.showsCiFailed).toBe(false);
+    expect(pullRequestMarkOf(passed, true)?.showsCiFailed).toBe(false);
   });
 
   it("dims a draft or closed pull request whatever its checks", () => {
     expect(
-      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }))?.tone,
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }), false)
+        ?.tone,
     ).toBe("di");
     expect(
-      pullRequestMarkOf(withPullRequest({ state: "closed", draft: false, checks: "failed" }))?.tone,
+      pullRequestMarkOf(withPullRequest({ state: "closed", draft: false, checks: "failed" }), false)
+        ?.tone,
     ).toBe("di");
   });
 
   it("shows nothing for a session without a pull request", () => {
-    expect(pullRequestMarkOf(sessionNamed("revue", {}))).toBeNull();
+    expect(pullRequestMarkOf(sessionNamed("revue", {}), false)).toBeNull();
   });
 
   it("keeps the number of a pull request whose checks did not fail", () => {
     expect(
-      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "pending" }))
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: false, checks: "pending" }), false)
         ?.number,
     ).toBe("276");
   });

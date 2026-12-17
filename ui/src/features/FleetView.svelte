@@ -315,9 +315,9 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "kind"}
     {@const look = kindLook[row.kind]}
     {@const statusTone = row.kind === "awaiting" ? "warn" : look.tone === "info" ? "info" : "tx"}
-    {@const failing = pullRequestMarkOf(row.session)?.failing ?? false}
+    {@const showsCiFailed = pullRequestMarkOf(row.session, row.kind === "awaiting")?.showsCiFailed ?? false}
     <Stack direction="row" gap={2} align="center">
-      {#if failing && row.kind !== "awaiting"}
+      {#if showsCiFailed}
         <Stack direction="row" gapCss="var(--space-4)" align="center">
           <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
           <Text size="md" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>

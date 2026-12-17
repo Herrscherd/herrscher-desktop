@@ -71,7 +71,7 @@ const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWait
 const working = $derived(busy || badge.kind === "working");
 const subagents = $derived(subagentsOf(sessions, session.name).length);
 const hostLabel = $derived(session.host === "" ? t("fleet.host.local") : session.host);
-const pullRequest = $derived(pullRequestMarkOf(session));
+const pullRequest = $derived(pullRequestMarkOf(session, badge.kind === "awaiting"));
 const agentMark = $derived(registry.brandMark(session.agent));
 </script>
 
@@ -82,16 +82,16 @@ const agentMark = $derived(registry.brandMark(session.agent));
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
         <Text size="caption" tone="di" truncate>{project}</Text>
         <Spacer />
-        {#if badge.kind === "awaiting"}
-          <Icon glyph={Shield} size={12} tone="warn" />
-          <Text size="caption" tone="warn" numeric truncate>
-            {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
-          </Text>
-        {:else if pullRequest?.failing}
+        {#if pullRequest?.showsCiFailed}
           <Stack direction="row" gapCss="var(--space-4)" align="center">
             <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
             <Text size="caption" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
           </Stack>
+        {:else if badge.kind === "awaiting"}
+          <Icon glyph={Shield} size={12} tone="warn" />
+          <Text size="caption" tone="warn" numeric truncate>
+            {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
+          </Text>
         {:else if working}
           <Icon glyph={CircleDashed} size={12} tone="info" />
           {#if elapsedText !== ""}
