@@ -71,10 +71,15 @@ export function latestReads(
       load: () => Promise<T>,
       apply: (value: T) => void,
     ) => applyLatestOnScreen(start, target, current, counted(load), apply),
+    trackedReads: () => startedAt.size,
     whenIdle: (run: () => void) => {
       const cutoff = now() - abandonAfter;
-      const someReadIsFresh = [...startedAt.values()].some((since) => since > cutoff);
-      if (!someReadIsFresh) {
+      for (const [id, since] of startedAt) {
+        if (since <= cutoff) {
+          startedAt.delete(id);
+        }
+      }
+      if (startedAt.size === 0) {
         run();
       }
     },

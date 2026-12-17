@@ -149,6 +149,57 @@ describe("latestReads", () => {
     expect(ran).toBe(1);
   });
 
+  it("keeps only the read in flight while the daemon stays silent", () => {
+    let clock = 0;
+    const reads = latestReads(() => clock);
+    let started = 0;
+    const tick = () => {
+      reads.whenIdle(() => {
+        started += 1;
+        void reads.apply(
+          () => new Promise<string>(() => {}),
+          () => {},
+        );
+      });
+    };
+    tick();
+    for (let elapsed = 30_000; elapsed <= 600_000; elapsed += 30_000) {
+      clock = elapsed;
+      tick();
+    }
+    expect(started).toBeGreaterThanOrEqual(6);
+    expect(reads.trackedReads()).toBe(1);
+  });
+
+  it("drops an abandoned read that answers after a newer one", async () => {
+    let clock = 0;
+    const reads = latestReads(() => clock);
+    const abandoned = controlledLoad();
+    const fresh = controlledLoad();
+    const applied: string[] = [];
+    const late = reads.apply(
+      () => abandoned.promise,
+      (value) => {
+        applied.push(value);
+      },
+    );
+    clock = 90_000;
+    let current: Promise<void> = Promise.resolve();
+    reads.whenIdle(() => {
+      current = reads.apply(
+        () => fresh.promise,
+        (value) => {
+          applied.push(value);
+        },
+      );
+    });
+    fresh.resolve("new");
+    await current;
+    abandoned.resolve("old");
+    await late;
+    expect(applied).toEqual(["new"]);
+  });
+
   it("keeps a 35 s read ahead of the 30 s tick", async () => {
     let clock = 0;
     const reads = latestReads(() => clock);
