@@ -67,9 +67,19 @@ describe("settleSessionAction", () => {
     const load = (name: string) =>
       new Promise<string>((resolve) => answers.push(() => resolve(name)));
     const refresh = (name: string) =>
-      applyLatest(start, () => load(name), (value) => shown.push(value));
+      applyLatest(
+        start,
+        () => load(name),
+        (value) => shown.push(value),
+      );
     const pendingOnScreen = refresh(onScreen);
-    const settled = settleSessionAction("A", () => onScreen, null, refresh, () => {});
+    const settled = settleSessionAction(
+      "A",
+      () => onScreen,
+      null,
+      refresh,
+      () => {},
+    );
     for (const answer of answers.reverse()) {
       answer();
     }
