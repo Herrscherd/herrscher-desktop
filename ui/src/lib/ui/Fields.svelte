@@ -4,15 +4,16 @@ import SectionLabel from "./SectionLabel.svelte";
 
 interface Props {
   title: string;
+  titleFid?: string | undefined;
   variant?: "default" | "flow";
   children: Snippet;
 }
 
-let { title, variant = "default", children }: Props = $props();
+let { title, titleFid = undefined, variant = "default", children }: Props = $props();
 </script>
 
 <section class="fields">
-  <SectionLabel>{title}</SectionLabel>
+  <SectionLabel fid={titleFid}>{title}</SectionLabel>
   <dl class="list" class:flow={variant === "flow"}>{@render children()}</dl>
 </section>
 

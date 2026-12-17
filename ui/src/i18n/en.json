@@ -1483,5 +1483,8 @@
   "panel.draftWord": "draft",
   "panel.commitAction": "Commit",
   "panel.readyAction": "Ready",
-  "panel.actionFailed": "The action did not complete."
+  "panel.actionFailed": "The action did not complete.",
+  "panel.readyConfirm": "Confirm: mark the PR ready",
+  "panel.hostConfirm": "Confirm host change",
+  "panel.cancelAction": "Cancel"
 }

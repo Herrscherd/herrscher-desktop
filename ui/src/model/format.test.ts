@@ -96,7 +96,7 @@ describe("formatDateTime", () => {
 });
 
 describe("formatPanelDollars", () => {
-  it("writes the panel cost the way the maquette does, whatever the language", () => {
+  it("imposes the fixed dollar format of the maquette, whatever the language", () => {
     expect(formatPanelDollars(1.84)).toBe("$1.84");
     expect(formatPanelDollars(5)).toBe("$5");
   });

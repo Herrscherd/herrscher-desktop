@@ -89,6 +89,7 @@ import {
   threadPlace,
   threadsAt,
 } from "../model/reviewThreads";
+import { runSessionAction } from "../model/sessionAction";
 import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
 import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
@@ -268,8 +269,12 @@ async function runAction(action: () => Promise<Failure | null>, target: string, 
     return;
   }
   actionBusy = true;
-  actionFailure = await action();
+  const outcome = await runSessionAction(target, action);
   actionBusy = false;
+  if (outcome.status === "busy") {
+    return;
+  }
+  actionFailure = outcome.failure;
   if (actionFailure === null) {
     after();
     await refresh(target);
