@@ -3,6 +3,7 @@ use std::env;
 use std::ffi::OsString;
 use std::ops::ControlFlow;
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use daemon_link::{
     CommandReply, CommandRequest, EventCursor, FailureCode, Language, LinkError, ProxyProgram,
@@ -12,6 +13,20 @@ use serde::Serialize;
 use tauri::State;
 use tauri::ipc::Channel;
 use tokio::sync::oneshot;
+
+const COMMAND_PATIENCE: Duration = Duration::from_secs(60);
+
+const SLOW_COMMAND_PATIENCE: Duration = Duration::from_secs(600);
+
+const SLOW_VERBS: &[&[&str]] = &[
+    &["session", "create"],
+    &["session", "move"],
+    &["session", "commit"],
+    &["session", "push"],
+    &["session", "pr", "open"],
+    &["host", "check"],
+    &["host", "provision"],
+];
 
 #[derive(Debug)]
 pub(crate) struct Link {
@@ -62,14 +77,66 @@ pub(crate) enum FollowEnd {
     Failed(Failure),
 }
 
+fn patience_of(argv: &[String]) -> Duration {
+    if SLOW_VERBS.iter().any(|verb| starts_with_verb(argv, verb)) {
+        SLOW_COMMAND_PATIENCE
+    } else {
+        COMMAND_PATIENCE
+    }
+}
+
+fn starts_with_verb(argv: &[String], verb: &[&str]) -> bool {
+    argv.len() >= verb.len()
+        && argv
+            .iter()
+            .zip(verb)
+            .all(|(arg, word)| arg.as_str() == *word)
+}
+
 #[tauri::command]
 pub(crate) async fn daemon_command(
     link: State<'_, Link>,
     argv: Vec<String>,
     lang: Language,
 ) -> Result<CommandReply, Failure> {
-    let request = CommandRequest::new(argv, lang);
+    let patience = patience_of(&argv);
+    let request = CommandRequest::new(argv, lang).with_patience(patience);
     Ok(link.proxy.run_command(&request).await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn argv(words: &[&str]) -> Vec<String> {
+        words.iter().map(|word| (*word).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_short_verb_gets_the_default_patience() {
+        assert_eq!(patience_of(&argv(&["session", "list"])), COMMAND_PATIENCE);
+    }
+
+    #[test]
+    fn a_creating_verb_gets_the_slow_patience_whatever_its_flags() {
+        assert_eq!(
+            patience_of(&argv(&["session", "create", "--name=a"])),
+            SLOW_COMMAND_PATIENCE
+        );
+        assert_eq!(
+            patience_of(&argv(&["session", "pr", "open", "--name=a"])),
+            SLOW_COMMAND_PATIENCE
+        );
+    }
+
+    #[test]
+    fn a_verb_is_not_matched_by_its_first_word_alone() {
+        assert_eq!(
+            patience_of(&argv(&["session", "pr", "show"])),
+            COMMAND_PATIENCE
+        );
+        assert_eq!(patience_of(&argv(&["session"])), COMMAND_PATIENCE);
+    }
 }
 
 #[tauri::command]

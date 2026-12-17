@@ -1,6 +1,8 @@
 use std::fmt;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tokio::time;
 
 use crate::error::LinkError;
 use crate::language::Language;
@@ -10,11 +12,15 @@ const VERB_WORDS: usize = 2;
 
 const REDACTED: &str = "<redacted>";
 
-/// One operator command for the daemon: its arguments and the language of the answer.
+const DEFAULT_COMMAND_PATIENCE: Duration = Duration::from_secs(60);
+
+/// One operator command for the daemon: its arguments, the language of the answer and how long to wait for it.
 #[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct CommandRequest {
     argv: Vec<String>,
     lang: Language,
+    #[serde(skip)]
+    patience: Duration,
 }
 
 impl fmt::Debug for CommandRequest {
@@ -39,9 +45,19 @@ impl fmt::Debug for CommandRequest {
 }
 
 impl CommandRequest {
-    /// A command made of `argv`, answered in `lang`.
+    /// A command made of `argv`, answered in `lang`, given up on after the default patience.
     pub fn new(argv: Vec<String>, lang: Language) -> Self {
-        Self { argv, lang }
+        Self {
+            argv,
+            lang,
+            patience: DEFAULT_COMMAND_PATIENCE,
+        }
+    }
+
+    /// The same command, given up on when the daemon has not answered after `patience`.
+    #[must_use]
+    pub fn with_patience(self, patience: Duration) -> Self {
+        Self { patience, ..self }
     }
 }
 
@@ -105,8 +121,16 @@ impl ProxyProgram {
     ///
     /// # Errors
     ///
-    /// Fails when the proxy cannot start, the daemon does not answer, or the reply cannot be read.
+    /// Fails when the proxy cannot start, the daemon does not answer in time, or the reply cannot be read.
     pub async fn run_command(&self, request: &CommandRequest) -> Result<CommandReply, LinkError> {
+        time::timeout(request.patience, self.exchange(request))
+            .await
+            .map_err(|_elapsed| LinkError::CommandSilent {
+                seconds: request.patience.as_secs(),
+            })?
+    }
+
+    async fn exchange(&self, request: &CommandRequest) -> Result<CommandReply, LinkError> {
         let mut session = self.open(Channel::Command)?;
         if let Err(error) = session.send_line(request).await {
             return Err(session.explain(error).await);
@@ -200,6 +224,17 @@ mod tests {
             error.to_string(),
             "the herrscher daemon did not answer: daemon absent"
         );
+    }
+
+    #[tokio::test]
+    async fn a_daemon_that_never_answers_is_given_up_on_at_the_patience() {
+        let proxy = ProxyProgram::shell("read line; exec sleep 30");
+        let request = session_list().with_patience(Duration::from_millis(200));
+        let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&request))
+            .await
+            .expect("run_command must give up before the test bound");
+        let error = outcome.unwrap_err();
+        assert_eq!(error.code(), FailureCode::CommandSilent);
     }
 
     #[tokio::test]
