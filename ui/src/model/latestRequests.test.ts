@@ -167,7 +167,7 @@ describe("latestReads", () => {
       clock = elapsed;
       tick();
     }
-    expect(started).toBeGreaterThanOrEqual(6);
+    expect(started).toBe(7);
   });
 
   it("drops an abandoned read that answers after a newer one", async () => {
