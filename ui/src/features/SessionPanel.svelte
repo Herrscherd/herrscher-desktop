@@ -153,7 +153,7 @@ function dateTimeText(instant: number): string {
       {#if usage}
         <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
           {#if usage.costCap > 0}
-            <Stack direction="row" align="center" grow>
+            <Stack direction="row" align="center">
               <Text size="sm" numeric width="100%">
                 {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
               </Text>
