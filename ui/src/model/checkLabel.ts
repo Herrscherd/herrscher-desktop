@@ -37,7 +37,11 @@ export function checkDurationText(
   check: Pick<PullRequestCheck, "status" | "durationSeconds">,
   t: Translate,
 ): string | null {
-  if (check.durationSeconds === null || knownValue(checkStatuses, check.status) !== "completed") {
+  if (
+    check.durationSeconds === null ||
+    knownValue(checkStatuses, check.status) !== "completed" ||
+    check.conclusion !== "success"
+  ) {
     return null;
   }
   return durationText(check.durationSeconds * 1000, t);
