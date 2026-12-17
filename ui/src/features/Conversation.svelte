@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -74,6 +75,7 @@ interface Props {
   ontogglefocus: () => void;
   onopenpalette: () => void;
   surfaces: SurfacePickerState;
+  side?: Snippet | undefined;
 }
 
 let {
@@ -88,6 +90,7 @@ let {
   ontogglefocus,
   onopenpalette,
   surfaces,
+  side,
 }: Props = $props();
 
 let terminalCopyFailed = $state(false);
@@ -188,7 +191,7 @@ const sessionViews = $derived([
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
 
-<Pane label={t("conversation.label")}>
+<Pane label={t("conversation.label")} {side}>
   {#snippet header()}
     {#if !sidebarOpen || sidebarOverlay}
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />

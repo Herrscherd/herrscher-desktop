@@ -7,17 +7,25 @@ interface Props extends Fidable {
   label: string;
   header?: Snippet;
   children: Snippet;
+  side?: Snippet | undefined;
   fluidHeader?: boolean;
 }
 
-let { label, header, children, fluidHeader = false, fid = undefined }: Props = $props();
+let { label, header, children, side, fluidHeader = false, fid = undefined }: Props = $props();
 </script>
 
 <main class="pane" aria-label={label}>
   {#if header}
     <header class="top" class:fluid={fluidHeader} data-fid={fid} use:fitHeader>{@render header()}</header>
   {/if}
-  {@render children()}
+  {#if side}
+    <div class="body">
+      <div class="content">{@render children()}</div>
+      {@render side()}
+    </div>
+  {:else}
+    {@render children()}
+  {/if}
 </main>
 
 <style>
@@ -39,6 +47,20 @@ let { label, header, children, fluidHeader = false, fid = undefined }: Props = $
     gap: var(--space-8);
     flex: none;
     min-width: 0;
+  }
+
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+  }
+
+  .content {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .top.fluid {
