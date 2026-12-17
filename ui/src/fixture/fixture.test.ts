@@ -292,6 +292,7 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     }[];
     const ages = new Map(overviews.map((row) => [row.name, now - Date.parse(row.last_ts)]));
     expect(ages.get("inventaire-protocole")).toBe(40_000);
+    expect(elapsedSince(now - 40_000, now)).toEqual({ unit: "seconds", count: 40 });
     expect(ages.get("migration-etat-daemon")).toBe(12 * 60_000);
     expect(ages.get("synchro-studio-roblox")).toBe(6 * 60_000);
     expect(ages.get("mesure-jetons-contexte")).toBe(53 * 60_000);

@@ -134,6 +134,7 @@
   "duration.minute.other": "{count} minutes",
   "duration.second.one": "{count} second",
   "duration.second.other": "{count} seconds",
+  "time.seconds": "{count} s",
   "time.minutes": "{count} min",
   "time.hours": "{count} h",
   "time.days": "{count} d",
