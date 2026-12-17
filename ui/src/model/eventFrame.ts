@@ -198,6 +198,8 @@ const isText: Check = (value) => typeof value === "string";
 const isFlag: Check = (value) => typeof value === "boolean";
 const isCost: Check = (value) => typeof value === "number";
 const isCount: Check = (value) => typeof value === "number" && Number.isInteger(value);
+const isNonNegativeCount: Check = (value) =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 function shapeOf(fields: Record<string, Check>): Check {
   return (value) =>
@@ -248,7 +250,11 @@ const outboundShape = shapeOf({
   refused: arrayOf(isText),
 });
 
-const injectedShape = shapeOf({ part: isText, tokens: isCount, items: isCount });
+const injectedShape = shapeOf({
+  part: isText,
+  tokens: isNonNegativeCount,
+  items: isNonNegativeCount,
+});
 
 const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   chunk: { text: isText },

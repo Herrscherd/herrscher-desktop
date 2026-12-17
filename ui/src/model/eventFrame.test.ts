@@ -211,6 +211,38 @@ describe("typed payloads", () => {
     });
   });
 
+  it("refuses an injected block whose item count is negative", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: 1, items: -3 }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
+  it("refuses an injected block whose token count is negative", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: -1, items: 2 }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
   it("reads the todos and the subagent", () => {
     expect(decodedFrameOf(examples.todos)).toMatchObject({
       todos: [
