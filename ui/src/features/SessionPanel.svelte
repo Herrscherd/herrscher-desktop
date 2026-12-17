@@ -136,29 +136,31 @@ function dateTimeText(instant: number): string {
     {/if}
     <Fields title={t("panel.session")}>
       {#if info === null}
-        <Text size="md" tone="di">{t("panel.infoMissing")}</Text>
+        <Text size="sm" tone="di">{t("panel.infoMissing")}</Text>
       {/if}
       {#if usage && usage.pausedReason !== ""}
-        <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
+        <Field variant="flow" term={t("panel.pausedReason")}><Text size="sm" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
       {/if}
-      <Field term={t("panel.agent")}>
-        <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
+      <Field variant="flow" term={t("panel.agent")}>
+        <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
       </Field>
       {#if info && info.model !== ""}
-        <Field term={t("panel.model")}><Text size="md" tone="tx">{info.model}</Text></Field>
+        <Field variant="flow" term={t("panel.model")}><Text size="sm" tone="tx">{info.model}</Text></Field>
       {/if}
       {#if info && info.effort !== ""}
-        <Field term={t("panel.effort")}><Text size="md" tone="tx">{info.effort}</Text></Field>
+        <Field variant="flow" term={t("panel.effort")}><Text size="sm" tone="tx">{info.effort}</Text></Field>
       {/if}
       {#if usage}
-        <Field term={t("panel.cost")}>
+        <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
           {#if usage.costCap > 0}
-            <Text size="md" numeric>
-              {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
-            </Text>
-            <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
+            <Stack direction="row" align="center">
+              <Text size="sm" numeric width="100%">
+                {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
+              </Text>
+              <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
+            </Stack>
           {:else}
-            <Text size="md" numeric>{formatDollars(language, usage.cost)}</Text>
+            <Text size="sm" numeric>{formatDollars(language, usage.cost)}</Text>
           {/if}
         </Field>
       {/if}
@@ -166,37 +168,37 @@ function dateTimeText(instant: number): string {
         <Field variant="flow" fid="session-memory" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
       {/if}
       {#if usage}
-        <Field term={t("panel.tokens")}>
-          <Text size="md" numeric>
+        <Field variant="flow" term={t("panel.tokens")}>
+          <Text size="sm" numeric>
             {t("panel.tokensValue", { input: usage.tokensIn.toLocaleString(language), output: usage.tokensOut.toLocaleString(language) })}
           </Text>
         </Field>
-        <Field term={t("panel.turns")}><Text size="md" numeric>{usage.turns.toLocaleString(language)}</Text></Field>
+        <Field variant="flow" term={t("panel.turns")}><Text size="sm" numeric>{usage.turns.toLocaleString(language)}</Text></Field>
         {#if usage.startedAt !== null}
-          <Field term={t("panel.started")}><Text size="md" numeric>{dateTimeText(usage.startedAt)}</Text></Field>
+          <Field variant="flow" term={t("panel.started")}><Text size="sm" numeric>{dateTimeText(usage.startedAt)}</Text></Field>
         {/if}
       {/if}
       {#if info && info.contextWindow > 0}
-        <Field term={t("panel.context")}>
-          <Text size="md" numeric>
+        <Field variant="flow" term={t("panel.context")}>
+          <Text size="sm" numeric>
             {t("panel.contextValue", { tokens: info.contextTokens.toLocaleString(language), window: info.contextWindow.toLocaleString(language) })}
           </Text>
         </Field>
       {/if}
       {#if session.worktree !== ""}
-        <Field term={t("panel.worktree")}><Code>{session.worktree}</Code></Field>
+        <Field variant="flow" term={t("panel.worktree")}><Code>{session.worktree}</Code></Field>
       {/if}
       {#if session.gateways.length > 0}
-        <Field term={t("panel.gateways")}><Text size="md" tone="tx">{session.gateways.join(", ")}</Text></Field>
+        <Field variant="flow" term={t("panel.gateways")}><Text size="sm" tone="tx">{session.gateways.join(", ")}</Text></Field>
       {/if}
       {#if session.issue !== null}
-        <Field term={t("panel.issue")}>
+        <Field variant="flow" term={t("panel.issue")}>
           <Stack direction="row" gapCss="var(--space-4)" align="center">
             <Icon glyph={CircleDot} size={12} tone="sage" />
             {#if session.issue.checked === null || session.issue.total === null}
-              <Text size="md" tone="tx" numeric>{t("panel.issueNumber", { number: session.issue.number })}</Text>
+              <Text size="sm" tone="tx" numeric>{t("panel.issueNumber", { number: session.issue.number })}</Text>
             {:else}
-              <Text size="md" tone="tx" numeric>
+              <Text size="sm" tone="tx" numeric>
                 {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
               </Text>
             {/if}
