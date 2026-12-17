@@ -86,4 +86,31 @@ describe("settleSessionAction", () => {
     await Promise.all([pendingOnScreen, settled]);
     expect(shown).toEqual(["B"]);
   });
+  it("does not show the failure of an action that ran on another session", async () => {
+    const shown: Array<Failure | null> = [];
+    await settleSessionAction(
+      "A",
+      () => "B",
+      refused,
+      async () => {},
+      (failure) => {
+        shown.push(failure);
+      },
+    );
+    expect(shown).toEqual([]);
+  });
+
+  it("shows the failure when the session on screen is the one that ran the action", async () => {
+    const shown: Array<Failure | null> = [];
+    await settleSessionAction(
+      "A",
+      () => "A",
+      refused,
+      async () => {},
+      (failure) => {
+        shown.push(failure);
+      },
+    );
+    expect(shown).toEqual([refused]);
+  });
 });
