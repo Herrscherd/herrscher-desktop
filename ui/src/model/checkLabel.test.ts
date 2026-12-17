@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { type MessageKey, translator } from "../i18n";
-import { checkDurationText, checkLabel, checkLabelKey, checkMarkOf } from "./checkLabel";
+import {
+  checkDurationText,
+  checkLabel,
+  checkLabelKey,
+  checkMarkOf,
+  checkShownText,
+} from "./checkLabel";
 import type { PullRequestCheck } from "./pr";
 
 function check(overrides: Partial<PullRequestCheck>): PullRequestCheck {
@@ -38,7 +44,9 @@ describe("checkDurationText", () => {
   it.each(["in_progress", "queued"])(
     "writes nothing for a check that is %s, so its status label stays in place",
     (status) => {
-      expect(checkDurationText(check({ status, durationSeconds: 62 }), fr)).toBeNull();
+      expect(
+        checkDurationText(check({ status, conclusion: "success", durationSeconds: 62 }), fr),
+      ).toBeNull();
     },
   );
 
@@ -50,10 +58,9 @@ describe("checkDurationText", () => {
   );
 });
 
-describe("text shown for a check in the session panel", () => {
+describe("checkShownText, the text shown for a check in the session panel", () => {
   const fr = translator("fr");
-  const shownText = (target: PullRequestCheck) =>
-    checkDurationText(target, fr) ?? checkLabel(target, fr);
+  const shownText = (target: PullRequestCheck) => checkShownText(target, fr);
 
   it("replaces the label by the duration only for a successful completed check", () => {
     expect(
@@ -77,6 +84,12 @@ describe("text shown for a check in the session panel", () => {
     expect(
       shownText(check({ status: "completed", conclusion: "exploded", durationSeconds: 62 })),
     ).toBe("Terminé");
+  });
+
+  it("keeps the status label on a completed check with an empty conclusion, even with a duration", () => {
+    expect(shownText(check({ status: "completed", conclusion: "", durationSeconds: 62 }))).toBe(
+      "Terminé",
+    );
   });
 });
 

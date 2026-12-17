@@ -34,7 +34,7 @@ export function checkLabel(check: PullRequestCheck, t: Translate): string {
 }
 
 export function checkDurationText(
-  check: Pick<PullRequestCheck, "status" | "durationSeconds">,
+  check: Pick<PullRequestCheck, "status" | "conclusion" | "durationSeconds">,
   t: Translate,
 ): string | null {
   if (
@@ -45,6 +45,10 @@ export function checkDurationText(
     return null;
   }
   return durationText(check.durationSeconds * 1000, t);
+}
+
+export function checkShownText(check: PullRequestCheck, t: Translate): string {
+  return checkDurationText(check, t) ?? checkLabel(check, t);
 }
 
 const failedConclusions = ["failure", "timed_out", "cancelled", "action_required"];
