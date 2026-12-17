@@ -45,6 +45,7 @@
   --rail: light-dark(#ebebe8, #050505);
   --rail-width: 52px;
   --popover-beside-lift: -121px;
+  --popover-beside-max-height: calc(100vh - 2 * var(--space-8));
   --side: light-dark(#ebebe8, #050505);
   --bubble: light-dark(#ecece9, #1a1a1a);
   --title: light-dark(#1f1f1f, #d4d4d4);

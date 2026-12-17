@@ -43,7 +43,7 @@ let {
   class:active
   type="button"
   aria-label={label}
-  aria-current={active ? "page" : undefined}
+  aria-current={active && !popup ? "page" : undefined}
   aria-haspopup={popup ? "dialog" : undefined}
   aria-expanded={expanded}
   aria-controls={controls}

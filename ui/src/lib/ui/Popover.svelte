@@ -83,11 +83,18 @@ function place() {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
+  const current = untrack(() => placement);
+  if (beside) {
+    const top = besideTop(anchor);
+    if (top !== current.top) {
+      placement = { top, left: current.left };
+    }
+    return;
+  }
   const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
-  const top = beside ? besideTop(anchor) : anchor.bottom + anchorGap;
+  const top = anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
-  const current = untrack(() => placement);
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
   }
@@ -117,9 +124,14 @@ $effect(() => {
     return;
   }
   place();
+  const resizes = new ResizeObserver(place);
+  if (pop !== undefined) {
+    resizes.observe(pop);
+  }
   window.addEventListener("resize", place);
   window.addEventListener("scroll", place, true);
   return () => {
+    resizes.disconnect();
     window.removeEventListener("resize", place);
     window.removeEventListener("scroll", place, true);
   };
@@ -212,6 +224,20 @@ $effect(() => {
     left: calc(var(--rail-width) + var(--space-8));
     z-index: 30;
     transform-origin: top left;
+    display: flex;
+    flex-direction: column;
+    max-height: var(--popover-beside-max-height);
+  }
+
+  .pop.beside > .head,
+  .pop.beside > .foot {
+    flex: none;
+  }
+
+  .pop.beside > .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .pop.padded {

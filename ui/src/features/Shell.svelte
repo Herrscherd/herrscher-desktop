@@ -80,6 +80,7 @@ const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
 const reviewTab = $derived(reviewTabOf(registry.route));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
+$effect(() => surfaces.follow(!settingsOpen));
 const subagentsScreen = $derived(
   registry.route.source === "native" && registry.route.view === "subagents"
     ? {

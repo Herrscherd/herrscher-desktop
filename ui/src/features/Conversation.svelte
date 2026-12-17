@@ -268,7 +268,6 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       <IconButton
         glyph={PanelRightOpen}
         label={t("surfaces.open")}
-        active={surfaces.open}
         expanded={surfaces.open}
         controls="surface-picker"
         onclick={() => surfaces.toggle()}

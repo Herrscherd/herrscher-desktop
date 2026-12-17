@@ -16,4 +16,10 @@ export class SurfacePickerState {
     this.open = false;
     this.query = "";
   }
+
+  follow(railShown: boolean) {
+    if (!railShown) {
+      this.hide();
+    }
+  }
 }

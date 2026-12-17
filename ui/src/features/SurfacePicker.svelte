@@ -50,12 +50,11 @@ function hide() {
   picker.hide();
 }
 
-function toggle() {
-  picker.toggle();
+$effect(() => {
   if (picker.open) {
     void tick().then(() => wrapper?.querySelector<HTMLElement>("[role='dialog'] input")?.focus());
   }
-}
+});
 
 function openSurface(entry: RailEntry) {
   hide();
@@ -94,7 +93,7 @@ function createApp() {
       expanded={picker.open}
       popup
       controls="surface-picker"
-      onclick={toggle}
+      onclick={() => picker.toggle()}
     />
   {/snippet}
   {#snippet header()}
