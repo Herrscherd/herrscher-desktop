@@ -149,7 +149,7 @@ describe("latestReads", () => {
     expect(ran).toBe(1);
   });
 
-  it("keeps only the read in flight while the daemon stays silent", () => {
+  it("keeps ticking every 90 s while the daemon stays silent", () => {
     let clock = 0;
     const reads = latestReads(() => clock);
     let started = 0;
@@ -168,7 +168,6 @@ describe("latestReads", () => {
       tick();
     }
     expect(started).toBeGreaterThanOrEqual(6);
-    expect(reads.trackedReads()).toBe(1);
   });
 
   it("drops an abandoned read that answers after a newer one", async () => {

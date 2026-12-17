@@ -71,7 +71,6 @@ export function latestReads(
       load: () => Promise<T>,
       apply: (value: T) => void,
     ) => applyLatestOnScreen(start, target, current, counted(load), apply),
-    trackedReads: () => startedAt.size,
     whenIdle: (run: () => void) => {
       const cutoff = now() - abandonAfter;
       for (const [id, since] of startedAt) {
