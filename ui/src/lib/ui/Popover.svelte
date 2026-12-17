@@ -69,6 +69,15 @@ function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
   return align === "start" ? anchor.left : anchor.right - width;
 }
 
+function cssPixels(name: string): number {
+  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+}
+
+function besideTop(anchor: DOMRect): number {
+  const lowest = window.innerHeight - (pop?.offsetHeight ?? 0) - edgeGap;
+  return Math.max(edgeGap, Math.min(anchor.top + cssPixels("--popover-beside-lift"), lowest));
+}
+
 function place() {
   if (wrapper === undefined) {
     return;
@@ -76,7 +85,7 @@ function place() {
   const anchor = wrapper.getBoundingClientRect();
   const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
-  const top = anchor.bottom + anchorGap;
+  const top = beside ? besideTop(anchor) : anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
   const current = untrack(() => placement);
   if (top !== current.top || left !== current.left) {
@@ -104,7 +113,7 @@ function dismissOnPress(event: MouseEvent) {
 }
 
 $effect(() => {
-  if (!open || !fixed) {
+  if (!open || !(fixed || beside)) {
     return;
   }
   place();
@@ -142,7 +151,7 @@ $effect(() => {
       class:fixed
       class:beside
       class:padded
-      style:top={fixed ? `${placement.top}px` : undefined}
+      style:top={fixed || beside ? `${placement.top}px` : undefined}
       style:left={fixed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
@@ -199,7 +208,6 @@ $effect(() => {
 
   .pop.beside {
     position: fixed;
-    top: var(--popover-beside-top);
     right: auto;
     left: calc(var(--rail-width) + var(--space-8));
     z-index: 30;
