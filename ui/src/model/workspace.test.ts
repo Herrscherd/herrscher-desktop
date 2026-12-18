@@ -1151,7 +1151,7 @@ describe("Workspace notifications", () => {
       session: sessionName,
     });
 
-    it("toasts a provider outage of a session, once per notice", async () => {
+    it("toasts the vendor-down and fallback-down notices of a session", async () => {
       await workspace.refresh();
       appFollows[0]?.emit(vendorDown(1));
       appFollows[0]?.emit(fallbackDown(2));

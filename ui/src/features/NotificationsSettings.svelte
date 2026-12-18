@@ -43,7 +43,7 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
   "send.failed": "err",
   "send.refused": "mu",
   "pr.merged": "mu",
-  "provider.fallback": "err",
+  "provider.fallback": "warn",
 };
 </script>
 
