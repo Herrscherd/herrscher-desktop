@@ -16,11 +16,22 @@ export interface WorktreeRow {
 
 export type WorktreeState = "missing" | "broken" | "dirty" | "contained" | "clean";
 
+export interface LocalBranch {
+  name: string;
+  lastCommit: number;
+  checkedOut: boolean;
+  ahead: number | null;
+  behind: number | null;
+  merged: boolean | null;
+}
+
 export interface BranchList {
   project: string;
+  repo: string;
   current: string;
   default: string;
   checkedOut: string[];
+  local: LocalBranch[];
 }
 
 export interface BranchOption {
@@ -65,12 +76,53 @@ export function parseBranches(json: string): BranchList | null {
   if (!isRow(decoded)) {
     return null;
   }
+  const local = Array.isArray(decoded.local) ? decoded.local.map(parseLocalBranch) : [];
+  if (local.some((branch) => branch === null)) {
+    return null;
+  }
   return {
     project: text(decoded, "project"),
+    repo: text(decoded, "repo"),
     current: text(decoded, "current"),
     default: text(decoded, "default"),
     checkedOut: textList(decoded, "checkedOut"),
+    local: local.filter((branch): branch is LocalBranch => branch !== null),
   };
+}
+
+function parseLocalBranch(value: unknown): LocalBranch | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const name = text(value, "name");
+  if (name === "") {
+    return null;
+  }
+  return {
+    name,
+    lastCommit: typeof value.lastCommit === "number" ? value.lastCommit : 0,
+    checkedOut: value.checkedOut === true,
+    ahead: nullableCount(value.ahead),
+    behind: nullableCount(value.behind),
+    merged: typeof value.merged === "boolean" ? value.merged : null,
+  };
+}
+
+function nullableCount(value: unknown): number | null {
+  return typeof value === "number" ? value : null;
+}
+
+export function worktreeDeleteBranchArgv(list: BranchList, branch: LocalBranch): string[] | null {
+  if (branch.checkedOut || branch.merged !== true || list.repo === "") {
+    return null;
+  }
+  return [
+    "worktree",
+    "delete-branch",
+    `--project=${list.project}`,
+    `--repo=${list.repo}`,
+    `--branch=${branch.name}`,
+  ];
 }
 
 export function worktreeState(row: WorktreeRow): WorktreeState {
@@ -89,7 +141,9 @@ export function worktreeState(row: WorktreeRow): WorktreeState {
   return "clean";
 }
 
-export function branchOptions(list: BranchList): BranchOption[] {
+export function branchOptions(
+  list: Pick<BranchList, "current" | "default" | "checkedOut">,
+): BranchOption[] {
   const names = [list.current, list.default, ...list.checkedOut].filter((name) => name !== "");
   return [...new Set(names)].map((name) => ({
     name,

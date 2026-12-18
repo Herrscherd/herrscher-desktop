@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount, type Snippet, untrack } from "svelte";
-import type { Failure } from "../daemon";
+import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUp,
@@ -29,9 +29,11 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
+import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import { isLaunchKey } from "../model/launchKey";
@@ -91,6 +93,7 @@ let agents = $state<AgentOption[]>([]);
 const branchDebounceMs = 300;
 let branches = $state<Reading<BranchList> | null>(null);
 let listingFailure = $state<Failure | null>(null);
+let branchDeleteFailure = $state<BranchDeleteNotice | null>(null);
 let launching = $state(false);
 let launchFailure = $state<Failure | null>(null);
 let refusal = $state<string | null>(null);
@@ -123,6 +126,7 @@ const projects = $derived(
   projectsOf(workspace.sessions).map((name) => projectMarkOf(name, workspace.projects)),
 );
 const branchProject = $derived(branchProjectOf(project));
+const fixtureNow = fixtureOverlay()?.nowMs ?? null;
 const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
@@ -148,6 +152,14 @@ const approvalOptions = $derived(
 onMount(() => {
   void loadChoices();
 });
+
+async function deleteBranch(argv: string[]) {
+  branchDeleteFailure = await removeBranch(
+    argv,
+    (command) => runCommandFailure(command, language),
+    () => void branchLoader.request(branchProject),
+  );
+}
 
 const branchLoader = branchChoicesLoader(
   (name) => loadBranches(language, name),
@@ -176,6 +188,7 @@ function chooseProject(next: string) {
   const updated = withProject(draft, next);
   project = updated.project;
   base = updated.base;
+  branchDeleteFailure = null;
 }
 
 async function loadChoices() {
@@ -257,7 +270,22 @@ function onPromptKeydown(event: KeyboardEvent) {
       <Text as="p" size="heading" weight={500} tone="fg">{t("newSession.heading")}</Text>
       <Stack direction="row" gap={2} align="start">
         <ProjectPicker bind:value={() => project, chooseProject} {projects} />
-        <BranchPicker bind:value={base} branches={branchList} status={branchStatus} />
+        <BranchPicker
+          bind:value={base}
+          branches={branchList}
+          status={branchStatus}
+          now={fixtureNow ?? workspace.now}
+          ondelete={(argv) => void deleteBranch(argv)}
+          onreopen={() => {
+            branchDeleteFailure = null;
+          }}
+        />
+        {#if branchDeleteFailure !== null}
+          <Notice
+            lead={t(branchDeleteFailure.lead)}
+            detail={branchDeleteFailure.detail === "" ? t("daemon.noDetail") : branchDeleteFailure.detail}
+          />
+        {/if}
       </Stack>
     </Stack>
     <Stack direction="column" gap={6}>

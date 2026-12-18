@@ -524,9 +524,44 @@ const followedSession = {
 
 const branchChoices = {
   project: "herrscher",
-  current: "master",
-  default: "master",
-  checkedOut: ["master", "feat/protocol-schema"],
+  repo: "Herrscherd/herrscher",
+  current: "",
+  default: "origin/master",
+  checkedOut: ["feat/protocol-schema"],
+  local: [
+    {
+      name: "feat/protocol-schema",
+      lastCommit: 1797391494,
+      checkedOut: true,
+      ahead: 3,
+      behind: 0,
+      merged: false,
+    },
+    {
+      name: "fix/state-legacy",
+      lastCommit: 1797200000,
+      checkedOut: false,
+      ahead: 2,
+      behind: 0,
+      merged: false,
+    },
+    {
+      name: "fix/sessions-announce",
+      lastCommit: fixtureNowMs / 1000 - 3 * 3600,
+      checkedOut: false,
+      ahead: 2,
+      behind: 5,
+      merged: false,
+    },
+    {
+      name: "fix/learned-skills-native",
+      lastCommit: 1797100000,
+      checkedOut: false,
+      ahead: 0,
+      behind: 0,
+      merged: true,
+    },
+  ],
 };
 
 const [rose, amber, teal, fuchsia] = colorPresets;
