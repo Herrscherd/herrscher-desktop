@@ -1,6 +1,6 @@
 import type { MessageKey, MessageParams } from "../i18n";
 import type { EventFrame, TurnOutcome } from "./eventFrame";
-import type { Notice } from "./health";
+import { type Notice, noticeLook } from "./health";
 import type { Approval } from "./overview";
 
 export interface NotificationItem {
@@ -28,7 +28,17 @@ export interface TurnFinished {
   at: number;
 }
 
-export type ToastItem = NotificationItem | PullRequestMerged | TurnFinished;
+export interface SessionNotice {
+  kind: "sessionNotice";
+  key: string;
+  session: string;
+  at: number;
+  title: MessageKey;
+  detail: MessageKey;
+  params: MessageParams;
+}
+
+export type ToastItem = NotificationItem | PullRequestMerged | TurnFinished | SessionNotice;
 
 export interface ToastEntry {
   item: ToastItem;
@@ -59,6 +69,35 @@ export function pullRequestMergedOf(
     session,
     at,
     number,
+  };
+}
+
+const sessionNoticeTitles = new Map<number, MessageKey>([
+  [106, "notifications.fleet.vendorDown"],
+  [107, "notifications.fleet.fallbackDown"],
+]);
+
+export function sessionNoticeOf(
+  session: string,
+  frame: EventFrame,
+  at: number,
+): SessionNotice | null {
+  if (frame.t !== "notice" || frame.notice === null) {
+    return null;
+  }
+  const title = sessionNoticeTitles.get(frame.notice.code);
+  if (title === undefined) {
+    return null;
+  }
+  const look = noticeLook(frame.notice);
+  return {
+    kind: "sessionNotice",
+    key: `sessionNotice:${session}:${frame.seq}`,
+    session,
+    at,
+    title,
+    detail: look.key,
+    params: look.params,
   };
 }
 
@@ -145,24 +184,6 @@ const fleetLooks = new Map<number, FleetLook>([
       args: ["Name", "Number"],
       tone: "err",
       sessionArg: "Name",
-    },
-  ],
-  [
-    106,
-    {
-      title: "notifications.fleet.vendorDown",
-      detail: "agents.notice.vendorDown",
-      args: ["Model", "Vendor"],
-      tone: "warn",
-    },
-  ],
-  [
-    107,
-    {
-      title: "notifications.fleet.fallbackDown",
-      detail: "agents.notice.fallbackDown",
-      args: ["FallbackVendor", "Vendor"],
-      tone: "warn",
     },
   ],
 ]);
@@ -265,6 +286,8 @@ export function bodyOfNotification(item: ToastItem): string {
       return `#${item.number}`;
     case "turnFinished":
       return "";
+    case "sessionNotice":
+      return "";
   }
 }
 
@@ -274,8 +297,8 @@ const toastTitleKeys = {
   turnFinished: "notifications.kind.turnFinished",
 } as const;
 
-export function toastTitleKey(item: ToastItem): (typeof toastTitleKeys)[ToastItem["kind"]] {
-  return toastTitleKeys[item.kind];
+export function toastTitleKey(item: ToastItem): MessageKey {
+  return item.kind === "sessionNotice" ? item.title : toastTitleKeys[item.kind];
 }
 
 export function unreadCount(items: readonly { key: string }[], read: ReadonlySet<string>): number {

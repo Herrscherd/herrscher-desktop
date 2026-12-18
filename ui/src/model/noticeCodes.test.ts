@@ -17,6 +17,8 @@ function placeholdersOf(message: string): string[] {
   return [...message.matchAll(/\{(\w+)\}/g)].map((match) => String(match[1]));
 }
 
+const paramsRenderedOutsideTheMessage = new Map<number, readonly string[]>([[43, ["Command"]]]);
+
 describe("notice codes of the vendored contract", () => {
   it("reads one entry per code", () => {
     expect(contractNotices.length).toBeGreaterThan(0);
@@ -45,14 +47,17 @@ describe("notice codes of the vendored contract", () => {
   });
 
   it.each(contractNotices)(
-    "uses only declared parameters in the message of code $code",
-    ({ code }) => {
-      const declared = (knownNotices.get(code)?.args ?? []).map((arg) => arg.toLowerCase());
+    "renders in every message of code $code exactly the declared parameters, but those rendered outside it",
+    ({ code, params }) => {
+      const key = knownNotices.get(code)?.key ?? "";
+      const renderedOutside = paramsRenderedOutsideTheMessage.get(code) ?? [];
+      const expected = params
+        .filter((param) => !renderedOutside.includes(param))
+        .map((param) => param.toLowerCase())
+        .sort();
       for (const catalog of Object.values(catalogs)) {
-        const message = catalog[knownNotices.get(code)?.key as keyof typeof fr] ?? "";
-        for (const placeholder of placeholdersOf(message)) {
-          expect(declared).toContain(placeholder);
-        }
+        const message = catalog[key as keyof typeof fr] ?? "";
+        expect([...new Set(placeholdersOf(message))].sort()).toEqual(expected);
       }
     },
   );

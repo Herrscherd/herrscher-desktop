@@ -53,6 +53,7 @@ import {
   markAllRead,
   markRead,
   pullRequestMergedOf,
+  sessionNoticeOf,
   type ToastEntry,
   type ToastItem,
   turnFinishedOf,
@@ -951,6 +952,10 @@ export class Workspace {
   #announceLive(session: string, frame: EventFrame) {
     if (frame.t === "notice") {
       this.#announceOne(pullRequestMergedOf(session, frame.notice, Date.now()), "pr.merged", true);
+      const sessionNotice = sessionNoticeOf(session, frame, Date.now());
+      if (sessionNotice !== null) {
+        this.#announce([sessionNotice], !this.#inQuietHours());
+      }
     }
     if (frame.t === "reply") {
       this.#announceOne(

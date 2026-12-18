@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import type { EventFrame } from "./eventFrame";
 import type { NoticeArg } from "./health";
 import {
@@ -20,6 +21,8 @@ import {
   type NotificationItem,
   pullRequestMergedOf,
   type ReplyState,
+  type SessionNotice,
+  sessionNoticeOf,
   sessionPullRequestMergedCode,
   type ToastEntry,
   type ToastItem,
@@ -291,13 +294,8 @@ describe("muted built-in notices", () => {
   });
 });
 
-describe("fleet notices", () => {
-  const noticeFrame = (
-    session: string,
-    seq: number,
-    code: number,
-    args: NoticeArg[],
-  ): EventFrame => ({
+function noticeFrame(session: string, seq: number, code: number, args: NoticeArg[]): EventFrame {
+  return {
     t: "notice",
     protocol: null,
     session,
@@ -305,9 +303,69 @@ describe("fleet notices", () => {
     atMs: null,
     value: null,
     notice: { code, args },
-  });
-  const arg = (name: string, value: string): NoticeArg => ({ name, value });
+  };
+}
 
+function arg(name: string, value: string): NoticeArg {
+  return { name, value };
+}
+
+describe("session notices of the provider fallback", () => {
+  function sessionItem(code: number, args: NoticeArg[]): SessionNotice {
+    const item = sessionNoticeOf("fix-auth", noticeFrame("fix-auth", 9, code, args), now);
+    if (item === null) {
+      throw new Error("no session notice item");
+    }
+    return item;
+  }
+
+  it.each([
+    [
+      106,
+      [arg("Vendor", "anthropic"), arg("Model", "haiku")],
+      "notifications.fleet.vendorDown",
+      "agents.notice.vendorDown",
+      { vendor: "anthropic", model: "haiku" },
+    ],
+    [
+      107,
+      [arg("Vendor", "anthropic"), arg("FallbackVendor", "openai")],
+      "notifications.fleet.fallbackDown",
+      "agents.notice.fallbackDown",
+      { vendor: "anthropic", fallbackvendor: "openai" },
+    ],
+  ])(
+    "announces code %i on its session with its title, message and parameters",
+    (code, args, title, detail, params) => {
+      expect(sessionItem(code, args)).toEqual({
+        kind: "sessionNotice",
+        key: "sessionNotice:fix-auth:9",
+        session: "fix-auth",
+        at: now,
+        title,
+        detail,
+        params,
+      });
+      expect(toastTitleKey(sessionItem(code, args))).toBe(title);
+    },
+  );
+
+  it("translates the message of the announcement with its parameters", () => {
+    const item = sessionItem(106, [arg("Vendor", "anthropic"), arg("Model", "haiku")]);
+    expect(translator("fr")(item.detail, item.params)).toBe(
+      "Le fournisseur anthropic est en panne : une nouvelle session démarre sur le modèle de repli haiku",
+    );
+  });
+
+  it("ignores the other codes, and the vendor codes sent without a session", () => {
+    expect(
+      sessionNoticeOf("fix-auth", noticeFrame("fix-auth", 1, 62, [arg("Number", "9")]), now),
+    ).toBeNull();
+    expect(fleetNoticeOf(noticeFrame("", 1, 106, [arg("Vendor", "anthropic")]), now)).toBeNull();
+  });
+});
+
+describe("fleet notices", () => {
   it.each([
     [
       125,
@@ -340,22 +398,6 @@ describe("fleet notices", () => {
       "err",
       "notifications.fleet.checksRed.detail",
       { name: "herrscher", number: "716" },
-    ],
-    [
-      106,
-      [arg("Vendor", "anthropic"), arg("Model", "haiku")],
-      "notifications.fleet.vendorDown",
-      "warn",
-      "agents.notice.vendorDown",
-      { vendor: "anthropic", model: "haiku" },
-    ],
-    [
-      107,
-      [arg("Vendor", "anthropic"), arg("FallbackVendor", "openai")],
-      "notifications.fleet.fallbackDown",
-      "warn",
-      "agents.notice.fallbackDown",
-      { vendor: "anthropic", fallbackvendor: "openai" },
     ],
   ])("maps code %i to its title, tone and detail", (code, args, title, tone, detail, params) => {
     expect(fleetNoticeOf(noticeFrame("", 7, code, args), 100)).toMatchObject({

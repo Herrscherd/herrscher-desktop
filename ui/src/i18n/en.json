@@ -635,7 +635,7 @@
   "health.notice.unreachable": "Unreachable: {reason}",
   "health.notice.envMissing": "Variable {name} is not set",
   "health.notice.remedyRun": "Run this command:",
-  "health.notice.remedyEnvRestart": "Add {name} to the service environment, then restart the service",
+  "health.notice.remedyEnvRestart": "Add {name} to the service environment, then run `herrscher service restart`",
   "agents.notice.vendorDown": "The provider {vendor} is down: a new session starts on the fallback model {model}",
   "agents.notice.fallbackDown": "The provider {vendor} and the provider of the fallback model {fallbackvendor} are down: a new session keeps the model of its agent",
   "health.notice.interfaceDeclaration": "The interface of this plugin is left out: its ui.json is not valid",

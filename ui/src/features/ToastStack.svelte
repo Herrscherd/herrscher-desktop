@@ -55,7 +55,9 @@ const { t } = useLocale();
               onclick={() => workspace.dismissToast(toast.item.key)}
             />
           </Stack>
-          {#if bodyOfNotification(toast.item) !== ""}
+          {#if toast.item.kind === "sessionNotice"}
+            <Text size="sm" tone="mu" truncate>{t(toast.item.detail, toast.item.params)}</Text>
+          {:else if bodyOfNotification(toast.item) !== ""}
             <Text size="sm" tone="mu" truncate>{bodyOfNotification(toast.item)}</Text>
           {/if}
           <Stack direction="row" align="center" justify="end">
