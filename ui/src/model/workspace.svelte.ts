@@ -39,11 +39,15 @@ import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
 import {
   announcePending,
+  appendFleetNotice,
   approvalNotifications,
   type BuiltinNotice,
+  type DrawerItem,
   dismissToast,
   enqueueToast,
+  type FleetNotice,
   feedOf,
+  fleetNoticeOf,
   isNoticeMuted,
   isQuietHour,
   markAllRead,
@@ -210,6 +214,7 @@ export class Workspace {
   readKeys = $state.raw<ReadonlySet<string>>(new Set());
   drawerOpen = $state(false);
   toasts = $state.raw<ToastEntry[]>([]);
+  fleetNotices = $state.raw<FleetNotice[]>([]);
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -220,7 +225,10 @@ export class Workspace {
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
 
   readonly notifications = $derived(
-    feedOf(approvalNotifications(this.approvals, this.approvalsReadAt)),
+    feedOf<DrawerItem>([
+      ...approvalNotifications(this.approvals, this.approvalsReadAt),
+      ...this.fleetNotices,
+    ]),
   );
 
   readonly unreadNotifications = $derived(unreadCount(this.notifications, this.readKeys));
@@ -393,7 +401,7 @@ export class Workspace {
     }
   }
 
-  markNotificationRead(item: ToastItem) {
+  markNotificationRead(item: { key: string }) {
     this.readKeys = markRead(this.readKeys, [item.key]);
   }
 
@@ -401,9 +409,12 @@ export class Workspace {
     this.readKeys = markAllRead(this.readKeys, this.notifications);
   }
 
-  openNotification(item: ToastItem) {
-    this.markNotificationRead(item);
+  openNotification(item: { key: string; session: string }) {
+    if (!this.online) {
+      return;
+    }
     this.select(item.session);
+    this.markNotificationRead(item);
   }
 
   dismissToast(key: string) {
@@ -920,10 +931,21 @@ export class Workspace {
       this.#interruptAppFollow();
       return;
     }
-    if (!isAppFeedLine(line) || decoded.kind !== "frame" || decoded.frame.session === "") {
+    if (!isAppFeedLine(line) || decoded.kind !== "frame") {
+      return;
+    }
+    if (decoded.frame.session === "") {
+      this.#receiveFleet(decoded.frame);
       return;
     }
     this.#announceLive(decoded.frame.session, decoded.frame);
+  }
+
+  #receiveFleet(frame: EventFrame) {
+    const notice = fleetNoticeOf(frame, frame.atMs ?? Date.now());
+    if (notice !== null) {
+      this.fleetNotices = appendFleetNotice(this.fleetNotices, notice);
+    }
   }
 
   #announceLive(session: string, frame: EventFrame) {
