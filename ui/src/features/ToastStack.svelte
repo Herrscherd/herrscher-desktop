@@ -62,6 +62,7 @@ const { t } = useLocale();
             <Button
               size="sm"
               variant="ghost"
+              disabled={!workspace.online}
               onclick={() => {
                 workspace.dismissToast(toast.item.key);
                 workspace.openNotification(toast.item);
