@@ -20,6 +20,7 @@ import {
   Pane,
   PanelLeft,
   PanelRight,
+  PanelRightOpen,
   Pill,
   QueuedLine,
   ScrollArea,
@@ -48,6 +49,7 @@ import type { Registry } from "../model/registry.svelte";
 import { loadChangesSummary } from "../model/review";
 import { titleOf } from "../model/sessions";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
+import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
@@ -58,7 +60,6 @@ import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import SubagentThread from "./SubagentThread.svelte";
-import SurfacePicker from "./SurfacePicker.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
@@ -73,7 +74,7 @@ interface Props {
   ontogglepanel: () => void;
   ontogglefocus: () => void;
   onopenpalette: () => void;
-  oncreateapp: () => void;
+  surfaces: SurfacePickerState;
   side?: Snippet | undefined;
 }
 
@@ -88,7 +89,7 @@ let {
   ontogglepanel,
   ontogglefocus,
   onopenpalette,
-  oncreateapp,
+  surfaces,
   side,
 }: Props = $props();
 
@@ -264,7 +265,13 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Text size="xs" tone="mu" numeric>{costText}</Text>
         </Pill>
       {/if}
-      <SurfacePicker {registry} {oncreateapp} />
+      <IconButton
+        glyph={PanelRightOpen}
+        label={t("surfaces.open")}
+        expanded={surfaces.open}
+        controls="surface-picker"
+        onclick={() => surfaces.toggle()}
+      />
       <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
       <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
       <Separator orientation="vertical" length={18} />

@@ -1,44 +1,38 @@
 <script lang="ts">
-import { type Snippet, tick } from "svelte";
+import { onDestroy, tick } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
   Chip,
   Icon,
-  IconButton,
   Kbd,
   MenuItem,
   MenuList,
   nativeIcons,
-  PanelRightOpen,
+  Plus,
   Popover,
+  Puzzle,
+  RailItem,
   SearchField,
   Stack,
   Text,
 } from "../lib/ui";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { RailEntry } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
-
-interface TriggerState {
-  open: boolean;
-  toggle: () => void;
-}
+import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 
 interface Props {
   registry: Registry;
+  picker: SurfacePickerState;
   oncreateapp: () => void;
-  trigger?: Snippet<[TriggerState]> | undefined;
 }
 
-let { registry, oncreateapp, trigger: customTrigger }: Props = $props();
+let { registry, picker, oncreateapp }: Props = $props();
 
 const { t, label } = useLocale();
-let open = $state(fixtureOverlay()?.surfaces ?? false);
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
-let query = $state("");
 
-const needle = $derived(query.trim().toLocaleLowerCase());
+const needle = $derived(picker.query.trim().toLocaleLowerCase());
 const matching = $derived(
   registry.rail.filter((entry) => label(entry.text).toLocaleLowerCase().includes(needle)),
 );
@@ -54,25 +48,14 @@ function svgOf(entry: RailEntry) {
 }
 
 function hide() {
-  open = false;
-  query = "";
+  picker.hide();
 }
 
-function toggle() {
-  if (open) {
-    hide();
-  } else {
-    open = true;
+$effect(() => {
+  if (picker.open) {
     void tick().then(() => wrapper?.querySelector<HTMLElement>("[role='dialog'] input")?.focus());
   }
-}
-
-function openSurface(entry: RailEntry) {
-  hide();
-  if (!registry.isRouteActive(entry.route)) {
-    registry.open(entry.route);
-  }
-}
+});
 
 function add(entry: RailEntry) {
   void registry.setHidden(entry.id, false);
@@ -83,76 +66,76 @@ function createApp() {
   oncreateapp();
 }
 
-function within(target: EventTarget | null): boolean {
-  return target instanceof Node && wrapper !== undefined && wrapper.contains(target);
-}
-
-function onwindowpointerdown(event: PointerEvent) {
-  if (open && !within(event.target)) {
-    hide();
-  }
-}
+onDestroy(() => picker.hide());
 </script>
-
-<svelte:window onpointerdown={onwindowpointerdown} />
 
 <Popover
   bind:wrapper
-  open={open}
+  id="surface-picker"
+  open={picker.open}
   label={t("surfaces.label")}
   fid="surface-popover"
   width={400}
   flush
+  beside
   onclose={hide}
 >
   {#snippet trigger()}
-    {#if customTrigger}
-      {@render customTrigger({ open, toggle })}
-    {:else}
-      <IconButton glyph={PanelRightOpen} label={t("surfaces.open")} active={open} onclick={toggle} />
-    {/if}
+    <RailItem
+      id="rail-surfaces"
+      glyph={Plus}
+      label={t("surfaces.label")}
+      active={picker.open}
+      expanded={picker.open}
+      popup
+      controls="surface-picker"
+      onclick={() => picker.toggle()}
+    />
   {/snippet}
   {#snippet header()}
     <Stack direction="row" align="center" gapCss="var(--space-10)" grow>
-      <SearchField bind:value={query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
+      <SearchField bind:value={picker.query} label={t("surfaces.search")} placeholder={t("surfaces.search")} />
       <Kbd>{t("composer.escape")}</Kbd>
     </Stack>
   {/snippet}
   <Stack direction="column" paddingCss="var(--space-4)">
   {#if inRail.length > 0}
-    <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
+    <Stack paddingCss="var(--space-6) var(--space-8) var(--space-3)">
+      <Text size="xs" tone="di">{t("surfaces.inRail")}</Text>
+    </Stack>
   {/if}
   <MenuList>
     {#each inRail as entry (entry.id)}
-      <MenuItem>
+      <MenuItem density="picker">
         {#snippet leading()}
           <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
         {/snippet}
-        <Stack direction="column" gapCss="var(--space-2)" minWidthCss="0">
-          <Text tone="fg" size="md">{label(entry.text)}</Text>
+        <Stack direction="column" gapCss="0" minWidthCss="0">
+          <Text tone="fg" size="md" lineHeight="var(--lh-16-25)">{label(entry.text)}</Text>
           {#if entry.description}
-            <Text size="xs" tone="di">{label(entry.description)}</Text>
+            <Text size="xs" tone="di" lineHeight="var(--lh-14-3)">{label(entry.description)}</Text>
           {/if}
         </Stack>
         {#snippet trailing()}
-          <Button variant="ghost" size="sm" onclick={() => openSurface(entry)}>{t("surfaces.openRow")}</Button>
-          <Chip tone="ok" size="xs">{t("surfaces.inRail")}</Chip>
+          <Chip tone="ok" size="xs">{t("surfaces.inRailChip")}</Chip>
         {/snippet}
       </MenuItem>
     {/each}
   </MenuList>
   {#if available.length > 0}
-    <Text size="xs" tone="di">{t("surfaces.available")}</Text>
+    <Stack paddingCss="var(--space-6) var(--space-8) var(--space-3)">
+      <Text size="xs" tone="di">{t("surfaces.available")}</Text>
+    </Stack>
     <MenuList>
       {#each available as entry (entry.id)}
-        <MenuItem>
+        <MenuItem density="picker">
           {#snippet leading()}
             <Icon glyph={glyphOf(entry)} svg={svgOf(entry)} size={14} tone="tx" />
           {/snippet}
-          <Stack direction="column" gapCss="var(--space-2)" minWidthCss="0">
-            <Text tone="fg" size="md">{label(entry.text)}</Text>
+          <Stack direction="column" gapCss="0" minWidthCss="0">
+            <Text tone="fg" size="md" lineHeight="var(--lh-16-25)">{label(entry.text)}</Text>
             {#if entry.description}
-              <Text size="xs" tone="di">{label(entry.description)}</Text>
+              <Text size="xs" tone="di" lineHeight="var(--lh-14-3)">{label(entry.description)}</Text>
             {/if}
           </Stack>
           {#snippet trailing()}
@@ -173,7 +156,7 @@ function onwindowpointerdown(event: PointerEvent) {
       <Stack grow>
         <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
       </Stack>
-      <Button variant="ghost" size="sm" onclick={createApp}>{t("surfaces.createApp")}</Button>
+      <Button variant="ghost" size="sm" icon={Puzzle} iconSize={12} onclick={createApp}>{t("surfaces.createApp")}</Button>
     </Stack>
   {/snippet}
 </Popover>

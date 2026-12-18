@@ -3,14 +3,18 @@ import { useLocale } from "../i18n/context";
 import { Button, MenuItem, MenuList, nativeIcons, Popover, Rail, RailItem } from "../lib/ui";
 import { type RailEntry, shownRail } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import type { SurfacePickerState } from "../model/surfacePicker.svelte";
+import SurfacePicker from "./SurfacePicker.svelte";
 
 interface Props {
   registry: Registry;
   running: number;
   firstRunEnabled: boolean;
+  picker: SurfacePickerState;
+  oncreateapp: () => void;
 }
 
-let { registry, running, firstRunEnabled }: Props = $props();
+let { registry, running, firstRunEnabled, picker, oncreateapp }: Props = $props();
 
 const { t, label } = useLocale();
 let menuFor = $state<string | null>(null);
@@ -90,6 +94,7 @@ function hide(entry: RailEntry) {
   {#each top as entry (entry.id)}
     {@render item(entry)}
   {/each}
+  <SurfacePicker {registry} {picker} {oncreateapp} />
   {#snippet footer()}
     {#each bottom as entry (entry.id)}
       {@render item(entry)}

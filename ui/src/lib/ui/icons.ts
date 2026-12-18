@@ -85,6 +85,7 @@ export {
   Play,
   Plug,
   Plus,
+  Puzzle,
   Radio,
   Reply,
   RotateCw,

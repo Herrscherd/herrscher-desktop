@@ -14,6 +14,7 @@ interface Props {
   align?: "start" | "end" | undefined;
   centerOffset?: number | undefined;
   fixed?: boolean | undefined;
+  beside?: boolean | undefined;
   flush?: boolean | undefined;
   padded?: boolean | undefined;
   onclose?: (() => void) | undefined;
@@ -33,6 +34,7 @@ let {
   align = "end",
   centerOffset = undefined,
   fixed = false,
+  beside = false,
   flush = false,
   padded = false,
   onclose,
@@ -67,16 +69,32 @@ function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
   return align === "start" ? anchor.left : anchor.right - width;
 }
 
+function cssPixels(name: string): number {
+  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+}
+
+function besideTop(anchor: DOMRect): number {
+  const lowest = window.innerHeight - (pop?.offsetHeight ?? 0) - edgeGap;
+  return Math.max(edgeGap, Math.min(anchor.top + cssPixels("--popover-beside-lift"), lowest));
+}
+
 function place() {
   if (wrapper === undefined) {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
+  const current = untrack(() => placement);
+  if (beside) {
+    const top = besideTop(anchor);
+    if (top !== current.top) {
+      placement = { top, left: current.left };
+    }
+    return;
+  }
   const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
   const top = anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
-  const current = untrack(() => placement);
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
   }
@@ -86,20 +104,34 @@ function keepFocusInside(event: KeyboardEvent) {
   trapTab(event, pop, isTopLayer);
 }
 
+function controlledByTarget(target: EventTarget | null): boolean {
+  return id !== undefined && target instanceof Element && target.closest(`[aria-controls="${id}"]`) !== null;
+}
+
 function dismissOnPress(event: MouseEvent) {
-  if (onclose !== undefined && wrapper !== undefined && !wrapper.contains(event.target as Node)) {
+  if (
+    onclose !== undefined &&
+    wrapper !== undefined &&
+    !wrapper.contains(event.target as Node) &&
+    !controlledByTarget(event.target)
+  ) {
     onclose();
   }
 }
 
 $effect(() => {
-  if (!open || !fixed) {
+  if (!open || !(fixed || beside)) {
     return;
   }
   place();
+  const resizes = new ResizeObserver(place);
+  if (pop !== undefined) {
+    resizes.observe(pop);
+  }
   window.addEventListener("resize", place);
   window.addEventListener("scroll", place, true);
   return () => {
+    resizes.disconnect();
     window.removeEventListener("resize", place);
     window.removeEventListener("scroll", place, true);
   };
@@ -129,8 +161,9 @@ $effect(() => {
       class="pop"
       class:start={align === "start"}
       class:fixed
+      class:beside
       class:padded
-      style:top={fixed ? `${placement.top}px` : undefined}
+      style:top={fixed || beside ? `${placement.top}px` : undefined}
       style:left={fixed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
@@ -226,5 +259,27 @@ $effect(() => {
     background: var(--foot);
     font-size: var(--fs-11);
     color: var(--di);
+  }
+
+  .pop.beside {
+    position: fixed;
+    right: auto;
+    left: calc(var(--rail-width) + var(--space-8));
+    z-index: 30;
+    transform-origin: top left;
+    display: flex;
+    flex-direction: column;
+    max-height: var(--popover-beside-max-height);
+  }
+
+  .pop.beside > .head,
+  .pop.beside > .foot {
+    flex: none;
+  }
+
+  .pop.beside > .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 </style>
