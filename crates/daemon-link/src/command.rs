@@ -1,4 +1,5 @@
 use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -12,55 +13,17 @@ const VERB_WORDS: usize = 2;
 
 const REDACTED: &str = "<redacted>";
 
-const DEFAULT_COMMAND_PATIENCE: Duration = Duration::from_secs(60);
+const DEFAULT_BOUND: Duration = Duration::from_secs(60);
 
-const SLOW_COMMAND_PATIENCE: Duration = Duration::from_mins(15);
+const TRANSPORT_MARGIN: Duration = Duration::from_secs(5);
 
-const LONG_COMMAND_PATIENCE: Duration = Duration::from_mins(35);
+const LISTING_WORDS: &[&str] = &["commands", "--json"];
 
-const FAMILY_ADD_WORD: &str = "add";
-
-const LONG_VERBS: &[&[&str]] = &[&["session", "move"]];
-
-const SLOW_VERBS: &[&[&str]] = &[
-    &["session", "create"],
-    &["session", "commit"],
-    &["session", "push"],
-    &["session", "end"],
-    &["session", "compact"],
-    &["session", "seed"],
-    &["session", "handoff"],
-    &["session", "pr", "open"],
-    &["session", "pr", "status"],
-    &["session", "pr", "checks"],
-    &["session", "pr", "comments"],
-    &["session", "pr", "reply"],
-    &["session", "pr", "approve"],
-    &["session", "pr", "request-changes"],
-    &["session", "pr", "merge"],
-    &["session", "pr", "ready"],
-    &["session", "pr", "resolve"],
-    &["session", "pr", "comment-line"],
-    &["session", "issue", "list"],
-    &["session", "issue", "show"],
-    &["session", "issue", "open"],
-    &["session", "issue", "comment"],
-    &["session", "resume"],
-    &["schedule", "run"],
-    &["service", "update"],
-    &["host", "check"],
-    &["host", "provision"],
-    &["mcp", "connect"],
-    &["mcp", "restart"],
-];
-
-/// One operator command for the daemon: its arguments, the language of the answer and how long to wait for it.
+/// One operator command for the daemon: its arguments and the language of the answer.
 #[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct CommandRequest {
     argv: Vec<String>,
     lang: Language,
-    #[serde(skip)]
-    patience: Duration,
 }
 
 impl fmt::Debug for CommandRequest {
@@ -80,27 +43,14 @@ impl fmt::Debug for CommandRequest {
         f.debug_struct("CommandRequest")
             .field("argv", &shown)
             .field("lang", &self.lang)
-            .field("patience", &self.patience)
             .finish()
     }
 }
 
 impl CommandRequest {
-    /// A command made of `argv`, answered in `lang`, given the patience its verb needs.
+    /// A command made of `argv`, answered in `lang`.
     pub fn new(argv: Vec<String>, lang: Language) -> Self {
-        let patience = patience_for(&argv);
-        Self {
-            argv,
-            lang,
-            patience,
-        }
-    }
-
-    /// The same command, given up on when the daemon has not answered after `patience`.
-    #[cfg(test)]
-    #[must_use]
-    pub fn with_patience(self, patience: Duration) -> Self {
-        Self { patience, ..self }
+        Self { argv, lang }
     }
 }
 
@@ -136,26 +86,90 @@ struct WireReply {
     output: String,
 }
 
-fn patience_for(argv: &[String]) -> Duration {
-    if LONG_VERBS.iter().any(|verb| starts_with_verb(argv, verb)) {
-        LONG_COMMAND_PATIENCE
-    } else if SLOW_VERBS.iter().any(|verb| starts_with_verb(argv, verb)) || is_family_add(argv) {
-        SLOW_COMMAND_PATIENCE
-    } else {
-        DEFAULT_COMMAND_PATIENCE
+#[derive(Deserialize)]
+struct WireVerb {
+    path: Vec<String>,
+    bound_seconds: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct VerbBound {
+    path: Vec<String>,
+    patience: Duration,
+}
+
+impl From<WireVerb> for VerbBound {
+    fn from(wire: WireVerb) -> Self {
+        Self {
+            path: wire.path,
+            patience: patience_after(Duration::from_secs(wire.bound_seconds)),
+        }
     }
 }
 
-fn is_family_add(argv: &[String]) -> bool {
-    argv.get(1).is_some_and(|word| word == FAMILY_ADD_WORD)
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct VerbBounds(Vec<VerbBound>);
+
+impl VerbBounds {
+    fn from_listing(listing: &str) -> Result<Self, serde_json::Error> {
+        let verbs: Vec<WireVerb> = serde_json::from_str(listing)?;
+        Ok(Self(
+            verbs
+                .into_iter()
+                .filter(|verb| !verb.path.is_empty())
+                .map(VerbBound::from)
+                .collect(),
+        ))
+    }
+
+    fn patience_for(&self, argv: &[String]) -> Duration {
+        self.0
+            .iter()
+            .filter(|bound| starts_with_path(argv, &bound.path))
+            .max_by_key(|bound| bound.path.len())
+            .map_or_else(default_patience, |bound| bound.patience)
+    }
+
+    #[cfg(test)]
+    fn single(path: &[&str], patience: Duration) -> Self {
+        Self(vec![VerbBound {
+            path: path.iter().map(|word| (*word).to_owned()).collect(),
+            patience,
+        }])
+    }
 }
 
-fn starts_with_verb(argv: &[String], verb: &[&str]) -> bool {
-    argv.len() >= verb.len()
-        && argv
-            .iter()
-            .zip(verb)
-            .all(|(arg, word)| arg.as_str() == *word)
+#[derive(Debug, Clone, Default)]
+pub(crate) struct BoundsCache(Arc<Mutex<Option<Arc<VerbBounds>>>>);
+
+impl BoundsCache {
+    fn slot(&self) -> MutexGuard<'_, Option<Arc<VerbBounds>>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn read(&self) -> Option<Arc<VerbBounds>> {
+        self.slot().clone()
+    }
+
+    fn store(&self, bounds: Arc<VerbBounds>) {
+        *self.slot() = Some(bounds);
+    }
+
+    fn clear(&self) {
+        *self.slot() = None;
+    }
+}
+
+fn patience_after(bound: Duration) -> Duration {
+    bound.saturating_add(TRANSPORT_MARGIN)
+}
+
+fn default_patience() -> Duration {
+    patience_after(DEFAULT_BOUND)
+}
+
+fn starts_with_path(argv: &[String], path: &[String]) -> bool {
+    argv.len() >= path.len() && argv.iter().zip(path).all(|(arg, word)| arg == word)
 }
 
 fn present(text: String) -> Option<String> {
@@ -182,17 +196,60 @@ impl TryFrom<WireReply> for CommandReply {
 }
 
 impl ProxyProgram {
-    /// Runs one command on the daemon and waits for its reply.
+    /// Runs one command on the daemon and waits for its reply, for as long as its verb declares.
     ///
     /// # Errors
     ///
     /// Fails when the proxy cannot start, the daemon does not answer in time, or the reply cannot be read.
     pub async fn run_command(&self, request: &CommandRequest) -> Result<CommandReply, LinkError> {
-        time::timeout(request.patience, self.exchange(request))
+        let patience = self.verb_bounds().await.patience_for(&request.argv);
+        let outcome = match time::timeout(patience, self.exchange(request)).await {
+            Ok(outcome) => outcome,
+            Err(_elapsed) => Err(LinkError::CommandSilent {
+                seconds: patience.as_secs(),
+            }),
+        };
+        if outcome.is_err() {
+            self.forget_verb_bounds();
+        }
+        outcome
+    }
+
+    /// Forgets the verb table read from the daemon, so the next command reads it again.
+    pub fn forget_verb_bounds(&self) {
+        self.bounds.clear();
+    }
+
+    async fn verb_bounds(&self) -> Arc<VerbBounds> {
+        if let Some(bounds) = self.bounds.read() {
+            return bounds;
+        }
+        match self.read_verb_bounds().await {
+            Some(bounds) => {
+                let bounds = Arc::new(bounds);
+                self.bounds.store(Arc::clone(&bounds));
+                bounds
+            }
+            None => Arc::new(VerbBounds::default()),
+        }
+    }
+
+    async fn read_verb_bounds(&self) -> Option<VerbBounds> {
+        let request = CommandRequest::new(
+            LISTING_WORDS
+                .iter()
+                .map(|word| (*word).to_owned())
+                .collect(),
+            Language::En,
+        );
+        let reply = time::timeout(default_patience(), self.exchange(&request))
             .await
-            .map_err(|_elapsed| LinkError::CommandSilent {
-                seconds: request.patience.as_secs(),
-            })?
+            .ok()?
+            .ok()?;
+        match reply {
+            CommandReply::Done { text, .. } => VerbBounds::from_listing(&text).ok(),
+            CommandReply::Refused { .. } => None,
+        }
     }
 
     async fn exchange(&self, request: &CommandRequest) -> Result<CommandReply, LinkError> {
@@ -210,6 +267,14 @@ impl ProxyProgram {
 }
 
 #[cfg(test)]
+impl ProxyProgram {
+    pub(crate) fn with_verb_bounds(self, bounds: VerbBounds) -> Self {
+        self.bounds.store(Arc::new(bounds));
+        self
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use std::fs;
     use std::path::Path;
@@ -218,70 +283,12 @@ mod tests {
     use crate::FailureCode;
     use crate::scratch::Scratch;
 
-    const SLOW_CALLS: &[&[&str]] = &[
-        &["session", "create", "--name=a", "--project=p"],
-        &["session", "commit", "--name=a", "--message=m", "--all"],
-        &["session", "push", "--name=a"],
-        &["session", "end", "--name=a"],
-        &["session", "compact", "--name=a"],
-        &["session", "seed", "--name=a", "--task=t"],
-        &["session", "handoff", "--name=a"],
-        &["session", "issue", "list", "--name=a"],
-        &["session", "issue", "show", "--name=a", "--number=1"],
-        &["session", "issue", "open", "--name=a", "--title=t"],
-        &[
-            "session",
-            "issue",
-            "comment",
-            "--name=a",
-            "--number=1",
-            "--text=x",
-        ],
-        &["session", "pr", "open", "--name=a", "--title=t"],
-        &["session", "pr", "status", "--name=a"],
-        &["session", "pr", "checks", "--name=a"],
-        &["session", "pr", "comments", "--name=a"],
-        &[
-            "session",
-            "pr",
-            "reply",
-            "--name=a",
-            "--thread=t",
-            "--text=x",
-        ],
-        &["session", "pr", "resolve", "--name=a", "--thread=t"],
-        &["session", "pr", "ready", "--name=a"],
-        &["session", "pr", "approve", "--name=a"],
-        &["session", "pr", "request-changes", "--name=a"],
-        &["session", "pr", "merge", "--name=a"],
-        &[
-            "session",
-            "pr",
-            "comment-line",
-            "--name=a",
-            "--file=f",
-            "--text=x",
-        ],
-        &["session", "resume", "--name=a"],
-        &["schedule", "run", "--name=s"],
-        &["service", "update"],
-        &["host", "check", "--name=h"],
-        &["host", "provision", "--name=h"],
-        &["mcp", "connect", "--name=m"],
-        &["mcp", "restart", "--name=m"],
-    ];
+    const REAL_LISTING: &str = r#"[{"path":["session","list"],"help":"lister les sessions actives","bound_seconds":60},{"path":["session","merge"],"help":"fusionner la branche commitée d'un worker dans le worktree de cette session","params":[{"Name":"worker","Help":"session worker dont la branche est fusionnée","Required":true,"ValueRequired":true}],"bound_seconds":120},{"path":["session","move"],"help":"déplacer une session entre deux tours vers un autre hôte","params":[{"Name":"name","Help":"nom de la session à déplacer","Required":true,"ValueRequired":true},{"Name":"host","Help":"hôte de destination (local pour cette machine)","Required":true,"ValueRequired":true},{"Name":"wait","Help":"attendre que la session soit entre deux tours au lieu de refuser pendant qu'elle travaille","Required":false,"ValueRequired":false}],"bound_seconds":3600},{"path":["commands"],"help":"lister toutes les commandes que ce démon route, avec leurs paramètres","bound_seconds":60},{"path":["mcp","connect"],"help":"connecte un serveur MCP par son serveur d'autorisation OAuth, puis le sonde","params":[{"Name":"name","Help":"le nom du serveur MCP","Required":false,"ValueRequired":true}],"bound_seconds":720}]"#;
 
-    const LONG_CALLS: &[&[&str]] = &[&["session", "move", "--name=a", "--host=b"]];
+    const SESSION_LIST_TWO_SECONDS: &str =
+        r#"{"ok":"[{\"path\":[\"session\",\"list\"],\"bound_seconds\":2}]"}"#;
 
-    const QUICK_CALLS: &[&[&str]] = &[
-        &["session", "list"],
-        &["session", "pr", "show", "--name=a", "--json"],
-        &["session", "send", "--name=a", "--text=bonjour"],
-        &["session", "interrupt", "--name=a"],
-        &["agent", "create", "--name=a"],
-        &["host", "rm", "--name=h"],
-        &["usage", "--json"],
-    ];
+    const LISTING_REFUSED: &str = r#"{"err":"commandes absentes"}"#;
 
     fn owned(words: &[&str]) -> Vec<String> {
         words.iter().map(|word| (*word).to_owned()).collect()
@@ -289,6 +296,19 @@ mod tests {
 
     fn session_list() -> CommandRequest {
         CommandRequest::new(owned(&["session", "list"]), Language::Fr)
+    }
+
+    fn reads(log: &Path) -> usize {
+        fs::read_to_string(log).unwrap_or_default().lines().count()
+    }
+
+    fn counting_daemon(log: &Path, listing_reply: &str) -> ProxyProgram {
+        let script = format!(
+            r#"read line; case "$line" in *'"commands"'*) echo read >> '{}'; printf '%s\n' '{}';; *) printf '%s\n' '{{"ok":"fait"}}';; esac"#,
+            log.display(),
+            listing_reply
+        );
+        ProxyProgram::shell(&script)
     }
 
     fn process_alive(pid: u32) -> bool {
@@ -344,9 +364,11 @@ mod tests {
             "read line; echo $$ > '{}'; exec sleep 30",
             pid_file.display()
         );
-        let proxy = ProxyProgram::shell(&script);
-        let request = session_list().with_patience(Duration::from_secs(2));
-        let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&request))
+        let proxy = ProxyProgram::shell(&script).with_verb_bounds(VerbBounds::single(
+            &["session", "list"],
+            Duration::from_secs(2),
+        ));
+        let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&session_list()))
             .await
             .expect("run_command must give up before the test bound");
         assert_eq!(outcome.unwrap_err().code(), FailureCode::CommandSilent);
@@ -358,45 +380,94 @@ mod tests {
     }
 
     #[test]
-    fn every_slow_verb_gets_the_slow_patience() {
-        for call in SLOW_CALLS {
-            let request = CommandRequest::new(owned(call), Language::Fr);
-            assert_eq!(request.patience, SLOW_COMMAND_PATIENCE, "{call:?}");
-        }
+    fn the_daemon_listing_gives_each_verb_its_bound_plus_the_transport_margin() {
+        let bounds = VerbBounds::from_listing(REAL_LISTING).unwrap();
+        assert_eq!(
+            bounds.patience_for(&owned(&["session", "list"])),
+            Duration::from_secs(65)
+        );
+        assert_eq!(
+            bounds.patience_for(&owned(&["session", "merge", "--worker=w"])),
+            Duration::from_secs(125)
+        );
+        assert_eq!(
+            bounds.patience_for(&owned(&["session", "move", "--name=a", "--host=b"])),
+            Duration::from_secs(3605)
+        );
+        assert_eq!(
+            bounds.patience_for(&owned(&["mcp", "connect", "--name=m"])),
+            Duration::from_secs(725)
+        );
     }
 
     #[test]
-    fn every_slow_verb_has_a_call_in_the_table() {
-        for verb in SLOW_VERBS {
-            assert!(
-                SLOW_CALLS
-                    .iter()
-                    .any(|call| starts_with_verb(&owned(call), verb)),
-                "{verb:?} has no call in SLOW_CALLS"
+    fn the_longest_matching_path_gives_the_bound() {
+        let bounds = VerbBounds::from_listing(
+            r#"[{"path":["session"],"bound_seconds":10},{"path":["session","merge"],"bound_seconds":120}]"#,
+        )
+        .unwrap();
+        assert_eq!(
+            bounds.patience_for(&owned(&["session", "merge", "--worker=w"])),
+            Duration::from_secs(125)
+        );
+        assert_eq!(
+            bounds.patience_for(&owned(&["session", "list"])),
+            Duration::from_secs(15)
+        );
+    }
+
+    #[test]
+    fn an_unknown_verb_gets_the_default_bound_plus_the_margin() {
+        let bounds = VerbBounds::from_listing(REAL_LISTING).unwrap();
+        assert_eq!(
+            bounds.patience_for(&owned(&["vanished", "now"])),
+            Duration::from_secs(65)
+        );
+        assert_eq!(
+            bounds.patience_for(&owned(&["session"])),
+            Duration::from_secs(65)
+        );
+        assert_eq!(
+            VerbBounds::default().patience_for(&owned(&["session", "list"])),
+            Duration::from_secs(65)
+        );
+    }
+
+    #[test]
+    fn a_listing_that_is_not_json_is_no_table() {
+        VerbBounds::from_listing("commands: ok").unwrap_err();
+    }
+
+    #[tokio::test]
+    async fn the_verb_table_is_read_once_until_the_link_is_forgotten() {
+        let scratch = Scratch::new("command-table-cache");
+        let log = scratch.path().join("reads");
+        let proxy = counting_daemon(&log, SESSION_LIST_TWO_SECONDS);
+        proxy.run_command(&session_list()).await.unwrap();
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 1);
+        proxy.forget_verb_bounds();
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 2);
+    }
+
+    #[tokio::test]
+    async fn an_unreadable_verb_table_is_not_kept_and_the_command_still_runs() {
+        let scratch = Scratch::new("command-table-refused");
+        let log = scratch.path().join("reads");
+        let proxy = counting_daemon(&log, LISTING_REFUSED);
+        for _ in 0..2 {
+            let reply = proxy.run_command(&session_list()).await.unwrap();
+            assert_eq!(
+                reply,
+                CommandReply::Done {
+                    text: "fait".to_owned(),
+                    notice: None,
+                    output: None,
+                }
             );
         }
-    }
-
-    #[test]
-    fn every_long_verb_gets_the_long_patience() {
-        for call in LONG_CALLS {
-            let request = CommandRequest::new(owned(call), Language::Fr);
-            assert_eq!(request.patience, LONG_COMMAND_PATIENCE, "{call:?}");
-        }
-    }
-
-    #[test]
-    fn a_connector_family_add_gets_the_slow_patience() {
-        let request = CommandRequest::new(owned(&["gdrive", "add", "--name=g"]), Language::Fr);
-        assert_eq!(request.patience, SLOW_COMMAND_PATIENCE);
-    }
-
-    #[test]
-    fn a_quick_verb_gets_the_default_patience() {
-        for call in QUICK_CALLS {
-            let request = CommandRequest::new(owned(call), Language::Fr);
-            assert_eq!(request.patience, DEFAULT_COMMAND_PATIENCE, "{call:?}");
-        }
+        assert_eq!(reads(&log), 2);
     }
 
     #[tokio::test]
@@ -474,9 +545,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_daemon_that_never_answers_is_given_up_on_at_the_patience() {
-        let proxy = ProxyProgram::shell("read line; exec sleep 30");
-        let request = session_list().with_patience(Duration::from_secs(2));
-        let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&request))
+        let proxy = ProxyProgram::shell("read line; exec sleep 30").with_verb_bounds(
+            VerbBounds::single(&["session", "list"], Duration::from_secs(2)),
+        );
+        let outcome = time::timeout(Duration::from_secs(10), proxy.run_command(&session_list()))
             .await
             .expect("run_command must give up before the test bound");
         let error = outcome.unwrap_err();
