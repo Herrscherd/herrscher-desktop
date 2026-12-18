@@ -989,6 +989,19 @@ describe("Workspace notifications", () => {
       expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:10`]);
     });
 
+    it("keeps a session-less fleet notice in the drawer feed, never in a toast", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit({
+        t: "notice",
+        notice: { code: 125, args: [{ name: "Host", kind: 1, value: "mac" }] },
+        seq: 4,
+        session: "",
+      });
+      expect(workspace.notifications.map((item) => item.kind)).toEqual(["fleet"]);
+      expect(workspace.unreadNotifications).toBe(1);
+      expect(toastKeys()).toEqual([]);
+    });
+
     it("does not toast a dismissed notice again when the app-wide feed replays it", async () => {
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));

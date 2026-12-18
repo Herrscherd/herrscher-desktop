@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
+import type { EventFrame } from "./eventFrame";
+import type { NoticeArg } from "./health";
 import {
   announcedLimit,
   announcePending,
+  appendFleetNotice,
   approvalNotifications,
   bodyOfNotification,
   dismissToast,
   enqueueToast,
+  type FleetNotice,
   feedOf,
+  fleetNoticeLimit,
+  fleetNoticeOf,
   isNoticeMuted,
   isQuietHour,
   markAllRead,
@@ -282,5 +288,106 @@ describe("muted built-in notices", () => {
     expect(isNoticeMuted(["send.failed"], "send.failed")).toBe(true);
     expect(isNoticeMuted(["send.failed"], "send.refused")).toBe(false);
     expect(isNoticeMuted([], "approval")).toBe(false);
+  });
+});
+
+describe("fleet notices", () => {
+  const noticeFrame = (
+    session: string,
+    seq: number,
+    code: number,
+    args: NoticeArg[],
+  ): EventFrame => ({
+    t: "notice",
+    protocol: null,
+    session,
+    seq,
+    atMs: null,
+    value: null,
+    notice: { code, args },
+  });
+  const arg = (name: string, value: string): NoticeArg => ({ name, value });
+
+  it.each([
+    [
+      125,
+      [arg("Host", "mac")],
+      "notifications.fleet.hostOffline",
+      "err",
+      "notifications.fleet.hostOffline.detail",
+      { host: "mac" },
+    ],
+    [
+      126,
+      [arg("Backend", "claude"), arg("Account", "work"), arg("Percent", "92")],
+      "notifications.fleet.quotaLow",
+      "warn",
+      "notifications.fleet.quotaLow.detail",
+      { backend: "claude", account: "work", percent: "92" },
+    ],
+    [
+      127,
+      [arg("Key", "deploy-prod")],
+      "notifications.fleet.skillPending",
+      "warn",
+      "notifications.fleet.skillPending.detail",
+      { key: "deploy-prod" },
+    ],
+    [
+      128,
+      [arg("Name", "herrscher"), arg("Number", "716")],
+      "notifications.fleet.checksRed",
+      "err",
+      "notifications.fleet.checksRed.detail",
+      { name: "herrscher", number: "716" },
+    ],
+  ])("maps code %i to its title, tone and detail", (code, args, title, tone, detail, params) => {
+    expect(fleetNoticeOf(noticeFrame("", 7, code, args), 100)).toMatchObject({
+      kind: "fleet",
+      at: 100,
+      title,
+      tone,
+      detail,
+      params,
+    });
+  });
+
+  it("ignores a notice that belongs to a session", () => {
+    expect(fleetNoticeOf(noticeFrame("other", 1, 125, [arg("Host", "mac")]), 100)).toBeNull();
+  });
+
+  it("ignores a session-less notice whose code is not a fleet code", () => {
+    expect(fleetNoticeOf(noticeFrame("", 1, 62, [arg("Number", "9")]), 100)).toBeNull();
+  });
+
+  it("falls back to the unknown message when an argument of the notice is missing", () => {
+    const notice = fleetNoticeOf(noticeFrame("", 1, 126, [arg("Backend", "claude")]), 100);
+    expect(notice).toMatchObject({
+      title: "notifications.fleet.quotaLow",
+      detail: "health.notice.unknown",
+      params: { code: 126 },
+    });
+  });
+
+  it("keeps one entry for a notice the feed replays", () => {
+    const first = fleetNoticeOf(noticeFrame("", 3, 125, [arg("Host", "mac")]), 100);
+    const replay = fleetNoticeOf(noticeFrame("", 3, 125, [arg("Host", "mac")]), 200);
+    expect(first).not.toBeNull();
+    expect(replay?.key).toBe(first?.key);
+    const notices = appendFleetNotice(
+      appendFleetNotice([], first as FleetNotice),
+      replay as FleetNotice,
+    );
+    expect(notices).toHaveLength(1);
+  });
+
+  it("keeps the newest fleet notices up to the limit", () => {
+    let notices: FleetNotice[] = [];
+    for (let seq = 1; seq <= fleetNoticeLimit + 1; seq++) {
+      const notice = fleetNoticeOf(noticeFrame("", seq, 125, [arg("Host", `host-${seq}`)]), seq);
+      notices = appendFleetNotice(notices, notice as FleetNotice);
+    }
+    expect(notices).toHaveLength(fleetNoticeLimit);
+    expect(notices[0]?.params).toEqual({ host: "host-2" });
   });
 });

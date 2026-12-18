@@ -2,6 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Bell, Button, Chip, EmptyState, IconButton, Popover, Spacer, Stack, Text } from "../lib/ui";
 import type { Workspace } from "../model/workspace.svelte";
+import FleetNoticeCard from "./FleetNoticeCard.svelte";
 import NotificationCard from "./NotificationCard.svelte";
 
 interface Props {
@@ -62,7 +63,11 @@ function close() {
       <Stack gap={1}>
         <Text size="xs" tone="mu" weight={500}>{t("notifications.pending")}</Text>
         {#each workspace.notifications as item (item.key)}
-          <NotificationCard {workspace} {item} />
+          {#if item.kind === "fleet"}
+            <FleetNoticeCard {workspace} {item} />
+          {:else}
+            <NotificationCard {workspace} {item} />
+          {/if}
         {/each}
       </Stack>
     {/if}

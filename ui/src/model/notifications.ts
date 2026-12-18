@@ -1,4 +1,5 @@
-import type { TurnOutcome } from "./eventFrame";
+import type { MessageKey, MessageParams } from "../i18n";
+import type { EventFrame, TurnOutcome } from "./eventFrame";
 import type { Notice } from "./health";
 import type { Approval } from "./overview";
 
@@ -98,9 +99,124 @@ export function approvalNotifications(
   }));
 }
 
-export function feedOf(approvals: readonly NotificationItem[]): NotificationItem[] {
-  const unique = new Map<string, NotificationItem>();
-  for (const item of approvals) {
+export type FleetTone = "warn" | "err";
+
+interface FleetLook {
+  title: MessageKey;
+  detail: MessageKey;
+  args: readonly string[];
+  tone: FleetTone;
+}
+
+const fleetLooks = new Map<number, FleetLook>([
+  [
+    125,
+    {
+      title: "notifications.fleet.hostOffline",
+      detail: "notifications.fleet.hostOffline.detail",
+      args: ["Host"],
+      tone: "err",
+    },
+  ],
+  [
+    126,
+    {
+      title: "notifications.fleet.quotaLow",
+      detail: "notifications.fleet.quotaLow.detail",
+      args: ["Backend", "Account", "Percent"],
+      tone: "warn",
+    },
+  ],
+  [
+    127,
+    {
+      title: "notifications.fleet.skillPending",
+      detail: "notifications.fleet.skillPending.detail",
+      args: ["Key"],
+      tone: "warn",
+    },
+  ],
+  [
+    128,
+    {
+      title: "notifications.fleet.checksRed",
+      detail: "notifications.fleet.checksRed.detail",
+      args: ["Name", "Number"],
+      tone: "err",
+    },
+  ],
+]);
+
+const unknownNoticeKey: MessageKey = "health.notice.unknown";
+
+export interface FleetNotice {
+  kind: "fleet";
+  key: string;
+  at: number;
+  title: MessageKey;
+  tone: FleetTone;
+  detail: MessageKey;
+  params: MessageParams;
+}
+
+export function fleetNoticeOf(frame: EventFrame, at: number): FleetNotice | null {
+  if (frame.t !== "notice" || frame.session !== "" || frame.notice === null) {
+    return null;
+  }
+  const notice = frame.notice;
+  const look = fleetLooks.get(notice.code);
+  if (look === undefined) {
+    return null;
+  }
+  const params: MessageParams = {};
+  for (const argName of look.args) {
+    const arg = notice.args.find((candidate) => candidate.name === argName);
+    if (arg === undefined) {
+      return {
+        kind: "fleet",
+        key: fleetKeyOf(frame.seq, notice),
+        at,
+        title: look.title,
+        tone: look.tone,
+        detail: unknownNoticeKey,
+        params: { code: notice.code },
+      };
+    }
+    params[argName.toLowerCase()] = arg.value;
+  }
+  return {
+    kind: "fleet",
+    key: fleetKeyOf(frame.seq, notice),
+    at,
+    title: look.title,
+    tone: look.tone,
+    detail: look.detail,
+    params,
+  };
+}
+
+function fleetKeyOf(seq: number, notice: Notice): string {
+  const values = notice.args.map((arg) => arg.value).join("|");
+  return `fleet:${seq}:${notice.code}:${values}`;
+}
+
+export const fleetNoticeLimit = 50;
+
+export function appendFleetNotice(
+  notices: readonly FleetNotice[],
+  notice: FleetNotice,
+): FleetNotice[] {
+  if (notices.some((candidate) => candidate.key === notice.key)) {
+    return [...notices];
+  }
+  return [...notices, notice].slice(-fleetNoticeLimit);
+}
+
+export type DrawerItem = NotificationItem | FleetNotice;
+
+export function feedOf<T extends { key: string; at: number }>(items: readonly T[]): T[] {
+  const unique = new Map<string, T>();
+  for (const item of items) {
     if (!unique.has(item.key)) {
       unique.set(item.key, item);
     }
@@ -129,7 +245,7 @@ export function toastTitleKey(item: ToastItem): (typeof toastTitleKeys)[ToastIte
   return toastTitleKeys[item.kind];
 }
 
-export function unreadCount(items: readonly NotificationItem[], read: ReadonlySet<string>): number {
+export function unreadCount(items: readonly { key: string }[], read: ReadonlySet<string>): number {
   return items.filter((item) => !read.has(item.key)).length;
 }
 
@@ -139,7 +255,7 @@ export function markRead(read: ReadonlySet<string>, keys: readonly string[]): Se
 
 export function markAllRead(
   read: ReadonlySet<string>,
-  items: readonly NotificationItem[],
+  items: readonly { key: string }[],
 ): Set<string> {
   return markRead(
     read,
