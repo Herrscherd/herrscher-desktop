@@ -186,11 +186,13 @@ const knownNotices = new Map<number, KnownNotice>([
   [42, { key: "health.notice.envMissing", args: ["Name"] }],
   [43, { key: "health.notice.remedyRun", args: [] }],
   [44, { key: "health.notice.remedyEnvRestart", args: ["Name"] }],
-  [106, { key: "health.notice.interfaceDeclaration", args: [] }],
-  [107, { key: "health.notice.interfaceIcon", args: [] }],
-  [108, { key: "health.notice.interfaceText", args: [] }],
-  [109, { key: "health.notice.interfaceCatalog", args: [] }],
-  [110, { key: "health.notice.interfaceVerb", args: [] }],
+  [106, { key: "agents.notice.vendorDown", args: ["Vendor", "Model"] }],
+  [107, { key: "agents.notice.fallbackDown", args: ["Vendor", "FallbackVendor"] }],
+  [108, { key: "health.notice.interfaceDeclaration", args: [] }],
+  [109, { key: "health.notice.interfaceIcon", args: [] }],
+  [110, { key: "health.notice.interfaceText", args: [] }],
+  [111, { key: "health.notice.interfaceCatalog", args: [] }],
+  [112, { key: "health.notice.interfaceVerb", args: [] }],
 ]);
 
 export function noticeLook(notice: Notice): NoticeLook {

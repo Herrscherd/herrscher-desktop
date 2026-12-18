@@ -636,6 +636,8 @@
   "health.notice.envMissing": "Variable {name} is not set",
   "health.notice.remedyRun": "Run this command:",
   "health.notice.remedyEnvRestart": "Add {name} to the service environment, then restart the service",
+  "agents.notice.vendorDown": "The provider {vendor} is down: a new session starts on the fallback model {model}",
+  "agents.notice.fallbackDown": "The provider {vendor} and the provider of the fallback model {fallbackvendor} are down: a new session keeps the model of its agent",
   "health.notice.interfaceDeclaration": "The interface of this plugin is left out: its ui.json is not valid",
   "health.notice.interfaceIcon": "The interface of this plugin is left out: one of its icons is not a checked icon of the plugin",
   "health.notice.interfaceText": "The interface of this plugin is left out: one of its texts is missing from the plugin catalog",
