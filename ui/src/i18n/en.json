@@ -1389,6 +1389,7 @@
   "notices.builtin.turnFinishedHint": "Only for the sessions you are not watching",
   "notices.builtin.prMerged": "Pull request merged",
   "notices.builtin.prMergedHint": "On pull requests opened by a session",
+  "notices.builtin.providerFallback": "Provider outages",
   "settings.nav.apps": "My apps",
   "userApps.title": "My apps",
   "userApps.description": "Screens you create yourself. They sit next to the plugin screens and only you see them.",

@@ -952,10 +952,7 @@ export class Workspace {
   #announceLive(session: string, frame: EventFrame) {
     if (frame.t === "notice") {
       this.#announceOne(pullRequestMergedOf(session, frame.notice, Date.now()), "pr.merged", true);
-      const sessionNotice = sessionNoticeOf(session, frame, Date.now());
-      if (sessionNotice !== null) {
-        this.#announce([sessionNotice], !this.#inQuietHours());
-      }
+      this.#announceOne(sessionNoticeOf(session, frame, Date.now()), "provider.fallback", true);
     }
     if (frame.t === "reply") {
       this.#announceOne(

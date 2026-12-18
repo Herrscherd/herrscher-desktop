@@ -1125,6 +1125,61 @@ describe("Workspace notifications", () => {
       expect(workspace.toastView.shown).toEqual([]);
     });
 
+    const vendorDown = (seq: number) => ({
+      t: "notice",
+      notice: {
+        code: 106,
+        args: [
+          { name: "Vendor", kind: 1, value: "claude" },
+          { name: "Model", kind: 1, value: "haiku" },
+        ],
+      },
+      seq,
+      session: sessionName,
+    });
+
+    const fallbackDown = (seq: number) => ({
+      t: "notice",
+      notice: {
+        code: 107,
+        args: [
+          { name: "Vendor", kind: 1, value: "claude" },
+          { name: "FallbackVendor", kind: 1, value: "openai" },
+        ],
+      },
+      seq,
+      session: sessionName,
+    });
+
+    it("toasts a provider outage of a session, once per notice", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit(vendorDown(1));
+      appFollows[0]?.emit(fallbackDown(2));
+      expect(toastKeys()).toEqual([
+        `sessionNotice:${sessionName}:2`,
+        `sessionNotice:${sessionName}:1`,
+      ]);
+    });
+
+    it("keeps a provider outage out of the toasts during quiet hours", async () => {
+      const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
+      vi.setSystemTime(lateEvening);
+      workspace.now = lateEvening;
+      workspace.quietHours = true;
+      await workspace.refresh();
+      appFollows[0]?.emit(vendorDown(1));
+      appFollows[0]?.emit(fallbackDown(2));
+      expect(toastKeys()).toEqual([]);
+    });
+
+    it("keeps a provider outage out of the toasts when its category is muted", async () => {
+      workspace.mutedNotices = ["provider.fallback"];
+      await workspace.refresh();
+      appFollows[0]?.emit(vendorDown(1));
+      appFollows[0]?.emit(fallbackDown(2));
+      expect(toastKeys()).toEqual([]);
+    });
+
     it("toasts a finished turn of a session that is not on screen", async () => {
       await workspace.refresh();
       workspace.select(sessionName);

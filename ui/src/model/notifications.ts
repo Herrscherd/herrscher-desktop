@@ -377,6 +377,7 @@ export const builtinNotices = [
   "send.failed",
   "send.refused",
   "pr.merged",
+  "provider.fallback",
 ] as const;
 
 export type BuiltinNotice = (typeof builtinNotices)[number];

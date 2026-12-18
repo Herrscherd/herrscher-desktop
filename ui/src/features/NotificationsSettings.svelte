@@ -3,7 +3,7 @@ import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { Card, Icon, Stack, Switch, Text } from "../lib/ui";
 import type { IconGlyph } from "../lib/ui/icons";
-import { CircleCheck, CircleX, GitMerge, Monitor, Send, ShieldUser } from "../lib/ui/icons";
+import { CircleCheck, CircleX, GitMerge, Monitor, Send, ShieldUser, TriangleAlert } from "../lib/ui/icons";
 import type { Tone } from "../lib/ui/tone";
 import { type BuiltinNotice, builtinNotices } from "../model/notifications";
 import type { Registry } from "../model/registry.svelte";
@@ -22,6 +22,7 @@ const noticeLabels: Record<BuiltinNotice, MessageKey> = {
   "send.failed": "notices.builtin.sendFailed",
   "send.refused": "notices.builtin.sendRefused",
   "pr.merged": "notices.builtin.prMerged",
+  "provider.fallback": "notices.builtin.providerFallback",
 };
 const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
   approval: "notices.builtin.approvalHint",
@@ -34,6 +35,7 @@ const noticeGlyphs: Record<BuiltinNotice, IconGlyph> = {
   "send.failed": CircleX,
   "send.refused": Send,
   "pr.merged": GitMerge,
+  "provider.fallback": TriangleAlert,
 };
 const noticeTones: Record<BuiltinNotice, Tone> = {
   approval: "warn",
@@ -41,6 +43,7 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
   "send.failed": "err",
   "send.refused": "mu",
   "pr.merged": "mu",
+  "provider.fallback": "err",
 };
 </script>
 
