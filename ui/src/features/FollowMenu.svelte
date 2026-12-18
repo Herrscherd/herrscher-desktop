@@ -12,6 +12,7 @@ import {
   Copy,
   Icon,
   IconButton,
+  Link as LinkGlyph,
   LiveStatus,
   LogoTile,
   Monitor,
@@ -295,6 +296,9 @@ async function copyCommand() {
           {/if}
         </Text>
       </Stack>
+      <Button variant="outline" size="sm" icon={LinkGlyph} iconSize={12} disabled description={t("follow.phoneLinkUnavailable")}>
+        {t("follow.phoneLink")}
+      </Button>
     </Row>
     <Stack marginCss="var(--space-4) 0">
       <Separator />

@@ -71,6 +71,7 @@ export {
   LayoutGrid,
   ListFilter,
   LoaderCircle,
+  Link as LinkGlyph,
   Lock,
   MessageSquare,
   MessagesSquare,

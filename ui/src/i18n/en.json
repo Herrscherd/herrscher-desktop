@@ -57,6 +57,8 @@
   "follow.phone": "Phone",
   "follow.phonePaired": "{names}, paired",
   "follow.phoneNone": "No paired phone",
+  "follow.phoneLink": "Link",
+  "follow.phoneLinkUnavailable": "Following from a phone by link is not available yet",
   "follow.defaultsHint": "Default gateways are set in Settings",
   "follow.configure": "Configure",
   "conversation.label": "Conversation",

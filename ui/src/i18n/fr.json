@@ -57,6 +57,8 @@
   "follow.phone": "Téléphone",
   "follow.phonePaired": "{names} appairé",
   "follow.phoneNone": "Aucun téléphone appairé",
+  "follow.phoneLink": "Lien",
+  "follow.phoneLinkUnavailable": "Suivre depuis un téléphone par lien n'est pas encore disponible",
   "follow.defaultsHint": "Passerelles par défaut dans Réglages",
   "follow.configure": "Configurer",
   "conversation.label": "Conversation",
