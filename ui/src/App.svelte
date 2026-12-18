@@ -4,6 +4,7 @@ import Shell from "./features/Shell.svelte";
 import type { FixtureScreen } from "./fixture/screens";
 import { detectLanguage } from "./i18n";
 import { provideLocale } from "./i18n/context";
+import { provideBrandRegistry } from "./model/brandRegistry";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
 import { provideFixtureOverlay } from "./model/fixtureOverlay";
 import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "./model/registry";
@@ -32,6 +33,7 @@ const registry = new Registry(
     untrack(() => zoomStartup),
   ),
 );
+provideBrandRegistry(registry);
 
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
