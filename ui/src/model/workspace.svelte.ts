@@ -181,7 +181,6 @@ export class Workspace {
   dailySpend = $state.raw<DailySpend | null>(null);
   schedules = $state.raw<ScheduleRow[]>([]);
   projects = $state.raw<ProjectRow[]>([]);
-  fixtureOverlay = $state.raw<{ project: string; open: string } | null>(null);
   projectsReadAt = $state<number | null>(null);
 
   get spend24h(): number | null {

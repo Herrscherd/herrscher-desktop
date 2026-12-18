@@ -54,10 +54,6 @@ if (initialFixture !== null) {
     case "section":
       registry.open(settingsRoute(initialFixture.section));
       break;
-    case "overlay":
-      registry.open(sessionsRoute);
-      workspace.fixtureOverlay = { project: initialFixture.project, open: initialFixture.open };
-      break;
     default: {
       const unhandled: never = initialFixture;
       void unhandled;

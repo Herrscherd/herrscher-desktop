@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { onMount, tick } from "svelte";
+import { tick } from "svelte";
 import Button from "./Button.svelte";
 import { ChevronDown } from "./icons";
 import Popover from "./Popover.svelte";
@@ -55,12 +55,6 @@ function show() {
   onopen?.();
   void tick().then(() => root?.querySelector<HTMLElement>("[data-autofocus]")?.focus());
 }
-
-onMount(() => {
-  if (open) {
-    show();
-  }
-});
 
 function toggle() {
   if (open) {
