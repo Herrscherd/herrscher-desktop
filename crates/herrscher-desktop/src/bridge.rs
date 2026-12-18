@@ -74,8 +74,7 @@ pub(crate) async fn daemon_command(
 
 #[tauri::command]
 pub(crate) async fn daemon_start(link: State<'_, Link>) -> Result<(), Failure> {
-    link.service.start().await?;
-    link.proxy.forget_verb_bounds();
+    link.service.start_daemon(&link.proxy).await?;
     Ok(())
 }
 
