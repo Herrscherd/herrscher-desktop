@@ -224,6 +224,49 @@ describe("noticeLook", () => {
   });
 });
 
+describe("noticeLook codes", () => {
+  it("names the agent vendor-down notice with its vendor and fallback model", () => {
+    const look = noticeLook({
+      code: 106,
+      args: [
+        { name: "Vendor", value: "claude" },
+        { name: "Model", value: "haiku" },
+      ],
+    });
+    expect(look).toEqual({
+      key: "agents.notice.vendorDown",
+      params: { vendor: "claude", model: "haiku" },
+    });
+    expect(translator("fr")(look.key, look.params)).toBe(
+      "Le fournisseur claude est en panne : une nouvelle session démarre sur le modèle de repli haiku",
+    );
+  });
+
+  it("names the agent fallback-down notice with both vendors", () => {
+    const look = noticeLook({
+      code: 107,
+      args: [
+        { name: "Vendor", value: "claude" },
+        { name: "FallbackVendor", value: "openai" },
+      ],
+    });
+    expect(look).toEqual({
+      key: "agents.notice.fallbackDown",
+      params: { vendor: "claude", fallbackvendor: "openai" },
+    });
+  });
+
+  it.each([
+    [108, "health.notice.interfaceDeclaration"],
+    [109, "health.notice.interfaceIcon"],
+    [110, "health.notice.interfaceText"],
+    [111, "health.notice.interfaceCatalog"],
+    [112, "health.notice.interfaceVerb"],
+  ])("names the plugin interface notice %i as %s", (code, key) => {
+    expect(noticeLook({ code, args: [] })).toEqual({ key, params: {} });
+  });
+});
+
 describe("remedyCommand", () => {
   it("returns the command of a run remedy, as the daemon wrote it", () => {
     const remedy = parseNotice(

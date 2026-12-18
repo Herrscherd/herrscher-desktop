@@ -636,6 +636,8 @@
   "health.notice.envMissing": "La variable {name} n'est pas définie",
   "health.notice.remedyRun": "Lancez cette commande :",
   "health.notice.remedyEnvRestart": "Ajoutez {name} à l'environnement du service, puis redémarrez le service",
+  "agents.notice.vendorDown": "Le fournisseur {vendor} est en panne : une nouvelle session démarre sur le modèle de repli {model}",
+  "agents.notice.fallbackDown": "Le fournisseur {vendor} et celui du modèle de repli {fallbackvendor} sont en panne : une nouvelle session garde le modèle de son agent",
   "health.notice.interfaceDeclaration": "L'interface de ce plugin est écartée : son ui.json n'est pas valide",
   "health.notice.interfaceIcon": "L'interface de ce plugin est écartée : une de ses icônes n'est pas une icône vérifiée du plugin",
   "health.notice.interfaceText": "L'interface de ce plugin est écartée : un de ses textes manque au catalogue du plugin",
