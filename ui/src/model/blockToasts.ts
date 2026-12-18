@@ -1,4 +1,6 @@
 import type { CommandOutcome } from "../daemon";
+import type { Translate } from "../i18n";
+import { detailOrNoDetail, failureDetail } from "./failure";
 
 export type ToastTone = "ok" | "err";
 
@@ -21,12 +23,13 @@ export function dismissToast(toasts: readonly BlockToast[], id: number): BlockTo
 export function actionOutcome(
   outcome: CommandOutcome,
   doneFallback: string,
+  translate: Translate,
 ): { tone: ToastTone; text: string } {
   if (!outcome.ok) {
-    return { tone: "err", text: outcome.failure.detail };
+    return { tone: "err", text: failureDetail(outcome.failure, translate) };
   }
   if (outcome.reply.kind === "refused") {
-    return { tone: "err", text: outcome.reply.reason };
+    return { tone: "err", text: detailOrNoDetail(outcome.reply.reason, translate) };
   }
   const { text, notice } = outcome.reply;
   return { tone: "ok", text: firstFilled(text, notice ?? "", doneFallback) };

@@ -29,6 +29,7 @@ export interface PullRequestCheck {
   status: string;
   conclusion: string;
   url: string | null;
+  durationSeconds: number | null;
 }
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
@@ -36,6 +37,7 @@ export type PullRequestShow = { recorded: false } | { recorded: true; pullReques
 const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
 const mergeStates: readonly MergeState[] = ["clean", "conflicting", "blocked", "behind", "draft"];
 const checksStates: readonly ChecksState[] = [
+  "unknown",
   "none",
   "pending",
   "passed",
@@ -45,6 +47,28 @@ const checksStates: readonly ChecksState[] = [
 
 function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: T): T {
   return known.find((candidate) => candidate === value) ?? fallback;
+}
+
+export type ChecksTone = "sage" | "info" | "warn" | "ci-failed" | "di";
+
+const checksTones: Record<ChecksState, ChecksTone> = {
+  unknown: "di",
+  none: "di",
+  pending: "info",
+  passed: "sage",
+  failed: "ci-failed",
+  action_required: "warn",
+};
+
+export function checksTone(checks: ChecksState): ChecksTone {
+  return checksTones[checks];
+}
+
+export function checksStateOf(value: unknown): ChecksState | null {
+  if (value === undefined) {
+    return "unknown";
+  }
+  return checksStates.find((candidate) => candidate === value) ?? null;
 }
 
 function secureLink(row: Row, key: string): string | null {
@@ -57,7 +81,7 @@ function secureLink(row: Row, key: string): string | null {
   }
 }
 
-function pullRequestNumber(row: Row): number | null {
+export function pullRequestNumber(row: Row): number | null {
   const number = row.number;
   return typeof number === "number" && Number.isInteger(number) && number > 0 ? number : null;
 }
@@ -71,7 +95,8 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
     return { recorded: false };
   }
   const number = pullRequestNumber(decoded);
-  if (decoded.recorded !== true || number === null) {
+  const checks = checksStateOf(decoded.checks);
+  if (decoded.recorded !== true || number === null || checks === null) {
     return null;
   }
   return {
@@ -82,7 +107,7 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
       state: oneOf(pullRequestStates, decoded.state, "unknown"),
       draft: decoded.draft === true,
       merge: oneOf(mergeStates, decoded.merge, "unknown"),
-      checks: oneOf(checksStates, decoded.checks, "unknown"),
+      checks,
       headSha: text(decoded, "headSha"),
     },
   };
@@ -141,6 +166,11 @@ export function parsePullRequestDetails(json: string): PullRequestDetails | null
   };
 }
 
+function wholeSeconds(row: Row, key: string): number | null {
+  const value = row[key];
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
 export function parseChecks(json: string): PullRequestCheck[] | null {
   const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
@@ -154,6 +184,7 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
             status: text(row, "status"),
             conclusion: text(row, "conclusion"),
             url: secureLink(row, "url"),
+            durationSeconds: wholeSeconds(row, "durationSeconds"),
           },
         ]
       : [],
@@ -162,6 +193,10 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
 
 export type PanelTab = "session" | "git" | "agents";
 
-export function pullRequestWatchTarget(tab: PanelTab, name: string): string | null {
-  return tab === "git" ? name : null;
+export function pullRequestWatchTarget(
+  tab: PanelTab,
+  name: string,
+  hasPullRequest: boolean,
+): string | null {
+  return tab === "git" || (tab === "session" && hasPullRequest) ? name : null;
 }

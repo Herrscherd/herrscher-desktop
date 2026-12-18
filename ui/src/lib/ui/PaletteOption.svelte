@@ -1,7 +1,7 @@
 <script lang="ts">
 import Badge from "./Badge.svelte";
 import Icon from "./Icon.svelte";
-import { type IconGlyph, LoaderCircle } from "./icons";
+import { CircleDashed, type IconGlyph, Shield } from "./icons";
 import Kbd from "./Kbd.svelte";
 import ListboxOption from "./ListboxOption.svelte";
 
@@ -13,6 +13,7 @@ interface Props {
   badge: string | null;
   icon?: IconGlyph | null;
   statusLabel: string | null;
+  statusTone?: "info" | "warn" | undefined;
   note: string | null;
   keys: string[];
   onchoose: () => void;
@@ -26,10 +27,13 @@ let {
   badge,
   icon = null,
   statusLabel,
+  statusTone = "info",
   note,
   keys,
   onchoose,
 }: Props = $props();
+
+const statusGlyph = $derived(statusTone === "warn" ? Shield : CircleDashed);
 </script>
 
 <ListboxOption {id} {index} selected={false} compact {onchoose}>
@@ -46,8 +50,8 @@ let {
     {/if}
   </span>
   {#if statusLabel !== null}
-    <span class="status">
-      <Icon glyph={LoaderCircle} size={12} tone="info" spin />
+    <span class="status" data-tone={statusTone}>
+      <Icon glyph={statusGlyph} size={12} tone={statusTone} />
       {statusLabel}
     </span>
   {/if}
@@ -65,7 +69,7 @@ let {
     min-width: 0;
     overflow: hidden;
     color: var(--tx);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -75,7 +79,7 @@ let {
   }
 
   .detail {
-    margin-left: 8px;
+    margin-left: var(--space-8);
     color: var(--di);
   }
 
@@ -83,14 +87,18 @@ let {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     color: var(--info);
-    font-size: 11px;
+    font-size: var(--fs-11);
+  }
+
+  .status[data-tone="warn"] {
+    color: var(--warn);
   }
 
   .note {
     flex: none;
     color: var(--di);
-    font-size: 11px;
+    font-size: var(--fs-11);
   }
 </style>

@@ -111,14 +111,14 @@ const descriptionId = `${uid}-description`;
 <style>
   .button {
     height: 28px;
-    padding: 0 10px;
+    padding: 0 var(--space-10);
     border: 0;
     border-radius: var(--r-sm);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-6);
     flex: none;
-    font: 500 12.5px / 1.45 var(--font);
+    font: 500 var(--fs-12-5) / 1.45 var(--font);
     font-feature-settings: inherit;
     white-space: nowrap;
     color: var(--tx);
@@ -133,29 +133,29 @@ const descriptionId = `${uid}-description`;
 
   .button[data-size="sm"] {
     height: 24px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     --tight-inset: -2px;
   }
 
   .button[data-size="row"] {
     width: 100%;
     height: 34px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
     justify-content: flex-start;
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
   }
 
   .button[data-size="account"] {
     width: 100%;
     height: 36px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
     justify-content: flex-start;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: var(--space-8);
+    font-size: var(--fs-12-5);
     font-weight: 400;
   }
 
@@ -167,7 +167,7 @@ const descriptionId = `${uid}-description`;
   }
 
   .button.loose {
-    line-height: 17.4px;
+    line-height: var(--lh-17-4);
   }
 
   .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {
@@ -179,11 +179,11 @@ const descriptionId = `${uid}-description`;
   }
 
   .button.insetStart {
-    padding-left: 6px;
+    padding-left: var(--space-6);
   }
 
   .button.iconBleed > :global(.icon) {
-    margin: 0 -2px;
+    margin: 0 calc(var(--space-2) * -1);
   }
 
   .button:disabled {

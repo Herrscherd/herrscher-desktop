@@ -8,6 +8,9 @@ interface Props {
   svg?: string | undefined;
   label: string;
   active?: boolean;
+  popup?: boolean;
+  expanded?: boolean | undefined;
+  controls?: string | undefined;
   count?: number;
   dot?: boolean;
   own?: boolean;
@@ -22,6 +25,9 @@ let {
   svg,
   label,
   active = false,
+  popup = false,
+  expanded = undefined,
+  controls = undefined,
   count = 0,
   dot = false,
   own = false,
@@ -37,7 +43,10 @@ let {
   class:active
   type="button"
   aria-label={label}
-  aria-current={active ? "page" : undefined}
+  aria-current={active && !popup ? "page" : undefined}
+  aria-haspopup={popup ? "dialog" : undefined}
+  aria-expanded={expanded}
+  aria-controls={controls}
   title={label}
   {disabled}
   {onclick}
@@ -106,13 +115,13 @@ let {
     right: 1px;
     min-width: 15px;
     height: 15px;
-    padding: 0 4px;
+    padding: 0 var(--space-4);
     border-radius: 8px;
     background: var(--pri);
     color: var(--on-pri);
-    font-size: 9.5px;
+    font-size: var(--fs-9-5);
     font-weight: 600;
-    line-height: 15px;
+    line-height: var(--lh-15);
     text-align: center;
     box-shadow: 0 0 0 2px var(--rail);
   }

@@ -54,12 +54,8 @@ export interface MCPRegistryRow {
   weight: MCPWeight | null;
 }
 
-export function parseSelfToolsCheck(json: string): SelfToolsCheck | null {
-  const decoded = decodeJson(json);
-  if (!isRow(decoded) || !Array.isArray(decoded.checks)) {
-    return null;
-  }
-  const check = decoded.checks.find(
+export function selfToolsCheckOf(checks: unknown[]): SelfToolsCheck | null {
+  const check = checks.find(
     (row: unknown) =>
       isRow(row) && text(row, "group") === coreGroup && text(row, "name") === selfToolsName,
   );

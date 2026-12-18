@@ -2,11 +2,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
+import { brandMarkOf } from "../model/brandMark";
+import type { UIBundle } from "../model/contributions";
 import { parseHealth } from "../model/health";
 import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
+import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
@@ -189,5 +192,151 @@ describe("startDaemon et followEvents en mode fixture", () => {
     const follow = followEvents(null, () => undefined);
     await expect(follow.stop()).resolves.toBe(true);
     expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("sidebar de la revue Revue.dc.html en fixture", () => {
+  type SessionRow = {
+    name: string;
+    agent: string;
+    branch: string;
+    gateways: string[];
+    pullRequest: { number: number } | null;
+  };
+
+  function sessionListOf(reply: string | undefined): SessionRow[] {
+    if (reply === undefined) {
+      throw new Error("pas de session list pour cet écran");
+    }
+    return JSON.parse(reply) as SessionRow[];
+  }
+
+  function rowsOf(reply: string | undefined): Map<string, SessionRow> {
+    return new Map(sessionListOf(reply).map((row) => [row.name, row]));
+  }
+
+  function bundlesOf(reply: string | undefined): UIBundle[] {
+    if (reply === undefined) {
+      throw new Error("pas de contributions pour cet écran");
+    }
+    return JSON.parse(reply) as UIBundle[];
+  }
+
+  it("pose PR, passerelles et agents de la maquette sur la flotte", () => {
+    const rows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    expect(rows.get("inventaire-protocole")?.pullRequest?.number).toBe(286);
+    expect(rows.get("migration-etat-daemon")).toMatchObject({
+      agent: "codex",
+      pullRequest: { number: 279 },
+    });
+    expect(rows.get("premier-run-banc-memoire")).toMatchObject({
+      agent: "antigravity",
+      pullRequest: { number: 275 },
+    });
+    expect(rows.get("synchro-studio-roblox")?.gateways).toEqual(["telegram"]);
+    expect(rows.get("clippy-vogt-interface")).toMatchObject({
+      agent: "codex",
+      gateways: ["discord"],
+    });
+    expect(rows.get("historique-conversations")?.gateways).toEqual(["discord"]);
+    expect(rows.get("mesure-jetons-contexte")?.agent).toBe("grok");
+    expect(rows.get("modeles-3d-chapeaux")?.agent).toBe("cursor");
+  });
+
+  it("pose l'issue et les checks de la maquette sur la flotte", () => {
+    const rows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    expect(rows.get("inventaire-protocole")).toMatchObject({
+      issue: { number: 276, checked: 3, total: 8 },
+      pullRequest: { number: 286, checks: "passed" },
+    });
+    expect(rows.get("clippy-vogt-interface")?.pullRequest).toMatchObject({ checks: "failed" });
+  });
+
+  it("pose la PR en cours et son issue sur l'écran EtatEnCours", () => {
+    const rows = rowsOf(fixtureScreens.EtatEnCours?.replies["session list --json"]);
+    expect(rows.get("inventaire-protocole")).toMatchObject({
+      issue: { number: 276, checked: 3, total: 8 },
+      pullRequest: { number: 286, checks: "pending" },
+    });
+    const checks = JSON.parse(
+      fixtureScreens.EtatEnCours?.replies["session pr checks --name=inventaire-protocole --json"] ??
+        "[]",
+    ) as { status: string }[];
+    expect(checks.map((check) => check.status)).toEqual(["completed", "in_progress", "queued"]);
+  });
+
+  it("garde ReviewOpen et ReviewFooter sur la sidebar de la flotte", () => {
+    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    for (const screen of [fixtureScreens.ReviewOpen, fixtureScreens.ReviewFooter]) {
+      const rows = rowsOf(screen?.replies["session list --json"]);
+      for (const [name, row] of fleetRows) {
+        expect(rows.get(name), name).toMatchObject({
+          agent: row.agent,
+          gateways: row.gateways,
+          pullRequest: row.pullRequest,
+        });
+      }
+    }
+  });
+
+  it("ne sert à ModeRevue que des sessions de la flotte, dans la liste et dans l'aperçu", () => {
+    const fleetNames = new Set(
+      rowsOf(fixtureScreens.Flotte?.replies["session list --json"]).keys(),
+    );
+    const queueNames = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]).map(
+      (row) => row.name,
+    );
+    const overviewNames = (
+      JSON.parse(fixtureScreens.ModeRevue?.replies["session overview"] ?? "[]") as {
+        name: string;
+      }[]
+    ).map((row) => row.name);
+    for (const name of [...queueNames, ...overviewNames]) {
+      expect(fleetNames.has(name), name).toBe(true);
+    }
+  });
+
+  it("garde la session relue, avec sa branche et sa PR de la flotte, comme seule ligne de ModeRevue", () => {
+    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
+    expect(rows.map((row) => row.name)).toEqual(["inventaire-protocole"]);
+    expect(rows[0]?.agent).toBe("");
+    expect(rows[0]?.branch).toBe(fleetRows.get("inventaire-protocole")?.branch);
+    expect(rows[0]?.pullRequest).toEqual(fleetRows.get("inventaire-protocole")?.pullRequest);
+    expect(rows[0]?.pullRequest?.number).toBe(286);
+  });
+
+  it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {
+    const now = Date.parse("2026-12-16T10:00:00Z");
+    const overviews = JSON.parse(fixtureScreens.Flotte?.replies["session overview"] ?? "[]") as {
+      name: string;
+      last_ts: string;
+    }[];
+    const ages = new Map(overviews.map((row) => [row.name, now - Date.parse(row.last_ts)]));
+    expect(ages.get("inventaire-protocole")).toBe(40_000);
+    expect(elapsedSince(now - 40_000, now)).toEqual({ unit: "seconds", count: 40 });
+    expect(ages.get("migration-etat-daemon")).toBe(12 * 60_000);
+    expect(ages.get("synchro-studio-roblox")).toBe(6 * 60_000);
+    expect(ages.get("mesure-jetons-contexte")).toBe(53 * 60_000);
+    expect(ages.get("premier-run-banc-memoire")).toBe(60 * 60_000);
+    expect(ages.get("modeles-3d-chapeaux")).toBe(14 * 60 * 60_000);
+    const historyAge = ages.get("historique-conversations");
+    expect(historyAge).toBe(24 * 60 * 60_000);
+    expect(elapsedSince(now - (historyAge ?? 0), now)).toEqual({ unit: "yesterday" });
+  });
+
+  it("trouve une marque pour chaque agent et chaque passerelle de la flotte", () => {
+    const bundles = bundlesOf(fixtureScreens.Flotte?.replies["ui contributions --json"]);
+    for (const kind of [
+      "claude",
+      "codex",
+      "antigravity",
+      "grok",
+      "cursor",
+      "discord",
+      "telegram",
+    ]) {
+      expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
   });
 });

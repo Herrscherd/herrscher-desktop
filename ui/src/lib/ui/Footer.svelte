@@ -1,19 +1,19 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { densitySpace } from "./density";
+import type { Fidable } from "./fid";
 import type { Gap } from "./tone";
 
-interface Props {
+interface Props extends Fidable {
   children: Snippet;
-  height?: number;
+  minHeight?: string;
   paddingX?: Gap;
 }
 
-let { children, height = 48, paddingX = 2 }: Props = $props();
+let { fid = undefined, children, minHeight = "var(--size-48)", paddingX = 2 }: Props = $props();
 </script>
 
-<div class="footer" style:height={`${height}px`} style:padding={`0 ${densitySpace(paddingX)}`}>{@render children()}</div>
-
+<div class="footer" data-fid={fid} style:min-height={minHeight} style:padding={`0 ${densitySpace(paddingX)}`} style:gap={densitySpace(2)}>{@render children()}</div>
 <style>
   .footer {
     border-top: 1px solid var(--line);
@@ -21,6 +21,7 @@ let { children, height = 48, paddingX = 2 }: Props = $props();
     display: flex;
     align-items: center;
     flex: none;
+    flex-wrap: wrap;
     min-width: 0;
   }
 </style>

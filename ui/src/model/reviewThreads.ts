@@ -65,10 +65,6 @@ export function threadPlace(thread: ReviewThread): string {
   return thread.line === null ? thread.path : `${thread.path}:${thread.line}`;
 }
 
-export function fixRequestText(prompt: string, thread: ReviewThread): string {
-  return [prompt, `- ${threadPlace(thread)} : ${thread.comments[0]?.body ?? ""}`].join("\n");
-}
-
 export function threadsAt(
   threads: ReviewThread[],
   path: string,

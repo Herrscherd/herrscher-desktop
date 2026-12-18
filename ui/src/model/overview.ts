@@ -9,6 +9,7 @@ export interface Overview {
   lastTs: number | null;
   vendor: string | null;
   incomplete: boolean;
+  title: string;
 }
 
 export interface Approval {
@@ -29,6 +30,7 @@ export interface SessionInfo {
   dir: string;
   contextTokens: number;
   contextWindow: number;
+  title: string;
 }
 
 const overviewStates: readonly OverviewState[] = [
@@ -74,6 +76,7 @@ function parseOverviewRow(row: Record<string, unknown>): Overview | null {
     lastTs: incomplete ? null : instantOf(row, "last_ts"),
     vendor: text(row, "vendor") === "" ? null : text(row, "vendor"),
     incomplete,
+    title: text(row, "title"),
   };
 }
 
@@ -135,6 +138,7 @@ function parseInfoRow(row: Record<string, unknown>): SessionInfo | null {
     dir: text(row, "Dir"),
     contextTokens: numberOf(row, "ContextTokens"),
     contextWindow: numberOf(row, "ContextWindow"),
+    title: text(row, "Title"),
   };
 }
 

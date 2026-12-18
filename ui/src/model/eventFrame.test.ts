@@ -168,6 +168,81 @@ describe("typed payloads", () => {
     });
   });
 
+  it("reads the injected blocks of a reply, an absent item count staying unknown", () => {
+    expect(
+      decodedFrameOf({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [
+          { part: "memory", tokens: 420, items: 12 },
+          { part: "identity", tokens: 30 },
+          { part: "memory", tokens: 0, items: 0 },
+        ],
+      }),
+    ).toMatchObject({
+      injected: [
+        { part: "memory", tokens: 420, items: 12 },
+        { part: "identity", tokens: 30, items: null },
+        { part: "memory", tokens: 0, items: 0 },
+      ],
+    });
+  });
+
+  it("reads no injected block from a reply that sends none", () => {
+    expect(decodedFrameOf({ ...envelope, t: "reply", done: true })).toMatchObject({
+      injected: [],
+    });
+  });
+
+  it("refuses an injected block whose item count is text", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: 1, items: "12" }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
+  it("refuses an injected block whose item count is negative", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: 1, items: -3 }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
+  it("refuses an injected block whose token count is negative", () => {
+    expect(
+      decodeEventFrame({
+        ...envelope,
+        t: "reply",
+        done: true,
+        injected: [{ part: "memory", tokens: -1, items: 2 }],
+      }),
+    ).toEqual({
+      kind: "malformed",
+      reason: "bad_field",
+      field: "injected",
+      session: envelope.session,
+    });
+  });
+
   it("reads the todos and the subagent", () => {
     expect(decodedFrameOf(examples.todos)).toMatchObject({
       todos: [
@@ -258,8 +333,36 @@ describe("typed payloads", () => {
     const raw = { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' };
     expect(decodeEventFrame(raw)).toEqual({
       kind: "frame",
-      frame: { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' },
+      frame: { ...envelope, atMs: null, t: "approval_ask", value: '{"ID":"a1"}' },
     });
+  });
+
+  it("reads the instant and the origin of a human frame", () => {
+    const raw = {
+      ...envelope,
+      t: "human",
+      who: "shan",
+      text: "salut",
+      attachments: [],
+      origin: "discord",
+      at_ms: 1786888920000,
+    };
+    expect(decodeEventFrame(raw)).toMatchObject({
+      kind: "frame",
+      frame: { atMs: 1786888920000, origin: "discord" },
+    });
+  });
+
+  it("reads a human frame delegated to a sub-agent as delegated", () => {
+    expect(
+      decodedFrameOf({ ...envelope, t: "human", who: "Claude", text: "fais", delegated: true }),
+    ).toMatchObject({ delegated: true });
+  });
+
+  it("reads a human frame without the delegated flag as not delegated", () => {
+    expect(
+      decodedFrameOf({ ...envelope, t: "human", who: "Claude", text: "salut", attachments: [] }),
+    ).toMatchObject({ delegated: false });
   });
 
   it("reads the trigger and the reason of a compaction", () => {
@@ -342,6 +445,16 @@ describe("field types", () => {
     ],
     ["a todo whose state is a number", { t: "todos", todos: [{ text: "a", state: 3 }] }, "todos"],
     ["a value that is a number on a text frame", { t: "approval", value: 1 }, "value"],
+    [
+      "a human frame whose delegated flag is the text true",
+      { t: "human", delegated: "true" },
+      "delegated",
+    ],
+    [
+      "a human frame whose delegated flag is the number 1",
+      { t: "human", delegated: 1 },
+      "delegated",
+    ],
     ["a menu whose embedded JSON does not parse", { t: "menu", value: "{oops" }, "value"],
     [
       "an outbound frame whose files are text",

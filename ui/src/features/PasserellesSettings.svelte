@@ -2,9 +2,10 @@
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, Notice, Stack, Text } from "../lib/ui";
-import { loadGatewayChecks } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import type { GatewayCheck } from "../model/gateways";
 import { identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
+import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import type { Registry } from "../model/registry.svelte";
@@ -13,11 +14,12 @@ import BrandMark from "./BrandMark.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 
 interface Props {
+  health: HealthSource;
   registry: Registry;
   daemonOnline: boolean;
 }
 
-let { registry, daemonOnline }: Props = $props();
+let { registry, daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 let gateways = $state<Reading<GatewayCheck[]> | null>(null);
@@ -37,7 +39,7 @@ $effect(() => {
 async function load() {
   await applyLatest(
     startRead,
-    () => loadGatewayChecks(language),
+    () => health.readGatewayChecks(language),
     (next) => {
       gateways = next;
       if (next.ok) {
@@ -62,8 +64,8 @@ async function load() {
     <Text tone="di">{daemonOnline ? t("gateways.loading") : t("gateways.offline")}</Text>
   {:else if !gateways.ok}
     <Notice
-      lead={t(`failure.${gateways.failure.code}`)}
-      detail={gateways.failure.detail === "" ? t("daemon.noDetail") : gateways.failure.detail}
+      lead={failureLead(gateways.failure, t)}
+      detail={failureDetail(gateways.failure, t)}
     />
   {:else}
     {#if loaded.length === 0}
@@ -74,11 +76,11 @@ async function load() {
           {@const look = stateLook(gateway.state)}
           {@const screen = registry.gatewaySettings(gateway.name)}
           <Stack direction="column" gap={0}>
-            <Stack direction="row" gap={3} align="center" paddingCss="12px 14px">
+            <Stack direction="row" gap={3} align="center" paddingCss="var(--space-12) var(--space-14)">
               <BrandMark name={gateway.name} size="md" letters={2} />
               <Stack direction="column" gap={0} grow>
                 <Stack direction="row" gap={2} align="center">
-                  <Text weight={500} tone="fg">{identityLabel(gateway)}</Text>
+                  <Text weight={500} tone="fg">{identityLabel(gateway, t)}</Text>
                   <Chip tone={stateChipTone(look.tone)}>{t(look.key)}</Chip>
                 </Stack>
                 {#if gateway.detail !== null}
@@ -94,7 +96,7 @@ async function load() {
               {/if}
             </Stack>
             {#if screen !== null}
-              <Card label={t("gateways.settingsOf", { name: identityLabel(gateway) })} bare>
+              <Card label={t("gateways.settingsOf", { name: identityLabel(gateway, t) })} bare>
                 <BlockScreen kind={screen.kind} root={screen.root} params={{}} {registry} />
                 <PluginSettingsForm kind={screen.kind} keys={screen.settings} />
               </Card>

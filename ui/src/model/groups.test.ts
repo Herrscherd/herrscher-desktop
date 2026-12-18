@@ -35,9 +35,12 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
     branch: "",
     account: "",
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],
+    pullRequest: null,
+    issue: null,
     usage: usage(),
     ...overrides,
   };

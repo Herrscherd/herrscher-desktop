@@ -33,6 +33,7 @@ export const boxTolerancePx = 0.5;
 export const boxFields: readonly (keyof Box)[] = ["x", "y", "width", "height"];
 
 export const styleProperties: readonly string[] = [
+  "display",
   "font-family",
   "font-size",
   "font-weight",
@@ -164,95 +165,6 @@ export function describeDivergence(divergence: Divergence): string {
     case "style":
       return `${divergence.fid}: ${divergence.property} maquette « ${divergence.maquette} » / app « ${divergence.app} »`;
   }
-}
-
-export interface TextNode {
-  fid: string;
-  ordinal: number;
-  text: string;
-  box: Box;
-  styles: Record<string, string>;
-}
-
-export type TextDivergence =
-  | {
-      kind: "box";
-      fid: string;
-      ordinal: number;
-      text: string;
-      field: keyof Box;
-      maquette: number;
-      app: number;
-      delta: number;
-    }
-  | {
-      kind: "style";
-      fid: string;
-      ordinal: number;
-      text: string;
-      property: string;
-      maquette: string;
-      app: string;
-    };
-
-export const textStyleProperties: readonly string[] = [
-  "font-family",
-  "font-size",
-  "font-weight",
-  "font-feature-settings",
-  "-webkit-font-smoothing",
-  "line-height",
-  "letter-spacing",
-  "color",
-  "opacity",
-];
-
-export const textTolerancePx = 0.1;
-
-export const maxTextLinesPerScreen = 20;
-
-export function compareTextNodes(
-  maquette: readonly TextNode[],
-  app: readonly TextNode[],
-): TextDivergence[] {
-  const appByKey = new Map(app.map((node) => [`${node.fid}#${node.ordinal}`, node]));
-  return maquette.flatMap((expected): TextDivergence[] => {
-    const actual = appByKey.get(`${expected.fid}#${expected.ordinal}`);
-    if (actual === undefined) {
-      return [];
-    }
-    const place = { fid: expected.fid, ordinal: expected.ordinal, text: expected.text };
-    const boxes = boxFields.flatMap((field): TextDivergence[] => {
-      const delta = Number((actual.box[field] - expected.box[field]).toFixed(6));
-      if (Math.abs(delta) <= textTolerancePx) {
-        return [];
-      }
-      return [
-        {
-          kind: "box",
-          ...place,
-          field,
-          maquette: expected.box[field],
-          app: actual.box[field],
-          delta,
-        },
-      ];
-    });
-    const styles = textStyleProperties.flatMap((property): TextDivergence[] => {
-      const maquette = normalizeStyle(expected.styles[property] ?? "");
-      const app = normalizeStyle(actual.styles[property] ?? "");
-      return maquette === app ? [] : [{ kind: "style", ...place, property, maquette, app }];
-    });
-    return [...boxes, ...styles];
-  });
-}
-
-export function describeTextDivergence(divergence: TextDivergence): string {
-  const place = `${divergence.fid} « ${divergence.text} »`;
-  if (divergence.kind === "style") {
-    return `${place} : ${divergence.property} maquette ${divergence.maquette} / app ${divergence.app}`;
-  }
-  return `${place} : ${divergence.field} maquette ${divergence.maquette} / app ${divergence.app} (écart ${divergence.delta.toFixed(2)} px)`;
 }
 
 export function failsGate(screen: ScreenGate, outcome: GateOutcome): boolean {

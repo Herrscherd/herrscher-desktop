@@ -1,4 +1,4 @@
-import { type HealthCheck, type HealthState, type Notice, parseGroupChecks } from "./health";
+import type { HealthCheck, HealthSnapshot, HealthState, Notice } from "./health";
 
 export interface GatewayCheck {
   name: string;
@@ -8,9 +8,8 @@ export interface GatewayCheck {
   detail: Notice | null;
 }
 
-export function parseGatewayChecks(json: string): GatewayCheck[] | null {
-  const checks = parseGroupChecks(json, "gateways");
-  return checks === null ? null : checks.map(gatewayOf);
+export function gatewayChecksOf(snapshot: HealthSnapshot): GatewayCheck[] {
+  return snapshot.checks.filter((check) => check.group === "gateways").map(gatewayOf);
 }
 
 function gatewayOf(check: HealthCheck): GatewayCheck {

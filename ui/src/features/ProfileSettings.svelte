@@ -14,6 +14,7 @@ import {
   Text,
   TextField,
 } from "../lib/ui";
+import { shortcutLabelOf } from "../model/actions";
 import {
   type BuiltinShortcutId,
   builtinShortcutIds,
@@ -31,22 +32,11 @@ let { registry }: Props = $props();
 
 const { t } = useLocale();
 const platform = globalThis.navigator?.platform ?? "";
-const shortcutLabels: Record<BuiltinShortcutId, MessageKey> = {
-  palette: "shortcuts.palette",
-  focus: "shortcuts.focus",
-  zoomIn: "appearance.zoomIn",
-  zoomOut: "appearance.zoomOut",
-  zoomReset: "appearance.zoomReset",
-};
 const targets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const conflicting = $derived(shortcutConflicts(targets));
-let drafts = $state<Record<BuiltinShortcutId, string>>({
-  palette: "",
-  focus: "",
-  zoomIn: "",
-  zoomOut: "",
-  zoomReset: "",
-});
+let drafts = $state<Record<BuiltinShortcutId, string>>(
+  Object.fromEntries(builtinShortcutIds.map((id) => [id, ""])) as Record<BuiltinShortcutId, string>,
+);
 let problem = $state<{ id: string; kind: "invalid" | "conflict" } | null>(null);
 const issueLabels: Record<ProfileIssue, MessageKey> = {
   corrupt: "profile.issue.corrupt",
@@ -110,12 +100,12 @@ function saveLayout() {
     <Text size="xs" tone="mu">{t("shortcuts.description")}</Text>
   </Stack>
   {#each builtinShortcutIds as id (id)}
-    <SettingRow title={t(shortcutLabels[id])}>
+    <SettingRow title={t(shortcutLabelOf(id))}>
       {#snippet control()}
         <Stack direction="row" gap={2} align="center">
           <TextField
             bind:value={drafts[id]}
-            label={t(shortcutLabels[id])}
+            label={t(shortcutLabelOf(id))}
             placeholder={shortcutOf(id) ?? t("shortcuts.none")}
             compact
           />

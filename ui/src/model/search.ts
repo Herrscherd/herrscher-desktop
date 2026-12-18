@@ -1,7 +1,14 @@
-import type { Session } from "./sessions";
+import { type Session, titleOf } from "./sessions";
 
 function searchableText(session: Session): string {
-  return [session.name, session.project, session.task, session.worktree, session.agent]
+  return [
+    session.name,
+    session.project,
+    titleOf(session),
+    session.task,
+    session.worktree,
+    session.agent,
+  ]
     .join("\n")
     .toLowerCase();
 }

@@ -1,11 +1,19 @@
-import type { EventFrame, TodoItem, ToolCall } from "./eventFrame";
+import type { EventFrame, InjectedBlock, TodoItem, ToolCall } from "./eventFrame";
 
 export type { ToolState } from "./eventFrame";
 
 export type TurnOutcome = "completed" | "failed" | "interrupted";
 
 export type Entry =
-  | { kind: "user"; key: string; author: string; text: string }
+  | {
+      kind: "user";
+      key: string;
+      author: string;
+      text: string;
+      at: number | null;
+      origin: string | null;
+      delegated: boolean;
+    }
   | {
       kind: "tool";
       key: string;
@@ -32,10 +40,15 @@ export interface Transcript {
   activity: string;
   lastSeq: number;
   todos: TodoItem[];
+  memoryItems: number | null;
 }
 
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0, todos: [] };
+  return { entries: [], activity: "", lastSeq: 0, todos: [], memoryItems: null };
+}
+
+function memoryItemsOf(injected: InjectedBlock[]): number | null {
+  return injected.find((block) => block.part === "memory")?.items ?? null;
 }
 
 function openAnswer(transcript: Transcript): Extract<Entry, { kind: "assistant" }> | null {
@@ -159,6 +172,9 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
         key: keyOf(frame.seq, transcript),
         author: frame.who,
         text: frame.text,
+        at: frame.atMs,
+        origin: frame.origin,
+        delegated: frame.delegated,
       });
       break;
     case "status":
@@ -184,6 +200,7 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
           cost: frame.cost,
           outcome: frame.outcome ?? "completed",
         });
+        transcript.memoryItems = memoryItemsOf(frame.injected);
       }
       break;
     case "todos":

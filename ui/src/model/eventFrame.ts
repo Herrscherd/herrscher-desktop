@@ -95,10 +95,17 @@ export interface OutboundFile {
   contentType: string;
 }
 
+export interface InjectedBlock {
+  part: string;
+  tokens: number;
+  items: number | null;
+}
+
 interface Envelope {
   protocol: number | null;
   session: string;
   seq: number;
+  atMs: number | null;
 }
 
 type Frame<T extends EventType, Payload extends object = object> = Envelope & {
@@ -113,14 +120,32 @@ export type EventFrame =
   | Frame<"todos", { todos: TodoItem[] }>
   | Frame<"subagent", { subagent: Subagent | null }>
   | Frame<"reset">
-  | Frame<"reply", { text: string; done: boolean; outcome: TurnOutcome | null; cost: number }>
+  | Frame<
+      "reply",
+      {
+        text: string;
+        done: boolean;
+        outcome: TurnOutcome | null;
+        cost: number;
+        injected: InjectedBlock[];
+      }
+    >
   | Frame<"abandoned">
   | Frame<"closed", { value: (typeof CLOSED_VALUES)[number] | null }>
   | Frame<"notice", { value: string | null; notice: Notice | null }>
   | Frame<"project", { project: string | null }>
   | Frame<"backend_notice", { value: string | null }>
   | Frame<"input", { value: string | null }>
-  | Frame<"human", { who: string; text: string; attachments: string[] }>
+  | Frame<
+      "human",
+      {
+        who: string;
+        text: string;
+        attachments: string[];
+        origin: string | null;
+        delegated: boolean;
+      }
+    >
   | Frame<"paused">
   | Frame<"interrupt">
   | Frame<"pick", { value: string | null }>
@@ -173,6 +198,8 @@ const isText: Check = (value) => typeof value === "string";
 const isFlag: Check = (value) => typeof value === "boolean";
 const isCost: Check = (value) => typeof value === "number";
 const isCount: Check = (value) => typeof value === "number" && Number.isInteger(value);
+const isNonNegativeCount: Check = (value) =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 function shapeOf(fields: Record<string, Check>): Check {
   return (value) =>
@@ -223,6 +250,12 @@ const outboundShape = shapeOf({
   refused: arrayOf(isText),
 });
 
+const injectedShape = shapeOf({
+  part: isText,
+  tokens: isNonNegativeCount,
+  items: isNonNegativeCount,
+});
+
 const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   chunk: { text: isText },
   thinking: { text: isText },
@@ -231,14 +264,26 @@ const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
   todos: { todos: arrayOf(todoShape) },
   subagent: { subagent: subagentShape },
   reset: {},
-  reply: { text: isText, done: isFlag, outcome: isText, cost: isCost },
+  reply: {
+    text: isText,
+    done: isFlag,
+    outcome: isText,
+    cost: isCost,
+    injected: arrayOf(injectedShape),
+  },
   abandoned: {},
   closed: { value: isText },
   notice: { value: isText },
   project: { project: isText },
   backend_notice: { value: isText },
   input: { value: isText },
-  human: { who: isText, text: isText, attachments: arrayOf(isText) },
+  human: {
+    who: isText,
+    text: isText,
+    attachments: arrayOf(isText),
+    origin: isText,
+    delegated: isFlag,
+  },
   paused: {},
   interrupt: {},
   pick: { value: isText },
@@ -366,6 +411,18 @@ function outboundFileOf(value: unknown) {
     : null;
 }
 
+function injectedBlockOf(value: unknown): InjectedBlock | null {
+  if (!isFields(value)) {
+    return null;
+  }
+  const part = textOf(value.part);
+  const tokens = integerOf(value.tokens);
+  if (part === "" || tokens === null) {
+    return null;
+  }
+  return { part, tokens, items: integerOf(value.items) };
+}
+
 function menuOf(value: unknown): MenuPayload | null {
   const fields = embeddedFields(value);
   if (fields === null) {
@@ -405,6 +462,7 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         done: fields.done === true,
         outcome: choice(fields.outcome, TURN_OUTCOMES),
         cost: typeof fields.cost === "number" && Number.isFinite(fields.cost) ? fields.cost : 0,
+        injected: listOf(fields.injected, injectedBlockOf),
       };
     case "abandoned":
       return { ...envelope, t };
@@ -447,6 +505,8 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         who: textOf(fields.who),
         text: textOf(fields.text),
         attachments: listOf(fields.attachments, stringOf),
+        origin: nullableText(fields.origin),
+        delegated: fields.delegated === true,
       };
     case "paused":
     case "interrupt":
@@ -513,6 +573,7 @@ export function decodeEventFrame(raw: unknown): DecodedEvent {
     protocol: integerOf(raw.protocol),
     session: textOf(raw.session),
     seq: integerOf(raw.seq) ?? 0,
+    atMs: integerOf(raw.at_ms),
   };
   if (!isEventType(t)) {
     return { kind: "unknown", t, session: envelope.session, protocol: envelope.protocol, raw };

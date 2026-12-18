@@ -1,10 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 import type { Hue } from "./hue";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
-interface Props {
+interface Props extends Fidable {
   tone?: "neutral" | "ok" | "warn" | "err" | "info" | "agent";
   size?: "md" | "xs";
   outline?: boolean;
@@ -20,6 +21,7 @@ interface Props {
 }
 
 let {
+  fid = undefined,
   tone = "neutral",
   size = "md",
   outline = false,
@@ -37,6 +39,7 @@ let {
 
 <span
   class="chip"
+  data-fid={fid}
   data-variant={tone}
   data-size={size}
   data-hue={hue}
@@ -56,13 +59,13 @@ let {
 <style>
   .chip {
     height: 19px;
-    padding: 0 6px;
+    padding: 0 var(--space-6);
     border-radius: var(--r-xs);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     flex: none;
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-weight: 500;
     white-space: nowrap;
     background: var(--chip);
@@ -80,8 +83,8 @@ let {
 
   .chip[data-size="xs"] {
     height: 17px;
-    padding: 0 5px;
-    font-size: 10px;
+    padding: 0 var(--space-5);
+    font-size: var(--fs-10);
   }
 
   .chip[data-variant="ok"] {

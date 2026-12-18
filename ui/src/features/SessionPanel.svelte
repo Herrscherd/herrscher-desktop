@@ -1,40 +1,52 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  CirclePause,
   Code,
   Field,
   Fields,
+  Icon,
   IconButton,
   Indent,
   Link,
+  Notice,
   Progress,
   SectionToggle,
+  Separator,
   SidePanel,
   Spacer,
   Stack,
   Text,
+  type Tone,
   UsersGlyph,
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
-import { conclusionKey } from "../model/checkConclusion";
-import { formatDollars } from "../model/format";
-import {
-  checkConclusions,
-  checkStatuses,
-  knownValue,
-  type PanelTab,
-  type PullRequestCheck,
-  pullRequestWatchTarget,
-} from "../model/pr";
+import { type CheckMark, checkLabel, checkMarkOf, checkShownText } from "../model/checkLabel";
+import { failureDetail, failureLead } from "../model/failure";
+import { formatDollars, formatPanelDollars } from "../model/format";
+import { sessionMoveArgv } from "../model/hosts";
+import { injectedMemoryText } from "../model/memory";
+import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
-import { previousAgentsLimit, type Session } from "../model/sessions";
+import { perform } from "../model/reviewActions";
+import { isSessionBusy, runSessionAction } from "../model/sessionAction";
+import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
+import { vendorProductLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
+import HostPicker from "./HostPicker.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
+import SessionGitBlock from "./SessionGitBlock.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 import { previousStatusLabel } from "./status";
 
@@ -49,6 +61,20 @@ interface Props {
 let { registry, workspace, session, onclose, overlay }: Props = $props();
 
 const { language, t } = useLocale();
+const checkGlyphs = {
+  passed: CircleCheck,
+  running: CircleDashed,
+  queued: CirclePause,
+  neutral: Circle,
+  failed: CircleAlert,
+} as const;
+const checkTones: Record<CheckMark, Tone> = {
+  passed: "sage",
+  running: "info",
+  queued: "di",
+  neutral: "di",
+  failed: "ci-failed",
+};
 const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
@@ -57,6 +83,14 @@ const hasAgents = $derived(subagents.length > 0 || lineage !== null || session.p
 const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
+const pullRequestSummary = $derived(pullRequest?.kind === "loaded" ? { number: pullRequest.pr.number, draft: pullRequest.pr.draft } : null);
+const hostText = $derived(session.host === "" ? t("newSession.hostLocal") : session.host);
+let changingHost = $state(false);
+let hostDraft = $state("");
+const hostBusy = $derived(isSessionBusy(session.name));
+let hostFailure = $state<Failure | null>(null);
+const listedChecks = $derived(listedChecksOf(session));
+const memoryText = $derived(injectedMemoryText(workspace.transcript.memoryItems, language, t));
 let requestedTab = $state<PanelTab>("session");
 let showPrevious = $state(false);
 const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);
@@ -70,21 +104,39 @@ function launchedText(parent: Session, instant: number): string {
 }
 
 $effect(() => {
-  const target = pullRequestWatchTarget(tab, session.name);
-  untrack(() => workspace.watchPullRequests(target));
-  return () => untrack(() => workspace.watchPullRequests(null));
+  void session.name;
+  changingHost = false;
+  hostFailure = null;
 });
 
-function checkText(check: PullRequestCheck): string {
-  const conclusion = knownValue(checkConclusions, check.conclusion);
-  if (conclusion !== null) {
-    return t(conclusionKey(conclusion));
+$effect(() => {
+  const hasPullRequest = session.pullRequest !== null;
+  const target = pullRequestWatchTarget(tab, session.name, hasPullRequest);
+  untrack(() => workspace.watchPullRequests(target, hasPullRequest));
+  return () => untrack(() => workspace.watchPullRequests(null, false));
+});
+
+function startHostChange(): void {
+  hostDraft = session.host;
+  changingHost = true;
+  hostFailure = null;
+}
+
+function cancelHostChange(): void {
+  changingHost = false;
+  hostFailure = null;
+}
+
+async function confirmHostChange(): Promise<void> {
+  const target = session.name;
+  const outcome = await runSessionAction(target, () => perform(sessionMoveArgv(target, hostDraft), language));
+  if (outcome.status === "busy" || target !== session.name) {
+    return;
   }
-  const status = knownValue(checkStatuses, check.status);
-  if (status !== null) {
-    return t(`git.checkStatus.${status}`);
+  hostFailure = outcome.failure;
+  if (outcome.failure === null) {
+    changingHost = false;
   }
-  return check.conclusion === "" ? check.status : check.conclusion;
 }
 
 function dateTimeText(instant: number): string {
@@ -110,57 +162,127 @@ function dateTimeText(instant: number): string {
     <IconButton glyph={X} label={t("panel.hide")} size="sm" onclick={onclose} />
   {/snippet}
   {#if tab === "session"}
-    <Fields title={t("panel.session")}>
-      {#if info === null}
-        <Text size="md" tone="di">{t("panel.infoMissing")}</Text>
+    <Stack direction="column" gapCss="var(--space-14)">
+      <SessionGitBlock name={session.name} pr={pullRequestSummary} />
+      <Stack direction="column" paddingCss="var(--space-4) 0">
+        <Separator />
+      </Stack>
+      {#if pullRequest?.kind === "loaded" && pullRequest.checks.kind === "loaded" && pullRequest.checks.checks.length > 0}
+        <Fields title={t("panel.checksOf", { number: pullRequest.pr.number })} titleFid="session-checks">
+          <Stack direction="column" gap={2}>
+          {#each pullRequest.checks.checks as check, index (index)}
+            {@const mark = checkMarkOf(check)}
+            <Stack direction="row" gap={2} align="center">
+              <Icon glyph={checkGlyphs[mark]} size={13} tone={checkTones[mark]} />
+              <Text size="sm" tone={mark === "queued" || mark === "neutral" ? "mu" : "tx"} truncate>{check.name}</Text>
+              <Spacer />
+              <Text size="sm" tone="di" numeric>{checkShownText(check, t)}</Text>
+            </Stack>
+          {/each}
+          </Stack>
+        </Fields>
+        <Stack direction="column" paddingCss="var(--space-4) 0">
+          <Separator />
+        </Stack>
+      {:else if listedChecks !== null}
+        <Fields title={t("panel.checksOf", { number: listedChecks.number })}>
+          <Text size="md" tone={checksTone(listedChecks.checks)}>{t(`git.checksState.${listedChecks.checks}`)}</Text>
+        </Fields>
+        <Stack direction="column" paddingCss="var(--space-4) 0">
+          <Separator />
+        </Stack>
       {/if}
-      {#if usage && usage.pausedReason !== ""}
-        <Field term={t("panel.pausedReason")}><Text size="md" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
-      {/if}
-      <Field term={t("panel.agent")}>
-        <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
-      </Field>
-      {#if info && info.model !== ""}
-        <Field term={t("panel.model")}><Text size="md" tone="tx">{info.model}</Text></Field>
-      {/if}
-      {#if info && info.effort !== ""}
-        <Field term={t("panel.effort")}><Text size="md" tone="tx">{info.effort}</Text></Field>
-      {/if}
-      {#if usage}
-        <Field term={t("panel.cost")}>
-          {#if usage.costCap > 0}
-            <Text size="md" numeric>
-              {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
-            </Text>
-            <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
-          {:else}
-            <Text size="md" numeric>{formatDollars(language, usage.cost)}</Text>
+      <Fields title={t("panel.session")} titleFid="session-title" variant="flow">
+        <Field variant="flow" term={t("panel.provider")}>
+          <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : vendorProductLabel(session.agent, t)}{session.account === "" ? "" : `, ${session.account}`}</Text>
+        </Field>
+        <Field variant="flow" term={t("panel.host")}>
+          <Stack direction="row" gap={2} align="center">
+            <Text size="sm" tone="tx">{hostText}</Text>
+            <Spacer />
+            <Button variant="ghost" size="sm" disabled={hostBusy} onclick={startHostChange}>{t("panel.changeHost")}</Button>
+          </Stack>
+          {#if changingHost}
+            <HostPicker bind:value={hostDraft} hosts={workspace.hostRows} />
+            <Stack direction="row" gap={2} align="center">
+              <Spacer />
+              <Button variant="ghost" size="sm" disabled={hostBusy} onclick={cancelHostChange}>{t("panel.cancelAction")}</Button>
+              <Button variant="accent" size="sm" disabled={hostBusy || hostDraft === session.host} onclick={() => void confirmHostChange()}>{t("panel.hostConfirm")}</Button>
+            </Stack>
+          {/if}
+          {#if hostFailure !== null}
+            <Notice lead={failureLead(hostFailure, t)} detail={failureDetail(hostFailure, t)} />
           {/if}
         </Field>
-        <Field term={t("panel.tokens")}>
-          <Text size="md" numeric>
-            {t("panel.tokensValue", { input: usage.tokensIn.toLocaleString(language), output: usage.tokensOut.toLocaleString(language) })}
-          </Text>
-        </Field>
-        <Field term={t("panel.turns")}><Text size="md" numeric>{usage.turns.toLocaleString(language)}</Text></Field>
-        {#if usage.startedAt !== null}
-          <Field term={t("panel.started")}><Text size="md" numeric>{dateTimeText(usage.startedAt)}</Text></Field>
+        {#if usage}
+          <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
+            {#if usage.costCap > 0}
+              <Stack direction="row" align="center">
+                <Text size="sm" numeric width="100%">
+                  {t("panel.costOf", { cost: formatPanelDollars(usage.cost), cap: formatPanelDollars(usage.costCap) })}
+                </Text>
+                <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
+              </Stack>
+            {:else}
+              <Text size="sm" numeric>{formatPanelDollars(usage.cost)}</Text>
+            {/if}
+          </Field>
         {/if}
-      {/if}
-      {#if info && info.contextWindow > 0}
-        <Field term={t("panel.context")}>
-          <Text size="md" numeric>
-            {t("panel.contextValue", { tokens: info.contextTokens.toLocaleString(language), window: info.contextWindow.toLocaleString(language) })}
-          </Text>
-        </Field>
-      {/if}
-      {#if session.worktree !== ""}
-        <Field term={t("panel.worktree")}><Code>{session.worktree}</Code></Field>
-      {/if}
-      {#if session.gateways.length > 0}
-        <Field term={t("panel.gateways")}><Text size="md" tone="tx">{session.gateways.join(", ")}</Text></Field>
-      {/if}
-    </Fields>
+        {#if memoryText !== null}
+          <Field variant="flow" fid="session-memory" term={t("panel.memory")}><Text size="sm" tone="tx">{memoryText}</Text></Field>
+        {/if}
+        {#if session.issue !== null}
+          <Field variant="flow" term={t("panel.issue")}>
+            <Stack direction="row" gapCss="var(--space-4)" align="center">
+              <Icon glyph={CircleDot} size={12} tone="sage" />
+              {#if session.issue.checked === null || session.issue.total === null}
+                <Text size="sm" tone="tx" numeric>{t("panel.issueNumber", { number: session.issue.number })}</Text>
+              {:else}
+                <Text size="sm" tone="tx" numeric>
+                  {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
+                </Text>
+              {/if}
+            </Stack>
+          </Field>
+        {/if}
+        {#if info === null}
+          <Text size="sm" tone="di">{t("panel.infoMissing")}</Text>
+        {/if}
+        {#if usage && usage.pausedReason !== ""}
+          <Field variant="flow" term={t("panel.pausedReason")}><Text size="sm" tone="warn">{pausedReasonLabel(usage.pausedReason, t)}</Text></Field>
+        {/if}
+        {#if info && info.model !== ""}
+          <Field variant="flow" term={t("panel.model")}><Text size="sm" tone="tx">{info.model}</Text></Field>
+        {/if}
+        {#if info && info.effort !== ""}
+          <Field variant="flow" term={t("panel.effort")}><Text size="sm" tone="tx">{info.effort}</Text></Field>
+        {/if}
+        {#if usage}
+          <Field variant="flow" term={t("panel.tokens")}>
+            <Text size="sm" numeric>
+              {t("panel.tokensValue", { input: usage.tokensIn.toLocaleString(language), output: usage.tokensOut.toLocaleString(language) })}
+            </Text>
+          </Field>
+          <Field variant="flow" term={t("panel.turns")}><Text size="sm" numeric>{usage.turns.toLocaleString(language)}</Text></Field>
+          {#if usage.startedAt !== null}
+            <Field variant="flow" term={t("panel.started")}><Text size="sm" numeric>{dateTimeText(usage.startedAt)}</Text></Field>
+          {/if}
+        {/if}
+        {#if info && info.contextWindow > 0}
+          <Field variant="flow" term={t("panel.context")}>
+            <Text size="sm" numeric>
+              {t("panel.contextValue", { tokens: info.contextTokens.toLocaleString(language), window: info.contextWindow.toLocaleString(language) })}
+            </Text>
+          </Field>
+        {/if}
+        {#if session.worktree !== ""}
+          <Field variant="flow" term={t("panel.worktree")}><Code>{session.worktree}</Code></Field>
+        {/if}
+        {#if session.gateways.length > 0}
+          <Field variant="flow" term={t("panel.gateways")}><Text size="sm" tone="tx">{session.gateways.join(", ")}</Text></Field>
+        {/if}
+      </Fields>
+    </Stack>
     <ObjectSurfaces {registry} object="session" row={session} />
   {:else if tab === "git"}
     <Fields title={t("panel.tabGit")}>
@@ -217,7 +339,7 @@ function dateTimeText(instant: number): string {
             {#each pullRequest.checks.checks as check, index (index)}
               <Stack direction="row" gap={2} align="center">
                 <Text size="md" tone="tx" truncate>{check.name}</Text>
-                <Text size="xs" tone="di">{checkText(check)}</Text>
+                <Text size="xs" tone="di">{checkLabel(check, t)}</Text>
                 {#if check.url !== null}
                   <Link href={check.url} label={t("git.openCheckLink", { name: check.name })}>{t("git.openLink")}</Link>
                 {/if}

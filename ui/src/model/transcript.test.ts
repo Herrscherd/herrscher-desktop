@@ -6,10 +6,19 @@ import {
   groupTranscript,
   runningSpanMs,
   stepCount,
+  stepsSpan,
   type ToolEntry,
 } from "./transcript";
 
-const user: Entry = { kind: "user", key: "u1", author: "Shan", text: "Bonjour" };
+const user: Entry = {
+  kind: "user",
+  key: "u1",
+  author: "Shan",
+  text: "Bonjour",
+  at: null,
+  origin: null,
+  delegated: false,
+};
 
 function tool(key: string, state: ToolState = "succeeded"): Entry {
   return {
@@ -137,5 +146,44 @@ describe("step spans", () => {
 
   it("gives no running span when the start is unknown", () => {
     expect(runningSpanMs({ ...dated, since: null, endedAt: null } as ToolEntry, 12_000)).toBeNull();
+  });
+
+  it("sums the finished steps of a turn and reports no run in progress", () => {
+    const items = [
+      {
+        kind: "steps" as const,
+        key: "s",
+        entries: [
+          { ...dated, key: "a" } as ToolEntry,
+          { ...dated, key: "b", since: 20_000, endedAt: 21_000 } as ToolEntry,
+        ],
+      },
+    ];
+    expect(stepsSpan(items)).toEqual({ milliseconds: 5_500, running: false });
+  });
+
+  it("flags the total as in progress while one step still runs", () => {
+    const items = [
+      {
+        kind: "steps" as const,
+        key: "s",
+        entries: [
+          { ...dated, key: "a" } as ToolEntry,
+          { ...dated, key: "b", since: 20_000, endedAt: null } as ToolEntry,
+        ],
+      },
+    ];
+    expect(stepsSpan(items)).toEqual({ milliseconds: 4_500, running: true });
+  });
+
+  it("gives no span when no step has started or finished", () => {
+    const items = [
+      {
+        kind: "steps" as const,
+        key: "s",
+        entries: [{ ...dated, since: null, endedAt: null } as ToolEntry],
+      },
+    ];
+    expect(stepsSpan(items)).toBeNull();
   });
 });

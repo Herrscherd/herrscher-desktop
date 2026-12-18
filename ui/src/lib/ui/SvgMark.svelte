@@ -4,12 +4,13 @@ import { svgDataUrl } from "./svgIcon";
 interface Props {
   svg: string;
   size: number;
+  label?: string | undefined;
 }
 
-let { svg, size }: Props = $props();
+let { svg, size, label = "" }: Props = $props();
 </script>
 
-<img class="mark" src={svgDataUrl(svg)} width={size} height={size} alt="" />
+<img class="mark" src={svgDataUrl(svg)} width={size} height={size} alt={label} />
 
 <style>
   .mark {

@@ -27,7 +27,7 @@ import {
   Switch,
   Text,
 } from "../lib/ui";
-import { loadDeviceListing, loadGatewayChecks } from "../model/creation";
+import { loadDeviceListing } from "../model/creation";
 import {
   attachCommand,
   type FollowMode,
@@ -42,6 +42,7 @@ import {
   titleParts,
   unfollowArgv,
 } from "../model/follow";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { GatewayCheck } from "../model/gateways";
 import { type Reading, readingOutcome } from "../model/listing";
 import type { DeviceListing } from "../model/privacy";
@@ -51,12 +52,13 @@ import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   session: Session;
+  gatewayChecks: GatewayCheck[];
   onchanged: () => unknown;
   onconfigure: () => void;
   registry: Registry;
 }
 
-let { session, onchanged, onconfigure, registry }: Props = $props();
+let { session, gatewayChecks, onchanged, onconfigure, registry }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -66,17 +68,16 @@ interface FollowNotice {
 }
 
 const { t, language } = useLocale();
-const gatewayNames = $derived(session.gateways.filter((name) => name !== ""));
+const gatewayNames = $derived([...new Set(session.gateways.filter((name) => name !== ""))]);
 const triggerLabel = $derived(gatewayNames.length === 0 ? t("follow.button") : t("follow.buttonOn"));
 const namedLabel = $derived(
   gatewayNames.length === 0 ? undefined : t("follow.buttonNamed", { gateways: gatewayNames.join(", ") }),
 );
 const modeOptions = followModes.map((mode) => ({ value: mode, label: t(`follow.mode.${mode}`) }));
 
-let open = $state(false);
+let open = $state(fixtureOverlay()?.follow ?? false);
 let mode = $state<FollowMode>("mirror");
 let copyState = $state<CopyState>("idle");
-let gateways = $state<Reading<GatewayCheck[]> | null>(null);
 let devices = $state<Reading<DeviceListing> | null>(null);
 let actionFailure = $state<Failure | null>(null);
 let followNotice = $state<FollowNotice | null>(null);
@@ -84,13 +85,9 @@ let busyGateway = $state<string | null>(null);
 let expected = $state<Record<string, boolean>>({});
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
-const rows = $derived<GatewayRow[] | null>(
-  gateways?.ok ? gatewayRows(gateways.value, session.gateways) : null,
-);
+const rows = $derived<GatewayRow[]>(gatewayRows(gatewayChecks, session.gateways));
 const phones = $derived<string[] | null>(devices?.ok ? phoneNames(devices.value.devices) : null);
-const loading = $derived(gateways === null || devices === null);
-const gatewayFailure = $derived(gateways !== null && !gateways.ok ? gateways.failure : null);
-const failure = $derived(actionFailure ?? gatewayFailure);
+const failure = $derived(actionFailure);
 const failureMessage = $derived(
   failure === null
     ? ""
@@ -109,12 +106,7 @@ function firstAction(): HTMLElement | null {
 }
 
 async function loadReadings() {
-  const [gatewayReading, deviceReading] = await Promise.all([
-    loadGatewayChecks(language),
-    loadDeviceListing(language),
-  ]);
-  gateways = gatewayReading;
-  devices = deviceReading;
+  devices = await loadDeviceListing(language);
 }
 
 function show() {
@@ -214,18 +206,21 @@ async function copyCommand() {
 >
   {#snippet trigger()}
     <Button
+      fid="follow-trigger"
       variant="strong"
       size="sm"
+      loose
       label={namedLabel ?? triggerLabel}
       title={namedLabel ?? triggerLabel}
       expanded={open}
       popup="dialog"
       onclick={toggle}
       iconEnd={ChevronDown}
+      iconSize={12}
     >
-      <Icon glyph={Share2} size={14} />
+      <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />
-      <Stack direction="row" align="center" gap={1}>
+      <Stack direction="row" align="center" gapCss="var(--space-3)" marginCss="0 0 0 var(--space-2)">
         {#each gatewayNames as name (name)}
           <GatewayMark svg={registry.brandMark(name)} size={12} tone="di" />
         {/each}
@@ -233,7 +228,7 @@ async function copyCommand() {
       </Stack>
     </Button>
   {/snippet}
-  {#snippet head()}
+  {#snippet header()}
     <Stack direction="row" align="center" grow>
       <Text weight={500} tone="fg" fontSize="13px">{t("follow.label")}</Text>
       <Spacer />
@@ -245,36 +240,32 @@ async function copyCommand() {
       />
     </Stack>
   {/snippet}
-  <Stack busy={loading}>
+  <Stack>
     <Text as="p" size="caption" tone="di" fid="follow-hint" paddingCss="0 10px 8px">{modeHint}</Text>
-    {#if gateways === null}
-      <Text as="p" size="caption" tone="di" role="status" paddingCss="8px 10px">{t("follow.loading")}</Text>
-    {:else if rows !== null}
-      <Row current fid="follow-here">
-        <LogoTile><Icon glyph={Monitor} size={14} tone="tx" /></LogoTile>
+    <Row current fid="follow-here">
+      <LogoTile><Icon glyph={Monitor} size={14} tone="tx" /></LogoTile>
+      <Stack grow>
+        <Text size="md" weight={500} tone="fg">{t("follow.here")}</Text>
+        <Text size="caption" tone="di">{t("follow.hereHint")}</Text>
+      </Stack>
+      <Chip tone="ok">{t("follow.hereChip")}</Chip>
+    </Row>
+    {#each rows as row (row.name)}
+      <Row current={checkedOf(row)} fid={`follow-gateway-${row.name}`}>
+        <LogoTile><GatewayMark svg={registry.brandMark(row.name)} size={15} tone="tx" /></LogoTile>
         <Stack grow>
-          <Text size="md" weight={500} tone="fg">{t("follow.here")}</Text>
-          <Text size="caption" tone="di">{t("follow.hereHint")}</Text>
+          {@const parts = titleParts(row.title)}
+          <Text size="md" weight={500} tone="fg">{parts.surface}{parts.channel === "" ? "" : " "}{#if parts.channel !== ""}<Text as="span" size="md" weight={500} tone="mu">{parts.channel}</Text>{/if}</Text>
+          <Text size="caption" tone="di">{subOf(row)}</Text>
         </Stack>
-        <Chip tone="ok">{t("follow.hereChip")}</Chip>
+        <Switch
+          checked={checkedOf(row)}
+          label={t("follow.switchLabel", { gateway: row.title })}
+          disabled={(!row.ready && !row.bound) || busyGateway === row.name}
+          onchange={(on) => setGateway(row, on)}
+        />
       </Row>
-      {#each rows as row (row.name)}
-        <Row current={checkedOf(row)} fid={`follow-gateway-${row.name}`}>
-          <LogoTile><GatewayMark svg={registry.brandMark(row.name)} size={15} tone="tx" /></LogoTile>
-          <Stack grow>
-            {@const parts = titleParts(row.title)}
-            <Text size="md" weight={500} tone="fg">{parts.surface}{parts.channel === "" ? "" : " "}{#if parts.channel !== ""}<Text as="span" size="md" weight={500} tone="mu">{parts.channel}</Text>{/if}</Text>
-            <Text size="caption" tone="di">{subOf(row)}</Text>
-          </Stack>
-          <Switch
-            checked={checkedOf(row)}
-            label={t("follow.switchLabel", { gateway: row.title })}
-            disabled={(!row.ready && !row.bound) || busyGateway === row.name}
-            onchange={(on) => setGateway(row, on)}
-          />
-        </Row>
-      {/each}
-    {/if}
+    {/each}
     <Row fid="follow-terminal">
       <LogoTile><Icon glyph={SquareTerminal} size={14} tone="tx" /></LogoTile>
       <Stack grow>

@@ -3,23 +3,19 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page, type Response } from "playwright";
+import { boxFailures } from "./boxes.ts";
 import {
   compareScreen,
-  compareTextNodes,
   type Divergence,
   describeDivergence,
-  describeTextDivergence,
   failsGate,
-  maxTextLinesPerScreen,
   measuredStatus,
   type Snapshot,
   styleProperties,
-  type TextDivergence,
-  type TextNode,
-  textStyleProperties,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
-import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
+import { measureBoxElements } from "./measure.ts";
+import { type BoxCheck, loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Measured {
   fid: string;
@@ -39,9 +35,14 @@ interface FontFiles {
 interface ScreenResult {
   screen: Screen;
   divergences: Divergence[];
-  textDivergences: TextDivergence[];
   pixelsDiffering: number | null;
   fonts: FontFiles | null;
+  error: string | null;
+}
+
+interface BoxCheckResult {
+  check: BoxCheck;
+  failures: string[];
   error: string | null;
 }
 
@@ -80,39 +81,6 @@ function measureFidBlocks(properties: string[]): Measured[] {
       },
     };
   });
-}
-
-function measureTextNodes(properties: string[]): TextNode[] {
-  const ordinals = new Map<string, number>();
-  const nodes: TextNode[] = [];
-  for (const element of document.querySelectorAll<HTMLElement>("[data-fid]")) {
-    const fid = element.dataset.fid ?? "";
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-      const parent = node.parentElement;
-      const text = (node.textContent ?? "").trim();
-      if (parent === null || text === "" || parent.closest("[data-fid]") !== element) {
-        continue;
-      }
-      const ordinal = ordinals.get(fid) ?? 0;
-      ordinals.set(fid, ordinal + 1);
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const rect = range.getBoundingClientRect();
-      const computed = getComputedStyle(parent);
-      const styles = Object.fromEntries(
-        properties.map((property) => [property, computed.getPropertyValue(property)]),
-      );
-      nodes.push({
-        fid,
-        ordinal,
-        text,
-        box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
-        styles,
-      });
-    }
-  }
-  return nodes;
 }
 
 async function fontFileOf(response: Response): Promise<FontFile> {
@@ -154,18 +122,13 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: {
-    url: string;
-    ready: string;
-    opener?: string;
-    packagedFonts: boolean;
-    viewport: Viewport;
-  },
+  target: { url: string; readySelector: string; packagedFonts: boolean; viewport: Viewport },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: target.viewport,
     deviceScaleFactor: 1,
     locale: maquetteLocale,
+    timezoneId: "UTC",
   });
   try {
     const fonts = watchFonts(page);
@@ -177,14 +140,37 @@ async function openPage(
         route.fulfill({ contentType: "text/css", body: "" }),
       );
     }
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(`pageerror: ${error.stack ?? error.message}`));
+    page.on("console", (message) => {
+      if (message.type() === "error" || message.type() === "warning") {
+        pageErrors.push(`console.${message.type()}: ${message.text()}`);
+      }
+    });
+    page.on("requestfailed", (request) =>
+      pageErrors.push(`requête échouée: ${request.url()} (${request.failure()?.errorText ?? "?"})`),
+    );
     await page.goto(target.url, { waitUntil: "load" });
     await page.addStyleTag({
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
-    if (target.opener !== undefined) {
-      await page.click(target.opener);
+    try {
+      await page.waitForSelector(target.readySelector, { timeout: 30_000 });
+    } catch (error) {
+      const fids = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
+      );
+      const dialogs = await page.evaluate(() =>
+        [...document.querySelectorAll("[role='dialog']")].map(
+          (node) =>
+            `${node.getAttribute("aria-label") ?? "sans nom"} ${node.outerHTML.slice(0, 240)}`,
+        ),
+      );
+      throw new Error(
+        `ready ${target.readySelector} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
+        { cause: error },
+      );
     }
-    await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
     const families = fontFaces.map(({ family }) => `16px "${family}"`);
     const loaded = await page.evaluate(async (faces) => {
@@ -194,10 +180,44 @@ async function openPage(
     if (!loaded) {
       throw new Error(`polices non chargées : ${target.url}`);
     }
+    await waitForLayoutToSettle(page);
     return { page, fonts };
   } catch (error) {
     await page.context().close();
     throw error;
+  }
+}
+
+const settledFrames = 5;
+const maxSettleFrames = 120;
+
+async function waitForLayoutToSettle(page: Page): Promise<void> {
+  const settled = await page.evaluate(
+    async ({ stableFrames, maxFrames }) => {
+      const snapshot = () =>
+        JSON.stringify(
+          [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
+            const rect = element.getBoundingClientRect();
+            return [element.dataset.fid, rect.x, rect.y, rect.width, rect.height];
+          }),
+        );
+      let previous = snapshot();
+      let stable = 0;
+      for (let frame = 0; frame < maxFrames; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const current = snapshot();
+        stable = current === previous ? stable + 1 : 0;
+        previous = current;
+        if (stable >= stableFrames) {
+          return true;
+        }
+      }
+      return false;
+    },
+    { stableFrames: settledFrames, maxFrames: maxSettleFrames },
+  );
+  if (!settled) {
+    throw new Error(`mise en page instable après ${maxSettleFrames} images`);
   }
 }
 
@@ -292,13 +312,6 @@ async function assertWindowSize(page: Page, screen: Screen): Promise<void> {
   }
 }
 
-async function captureScreen(page: Page, screen: Screen): Promise<Buffer> {
-  if (screen.clip === undefined) {
-    return page.screenshot();
-  }
-  return page.locator(`[data-fid="${screen.clip}"]`).screenshot();
-}
-
 async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
   const screenDir = resolve(reportDir, screen.name);
   await mkdir(screenDir, { recursive: true });
@@ -307,7 +320,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
   try {
     const maquette = await openPage(browser, {
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
-      ready: screen.ready,
+      readySelector: screen.maquetteReady ?? `[data-fid="${screen.ready}"]`,
       packagedFonts: true,
       viewport,
     });
@@ -315,8 +328,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await assertWindowSize(maquette.page, screen);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
-      ready: screen.ready,
-      ...(screen.opener === undefined ? {} : { opener: screen.opener }),
+      readySelector: `[data-fid="${screen.ready}"]`,
       packagedFonts: false,
       viewport,
     });
@@ -324,34 +336,61 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await assertWindowSize(app.page, screen);
     const maquetteBlocks = await measure(maquette.page);
     const appBlocks = await measure(app.page);
-    const maquetteShot = await captureScreen(maquette.page, screen);
-    const appShot = await captureScreen(app.page, screen);
+    const maquetteShot = await maquette.page.screenshot();
+    const appShot = await app.page.screenshot();
     await writeFile(resolve(screenDir, "maquette.png"), maquetteShot);
     await writeFile(resolve(screenDir, "app.png"), appShot);
     const pixels = await comparePixels(browser, maquetteShot, appShot);
     await writeFile(resolve(screenDir, "diff.png"), pixels.diff);
     const divergences = compareScreen(maquetteBlocks, appBlocks);
     await writeFile(resolve(screenDir, "divergences.json"), JSON.stringify(divergences, null, 2));
-    const textDivergences = compareTextNodes(
-      await maquette.page.evaluate(measureTextNodes, [...textStyleProperties]),
-      await app.page.evaluate(measureTextNodes, [...textStyleProperties]),
-    );
     const fonts = { maquette: await maquette.fonts(), app: await app.fonts() };
     await writeFile(resolve(screenDir, "fonts.json"), JSON.stringify(fonts, null, 2));
     if (!sameFonts(fonts)) {
       throw new Error("polices différentes entre la maquette et l'app (voir fonts.json)");
     }
-    return {
-      screen,
-      divergences,
-      textDivergences,
-      pixelsDiffering: pixels.differing,
-      fonts,
-      error: null,
-    };
+    return { screen, divergences, pixelsDiffering: pixels.differing, fonts, error: null };
   } finally {
     await Promise.all(opened.map(({ page }) => page.context().close()));
   }
+}
+
+async function runBoxCheck(browser: Browser, check: BoxCheck): Promise<BoxCheckResult> {
+  try {
+    const opened = await openPage(browser, {
+      url: new URL(check.route, appOrigin).toString(),
+      readySelector: `[data-fid="${check.ready}"]`,
+      packagedFonts: false,
+      viewport: config.viewport,
+    });
+    try {
+      const measured = await opened.page.evaluate(measureBoxElements);
+      return {
+        check,
+        failures: boxFailures(check, new Map(Object.entries(measured))),
+        error: null,
+      };
+    } finally {
+      await opened.page.context().close();
+    }
+  } catch (error) {
+    return {
+      check,
+      failures: [],
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function boxMarkdownFor(result: BoxCheckResult): string {
+  const status = result.error === null && result.failures.length === 0 ? "OK" : "ÉCHEC";
+  const body =
+    result.error !== null
+      ? [`Erreur : ${result.error}`]
+      : result.failures.length === 0
+        ? ["Toutes les boîtes sont conformes."]
+        : result.failures.map((failure) => `- ${failure}`);
+  return [`### ${result.check.name} (${status})`, "", ...body, ""].join("\n");
 }
 
 function markdownFor(result: ScreenResult): string {
@@ -374,35 +413,12 @@ function markdownFor(result: ScreenResult): string {
       : result.divergences.length === 0
         ? ["Aucun écart structurel."]
         : result.divergences.map((divergence) => `- ${describeDivergence(divergence)}`);
-  return [
-    header,
-    "",
-    ...note,
-    ...error,
-    ...pixels,
-    ...fonts,
-    ...body,
-    ...textSection(result),
-    "",
-  ].join("\n");
-}
-
-function textSection(result: ScreenResult): string[] {
-  if (result.error !== null || result.textDivergences.length === 0) {
-    return [];
-  }
-  const shown = result.textDivergences.slice(0, maxTextLinesPerScreen);
-  const hidden = result.textDivergences.length - shown.length;
-  return [
-    "",
-    `Rectangles de texte au-delà de 0,1 px : ${result.textDivergences.length}`,
-    ...shown.map((divergence) => `- ${describeTextDivergence(divergence)}`),
-    ...(hidden > 0 ? [`- ${hidden} autres écarts de texte non listés`] : []),
-  ];
+  return [header, "", ...note, ...error, ...pixels, ...fonts, ...body, ""].join("\n");
 }
 
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 const results: ScreenResult[] = [];
+const boxResults: BoxCheckResult[] = [];
 try {
   for (const screen of config.screens) {
     try {
@@ -411,22 +427,32 @@ try {
       results.push({
         screen,
         divergences: [],
-        textDivergences: [],
         pixelsDiffering: null,
         fonts: null,
         error: error instanceof Error ? error.message : String(error),
       });
     }
   }
+  for (const check of config.boxChecks) {
+    boxResults.push(await runBoxCheck(browser, check));
+  }
 } finally {
   await browser.close();
 }
 
 await mkdir(reportDir, { recursive: true });
-const summary = ["# Banc de fidélité", "", ...results.map(markdownFor)].join("\n");
+const summary = [
+  "# Banc de fidélité",
+  "",
+  ...results.map(markdownFor),
+  ...(boxResults.length === 0 ? [] : ["## Boîtes", "", ...boxResults.map(boxMarkdownFor)]),
+].join("\n");
 await writeFile(resolve(reportDir, "summary.md"), summary);
 process.stdout.write(`${summary}\n`);
 
-if (results.some((result) => failsGate(result.screen, result))) {
+if (
+  results.some((result) => failsGate(result.screen, result)) ||
+  boxResults.some((result) => result.error !== null || result.failures.length > 0)
+) {
   process.exitCode = 1;
 }

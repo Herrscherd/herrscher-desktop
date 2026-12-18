@@ -68,7 +68,7 @@ async function commitPersona() {
 {/snippet}
 
 {#snippet modelControl()}
-  <Stack direction="row" align="center" gapCss="8px">
+  <Stack direction="row" align="center" gapCss="var(--space-8)">
     <Select
       framed
       width="180px"
@@ -116,7 +116,7 @@ async function commitPersona() {
   <SettingRow title={t("bots.detail.gateways")} description={t("bots.detail.gatewaysHint")} control={gatewaysControl} divided />
   <SettingRow title={t("bots.detail.budget")} description={t("bots.detail.budgetHint")} control={budgetControl} divided />
   {#if refusal !== null}
-    <Stack direction="row" paddingCss="0 14px 10px">
+    <Stack direction="row" paddingCss="0 var(--space-14) var(--space-10)">
       <Text size="xs" tone="err">{refusal}</Text>
     </Stack>
   {/if}

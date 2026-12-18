@@ -16,7 +16,7 @@ let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
 </script>
 
 <div class="step">
-  <Icon {glyph} size={14} {tone} {spin} />
+  <span class="glyph"><Icon {glyph} size={13} {tone} {spin} /></span>
   <span class="label">{@render children()}</span>
   {#if aside}
     <span class="aside">{@render aside()}</span>
@@ -28,10 +28,17 @@ let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
     min-height: 26px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: var(--space-8);
+    font-size: var(--fs-12-5);
     color: var(--tx);
     min-width: 0;
+  }
+
+  .glyph {
+    flex: none;
+    width: 16px;
+    display: flex;
+    justify-content: center;
   }
 
   .label {
@@ -40,11 +47,12 @@ let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    color: var(--mu);
   }
 
   .aside {
     flex: none;
-    font-size: 11.5px;
+    font-size: var(--fs-11);
     color: var(--di);
     font-variant-numeric: tabular-nums;
   }

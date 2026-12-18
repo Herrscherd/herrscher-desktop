@@ -5,7 +5,7 @@ interface Props {
   active?: boolean;
   dense?: boolean;
   flush?: boolean;
-  height?: number | undefined;
+  height?: string | undefined;
   size?: "md" | undefined;
   onclick: () => void;
   children: Snippet;
@@ -22,7 +22,7 @@ let { active = false, dense = false, flush = false, height = undefined, size = u
   class:md={size === "md"}
   type="button"
   aria-current={active ? "true" : undefined}
-  style:min-height={height === undefined ? undefined : `${height}px`}
+  style:min-height={height}
   {onclick}
 >
   {@render children()}
@@ -34,8 +34,8 @@ let { active = false, dense = false, flush = false, height = undefined, size = u
     flex-direction: column;
     gap: 0;
     width: calc(100% - 12px);
-    margin: 0 6px;
-    padding: 8px;
+    margin: 0 var(--space-6);
+    padding: var(--space-8);
     border: 0;
     border-radius: 8px;
     text-align: left;
@@ -63,15 +63,15 @@ let { active = false, dense = false, flush = false, height = undefined, size = u
     width: 100%;
     height: 26px;
     margin: 0;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 6px;
     flex-direction: row;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .item.md {
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     line-height: 1.45;
   }
 

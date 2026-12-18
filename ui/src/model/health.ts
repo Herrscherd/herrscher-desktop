@@ -1,4 +1,6 @@
-import type { MessageKey, MessageParams } from "../i18n";
+import type { MessageKey, MessageParams, Translate } from "../i18n";
+import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
+import { vendorHealthGroup, vendorLabel } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
@@ -7,7 +9,7 @@ export type HealthState = (typeof healthStates)[number];
 export const healthGroups = [
   "core",
   "gateways",
-  "backends",
+  vendorHealthGroup,
   "compaction",
   "memory",
   "keys",
@@ -42,8 +44,11 @@ export interface HealthCheck {
   remedy: Notice | null;
 }
 
-export function identityLabel(identity: { name: string; displayName: string }): string {
-  return identity.displayName !== "" ? identity.displayName : identity.name;
+export function identityLabel(
+  identity: { name: string; displayName: string },
+  translate: Translate,
+): string {
+  return identity.displayName !== "" ? identity.displayName : vendorLabel(identity.name, translate);
 }
 
 export interface HealthDaemon {
@@ -55,6 +60,7 @@ export interface HealthDaemon {
 export interface HealthSnapshot {
   daemon: HealthDaemon;
   checks: HealthCheck[];
+  selfTools: SelfToolsCheck | null;
 }
 
 export function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null {
@@ -116,9 +122,8 @@ export interface KindCheck {
   remedy: Notice | null;
 }
 
-export function parseKinds(json: string, group: HealthGroup): KindCheck[] | null {
-  const checks = parseGroupChecks(json, group);
-  return checks === null ? null : kindsOf(checks);
+export function kindsOfGroup(snapshot: HealthSnapshot, group: HealthGroup): KindCheck[] {
+  return kindsOf(snapshot.checks.filter((check) => check.group === group));
 }
 
 function kindsOf(checks: HealthCheck[]): KindCheck[] {
@@ -157,12 +162,8 @@ export function parseHealth(json: string): HealthSnapshot | null {
       socket: text(decoded, "socket"),
     },
     checks,
+    selfTools: selfToolsCheckOf(decoded.checks),
   };
-}
-
-export function parseGroupChecks(json: string, group: HealthGroup): HealthCheck[] | null {
-  const snapshot = parseHealth(json);
-  return snapshot === null ? null : snapshot.checks.filter((check) => check.group === group);
 }
 
 export interface NoticeLook {
@@ -244,7 +245,7 @@ export function stateChipTone(tone: StateTone): "neutral" | "ok" | "warn" | "err
 export const healthGroupLooks = {
   core: "health.group.core",
   gateways: "health.group.gateways",
-  backends: "health.group.backends",
+  [vendorHealthGroup]: "health.group.backends",
   compaction: "health.group.compaction",
   memory: "health.group.memory",
   keys: "health.group.keys",
@@ -287,4 +288,12 @@ const verdictLooks: Record<Verdict, VerdictLook> = {
 
 export function verdictLook(verdict: Verdict): VerdictLook {
   return verdictLooks[verdict];
+}
+
+export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {
+  return (
+    snapshot?.checks.find(
+      (check) => check.group === vendorHealthGroup && check.name === vendor && check.isDefault,
+    )?.account ?? ""
+  );
 }

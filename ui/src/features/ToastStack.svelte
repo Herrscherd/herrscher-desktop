@@ -21,6 +21,24 @@ const { t } = useLocale();
       <Text size="sm" tone="fg">{t("appearance.zoomRefused")}</Text>
     </Card>
   {/if}
+  {#if registry.saveNotice !== null}
+    <Card tone="err">
+      <Stack gap={1}>
+        <Stack direction="row" align="center" gap={2}>
+          <Stack grow>
+            <Text weight={600} tone="fg">{registry.saveNotice.lead}</Text>
+          </Stack>
+          <IconButton
+            glyph={X}
+            label={t("notifications.dismiss")}
+            size="sm"
+            onclick={() => registry.dismissSaveNotice()}
+          />
+        </Stack>
+        <Text size="sm" tone="mu">{registry.saveNotice.detail}</Text>
+      </Stack>
+    </Card>
+  {/if}
   {#if workspace.toastView.shown.length > 0}
     {#each workspace.toastView.shown as toast (toast.item.key)}
       <Card tone="warn" label={t(toastTitleKey(toast.item))}>

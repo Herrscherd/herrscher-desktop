@@ -20,13 +20,38 @@
       "maxPixelsDiffering": 0
     },
     {
-      "name": "MainSuivre",
-      "maquette": "design/maquettes/MainSuivre.dc.html",
-      "route": "/?fixture=MainSuivre",
-      "ready": "follow-foot",
-      "opener": "button[aria-haspopup='dialog']",
-      "clip": "follow-menu",
-      "status": "conforme",
+      "name": "SubagentsSalon",
+      "maquette": "design/maquettes/SousAgentsSalon.dc.html",
+      "route": "/?fixture=SubagentsSalon",
+      "ready": "sous-agents-top",
+      "note": "En cours : le panneau « Dans la session », l'en-tête et le fil des messages sont rendus à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et du compositeur. Les heures ne viennent pas des trames (horodatage local de réception) : la maquette affiche l'heure de l'événement, non fournie par la fixture.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SubagentsFil",
+      "maquette": "design/maquettes/SousAgentsFil.dc.html",
+      "route": "/?fixture=SubagentsFil",
+      "ready": "sous-agents-top",
+      "note": "En cours : le fil du sous-agent, avec la conversation parente et le panneau, est rendu à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et de l'en-tête. Le message humain affiche « envoyé depuis » avec la passerelle d'origine et l'heure de l'événement (at_ms et origin du daemon).",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SubagentsLignee",
+      "maquette": "design/maquettes/SousAgentsLignee.dc.html",
+      "route": "/?fixture=SubagentsLignee",
+      "ready": "sous-agents-top",
+      "note": "En cours : la vue Lignée est rendue à partir de l'arbre des sessions, du modèle issu du catalogue et de la carte Changements (session changes). Les écarts structurels mesurés sur la carte et sur l'arbre (padding, police, hauteur de ligne, gap) sont corrigés ; les écarts pixel restants restent à mesurer au banc.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "ReviewFooter",
+      "maquette": "design/maquettes/Revue.dc.html",
+      "route": "/?fixture=ReviewFooter",
+      "ready": "review-footer",
+      "status": "en-cours",
       "maxPixelsDiffering": 0
     },
     {
@@ -38,12 +63,83 @@
       "maxPixelsDiffering": 0
     },
     {
+      "name": "ReviewOpen",
+      "maquette": "design/maquettes/Revue.dc.html",
+      "route": "/?fixture=ReviewOpen",
+      "ready": "review-counters",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "ModeRevue",
+      "maquette": "design/maquettes/ModeRevue.dc.html",
+      "route": "/?fixture=ModeRevue",
+      "ready": "review-footer",
+      "maquetteReady": "text=Commits 7",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SessionSuivre",
+      "maquette": "design/maquettes/MainSuivre.dc.html",
+      "route": "/?fixture=SessionSuivre",
+      "ready": "follow-menu",
+      "maquetteReady": "div.pop[aria-label=\"Suivre cette conversation\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SurfacePicker",
+      "maquette": "design/maquettes/MainApps.dc.html",
+      "route": "/?fixture=SurfacePicker",
+      "ready": "surface-popover",
+      "maquetteReady": "div.pop[aria-label=\"Ajouter une app\"]",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "NouvelleSessionBranche",
+      "maquette": "design/maquettes/NouvelleSessionBranche.dc.html",
+      "route": "/?fixture=NouvelleSessionBranche",
+      "ready": "branch-popover",
+      "maquetteReady": "div.pop[aria-label=\"Branche de départ\"]",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
+      "name": "AgentProfil",
+      "maquette": "design/maquettes/AgentProfil.dc.html",
+      "route": "/?fixture=AgentProfil",
+      "ready": "agent-detail",
+      "maquetteReady": "div.main",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "ReglagesExecution",
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",
       "ready": "approvals-projects",
       "status": "en-cours",
       "maxPixelsDiffering": 0
+    },
+    {
+      "name": "SessionMemoire",
+      "maquette": "design/maquettes/Main.dc.html",
+      "route": "/?fixture=SessionMemoire",
+      "ready": "session-memory",
+      "note": "En cours : les lignes « Coût » (data-fid session-cost) et « Mémoire » (data-fid session-memory), les titres Checks et Session (session-checks, session-title) et le bloc Git (session-git) servent de points de mesure, posés dans la maquette et dans l’app. Le bloc Git (branche, pastilles, carte Modifiés, boutons Commit, Pousser, Prête), le séparateur, les Checks de la PR #286 (fixture refonte-api) puis Session suivent l’ordre et les espacements de la maquette (gaps en tokens, pastilles md, carte à 4 px de padding). Les mesures sont relevées par la CI sur le commit de tête. Le banc compte en plus un décalage de 44 px : la maquette pose le panneau sous une barre supérieure de 44 px qui couvre toute la zone principale, l’app non. C’est un écart de shell, hors du panneau, qui reste ouvert. La carte Modifiés affiche ses lignes à partir de session changes --json --summary, qui renvoie files. En cours, une erreur de mesure fait échouer le job ; seuls les écarts mesurés ne le font pas échouer.",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
+    }
+  ],
+  "boxChecks": [
+    {
+      "name": "ModeRevueAgeLong",
+      "route": "/?fixture=ModeRevueAgeLong",
+      "ready": "review-footer",
+      "inside": [{ "inner": "review-thread-resolve", "outer": "review-thread-card" }],
+      "untruncated": ["review-thread-resolve"]
     }
   ]
 }

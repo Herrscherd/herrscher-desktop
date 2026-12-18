@@ -11,6 +11,7 @@ interface Props {
   selected: boolean;
   roomy?: boolean;
   compact?: boolean;
+  row?: boolean;
   disabled?: boolean;
   onchoose: () => void;
   children: Snippet;
@@ -22,6 +23,7 @@ let {
   selected,
   roomy = false,
   compact = false,
+  row = false,
   disabled = false,
   onchoose,
   children,
@@ -71,15 +73,16 @@ $effect(() =>
   class:active={isActive}
   class:roomy
   class:compact
+  class:row
   role="option"
   tabindex="-1"
   {disabled}
   aria-selected={selected}
   onclick={choose}
-  onpointermove={() => listbox?.current.activate(id)}
+  onpointermove={row ? undefined : () => listbox?.current.activate(id)}
 >
   <span class="body">{@render children()}</span>
-  {#if selected}
+  {#if selected && !row}
     <Icon glyph={Check} size={14} tone="tx" />
   {/if}
 </button>
@@ -88,12 +91,12 @@ $effect(() =>
   .option {
     width: 100%;
     margin: 0;
-    padding: 6px 8px;
+    padding: var(--space-6) var(--space-8);
     border: 0;
     border-radius: 6px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-10);
     background: none;
     font: inherit;
     text-align: left;
@@ -103,14 +106,14 @@ $effect(() =>
 
   .option.roomy {
     min-height: 44px;
-    padding: 6px 10px;
-    gap: 10px;
+    padding: var(--space-6) var(--space-10);
+    gap: var(--space-10);
   }
 
   .option.compact {
     height: 34px;
-    padding: 0 8px;
-    gap: 8px;
+    padding: 0 var(--space-8);
+    gap: var(--space-8);
   }
 
   .option:disabled {
@@ -118,8 +121,24 @@ $effect(() =>
     cursor: not-allowed;
   }
 
+  .option.row {
+    height: 28px;
+    padding: 0 var(--space-8);
+    gap: var(--space-8);
+    border-radius: 6px;
+    transition: background-color var(--motion) ease-out;
+  }
+
+  .option.row:hover {
+    background: var(--hover);
+  }
+
   .option.active {
     background: var(--active);
+  }
+
+  .option.row.active:hover {
+    background: var(--active-hover);
   }
 
   :global(.picker[data-keyboard]) .option.active {
@@ -131,6 +150,6 @@ $effect(() =>
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
   }
 </style>

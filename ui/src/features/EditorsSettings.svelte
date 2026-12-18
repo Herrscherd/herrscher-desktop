@@ -2,6 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Card, Code, Notice, SettingRow, Stack } from "../lib/ui";
 import SettingsPageHead from "./SettingsPageHead.svelte";
+import type { SettingsPageProps } from "./settingsPageProps";
 
 const { t } = useLocale();
 const mcpCommand = "herrscher mcp";
@@ -15,11 +16,12 @@ async function copyMcpCommand() {
     copyFailed = true;
   }
 }
+let { registry: _registry }: Partial<SettingsPageProps> = $props();
 </script>
 
 <SettingsPageHead title={t("settings.nav.editors")} description={t("editors.description")} descriptionWidth="560px" />
 
-<Stack gap={2} marginCss="16px 0 0">
+<Stack gap={2} marginCss="var(--space-16) 0 0">
   <Card bare>
     <SettingRow title={t("editors.mcp.title")} description={t("editors.mcp.description")}>
       {#snippet control()}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkConclusions,
   checkStatuses,
+  checksTone,
   knownValue,
   parseChecks,
   parsePullRequestDetails,
@@ -54,18 +55,39 @@ describe("parsePullRequestShow", () => {
     expect(parsePullRequestShow('{"recorded":false}')).toEqual({ recorded: false });
   });
 
-  it("names a value the UI does not know as unknown instead of guessing", () => {
+  it("names a state or merge value the UI does not know as unknown instead of guessing", () => {
     const read = parsePullRequestShow(
-      JSON.stringify({ ...recorded, state: "queued", merge: "exploded", checks: "" }),
+      JSON.stringify({ ...recorded, state: "queued", merge: "exploded" }),
     );
     expect(read).toEqual({
       recorded: true,
-      pullRequest: expect.objectContaining({
-        state: "unknown",
-        merge: "unknown",
-        checks: "unknown",
-      }),
+      pullRequest: expect.objectContaining({ state: "unknown", merge: "unknown" }),
     });
+  });
+
+  it("reads absent checks as unknown", () => {
+    const read = parsePullRequestShow(JSON.stringify({ ...recorded, checks: undefined }));
+    expect(read?.recorded && read.pullRequest.checks).toBe("unknown");
+  });
+
+  it("reads checks the daemon names unknown as an unknown state, not as a broken reply", () => {
+    const read = parsePullRequestShow(JSON.stringify({ ...recorded, checks: "unknown" }));
+    expect(read?.recorded && read.pullRequest.checks).toBe("unknown");
+  });
+
+  it.each(["", "queued", "PASSED", 3])("rejects a reply whose checks are %j", (checks) => {
+    expect(parsePullRequestShow(JSON.stringify({ ...recorded, checks }))).toBeNull();
+  });
+
+  it.each([
+    ["none", "di"],
+    ["pending", "info"],
+    ["passed", "sage"],
+    ["failed", "ci-failed"],
+    ["action_required", "warn"],
+    ["unknown", "di"],
+  ] as const)("tints checks %s in the %s tone", (checks, tone) => {
+    expect(checksTone(checks)).toBe(tone);
   });
 
   it("keeps the draft flag only when it is true", () => {
@@ -116,14 +138,83 @@ describe("parsePullRequestDetails", () => {
 });
 
 describe("parseChecks", () => {
-  it("keeps each check with its name, status, conclusion and link", () => {
+  it("keeps each check with its name, status, conclusion, link and duration", () => {
     expect(
       parseChecks(
         JSON.stringify([
-          { name: "build", status: "completed", conclusion: "success", url: "https://ci/1" },
+          {
+            name: "build",
+            status: "completed",
+            conclusion: "success",
+            url: "https://ci/1",
+            durationSeconds: 62,
+          },
         ]),
       ),
-    ).toEqual([{ name: "build", status: "completed", conclusion: "success", url: "https://ci/1" }]);
+    ).toEqual([
+      {
+        name: "build",
+        status: "completed",
+        conclusion: "success",
+        url: "https://ci/1",
+        durationSeconds: 62,
+      },
+    ]);
+  });
+
+  it("reads a check without a duration as one with an unknown duration", () => {
+    expect(
+      parseChecks(JSON.stringify([{ name: "lint", status: "in_progress", conclusion: "" }])),
+    ).toEqual([
+      {
+        name: "lint",
+        status: "in_progress",
+        conclusion: "",
+        url: null,
+        durationSeconds: null,
+      },
+    ]);
+  });
+
+  it.each([
+    ["a fraction of a second", 1.5],
+    ["a negative number", -3],
+    ["a text", "62"],
+    ["null", null],
+  ])("drops a duration that is %s", (_label, durationSeconds) => {
+    expect(
+      parseChecks(
+        JSON.stringify([
+          { name: "lint", status: "completed", conclusion: "success", durationSeconds },
+        ]),
+      ),
+    ).toEqual([
+      {
+        name: "lint",
+        status: "completed",
+        conclusion: "success",
+        url: null,
+        durationSeconds: null,
+      },
+    ]);
+  });
+
+  it("keeps a zero duration, which the daemon writes for a check that finished at once", () => {
+    expect(
+      parseChecks(
+        JSON.stringify([
+          { name: "lint", status: "completed", conclusion: "success", durationSeconds: 0 },
+        ]),
+      ),
+    ).toEqual([
+      {
+        name: "lint",
+        status: "completed",
+        conclusion: "success",
+        url: null,
+        durationSeconds: 0,
+      },
+    ]);
   });
 
   it("returns an empty list when the pull request has no checks", () => {
@@ -137,7 +228,9 @@ describe("parseChecks", () => {
   it("skips a row that is not a check", () => {
     expect(
       parseChecks(JSON.stringify([1, { name: "lint", status: "queued", conclusion: "" }])),
-    ).toEqual([{ name: "lint", status: "queued", conclusion: "", url: null }]);
+    ).toEqual([
+      { name: "lint", status: "queued", conclusion: "", url: null, durationSeconds: null },
+    ]);
   });
 
   it("drops an unsafe check link and keeps the check", () => {
@@ -147,7 +240,15 @@ describe("parseChecks", () => {
           { name: "build", status: "completed", conclusion: "success", url: "javascript:void(0)" },
         ]),
       ),
-    ).toEqual([{ name: "build", status: "completed", conclusion: "success", url: null }]);
+    ).toEqual([
+      {
+        name: "build",
+        status: "completed",
+        conclusion: "success",
+        url: null,
+        durationSeconds: null,
+      },
+    ]);
   });
 });
 
@@ -174,11 +275,22 @@ describe("knownValue", () => {
 });
 
 describe("pull request watch target", () => {
-  it("watches the session only while the git tab is open", () => {
-    expect(pullRequestWatchTarget("git", "alpha")).toBe("alpha");
+  it.each([true, false])(
+    "watches the session on the git tab whether or not it has a pull request (%s)",
+    (hasPullRequest) => {
+      expect(pullRequestWatchTarget("git", "alpha", hasPullRequest)).toBe("alpha");
+    },
+  );
+
+  it("watches the session on the session tab when the list carries its pull request", () => {
+    expect(pullRequestWatchTarget("session", "alpha", true)).toBe("alpha");
   });
 
-  it.each(["session", "agents"] as const)("watches nothing on the %s tab", (tab) => {
-    expect(pullRequestWatchTarget(tab, "alpha")).toBeNull();
+  it("watches nothing on the session tab of a session without a pull request", () => {
+    expect(pullRequestWatchTarget("session", "alpha", false)).toBeNull();
+  });
+
+  it("watches nothing on the agents tab", () => {
+    expect(pullRequestWatchTarget("agents", "alpha", true)).toBeNull();
   });
 });

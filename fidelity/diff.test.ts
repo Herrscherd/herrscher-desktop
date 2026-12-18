@@ -3,15 +3,11 @@ import { describe, it } from "node:test";
 import {
   compareScreen,
   compareSnapshots,
-  compareTextNodes,
   describeDivergence,
-  describeTextDivergence,
   failsGate,
   measuredStatus,
   normalizeStyle,
   type Snapshot,
-  type TextDivergence,
-  type TextNode,
 } from "./diff.ts";
 
 const base: Snapshot = {
@@ -41,66 +37,6 @@ describe("boîtes", () => {
   });
 });
 
-describe("rectangles de texte", () => {
-  const textNode = (box: Partial<TextNode["box"]>, ordinal = 0): TextNode => ({
-    fid: "row",
-    ordinal,
-    text: "Discord",
-    box: { x: 40, y: 60, width: 80, height: 15, ...box },
-    styles: { "font-size": "12.5px", color: "rgb(245, 245, 245)" },
-  });
-
-  it("accepte un écart de 0,1 px sur chaque côté du rectangle", () => {
-    assert.deepEqual(
-      compareTextNodes([textNode({})], [textNode({ x: 40.1, y: 59.9, width: 80.1 })]),
-      [],
-    );
-  });
-
-  it("refuse un écart au-delà de 0,1 px en nommant le texte et le champ", () => {
-    const expected: TextDivergence = {
-      kind: "box",
-      fid: "row",
-      ordinal: 0,
-      text: "Discord",
-      field: "y",
-      maquette: 60,
-      app: 60.5,
-      delta: 0.5,
-    };
-    assert.deepEqual(compareTextNodes([textNode({})], [textNode({ y: 60.5 })]), [expected]);
-    assert.equal(
-      describeTextDivergence(expected),
-      "row « Discord » : y maquette 60 / app 60.5 (écart 0.50 px)",
-    );
-  });
-
-  it("apparie les textes par élément et par rang, sans comparer les autres", () => {
-    const maquette = [textNode({}, 0), textNode({}, 1)];
-    const app = [textNode({}, 1), textNode({ x: 42 }, 0)];
-    assert.deepEqual(
-      compareTextNodes(maquette, app).map((divergence) => [divergence.ordinal, divergence.kind]),
-      [[0, "box"]],
-    );
-  });
-
-  it("refuse un style de texte différent en nommant la propriété", () => {
-    const app = textNode({});
-    app.styles = { "font-size": "13px", color: "rgb(245, 245, 245)" };
-    assert.deepEqual(compareTextNodes([textNode({})], [app]), [
-      {
-        kind: "style",
-        fid: "row",
-        ordinal: 0,
-        text: "Discord",
-        property: "font-size",
-        maquette: "12.5px",
-        app: "13px",
-      },
-    ]);
-  });
-});
-
 describe("styles", () => {
   it("compare strictement une propriété", () => {
     const divergences = compareSnapshots("a", base, withStyle({ "font-size": "13px" }));
@@ -117,6 +53,14 @@ describe("styles", () => {
 
   it("ne normalise que les couleurs, pas les autres valeurs", () => {
     assert.equal(normalizeStyle("  12px   solid  "), "12px solid");
+  });
+
+  it("compare la propriété display", () => {
+    const maquette: Snapshot = { box: base.box, styles: { display: "block" } };
+    const app: Snapshot = { box: base.box, styles: { display: "flex" } };
+    assert.deepEqual(compareSnapshots("a", maquette, app), [
+      { kind: "style", fid: "a", property: "display", maquette: "block", app: "flex" },
+    ]);
   });
 
   it("ignore une propriété absente des deux côtés et compare les autres", () => {

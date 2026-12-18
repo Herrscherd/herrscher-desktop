@@ -14,12 +14,12 @@ let { children }: Props = $props();
   .ref {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     height: 20px;
-    padding: 0 6px;
+    padding: 0 var(--space-6);
     border-radius: var(--r-xs);
     background: var(--ref);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     font-weight: 500;
     color: var(--fg);
     vertical-align: -4px;

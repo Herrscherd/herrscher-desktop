@@ -1,15 +1,31 @@
 import { describe, expect, it } from "vitest";
 import {
+  baseNameOf,
   type ChangedFile,
   fileCountKey,
+  fileStatusLetter,
   filterFiles,
   foldUnchanged,
+  groupByFolder,
   parseChanges,
   patchLines,
   readoutBranch,
   selectedFile,
   splitLines,
+  visibleFolderRows,
 } from "./review";
+
+const file = (path: string): ChangedFile => ({
+  path,
+  oldPath: null,
+  status: "modified",
+  binary: false,
+  added: 1,
+  removed: 0,
+  patch: "",
+  truncated: false,
+  fingerprint: "",
+});
 
 const changes = {
   session: "alpha",
@@ -135,7 +151,7 @@ describe("parseChanges", () => {
 });
 
 describe("patchLines", () => {
-  it("classifies the header, the hunks and the changed lines of a patch", () => {
+  it("hides the git header and keeps the hunks and the changed lines of a patch", () => {
     const lines = patchLines(
       [
         "diff --git a/x b/x",
@@ -148,16 +164,11 @@ describe("patchLines", () => {
         "+new",
       ].join("\n"),
     );
-    expect(lines.map((line) => line.kind)).toEqual([
-      "meta",
-      "meta",
-      "meta",
-      "meta",
-      "hunk",
-      "context",
-      "removed",
-      "added",
-    ]);
+    expect(lines.map((line) => line.kind)).toEqual(["hunk", "context", "removed", "added"]);
+  });
+
+  it("returns no line for an empty patch", () => {
+    expect(patchLines("")).toEqual([]);
   });
 
   it("keeps a removed line whose text starts with dashes as a changed line", () => {
@@ -298,5 +309,99 @@ describe("readoutBranch", () => {
 
   it("retombe sur le head quand session git a échoué", () => {
     expect(readoutBranch(null, "abc1234")).toBe("abc1234");
+  });
+});
+
+describe("groupByFolder", () => {
+  it("groups the files by folder in first-seen order and keeps root files under an empty folder", () => {
+    const groups = groupByFolder([
+      file("core/contracts/schema.go"),
+      file("core/contracts/session.go"),
+      file("docs/protocol/inventory.md"),
+      file("README.md"),
+    ]);
+    expect(groups.map((group) => [group.folder, group.files.map((entry) => entry.path)])).toEqual([
+      ["core/contracts", ["core/contracts/schema.go", "core/contracts/session.go"]],
+      ["docs/protocol", ["docs/protocol/inventory.md"]],
+      ["", ["README.md"]],
+    ]);
+  });
+
+  it("gives the base name of a path", () => {
+    expect(baseNameOf("docs/protocol/inventory.md")).toBe("inventory.md");
+    expect(baseNameOf("README.md")).toBe("README.md");
+  });
+});
+
+describe("visibleFolderRows", () => {
+  const files = [file("README.md"), file("b/y"), file("a/x"), file("b/z")];
+
+  it("gives each row its position in the visible order, across root and several folders", () => {
+    const rows = visibleFolderRows(files, "").flatMap((group) => group.files);
+    expect(rows.map((row) => [row.file.path, row.index])).toEqual([
+      ["README.md", 0],
+      ["b/y", 1],
+      ["b/z", 2],
+      ["a/x", 3],
+    ]);
+  });
+
+  it("keeps the folders in visible order, each row indexed globally rather than per folder", () => {
+    expect(
+      visibleFolderRows(files, "").map((group) => [
+        group.folder,
+        group.files.map((row) => row.index),
+      ]),
+    ).toEqual([
+      ["", [0]],
+      ["b", [1, 2]],
+      ["a", [3]],
+    ]);
+  });
+
+  it("keeps each row's position in the visible order once a query filters the files", () => {
+    const rows = visibleFolderRows(files, "/").flatMap((group) => group.files);
+    expect(rows.map((row) => [row.file.path, row.index])).toEqual([
+      ["b/y", 0],
+      ["b/z", 1],
+      ["a/x", 2],
+    ]);
+  });
+
+  it("returns no group for an empty list", () => {
+    expect(visibleFolderRows([], "")).toEqual([]);
+  });
+
+  it("returns no group when no file matches the query", () => {
+    expect(visibleFolderRows(files, "nothing-matches")).toEqual([]);
+  });
+
+  it("treats a nested folder as its own group and keeps the indexes continuous across groups", () => {
+    const nested = [file("a/x"), file("a/b/x"), file("a/z")];
+    expect(
+      visibleFolderRows(nested, "").map((group) => [
+        group.folder,
+        group.files.map((row) => [row.file.path, row.index]),
+      ]),
+    ).toEqual([
+      [
+        "a",
+        [
+          ["a/x", 0],
+          ["a/z", 1],
+        ],
+      ],
+      ["a/b", [["a/b/x", 2]]],
+    ]);
+  });
+});
+
+describe("fileStatusLetter", () => {
+  it("gives the git letter of each status", () => {
+    expect(fileStatusLetter("added")).toBe("A");
+    expect(fileStatusLetter("modified")).toBe("M");
+    expect(fileStatusLetter("deleted")).toBe("D");
+    expect(fileStatusLetter("renamed")).toBe("R");
+    expect(fileStatusLetter("unknown")).toBe("?");
   });
 });

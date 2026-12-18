@@ -15,6 +15,7 @@ export type Text = { kind: null; key: MessageKey } | { kind: string; key: string
 export interface RailEntry {
   id: string;
   text: Text;
+  description: Text | null;
   icon: IconRef;
   route: Route;
   footer: boolean;
@@ -41,8 +42,42 @@ export function settingsRoute(section: string): Route {
   return { source: "native", view: "settings", params: { section } };
 }
 
-export function nativeRoute(view: string): Route {
-  return { source: "native", view, params: {} };
+export function nativeRoute(view: string, params: Record<string, string> = {}): Route {
+  return { source: "native", view, params };
+}
+
+export const reviewScopes = ["revue", "changes"] as const;
+
+export type ReviewScope = (typeof reviewScopes)[number];
+
+export const reviewTabs = ["files", "conversation", "checks", "commits"] as const;
+
+export type ReviewTab = (typeof reviewTabs)[number];
+
+export function reviewRoute(scope: ReviewScope, options: { tab?: ReviewTab } = {}): Route {
+  const params: Record<string, string> = { scope };
+  if (options.tab !== undefined) {
+    params.tab = options.tab;
+  }
+  return nativeRoute("review", params);
+}
+
+export function reviewScopeOf(route: Route): ReviewScope {
+  return reviewScopes.find((scope) => scope === route.params.scope) ?? "revue";
+}
+
+export function reviewTabOf(route: Route): ReviewTab {
+  return reviewTabs.find((tab) => tab === route.params.tab) ?? "files";
+}
+
+export type SubagentsMode = "salon" | "fil" | "lignee";
+
+export function subagentsRoute(parent: string, focus = "", mode: SubagentsMode = "salon"): Route {
+  return { source: "native", view: "subagents", params: { parent, focus, mode } };
+}
+
+export function subagentsModeOf(value: string | undefined): SubagentsMode {
+  return value === "fil" || value === "lignee" ? value : "salon";
 }
 
 export function sameScreen(left: Route, right: Route): boolean {
@@ -55,18 +90,40 @@ interface RailDraft extends Omit<RailEntry, "icon" | "hidden"> {
 }
 
 const nativeRail: RailDraft[] = [
-  nativeEntry("sessions", "rail.sessions", "message-square", { hideable: false }),
-  nativeEntry("review", "rail.review", "file-pen"),
-  nativeEntry("fleet", "rail.fleet", "layout-grid"),
-  nativeEntry("agents", "rail.agents", "bot"),
-  nativeEntry("firstRun", "rail.firstRun", "compass", { footer: true, needsDaemon: true }),
-  nativeEntry("settings", "rail.settings", "settings", { footer: true, hideable: false }),
+  nativeEntry("sessions", "rail.sessions", "message-square", {
+    hideable: false,
+    description: "rail.sessions.description",
+  }),
+  nativeEntry("review", "rail.review", "file-pen", { description: "rail.review.description" }),
+  nativeEntry("fleet", "rail.fleet", "layout-grid", { description: "rail.fleet.description" }),
+  nativeEntry("agents", "rail.agents", "bot", { description: "rail.agents.description" }),
+  nativeEntry("firstRun", "rail.firstRun", "compass", {
+    footer: true,
+    needsDaemon: true,
+    description: "rail.firstRun.description",
+  }),
+  nativeEntry("settings", "rail.settings", "settings", {
+    footer: true,
+    hideable: false,
+    description: "rail.settings.description",
+  }),
 ];
+
+function routeOfNativeEntry(view: string): Route {
+  if (view === "settings") {
+    return settingsRoute("hosts");
+  }
+  if (view === "review") {
+    return reviewRoute("revue");
+  }
+  return nativeRoute(view);
+}
 
 interface NativeOptions {
   footer?: boolean;
   hideable?: boolean;
   needsDaemon?: boolean;
+  description?: MessageKey;
 }
 
 function nativeEntry(
@@ -78,9 +135,11 @@ function nativeEntry(
   return {
     id: `native.${view}`,
     text: { kind: null, key },
+    description:
+      options.description === undefined ? null : { kind: null, key: options.description },
     iconName,
     pluginIcons: {},
-    route: view === "settings" ? settingsRoute("hosts") : { source: "native", view, params: {} },
+    route: routeOfNativeEntry(view),
     footer: options.footer ?? false,
     hideable: options.hideable ?? true,
     needsDaemon: options.needsDaemon ?? false,
@@ -172,6 +231,7 @@ function pluginRail(bundles: UIBundle[]): RailDraft[] {
         draft: {
           id: entry.id,
           text: { kind: bundle.kind, key: entry.label },
+          description: entry.description ? { kind: bundle.kind, key: entry.description } : null,
           iconName: entry.icon,
           pluginIcons: bundle.icons,
           route: { source: "plugin" as const, view: entry.opens, params: {} },
@@ -197,27 +257,26 @@ function ordered(drafts: RailDraft[], order: string[]): RailDraft[] {
     .map((item) => item.draft);
 }
 
+const nativeSettingGroups = [
+  { key: "settings.group.agents", ids: ["providers", "skills", "mcp", "memory"] },
+  { key: "settings.group.execution", ids: ["approvals", "hosts", "worktrees", "surfaces"] },
+  { key: "settings.group.connections", ids: ["passerelles", "bots", "editors"] },
+  { key: "settings.group.sharing", ids: ["privacy"] },
+  { key: "settings.group.interface", ids: ["notifications", "appearance", "apps"] },
+  { key: "settings.group.system", ids: ["health"] },
+] as const satisfies readonly { key: MessageKey; ids: readonly string[] }[];
+
+export type NativeSettingId = (typeof nativeSettingGroups)[number]["ids"][number];
+
+export function isNativeSettingId(id: string): id is NativeSettingId {
+  return nativeSettingGroups.some((group) => (group.ids as readonly string[]).includes(id));
+}
+
 export function buildSettings(bundles: UIBundle[]): SettingsGroup[] {
-  const groups: SettingsGroup[] = [
-    {
-      key: "settings.group.agents",
-      sections: [native("providers"), native("skills"), native("mcp"), native("memory")],
-    },
-    {
-      key: "settings.group.execution",
-      sections: [native("approvals"), native("hosts"), native("worktrees"), native("surfaces")],
-    },
-    {
-      key: "settings.group.connections",
-      sections: [native("passerelles"), native("bots"), native("editors")],
-    },
-    { key: "settings.group.sharing", sections: [native("privacy")] },
-    {
-      key: "settings.group.interface",
-      sections: [native("notifications"), native("appearance"), native("apps")],
-    },
-    { key: "settings.group.system", sections: [native("health")] },
-  ];
+  const groups: SettingsGroup[] = nativeSettingGroups.map((group) => ({
+    key: group.key,
+    sections: group.ids.map(native),
+  }));
   const pages = bundles
     .flatMap((bundle) =>
       bundle.declaration.settings.map((page) => ({

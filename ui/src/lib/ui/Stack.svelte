@@ -2,37 +2,55 @@
 import type { Snippet } from "svelte";
 import { densitySpace } from "./density";
 import type { Fidable } from "./fid";
+import "./layout.css";
 import { type Gap, type Wash, washTokens } from "./tone";
 
-interface Props extends Fidable {
+interface BaseProps extends Fidable {
   direction?: "row" | "column";
   gap?: Gap;
   align?: "start" | "center" | "end" | "stretch" | "baseline";
   justify?: "start" | "center" | "end" | "between";
-  grow?: boolean;
   wrap?: boolean;
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
-  basisCss?: string | undefined;
-  maxWidthCss?: string | undefined;
   minWidthCss?: string | undefined;
   gutter?: boolean;
-  height?: number | undefined;
   sunk?: boolean;
   highlight?: boolean;
+  rounded?: boolean;
   relative?: boolean;
-  scrollX?: boolean;
   scrollY?: boolean;
-  marginCss?: string | undefined;
   divided?: boolean;
   wash?: Wash | undefined;
-  minHeight?: number | undefined;
-  busy?: boolean | undefined;
+  minHeight?: string | undefined;
   id?: string | undefined;
   children: Snippet;
 }
+
+interface LayoutProps {
+  grow?: boolean;
+  basisCss?: string | undefined;
+  maxWidthCss?: string | undefined;
+  height?: string | undefined;
+  scrollX?: boolean;
+  marginCss?: string | undefined;
+}
+
+type Props = BaseProps &
+  (
+    | (LayoutProps & { narrowWrap?: false })
+    | {
+        narrowWrap: true;
+        grow?: never;
+        basisCss?: never;
+        maxWidthCss?: never;
+        height?: never;
+        scrollX?: never;
+        marginCss?: never;
+      }
+  );
 
 let {
   fid = undefined,
@@ -42,6 +60,7 @@ let {
   justify = "start",
   grow = false,
   wrap = false,
+  narrowWrap = false,
   padding = 0,
   paddingX,
   paddingCss,
@@ -53,6 +72,7 @@ let {
   height = undefined,
   sunk = false,
   highlight = false,
+  rounded = false,
   relative = false,
   scrollX = false,
   scrollY = false,
@@ -60,7 +80,6 @@ let {
   divided = false,
   wash = undefined,
   minHeight = undefined,
-  busy = undefined,
   id = undefined,
   children,
 }: Props = $props();
@@ -72,26 +91,29 @@ function revealFocused(event: FocusEvent) {
 }
 </script>
 
+{#snippet stackBody()}
 <div
-  class="stack"
+  class="stack ui-stack"
   {id}
   data-fid={fid}
   onfocusin={scrollX ? revealFocused : undefined}
   class:grow
   class:wrap
+  class:narrowWrap
   class:sunk
   class:highlight
+  class:rounded
   class:relative
   class:scrollX
   class:scrollY
-  class:divided
+  class:ui-divided={divided}
   style:flex-direction={direction}
   style:margin={marginCss}
   style:background={wash === undefined ? undefined : washTokens[wash]}
-  style:height={height === undefined ? undefined : `${height}px`}
-  style:min-height={minHeight === undefined ? undefined : `${minHeight}px`}
+  style:height={height}
+  style:min-height={minHeight}
   style:gap={gapCss ?? densitySpace(gap)}
-  style:flex-basis={basisCss}
+  style:--stack-basis={basisCss ?? "auto"}
   style:padding={paddingCss ?? densitySpace(padding)}
   style:padding-inline={paddingX === undefined
     ? gutter
@@ -103,18 +125,25 @@ function revealFocused(event: FocusEvent) {
   style:width={maxWidthCss === undefined ? undefined : "100%"}
   style:margin-inline={maxWidthCss === undefined ? undefined : "auto"}
   style:box-sizing={maxWidthCss === undefined ? undefined : "border-box"}
-  aria-busy={busy}
   data-align={align}
   data-justify={justify}
 >
   {@render children()}
 </div>
+{/snippet}
+
+{#if narrowWrap}
+  <div class="reflow">{@render stackBody()}</div>
+{:else}
+  {@render stackBody()}
+{/if}
 
 <style>
   .stack {
     display: flex;
     min-width: 0;
     align-items: stretch;
+    flex-basis: var(--stack-basis);
   }
 
   .grow {
@@ -126,8 +155,17 @@ function revealFocused(event: FocusEvent) {
     flex-wrap: wrap;
   }
 
-  .divided {
-    border-top: 1px solid var(--line);
+  .reflow {
+    container: stack-reflow / inline-size;
+    width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  @container stack-reflow (max-width: 517px) {
+    .narrowWrap {
+      flex-wrap: wrap;
+    }
   }
 
   .sunk {
@@ -137,6 +175,10 @@ function revealFocused(event: FocusEvent) {
   .highlight {
     background: var(--active);
     border-radius: 8px;
+  }
+
+  .rounded {
+    border-radius: 6px;
   }
 
   .relative {

@@ -8,6 +8,7 @@ import {
   resolveActiveId,
   stepActiveId,
 } from "../../model/listbox";
+import { listboxPressOf } from "./listboxPress";
 
 export interface ListboxRegistration extends ListboxOptionState {
   readonly index: number;
@@ -39,12 +40,8 @@ export class ListboxState {
   }
 
   keydown(event: KeyboardEvent, onnone?: () => void) {
-    const action = listboxKeyAction({ key: event.key, isComposing: event.isComposing });
+    const action = listboxKeyAction(listboxPressOf(event));
     if (action === null) {
-      return;
-    }
-    const movesCaret = action === "first" || action === "last";
-    if (movesCaret && event.target instanceof HTMLInputElement) {
       return;
     }
     event.preventDefault();

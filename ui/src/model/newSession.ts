@@ -29,13 +29,6 @@ export interface SessionDraft {
   gateways: string[];
 }
 
-export interface LaunchPress {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  isComposing: boolean;
-}
-
 const maxNameLength = 40;
 const fallbackName = "session";
 
@@ -80,6 +73,30 @@ export function projectsOf(sessions: readonly Session[]): string[] {
   return [...projects].sort((left, right) => left.localeCompare(right));
 }
 
+export function appSessionDraft(
+  prompt: string,
+  selectedProject: string,
+  sessions: readonly Session[],
+): SessionDraft | null {
+  const project = selectedProject.trim() !== "" ? selectedProject : (projectsOf(sessions)[0] ?? "");
+  if (project === "") {
+    return null;
+  }
+  return {
+    prompt,
+    project,
+    base: "",
+    agent: "",
+    model: null,
+    account: "",
+    approvals: "ask",
+    costCap: "",
+    shared: false,
+    host: "",
+    gateways: [],
+  };
+}
+
 export function isCostCap(raw: string): boolean {
   const value = raw.trim();
   if (value === "") {
@@ -98,10 +115,6 @@ export function withProject(draft: SessionDraft, project: string): SessionDraft 
 
 export function canLaunch(draft: SessionDraft): boolean {
   return draft.prompt.trim() !== "" && draft.project.trim() !== "" && isCostCap(draft.costCap);
-}
-
-export function isLaunchKey(press: LaunchPress): boolean {
-  return press.key === "Enter" && (press.ctrlKey || press.metaKey) && !press.isComposing;
 }
 
 function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {

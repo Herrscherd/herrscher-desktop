@@ -7,11 +7,13 @@ import {
   buildRail,
   buildSettings,
   gatewaySettingsOf,
+  isNativeSettingId,
   sameScreen,
   sessionsRoute,
   settingsRoute,
   settingsScreenOf,
   shownRail,
+  subagentsModeOf,
   viewScreenOf,
   viewTextOf,
 } from "./registry";
@@ -155,6 +157,37 @@ describe("buildSettings", () => {
   it("adds no plugin group when no plugin declares a settings page", () => {
     expect(buildSettings([]).map((group) => group.key)).not.toContain("settings.group.plugins");
   });
+
+  it("lists every native section once, in the sidebar order", () => {
+    expect(
+      buildSettings([]).flatMap((group) => group.sections.map((section) => section.id)),
+    ).toEqual([
+      "providers",
+      "skills",
+      "mcp",
+      "memory",
+      "approvals",
+      "hosts",
+      "worktrees",
+      "surfaces",
+      "passerelles",
+      "bots",
+      "editors",
+      "privacy",
+      "notifications",
+      "appearance",
+      "apps",
+      "health",
+    ]);
+  });
+});
+
+describe("isNativeSettingId", () => {
+  it("recognises the native sections and refuses the plugin pages", () => {
+    expect(isNativeSettingId("appearance")).toBe(true);
+    expect(isNativeSettingId("apps")).toBe(true);
+    expect(isNativeSettingId("fixture.setup")).toBe(false);
+  });
 });
 
 describe("sameScreen", () => {
@@ -268,5 +301,18 @@ describe("gatewaySettingsOf", () => {
         "discord",
       ),
     ).toBeNull();
+  });
+});
+
+describe("subagentsModeOf", () => {
+  it("keeps the two known modes", () => {
+    expect(subagentsModeOf("fil")).toBe("fil");
+    expect(subagentsModeOf("lignee")).toBe("lignee");
+  });
+
+  it("falls back to the salon for any other value", () => {
+    expect(subagentsModeOf("salon")).toBe("salon");
+    expect(subagentsModeOf("inconnu")).toBe("salon");
+    expect(subagentsModeOf(undefined)).toBe("salon");
   });
 });

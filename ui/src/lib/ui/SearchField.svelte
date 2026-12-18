@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import Icon from "./Icon.svelte";
 import { Search } from "./icons";
 
@@ -7,10 +8,12 @@ interface Props {
   label: string;
   placeholder: string;
   width?: number;
-  height?: number;
+  height?: string;
+  hint?: Snippet;
+  ref?: HTMLInputElement | null;
 }
 
-let { value = $bindable(""), label, placeholder, width, height = undefined }: Props = $props();
+let { value = $bindable(""), label, placeholder, width, height = undefined, hint, ref = $bindable(null) }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -25,7 +28,7 @@ function clearOnEscape(event: KeyboardEvent) {
   class:sized={height !== undefined}
   style:width={width === undefined ? undefined : `${width}px`}
   style:flex={width === undefined ? undefined : "none"}
-  style:height={height === undefined ? undefined : `${height}px`}
+  style:height={height}
 >
   <Icon glyph={Search} size={14} tone="di" />
   <input
@@ -36,9 +39,13 @@ function clearOnEscape(event: KeyboardEvent) {
     autocomplete="off"
     spellcheck="false"
     bind:value
+    bind:this={ref}
     onkeydown={clearOnEscape}
     style:height={height === undefined ? undefined : "100%"}
   />
+  {#if hint !== undefined}
+    <span class="hint">{@render hint()}</span>
+  {/if}
 </div>
 
 <style>
@@ -46,15 +53,15 @@ function clearOnEscape(event: KeyboardEvent) {
     flex: 1 1 auto;
     min-width: 0;
     height: 28px;
-    padding: 0 4px 0 8px;
+    padding: 0 var(--space-4) 0 var(--space-8);
     border-radius: 7px;
     border: 1px solid var(--search-line);
     background: var(--search);
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-7);
     color: var(--di);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     transition: box-shadow var(--motion) ease-out;
   }
 
@@ -81,6 +88,12 @@ function clearOnEscape(event: KeyboardEvent) {
     background: none;
     color: var(--tx);
     font: inherit;
+  }
+
+  .hint {
+    display: inline-flex;
+    gap: var(--space-2);
+    flex: none;
   }
 
   .field::placeholder {

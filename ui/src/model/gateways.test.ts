@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type GatewayCheck, gatewayTitle, parseGatewayChecks } from "./gateways";
+import { type GatewayCheck, gatewayChecksOf, gatewayTitle } from "./gateways";
+import { parseHealth } from "./health";
+
+function parseGatewayChecks(json: string): GatewayCheck[] | null {
+  const snapshot = parseHealth(json);
+  return snapshot === null ? null : gatewayChecksOf(snapshot);
+}
 
 const reply = JSON.stringify({
   checks: [

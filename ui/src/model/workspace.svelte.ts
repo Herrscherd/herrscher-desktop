@@ -1,16 +1,18 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
-import { type Language, translator } from "../i18n";
-import { parseDaemonVersion } from "./app";
+import { type Language, type Translate, translator } from "../i18n";
 import {
   type ApprovalDetails,
   type ApprovalScope,
   approvalAnswerArgv,
   approvalRemainingMs,
+  grantedArgv,
+  grantedTodayOf,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
   withoutVanished,
 } from "./approval";
+import { isDue } from "./cadence";
 import { raisedCostCap } from "./cap";
 import { DaemonClock } from "./clock";
 import {
@@ -29,6 +31,9 @@ import {
   isTurnRunning,
   type Transcript,
 } from "./events";
+import { failureDetail } from "./failure";
+import type { GatewayCheck } from "./gateways";
+import { HealthSource } from "./health.svelte";
 import { type HostRow, parseHostRows } from "./hosts";
 import { type Reading, reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
@@ -73,9 +78,9 @@ import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
 import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./reconnect";
 import { parseSchedules, type ScheduleRow } from "./schedules";
-import { parseSessionList, type Session } from "./sessions";
+import { parseSessionList, type Session, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
-import { type DailySpend, parseDailySpend } from "./spend";
+import { type DailySpend, parseDailySpend, spendOfLocalDay } from "./spend";
 
 export type { QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -127,6 +132,7 @@ export type PullRequestView =
 
 const signalPollMilliseconds = 5000;
 const projectListMilliseconds = 60000;
+const grantedMilliseconds = 60000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
@@ -168,6 +174,10 @@ export class Workspace {
   sessionInfos = $state.raw<Map<string, SessionInfo>>(new Map());
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
+  readonly health = new HealthSource();
+  get gatewayChecks(): GatewayCheck[] {
+    return this.health.gatewayChecks;
+  }
   dailySpend = $state.raw<DailySpend | null>(null);
   schedules = $state.raw<ScheduleRow[]>([]);
   projects = $state.raw<ProjectRow[]>([]);
@@ -176,9 +186,24 @@ export class Workspace {
   get spend24h(): number | null {
     return this.dailySpend?.cost ?? null;
   }
+
+  get spendToday(): number | null {
+    const now = this.daemonNow;
+    if (this.dailySpend === null || now === null) {
+      return null;
+    }
+    return spendOfLocalDay(this.dailySpend.buckets, now);
+  }
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
-  signalFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  grantedToday = $state<number | null>(null);
+  #settledFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
+  get signalFaults(): Partial<Record<SignalName, SignalFault>> {
+    const healthFault = this.health.fault;
+    return healthFault === null
+      ? this.#settledFaults
+      : { ...this.#settledFaults, health: healthFault };
+  }
   newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
@@ -220,10 +245,12 @@ export class Workspace {
   #pullRequestPoll: ReturnType<typeof setInterval> | null = null;
   #sessionGeneration = 0;
   #signalGeneration = 0;
-  #projectsFetchedAt = 0;
+  #projectsFetchedAt: number | null = null;
+  #grantedFetchedAt: number | null = null;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
   #watchedPullRequest: string | null = null;
+  #watchedSessionHasPullRequest = false;
   #refreshesInFlight = 0;
   #eventRefreshing = false;
   #eventRefreshPending = false;
@@ -278,8 +305,9 @@ export class Workspace {
     }
   }
 
-  watchPullRequests(name: string | null) {
+  watchPullRequests(name: string | null, sessionHasPullRequest: boolean) {
     this.#watchedPullRequest = name;
+    this.#watchedSessionHasPullRequest = sessionHasPullRequest;
     this.#stopPullRequestPoll();
     if (name === null || !this.online) {
       return;
@@ -294,6 +322,14 @@ export class Workspace {
 
   approvalFor(name: string): Approval | null {
     return this.approvals.find((approval) => approval.session === name) ?? null;
+  }
+
+  approvalWaitMs(name: string): number | null {
+    const approval = this.approvalFor(name);
+    if (approval === null) {
+      return null;
+    }
+    return Math.max(0, this.now - (this.approvalsReadAt - approval.ageMs));
   }
 
   approvalRemaining(approval: Approval): number {
@@ -350,6 +386,7 @@ export class Workspace {
       if (this.#outlived(lifetime)) {
         return;
       }
+      this.#grantedFetchedAt = null;
       await this.refresh();
     } finally {
       this.answeringApproval = null;
@@ -687,20 +724,25 @@ export class Workspace {
       const reply = await runCommand(args, language);
       return { reply, sentAt, receivedAt: Date.now() };
     };
-    const projectsDue = Date.now() - this.#projectsFetchedAt >= projectListMilliseconds;
-    const projectCall = projectsDue ? runCommand(["project", "list", "--json"], language) : null;
-    const [healthCall, overview, approvals, infos, usageCall, hosts, schedules, projectList] =
+    const now = Date.now();
+    const projectCall = isDue(this.#projectsFetchedAt, projectListMilliseconds, now)
+      ? runCommand(["project", "list", "--json"], language)
+      : null;
+    const grantedCall = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
+      ? runCommand(grantedArgv(), language)
+      : null;
+    const [health, overview, approvals, granted, infos, usageCall, hosts, schedules, projectList] =
       await Promise.all([
-        timed(["health", "--json"]),
+        this.health.refresh(language),
         runCommand(["session", "overview"], language),
         runCommand(["approve", "list", "--json"], language),
+        grantedCall,
         runCommand(["session", "info"], language),
         timed(["usage", "--range", "24h", "--json"]),
         runCommand(["host", "list", "--json"], language),
         runCommand(["schedule", "list", "--json"], language),
         projectCall,
       ]);
-    const health = healthCall.reply;
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
       return;
@@ -708,11 +750,12 @@ export class Workspace {
     this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
       this.hostRows = list;
     });
-    this.#settle("health", readSignal(health, parseDaemonVersion, "health"), (version) => {
-      this.version = version;
-    });
+    if (health.ok) {
+      this.version = health.value.daemon.version;
+    }
     this.#settle("overview", readSignal(overview, parseOverview, "overview"), (overviews) => {
       this.overviews = overviews;
+      this.#retitle();
     });
     this.#settle("approvals", readSignal(approvals, parseApprovals, "approvals"), (list) => {
       this.approvalDetails = withoutVanished(this.approvalDetails, this.approvals, list);
@@ -720,8 +763,13 @@ export class Workspace {
       this.approvalsReadAt = Date.now();
       this.#announceApprovals();
     });
+    if (granted !== null) {
+      this.grantedToday = grantedTodayOf(granted);
+      this.#grantedFetchedAt = Date.now();
+    }
     this.#settle("sessionInfo", readSignal(infos, parseSessionInfo, "sessionInfo"), (infoMap) => {
       this.sessionInfos = infoMap;
+      this.#retitle();
     });
     this.#settle("usage", readSignal(usage, parseDailySpend, "usage"), (spend) => {
       this.dailySpend = spend;
@@ -924,16 +972,16 @@ export class Workspace {
       this.#clearFault(signal);
       return;
     }
-    this.signalFaults = { ...this.signalFaults, [signal]: reading.fault };
+    this.#settledFaults = { ...this.#settledFaults, [signal]: reading.fault };
   }
 
   #clearFault(signal: SignalName) {
-    if (this.signalFaults[signal] === undefined) {
+    if (this.#settledFaults[signal] === undefined) {
       return;
     }
-    const remaining = { ...this.signalFaults };
+    const remaining = { ...this.#settledFaults };
     delete remaining[signal];
-    this.signalFaults = remaining;
+    this.#settledFaults = remaining;
   }
 
   async #fetchPullRequest(name: string, lifetime: number): Promise<PullRequestView | null> {
@@ -946,7 +994,7 @@ export class Workspace {
     }
     const read = readingOutcome(show, parsePullRequestShow, "session pr show");
     if (!read.ok) {
-      return { kind: "unavailable", reason: refusalReason(read) };
+      return { kind: "unavailable", reason: refusalReason(read, translator(this.#language)) };
     }
     if (!read.value.recorded) {
       return { kind: "unrecorded" };
@@ -974,7 +1022,10 @@ export class Workspace {
       kind: "loaded",
       pr,
       details,
-      checks: checksView(readingOutcome(checks, parseChecks, "session pr checks")),
+      checks: checksView(
+        readingOutcome(checks, parseChecks, "session pr checks"),
+        translator(this.#language),
+      ),
     };
   }
 
@@ -996,12 +1047,20 @@ export class Workspace {
     }
     const read = readingOutcome(status, parsePullRequestDetails, "session pr status");
     if (!read.ok) {
-      return { kind: "unavailable", reason: refusalReason(read) };
+      return { kind: "unavailable", reason: refusalReason(read, translator(this.#language)) };
     }
     if (this.sessions.some((session) => session.name === name)) {
       this.#pullRequestDetails.set(name, { number, details: read.value });
     }
     return { kind: "loaded", details: read.value };
+  }
+
+  #titleOfName(name: string): string {
+    return this.sessionInfos.get(name)?.title || this.overviews.get(name)?.title || "";
+  }
+
+  #retitle() {
+    this.sessions = withTitles(this.sessions, (name) => this.#titleOfName(name));
   }
 
   async #loadSessions(): Promise<SessionFetch | null> {
@@ -1025,7 +1084,7 @@ export class Workspace {
       this.#goOffline(fetched.failure);
       return;
     }
-    this.sessions = fetched.sessions;
+    this.sessions = withTitles(fetched.sessions, (name) => this.#titleOfName(name));
     this.#forgetVanishedPullRequests();
     const wasOnline = this.online;
     this.#goOnline();
@@ -1186,7 +1245,7 @@ export class Workspace {
   }
 
   #startPullRequestPoll() {
-    if (this.#pullRequestPoll === null) {
+    if (this.#pullRequestPoll === null && this.#watchedSessionHasPullRequest) {
       this.#pullRequestPoll = setInterval(() => {
         const name = this.#watchedPullRequest;
         if (name !== null && this.online) {
@@ -1275,18 +1334,18 @@ export class Workspace {
   }
 }
 
-function refusalReason<T>(read: Reading<T>): string | null {
+function refusalReason<T>(read: Reading<T>, translate: Translate): string | null {
   if (read.ok) {
     return null;
   }
-  return read.failure.code === "command_refused" ? read.failure.detail : null;
+  return read.failure.code === "command_refused" ? failureDetail(read.failure, translate) : null;
 }
 
-function checksView(read: Reading<PullRequestCheck[]>): ChecksView {
+function checksView(read: Reading<PullRequestCheck[]>, translate: Translate): ChecksView {
   if (read.ok) {
     return { kind: "loaded", checks: read.value };
   }
-  return { kind: "unavailable", reason: refusalReason(read) };
+  return { kind: "unavailable", reason: refusalReason(read, translate) };
 }
 
 function withUnknownType(types: string[], t: string): string[] {

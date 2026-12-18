@@ -6,6 +6,7 @@ use tokio::process::Command;
 use tokio::time;
 
 use crate::error::LinkError;
+use crate::proxy::ProxyProgram;
 
 const DEFAULT_PATIENCE: Duration = Duration::from_secs(60);
 
@@ -56,12 +57,24 @@ impl ServiceControl {
             detail: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
         })
     }
+
+    /// Starts the daemon through the service manager, then forgets the verb table cached by `proxy`.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`ServiceControl::start`] does, and then the table is kept.
+    pub async fn start_daemon(&self, proxy: &ProxyProgram) -> Result<(), LinkError> {
+        self.start().await?;
+        proxy.forget_verb_bounds();
+        Ok(())
+    }
 }
 
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use crate::error::FailureCode;
+    use crate::fixtures::{SESSION_LIST_TWO_SECONDS, counting_daemon, reads, session_list};
     use crate::scratch::Scratch;
 
     fn fake_herrscher(scratch: &Scratch, on_restart: &str) -> ServiceControl {
@@ -75,6 +88,18 @@ mod tests {
     async fn the_restart_verb_starts_the_daemon() {
         let scratch = Scratch::new("service-accepts");
         fake_herrscher(&scratch, "exit 0").start().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn starting_the_daemon_forgets_the_verb_table() {
+        let scratch = Scratch::new("service-forgets");
+        let log = scratch.path().join("reads");
+        let proxy = counting_daemon(&log, SESSION_LIST_TWO_SECONDS, "exit 0");
+        let control = fake_herrscher(&scratch, "exit 0");
+        proxy.run_command(&session_list()).await.unwrap();
+        control.start_daemon(&proxy).await.unwrap();
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 2);
     }
 
     #[tokio::test]

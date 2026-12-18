@@ -47,15 +47,15 @@ let {
 <style>
   .search {
     height: 28px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     border-radius: 7px;
     border: 1px solid var(--search-line);
     background: var(--search);
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-7);
     color: var(--di);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
   }
 
   .search:focus-within {

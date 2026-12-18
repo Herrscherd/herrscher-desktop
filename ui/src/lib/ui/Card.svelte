@@ -5,13 +5,19 @@ import type { Fidable } from "./fid";
 interface Props extends Fidable {
   tone?: "neutral" | "warn" | "err";
   grow?: boolean;
+  fill?: boolean;
   dense?: boolean;
   flush?: boolean;
   bare?: boolean;
+  snug?: boolean;
   clip?: boolean;
   surface?: "card" | "raised";
   label?: string;
   header?: Snippet;
+  wrapHead?: boolean;
+  paddingCss?: string | undefined;
+  gapCss?: string | undefined;
+  fontSize?: string | undefined;
   children: Snippet;
 }
 
@@ -19,21 +25,27 @@ let {
   fid = undefined,
   tone = "neutral",
   grow = false,
+  fill = false,
   dense = false,
   flush = false,
   bare = false,
+  snug = false,
   clip = false,
   surface = "card",
   label,
   header,
+  wrapHead = false,
+  paddingCss = undefined,
+  gapCss = undefined,
+  fontSize = undefined,
   children,
 }: Props = $props();
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:dense class:flush class:bare class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:padding={paddingCss} style:gap={gapCss} style:font-size={fontSize} {...group}>
   {#if header}
-    <div class="head">{@render header()}</div>
+    <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
   <div class="body">{@render children()}</div>
 </div>
@@ -48,6 +60,11 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card.grow {
     flex: 1 1 0;
+  }
+
+  .card.fill {
+    display: flex;
+    flex-direction: column;
   }
 
   .card[data-surface="raised"] {
@@ -66,30 +83,37 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .head {
     height: 38px;
-    padding: 0 10px 0 14px;
+    padding: 0 var(--space-10) 0 var(--space-14);
     border-bottom: 1px solid var(--line);
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: var(--space-8);
+    font-size: var(--fs-12-5);
     font-weight: 500;
     color: var(--fg);
   }
 
+  .head.wrap {
+    height: auto;
+    min-height: 38px;
+    flex-wrap: wrap;
+    padding-block: var(--space-5);
+  }
+
   .body {
-    padding: 12px 14px;
+    padding: var(--space-12) var(--space-14);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .card.dense .body {
-    padding: 10px 12px;
-    gap: 4px;
+    padding: var(--space-10) var(--space-12);
+    gap: var(--space-4);
   }
 
   .card.flush .body {
-    padding: 4px 14px;
+    padding: var(--space-4) var(--space-14);
     gap: 0;
   }
 
@@ -97,8 +121,17 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     overflow: hidden;
   }
 
+  .card.snug .body {
+    padding: 0 var(--space-10);
+    font-size: var(--fs-12);
+  }
+
   .card.bare .body {
     padding: 0;
     gap: 0;
+  }
+
+  .card.fill > .body {
+    flex: 1 1 auto;
   }
 </style>

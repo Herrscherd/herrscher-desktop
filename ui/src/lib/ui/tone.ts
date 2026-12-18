@@ -6,16 +6,20 @@ export type Tone =
   | "ok"
   | "warn"
   | "err"
+  | "ci-failed"
   | "info"
   | "agent"
+  | "sage"
   | "pri"
-  | "title";
+  | "title"
+  | "title-active";
 
-export type Gap = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8;
+export type Gap = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 
-export type Wash = "foot" | "warn-faint";
+export type Wash = "foot" | "line" | "warn-faint";
 
 export const washTokens: Record<Wash, string> = {
   foot: "var(--foot)",
+  line: "var(--line)",
   "warn-faint": "var(--warn-faint)",
 };
