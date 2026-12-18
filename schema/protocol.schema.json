@@ -637,8 +637,14 @@
         "who": {
           "type": "string"
         },
+        "origin": {
+          "type": "string"
+        },
         "text": {
           "type": "string"
+        },
+        "notice": {
+          "$ref": "#/$defs/Notice"
         },
         "value": {
           "type": "string"
@@ -688,6 +694,9 @@
           },
           "type": "array"
         },
+        "turn": {
+          "$ref": "#/$defs/TurnContext"
+        },
         "session_incarnation": {
           "type": "string"
         },
@@ -696,6 +705,9 @@
         },
         "agent": {
           "type": "string"
+        },
+        "delegated": {
+          "type": "boolean"
         },
         "coordination": {
           "$ref": "#/$defs/CoordinationEvent"
@@ -711,6 +723,9 @@
         },
         "tool_call": {
           "$ref": "#/$defs/ToolCall"
+        },
+        "at_ms": {
+          "type": "integer"
         },
         "protocol": {
           "type": "integer",
@@ -825,7 +840,949 @@
         "code": {
           "type": "integer",
           "maximum": 65535,
-          "minimum": 0
+          "minimum": 0,
+          "x-notice-codes": [
+            {
+              "code": 1,
+              "key": "session.not_found",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 2,
+              "key": "session.exists",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 3,
+              "key": "agent.unknown",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 4,
+              "key": "session.created",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 5,
+              "key": "session.closed",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 6,
+              "key": "internal.unexpected",
+              "params": [
+                "Detail"
+              ]
+            },
+            {
+              "code": 7,
+              "key": "setting.invalid",
+              "params": [
+                "Setting",
+                "Value"
+              ]
+            },
+            {
+              "code": 8,
+              "key": "setting.missing",
+              "params": [
+                "Settings"
+              ]
+            },
+            {
+              "code": 9,
+              "key": "node.merged",
+              "params": []
+            },
+            {
+              "code": 10,
+              "key": "compact.unavailable",
+              "params": [
+                "Reason"
+              ]
+            },
+            {
+              "code": 11,
+              "key": "compaction.done",
+              "params": []
+            },
+            {
+              "code": 12,
+              "key": "address.plaintext_refused",
+              "params": [
+                "Address"
+              ]
+            },
+            {
+              "code": 13,
+              "key": "compact.timeout_invalid",
+              "params": []
+            },
+            {
+              "code": 14,
+              "key": "compact.instruction_refused",
+              "params": []
+            },
+            {
+              "code": 15,
+              "key": "compact.no_thread",
+              "params": []
+            },
+            {
+              "code": 16,
+              "key": "session.limit",
+              "params": [
+                "Count"
+              ]
+            },
+            {
+              "code": 17,
+              "key": "home.missing",
+              "params": []
+            },
+            {
+              "code": 18,
+              "key": "host.none_registered",
+              "params": []
+            },
+            {
+              "code": 19,
+              "key": "service.control_unavailable",
+              "params": []
+            },
+            {
+              "code": 20,
+              "key": "model.required",
+              "params": []
+            },
+            {
+              "code": 21,
+              "key": "cmd.explicit_refused",
+              "params": []
+            },
+            {
+              "code": 22,
+              "key": "value.invalid",
+              "params": [
+                "Field",
+                "Value"
+              ]
+            },
+            {
+              "code": 23,
+              "key": "agent.shared_refused",
+              "params": [
+                "Agent"
+              ]
+            },
+            {
+              "code": 24,
+              "key": "approval.mode_unknown",
+              "params": [
+                "Mode",
+                "Modes"
+              ]
+            },
+            {
+              "code": 25,
+              "key": "agent.exists",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 26,
+              "key": "agent.invalid_name",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 27,
+              "key": "agent.not_found",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 28,
+              "key": "home.type_unsupported",
+              "params": [
+                "Type"
+              ]
+            },
+            {
+              "code": 29,
+              "key": "entity.not_found",
+              "params": [
+                "Kind",
+                "Name"
+              ]
+            },
+            {
+              "code": 30,
+              "key": "entity.unknown",
+              "params": [
+                "Kind",
+                "Name"
+              ]
+            },
+            {
+              "code": 31,
+              "key": "schedule.not_found",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 32,
+              "key": "channel.kind_under",
+              "params": [
+                "Channel",
+                "Kind",
+                "Kinds"
+              ]
+            },
+            {
+              "code": 33,
+              "key": "channel.kind_home",
+              "params": [
+                "Channel",
+                "Kind",
+                "Kinds"
+              ]
+            },
+            {
+              "code": 34,
+              "key": "value.invalid_hint",
+              "params": [
+                "Field",
+                "Hint",
+                "Value"
+              ]
+            },
+            {
+              "code": 35,
+              "key": "session.close_dirty",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 36,
+              "key": "health.connected",
+              "params": []
+            },
+            {
+              "code": 37,
+              "key": "health.signed_in_as",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 38,
+              "key": "health.not_logged_in",
+              "params": []
+            },
+            {
+              "code": 39,
+              "key": "health.rate_limited",
+              "params": []
+            },
+            {
+              "code": 40,
+              "key": "health.credentials_refused",
+              "params": []
+            },
+            {
+              "code": 41,
+              "key": "health.unreachable",
+              "params": [
+                "Reason"
+              ]
+            },
+            {
+              "code": 42,
+              "key": "health.env_missing",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 43,
+              "key": "health.remedy_run",
+              "params": [
+                "Command"
+              ]
+            },
+            {
+              "code": 44,
+              "key": "health.remedy_env_restart",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 45,
+              "key": "account.fallback",
+              "params": [
+                "From",
+                "To"
+              ]
+            },
+            {
+              "code": 46,
+              "key": "account.no_quota",
+              "params": [
+                "Account",
+                "Backend"
+              ]
+            },
+            {
+              "code": 47,
+              "key": "turn.interrupted",
+              "params": []
+            },
+            {
+              "code": 48,
+              "key": "session.resume_lost",
+              "params": []
+            },
+            {
+              "code": 49,
+              "key": "health.repo_access_unreadable",
+              "params": [
+                "Reason",
+                "Repo"
+              ]
+            },
+            {
+              "code": 50,
+              "key": "project.not_found",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 51,
+              "key": "project.exists",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 52,
+              "key": "repo.not_in_project",
+              "params": [
+                "Project",
+                "Repo"
+              ]
+            },
+            {
+              "code": 53,
+              "key": "repo.ambiguous",
+              "params": [
+                "Project",
+                "Repos"
+              ]
+            },
+            {
+              "code": 54,
+              "key": "repo.not_found",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 55,
+              "key": "turn.mcp_signin_required",
+              "params": [
+                "Command",
+                "Name"
+              ]
+            },
+            {
+              "code": 56,
+              "key": "turn.mcp_signin_expired",
+              "params": [
+                "Names"
+              ]
+            },
+            {
+              "code": 57,
+              "key": "turn.token_ceiling",
+              "params": [
+                "Margin",
+                "Spent"
+              ]
+            },
+            {
+              "code": 58,
+              "key": "connector.sign_in",
+              "params": [
+                "Family",
+                "Instance",
+                "Kind",
+                "Link"
+              ]
+            },
+            {
+              "code": 59,
+              "key": "connector.sign_in_oauth",
+              "params": [
+                "Family",
+                "Instance",
+                "Kind",
+                "Link"
+              ]
+            },
+            {
+              "code": 60,
+              "key": "connector.sign_in_link_stays",
+              "params": [
+                "Family",
+                "Instance"
+              ]
+            },
+            {
+              "code": 61,
+              "key": "connector.reconnect",
+              "params": [
+                "Family",
+                "Instance",
+                "Kind"
+              ]
+            },
+            {
+              "code": 62,
+              "key": "session.pr_merged",
+              "params": [
+                "Name",
+                "Number"
+              ]
+            },
+            {
+              "code": 63,
+              "key": "session.pr_closed",
+              "params": [
+                "Name",
+                "Number"
+              ]
+            },
+            {
+              "code": 64,
+              "key": "session.prepare_failed",
+              "params": [
+                "Detail",
+                "Name"
+              ]
+            },
+            {
+              "code": 65,
+              "key": "session.launch_failed",
+              "params": [
+                "Detail",
+                "Name"
+              ]
+            },
+            {
+              "code": 66,
+              "key": "selftools.refused",
+              "params": [
+                "Detail",
+                "Subject"
+              ]
+            },
+            {
+              "code": 67,
+              "key": "selftools.ran_asked",
+              "params": [
+                "Subject"
+              ]
+            },
+            {
+              "code": 68,
+              "key": "selftools.ran_steward",
+              "params": [
+                "Subject"
+              ]
+            },
+            {
+              "code": 69,
+              "key": "selftools.ran_direct",
+              "params": [
+                "Subject"
+              ]
+            },
+            {
+              "code": 70,
+              "key": "selftools.failed_asked",
+              "params": [
+                "Detail",
+                "Subject"
+              ]
+            },
+            {
+              "code": 71,
+              "key": "selftools.failed_steward",
+              "params": [
+                "Detail",
+                "Subject"
+              ]
+            },
+            {
+              "code": 72,
+              "key": "selftools.failed_direct",
+              "params": [
+                "Detail",
+                "Subject"
+              ]
+            },
+            {
+              "code": 73,
+              "key": "daemon.env_requested",
+              "params": [
+                "Key",
+                "Reason"
+              ]
+            },
+            {
+              "code": 74,
+              "key": "connector.link_unrecorded",
+              "params": []
+            },
+            {
+              "code": 75,
+              "key": "operator.ledger_unreadable",
+              "params": [
+                "Family"
+              ]
+            },
+            {
+              "code": 76,
+              "key": "connector.add_requested",
+              "params": [
+                "Command",
+                "Family",
+                "Instance",
+                "Kind"
+              ]
+            },
+            {
+              "code": 77,
+              "key": "daemon.restart_resumed",
+              "params": []
+            },
+            {
+              "code": 78,
+              "key": "session.banner.worktree",
+              "params": [
+                "Branch",
+                "Command",
+                "Name",
+                "Path",
+                "Project",
+                "Repo"
+              ]
+            },
+            {
+              "code": 79,
+              "key": "session.banner.worktree_model",
+              "params": [
+                "Branch",
+                "Command",
+                "Model",
+                "Name",
+                "Path",
+                "Project",
+                "Repo"
+              ]
+            },
+            {
+              "code": 80,
+              "key": "session.banner.shared",
+              "params": [
+                "Command",
+                "Name",
+                "Project",
+                "Repo"
+              ]
+            },
+            {
+              "code": 81,
+              "key": "session.banner.shared_model",
+              "params": [
+                "Command",
+                "Model",
+                "Name",
+                "Project",
+                "Repo"
+              ]
+            },
+            {
+              "code": 82,
+              "key": "session.banner.not_git",
+              "params": [
+                "Command",
+                "Name",
+                "Project",
+                "Repo"
+              ]
+            },
+            {
+              "code": 83,
+              "key": "session.banner.not_git_model",
+              "params": [
+                "Command",
+                "Model",
+                "Name",
+                "Project",
+                "Repo"
+              ]
+            },
+            {
+              "code": 84,
+              "key": "session.mcp_profile",
+              "params": [
+                "Dropped",
+                "Kept",
+                "Role"
+              ]
+            },
+            {
+              "code": 85,
+              "key": "session.mcp_profile.kept_none",
+              "params": [
+                "Dropped",
+                "Role"
+              ]
+            },
+            {
+              "code": 86,
+              "key": "session.mcp_profile.dropped_none",
+              "params": [
+                "Kept",
+                "Role"
+              ]
+            },
+            {
+              "code": 87,
+              "key": "session.mcp_profile.none",
+              "params": [
+                "Role"
+              ]
+            },
+            {
+              "code": 88,
+              "key": "session.base_ignored",
+              "params": [
+                "Ref"
+              ]
+            },
+            {
+              "code": 89,
+              "key": "session.base_ignored_shared",
+              "params": [
+                "Ref"
+              ]
+            },
+            {
+              "code": 90,
+              "key": "session.workdir_gone",
+              "params": [
+                "Detail",
+                "Name"
+              ]
+            },
+            {
+              "code": 91,
+              "key": "session.banner.no_repo_worktree",
+              "params": [
+                "Branch",
+                "Command",
+                "Name",
+                "Path"
+              ]
+            },
+            {
+              "code": 92,
+              "key": "session.banner.no_repo_worktree_model",
+              "params": [
+                "Branch",
+                "Command",
+                "Model",
+                "Name",
+                "Path"
+              ]
+            },
+            {
+              "code": 93,
+              "key": "session.banner.no_repo_shared",
+              "params": [
+                "Command",
+                "Name"
+              ]
+            },
+            {
+              "code": 94,
+              "key": "session.banner.no_repo_shared_model",
+              "params": [
+                "Command",
+                "Model",
+                "Name"
+              ]
+            },
+            {
+              "code": 95,
+              "key": "session.banner.no_repo_not_git",
+              "params": [
+                "Command",
+                "Name"
+              ]
+            },
+            {
+              "code": 96,
+              "key": "session.banner.no_repo_not_git_model",
+              "params": [
+                "Command",
+                "Model",
+                "Name"
+              ]
+            },
+            {
+              "code": 97,
+              "key": "connector.notice",
+              "params": [
+                "Text"
+              ]
+            },
+            {
+              "code": 98,
+              "key": "connector.withdraw_stuck",
+              "params": [
+                "Family",
+                "Instance"
+              ]
+            },
+            {
+              "code": 99,
+              "key": "operator.post_undrawn",
+              "params": [
+                "Family"
+              ]
+            },
+            {
+              "code": 100,
+              "key": "memory.restored",
+              "params": [
+                "Key"
+              ]
+            },
+            {
+              "code": 101,
+              "key": "skill.approved",
+              "params": [
+                "Key"
+              ]
+            },
+            {
+              "code": 102,
+              "key": "skill.revoked",
+              "params": [
+                "Key"
+              ]
+            },
+            {
+              "code": 103,
+              "key": "project.no_repo",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 104,
+              "key": "session.project_set",
+              "params": [
+                "Name",
+                "Project"
+              ]
+            },
+            {
+              "code": 105,
+              "key": "session.access_refused",
+              "params": [
+                "Reason"
+              ]
+            },
+            {
+              "code": 106,
+              "key": "agent.vendor_down",
+              "params": [
+                "Model",
+                "Vendor"
+              ]
+            },
+            {
+              "code": 107,
+              "key": "agent.fallback_down",
+              "params": [
+                "FallbackVendor",
+                "Vendor"
+              ]
+            },
+            {
+              "code": 108,
+              "key": "health.interface_declaration",
+              "params": []
+            },
+            {
+              "code": 109,
+              "key": "health.interface_icon",
+              "params": []
+            },
+            {
+              "code": 110,
+              "key": "health.interface_text",
+              "params": []
+            },
+            {
+              "code": 111,
+              "key": "health.interface_catalog",
+              "params": []
+            },
+            {
+              "code": 112,
+              "key": "health.interface_verb",
+              "params": []
+            },
+            {
+              "code": 113,
+              "key": "approval.request_not_waiting",
+              "params": [
+                "Request"
+              ]
+            },
+            {
+              "code": 114,
+              "key": "session.choice_refused",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 115,
+              "key": "session.not_checkpointable",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 116,
+              "key": "approval.pick_malformed",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 117,
+              "key": "approval.pick_not_owned",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 118,
+              "key": "approve.ask_unauthenticated",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 119,
+              "key": "mcp.header_unauthenticated",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 120,
+              "key": "mcp.header_not_yours",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 121,
+              "key": "mcp.header_unavailable",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 122,
+              "key": "mcp.header_insecure",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 123,
+              "key": "account.token_refused",
+              "params": [
+                "Command",
+                "Name"
+              ]
+            },
+            {
+              "code": 124,
+              "key": "account.token_exhausted",
+              "params": [
+                "Name"
+              ]
+            },
+            {
+              "code": 125,
+              "key": "host.offline",
+              "params": [
+                "Host"
+              ]
+            },
+            {
+              "code": 126,
+              "key": "quota.low",
+              "params": [
+                "Account",
+                "Backend",
+                "Percent"
+              ]
+            },
+            {
+              "code": 127,
+              "key": "skill.pending",
+              "params": [
+                "Key"
+              ]
+            },
+            {
+              "code": 128,
+              "key": "session.checks_red",
+              "params": [
+                "Name",
+                "Number"
+              ]
+            }
+          ]
         },
         "args": {
           "items": {
@@ -922,7 +1879,7 @@
           },
           "type": "array"
         },
-        "Vendor": {
+        "Backend": {
           "type": "string"
         },
         "Model": {
@@ -934,8 +1891,34 @@
         "Project": {
           "type": "string"
         },
+        "Repo": {
+          "type": "string"
+        },
         "Dir": {
           "type": "string"
+        },
+        "Base": {
+          "type": "string"
+        },
+        "Host": {
+          "type": "string"
+        },
+        "Branch": {
+          "type": "string"
+        },
+        "Account": {
+          "type": "string"
+        },
+        "Title": {
+          "type": "string"
+        },
+        "BranchCommits": {
+          "type": "integer",
+          "description": "Commits the session's branch holds beyond its base, capped by the host: the cap value means that many or more."
+        },
+        "MessageCount": {
+          "type": "integer",
+          "description": "User and assistant messages in the session's transcript. Assistant turns with no text, such as those made only of tool calls, and notice or system entries are not counted."
         },
         "Archived": {
           "type": "boolean"
@@ -945,6 +1928,12 @@
         },
         "LastTs": {
           "type": "string"
+        },
+        "LaunchedAt": {
+          "type": "string"
+        },
+        "ToolAccess": {
+          "$ref": "#/$defs/ToolAccess"
         },
         "ContextTokens": {
           "type": "integer"
@@ -960,6 +1949,9 @@
         },
         "PullRequest": {
           "$ref": "#/$defs/SessionPullRequest"
+        },
+        "Issue": {
+          "$ref": "#/$defs/SessionIssue"
         }
       },
       "additionalProperties": false,
@@ -970,18 +1962,37 @@
         "ChannelID",
         "Type",
         "Gateways",
-        "Vendor",
+        "Backend",
         "Model",
         "Effort",
         "Project",
         "Dir",
         "Archived",
         "Resumable",
-        "LastTs",
         "ContextTokens",
         "AutoCompactPercent",
         "ContextWindow",
         "Language"
+      ]
+    },
+    "SessionIssue": {
+      "properties": {
+        "Number": {
+          "type": "integer"
+        },
+        "Checked": {
+          "type": "integer"
+        },
+        "Total": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "Number",
+        "Checked",
+        "Total"
       ]
     },
     "SessionList": {
@@ -1003,6 +2014,16 @@
         },
         "URL": {
           "type": "string"
+        },
+        "Checks": {
+          "type": "string",
+          "enum": [
+            "none",
+            "pending",
+            "passed",
+            "failed",
+            "action_required"
+          ]
         }
       },
       "additionalProperties": false,
@@ -1052,6 +2073,16 @@
         "state"
       ]
     },
+    "ToolAccess": {
+      "type": "string",
+      "enum": [
+        "read_only",
+        "ask",
+        "accept_edits",
+        "allowlist",
+        "unrestricted"
+      ]
+    },
     "ToolCall": {
       "properties": {
         "id": {
@@ -1093,11 +2124,641 @@
         "failed"
       ]
     },
+    "TurnContext": {
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/TurnPlace"
+        },
+        "speaker": {
+          "$ref": "#/$defs/TurnSpeaker"
+        },
+        "shared": {
+          "type": "boolean"
+        },
+        "opening": {
+          "type": "boolean"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recent": {
+          "items": {
+            "$ref": "#/$defs/TurnMessage"
+          },
+          "type": "array"
+        },
+        "quoted": {
+          "$ref": "#/$defs/TurnMessage"
+        },
+        "playbook": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "place",
+        "speaker"
+      ]
+    },
+    "TurnMessage": {
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "author",
+        "text"
+      ]
+    },
     "TurnOutcome": {
       "type": "string",
       "enum": [
         "failed",
         "interrupted"
+      ]
+    },
+    "TurnPlace": {
+      "properties": {
+        "platform": {
+          "type": "string"
+        },
+        "platform_kind": {
+          "type": "string"
+        },
+        "server": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "room_kind": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "TurnSpeaker": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "UIAction": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "run": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "opens": {
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "confirm": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "label"
+      ]
+    },
+    "UIBinding": {
+      "properties": {
+        "verb": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "select": {
+          "type": "string"
+        },
+        "refresh": {
+          "$ref": "#/$defs/UIRefresh"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "verb",
+        "refresh"
+      ]
+    },
+    "UIBlock": {
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "empty": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        },
+        "bind": {
+          "$ref": "#/$defs/UIBinding"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/UIField"
+          },
+          "type": "array"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/UIAction"
+          },
+          "type": "array"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/UIBlock"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ]
+    },
+    "UIBundle": {
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "declaration": {
+          "$ref": "#/$defs/UIDeclaration"
+        },
+        "icons": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "declaration"
+      ]
+    },
+    "UICatalog": {
+      "items": {
+        "$ref": "#/$defs/UICatalogBundle"
+      },
+      "type": "array"
+    },
+    "UICatalogBundle": {
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "messages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/UIMessage"
+          },
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "language",
+        "messages"
+      ]
+    },
+    "UIContributions": {
+      "items": {
+        "$ref": "#/$defs/UIBundle"
+      },
+      "type": "array"
+    },
+    "UIDeclaration": {
+      "properties": {
+        "brand": {
+          "type": "string"
+        },
+        "rail": {
+          "items": {
+            "$ref": "#/$defs/UIRailEntry"
+          },
+          "type": "array"
+        },
+        "views": {
+          "items": {
+            "$ref": "#/$defs/UIView"
+          },
+          "type": "array"
+        },
+        "settings": {
+          "items": {
+            "$ref": "#/$defs/UISettingsPage"
+          },
+          "type": "array"
+        },
+        "panels": {
+          "items": {
+            "$ref": "#/$defs/UIPanel"
+          },
+          "type": "array"
+        },
+        "menus": {
+          "items": {
+            "$ref": "#/$defs/UIMenuItem"
+          },
+          "type": "array"
+        },
+        "palette": {
+          "items": {
+            "$ref": "#/$defs/UIAction"
+          },
+          "type": "array"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/UIStatusItem"
+          },
+          "type": "array"
+        },
+        "notices": {
+          "items": {
+            "$ref": "#/$defs/UINoticeCategory"
+          },
+          "type": "array"
+        },
+        "widgets": {
+          "items": {
+            "$ref": "#/$defs/UIWidget"
+          },
+          "type": "array"
+        },
+        "editors": {
+          "items": {
+            "$ref": "#/$defs/UIEditor"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "UIEditor": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "editor": {
+          "$ref": "#/$defs/UIEditorName"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "editor"
+      ]
+    },
+    "UIEditorName": {
+      "type": "string",
+      "enum": [
+        "code",
+        "codium",
+        "cursor",
+        "zed",
+        "subl",
+        "idea",
+        "goland",
+        "webstorm",
+        "pycharm"
+      ]
+    },
+    "UIField": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "path"
+      ]
+    },
+    "UIMenuItem": {
+      "properties": {
+        "object": {
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/UIAction"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "object",
+        "action"
+      ]
+    },
+    "UIMessage": {
+      "properties": {
+        "zero": {
+          "type": "string"
+        },
+        "one": {
+          "type": "string"
+        },
+        "two": {
+          "type": "string"
+        },
+        "few": {
+          "type": "string"
+        },
+        "many": {
+          "type": "string"
+        },
+        "other": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "other"
+      ]
+    },
+    "UINoticeCategory": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ]
+    },
+    "UIPanel": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "object": {
+          "type": "string"
+        },
+        "root": {
+          "$ref": "#/$defs/UIBlock"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "object",
+        "root"
+      ]
+    },
+    "UIRailEntry": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "badge": {
+          "$ref": "#/$defs/UIBinding"
+        },
+        "opens": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "opens"
+      ]
+    },
+    "UIRefresh": {
+      "properties": {
+        "onEvents": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "everySeconds": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "UISettingsPage": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "settings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "root": {
+          "$ref": "#/$defs/UIBlock"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "title"
+      ]
+    },
+    "UIStatusItem": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "bind": {
+          "$ref": "#/$defs/UIBinding"
+        },
+        "opens": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "bind"
+      ]
+    },
+    "UIView": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "root": {
+          "$ref": "#/$defs/UIBlock"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "root"
+      ]
+    },
+    "UIWidget": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "root": {
+          "$ref": "#/$defs/UIBlock"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "root"
       ]
     }
   },
@@ -1114,6 +2775,14 @@
     {
       "direction": "daemon to client, the ok field of a command given session list --json",
       "name": "SessionList"
+    },
+    {
+      "direction": "daemon to client, the ok field of a command given ui contributions --json",
+      "name": "UIContributions"
+    },
+    {
+      "direction": "daemon to client, the ok field of a command given ui catalog --json",
+      "name": "UICatalog"
     },
     {
       "direction": "client to daemon, events socket, optional first line",

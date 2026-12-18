@@ -265,6 +265,12 @@ describe("noticeLook codes", () => {
     );
   });
 
+  it("tells the user to restart the service after adding the environment variable, in each language", () => {
+    const look = noticeLook({ code: 44, args: [{ name: "Name", value: "ANTHROPIC_API_KEY" }] });
+    expect(translator("en")(look.key, look.params)).toContain("`herrscher service restart`");
+    expect(translator("fr")(look.key, look.params)).toContain("`herrscher service restart`");
+  });
+
   it.each([
     [108, "health.notice.interfaceDeclaration"],
     [109, "health.notice.interfaceIcon"],
