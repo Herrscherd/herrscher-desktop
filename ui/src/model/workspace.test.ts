@@ -1067,6 +1067,38 @@ describe("Workspace notifications", () => {
       expect(workspace.readKeys.has(item.key)).toBe(true);
     });
 
+    it("keeps a checks-red notice unread and opens nothing while the daemon is away", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit({
+        t: "notice",
+        notice: {
+          code: 128,
+          args: [
+            { name: "Name", kind: 1, value: sessionName },
+            { name: "Number", kind: 1, value: "716" },
+          ],
+        },
+        seq: 8,
+        session: "",
+      });
+      const item = workspace.notifications[0];
+      if (item?.kind !== "fleet" || item.session === null) {
+        throw new Error("no checks-red notice with a session");
+      }
+      up = false;
+      await workspace.refresh();
+      expect(workspace.online).toBe(false);
+      workspace.openNotification({ key: item.key, session: item.session });
+      expect(workspace.selectedName).toBeNull();
+      expect(workspace.readKeys.has(item.key)).toBe(false);
+      up = true;
+      await workspace.refresh();
+      expect(workspace.online).toBe(true);
+      workspace.openNotification({ key: item.key, session: item.session });
+      expect(workspace.selectedName).toBe(sessionName);
+      expect(workspace.readKeys.has(item.key)).toBe(true);
+    });
+
     it("does not toast a dismissed notice again when the app-wide feed replays it", async () => {
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));

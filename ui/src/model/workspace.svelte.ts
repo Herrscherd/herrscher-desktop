@@ -410,8 +410,11 @@ export class Workspace {
   }
 
   openNotification(item: { key: string; session: string }) {
-    this.markNotificationRead(item);
+    if (!this.online) {
+      return;
+    }
     this.select(item.session);
+    this.markNotificationRead(item);
   }
 
   dismissToast(key: string) {

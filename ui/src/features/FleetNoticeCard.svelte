@@ -36,6 +36,7 @@ const clock = $derived(
           <Button
             size="sm"
             variant="ghost"
+            disabled={!workspace.online}
             onclick={() => workspace.openNotification({ key: item.key, session })}
           >
             {t("notifications.fleet.openLog")}
