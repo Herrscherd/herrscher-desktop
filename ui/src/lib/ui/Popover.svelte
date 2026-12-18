@@ -8,13 +8,18 @@ interface Props {
   open: boolean;
   label: string;
   id?: string | undefined;
+  fid?: string | undefined;
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
+  centerOffset?: number | undefined;
   fixed?: boolean | undefined;
+  beside?: boolean | undefined;
   flush?: boolean | undefined;
+  padded?: boolean | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
+  header?: Snippet | undefined;
   footer?: Snippet | undefined;
   children: Snippet;
 }
@@ -23,13 +28,18 @@ let {
   open,
   label,
   id,
+  fid = undefined,
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
+  centerOffset = undefined,
   fixed = false,
+  beside = false,
   flush = false,
+  padded = false,
   onclose,
   trigger,
+  header,
   footer,
   children,
 }: Props = $props();
@@ -46,16 +56,45 @@ function dismissOnEscape(): boolean {
 
 const isTopLayer = useLayer(() => open && dismissible, { dismiss: dismissOnEscape });
 
+function centerX(host: HTMLDivElement, anchor: DOMRect): number {
+  const container = host.offsetParent;
+  const box = container instanceof HTMLElement ? container.getBoundingClientRect() : anchor;
+  return box.left + box.width / 2;
+}
+
+function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
+  if (centerOffset !== undefined) {
+    return centerX(host, anchor) - centerOffset;
+  }
+  return align === "start" ? anchor.left : anchor.right - width;
+}
+
+function cssPixels(name: string): number {
+  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+}
+
+function besideTop(anchor: DOMRect): number {
+  const lowest = window.innerHeight - (pop?.offsetHeight ?? 0) - edgeGap;
+  return Math.max(edgeGap, Math.min(anchor.top + cssPixels("--popover-beside-lift"), lowest));
+}
+
 function place() {
   if (wrapper === undefined) {
     return;
   }
   const anchor = wrapper.getBoundingClientRect();
-  const aligned = align === "start" ? anchor.left : anchor.right - width;
+  const current = untrack(() => placement);
+  if (beside) {
+    const top = besideTop(anchor);
+    if (top !== current.top) {
+      placement = { top, left: current.left };
+    }
+    return;
+  }
+  const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
   const top = anchor.bottom + anchorGap;
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
-  const current = untrack(() => placement);
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
   }
@@ -65,20 +104,34 @@ function keepFocusInside(event: KeyboardEvent) {
   trapTab(event, pop, isTopLayer);
 }
 
+function controlledByTarget(target: EventTarget | null): boolean {
+  return id !== undefined && target instanceof Element && target.closest(`[aria-controls="${id}"]`) !== null;
+}
+
 function dismissOnPress(event: MouseEvent) {
-  if (onclose !== undefined && wrapper !== undefined && !wrapper.contains(event.target as Node)) {
+  if (
+    onclose !== undefined &&
+    wrapper !== undefined &&
+    !wrapper.contains(event.target as Node) &&
+    !controlledByTarget(event.target)
+  ) {
     onclose();
   }
 }
 
 $effect(() => {
-  if (!open || !fixed) {
+  if (!open || !(fixed || beside)) {
     return;
   }
   place();
+  const resizes = new ResizeObserver(place);
+  if (pop !== undefined) {
+    resizes.observe(pop);
+  }
   window.addEventListener("resize", place);
   window.addEventListener("scroll", place, true);
   return () => {
+    resizes.disconnect();
     window.removeEventListener("resize", place);
     window.removeEventListener("scroll", place, true);
   };
@@ -104,10 +157,13 @@ $effect(() => {
     <div
       bind:this={pop}
       {id}
+      data-fid={fid}
       class="pop"
       class:start={align === "start"}
       class:fixed
-      style:top={fixed ? `${placement.top}px` : undefined}
+      class:beside
+      class:padded
+      style:top={fixed || beside ? `${placement.top}px` : undefined}
       style:left={fixed ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
@@ -115,9 +171,13 @@ $effect(() => {
       tabindex="-1"
     >
       <div class="head">
-        <Text weight={500} tone="fg">{label}</Text>
+        {#if header}
+          {@render header()}
+        {:else}
+          <Text weight={500} tone="fg">{label}</Text>
+        {/if}
       </div>
-      <div class="content" class:flush>
+      <div class="content" class:flush={flush || padded}>
         {@render children()}
       </div>
       {#if footer}
@@ -158,6 +218,10 @@ $effect(() => {
     z-index: 30;
   }
 
+  .pop.padded {
+    padding: var(--space-4);
+  }
+
   .pop:focus {
     outline: none;
   }
@@ -171,14 +235,14 @@ $effect(() => {
 
   .head {
     height: 44px;
-    padding: 0 10px 0 14px;
+    padding: 0 var(--space-10) 0 var(--space-14);
     display: flex;
     align-items: center;
     border-bottom: 1px solid var(--line);
   }
 
   .content {
-    padding: 4px;
+    padding: var(--space-4);
   }
 
   .content.flush {
@@ -187,13 +251,35 @@ $effect(() => {
 
   .foot {
     min-height: 34px;
-    padding: 6px 10px 6px 14px;
+    padding: var(--space-6) var(--space-10) var(--space-6) var(--space-14);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-12);
     border-top: 1px solid var(--line);
     background: var(--foot);
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--di);
+  }
+
+  .pop.beside {
+    position: fixed;
+    right: auto;
+    left: calc(var(--rail-width) + var(--space-8));
+    z-index: 30;
+    transform-origin: top left;
+    display: flex;
+    flex-direction: column;
+    max-height: var(--popover-beside-max-height);
+  }
+
+  .pop.beside > .head,
+  .pop.beside > .foot {
+    flex: none;
+  }
+
+  .pop.beside > .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 </style>

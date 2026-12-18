@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
+import { accountLimits } from "./accountLimits.testing";
 import {
   activityText,
   awaitingAgeText,
@@ -13,11 +14,14 @@ import {
   fleetTotals,
   gatewayStrip,
   oldestWaitText,
+  quotaHintOf,
+  rowVendorText,
   sortRows,
   spendText,
   surfaceKey,
   surfaceRows,
   toggleSort,
+  type UsageQuota,
   usageQuotaOf,
 } from "./fleet";
 import type { Approval, Overview, SessionInfo } from "./overview";
@@ -58,16 +62,28 @@ function session(name: string, overrides: Partial<Session> = {}): Session {
     branch: "",
     account: "",
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],
+    pullRequest: null,
+    issue: null,
     usage: null,
     ...overrides,
   };
 }
 
 function overview(name: string, overrides: Partial<Overview> = {}): Overview {
-  return { name, state: "idle", cost: 0, lastTs: null, vendor: null, ...overrides };
+  return {
+    name,
+    state: "idle",
+    cost: 0,
+    lastTs: null,
+    vendor: null,
+    incomplete: false,
+    title: "",
+    ...overrides,
+  };
 }
 
 function info(name: string, overrides: Partial<SessionInfo> = {}): SessionInfo {
@@ -79,6 +95,7 @@ function info(name: string, overrides: Partial<SessionInfo> = {}): SessionInfo {
     dir: "",
     contextTokens: 0,
     contextWindow: 0,
+    title: "",
     ...overrides,
   };
 }
@@ -146,9 +163,51 @@ describe("fleetRows", () => {
     expect(rows[0]).toMatchObject({ title: "Refactor the parser", model: "claude-sonnet-5-5" });
   });
 
+  it("titles the row with the daemon title ahead of the task", () => {
+    const rows = fleetRows(
+      [session("alpha", { task: "Refactor the parser", title: "Parser refactor" })],
+      signals(),
+    );
+    expect(rows[0]?.title).toBe("Parser refactor");
+  });
+
   it("falls back to the session name when there is no task", () => {
     const rows = fleetRows([session("alpha")], signals());
     expect(rows[0]?.title).toBe("alpha");
+  });
+
+  it("keeps a session whose transcript was read in part, with its status and cost unknown", () => {
+    const rows = fleetRows(
+      [session("long-run")],
+      signals({
+        overviews: new Map([
+          ["long-run", overview("long-run", { state: "unknown", cost: null, incomplete: true })],
+        ]),
+      }),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "unknown", cost: null });
+    expect(filterRows(rows, "all", "")).toHaveLength(1);
+  });
+
+  it("gives an incomplete session no activity instant, not even its start time", () => {
+    const rows = fleetRows(
+      [session("long-run", { usage: usage({ startedAt: noon }) })],
+      signals({
+        overviews: new Map([
+          [
+            "long-run",
+            overview("long-run", {
+              state: "unknown",
+              cost: null,
+              lastTs: null,
+              incomplete: true,
+            }),
+          ],
+        ]),
+      }),
+    );
+    expect(rows[0]?.activityAt).toBeNull();
   });
 
   it("prefers usage cost and turns, then falls back to the overview cost", () => {
@@ -284,20 +343,18 @@ describe("usageQuotaOf", () => {
 
   it("returns the most used window across the accounts the daemon reports, whatever the vendor", () => {
     const accounts: AccountLimits[] = [
-      {
+      accountLimits({
         vendor: "claude",
         account: "Personnel",
-        plan: "",
         status: "ready",
         limits: [limit(62, "weekly"), limit(20, "five-hour")],
-      },
-      {
+      }),
+      accountLimits({
         vendor: "codex",
         account: "Work",
-        plan: "",
         status: "ready",
         limits: [limit(95, "weekly")],
-      },
+      }),
     ];
     expect(usageQuotaOf(accounts)).toEqual({
       vendor: "codex",
@@ -309,13 +366,12 @@ describe("usageQuotaOf", () => {
 
   it("reads the quota of a vendor the app has never named", () => {
     const accounts: AccountLimits[] = [
-      {
+      accountLimits({
         vendor: "mistral",
         account: "Labo",
-        plan: "",
         status: "ready",
         limits: [limit(41, "five-hour")],
-      },
+      }),
     ];
     expect(usageQuotaOf(accounts)).toEqual({
       vendor: "mistral",
@@ -326,20 +382,18 @@ describe("usageQuotaOf", () => {
   });
 
   it("breaks a tie on the account name, whatever the order of the accounts", () => {
-    const personal: AccountLimits = {
+    const personal = accountLimits({
       vendor: "claude",
       account: "Personnel",
-      plan: "",
       status: "ready",
       limits: [limit(50, "weekly")],
-    };
-    const work: AccountLimits = {
+    });
+    const work = accountLimits({
       vendor: "claude",
       account: "Travail",
-      plan: "",
       status: "ready",
       limits: [limit(50, "weekly")],
-    };
+    });
     const expected = { vendor: "claude", usedPercent: 50, account: "Personnel", window: "weekly" };
     expect(usageQuotaOf([work, personal])).toEqual(expected);
     expect(usageQuotaOf([personal, work])).toEqual(expected);
@@ -348,9 +402,7 @@ describe("usageQuotaOf", () => {
   it("is null without an account that reports a window", () => {
     expect(usageQuotaOf([])).toBeNull();
     expect(
-      usageQuotaOf([
-        { vendor: "claude", account: "Personnel", plan: "", status: "failed", limits: [] },
-      ]),
+      usageQuotaOf([accountLimits({ vendor: "claude", account: "Personnel", status: "failed" })]),
     ).toBeNull();
   });
 });
@@ -369,6 +421,7 @@ describe("countByKind and fleetTotals", () => {
       paused: 0,
       awaiting: 1,
       working: 2,
+      unknown: 0,
       idle: 0,
     });
   });
@@ -376,16 +429,28 @@ describe("countByKind and fleetTotals", () => {
   it("sums known costs and counts every row as a session", () => {
     expect(fleetTotals(rows)).toEqual({
       sessions: 4,
-      byKind: { archived: 1, paused: 0, awaiting: 1, working: 2, idle: 0 },
+      byKind: { archived: 1, paused: 0, awaiting: 1, working: 2, unknown: 0, idle: 0 },
       cost: 3.5,
+      unknownCost: 1,
     });
+  });
+
+  it("counts the rows whose cost is unknown apart from the sum of the known ones", () => {
+    const totals = fleetTotals([
+      row("known", { kind: "idle", cost: 0 }),
+      row("unpriced", { kind: "unknown", cost: null }),
+      row("unpriced-too", { kind: "idle", cost: null }),
+    ]);
+    expect(totals.cost).toBe(0);
+    expect(totals.unknownCost).toBe(2);
   });
 
   it("returns empty totals for an empty fleet", () => {
     expect(fleetTotals([])).toEqual({
       sessions: 0,
-      byKind: { archived: 0, paused: 0, awaiting: 0, working: 0, idle: 0 },
+      byKind: { archived: 0, paused: 0, awaiting: 0, working: 0, unknown: 0, idle: 0 },
       cost: 0,
+      unknownCost: 0,
     });
   });
 });
@@ -546,8 +611,17 @@ describe("cell and summary texts", () => {
   const now = new Date(2026, 11, 7, 12, 0).getTime();
 
   it("writes a known cost in the language and leaves an unknown cost blank", () => {
-    expect(costText(row("billed", { cost: 1.5 }), "en")).toBe("$1.50");
-    expect(costText(row("unknown", { cost: null }), "en")).toBe("");
+    expect(costText(row("billed", { cost: 1.5 }), "en", english)).toBe("$1.50");
+    expect(costText(row("idle-without-cost", { cost: null }), "en", english)).toBe("");
+  });
+
+  it("writes an unknown cost of an incomplete reading as unknown, never as zero", () => {
+    expect(costText(row("long-run", { kind: "unknown", cost: null }), "en", english)).toBe(
+      "Unknown",
+    );
+    expect(costText(row("long-run", { kind: "unknown", cost: null }), "fr", translator("fr"))).toBe(
+      "Inconnu",
+    );
   });
 
   it("writes the time since the last activity, yesterday, or nothing when unknown", () => {
@@ -623,5 +697,23 @@ describe("gatewayStrip", () => {
       hidden: 2,
     });
     expect(gatewayStrip(["a", "b", "c", "d", "e", "f"])).toEqual({ shown: ["a", "b"], hidden: 4 });
+  });
+});
+
+describe("vendor names in the fleet", () => {
+  it("names the vendor of a row through the registry", () => {
+    expect(rowVendorText(row("a", { vendor: "claude" }), translator("fr"))).toBe("Claude");
+    expect(rowVendorText(row("a", { vendor: "grok" }), english)).toBe("grok");
+    expect(rowVendorText(row("a", { vendor: null }), english)).toBe("");
+  });
+
+  it("names the vendor of a quota in its hint", () => {
+    const quota: UsageQuota = {
+      vendor: "codex",
+      usedPercent: 40,
+      account: "work",
+      window: "weekly",
+    };
+    expect(quotaHintOf(quota, english)).toBe(`Codex, work, ${english("fleet.window.weekly")}`);
   });
 });

@@ -21,7 +21,7 @@ let { width, top = 0, gap = 14, children }: Props = $props();
   .stage {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 0 24px;
+    padding: 0 var(--space-24);
     display: flex;
     flex-direction: column;
     align-items: center;

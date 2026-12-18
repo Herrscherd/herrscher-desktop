@@ -18,7 +18,7 @@ import {
   TextArea,
   TextField,
 } from "../lib/ui";
-import { type AgentDraft, agentCreateArgv, canCreateAgent } from "../model/agentCreation";
+import { type AgentDraft, agentCreateArgv, backendOptionLabel, canCreateAgent } from "../model/agentCreation";
 import {
   type AgentEdit,
   colorChoices,
@@ -31,17 +31,21 @@ import {
 } from "../model/agentFields";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
-import { loadHosts, loadKinds } from "../model/creation";
-import { checkReady, type KindCheck, noticeLook, stateLook } from "../model/health";
+import { loadHosts } from "../model/creation";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
+import { checkReady, type KindCheck, noticeLook } from "../model/health";
+import type { HealthSource } from "../model/health.svelte";
 import { shellQuote } from "../model/shellQuote";
+import { vendorHealthGroup, vendorLabel } from "../model/vendors";
 import ColorSwatches from "./ColorSwatches.svelte";
 
 interface Props {
+  health: HealthSource;
   agents: AgentOption[];
   onclose: (created: string | null) => void;
 }
 
-let { agents, onclose }: Props = $props();
+let { agents, onclose, health }: Props = $props();
 
 const { language, t } = useLocale();
 let name = $state("");
@@ -92,7 +96,7 @@ const listingFailed = $derived(hostFailure !== null || backendFailure !== null);
 const backendNotes = $derived(
   backendKinds.flatMap((kind) => {
     const note = checkReady(kind.state) ? null : (kind.remedy ?? kind.detail);
-    return note === null ? [] : [{ name: kind.name, look: noticeLook(note) }];
+    return note === null ? [] : [{ name: vendorLabel(kind.name, t), look: noticeLook(note) }];
   }),
 );
 const backendGroups = $derived<SelectGroup[]>([
@@ -102,9 +106,7 @@ const backendGroups = $derived<SelectGroup[]>([
       { value: "", label: t("agents.create.backendDefault") },
       ...backendKinds.map((kind) => ({
         value: kind.name,
-        label: checkReady(kind.state)
-          ? kind.name
-          : t("agents.create.backendOption", { name: kind.name, state: t(stateLook(kind.state).key) }),
+        label: backendOptionLabel(kind, t),
         disabled: !checkReady(kind.state),
       })),
     ],
@@ -130,7 +132,7 @@ async function loadChoices() {
   backendFailure = null;
   const [hostListing, backendReading] = await Promise.all([
     loadHosts(language),
-    loadKinds(language, "backends"),
+    health.readKinds(language, vendorHealthGroup),
   ]);
   hosts = hostListing.ok ? hostListing.items : [];
   hostFailure = hostListing.ok ? null : hostListing.failure;
@@ -155,7 +157,7 @@ async function create() {
   }
   if (outcome.reply.kind === "refused") {
     creating = false;
-    refusal = outcome.reply.reason;
+    refusal = detailOrNoDetail(outcome.reply.reason, t);
     return;
   }
   createdName = created;
@@ -174,7 +176,7 @@ async function create() {
     <Kbd>{t("keys.escape")}</Kbd>
   {/snippet}
   <Field variant="form" term={t("agents.create.name")}>
-    <Stack direction="row" align="center" gapCss="16px">
+    <Stack direction="row" align="center" gapCss="var(--space-16)">
       <TextField
         bind:value={name}
         width="200px"
@@ -200,7 +202,7 @@ async function create() {
   </Field>
   <Separator />
   <Field variant="form" term={t("agents.create.backend")}>
-    <Stack direction="row" align="center" gapCss="8px">
+    <Stack direction="row" align="center" gapCss="var(--space-8)">
       <Select bind:value={backend} framed width="230px" label={t("agents.create.backend")} groups={backendGroups} />
       <TextField bind:value={model} width="160px" label={t("agents.field.model")} placeholder={t("agents.notSet")} />
     </Stack>
@@ -213,20 +215,20 @@ async function create() {
   {/if}
   {#if createFailure !== null}
     <Notice
-      lead={t(`failure.${createFailure.code}`)}
-      detail={createFailure.detail === "" ? t("daemon.noDetail") : createFailure.detail}
+      lead={failureLead(createFailure, t)}
+      detail={failureDetail(createFailure, t)}
     />
   {/if}
   {#if hostFailure !== null}
     <Notice
-      lead={t(`failure.${hostFailure.code}`)}
-      detail={hostFailure.detail === "" ? t("daemon.noDetail") : hostFailure.detail}
+      lead={failureLead(hostFailure, t)}
+      detail={failureDetail(hostFailure, t)}
     />
   {/if}
   {#if backendFailure !== null}
     <Notice
-      lead={t(`failure.${backendFailure.code}`)}
-      detail={backendFailure.detail === "" ? t("daemon.noDetail") : backendFailure.detail}
+      lead={failureLead(backendFailure, t)}
+      detail={failureDetail(backendFailure, t)}
     />
   {/if}
   {#each backendNotes as note (note.name)}

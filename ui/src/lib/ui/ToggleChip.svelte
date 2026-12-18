@@ -6,7 +6,7 @@ interface Props {
   label: string;
   pressed: boolean;
   keys: readonly string[];
-  keyshortcuts: string;
+  keyshortcuts?: string | undefined;
   onclick: () => void;
   children: Snippet;
 }
@@ -33,17 +33,17 @@ let { label, pressed, keys, keyshortcuts, onclick, children }: Props = $props();
 <style>
   .toggle-chip {
     height: 24px;
-    padding: 0 6px;
+    padding: 0 var(--space-6);
     border: 0;
     border-radius: 6px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-6);
     flex: none;
     background: none;
     color: var(--di);
     font: inherit;
-    font-size: 11.5px;
+    font-size: var(--fs-11-5);
     cursor: pointer;
     transition:
       background-color var(--motion) ease-out,
@@ -61,6 +61,6 @@ let { label, pressed, keys, keyshortcuts, onclick, children }: Props = $props();
 
   .keys {
     display: inline-flex;
-    gap: 2px;
+    gap: var(--space-2);
   }
 </style>

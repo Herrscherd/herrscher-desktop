@@ -35,7 +35,7 @@ async function copyCommand(value: string) {
   <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
     <BrandMark name={check.name} size="md" letters={2} />
     <Stack gap={0}>
-      <Text tone="fg" size="md" weight={500}>{identityLabel(check)}</Text>
+      <Text tone="fg" size="md" weight={500}>{identityLabel(check, t)}</Text>
       {#if check.account !== ""}
         <Text size="caption" tone="di" mono>{check.account}</Text>
       {/if}

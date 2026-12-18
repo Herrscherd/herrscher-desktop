@@ -2,6 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Banner, Button, Notice, SectionToggle, Stack, Text } from "../lib/ui";
 import { pluginText } from "../model/blockText";
+import { failureDetail, failureLead } from "../model/failure";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import {
@@ -131,8 +132,8 @@ function settingsOf(spec: SettingsSpec, group: string, advanced: boolean): Setti
     <Text tone="di">{t("pluginSettings.loading")}</Text>
   {:else if !page.ok}
     <Notice
-      lead={t(`failure.${page.failure.code}`)}
-      detail={page.failure.detail === "" ? t("daemon.noDetail") : page.failure.detail}
+      lead={failureLead(page.failure, t)}
+      detail={failureDetail(page.failure, t)}
     />
   {:else if loaded !== null && loaded.spec.settings.length === 0}
     <Text tone="di">{t("pluginSettings.empty")}</Text>
@@ -170,7 +171,7 @@ function settingsOf(spec: SettingsSpec, group: string, advanced: boolean): Setti
       </Stack>
     {/if}
     {#each failures as failure (failure.key)}
-      <Notice lead={failure.detail === "" ? t("daemon.noDetail") : failure.detail} detail={titleOfKey(failure.key)} />
+      <Notice lead={failure.detail} detail={titleOfKey(failure.key)} />
     {/each}
     {#if failures.length > 0}
       <Text size="sm" tone="err">{t("pluginSettings.saveFailed")}</Text>

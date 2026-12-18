@@ -15,9 +15,9 @@ let { label, children }: Props = $props();
   .status-bar {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: var(--space-16);
     min-height: 32px;
-    padding: 6px 16px;
+    padding: var(--space-6) var(--space-16);
     overflow-x: auto;
     border-top: 1px solid var(--line);
     background: var(--bg);

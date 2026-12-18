@@ -28,11 +28,11 @@ function onchange(event: Event) {
     display: inline-flex;
     align-items: center;
     height: 26px;
-    padding: 0 10px;
+    padding: 0 var(--space-10);
     border: 1px solid var(--line2);
     border-radius: var(--r-sm);
     color: var(--tx);
-    font-size: 12px;
+    font-size: var(--fs-12);
     cursor: pointer;
   }
   .file-pick:hover {

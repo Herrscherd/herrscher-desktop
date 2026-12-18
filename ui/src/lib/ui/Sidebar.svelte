@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   label: string;
   header: Snippet;
   children: Snippet;
@@ -10,13 +11,14 @@ interface Props {
   width?: number;
   footPadding?: string | undefined;
   fill?: boolean;
+  flush?: boolean;
   element?: HTMLElement | undefined;
 }
 
-let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, fill = false, element = $bindable() }: Props = $props();
+let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, fill = false, flush = false, element = $bindable(), fid = undefined }: Props = $props();
 </script>
 
-<aside bind:this={element} class="sidebar" class:overlay class:fill style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label}>
+<aside bind:this={element} class="sidebar" class:overlay class:fill class:flush style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
   <div class="head">{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
@@ -47,10 +49,10 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
 
   .head {
     min-height: 44px;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     flex: none;
   }
 
@@ -58,7 +60,17 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding-bottom: 8px;
+    padding-bottom: var(--space-8);
+  }
+
+  .foot {
+    min-height: 48px;
+    padding: 0 var(--space-8);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    flex: none;
   }
 
   .sidebar.fill .body {
@@ -68,13 +80,15 @@ let { label, header, children, footer, overlay = false, width = undefined, footP
     padding-bottom: 0;
   }
 
-  .foot {
-    min-height: 48px;
-    padding: 0 8px;
-    border-top: 1px solid var(--line);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: none;
+  .sidebar.flush .head {
+    height: 44px;
+  }
+
+  .sidebar.flush .body {
+    padding-bottom: 0;
+  }
+
+  .sidebar.flush .foot {
+    height: 48px;
   }
 </style>

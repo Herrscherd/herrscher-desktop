@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import type { Locale } from "../i18n/context";
-import { defaultProfile, maxProfileBytes, serializeProfile } from "./profile";
+import {
+  defaultProfile,
+  maxProfileBytes,
+  maxProfileEntries,
+  maxProfileText,
+  serializeProfile,
+} from "./profile";
 import { absentRevision } from "./profileSync";
 import { Registry } from "./registry.svelte";
 
@@ -10,7 +16,11 @@ vi.mock("../daemon", async (importOriginal) => ({
   runCommand: vi.fn(),
 }));
 
-const locale = { language: "en", tp: (_kind: string, key: string) => key } as unknown as Locale;
+const locale = {
+  language: "en",
+  t: (key: string) => key,
+  tp: (_kind: string, key: string) => key,
+} as unknown as Locale;
 
 const staleReason =
   "the interface profile changed since it was read: read it again, merge your changes, then retry";
@@ -22,6 +32,7 @@ interface Fake {
   holds: Array<Promise<void>>;
   log: string[];
   refuseSets: number;
+  silentRefuseSets: number;
   setFailure: Failure | null;
   revisionedReadFails: boolean;
 }
@@ -50,8 +61,8 @@ function done(text: string): CommandOutcome {
   return { ok: true, reply: { kind: "done", text, notice: null, output: null } };
 }
 
-function refused(): CommandOutcome {
-  return { ok: true, reply: { kind: "refused", reason: staleReason, notice: null } };
+function refused(reason: string = staleReason): CommandOutcome {
+  return { ok: true, reply: { kind: "refused", reason, notice: null } };
 }
 
 function failed(failure: Failure): CommandOutcome {
@@ -80,6 +91,10 @@ function setProfile(fake: Fake, argv: string[]): CommandOutcome {
   if (fake.refuseSets > 0) {
     fake.refuseSets -= 1;
     return refused();
+  }
+  if (fake.silentRefuseSets > 0) {
+    fake.silentRefuseSets -= 1;
+    return refused("");
   }
   if (argv[argv.indexOf("--if-revision") + 1] !== revisionOf(fake)) {
     return refused();
@@ -122,11 +137,29 @@ function fakeDaemon(initial: string | null): Fake {
     holds: [],
     log: [],
     refuseSets: 0,
+    silentRefuseSets: 0,
     setFailure: null,
     revisionedReadFails: false,
   };
   vi.mocked(runCommand).mockImplementation(async (argv) => answer(fake, argv));
   return fake;
+}
+
+function oversizedStored(): string {
+  const wide = Array.from({ length: maxProfileEntries }, (_, index) =>
+    `${index}`.padEnd(maxProfileText, "x"),
+  );
+  const layouts = Array.from({ length: 4 }, (_, index) => ({
+    name: `layout ${index}`,
+    rail: { order: wide, hidden: [] },
+    widgets: { order: [], hidden: [] },
+  }));
+  return serializeProfile({
+    ...defaultProfile,
+    rail: { ...defaultProfile.rail, order: wide },
+    widgets: { order: wide, hidden: [] },
+    layouts,
+  });
 }
 
 function holdNextSet(fake: Fake): () => void {
@@ -305,6 +338,45 @@ describe("profile writes", () => {
     expect(registry.profile.appearance).toEqual({ density: "comfortable", accent: "teal" });
   });
 
+  it.each([
+    ["the rail visibility", (registry: Registry) => registry.setHidden("sessions", true)],
+    ["the rail icon", (registry: Registry) => registry.setIcon("sessions", "S")],
+    ["a notice mute", (registry: Registry) => registry.setNoticeMuted("turns", true)],
+  ])("shows a failed write of %s in the global save notice", async (_, write) => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "" };
+    await write(registry);
+    expect(registry.saveNotice).toEqual({
+      lead: "profile.saveFailed",
+      detail: "daemon.noDetail",
+    });
+  });
+
+  it("carries the daemon detail of a failed write into the global save notice", async () => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "socket closed" };
+    await registry.setNoticeMuted("turns", true);
+    expect(registry.saveNotice?.detail).toBe("socket closed");
+  });
+
+  it("clears the global save notice once a later write is saved", async () => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "" };
+    await registry.setNoticeMuted("turns", true);
+    expect(registry.saveNotice).not.toBeNull();
+    await registry.setDensity("compact");
+    expect(registry.saveNotice).toBeNull();
+  });
+
+  it("dismisses the global save notice on demand", async () => {
+    const { registry, fake } = await loaded("");
+    fake.setFailure = { code: "daemon_unreachable", detail: "" };
+    await registry.setNoticeMuted("turns", true);
+    expect(registry.saveNotice).not.toBeNull();
+    registry.dismissSaveNotice();
+    expect(registry.saveNotice).toBeNull();
+  });
+
   it("does not retry a refusal whose revision did not change, and reports it", async () => {
     const { registry, fake } = await loaded("");
     fake.refuseSets = 1;
@@ -312,6 +384,43 @@ describe("profile writes", () => {
     expect(sentWith("set")).toHaveLength(1);
     expect(registry.profileConflict).toBe(false);
     expect(registry.saveFailure?.code).toBe("command_refused");
+  });
+
+  it("reports a refusal that gives no reason, instead of dropping the change without a word", async () => {
+    const { registry, fake } = await loaded("");
+    fake.silentRefuseSets = 1;
+    await registry.setDensity("compact");
+    expect(sentWith("set")).toHaveLength(1);
+    expect(registry.profile.appearance.density).toBe("comfortable");
+    expect(registry.saveFailure).toEqual({ code: "command_refused", detail: "" });
+    expect(registry.profileConflict).toBe(false);
+    expect(registry.profileRefused).toBe(false);
+    expect(fake.text).toBe("");
+  });
+
+  it("refuses an oversized change before sending it, and flags it without a save failure", async () => {
+    const stored = oversizedStored();
+    const { registry, fake } = await loaded(stored);
+    expect(registry.persistent).toBe(true);
+    await registry.saveLayout("fresh");
+    expect(sentWith("set")).toEqual([]);
+    expect(registry.profileRefused).toBe(true);
+    expect(registry.saveFailure).toBeNull();
+    expect(registry.profileConflict).toBe(false);
+    expect(registry.profile.layouts).toHaveLength(4);
+    expect(fake.text).toBe(stored);
+  });
+
+  it("sends nothing to the daemon for an oversized change, not even a re-read, and never reports a save failure", async () => {
+    const stored = oversizedStored();
+    const { registry, fake } = await loaded(stored);
+    fake.revisionedReadFails = true;
+    vi.mocked(runCommand).mockClear();
+    await registry.saveLayout("fresh");
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(registry.profileRefused).toBe(true);
+    expect(registry.saveFailure).toBeNull();
+    expect(fake.text).toBe(stored);
   });
 
   it("reports a failed save without retrying", async () => {

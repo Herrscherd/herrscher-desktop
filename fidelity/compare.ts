@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page, type Response } from "playwright";
+import { boxFailures } from "./boxes.ts";
 import {
   compareScreen,
   type Divergence,
@@ -13,7 +14,8 @@ import {
   styleProperties,
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
-import { loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
+import { measureBoxElements } from "./measure.ts";
+import { type BoxCheck, loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Measured {
   fid: string;
@@ -35,6 +37,12 @@ interface ScreenResult {
   divergences: Divergence[];
   pixelsDiffering: number | null;
   fonts: FontFiles | null;
+  error: string | null;
+}
+
+interface BoxCheckResult {
+  check: BoxCheck;
+  failures: string[];
   error: string | null;
 }
 
@@ -114,12 +122,13 @@ async function servePackagedFont(
 
 async function openPage(
   browser: Browser,
-  target: { url: string; ready: string; packagedFonts: boolean; viewport: Viewport },
+  target: { url: string; readySelector: string; packagedFonts: boolean; viewport: Viewport },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: target.viewport,
     deviceScaleFactor: 1,
     locale: maquetteLocale,
+    timezoneId: "UTC",
   });
   try {
     const fonts = watchFonts(page);
@@ -131,11 +140,37 @@ async function openPage(
         route.fulfill({ contentType: "text/css", body: "" }),
       );
     }
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(`pageerror: ${error.stack ?? error.message}`));
+    page.on("console", (message) => {
+      if (message.type() === "error" || message.type() === "warning") {
+        pageErrors.push(`console.${message.type()}: ${message.text()}`);
+      }
+    });
+    page.on("requestfailed", (request) =>
+      pageErrors.push(`requête échouée: ${request.url()} (${request.failure()?.errorText ?? "?"})`),
+    );
     await page.goto(target.url, { waitUntil: "load" });
     await page.addStyleTag({
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
-    await page.waitForSelector(`[data-fid="${target.ready}"]`, { timeout: 30_000 });
+    try {
+      await page.waitForSelector(target.readySelector, { timeout: 30_000 });
+    } catch (error) {
+      const fids = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
+      );
+      const dialogs = await page.evaluate(() =>
+        [...document.querySelectorAll("[role='dialog']")].map(
+          (node) =>
+            `${node.getAttribute("aria-label") ?? "sans nom"} ${node.outerHTML.slice(0, 240)}`,
+        ),
+      );
+      throw new Error(
+        `ready ${target.readySelector} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
+        { cause: error },
+      );
+    }
     await page.evaluate(() => document.fonts.ready);
     const families = fontFaces.map(({ family }) => `16px "${family}"`);
     const loaded = await page.evaluate(async (faces) => {
@@ -145,10 +180,44 @@ async function openPage(
     if (!loaded) {
       throw new Error(`polices non chargées : ${target.url}`);
     }
+    await waitForLayoutToSettle(page);
     return { page, fonts };
   } catch (error) {
     await page.context().close();
     throw error;
+  }
+}
+
+const settledFrames = 5;
+const maxSettleFrames = 120;
+
+async function waitForLayoutToSettle(page: Page): Promise<void> {
+  const settled = await page.evaluate(
+    async ({ stableFrames, maxFrames }) => {
+      const snapshot = () =>
+        JSON.stringify(
+          [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
+            const rect = element.getBoundingClientRect();
+            return [element.dataset.fid, rect.x, rect.y, rect.width, rect.height];
+          }),
+        );
+      let previous = snapshot();
+      let stable = 0;
+      for (let frame = 0; frame < maxFrames; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const current = snapshot();
+        stable = current === previous ? stable + 1 : 0;
+        previous = current;
+        if (stable >= stableFrames) {
+          return true;
+        }
+      }
+      return false;
+    },
+    { stableFrames: settledFrames, maxFrames: maxSettleFrames },
+  );
+  if (!settled) {
+    throw new Error(`mise en page instable après ${maxSettleFrames} images`);
   }
 }
 
@@ -251,7 +320,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
   try {
     const maquette = await openPage(browser, {
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
-      ready: screen.ready,
+      readySelector: screen.maquetteReady ?? `[data-fid="${screen.ready}"]`,
       packagedFonts: true,
       viewport,
     });
@@ -259,7 +328,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await assertWindowSize(maquette.page, screen);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
-      ready: screen.ready,
+      readySelector: `[data-fid="${screen.ready}"]`,
       packagedFonts: false,
       viewport,
     });
@@ -284,6 +353,44 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
   } finally {
     await Promise.all(opened.map(({ page }) => page.context().close()));
   }
+}
+
+async function runBoxCheck(browser: Browser, check: BoxCheck): Promise<BoxCheckResult> {
+  try {
+    const opened = await openPage(browser, {
+      url: new URL(check.route, appOrigin).toString(),
+      readySelector: `[data-fid="${check.ready}"]`,
+      packagedFonts: false,
+      viewport: config.viewport,
+    });
+    try {
+      const measured = await opened.page.evaluate(measureBoxElements);
+      return {
+        check,
+        failures: boxFailures(check, new Map(Object.entries(measured))),
+        error: null,
+      };
+    } finally {
+      await opened.page.context().close();
+    }
+  } catch (error) {
+    return {
+      check,
+      failures: [],
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function boxMarkdownFor(result: BoxCheckResult): string {
+  const status = result.error === null && result.failures.length === 0 ? "OK" : "ÉCHEC";
+  const body =
+    result.error !== null
+      ? [`Erreur : ${result.error}`]
+      : result.failures.length === 0
+        ? ["Toutes les boîtes sont conformes."]
+        : result.failures.map((failure) => `- ${failure}`);
+  return [`### ${result.check.name} (${status})`, "", ...body, ""].join("\n");
 }
 
 function markdownFor(result: ScreenResult): string {
@@ -311,6 +418,7 @@ function markdownFor(result: ScreenResult): string {
 
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 const results: ScreenResult[] = [];
+const boxResults: BoxCheckResult[] = [];
 try {
   for (const screen of config.screens) {
     try {
@@ -325,15 +433,26 @@ try {
       });
     }
   }
+  for (const check of config.boxChecks) {
+    boxResults.push(await runBoxCheck(browser, check));
+  }
 } finally {
   await browser.close();
 }
 
 await mkdir(reportDir, { recursive: true });
-const summary = ["# Banc de fidélité", "", ...results.map(markdownFor)].join("\n");
+const summary = [
+  "# Banc de fidélité",
+  "",
+  ...results.map(markdownFor),
+  ...(boxResults.length === 0 ? [] : ["## Boîtes", "", ...boxResults.map(boxMarkdownFor)]),
+].join("\n");
 await writeFile(resolve(reportDir, "summary.md"), summary);
 process.stdout.write(`${summary}\n`);
 
-if (results.some((result) => failsGate(result.screen, result))) {
+if (
+  results.some((result) => failsGate(result.screen, result)) ||
+  boxResults.some((result) => result.error !== null || result.failures.length > 0)
+) {
   process.exitCode = 1;
 }

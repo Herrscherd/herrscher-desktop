@@ -85,3 +85,7 @@ export function discardFile(
     language,
   );
 }
+
+export function markPullRequestReady(name: string, language: Language): Promise<Failure | null> {
+  return perform(["session", "pr", "ready", `--name=${name}`], language);
+}

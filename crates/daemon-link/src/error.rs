@@ -44,6 +44,12 @@ pub enum LinkError {
         /// How long the app waited.
         seconds: u64,
     },
+    /// The daemon did not answer the command within the allowed time.
+    #[error("the herrscher daemon gave no answer to the command within {seconds} s")]
+    CommandSilent {
+        /// How long the app waited.
+        seconds: u64,
+    },
 }
 
 /// A stable code for each failure, which the interface translates.
@@ -68,6 +74,8 @@ pub enum FailureCode {
     ServiceRefused,
     /// See [`LinkError::ServiceSilent`].
     ServiceSilent,
+    /// See [`LinkError::CommandSilent`].
+    CommandSilent,
 }
 
 impl LinkError {
@@ -83,6 +91,7 @@ impl LinkError {
             Self::ListenerGone => FailureCode::ListenerGone,
             Self::ServiceRefused { .. } => FailureCode::ServiceRefused,
             Self::ServiceSilent { .. } => FailureCode::ServiceSilent,
+            Self::CommandSilent { .. } => FailureCode::CommandSilent,
         }
     }
 }

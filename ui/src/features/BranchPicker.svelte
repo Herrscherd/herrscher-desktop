@@ -1,5 +1,5 @@
 <script lang="ts">
-import { untrack } from "svelte";
+import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -18,6 +18,7 @@ import {
 import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
 import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import {
   type BranchList,
   type BranchOption,
@@ -31,18 +32,23 @@ interface Props {
   branches: BranchList | null;
   status: BranchPickerStatus;
   ondelete: (argv: string[]) => void;
-  startOpen?: boolean;
 }
 
-let { value = $bindable(""), branches, status, ondelete, startOpen = false }: Props = $props();
+let { value = $bindable(""), branches, status, ondelete }: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 const createId = `${uid}-create`;
-let open = $state(untrack(() => startOpen));
+const branchPopoverCenterOffset = 154;
+const openedByFixture = fixtureOverlay()?.branch ?? false;
 const list = new ListboxState();
+let open = $state(false);
 let query = $state("");
+
+onMount(() => {
+  open = openedByFixture;
+});
 
 const options = $derived(branches === null ? [] : branchOptions(branches));
 const rows = $derived(
@@ -123,11 +129,13 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
   chevronSize={12}
   label={t("newSession.base")}
   triggerLabel={shownBase}
+  fid="branch-popover"
   bind:open
   width={460}
   chevron={false}
   align="start"
   flush
+  centerOffset={branchPopoverCenterOffset}
   {onopen}
 >
   {#snippet content()}
@@ -136,7 +144,7 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
     <Text tone="di" size="xs">{t("newSession.newWorktree")}</Text>
   {/snippet}
   {#snippet panel({ close })}
-    <Stack direction="column" fid="branch-picker">
+    <Stack direction="column">
       <PickerSearch
         bind:value={query}
         label={t("newSession.base")}

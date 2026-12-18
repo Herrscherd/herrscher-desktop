@@ -7,7 +7,7 @@ interface Props {
   sideWidth?: string;
 }
 
-let { side, children, sideWidth = "132px" }: Props = $props();
+let { side, children, sideWidth = "var(--size-132)" }: Props = $props();
 </script>
 
 <div class="split" style:grid-template-columns="{sideWidth} minmax(0, 1fr)">
@@ -22,19 +22,19 @@ let { side, children, sideWidth = "132px" }: Props = $props();
   }
 
   .side {
-    padding: 4px;
+    padding: var(--space-4);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 2px;
+    gap: var(--space-2);
     border-right: 1px solid var(--line);
   }
 
   .main {
     min-width: 0;
-    padding: 4px;
+    padding: var(--space-4);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-6);
   }
 </style>

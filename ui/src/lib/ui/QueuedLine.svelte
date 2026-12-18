@@ -21,10 +21,10 @@ let { label, text, actions }: Props = $props();
 <style>
   .queued {
     height: 36px;
-    padding: 0 6px 0 12px;
+    padding: 0 var(--space-6) 0 var(--space-12);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     border-radius: 10px;
     background: var(--card);
     box-shadow: inset 0 0 0 1px var(--line);
@@ -32,7 +32,7 @@ let { label, text, actions }: Props = $props();
 
   .label {
     flex: none;
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--mu);
     white-space: nowrap;
   }
@@ -40,7 +40,7 @@ let { label, text, actions }: Props = $props();
   .text {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     color: var(--queued);
     white-space: nowrap;
     overflow: hidden;

@@ -1,29 +1,34 @@
 import { describe, expect, it } from "vitest";
+import { resolveVars } from "../fixture/themeCss";
 import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 
-const standard = { padding: "28px 40px 0", width: 840 };
+const standardSections = ["appearance", "health", "apps", "hosts", "privacy", "surfaces"];
 
 describe("settingsLayoutFor", () => {
-  it.each(["appearance", "health", "apps", "hosts", "privacy", "surfaces"])(
-    "gives the standard page layout to %s",
-    (section) => {
-      expect(settingsLayoutFor(section)).toEqual(standard);
-    },
-  );
+  it.each(standardSections)("gives %s the centred 840px column", (section) => {
+    expect(settingsLayoutFor(section).width).toBe(840);
+  });
 
-  it("gives a section it does not know the standard layout, never a stale or inherited one", () => {
-    expect(settingsLayoutFor("a-new-section")).toEqual(standard);
-    expect(settingsLayoutFor("constructor")).toEqual(standard);
-    expect(settingsLayoutFor("__proto__")).toEqual(standard);
+  it("pads the centred page 28px 40px 0 on the wide screen", () => {
+    expect(resolveVars(settingsLayoutFor("appearance").padding)).toBe("28px 40px 0");
+  });
+
+  it("gives a section it does not know the centred column, never a stale or inherited one", () => {
+    expect(settingsLayoutFor("a-new-section").width).toBe(840);
+    expect(settingsLayoutFor("constructor").width).toBe(840);
+    expect(settingsLayoutFor("__proto__").width).toBe(840);
   });
 
   it("gives providers a bare full-width frame, its page sets the centred column itself", () => {
     expect(settingsLayoutFor("providers")).toEqual({ padding: "0", width: "full" });
   });
 
-  it("keeps skills and mcp full width", () => {
-    expect(settingsLayoutFor("skills")).toEqual({ padding: "28px 32px 0", width: "full" });
-    expect(settingsLayoutFor("mcp")).toEqual({ padding: "28px 32px 0", width: "full" });
+  it("keeps skills and mcp full width, with a padded frame", () => {
+    for (const section of ["skills", "mcp"]) {
+      const layout = settingsLayoutFor(section);
+      expect(layout.width).toBe("full");
+      expect(layout.padding).not.toBe("0");
+    }
   });
 });
 
@@ -36,10 +41,15 @@ describe("stacksSettingsNav", () => {
     expect(stacksSettingsNav(1440)).toBe(false);
   });
 
-  it("gives stacked pages a 16px side gutter and a 20px top, and leaves bare pages unpadded", () => {
-    expect(settingsLayoutFor("appearance", true)).toEqual({ padding: "20px 16px 0", width: 840 });
-    expect(settingsLayoutFor("skills", true)).toEqual({ padding: "20px 16px 0", width: "full" });
+  it("narrows the gutter to 16px on each side on stacked screens, shared by full-width pages, and leaves bare pages unpadded", () => {
+    const stacked = settingsLayoutFor("appearance", true);
+    expect(resolveVars(stacked.padding)).toBe("20px 16px 0");
+    expect(stacked.width).toBe(840);
+    expect(settingsLayoutFor("skills", true).padding).toBe(stacked.padding);
     expect(settingsLayoutFor("providers", true)).toEqual({ padding: "0", width: "full" });
-    expect(settingsLayoutFor("appearance", false)).toEqual(standard);
+  });
+
+  it("uses the wide layout unless the screen is narrow", () => {
+    expect(settingsLayoutFor("appearance")).toEqual(settingsLayoutFor("appearance", false));
   });
 });

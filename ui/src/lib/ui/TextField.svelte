@@ -96,24 +96,24 @@ onMount(() => {
   .text-field.airy {
     height: 28px;
     border-radius: 7px;
-    background: rgba(255, 255, 255, 0.02);
-    font-size: 12.5px;
-    line-height: 18.125px;
+    background: var(--field-tint, var(--field-fill));
+    font-size: var(--fs-12-5);
+    line-height: var(--lh-18-125);
   }
 
   .text-field-group {
     display: inline-flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-4);
     box-sizing: border-box;
     height: 28px;
     min-width: 0;
-    padding: 0 var(--field-inset, 8px);
+    padding: 0 var(--field-inset, var(--space-8));
     border-radius: 7px;
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--field-tint, var(--field-fill));
     box-shadow: inset 0 0 0 1px var(--input);
-    font: 12.5px / 1 var(--font);
+    font: var(--fs-12-5) / 1 var(--font);
     color: var(--tx);
   }
 

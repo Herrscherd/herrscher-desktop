@@ -7,6 +7,7 @@ import { wordInitials } from "../model/agents";
 import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
+import { failureDetail, failureLead } from "../model/failure";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { failureOf } from "../model/reviewActions";
@@ -167,7 +168,7 @@ async function loadList() {
 
 {#snippet branchName(worktree: WorktreeRow)}
   <Stack direction="row" gap={2} align="center">
-    <Stack basisCss="14px" align="center">
+    <Stack basisCss="var(--space-14)" align="center">
       {#if worktree.merged === true}
         <Icon glyph={GitBranch} size={13} tone="mu" />
       {:else}
@@ -196,7 +197,7 @@ async function loadList() {
     <Stack direction="column" gap={compact ? 1 : 0}>
       {@render branchName(worktree)}
       {#if worktree.branch !== ""}
-        <Stack paddingCss="0 0 0 22px">
+        <Stack paddingCss="0 0 0 var(--space-22)">
           <Text size="xs" tone="di" mono truncate>{worktree.path}</Text>
         </Stack>
       {/if}
@@ -233,24 +234,24 @@ async function loadList() {
     <Notice lead={t("worktrees.stale")} />
   {/if}
   {#each actionFailures as entry (entry.key)}
-    <Notice lead={t(`failure.${entry.failure.code}`)} detail={entry.failure.detail === "" ? t("daemon.noDetail") : entry.failure.detail} />
+    <Notice lead={failureLead(entry.failure, t)} detail={failureDetail(entry.failure, t)} />
   {/each}
 
   {#if worktrees === null}
     <Text tone="di">{daemonOnline ? t("worktrees.loading") : t("worktrees.offline")}</Text>
   {:else if !worktrees.ok}
     <Notice
-      lead={t(`failure.${worktrees.failure.code}`)}
-      detail={worktrees.failure.detail === "" ? t("daemon.noDetail") : worktrees.failure.detail}
+      lead={failureLead(worktrees.failure, t)}
+      detail={failureDetail(worktrees.failure, t)}
     />
   {:else if worktrees.items.length === 0}
     <Text tone="di">{t("worktrees.none")}</Text>
   {:else}
     <Stack direction="column" gap={3}>
       <Stack direction="row" gap={3}>
-        <Stack basisCss="calc((100% - 24px) / 3)">
+        <Stack basisCss="calc((100% - var(--space-24)) / 3)">
           <Card bare>
-            <Stack direction="column" gap={1} paddingCss="10px 14px">
+            <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
               <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
               <Stack direction="row" gap={2} align="center">
                 <Text size="sm" tone="di" numeric>{worktrees.items.length}</Text>
@@ -267,7 +268,7 @@ async function loadList() {
           <Card label={repo.repo} bare>
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
-                <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize={8} />
+                <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize="var(--fs-8)" />
                 <Stack grow>
                   <Text size="md" weight={500} tone="fg" truncate>{repoShortName(repo.repo)}</Text>
                 </Stack>

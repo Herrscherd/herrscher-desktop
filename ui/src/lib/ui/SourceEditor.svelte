@@ -34,7 +34,7 @@ const changedSet = $derived(new Set(changed));
     display: flex;
     flex: 1;
     min-height: 0;
-    padding: 10px 0;
+    padding: var(--space-10) 0;
     background: var(--source-bg);
     overflow: hidden;
   }
@@ -44,10 +44,10 @@ const changedSet = $derived(new Set(changed));
     flex-direction: column;
     flex: 0 0 auto;
     width: 40px;
-    padding-right: 14px;
+    padding-right: var(--space-14);
     text-align: right;
     font-family: var(--mono, ui-monospace, monospace);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     font-variant-numeric: tabular-nums;
     color: var(--diff-gutter);
   }
@@ -59,14 +59,14 @@ const changedSet = $derived(new Set(changed));
 
   .num {
     height: 21px;
-    line-height: 21px;
+    line-height: var(--lh-21);
   }
 
   .num.mockup {
     box-sizing: border-box;
     width: 40px;
-    padding: 0 14px 0 0;
-    line-height: 18.125px;
+    padding: 0 var(--space-14) 0 0;
+    line-height: var(--lh-18-125);
   }
 
   .num.changed {
@@ -77,15 +77,15 @@ const changedSet = $derived(new Set(changed));
     flex: 1;
     min-width: 0;
     margin: 0;
-    padding: 0 14px 0 0;
+    padding: 0 var(--space-14) 0 0;
     border: 0;
     outline: none;
     resize: none;
     background: transparent;
     color: var(--diff-tx);
     font-family: var(--mono, ui-monospace, monospace);
-    font-size: 12.5px;
-    line-height: 21px;
+    font-size: var(--fs-12-5);
+    line-height: var(--lh-21);
     white-space: pre;
     overflow: auto;
     tab-size: 2;

@@ -2,13 +2,13 @@
 interface Props {
   label: string;
   bars: { height: number; title: string }[];
-  height?: number;
+  height?: string;
 }
 
-let { label, bars, height = 56 }: Props = $props();
+let { label, bars, height = "var(--space-56)" }: Props = $props();
 </script>
 
-<div class="bars" role="img" aria-label={label} style:height="{height}px">
+<div class="bars" role="img" aria-label={label} style:height={height}>
   {#each bars as bar, index (index)}
     <span class="bar" title={bar.title} style:height="{Math.round(bar.height * 100)}%"></span>
   {/each}
@@ -18,7 +18,7 @@ let { label, bars, height = 56 }: Props = $props();
   .bars {
     display: flex;
     align-items: flex-end;
-    gap: 4px;
+    gap: var(--space-4);
   }
 
   .bar {

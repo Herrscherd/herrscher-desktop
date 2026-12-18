@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
+import { translator } from "../i18n";
 import {
   Feed,
   type FeedState,
@@ -8,6 +9,8 @@ import {
   readTimeoutMilliseconds,
   refreshMilliseconds,
 } from "./blockFeed";
+
+const translate = translator("fr");
 
 function done(text: string): CommandOutcome {
   return { ok: true, reply: { kind: "done", text, notice: "", output: "" } } as CommandOutcome;
@@ -31,38 +34,54 @@ function deferred<T>() {
 
 describe("feedStateOf", () => {
   it("reads the value at the select pointer", () => {
-    expect(feedStateOf(done('{"items":[1,2]}'), "/items")).toEqual({
+    expect(feedStateOf(done('{"items":[1,2]}'), "/items", translate)).toEqual({
       kind: "ready",
       value: [1, 2],
     });
   });
 
   it("reports an empty selection as empty", () => {
-    expect(feedStateOf(done('{"items":[]}'), "/items")).toEqual({ kind: "empty" });
-    expect(feedStateOf(done("{}"), "/items")).toEqual({ kind: "empty" });
+    expect(feedStateOf(done('{"items":[]}'), "/items", translate)).toEqual({ kind: "empty" });
+    expect(feedStateOf(done("{}"), "/items", translate)).toEqual({ kind: "empty" });
   });
 
   it("reports a refused reply with its reason", () => {
-    expect(feedStateOf(refused("locked"), "")).toEqual({
+    expect(feedStateOf(refused("locked"), "", translate)).toEqual({
       kind: "failed",
       cause: "refused",
       detail: "locked",
     });
   });
 
+  it("gives the fallback text to a refused reply without reason", () => {
+    expect(feedStateOf(refused(""), "", translate)).toEqual({
+      kind: "failed",
+      cause: "refused",
+      detail: translate("daemon.noDetail"),
+    });
+  });
+
   it("reports a daemon failure with its detail", () => {
-    expect(feedStateOf(failed("socket gone"), "")).toEqual({
+    expect(feedStateOf(failed("socket gone"), "", translate)).toEqual({
       kind: "failed",
       cause: "daemon",
       detail: "socket gone",
     });
   });
 
-  it("reports a reply that is not JSON as unreadable", () => {
-    expect(feedStateOf(done("pas du json"), "")).toEqual({
+  it("gives the fallback text to a daemon failure without detail", () => {
+    expect(feedStateOf(failed(""), "", translate)).toEqual({
+      kind: "failed",
+      cause: "daemon",
+      detail: translate("daemon.noDetail"),
+    });
+  });
+
+  it("gives the fallback text to a reply that is not JSON", () => {
+    expect(feedStateOf(done("pas du json"), "", translate)).toEqual({
       kind: "failed",
       cause: "unreadable",
-      detail: "",
+      detail: translate("daemon.noDetail"),
     });
   });
 });
@@ -94,6 +113,7 @@ describe("Feed", () => {
     const published: FeedState[] = [];
     const read = vi.fn(async () => done('{"name":"alpha"}'));
     const feed = new Feed({
+      translate,
       argv: ["sessions", "list"],
       select: "/name",
       everySeconds: 0,
@@ -110,7 +130,14 @@ describe("Feed", () => {
 
   it("does not schedule a refresh when the period is zero", async () => {
     const read = vi.fn(async () => done("{}"));
-    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 0, read, publish: () => {} });
+    const feed = new Feed({
+      translate,
+      argv: ["x"],
+      select: "",
+      everySeconds: 0,
+      read,
+      publish: () => {},
+    });
     feed.start();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(read).toHaveBeenCalledTimes(1);
@@ -119,7 +146,14 @@ describe("Feed", () => {
 
   it("refreshes at the period and never faster than five seconds", async () => {
     const read = vi.fn(async () => done("{}"));
-    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 1, read, publish: () => {} });
+    const feed = new Feed({
+      translate,
+      argv: ["x"],
+      select: "",
+      everySeconds: 1,
+      read,
+      publish: () => {},
+    });
     feed.start();
     await vi.advanceTimersByTimeAsync(4_999);
     expect(read).toHaveBeenCalledTimes(1);
@@ -130,7 +164,14 @@ describe("Feed", () => {
 
   it("stops refreshing once stopped", async () => {
     const read = vi.fn(async () => done("{}"));
-    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
+    const feed = new Feed({
+      translate,
+      argv: ["x"],
+      select: "",
+      everySeconds: 5,
+      read,
+      publish: () => {},
+    });
     feed.start();
     feed.stop();
     await vi.advanceTimersByTimeAsync(60_000);
@@ -141,6 +182,7 @@ describe("Feed", () => {
     const pending = deferred<CommandOutcome>();
     const published: FeedState[] = [];
     const feed = new Feed({
+      translate,
       argv: ["x"],
       select: "",
       everySeconds: 0,
@@ -156,7 +198,14 @@ describe("Feed", () => {
 
   it("does not start a second read while one is in flight", async () => {
     const read = vi.fn(() => new Promise<CommandOutcome>(() => {}));
-    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
+    const feed = new Feed({
+      translate,
+      argv: ["x"],
+      select: "",
+      everySeconds: 5,
+      read,
+      publish: () => {},
+    });
     feed.start();
     feed.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -166,7 +215,14 @@ describe("Feed", () => {
 
   it("keeps one refresh timer across repeated starts and reads nothing after stop", async () => {
     const read = vi.fn(() => Promise.resolve(done("[1]")));
-    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
+    const feed = new Feed({
+      translate,
+      argv: ["x"],
+      select: "",
+      everySeconds: 5,
+      read,
+      publish: () => {},
+    });
     feed.start();
     feed.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -181,6 +237,7 @@ describe("Feed", () => {
     const read = vi.fn(() => answer.promise);
     const published: FeedState[] = [];
     const feed = new Feed({
+      translate,
       argv: ["x"],
       select: "",
       everySeconds: 30,
@@ -205,6 +262,7 @@ describe("Feed", () => {
     });
     const published: FeedState[] = [];
     const feed = new Feed({
+      translate,
       argv: ["x"],
       select: "",
       everySeconds: 30,
@@ -213,7 +271,9 @@ describe("Feed", () => {
     });
     feed.start();
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(published).toEqual([{ kind: "failed", cause: "timeout", detail: "" }]);
+    expect(published).toEqual([
+      { kind: "failed", cause: "timeout", detail: translate("daemon.noDetail") },
+    ]);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(published.at(-1)).toEqual({ kind: "ready", value: [1] });
     expect(read).toHaveBeenCalledTimes(2);
@@ -231,6 +291,7 @@ describe("Feed", () => {
     };
     const published: FeedState[] = [];
     const feed = new Feed({
+      translate,
       argv: ["x"],
       select: "",
       everySeconds: 30,
@@ -255,7 +316,14 @@ describe("Feed", () => {
       calls += 1;
       return calls === 1 ? first.promise : Promise.resolve(done("{}"));
     });
-    const feed = new Feed({ argv: ["x"], select: "", everySeconds: 5, read, publish: () => {} });
+    const feed = new Feed({
+      translate,
+      argv: ["x"],
+      select: "",
+      everySeconds: 5,
+      read,
+      publish: () => {},
+    });
     feed.start();
     await vi.advanceTimersByTimeAsync(4000);
     expect(read).toHaveBeenCalledTimes(1);

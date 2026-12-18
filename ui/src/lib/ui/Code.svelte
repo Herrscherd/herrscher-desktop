@@ -13,8 +13,8 @@ let { children }: Props = $props();
 <style>
   .code {
     font-family: var(--mono);
-    font-size: 11.5px;
-    padding: 1px 5px;
+    font-size: var(--fs-11-5);
+    padding: var(--space-1) var(--space-5);
     border-radius: 4px;
     background: var(--code);
     color: var(--tx);

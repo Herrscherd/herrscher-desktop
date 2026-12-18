@@ -24,12 +24,12 @@ let { revealed = false, main, action }: Props = $props();
   .main {
     flex: 1 1 auto;
     min-width: 0;
-    margin-left: 6px;
+    margin-left: var(--space-6);
   }
 
   .action {
     flex: none;
-    margin: 6px 6px 0 2px;
+    margin: var(--space-6) var(--space-6) 0 var(--space-2);
     opacity: 0;
     transition: opacity var(--motion) ease-out;
   }

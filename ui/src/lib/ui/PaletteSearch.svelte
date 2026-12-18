@@ -57,10 +57,10 @@ let {
     flex: 1 1 auto;
     min-width: 0;
     height: 100%;
-    padding: 0 14px;
+    padding: 0 var(--space-14);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     color: var(--mu);
   }
 
@@ -74,7 +74,7 @@ let {
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-14);
   }
 
   .context {

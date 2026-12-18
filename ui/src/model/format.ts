@@ -76,3 +76,7 @@ export function formatDateTime(language: Language, value: string | number): stri
   }
   return format.format(date);
 }
+
+export function formatPanelDollars(dollars: number): string {
+  return formatDollars("en", dollars);
+}

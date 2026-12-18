@@ -382,7 +382,7 @@ describe("preset colours and theme tokens", () => {
   const darkHues = Object.fromEntries(
     [...darkBlock.matchAll(/^\s*--(hue-[\w-]+):\s*(.+);$/gm)].map(([, name = "", value = ""]) => [
       name,
-      value,
+      value.replace(/^light-dark\([^,]+, (.+)\)$/, "$1"),
     ]),
   );
 
@@ -433,6 +433,10 @@ describe("refusalMessage", () => {
 
   it("returns the refusal reason itself when the daemon refused the write", () => {
     expect(refusalMessage({ ok: false, refused: "agent_busy" }, translate)).toBe("agent_busy");
+  });
+
+  it("gives the fallback text to a refusal without reason", () => {
+    expect(refusalMessage({ ok: false, refused: "" }, translate)).toBe("tr:daemon.noDetail");
   });
 
   it("translates the failure code into its message key", () => {

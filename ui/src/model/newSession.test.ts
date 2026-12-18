@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { accountLimits } from "./accountLimits.testing";
 import {
   accountDetailOf,
   approvalModeOf,
+  appSessionDraft,
   canLaunch,
   chosenAccountOf,
   isCostCap,
-  isLaunchKey,
   projectsOf,
   type SessionDraft,
   sessionCreateArgv,
@@ -74,6 +75,38 @@ describe("projectsOf", () => {
   });
 });
 
+describe("appSessionDraft", () => {
+  it("uses the selected project and keeps the prompt", () => {
+    const draftOfApp = appSessionDraft("Crée une app", "herrscher", [session("zeta", "a")]);
+    expect(draftOfApp).toMatchObject({
+      prompt: "Crée une app",
+      project: "herrscher",
+      approvals: "ask",
+    });
+  });
+
+  it("treats a blank selection as no selection", () => {
+    const draftOfApp = appSessionDraft("Crée une app", "   ", [
+      session("zeta", "a"),
+      session("alpha", "b"),
+    ]);
+    expect(draftOfApp?.project).toBe("alpha");
+  });
+
+  it("falls back to the first known project when none is selected", () => {
+    const draftOfApp = appSessionDraft("Crée une app", "", [
+      session("zeta", "a"),
+      session("alpha", "b"),
+    ]);
+    expect(draftOfApp?.project).toBe("alpha");
+  });
+
+  it("has no draft without any project", () => {
+    expect(appSessionDraft("Crée une app", "", [])).toBeNull();
+    expect(appSessionDraft("Crée une app", "", [session("", "a")])).toBeNull();
+  });
+});
+
 describe("isCostCap", () => {
   it("accepts an empty cap and positive decimals", () => {
     expect(isCostCap("")).toBe(true);
@@ -129,21 +162,6 @@ describe("canLaunch", () => {
   });
 });
 
-describe("isLaunchKey", () => {
-  const press = { key: "Enter", ctrlKey: false, metaKey: false, isComposing: false };
-
-  it("launches on Ctrl+Enter and Cmd+Enter", () => {
-    expect(isLaunchKey({ ...press, ctrlKey: true })).toBe(true);
-    expect(isLaunchKey({ ...press, metaKey: true })).toBe(true);
-  });
-
-  it("does not launch on a plain Enter, another key, or during IME composition", () => {
-    expect(isLaunchKey(press)).toBe(false);
-    expect(isLaunchKey({ ...press, key: "a", ctrlKey: true })).toBe(false);
-    expect(isLaunchKey({ ...press, ctrlKey: true, isComposing: true })).toBe(false);
-  });
-});
-
 describe("approvalModeOf", () => {
   it("keeps a known mode and falls back to ask", () => {
     expect(approvalModeOf("bypass")).toBe("bypass");
@@ -153,13 +171,8 @@ describe("approvalModeOf", () => {
 });
 
 describe("accountDetailOf", () => {
-  const entry = (plan: string): AccountLimits => ({
-    vendor: "claude",
-    account: "Personnel",
-    plan,
-    status: "ready",
-    limits: [],
-  });
+  const entry = (plan: string): AccountLimits =>
+    accountLimits({ vendor: "claude", account: "Personnel", plan });
 
   it("shows the plan the usage reports", () => {
     expect(accountDetailOf(entry("Claude Max"))).toBe("Claude Max");
@@ -252,13 +265,8 @@ describe("sessionCreateArgv", () => {
 
 describe("account choice", () => {
   const claudeModel = { id: "opus", vendor: "claude", effort: "" };
-  const account = (vendor: string, name: string): AccountLimits => ({
-    vendor,
-    account: name,
-    plan: "",
-    status: "ready",
-    limits: [],
-  });
+  const account = (vendor: string, name: string): AccountLimits =>
+    accountLimits({ vendor, account: name });
   const personal = account("claude", "Personnel");
   const work = account("claude", "Travail");
 

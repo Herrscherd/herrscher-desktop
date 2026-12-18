@@ -84,7 +84,7 @@ onMount(() => {
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 12vh 16px 16px;
+    padding: 12vh var(--space-16) var(--space-16);
     background: var(--scrim);
   }
 
@@ -102,7 +102,7 @@ onMount(() => {
   }
 
   .scrim.compact {
-    padding-top: 56px;
+    padding-top: var(--space-56);
     background: var(--scrim-compact);
   }
 
@@ -125,10 +125,10 @@ onMount(() => {
 
   .head {
     height: 48px;
-    padding: 0 12px 0 18px;
+    padding: 0 var(--space-12) 0 var(--space-18);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     border-bottom: 1px solid var(--line);
     flex: none;
   }
@@ -140,33 +140,33 @@ onMount(() => {
   .hints {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
+    gap: var(--space-6);
+    font-size: var(--fs-11-5);
     color: var(--di);
     white-space: nowrap;
   }
 
   .body {
-    padding: 16px;
+    padding: var(--space-16);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-12);
     min-height: 0;
     overflow: auto;
   }
 
   .body.compact {
-    padding: 8px 18px 4px;
+    padding: var(--space-8) var(--space-18) var(--space-4);
     gap: 0;
   }
 
   .foot {
     min-height: 52px;
-    padding: 8px 12px 8px 18px;
+    padding: var(--space-8) var(--space-12) var(--space-8) var(--space-18);
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: var(--space-8);
     border-top: 1px solid var(--line);
     background: var(--foot);
     flex: none;

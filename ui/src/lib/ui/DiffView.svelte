@@ -12,6 +12,17 @@ interface Props {
 
 let { lines, variant = "plain", folded = false, split = false, afterLine }: Props = $props();
 
+const signs: Partial<Record<PatchLine["kind"], string>> = { added: "+", removed: "−" };
+const bodyKinds: PatchLine["kind"][] = ["added", "removed", "context"];
+
+function signOf(line: PatchLine): string {
+  return signs[line.kind] ?? "";
+}
+
+function codeOf(line: PatchLine): string {
+  return bodyKinds.includes(line.kind) ? line.text.slice(1) : line.text;
+}
+
 const unified = $derived(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line" as const, line })));
 const pairs = $derived(splitLines(lines));
 </script>
@@ -45,7 +56,8 @@ const pairs = $derived(splitLines(lines));
             <span class="line {item.line.kind}">
               <span class="gutter">{item.line.oldLine ?? ""}</span>
               <span class="gutter">{item.line.newLine ?? ""}</span>
-              <span class="text">{item.line.text}</span>
+              <span class="sign">{signOf(item.line)}</span>
+              <span class="text">{codeOf(item.line)}</span>
             </span>
           </div>
           {#if afterLine !== undefined}
@@ -78,7 +90,7 @@ const pairs = $derived(splitLines(lines));
     min-height: 0;
     overflow: auto;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: var(--fs-11-5);
     line-height: 1.5;
     color: var(--tx);
   }
@@ -86,7 +98,7 @@ const pairs = $derived(splitLines(lines));
   .line {
     display: block;
     white-space: pre;
-    padding: 0 8px;
+    padding: 0 var(--space-8);
   }
 
   .added {
@@ -112,9 +124,11 @@ const pairs = $derived(splitLines(lines));
   }
 
   .diff.review {
-    font-size: 12px;
-    line-height: 20px;
+    font-size: var(--fs-12);
+    line-height: var(--lh-20);
     color: var(--diff-tx);
+    tab-size: 4;
+    font-variant-ligatures: none;
   }
 
   .review .line,
@@ -136,25 +150,38 @@ const pairs = $derived(splitLines(lines));
 
   .review .gutter {
     flex: 0 0 44px;
-    padding-right: 10px;
+    padding-right: var(--space-10);
     text-align: right;
     color: var(--diff-gutter);
+    user-select: none;
+  }
+
+  .review .sign {
+    flex: 0 0 16px;
+    text-align: center;
     user-select: none;
   }
 
   .review .text {
     flex: 1 1 auto;
     min-width: 0;
-    padding-right: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .review .added {
-    color: var(--ok);
-    background: var(--ok-tint);
+    background: var(--diff-add-tint);
+  }
+
+  .review .added .gutter {
+    background: var(--diff-add-gutter);
+  }
+
+  .review .added .sign {
+    color: var(--diff-add-sign);
   }
 
   .review .removed {
-    color: var(--diff-tx);
     background: var(--removed-tint);
   }
 
@@ -162,11 +189,19 @@ const pairs = $derived(splitLines(lines));
     background: var(--removed-gutter-tint);
   }
 
+  .review .removed .sign {
+    color: var(--diff-del-sign);
+  }
+
   .review .empty {
     background: var(--hover);
   }
 
-  .review .hunk,
+  .review .hunk {
+    background: var(--diff-hunk-tint);
+    color: var(--diff-hunk-tx);
+  }
+
   .review .fold {
     color: var(--mu);
   }
@@ -181,7 +216,7 @@ const pairs = $derived(splitLines(lines));
 
   .review .after {
     font-family: var(--font);
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     color: var(--tx);
     white-space: normal;
   }

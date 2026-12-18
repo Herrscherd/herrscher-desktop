@@ -1,11 +1,13 @@
 import type { Language, Translate } from "../i18n";
 
 export type Elapsed =
+  | { unit: "seconds"; count: number }
   | { unit: "minutes"; count: number }
   | { unit: "hours"; count: number }
   | { unit: "days"; count: number }
   | { unit: "yesterday" };
 
+const secondMs = 1000;
 const minuteMs = 60_000;
 const hourMs = 60 * minuteMs;
 
@@ -42,22 +44,37 @@ export function durationText(milliseconds: number, t: Translate): string {
   const { minutes, seconds } = clockReading(milliseconds);
   return minutes === 0
     ? t("turn.durationSeconds", { seconds })
-    : t("turn.durationMinutes", { minutes, seconds });
+    : t("turn.durationMinutes", { minutes, seconds: String(seconds).padStart(2, "0") });
+}
+
+function crossesDaylightChange(startedAt: number, now: number): boolean {
+  return new Date(startedAt).getTimezoneOffset() !== new Date(now).getTimezoneOffset();
+}
+
+function wholeDaysBetween(startedAt: number, now: number, elapsed: number): number {
+  const startDay = startOfDay(new Date(startedAt));
+  const nowDay = startOfDay(new Date(now));
+  const calendarDays = Math.round((nowDay - startDay) / dayMs);
+  if (calendarDays < 1 || !crossesDaylightChange(startedAt, now)) {
+    return calendarDays;
+  }
+  return Math.max(Math.round(elapsed / dayMs), Math.min(calendarDays, 2));
 }
 
 export function elapsedSince(startedAt: number, now: number): Elapsed {
-  const startDay = startOfDay(new Date(startedAt));
-  const nowDay = startOfDay(new Date(now));
-  const days = Math.round((nowDay - startDay) / dayMs);
+  const elapsed = Math.max(0, now - startedAt);
+  if (elapsed < minuteMs) {
+    return { unit: "seconds", count: Math.floor(elapsed / secondMs) };
+  }
+  if (elapsed < hourMs) {
+    return { unit: "minutes", count: Math.floor(elapsed / minuteMs) };
+  }
+  const days = wholeDaysBetween(startedAt, now, elapsed);
   if (days === 1) {
     return { unit: "yesterday" };
   }
   if (days > 1) {
     return { unit: "days", count: days };
-  }
-  const elapsed = Math.max(0, now - startedAt);
-  if (elapsed < hourMs) {
-    return { unit: "minutes", count: Math.floor(elapsed / minuteMs) };
   }
   return { unit: "hours", count: Math.floor(elapsed / hourMs) };
 }

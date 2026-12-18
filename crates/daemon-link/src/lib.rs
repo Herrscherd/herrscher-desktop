@@ -3,6 +3,8 @@
 mod command;
 mod error;
 mod events;
+#[cfg(test)]
+mod fixtures;
 mod language;
 mod locate;
 mod proxy;

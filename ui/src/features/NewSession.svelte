@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount, untrack } from "svelte";
+import { onMount, type Snippet, untrack } from "svelte";
 import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -29,10 +29,12 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
-import { loadAgents, loadBranches, loadGatewayChecks, loadModels, loadSkills } from "../model/creation";
-import { shortcutModifier, shortcutModifierKeys } from "../model/focus";
+import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
+import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
+import { isLaunchKey } from "../model/launchKey";
 import type { Reading } from "../model/listing";
 import { type ModelOption, modelByKey } from "../model/models";
 import {
@@ -41,7 +43,6 @@ import {
   canLaunch,
   chosenAccountOf,
   isCostCap,
-  isLaunchKey,
   projectsOf,
   type SessionDraft,
   withProject,
@@ -62,14 +63,17 @@ interface Props {
   workspace: Workspace;
   onclose: () => void;
   presetAgent?: string;
+  presetPrompt?: string;
+  side?: Snippet | undefined;
 }
 
-let { workspace, onclose, presetAgent = "" }: Props = $props();
+let { workspace, onclose, presetAgent = "", presetPrompt = "", side }: Props = $props();
 
 const { language, t } = useLocale();
-const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
-let prompt = $state("");
-let project = $state(untrack(() => workspace.fixtureOverlay?.project ?? ""));
+const platform = globalThis.navigator?.platform ?? "";
+const launchKeys = $derived(shortcutKeysOf(launchShortcutOf(platform), t));
+let prompt = $state(untrack(() => presetPrompt));
+let project = $state("");
 let base = $state("");
 let agent = $derived(presetAgent);
 let modelChoice = $state("");
@@ -185,7 +189,7 @@ async function loadChoices() {
     loadModels(language),
     loadAgents(language),
     loadSkills(language),
-    loadGatewayChecks(language),
+    workspace.health.readGatewayChecks(language),
   ]);
   if (gatewayReading.ok) {
     gatewayChoices = gatewayReading.value;
@@ -217,7 +221,7 @@ async function launch() {
   if (outcome.kind === "created") {
     onclose();
   } else if (outcome.kind === "refused") {
-    refusal = outcome.reason;
+    refusal = detailOrNoDetail(outcome.reason, t);
   } else {
     launchFailure = outcome.failure;
   }
@@ -239,13 +243,14 @@ function onPromptKeydown(event: KeyboardEvent) {
 </script>
 
 
-<Pane label={t("newSession.title")}>
+<Pane label={t("newSession.title")} {side}>
   {#snippet header()}
     <Text size="base" weight={500} tone="fg">{t("newSession.title")}</Text>
     <Spacer />
     <Stack direction="row" gap={1} align="center">
-      <Kbd>{t(shortcutModifierKeys[modifier])}</Kbd>
-      <Kbd>{t("keys.enter")}</Kbd>
+      {#each launchKeys as key}
+        <Kbd>{key}</Kbd>
+      {/each}
       <Text size="xs" tone="di">{t("newSession.launchHint")}</Text>
     </Stack>
     <Stack direction="row" gap={1} align="center">
@@ -263,7 +268,6 @@ function onPromptKeydown(event: KeyboardEvent) {
           branches={branchList}
           status={branchStatus}
           ondelete={(argv) => void deleteBranch(argv)}
-          startOpen={workspace.fixtureOverlay?.open === "branch-picker"}
         />
         {#if branchDeleteFailure !== null}
           <Notice
@@ -362,8 +366,8 @@ function onPromptKeydown(event: KeyboardEvent) {
     {/if}
     {#if notice !== null}
       <Notice
-        lead={t(`failure.${notice.code}`)}
-        detail={notice.detail === "" ? t("daemon.noDetail") : notice.detail}
+        lead={failureLead(notice, t)}
+        detail={failureDetail(notice, t)}
       />
     {/if}
   </Stage>

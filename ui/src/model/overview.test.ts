@@ -33,7 +33,73 @@ describe("parseOverview", () => {
       cost: 0.42,
       lastTs: Date.parse("2026-12-06T18:50:23Z"),
       vendor: "claude",
+      incomplete: false,
+      title: "",
     });
+  });
+
+  it("reads the title the daemon gives a session, and an empty one when it gives none", () => {
+    const overviews = parseOverview(
+      JSON.stringify([
+        { name: "fix-auth", state: "working", title: "Inventaire du protocole client" },
+        { name: "revue", state: "idle" },
+      ]),
+    );
+    expect(overviews?.get("fix-auth")?.title).toBe("Inventaire du protocole client");
+    expect(overviews?.get("revue")?.title).toBe("");
+  });
+
+  it("keeps an unknown row whose transcript was read only in part, with cost and activity unknown", () => {
+    const overviews = parseOverview(
+      JSON.stringify([
+        {
+          name: "long-run",
+          vendor: "claude",
+          state: "unknown",
+          cost: 0,
+          last_ts: "",
+          incomplete: true,
+        },
+      ]),
+    );
+    expect(overviews?.get("long-run")).toEqual({
+      name: "long-run",
+      state: "unknown",
+      cost: null,
+      lastTs: null,
+      vendor: "claude",
+      incomplete: true,
+      title: "",
+    });
+  });
+
+  it("reads an incomplete row's last activity as unknown even when the daemon sends a timestamp", () => {
+    expect(
+      parseOverview(
+        JSON.stringify([
+          {
+            name: "a",
+            state: "unknown",
+            last_ts: "2026-12-06T18:50:23Z",
+            incomplete: true,
+          },
+        ]),
+      )?.get("a")?.lastTs,
+    ).toBeNull();
+  });
+
+  it("reads an absent cost as unknown, not as zero", () => {
+    expect(
+      parseOverview(JSON.stringify([{ name: "a", state: "unknown", incomplete: true }]))?.get("a")
+        ?.cost,
+    ).toBeNull();
+  });
+
+  it("reads an absent incomplete flag as a complete reading", () => {
+    expect(
+      parseOverview(JSON.stringify([{ name: "a", state: "idle", cost: 2, last_ts: "" }]))?.get("a")
+        ?.incomplete,
+    ).toBe(false);
   });
 
   it("reads the vendor the daemon gives for a session", () => {
@@ -106,6 +172,7 @@ describe("contextRatio", () => {
         dir: "",
         contextTokens: 410,
         contextWindow: 1000,
+        title: "",
       }),
     ).toBeCloseTo(0.41, 10);
   });
@@ -120,6 +187,7 @@ describe("contextRatio", () => {
         dir: "",
         contextTokens: 410,
         contextWindow: 0,
+        title: "",
       }),
     ).toBeNull();
     expect(contextRatio(null)).toBeNull();
@@ -149,7 +217,19 @@ describe("parseSessionInfo", () => {
       dir: "/w/fix-auth",
       contextTokens: 37548,
       contextWindow: 1000000,
+      title: "",
     });
+  });
+
+  it("reads the title the daemon gives a session, and an empty one when the field is missing", () => {
+    const infos = parseSessionInfo(
+      JSON.stringify([
+        { Name: "fix-auth", Title: "Inventaire du protocole client" },
+        { Name: "revue" },
+      ]),
+    );
+    expect(infos?.get("fix-auth")?.title).toBe("Inventaire du protocole client");
+    expect(infos?.get("revue")?.title).toBe("");
   });
 
   it("reads an absent context as zero rather than a guessed window", () => {

@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { translator } from "../i18n";
-import { clockOfDay, clockReading, durationText, elapsedSince, stepClock } from "./time";
+import {
+  clockOfDay,
+  clockReading,
+  durationText,
+  elapsedSince,
+  elapsedText,
+  stepClock,
+} from "./time";
 
 const now = new Date(2026, 11, 6, 15, 0).getTime();
 
@@ -38,8 +45,30 @@ describe("stepClock", () => {
 });
 
 describe("elapsedSince", () => {
+  it("writes seconds under one minute", () => {
+    expect(elapsedSince(now, now)).toEqual({ unit: "seconds", count: 0 });
+    expect(elapsedSince(now - 40_000, now)).toEqual({ unit: "seconds", count: 40 });
+    expect(elapsedSince(now - 59_000, now)).toEqual({ unit: "seconds", count: 59 });
+  });
+
+  it("truncates a partial second instead of rounding it up", () => {
+    expect(elapsedSince(now - 59_999, now)).toEqual({ unit: "seconds", count: 59 });
+  });
+
+  it("switches to whole minutes at sixty seconds", () => {
+    expect(elapsedSince(now - 60_000, now)).toEqual({ unit: "minutes", count: 1 });
+  });
+
   it("counts whole minutes inside the first hour", () => {
     expect(elapsedSince(now - 12 * 60_000, now)).toEqual({ unit: "minutes", count: 12 });
+  });
+
+  it("keeps counting minutes up to the last second before one hour", () => {
+    expect(elapsedSince(now - 3_599_000, now)).toEqual({ unit: "minutes", count: 59 });
+  });
+
+  it("switches to whole hours at exactly one hour", () => {
+    expect(elapsedSince(now - 3_600_000, now)).toEqual({ unit: "hours", count: 1 });
   });
 
   it("counts whole hours on the same day", () => {
@@ -60,7 +89,113 @@ describe("elapsedSince", () => {
   });
 
   it("never reports a negative duration", () => {
-    expect(elapsedSince(now + 5 * 60_000, now)).toEqual({ unit: "minutes", count: 0 });
+    expect(elapsedSince(now + 5 * 60_000, now)).toEqual({ unit: "seconds", count: 0 });
+  });
+});
+
+describe("elapsedText", () => {
+  it("writes seconds in both languages", () => {
+    expect(elapsedText({ unit: "seconds", count: 40 }, translator("en"))).toBe("40 s");
+    expect(elapsedText({ unit: "seconds", count: 40 }, translator("fr"))).toBe("40 s");
+  });
+});
+
+function pinParisTimezone() {
+  const originalTimezone = process.env.TZ;
+
+  beforeAll(() => {
+    process.env.TZ = "Europe/Paris";
+  });
+
+  afterAll(() => {
+    if (originalTimezone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = originalTimezone;
+    }
+  });
+}
+
+describe("elapsedSince just after local midnight", () => {
+  const justAfterMidnight = new Date(2026, 11, 17, 0, 0, 20).getTime();
+
+  pinParisTimezone();
+
+  it("writes seconds, not yesterday, for an activity 40 s old across midnight", () => {
+    expect(elapsedSince(justAfterMidnight - 40_000, justAfterMidnight)).toEqual({
+      unit: "seconds",
+      count: 40,
+    });
+  });
+
+  it("writes minutes, not yesterday, for an activity 53 min old across midnight", () => {
+    expect(elapsedSince(justAfterMidnight - 53 * 60_000, justAfterMidnight)).toEqual({
+      unit: "minutes",
+      count: 53,
+    });
+  });
+});
+
+describe("elapsedSince outside a daylight-saving change", () => {
+  const hour = 60 * 60_000;
+
+  pinParisTimezone();
+
+  it("counts calendar days across a December night without a clock change", () => {
+    const start = new Date(2026, 11, 4, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 11, 7, 0, 30).getTime())).toEqual({
+      unit: "days",
+      count: 3,
+    });
+  });
+
+  it("counts 48 hours of a December stretch as two days", () => {
+    const start = new Date(2026, 11, 4, 9, 0).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
+  });
+});
+
+describe("elapsedSince across a daylight-saving change", () => {
+  const hour = 60 * 60_000;
+
+  pinParisTimezone();
+
+  it("counts 48 hours as two days over the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
+  });
+
+  it("keeps yesterday for a short night that crosses the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 2, 29, 6, 0).getTime())).toEqual({
+      unit: "yesterday",
+    });
+  });
+
+  it("counts 48 hours as two days over the autumn change, not as yesterday", () => {
+    const start = new Date(2026, 9, 24, 0, 30).getTime();
+    expect(elapsedSince(start, start + 48 * hour)).toEqual({ unit: "days", count: 2 });
+  });
+
+  it("labels two calendar days as two days over the spring night", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 2, 30, 0, 30).getTime())).toEqual({
+      unit: "days",
+      count: 2,
+    });
+  });
+
+  it("labels two calendar days as two days over the autumn night", () => {
+    const start = new Date(2026, 9, 24, 23, 30).getTime();
+    expect(elapsedSince(start, new Date(2026, 9, 26, 0, 30).getTime())).toEqual({
+      unit: "days",
+      count: 2,
+    });
+  });
+
+  it("rounds a two-and-a-half-day stretch up over the spring change", () => {
+    const start = new Date(2026, 2, 28, 23, 30).getTime();
+    expect(elapsedSince(start, start + 60 * hour)).toEqual({ unit: "days", count: 3 });
   });
 });
 
@@ -73,5 +208,10 @@ describe("durationText", () => {
 
   it("writes a longer duration in minutes and seconds", () => {
     expect(durationText(161_000, t)).toBe("2 min 41");
+  });
+
+  it("pads the seconds of a minute to two digits in both languages", () => {
+    expect(durationText(62_000, translator("en"))).toBe("1 min 02");
+    expect(durationText(62_000, translator("fr"))).toBe("1 min 02");
   });
 });

@@ -48,17 +48,17 @@ onMount(() => {
     width: 100%;
     min-height: 72px;
     max-height: 240px;
-    padding: 2px 8px 0;
+    padding: var(--space-2) var(--space-8) 0;
     border: 0;
     outline: none;
     resize: vertical;
     background: none;
     color: var(--fg);
-    font: 13.5px / 1.55 var(--font);
+    font: var(--fs-13-5) / 1.55 var(--font);
   }
 
   .field.framed {
-    padding: 6px 9px;
+    padding: var(--space-6) var(--space-9);
     border-radius: 7px;
     background: var(--field-fill);
     box-shadow: inset 0 0 0 1px var(--input);
@@ -66,7 +66,7 @@ onMount(() => {
 
   .field[data-variant="composer"] {
     min-height: 62px;
-    padding: 12px 14px 6px;
+    padding: var(--space-12) var(--space-14) var(--space-6);
     resize: none;
   }
 

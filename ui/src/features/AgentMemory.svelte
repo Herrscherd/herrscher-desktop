@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { type DataColumn, DataTable, Notice, SearchField, Stack, Text } from "../lib/ui";
+import { failureDetail, failureLead } from "../model/failure";
 import type { Listing } from "../model/listing";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
 
@@ -35,7 +36,7 @@ $effect(() => {
 });
 </script>
 
-<Stack direction="column" gap={3} paddingCss="16px 20px" grow>
+<Stack direction="column" gap={3} paddingCss="var(--space-16) var(--space-20)" grow>
   <SearchField bind:value={query} label={t("agents.memory.searchLabel")} placeholder={t("agents.memory.search")} />
   <Text size="xs" tone="di">{t("agents.scope.memory")}</Text>
   {#if searched === ""}
@@ -44,8 +45,8 @@ $effect(() => {
     <Text tone="di">{t("agents.loading")}</Text>
   {:else if !found.ok}
     <Notice
-      lead={t(`failure.${found.failure.code}`)}
-      detail={found.failure.detail === "" ? t("daemon.noDetail") : found.failure.detail}
+      lead={failureLead(found.failure, t)}
+      detail={failureDetail(found.failure, t)}
     />
   {:else if found.items.length === 0}
     <Text tone="di">{t("agents.memory.none")}</Text>

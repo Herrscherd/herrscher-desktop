@@ -95,7 +95,7 @@ function onkeydown(event: KeyboardEvent) {
 
 <style>
   .composer {
-    margin: 0 24px 14px;
+    margin: 0 var(--space-24) var(--space-14);
     border-radius: 14px;
     background: var(--card);
     box-shadow:
@@ -111,7 +111,7 @@ function onkeydown(event: KeyboardEvent) {
   }
 
   .flush {
-    margin: 0 0 14px;
+    margin: 0 0 var(--space-14);
   }
 
   .disabled {
@@ -124,8 +124,8 @@ function onkeydown(event: KeyboardEvent) {
     outline: none;
     background: none;
     color: var(--fg);
-    font: 13px / 1.5 var(--font);
-    padding: 12px 14px 4px;
+    font: var(--fs-13) / 1.5 var(--font);
+    padding: var(--space-12) var(--space-14) var(--space-4);
     max-height: 200px;
     field-sizing: content;
     min-height: 44px;
@@ -133,14 +133,14 @@ function onkeydown(event: KeyboardEvent) {
 
   .field::placeholder {
     color: var(--di);
-    font-size: 13.5px;
+    font-size: var(--fs-13-5);
   }
 
   .bar {
-    padding: 6px 8px 8px;
+    padding: var(--space-6) var(--space-8) var(--space-8);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-6);
   }
 
   .push {
@@ -150,8 +150,8 @@ function onkeydown(event: KeyboardEvent) {
   .hint {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
+    gap: var(--space-6);
+    font-size: var(--fs-11-5);
     color: var(--di);
     white-space: nowrap;
   }

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onDestroy, untrack } from "svelte";
+import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   Crumb,
   DashedNote,
   Dock,
+  Ellipsis,
   EmptyState,
   IconButton,
   Kbd,
@@ -19,33 +20,38 @@ import {
   Pane,
   PanelLeft,
   PanelRight,
+  PanelRightOpen,
   Pill,
   QueuedLine,
   ScrollArea,
+  Segmented,
+  Separator,
   Spacer,
+  SquareTerminal,
   Step,
   Text,
   ToggleChip,
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
+import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
+import { effortText } from "../model/efforts";
 import { isTurnRunning } from "../model/events";
-import {
-  focusShortcutKeys,
-  focusSummary,
-  shortcutModifier,
-  shortcutModifierKeys,
-} from "../model/focus";
+import { detailOrNoDetail, failureLead } from "../model/failure";
+import { focusSummary } from "../model/focus";
+import { terminalCommand } from "../model/follow";
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
+import { reviewRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
-import { Salon } from "../model/salon.svelte";
+import { loadChangesSummary } from "../model/review";
+import { titleOf } from "../model/sessions";
 import { parentChain, subagentsOf, subagentThread } from "../model/subagents";
+import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import { groupTranscript } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
-import AgentTurn from "./AgentTurn.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
@@ -53,10 +59,9 @@ import FollowMenu from "./FollowMenu.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
-import SalonFeed from "./SalonFeed.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
-import UserTurn from "./UserTurn.svelte";
+import TranscriptBlocks from "./TranscriptBlocks.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -68,6 +73,9 @@ interface Props {
   onshowsidebar: () => void;
   ontogglepanel: () => void;
   ontogglefocus: () => void;
+  onopenpalette: () => void;
+  surfaces: SurfacePickerState;
+  side?: Snippet | undefined;
 }
 
 let {
@@ -80,26 +88,42 @@ let {
   onshowsidebar,
   ontogglepanel,
   ontogglefocus,
+  onopenpalette,
+  surfaces,
+  side,
 }: Props = $props();
 
+let terminalCopyFailed = $state(false);
+
+async function copyTerminal() {
+  try {
+    await navigator.clipboard.writeText(terminalCommand);
+    terminalCopyFailed = false;
+  } catch {
+    terminalCopyFailed = true;
+  }
+}
+
 const { language, t } = useLocale();
+
+const gatewayChecks = $derived(workspace.gatewayChecks);
 const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
-const modifier = shortcutModifier(globalThis.navigator?.platform ?? "");
+const focusShortcut = $derived(shortcutOf("focus", globalThis.navigator?.platform ?? "", registry.shortcuts));
 const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
 const contextPercent = $derived.by(() => {
   const ratio = contextRatio(selectedInfo ?? null);
   return ratio === null ? null : Math.round(ratio * 100);
 });
 const toolbarModel = $derived(
-  [selectedInfo?.model ?? "", selectedInfo?.effort ?? ""].filter((part) => part !== "").join(", "),
+  [selectedInfo?.model ?? "", effortText(selectedInfo?.effort ?? "", t)].filter((part) => part !== "").join(", "),
 );
 const transcript = $derived(workspace.transcript);
 const blocks = $derived(groupTranscript(transcript.entries));
 const running = $derived(isTurnRunning(transcript));
 const project = $derived(session ? (session.project === "" ? t("session.noProject") : session.project) : "");
-const taskTitle = $derived(session === null ? "" : session.task === "" ? session.name : session.task);
+const taskTitle = $derived(session === null ? "" : titleOf(session));
 const archived = $derived(session?.status === "archived");
 const subagents = $derived(session ? subagentsOf(workspace.sessions, session.name) : []);
 const ancestors = $derived(session ? parentChain(workspace.sessions, session.name) : []);
@@ -122,18 +146,52 @@ const headerSignals = $derived({
   awaiting,
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
-let view = $state<"conversation" | "salon">("conversation");
-const salonShown = $derived(view === "salon" && thread.length > 0);
-const salonAgents = $derived(session ? [session, ...thread] : []);
-const salon = untrack(() => new Salon());
+const changesRefreshMilliseconds = 30_000;
+let changesFiles = $state<number | null>(null);
 $effect(() => {
-  salon.sync(salonShown ? salonAgents.map((agent) => agent.name) : []);
+  const target = session?.name ?? null;
+  changesFiles = null;
+  if (target === null) {
+    return;
+  }
+  let stale = false;
+  const readChangesFiles = () => {
+    void loadChangesSummary(target, language).then((outcome) => {
+      if (!stale) {
+        changesFiles = outcome.ok ? outcome.value.totals.files : null;
+      }
+    });
+  };
+  const refreshWhenVisible = () => {
+    if (document.visibilityState === "visible") {
+      readChangesFiles();
+    }
+  };
+  readChangesFiles();
+  const timer = setInterval(() => {
+    if (document.visibilityState === "visible") {
+      readChangesFiles();
+    }
+  }, changesRefreshMilliseconds);
+  document.addEventListener("visibilitychange", refreshWhenVisible);
+  return () => {
+    stale = true;
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", refreshWhenVisible);
+  };
 });
-onDestroy(() => salon.close());
+const changesLabel = $derived(
+  changesFiles === null ? t("conversation.view.changes") : t("conversation.view.changesCount", { count: changesFiles }),
+);
+const sessionViews = $derived([
+  { value: "conversation", label: t("conversation.view.conversation") },
+  { value: "changes", label: changesLabel },
+  { value: "checks", label: t("git.checks") },
+] as const);
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 </script>
 
-<Pane label={t("conversation.label")}>
+<Pane label={t("conversation.label")} {side}>
   {#snippet header()}
     {#if !sidebarOpen || sidebarOverlay}
       <IconButton glyph={PanelLeft} label={t("sessions.show")} onclick={onshowsidebar} />
@@ -158,18 +216,42 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
         {/if}
       {/if}
+      {#if changesFiles !== null && changesFiles > 0}
+        <Segmented
+          label={t("conversation.views")}
+          options={sessionViews}
+          value="conversation"
+          onselect={(next) => {
+            if (next === "changes") {
+              registry.open(reviewRoute("changes"));
+            } else if (next === "checks") {
+              registry.open(reviewRoute("changes", { tab: "checks" }));
+            }
+          }}
+        />
+      {/if}
       <Spacer />
       {#if thread.length > 0}
-        <Button variant={salonShown ? "secondary" : "ghost"} size="sm" onclick={() => (view = salonShown ? "conversation" : "salon")}>
-          {t("salon.tab")}
-        </Button>
+        <Segmented
+          label={t("conversation.label")}
+          options={[
+            { value: "conversation", label: t("conversation.tab") },
+            { value: "coulisses", label: t("salon.tab") },
+          ]}
+          value="conversation"
+          onselect={(value) => {
+            if (value === "coulisses") {
+              registry.open(subagentsRoute(session.name));
+            }
+          }}
+        />
       {/if}
       <FollowMenu {session} {registry} />
       <ToggleChip
         label={t("focus.label")}
         pressed={focused}
-        keys={[t(shortcutModifierKeys[modifier]), t("focus.shortcutKey")]}
-        keyshortcuts={focusShortcutKeys(modifier)}
+        keys={shortcutKeysOf(focusShortcut, t)}
+        keyshortcuts={focusShortcut ?? undefined}
         onclick={ontogglefocus}
       >
         {t("focus.chip")}
@@ -183,6 +265,16 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           <Text size="xs" tone="mu" numeric>{costText}</Text>
         </Pill>
       {/if}
+      <IconButton
+        glyph={PanelRightOpen}
+        label={t("surfaces.open")}
+        expanded={surfaces.open}
+        controls="surface-picker"
+        onclick={() => surfaces.toggle()}
+      />
+      <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
+      <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
+      <Separator orientation="vertical" length={18} />
       <IconButton
         glyph={PanelRight}
         label={panelOpen ? t("panel.hide") : t("panel.show")}
@@ -199,27 +291,25 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
       </Column>
     {/if}
     <ScrollArea label={t("conversation.label")} stickToEnd>
-      {#if salonShown}
-        <SalonFeed {salon} {workspace} agents={salonAgents} />
-      {:else if transcript.entries.length === 0}
+      {#if transcript.entries.length === 0}
         <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
       {:else}
         <Column>
-          {#each blocks as block, index (block.key)}
-            {#if block.kind === "user"}
-              <UserTurn text={block.entry.text} />
-            {:else}
-              <AgentTurn
-                agent={session.agent}
-                model={selectedInfo?.model ?? ""}
-                effort={selectedInfo?.effort ?? ""}
-                items={block.items}
-                live={running && !offline && index === blocks.length - 1 ? activity : null}
-                daemonNow={workspace.daemonNow}
-              />
-            {/if}
-          {/each}
-          <SubagentThread entries={thread} onopen={(name) => workspace.select(name)} />
+          <TranscriptBlocks
+            {blocks}
+            agent={session.agent}
+            account={session.account}
+            model={selectedInfo?.model ?? ""}
+            effort={effortText(selectedInfo?.effort ?? "", t)}
+            liveActivity={running && !offline ? activity : null}
+            daemonNow={workspace.daemonNow}
+            {gatewayChecks}
+          />
+          <SubagentThread
+            entries={thread}
+            onopen={(name) => workspace.select(name)}
+            onall={() => registry.open(subagentsRoute(session.name))}
+          />
           {#if running && !offline && !agentStreaming}
             <Step glyph={LoaderCircle} spin>{activity}</Step>
           {/if}
@@ -288,19 +378,25 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/if}
       </Column>
     {/if}
+    {#if terminalCopyFailed}
+      <Column>
+        <Card tone="err">
+          <Text size="md" tone="fg">{t("follow.copyFailed")}</Text>
+        </Card>
+      </Column>
+    {/if}
     {#if workspace.visibleSendNotice}
       <Column>
         <Card tone="err">
           <Text size="md" weight={500} tone="fg">{t("composer.refused")}</Text>
           <Text size="md" tone="mu">
             {workspace.visibleSendNotice.kind === "refused"
-              ? workspace.visibleSendNotice.reason
-              : t(`failure.${workspace.visibleSendNotice.failure.code}`)}
+              ? detailOrNoDetail(workspace.visibleSendNotice.reason, t)
+              : failureLead(workspace.visibleSendNotice.failure, t)}
           </Text>
         </Card>
       </Column>
     {/if}
-    {#if !salonShown}
     <Dock centered={focused}>
       <ComposerContext {session} {subagents} contextRatio={contextRatio(workspace.infoOf(session.name))} />
       {#if queued}
@@ -349,7 +445,6 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         {/snippet}
       </Composer>
     </Dock>
-    {/if}
   {:else}
     <EmptyState glyph={MessageSquare} title={t("conversation.pick")} description={t("conversation.pickHint")} />
     <HomeWidgets {registry} />

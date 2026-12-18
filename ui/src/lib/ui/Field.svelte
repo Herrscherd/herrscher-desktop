@@ -3,11 +3,12 @@ import type { Snippet } from "svelte";
 
 interface Props {
   term: string;
-  variant?: "default" | "form" | "row" | "compact";
+  variant?: "default" | "form" | "row" | "compact" | "flow";
   termWidth?: string | undefined;
   tall?: boolean;
   termTone?: "mu" | "di" | undefined;
   termSize?: string | undefined;
+  fid?: string | undefined;
   children: Snippet;
 }
 
@@ -18,6 +19,7 @@ let {
   tall = false,
   termTone = undefined,
   termSize = undefined,
+  fid = undefined,
   children,
 }: Props = $props();
 </script>
@@ -27,7 +29,9 @@ let {
   class:form={variant === "form"}
   class:row={variant === "row"}
   class:compact={variant === "compact"}
+  class:flow={variant === "flow"}
   class:tall
+  data-fid={fid}
   style:grid-template-columns={termWidth === undefined ? undefined : `${termWidth} minmax(0, 1fr)`}
 >
   <dt class="term" style:color={termTone === undefined ? undefined : `var(--${termTone})`} style:font-size={termSize}>{term}</dt>
@@ -37,22 +41,22 @@ let {
 <style>
   .field {
     display: grid;
-    grid-template-columns: 92px 1fr;
+    grid-template-columns: var(--size-92) 1fr;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     min-height: 26px;
   }
 
   .field.form {
     grid-template-columns: 120px 1fr;
-    gap: 12px;
+    gap: var(--space-12);
     min-height: 44px;
-    padding: 6px 0;
+    padding: var(--space-6) 0;
   }
 
   .field.row {
     grid-template-columns: 120px minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-12);
     min-height: 36px;
   }
 
@@ -61,11 +65,19 @@ let {
   }
 
   .field.compact {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: var(--size-92) minmax(0, 1fr);
     gap: 0;
     height: 22px;
     min-height: 22px;
-    font-size: 12px;
+    font-size: var(--fs-12);
+  }
+
+  .field.flow {
+    display: flex;
+    align-items: center;
+    gap: normal;
+    min-height: 0;
+    font-size: var(--fs-12);
   }
 
   .field.row:not(:first-child) {
@@ -73,7 +85,7 @@ let {
   }
 
   .term {
-    font-size: 12.5px;
+    font-size: var(--fs-12-5);
     color: var(--di);
   }
 
@@ -82,7 +94,7 @@ let {
   }
 
   .field.form .term {
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--mu);
   }
 
@@ -91,17 +103,27 @@ let {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
+    gap: var(--space-6);
+    font-size: var(--fs-12-5);
     color: var(--tx);
   }
 
-  .field.compact .term {
-    font-size: 12px;
+  .field.compact .term,
+  .field.flow .term {
+    font-size: var(--fs-12);
   }
 
-  .field.compact .value {
+  .field.compact .value,
+  .field.flow .value {
     display: block;
-    font-size: 12px;
+    font-size: var(--fs-12);
+  }
+
+  .field.flow .term {
+    flex: 0 0 var(--size-92);
+  }
+
+  .field.flow .value {
+    flex: 1 1 auto;
   }
 </style>

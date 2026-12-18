@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { type DataColumn, DataTable, Notice, Stack, Text } from "../lib/ui";
+import { failureDetail, failureLead } from "../model/failure";
 import type { Listing } from "../model/listing";
 import type { SkillOption } from "../model/skills";
 
@@ -22,11 +23,11 @@ const columns = $derived<DataColumn[]>([
   <Text tone="di">{t("agents.loading")}</Text>
 {:else if !skills.ok}
   <Notice
-    lead={t(`failure.${skills.failure.code}`)}
-    detail={skills.failure.detail === "" ? t("daemon.noDetail") : skills.failure.detail}
+    lead={failureLead(skills.failure, t)}
+    detail={failureDetail(skills.failure, t)}
   />
 {:else}
-  <Stack direction="column" gap={3} paddingCss="16px 20px" grow>
+  <Stack direction="column" gap={3} paddingCss="var(--space-16) var(--space-20)" grow>
     <Text size="xs" tone="di">{t("agents.scope.registry")}</Text>
     {#if skills.items.length === 0}
       <Text tone="di">{t("agents.skills.none")}</Text>

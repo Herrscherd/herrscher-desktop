@@ -6,11 +6,12 @@ import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
 import type { AccountLimits, LimitWindowName } from "./providers";
 import { filterSessions } from "./search";
-import type { Session } from "./sessions";
+import { type Session, titleOf } from "./sessions";
 import { topLevel } from "./subagents";
 import { durationText, elapsedSince, elapsedText } from "./time";
+import { vendorLabel } from "./vendors";
 
-export type FleetFilter = "all" | BadgeKind;
+export type FleetFilter = "all" | Exclude<BadgeKind, "unknown">;
 
 export const fleetFilters: readonly FleetFilter[] = [
   "all",
@@ -69,6 +70,7 @@ export interface FleetTotals {
   sessions: number;
   byKind: Record<BadgeKind, number>;
   cost: number;
+  unknownCost: number;
 }
 
 const emptyCounts: Record<BadgeKind, number> = {
@@ -76,6 +78,7 @@ const emptyCounts: Record<BadgeKind, number> = {
   paused: 0,
   awaiting: 0,
   working: 0,
+  unknown: 0,
   idle: 0,
 };
 
@@ -92,7 +95,7 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
   });
   return {
     name: session.name,
-    title: session.task === "" ? session.name : session.task,
+    title: titleOf(session),
     project: session.project,
     agent: session.agent,
     model: info?.model ?? "",
@@ -100,7 +103,7 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
     kind: badge.kind,
     cost: session.usage?.cost ?? overview?.cost ?? null,
     turns: session.usage?.turns ?? null,
-    activityAt: activityInstant(session, overview?.lastTs ?? null),
+    activityAt: activityInstant(session, overview ?? null),
     gateways: session.gateways,
     session,
   };
@@ -194,7 +197,8 @@ export function fleetTotals(rows: readonly FleetRow[]): FleetTotals {
   return {
     sessions: rows.length,
     byKind: countByKind(rows),
-    cost: rows.reduce((sum, row) => sum + (row.cost ?? 0), 0),
+    cost: rows.reduce((sum, row) => (row.cost === null ? sum : sum + row.cost), 0),
+    unknownCost: rows.filter((row) => row.cost === null).length,
   };
 }
 
@@ -215,9 +219,10 @@ export function filterRows(
 const kindRank: Record<BadgeKind, number> = {
   awaiting: 0,
   working: 1,
-  idle: 2,
-  paused: 3,
-  archived: 4,
+  unknown: 2,
+  idle: 3,
+  paused: 4,
+  archived: 5,
 };
 
 function compareText(left: string, right: string): number {
@@ -265,8 +270,19 @@ export function toggleSort(sort: FleetSort, key: FleetSortKey): FleetSort {
   return { key, direction: sort.direction === "ascending" ? "descending" : "ascending" };
 }
 
-export function costText(row: FleetRow, language: Language): string {
-  return row.cost === null ? "" : formatDollars(language, row.cost);
+export function costText(row: FleetRow, language: Language, t: Translate): string {
+  if (row.cost !== null) {
+    return formatDollars(language, row.cost);
+  }
+  return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
+}
+
+export function rowVendorText(row: FleetRow, t: Translate): string {
+  return row.vendor === null ? "" : vendorLabel(row.vendor, t);
+}
+
+export function quotaHintOf(quota: UsageQuota, t: Translate): string {
+  return `${vendorLabel(quota.vendor, t)}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`;
 }
 
 export function activityText(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ActiveDot, Circle, CircleAlert, LoaderCircle } from "../lib/ui";
+import { ActiveDot, Circle, CircleAlert, CircleQuestionMark, LoaderCircle } from "../lib/ui";
 import type { Session, SessionUsage } from "../model/sessions";
 import { statusTone } from "../model/sessions";
 import {
@@ -40,9 +40,12 @@ function sessionWith(status: Session["status"], pausedReason: string, costCap = 
     branch: "",
     account: "",
     task: "",
+    title: "",
     brief: "",
     parent: "",
     previousAgents: [],
+    pullRequest: null,
+    issue: null,
     usage,
   };
 }
@@ -96,6 +99,12 @@ describe("sessionLook", () => {
     expect(sessionLook(sessionWith("running", ""), { ...quiet, overview: "working" }).label).toBe(
       "status.running",
     );
+  });
+
+  it("names a running session whose reading is incomplete as unknown, not as at rest", () => {
+    const look = sessionLook(sessionWith("running", ""), { ...quiet, overview: "unknown" });
+    expect(look.label).toBe("status.unknown");
+    expect(look.glyph).toBe(CircleQuestionMark);
   });
 
   it("ignores a stale cap reason on a running session", () => {

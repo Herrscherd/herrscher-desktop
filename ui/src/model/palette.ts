@@ -1,16 +1,18 @@
 import type { Translate } from "../i18n";
+import { type ActionId, actionDeclarations, paletteActionsIn, shortcutOfAction } from "./actions";
 import { brandInitial } from "./agents";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
+import type { SessionBadge } from "./groups";
 import { accountDetailOf } from "./newSession";
 import { type ProjectMark, projectMarkOf, projectMonogram } from "./projects";
 import { type AccountLimits, maxUsedPercent } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
-import type { Session } from "./sessions";
+import { type Session, titleOf } from "./sessions";
+import type { ShortcutTarget } from "./shortcuts";
 import type { ContributedAction } from "./surfaces";
-
-export type PaletteActionId = "newSession" | "reconnect" | "toggleFocus" | "togglePanel";
+import { elapsedSince, elapsedText } from "./time";
 
 export type PaletteGroup =
   | "current"
@@ -22,7 +24,7 @@ export type PaletteGroup =
   | "plugins";
 
 export type PaletteCommand =
-  | { kind: "action"; action: PaletteActionId }
+  | { kind: "action"; action: ActionId }
   | { kind: "select"; name: string }
   | { kind: "account"; session: string; profile: string }
   | { kind: "settings"; section: string }
@@ -47,12 +49,18 @@ export interface PaletteEntry {
   badge: string | null;
   icon?: PaletteIcon;
   statusLabel: string | null;
+  statusTone?: PaletteStatusTone | undefined;
   note: string | null;
+  shortcut?: string | null;
   command: PaletteCommand;
 }
 
+export type PaletteStatusTone = "info" | "warn";
+
 export interface PaletteSource {
   sessions: Session[];
+  badgeOf: (session: Session) => SessionBadge;
+  now: number;
   current: Session | null;
   accounts: AccountLimits[];
   verbs: DaemonVerb[];
@@ -62,14 +70,9 @@ export interface PaletteSource {
   contributed?: ContributedAction[];
   layouts?: string[];
   projects: ProjectMark[];
+  view: string;
+  shortcuts: ShortcutTarget[];
 }
-
-const actionLabels = {
-  newSession: "palette.action.newSession",
-  reconnect: "palette.action.reconnect",
-  toggleFocus: "palette.action.toggleFocus",
-  togglePanel: "palette.action.togglePanel",
-} as const;
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
   return [
@@ -174,30 +177,73 @@ function quotaDetail(entry: AccountLimits, translate: Translate): string {
   return translate("palette.account.quota", { plan, percent: String(percent) });
 }
 
-function actionEntries({ translate }: PaletteSource): PaletteEntry[] {
-  return (Object.keys(actionLabels) as PaletteActionId[]).map((action) => ({
+function actionEntries({ current, view, shortcuts, translate }: PaletteSource): PaletteEntry[] {
+  return paletteActionsIn(view, { hasSelection: current !== null }).map((action) => ({
     key: `action:${action}`,
     group: "actions",
-    label: translate(actionLabels[action]),
+    label: translate(actionDeclarations[action].label),
     detail: "",
     badge: null,
     statusLabel: null,
     note: null,
+    shortcut: shortcutTextOf(action, shortcuts),
     command: { kind: "action", action },
   }));
 }
 
-function sessionEntries({ sessions, projects, translate }: PaletteSource): PaletteEntry[] {
-  return sessions.map((session) => ({
-    key: `session:${session.name}`,
-    group: "sessions",
-    label: session.name,
-    detail: session.task,
-    badge: projectMonogram(projectMarkOf(session.project, projects)),
-    statusLabel: session.status === "running" ? translate("status.running") : null,
-    note: null,
-    command: { kind: "select", name: session.name },
-  }));
+function shortcutTextOf(action: ActionId, shortcuts: ShortcutTarget[]): string | null {
+  const id = shortcutOfAction(action);
+  return shortcuts.find((target) => target.id === id)?.shortcut ?? null;
+}
+
+function sessionEntries({
+  sessions,
+  projects,
+  badgeOf,
+  now,
+  translate,
+}: PaletteSource): PaletteEntry[] {
+  return sessions.map((session) => {
+    const status = sessionStatusOf(badgeOf(session).kind, translate);
+    return {
+      key: `session:${session.name}`,
+      group: "sessions",
+      label: titleOf(session),
+      detail: sessionDetailOf(session, now, translate),
+      badge: projectMonogram(projectMarkOf(session.project, projects)),
+      statusLabel: status?.label ?? null,
+      statusTone: status?.tone,
+      note: null,
+      command: { kind: "select", name: session.name },
+    };
+  });
+}
+
+function sessionStatusOf(
+  kind: SessionBadge["kind"],
+  translate: Translate,
+): { label: string; tone: PaletteStatusTone } | null {
+  switch (kind) {
+    case "awaiting":
+      return { label: translate("status.approval"), tone: "warn" };
+    case "working":
+      return { label: translate("status.working"), tone: "info" };
+    default:
+      return null;
+  }
+}
+
+function sessionDetailOf(session: Session, now: number, translate: Translate): string {
+  if (session.gateways.length === 0) {
+    return "";
+  }
+  const gateways = session.gateways.join(", ");
+  const startedAt = session.usage?.startedAt ?? null;
+  if (startedAt === null) {
+    return translate("palette.detail.followed", { gateways });
+  }
+  const age = elapsedText(elapsedSince(startedAt, now), translate);
+  return translate("palette.detail.followedSince", { gateways, age });
 }
 
 function verbEntries({ verbs }: PaletteSource): PaletteEntry[] {

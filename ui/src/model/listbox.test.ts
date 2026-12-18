@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   activateId,
+  type ListboxKeyPress,
   type ListboxOptionState,
   listboxKeyAction,
+  moveActive,
   moveEnabledActive,
+  type ReviewKeyContext,
   resolveActiveId,
+  reviewKeyAction,
   stepActiveId,
 } from "./listbox";
 
@@ -14,29 +18,185 @@ function options(
   return entries.map(([id, disabled = false, selected = false]) => ({ id, disabled, selected }));
 }
 
+function press(key: string, overrides: Partial<ListboxKeyPress> = {}): ListboxKeyPress {
+  return { key, isComposing: false, inField: false, modified: false, launch: false, ...overrides };
+}
+
 describe("listboxKeyAction", () => {
   it("moves down on ArrowDown and up on ArrowUp", () => {
-    expect(listboxKeyAction({ key: "ArrowDown", isComposing: false })).toBe(1);
-    expect(listboxKeyAction({ key: "ArrowUp", isComposing: false })).toBe(-1);
+    expect(listboxKeyAction(press("ArrowDown"))).toBe(1);
+    expect(listboxKeyAction(press("ArrowUp"))).toBe(-1);
   });
 
   it("jumps to the first option on Home and to the last on End", () => {
-    expect(listboxKeyAction({ key: "Home", isComposing: false })).toBe("first");
-    expect(listboxKeyAction({ key: "End", isComposing: false })).toBe("last");
+    expect(listboxKeyAction(press("Home"))).toBe("first");
+    expect(listboxKeyAction(press("End"))).toBe("last");
   });
 
   it("chooses the active option on Enter", () => {
-    expect(listboxKeyAction({ key: "Enter", isComposing: false })).toBe("choose");
+    expect(listboxKeyAction(press("Enter"))).toBe("choose");
   });
 
   it("ignores Enter while an IME composition is open", () => {
-    expect(listboxKeyAction({ key: "Enter", isComposing: true })).toBeNull();
+    expect(listboxKeyAction(press("Enter", { isComposing: true }))).toBeNull();
+  });
+
+  it("moves down on j and up on k outside a text field", () => {
+    expect(listboxKeyAction(press("j"))).toBe(1);
+    expect(listboxKeyAction(press("k"))).toBe(-1);
+  });
+
+  it("ignores j and k while the focus is in a text field", () => {
+    expect(listboxKeyAction(press("j", { inField: true }))).toBeNull();
+    expect(listboxKeyAction(press("k", { inField: true }))).toBeNull();
+  });
+
+  it("ignores Home and End while the focus is in a text field", () => {
+    expect(listboxKeyAction(press("Home", { inField: true }))).toBeNull();
+    expect(listboxKeyAction(press("End", { inField: true }))).toBeNull();
+  });
+
+  it("keeps the arrows and Enter working while the focus is in a text field", () => {
+    expect(listboxKeyAction(press("ArrowDown", { inField: true }))).toBe(1);
+    expect(listboxKeyAction(press("ArrowUp", { inField: true }))).toBe(-1);
+    expect(listboxKeyAction(press("Enter", { inField: true }))).toBe("choose");
+  });
+
+  it("ignores j and k with a modifier held", () => {
+    expect(listboxKeyAction(press("j", { modified: true }))).toBeNull();
+    expect(listboxKeyAction(press("k", { modified: true }))).toBeNull();
+  });
+
+  it("ignores j and k while an IME composition is open", () => {
+    expect(listboxKeyAction(press("j", { isComposing: true }))).toBeNull();
   });
 
   it("ignores every other key", () => {
-    expect(listboxKeyAction({ key: "a", isComposing: false })).toBeNull();
-    expect(listboxKeyAction({ key: "Tab", isComposing: false })).toBeNull();
-    expect(listboxKeyAction({ key: "constructor", isComposing: false })).toBeNull();
+    expect(listboxKeyAction(press("a"))).toBeNull();
+    expect(listboxKeyAction(press("Tab"))).toBeNull();
+    expect(listboxKeyAction(press("constructor"))).toBeNull();
+    expect(listboxKeyAction(press("J"))).toBeNull();
+  });
+});
+
+describe("reviewKeyAction", () => {
+  const context: ReviewKeyContext = { count: 3, dialogOpen: false, canOpenPullRequest: true };
+
+  it("moves to the next file on j and to the previous one on k", () => {
+    expect(reviewKeyAction(press("j"), context)).toBe(1);
+    expect(reviewKeyAction(press("k"), context)).toBe(-1);
+  });
+
+  it("leaves the arrows, Home, End and Enter to the diff and the page", () => {
+    expect(reviewKeyAction(press("ArrowDown"), context)).toBeNull();
+    expect(reviewKeyAction(press("ArrowUp"), context)).toBeNull();
+    expect(reviewKeyAction(press("Home"), context)).toBeNull();
+    expect(reviewKeyAction(press("End"), context)).toBeNull();
+    expect(reviewKeyAction(press("Enter"), context)).toBeNull();
+  });
+
+  it("opens the pull request dialog on the launch key outside a text field", () => {
+    expect(reviewKeyAction(press("Enter", { launch: true, modified: true }), context)).toBe(
+      "launch",
+    );
+  });
+
+  it("refuses the launch key while the focus is in a text field", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true, inField: true }), context),
+    ).toBeNull();
+  });
+
+  it("refuses the launch key while a dialog is already open", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true }), {
+        ...context,
+        dialogOpen: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("refuses the launch key when no branch or a pull request already exists", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true }), {
+        ...context,
+        canOpenPullRequest: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("refuses the launch key during an IME composition", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true, isComposing: true }), context),
+    ).toBeNull();
+  });
+
+  it("launches even when the file list is empty", () => {
+    expect(
+      reviewKeyAction(press("Enter", { launch: true, modified: true }), { ...context, count: 0 }),
+    ).toBe("launch");
+  });
+
+  it("ignores j and k while the focus is in a text field", () => {
+    expect(reviewKeyAction(press("j", { inField: true }), context)).toBeNull();
+    expect(reviewKeyAction(press("k", { inField: true }), context)).toBeNull();
+  });
+
+  it("ignores j and k with a modifier held", () => {
+    expect(reviewKeyAction(press("j", { modified: true }), context)).toBeNull();
+    expect(reviewKeyAction(press("k", { modified: true }), context)).toBeNull();
+  });
+
+  it("ignores j and k while an IME composition is open", () => {
+    expect(reviewKeyAction(press("j", { isComposing: true }), context)).toBeNull();
+  });
+
+  it("ignores j and k while a dialog is open over the review", () => {
+    expect(
+      reviewKeyAction(press("j"), { count: 3, dialogOpen: true, canOpenPullRequest: true }),
+    ).toBeNull();
+  });
+
+  it("ignores j and k when the file list is empty", () => {
+    expect(
+      reviewKeyAction(press("j"), { count: 0, dialogOpen: false, canOpenPullRequest: true }),
+    ).toBeNull();
+    expect(
+      reviewKeyAction(press("k"), { count: 0, dialogOpen: false, canOpenPullRequest: true }),
+    ).toBeNull();
+  });
+
+  it("ignores every other key", () => {
+    expect(reviewKeyAction(press("a"), context)).toBeNull();
+    expect(reviewKeyAction(press("J"), context)).toBeNull();
+  });
+});
+
+describe("moveActive", () => {
+  it("moves through every slot of a list of the given size", () => {
+    expect(moveActive(3, 0, 1)).toBe(1);
+    expect(moveActive(3, 2, -1)).toBe(1);
+  });
+
+  it("starts on the first slot going down and on the last going up when none is active", () => {
+    expect(moveActive(3, -1, 1)).toBe(0);
+    expect(moveActive(3, -1, -1)).toBe(2);
+  });
+
+  it("jumps to the first and last slot", () => {
+    expect(moveActive(4, 2, "first")).toBe(0);
+    expect(moveActive(4, 1, "last")).toBe(3);
+  });
+
+  it("stops at the ends without wrapping", () => {
+    expect(moveActive(3, 2, 1, false)).toBe(2);
+    expect(moveActive(3, 0, -1, false)).toBe(0);
+  });
+
+  it("has no slot in an empty list", () => {
+    expect(moveActive(0, -1, 1)).toBe(-1);
+    expect(moveActive(0, -1, "first")).toBe(-1);
+    expect(moveActive(0, -1, "last")).toBe(-1);
   });
 });
 
@@ -81,6 +241,40 @@ describe("moveEnabledActive", () => {
     expect(moveEnabledActive([false, false], 0, 1)).toBe(-1);
     expect(moveEnabledActive([], -1, "first")).toBe(-1);
     expect(moveEnabledActive([], -1, 1)).toBe(-1);
+  });
+});
+
+describe("moveEnabledActive without wrapping", () => {
+  it("stops on the last enabled option going down instead of wrapping", () => {
+    expect(moveEnabledActive([true, true, true], 2, 1, false)).toBe(2);
+  });
+
+  it("stops on the first enabled option going up instead of wrapping", () => {
+    expect(moveEnabledActive([true, true, true], 0, -1, false)).toBe(0);
+  });
+
+  it("moves inside the list when the next option is in range", () => {
+    expect(moveEnabledActive([true, false, true], 0, 1, false)).toBe(2);
+    expect(moveEnabledActive([true, false, true], 2, -1, false)).toBe(0);
+  });
+
+  it("starts from the first enabled option going down and the last going up when none is active", () => {
+    expect(moveEnabledActive([false, true, true], -1, 1, false)).toBe(1);
+    expect(moveEnabledActive([true, true, false], -1, -1, false)).toBe(1);
+  });
+
+  it("keeps the active option when nothing lies beyond it", () => {
+    expect(moveEnabledActive([true, false], 0, 1, false)).toBe(0);
+  });
+
+  it("has no option when the list is empty or the active one is disabled with nothing beyond", () => {
+    expect(moveEnabledActive([], -1, 1, false)).toBe(-1);
+    expect(moveEnabledActive([true, false], 1, 1, false)).toBe(-1);
+  });
+
+  it("jumps to the ends regardless of wrapping", () => {
+    expect(moveEnabledActive([false, true, true], 2, "first", false)).toBe(1);
+    expect(moveEnabledActive([true, true, false], 0, "last", false)).toBe(1);
   });
 });
 

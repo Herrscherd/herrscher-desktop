@@ -1,4 +1,3 @@
-import type { MessageKey } from "../i18n";
 import type { Session } from "./sessions";
 
 export interface FlagStorage {
@@ -28,24 +27,11 @@ export interface FocusSummary {
 
 export type ShortcutModifier = "ctrl" | "meta";
 
-export const shortcutModifierKeys = {
-  ctrl: "focus.modifier.ctrl",
-  meta: "focus.modifier.meta",
-} as const satisfies Record<ShortcutModifier, MessageKey>;
-
 const focusStorageKey = "herrscher.focus";
 const focusedValue = "1";
 
 export function shortcutModifier(platform: string): ShortcutModifier {
   return /mac/i.test(platform) ? "meta" : "ctrl";
-}
-
-export function focusShortcutKeys(modifier: ShortcutModifier): string {
-  return modifier === "meta" ? "Meta+." : "Control+.";
-}
-
-export function launchShortcutKeys(modifier: ShortcutModifier): string {
-  return modifier === "meta" ? "Meta+Enter" : "Control+Enter";
 }
 
 export function visiblePanes(request: PaneRequest): PaneVisibility {

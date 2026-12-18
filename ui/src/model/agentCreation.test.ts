@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import {
   type AgentDraft,
   agentCreateArgv,
+  backendOptionLabel,
   canCreateAgent,
   duplicateAgentPlan,
   parseHostNames,
 } from "./agentCreation";
 import { agentNameProblem, slugAgentName } from "./agentName";
+import { stateLook } from "./health";
 
 const draft: AgentDraft = { name: "Pixel", soul: "", backend: "", host: "" };
 
@@ -224,5 +227,30 @@ describe("duplicateAgentPlan", () => {
 
   it("sets no reply when the source has none", () => {
     expect(duplicateAgentPlan({ ...source, reply: "" }, "copie").followUps).toEqual([]);
+  });
+});
+
+describe("backendOptionLabel", () => {
+  const french = translator("fr");
+
+  function backend(name: string, state: "ok" | "down") {
+    return { name, displayName: "", state, detail: null, remedy: null };
+  }
+
+  it("names a ready backend by its registry label", () => {
+    expect(backendOptionLabel(backend("claude", "ok"), french)).toBe("Claude");
+  });
+
+  it("keeps the name of a backend the registry does not know", () => {
+    expect(backendOptionLabel(backend("grok", "ok"), french)).toBe("grok");
+  });
+
+  it("adds the state to a backend that is not ready, with its registry label", () => {
+    expect(backendOptionLabel(backend("claude", "down"), french)).toBe(
+      french("agents.create.backendOption", {
+        name: "Claude",
+        state: french(stateLook("down").key),
+      }),
+    );
   });
 });

@@ -9,9 +9,10 @@ import SubagentLine from "./SubagentLine.svelte";
 interface Props {
   entries: SubagentEntry[];
   onopen: (name: string) => void;
+  onall?: () => void;
 }
 
-let { entries, onopen }: Props = $props();
+let { entries, onopen, onall }: Props = $props();
 const { language, t } = useLocale();
 </script>
 
@@ -36,7 +37,9 @@ const { language, t } = useLocale();
             {:else if entry.lastTurnMilliseconds > 0}
               <Text size="xs" tone="di" numeric>{durationText(entry.lastTurnMilliseconds, t)}</Text>
             {/if}
-            <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
+            {#if entry.cost !== null}
+              <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
+            {/if}
             <Button
               variant="ghost"
               size="sm"
@@ -52,5 +55,8 @@ const { language, t } = useLocale();
         {/if}
       </Indent>
     {/each}
+    {#if onall !== undefined}
+      <Button variant="ghost" size="sm" onclick={onall}>{t("subagents.all")}</Button>
+    {/if}
   </Card>
 {/if}

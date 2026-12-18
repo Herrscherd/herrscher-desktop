@@ -5,6 +5,7 @@ import { moveEntry, orderBy, visibleIn } from "./arrangement";
 import type { BlockNode } from "./blockTree";
 import { brandMarkOf } from "./brandMark";
 import { parseContributions, type UIBundle, type UIObject } from "./contributions";
+import { failureDetail } from "./failure";
 import { type Listing, listing, reading } from "./listing";
 import {
   type Accent,
@@ -77,6 +78,11 @@ import { ZoomPreference } from "./zoomPreference.svelte";
 
 function isResettable(snapshot: Snapshot): boolean {
   return snapshot.issue === "corrupt" || snapshot.issue === "tooLarge";
+}
+
+export interface SaveNotice {
+  lead: string;
+  detail: string;
 }
 
 export class Registry {
@@ -185,6 +191,20 @@ export class Registry {
 
   get saveFailure(): Failure | null {
     return this.#saveFailure;
+  }
+
+  get saveNotice(): SaveNotice | null {
+    if (this.#saveFailure === null) {
+      return null;
+    }
+    return {
+      lead: this.#locale.t("profile.saveFailed"),
+      detail: failureDetail(this.#saveFailure, this.#locale.t),
+    };
+  }
+
+  dismissSaveNotice(): void {
+    this.#saveFailure = null;
   }
 
   get persistent(): boolean {
@@ -451,7 +471,7 @@ export class Registry {
   async #write(next: UIProfile, known: string): Promise<WriteResult> {
     if (!fitsProfile(next)) {
       this.#refused = true;
-      return { kind: "refused", reason: "" };
+      return { kind: "oversized" };
     }
     this.#refused = false;
     const outcome = await runCommand(
@@ -497,9 +517,9 @@ export class Registry {
         this.#conflict = false;
         return;
       case "refused":
-        if (result.reason !== "") {
-          this.#saveFailure = { code: "command_refused", detail: result.reason };
-        }
+        this.#saveFailure = { code: "command_refused", detail: result.reason };
+        return;
+      case "oversized":
         return;
       case "readonly":
         this.#adopt(result.snapshot);

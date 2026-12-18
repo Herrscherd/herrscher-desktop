@@ -10,6 +10,7 @@ type Close = () => void;
 interface Props {
   label: string;
   triggerLabel: string;
+  fid?: string | undefined;
   open?: boolean;
   width?: number;
   flush?: boolean;
@@ -18,6 +19,7 @@ interface Props {
   variant?: "secondary" | "ghost";
   triggerGap?: 5 | 6 | undefined;
   align?: "start" | "end";
+  centerOffset?: number | undefined;
   onopen?: () => void;
   content: Snippet;
   panel: Snippet<[{ close: Close }]>;
@@ -26,6 +28,7 @@ interface Props {
 let {
   label,
   triggerLabel,
+  fid = undefined,
   open = $bindable(false),
   width,
   flush = false,
@@ -34,6 +37,7 @@ let {
   variant = "secondary",
   triggerGap = undefined,
   align,
+  centerOffset = undefined,
   onopen,
   content,
   panel,
@@ -104,7 +108,7 @@ function onwindowkeydown(event: KeyboardEvent) {
 />
 
 <div class="picker" data-keyboard={keyboardMode || undefined} bind:this={root}>
-  <Popover {label} {open} {width} {align} {flush} fixed onclose={close}>
+  <Popover {label} {fid} {open} {width} {align} {centerOffset} {flush} fixed onclose={close}>
     {#snippet trigger()}
       <Button
         {variant}
