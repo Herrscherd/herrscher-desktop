@@ -66,7 +66,7 @@ const meta = $derived(
           {t("approval.deny")}
         </Button>
       {/if}
-      <Button size="sm" variant="ghost" onclick={() => workspace.openNotification(item)}>
+      <Button size="sm" variant="ghost" disabled={!workspace.online} onclick={() => workspace.openNotification(item)}>
         {t("notifications.open")}
       </Button>
     </Stack>
