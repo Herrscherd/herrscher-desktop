@@ -19,6 +19,7 @@ import { GitBranch } from "../lib/ui/icons";
 import type { BranchPickerStatus } from "../model/branchChoices";
 import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
 import { fixtureOverlay } from "../model/fixtureOverlay";
+import { elapsedSince, elapsedText } from "../model/time";
 import {
   type BranchList,
   type BranchOption,
@@ -31,15 +32,16 @@ interface Props {
   value?: string;
   branches: BranchList | null;
   status: BranchPickerStatus;
+  now: number;
   ondelete: (argv: string[]) => void;
+  onreopen: () => void;
 }
 
-let { value = $bindable(""), branches, status, ondelete }: Props = $props();
+let { value = $bindable(""), branches, status, now, ondelete, onreopen }: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
-const createId = `${uid}-create`;
 const branchPopoverCenterOffset = 154;
 const openedByFixture = fixtureOverlay()?.branch ?? false;
 const list = new ListboxState();
@@ -57,8 +59,6 @@ const rows = $derived(
     local: branches?.local.find((branch) => branch.name === option.name) ?? null,
   })),
 );
-const typed = $derived(query.trim());
-const creatable = $derived(typed !== "" && !options.some((option) => option.name === typed));
 const shownBase = $derived(
   value !== "" ? value : (branches?.default ?? t("newSession.basePlaceholder")),
 );
@@ -77,6 +77,7 @@ function optionId(index: number): string {
 function onopen() {
   query = "";
   list.rest("first");
+  onreopen();
 }
 
 function choose(name: string, close: () => void) {
@@ -87,9 +88,11 @@ function choose(name: string, close: () => void) {
 
 function commitTyped(close: () => void) {
   const resolved = resolveTypedBranch(query, options);
+  query = "";
   if (resolved !== null) {
-    choose(resolved, close);
+    value = resolved;
   }
+  close();
 }
 
 function onkeydown(event: KeyboardEvent, close: () => void) {
@@ -122,6 +125,16 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
     return t("newSession.branchMerged");
   }
   return "";
+}
+
+function ageText(local: LocalBranch | null): string {
+  if (local === null || local.merged === true || local.lastCommit <= 0) {
+    return "";
+  }
+  const elapsed = elapsedSince(local.lastCommit * 1000, now);
+  return elapsed.unit === "yesterday"
+    ? elapsedText(elapsed, t)
+    : t("newSession.branchAge", { elapsed: elapsedText(elapsed, t) });
 }
 </script>
 
@@ -158,25 +171,6 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
         {#if statusMessage !== ""}
           <Text tone="di" size="xs">{statusMessage}</Text>
         {/if}
-        {#if creatable}
-          <ListboxOption
-            id={createId}
-            index={rows.length}
-            selected={false}
-            onchoose={() => choose(typed, close)}
-          >
-            <Icon glyph={GitBranch} size={14} tone="info" />
-            <Stack direction="column">
-              <Text tone="fg" size="md" truncate dense>
-                {t("newSession.branchCreateFrom", {
-                  name: typed,
-                  base: branches?.default ?? t("newSession.basePlaceholder"),
-                })}
-              </Text>
-              <Text size="caption" tone="di" truncate dense>{t("newSession.branchCreateHint")}</Text>
-            </Stack>
-          </ListboxOption>
-        {/if}
         {#if rows.length > 0}
           <ListboxHeading>{t("newSession.branchLocal")}</ListboxHeading>
         {/if}
@@ -192,8 +186,15 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
                 <Icon glyph={GitBranch} size={14} tone={option.checkedOut ? "info" : "mu"} />
                 <Stack direction="column">
                   <Text tone="fg" size="md" mono truncate dense>{option.name}</Text>
-                  {#if stateNote(option, local) !== ""}
-                    <Text size="caption" tone="di" truncate dense>{stateNote(option, local)}</Text>
+                  {#if stateNote(option, local) !== "" || ageText(local) !== ""}
+                    <Stack direction="row" align="center" gap={2}>
+                      {#if stateNote(option, local) !== ""}
+                        <Text size="caption" tone="di" truncate dense>{stateNote(option, local)}</Text>
+                      {/if}
+                      {#if ageText(local) !== ""}
+                        <Text size="caption" tone="di" truncate dense>{ageText(local)}</Text>
+                      {/if}
+                    </Stack>
                   {/if}
                 </Stack>
                 {#if local !== null && local.ahead !== null && local.ahead > 0}
@@ -209,7 +210,7 @@ function stateNote(option: BranchOption, local: LocalBranch | null): string {
                 <Button
                   variant="ghost"
                   size="sm"
-                  label={t("newSession.branchDelete")}
+                  label={t("newSession.branchDeleteNamed", { name: local.name })}
                   onclick={() => remove(local)}
                 >
                   {t("newSession.branchDelete")}

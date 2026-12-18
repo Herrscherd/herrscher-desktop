@@ -29,9 +29,11 @@ import {
   branchPickerStatus,
   branchProjectOf,
 } from "../model/branchChoices";
+import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import { isLaunchKey } from "../model/launchKey";
@@ -91,7 +93,7 @@ let agents = $state<AgentOption[]>([]);
 const branchDebounceMs = 300;
 let branches = $state<Reading<BranchList> | null>(null);
 let listingFailure = $state<Failure | null>(null);
-let branchDeleteFailure = $state<Failure | null>(null);
+let branchDeleteFailure = $state<BranchDeleteNotice | null>(null);
 let launching = $state(false);
 let launchFailure = $state<Failure | null>(null);
 let refusal = $state<string | null>(null);
@@ -124,6 +126,7 @@ const projects = $derived(
   projectsOf(workspace.sessions).map((name) => projectMarkOf(name, workspace.projects)),
 );
 const branchProject = $derived(branchProjectOf(project));
+const fixtureNow = fixtureOverlay()?.nowMs ?? null;
 const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
@@ -151,8 +154,11 @@ onMount(() => {
 });
 
 async function deleteBranch(argv: string[]) {
-  branchDeleteFailure = await runCommandFailure(argv, language);
-  void branchLoader.request(branchProject);
+  branchDeleteFailure = await removeBranch(
+    argv,
+    (command) => runCommandFailure(command, language),
+    () => void branchLoader.request(branchProject),
+  );
 }
 
 const branchLoader = branchChoicesLoader(
@@ -182,6 +188,7 @@ function chooseProject(next: string) {
   const updated = withProject(draft, next);
   project = updated.project;
   base = updated.base;
+  branchDeleteFailure = null;
 }
 
 async function loadChoices() {
@@ -267,11 +274,15 @@ function onPromptKeydown(event: KeyboardEvent) {
           bind:value={base}
           branches={branchList}
           status={branchStatus}
+          now={fixtureNow ?? workspace.now}
           ondelete={(argv) => void deleteBranch(argv)}
+          onreopen={() => {
+            branchDeleteFailure = null;
+          }}
         />
         {#if branchDeleteFailure !== null}
           <Notice
-            lead={t("newSession.branchDeleteFailed")}
+            lead={t(branchDeleteFailure.lead)}
             detail={branchDeleteFailure.detail === "" ? t("daemon.noDetail") : branchDeleteFailure.detail}
           />
         {/if}
