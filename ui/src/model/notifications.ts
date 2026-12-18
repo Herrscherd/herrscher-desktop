@@ -147,6 +147,24 @@ const fleetLooks = new Map<number, FleetLook>([
       sessionArg: "Name",
     },
   ],
+  [
+    106,
+    {
+      title: "notifications.fleet.vendorDown",
+      detail: "agents.notice.vendorDown",
+      args: ["Model", "Vendor"],
+      tone: "warn",
+    },
+  ],
+  [
+    107,
+    {
+      title: "notifications.fleet.fallbackDown",
+      detail: "agents.notice.fallbackDown",
+      args: ["FallbackVendor", "Vendor"],
+      tone: "warn",
+    },
+  ],
 ]);
 
 const unknownNoticeKey: MessageKey = "health.notice.unknown";

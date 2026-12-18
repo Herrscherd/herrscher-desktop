@@ -341,6 +341,22 @@ describe("fleet notices", () => {
       "notifications.fleet.checksRed.detail",
       { name: "herrscher", number: "716" },
     ],
+    [
+      106,
+      [arg("Vendor", "anthropic"), arg("Model", "haiku")],
+      "notifications.fleet.vendorDown",
+      "warn",
+      "agents.notice.vendorDown",
+      { vendor: "anthropic", model: "haiku" },
+    ],
+    [
+      107,
+      [arg("Vendor", "anthropic"), arg("FallbackVendor", "openai")],
+      "notifications.fleet.fallbackDown",
+      "warn",
+      "agents.notice.fallbackDown",
+      { vendor: "anthropic", fallbackvendor: "openai" },
+    ],
   ])("maps code %i to its title, tone and detail", (code, args, title, tone, detail, params) => {
     expect(fleetNoticeOf(noticeFrame("", 7, code, args), 100)).toMatchObject({
       kind: "fleet",
