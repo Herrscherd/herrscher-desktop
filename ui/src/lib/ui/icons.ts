@@ -69,6 +69,7 @@ export {
   History,
   Laptop,
   LayoutGrid,
+  Link as LinkGlyph,
   ListFilter,
   LoaderCircle,
   Lock,
