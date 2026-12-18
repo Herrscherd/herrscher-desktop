@@ -18,8 +18,8 @@ let { fid = undefined, current = false, children }: Props = $props();
   .row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 8px;
+    gap: var(--space-12);
+    padding: var(--space-8);
     border-radius: 6px;
   }
 

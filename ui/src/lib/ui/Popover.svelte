@@ -252,7 +252,7 @@ $effect(() => {
   }
 
   .pop.compact {
-    padding: 4px;
+    padding: var(--space-4);
   }
 
   .pop:focus {
@@ -276,7 +276,7 @@ $effect(() => {
 
   .head.compact {
     height: 40px;
-    padding: 0 6px 0 10px;
+    padding: 0 var(--space-6) 0 var(--space-10);
     border-bottom: 0;
   }
 

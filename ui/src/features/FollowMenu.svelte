@@ -230,7 +230,7 @@ async function copyCommand() {
   {/snippet}
   {#snippet header()}
     <Stack direction="row" align="center" grow>
-      <Text weight={500} tone="fg" fontSize="13px">{t("follow.label")}</Text>
+      <Text weight={500} tone="fg" fontSize="var(--fs-13)">{t("follow.label")}</Text>
       <Spacer />
       <Segmented
         label={t("follow.modeLabel")}
@@ -241,7 +241,7 @@ async function copyCommand() {
     </Stack>
   {/snippet}
   <Stack>
-    <Text as="p" size="caption" tone="di" fid="follow-hint" paddingCss="0 10px 8px">{modeHint}</Text>
+    <Text as="p" size="caption" tone="di" fid="follow-hint" paddingCss="0 var(--space-10) var(--space-8)">{modeHint}</Text>
     <Row current fid="follow-here">
       <LogoTile><Icon glyph={Monitor} size={14} tone="tx" /></LogoTile>
       <Stack grow>
@@ -270,7 +270,7 @@ async function copyCommand() {
       <LogoTile><Icon glyph={SquareTerminal} size={14} tone="tx" /></LogoTile>
       <Stack grow>
         <Text size="md" weight={500} tone="fg">{t("follow.terminal")}</Text>
-        <Text size="caption" tone="di"><Text as="span" tone="title" mono fontSize="11px">{attachCommand(session.name)}</Text></Text>
+        <Text size="caption" tone="di"><Text as="span" tone="title" mono fontSize="var(--fs-11)">{attachCommand(session.name)}</Text></Text>
       </Stack>
       <IconButton
         glyph={copyState === "copied" ? Check : Copy}
@@ -296,10 +296,10 @@ async function copyCommand() {
         </Text>
       </Stack>
     </Row>
-    <Stack marginCss="4px 0">
+    <Stack marginCss="var(--space-4) 0">
       <Separator />
     </Stack>
-    <Stack direction="row" align="center" gapCss="8px" paddingCss="6px 8px 4px" fid="follow-foot">
+    <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-6) var(--space-8) var(--space-4)" fid="follow-foot">
       <Text size="caption" tone="di">{t("follow.defaultsHint")}</Text>
       <Spacer />
       <Button variant="ghost" size="sm" iconSize={12} label={t("follow.configure")} iconEnd={ArrowUpRight} onclick={onconfigure}>
@@ -308,7 +308,7 @@ async function copyCommand() {
     </Stack>
   </Stack>
   {#if failure !== null}
-    <Text as="p" size="caption" tone="err" role="alert" paddingCss="8px 10px">{failureMessage}</Text>
+    <Text as="p" size="caption" tone="err" role="alert" paddingCss="var(--space-8) var(--space-10)">{failureMessage}</Text>
   {/if}
   <LiveStatus message={copyMessage} tone={copyTone} />
 </Popover>
