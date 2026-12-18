@@ -6,6 +6,7 @@ use serde::Serialize;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
 
+use crate::command::BoundsCache;
 use crate::error::LinkError;
 
 #[derive(Debug, Clone, Copy)]
@@ -28,6 +29,7 @@ impl Channel {
 pub struct ProxyProgram {
     program: OsString,
     leading: Vec<OsString>,
+    pub(crate) bounds: BoundsCache,
 }
 
 impl ProxyProgram {
@@ -36,6 +38,7 @@ impl ProxyProgram {
         Self {
             program: program.into(),
             leading: vec![OsString::from("proxy")],
+            bounds: BoundsCache::default(),
         }
     }
 
@@ -44,6 +47,7 @@ impl ProxyProgram {
         Self {
             program: OsString::from("sh"),
             leading: ["-c", script, "sh"].map(OsString::from).to_vec(),
+            bounds: BoundsCache::default(),
         }
     }
 

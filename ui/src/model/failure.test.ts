@@ -14,6 +14,7 @@ const codes: FailureCode[] = [
   "listener_gone",
   "service_refused",
   "service_silent",
+  "command_silent",
 ];
 
 const fr = translator("fr");

@@ -20,6 +20,21 @@ impl EventCursor {
     }
 }
 
+struct VerbTableScope<'proxy>(&'proxy ProxyProgram);
+
+impl<'proxy> VerbTableScope<'proxy> {
+    fn enter(proxy: &'proxy ProxyProgram) -> Self {
+        proxy.forget_verb_bounds();
+        Self(proxy)
+    }
+}
+
+impl Drop for VerbTableScope<'_> {
+    fn drop(&mut self) {
+        self.0.forget_verb_bounds();
+    }
+}
+
 impl ProxyProgram {
     /// Hands each raw NDJSON event line to `on_line` until the stream stops, and returns why.
     pub async fn follow_events(
@@ -27,6 +42,7 @@ impl ProxyProgram {
         cursor: Option<&EventCursor>,
         mut on_line: impl FnMut(String) -> ControlFlow<()> + Send,
     ) -> LinkError {
+        let _table = VerbTableScope::enter(self);
         let mut session = match self.open(Channel::Events) {
             Ok(session) => session,
             Err(error) => return error,
@@ -55,8 +71,14 @@ impl ProxyProgram {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use crate::FailureCode;
+    use crate::fixtures::{
+        LISTING_REFUSED, SESSION_LIST_TWO_SECONDS, counting_daemon, reads, session_list, wait_until,
+    };
+    use crate::scratch::Scratch;
 
     #[tokio::test]
     async fn sends_the_cursor_then_relays_every_line() {
@@ -112,6 +134,84 @@ mod tests {
             .await;
         assert_eq!(stop.code(), FailureCode::ListenerGone);
         assert_eq!(seen, 3);
+    }
+
+    #[tokio::test]
+    async fn the_verb_table_is_read_again_after_the_event_stream_ends() {
+        let scratch = Scratch::new("events-ends");
+        let log = scratch.path().join("reads");
+        let opened = scratch.path().join("opened");
+        let release = scratch.path().join("release");
+        let events = format!(
+            "echo up > '{}'; while [ ! -f '{}' ]; do sleep 0.05; done; echo '{{\"t\":\"text\"}}'; exit 0",
+            opened.display(),
+            release.display()
+        );
+        let proxy = counting_daemon(&log, SESSION_LIST_TWO_SECONDS, &events);
+        let follow = tokio::spawn({
+            let proxy = proxy.clone();
+            async move {
+                proxy
+                    .follow_events(None, |_| ControlFlow::Continue(()))
+                    .await
+            }
+        });
+        wait_until("the event stream opening", || opened.exists()).await;
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 1);
+        fs::write(&release, "").unwrap();
+        let stop = follow.await.unwrap();
+        assert_eq!(stop.code(), FailureCode::StreamEnded);
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 2);
+    }
+
+    #[tokio::test]
+    async fn the_verb_table_is_read_again_when_the_event_stream_is_dropped() {
+        let scratch = Scratch::new("events-dropped");
+        let log = scratch.path().join("reads");
+        let opened = scratch.path().join("opened");
+        let events = format!("echo up > '{}'; exec sleep 30", opened.display());
+        let proxy = counting_daemon(&log, SESSION_LIST_TWO_SECONDS, &events);
+        let follow = tokio::spawn({
+            let proxy = proxy.clone();
+            async move {
+                proxy
+                    .follow_events(None, |_| ControlFlow::Continue(()))
+                    .await
+            }
+        });
+        wait_until("the event stream opening", || opened.exists()).await;
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 1);
+        follow.abort();
+        assert!(follow.await.unwrap_err().is_cancelled());
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 2);
+    }
+
+    #[tokio::test]
+    async fn the_verb_table_is_read_again_when_the_event_stream_opens() {
+        let scratch = Scratch::new("events-opens");
+        let log = scratch.path().join("reads");
+        let opened = scratch.path().join("opened");
+        let events = format!("echo up > '{}'; exec sleep 30", opened.display());
+        let proxy = counting_daemon(&log, LISTING_REFUSED, &events);
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 1);
+        let follow = tokio::spawn({
+            let proxy = proxy.clone();
+            async move {
+                proxy
+                    .follow_events(None, |_| ControlFlow::Continue(()))
+                    .await
+            }
+        });
+        wait_until("the event stream opening", || opened.exists()).await;
+        proxy.run_command(&session_list()).await.unwrap();
+        assert_eq!(reads(&log), 2);
+        follow.abort();
+        assert!(follow.await.unwrap_err().is_cancelled());
     }
 
     #[tokio::test]

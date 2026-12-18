@@ -12,7 +12,8 @@ export type FailureCode =
   | "stream_ended"
   | "listener_gone"
   | "service_refused"
-  | "service_silent";
+  | "service_silent"
+  | "command_silent";
 
 export interface Failure {
   code: FailureCode;
