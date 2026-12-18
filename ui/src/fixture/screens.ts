@@ -51,6 +51,7 @@ interface CheckRow {
   group: string;
   name: string;
   account: string;
+  display_name?: string;
   default: boolean;
   state: "ok" | "degraded" | "down" | "off";
   detail: string;
