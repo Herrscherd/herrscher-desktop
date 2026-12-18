@@ -1002,6 +1002,71 @@ describe("Workspace notifications", () => {
       expect(toastKeys()).toEqual([]);
     });
 
+    it("shows a checks-red notice sent without a session, named by its arguments and dated by its frame", async () => {
+      const at = 1_800_000_000_000;
+      await workspace.refresh();
+      appFollows[0]?.emit({
+        t: "notice",
+        notice: {
+          code: 128,
+          args: [
+            { name: "Name", kind: 1, value: sessionName },
+            { name: "Number", kind: 1, value: "716" },
+          ],
+        },
+        seq: 5,
+        session: "",
+        at_ms: at,
+      });
+      expect(workspace.notifications).toMatchObject([
+        {
+          kind: "fleet",
+          title: "notifications.fleet.checksRed",
+          tone: "err",
+          session: sessionName,
+          at,
+          params: { name: sessionName, number: "716" },
+        },
+      ]);
+      expect(toastKeys()).toEqual([]);
+    });
+
+    it("dates a fleet notice from the clock when its frame carries no time", async () => {
+      const received = new Date(2026, 11, 18, 9, 30).getTime();
+      vi.setSystemTime(received);
+      await workspace.refresh();
+      appFollows[0]?.emit({
+        t: "notice",
+        notice: { code: 125, args: [{ name: "Host", kind: 1, value: "mac" }] },
+        seq: 6,
+        session: "",
+      });
+      expect(workspace.notifications[0]).toMatchObject({ at: received });
+    });
+
+    it("opens the session a checks-red notice names and marks the notice read", async () => {
+      await workspace.refresh();
+      appFollows[0]?.emit({
+        t: "notice",
+        notice: {
+          code: 128,
+          args: [
+            { name: "Name", kind: 1, value: sessionName },
+            { name: "Number", kind: 1, value: "716" },
+          ],
+        },
+        seq: 7,
+        session: "",
+      });
+      const item = workspace.notifications[0];
+      if (item?.kind !== "fleet" || item.session === null) {
+        throw new Error("no checks-red notice with a session");
+      }
+      workspace.openNotification({ key: item.key, session: item.session });
+      expect(workspace.selectedName).toBe(sessionName);
+      expect(workspace.readKeys.has(item.key)).toBe(true);
+    });
+
     it("does not toast a dismissed notice again when the app-wide feed replays it", async () => {
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));

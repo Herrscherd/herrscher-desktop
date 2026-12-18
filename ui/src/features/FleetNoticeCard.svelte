@@ -11,8 +11,11 @@ interface Props {
 
 let { workspace, item }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 const unread = $derived(!workspace.readKeys.has(item.key));
+const clock = $derived(
+  new Date(item.at).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }),
+);
 </script>
 
 <Card tone={item.tone} label={t(item.title)}>
@@ -25,11 +28,24 @@ const unread = $derived(!workspace.readKeys.has(item.key));
       <Spacer />
     </Stack>
     <Text size="sm" tone="mu">{t(item.detail, item.params)}</Text>
-    {#if unread}
-      <Stack direction="row" align="center" justify="end" gap={1}>
-        <Button size="sm" variant="ghost" onclick={() => workspace.markNotificationRead(item)}>
-          {t("notifications.markRead")}
-        </Button>
+    <Text size="xs" tone="di" numeric>{clock}</Text>
+    {#if item.session !== null || unread}
+      <Stack direction="row" align="center" justify="start" gap={2}>
+        {#if item.session !== null}
+          {@const session = item.session}
+          <Button
+            size="sm"
+            variant="ghost"
+            onclick={() => workspace.openNotification({ key: item.key, session })}
+          >
+            {t("notifications.fleet.openLog")}
+          </Button>
+        {/if}
+        {#if unread}
+          <Button size="sm" variant="ghost" onclick={() => workspace.markNotificationRead(item)}>
+            {t("notifications.markRead")}
+          </Button>
+        {/if}
       </Stack>
     {/if}
   </Stack>

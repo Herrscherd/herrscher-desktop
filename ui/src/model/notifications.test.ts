@@ -381,6 +381,28 @@ describe("fleet notices", () => {
     expect(notices).toHaveLength(1);
   });
 
+  it("keeps two entries for the same host offline sent at two sequence numbers", () => {
+    const first = fleetNoticeOf(noticeFrame("", 3, 125, [arg("Host", "mac")]), 100);
+    const later = fleetNoticeOf(noticeFrame("", 9, 125, [arg("Host", "mac")]), 900);
+    const notices = appendFleetNotice(
+      appendFleetNotice([], first as FleetNotice),
+      later as FleetNotice,
+    );
+    expect(notices).toHaveLength(2);
+  });
+
+  it("names the session of a checks-red notice from its Name argument", () => {
+    const notice = fleetNoticeOf(
+      noticeFrame("", 7, 128, [arg("Name", "herrscher"), arg("Number", "716")]),
+      100,
+    );
+    expect(notice?.session).toBe("herrscher");
+  });
+
+  it("names no session for a fleet notice that carries none", () => {
+    expect(fleetNoticeOf(noticeFrame("", 7, 125, [arg("Host", "mac")]), 100)?.session).toBeNull();
+  });
+
   it("keeps the newest fleet notices up to the limit", () => {
     let notices: FleetNotice[] = [];
     for (let seq = 1; seq <= fleetNoticeLimit + 1; seq++) {

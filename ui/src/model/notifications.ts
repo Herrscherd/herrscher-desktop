@@ -106,6 +106,7 @@ interface FleetLook {
   detail: MessageKey;
   args: readonly string[];
   tone: FleetTone;
+  sessionArg?: string;
 }
 
 const fleetLooks = new Map<number, FleetLook>([
@@ -143,6 +144,7 @@ const fleetLooks = new Map<number, FleetLook>([
       detail: "notifications.fleet.checksRed.detail",
       args: ["Name", "Number"],
       tone: "err",
+      sessionArg: "Name",
     },
   ],
 ]);
@@ -157,6 +159,7 @@ export interface FleetNotice {
   tone: FleetTone;
   detail: MessageKey;
   params: MessageParams;
+  session: string | null;
 }
 
 export function fleetNoticeOf(frame: EventFrame, at: number): FleetNotice | null {
@@ -168,31 +171,43 @@ export function fleetNoticeOf(frame: EventFrame, at: number): FleetNotice | null
   if (look === undefined) {
     return null;
   }
+  const key = fleetKeyOf(frame.seq, notice);
+  const session = openedSessionOf(look, notice);
   const params: MessageParams = {};
   for (const argName of look.args) {
     const arg = notice.args.find((candidate) => candidate.name === argName);
     if (arg === undefined) {
       return {
         kind: "fleet",
-        key: fleetKeyOf(frame.seq, notice),
+        key,
         at,
         title: look.title,
         tone: look.tone,
         detail: unknownNoticeKey,
         params: { code: notice.code },
+        session,
       };
     }
     params[argName.toLowerCase()] = arg.value;
   }
   return {
     kind: "fleet",
-    key: fleetKeyOf(frame.seq, notice),
+    key,
     at,
     title: look.title,
     tone: look.tone,
     detail: look.detail,
     params,
+    session,
   };
+}
+
+function openedSessionOf(look: FleetLook, notice: Notice): string | null {
+  if (look.sessionArg === undefined) {
+    return null;
+  }
+  const name = notice.args.find((arg) => arg.name === look.sessionArg)?.value ?? "";
+  return name === "" ? null : name;
 }
 
 function fleetKeyOf(seq: number, notice: Notice): string {

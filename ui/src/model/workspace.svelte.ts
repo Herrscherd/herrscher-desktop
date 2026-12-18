@@ -409,7 +409,7 @@ export class Workspace {
     this.readKeys = markAllRead(this.readKeys, this.notifications);
   }
 
-  openNotification(item: ToastItem) {
+  openNotification(item: { key: string; session: string }) {
     this.markNotificationRead(item);
     this.select(item.session);
   }
@@ -939,7 +939,7 @@ export class Workspace {
   }
 
   #receiveFleet(frame: EventFrame) {
-    const notice = fleetNoticeOf(frame, Date.now());
+    const notice = fleetNoticeOf(frame, frame.atMs ?? Date.now());
     if (notice !== null) {
       this.fleetNotices = appendFleetNotice(this.fleetNotices, notice);
     }
