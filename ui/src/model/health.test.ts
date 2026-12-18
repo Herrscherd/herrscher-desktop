@@ -240,6 +240,9 @@ describe("noticeLook codes", () => {
     expect(translator("fr")(look.key, look.params)).toBe(
       "Le fournisseur claude est en panne : une nouvelle session démarre sur le modèle de repli haiku",
     );
+    expect(translator("en")(look.key, look.params)).toBe(
+      "The provider claude is down: a new session starts on the fallback model haiku",
+    );
   });
 
   it("names the agent fallback-down notice with both vendors", () => {
@@ -254,6 +257,12 @@ describe("noticeLook codes", () => {
       key: "agents.notice.fallbackDown",
       params: { vendor: "claude", fallbackvendor: "openai" },
     });
+    expect(translator("fr")(look.key, look.params)).toBe(
+      "Le fournisseur claude et celui du modèle de repli openai sont en panne : une nouvelle session garde le modèle de son agent",
+    );
+    expect(translator("en")(look.key, look.params)).toBe(
+      "The provider claude and the provider of the fallback model openai are down: a new session keeps the model of its agent",
+    );
   });
 
   it.each([
