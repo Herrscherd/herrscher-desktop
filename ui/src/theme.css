@@ -111,6 +111,7 @@
   --foot: light-dark(rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.015));
   --strong-edge: light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.2));
   --strong-fill: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.04));
+  --logo-well: #0c0c0c;
   --strong-hover: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.08));
   --switch-off: light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.14));
   --switch-off-hover: light-dark(rgba(0, 0, 0, 0.24), rgba(255, 255, 255, 0.2));

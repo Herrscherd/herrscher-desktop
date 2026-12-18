@@ -26,6 +26,7 @@ interface Props extends Fidable {
   tracking?: "default" | "tight";
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
+  role?: "status" | "alert" | undefined;
   children: Snippet;
 }
 
@@ -53,6 +54,7 @@ let {
   tracking = "default",
   paddingCss = undefined,
   gapCss = undefined,
+  role = undefined,
   children,
 }: Props = $props();
 </script>
@@ -62,6 +64,7 @@ let {
   {id}
   data-fid={fid}
   {title}
+  {role}
   style:width={width}
   style:min-width={minWidth}
   style:max-width={maxWidthCss}

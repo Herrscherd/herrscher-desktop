@@ -17,6 +17,9 @@ interface Props {
   beside?: boolean | undefined;
   flush?: boolean | undefined;
   padded?: boolean | undefined;
+  compactHead?: boolean | undefined;
+  headFid?: string | undefined;
+  inset?: { top: number; right: number } | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
   header?: Snippet | undefined;
@@ -37,6 +40,9 @@ let {
   beside = false,
   flush = false,
   padded = false,
+  compactHead = false,
+  headFid = undefined,
+  inset = undefined,
   onclose,
   trigger,
   header,
@@ -49,6 +55,7 @@ const anchorGap = 6;
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
 const dismissible = $derived(onclose !== undefined);
+const pinned = $derived(fixed || beside || inset !== undefined);
 function dismissOnEscape(): boolean {
   onclose?.();
   return true;
@@ -78,7 +85,22 @@ function besideTop(anchor: DOMRect): number {
   return Math.max(edgeGap, Math.min(anchor.top + cssPixels("--popover-beside-lift"), lowest));
 }
 
+function insetPlacement(edges: { top: number; right: number }): { top: number; left: number } {
+  const frame = pop?.offsetParent?.getBoundingClientRect() ?? { top: 0, left: 0 };
+  const maxLeft = window.innerWidth - width - edgeGap;
+  const viewportLeft = Math.max(edgeGap, Math.min(window.innerWidth - edges.right - width, maxLeft));
+  return { top: edges.top - frame.top, left: viewportLeft - frame.left };
+}
+
 function place() {
+  if (inset !== undefined) {
+    const next = insetPlacement(inset);
+    const current = untrack(() => placement);
+    if (next.top !== current.top || next.left !== current.left) {
+      placement = next;
+    }
+    return;
+  }
   if (wrapper === undefined) {
     return;
   }
@@ -120,7 +142,7 @@ function dismissOnPress(event: MouseEvent) {
 }
 
 $effect(() => {
-  if (!open || !(fixed || beside)) {
+  if (!open || !pinned) {
     return;
   }
   place();
@@ -163,14 +185,16 @@ $effect(() => {
       class:fixed
       class:beside
       class:padded
-      style:top={fixed || beside ? `${placement.top}px` : undefined}
-      style:left={fixed ? `${placement.left}px` : undefined}
+      class:placed={inset !== undefined}
+      class:compact={compactHead}
+      style:top={pinned ? `${placement.top}px` : undefined}
+      style:left={fixed || inset !== undefined ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
       aria-label={label}
       tabindex="-1"
     >
-      <div class="head">
+      <div class="head" class:compact={compactHead} data-fid={headFid}>
         {#if header}
           {@render header()}
         {:else}
@@ -222,6 +246,15 @@ $effect(() => {
     padding: var(--space-4);
   }
 
+  .pop.placed {
+    right: auto;
+    z-index: 30;
+  }
+
+  .pop.compact {
+    padding: var(--space-4);
+  }
+
   .pop:focus {
     outline: none;
   }
@@ -241,11 +274,21 @@ $effect(() => {
     border-bottom: 1px solid var(--line);
   }
 
+  .head.compact {
+    height: 40px;
+    padding: 0 var(--space-6) 0 var(--space-10);
+    border-bottom: 0;
+  }
+
   .content {
     padding: var(--space-4);
   }
 
   .content.flush {
+    padding: 0;
+  }
+
+  .pop.compact .content {
     padding: 0;
   }
 

@@ -44,18 +44,21 @@ jobs:
       - run: |
           pnpm vite preview --host 127.0.0.1 --port 4173 --strictPort > fidelity-preview.log 2>&1 &
           preview_pid=$!
+          ready=0
           for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null 2>&1; then
+              ready=1
               break
             fi
             sleep 1
           done
           status=0
-          if ! curl -fsS http://127.0.0.1:4173/ > /dev/null; then
+          if [ "$ready" -eq 1 ]; then
+            FIDELITY_APP_URL=http://127.0.0.1:4173 node fidelity/compare.ts || status=$?
+          else
             cat fidelity-preview.log
             status=1
           fi
-          FIDELITY_APP_URL=http://127.0.0.1:4173 node fidelity/compare.ts || status=$?
           kill "$preview_pid" || true
           exit "$status"
       - if: always()

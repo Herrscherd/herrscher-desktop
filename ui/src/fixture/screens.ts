@@ -9,6 +9,7 @@ import discordMark from "./brands/discord.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
+import gatewayContributions from "./contributions.json";
 import { type FixtureFrame, salonTurns } from "./events";
 
 interface FixtureScreenBase {
@@ -50,6 +51,7 @@ interface CheckRow {
   group: string;
   name: string;
   account: string;
+  display_name?: string;
   default: boolean;
   state: "ok" | "degraded" | "down" | "off";
   detail: string;
@@ -86,6 +88,57 @@ const healthChecks: CheckRow[] = [
 const health = { pid: 4242, version: "0.23.0", socket: "", checks: healthChecks };
 
 const unsetInstant = "0001-01-01T00:00:00Z";
+
+function gateway(name: string, displayName: string, state: CheckRow["state"]): CheckRow {
+  return {
+    group: "gateways",
+    name,
+    display_name: displayName,
+    account: "",
+    default: false,
+    state,
+    detail: noDetail,
+    remedy: noDetail,
+  };
+}
+
+const followHealth = {
+  ...health,
+  checks: [
+    ...healthChecks,
+    gateway("discord", "Discord #protocole", "ok"),
+    gateway("telegram", "Telegram @herrscher_bot", "off"),
+  ],
+};
+
+const pairedDevices = [
+  {
+    id: "dev_01",
+    name: "portable",
+    role: "approver",
+    status: "active",
+    route: "tailnet",
+    platform: "computer",
+    login: "",
+    node: "",
+    lastSeen: unsetInstant,
+    certificate: "valid",
+    certExpiresAt: unsetInstant,
+  },
+  {
+    id: "dev_02",
+    name: "Pixel 9",
+    role: "approver",
+    status: "active",
+    route: "tailnet",
+    platform: "phone",
+    login: "",
+    node: "",
+    lastSeen: unsetInstant,
+    certificate: "valid",
+    certExpiresAt: unsetInstant,
+  },
+];
 
 function usage(account: string, plan: string, usedPercent: number, projectCount?: number) {
   return {
@@ -822,6 +875,26 @@ const followedSessionReplies = {
   ...protocolGitReplies(followedSession.name),
 };
 
+const followedMainSession = {
+  ...sessionRow(
+    "hr-286",
+    "",
+    "running",
+    0.48,
+    "Suivi sur le protocole : schéma des messages et tests de contrat.",
+  ),
+  gateways: ["discord"],
+};
+
+const followedMainReplies = {
+  ...sessionReplies(maquetteProfile),
+  "session list --json": JSON.stringify([followedMainSession]),
+  ...protocolGitReplies(followedMainSession.name),
+  "health --json": JSON.stringify(followHealth),
+  "device list --json": JSON.stringify({ devices: pairedDevices }),
+  "ui contributions --json": JSON.stringify(gatewayContributions),
+};
+
 function reviewReplies(
   base: string,
   branch: string,
@@ -1211,9 +1284,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   SessionSuivre: {
     kind: "session",
-    session: "inventaire-protocole",
+    session: followedMainSession.name,
     overlay: { follow: true },
-    replies: followedSessionReplies,
+    replies: followedMainReplies,
   },
   SurfacePicker: {
     kind: "session",

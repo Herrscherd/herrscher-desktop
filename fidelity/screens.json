@@ -83,7 +83,7 @@
       "name": "SessionSuivre",
       "maquette": "design/maquettes/MainSuivre.dc.html",
       "route": "/?fixture=SessionSuivre",
-      "ready": "follow-popover",
+      "ready": "follow-menu",
       "maquetteReady": "div.pop[aria-label=\"Suivre cette conversation\"]",
       "status": "en-cours",
       "maxPixelsDiffering": 0

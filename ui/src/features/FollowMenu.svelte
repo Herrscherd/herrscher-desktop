@@ -1,7 +1,9 @@
 <script lang="ts">
 import { tick } from "svelte";
+import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
+  ArrowUpRight,
   Button,
   Check,
   ChevronDown,
@@ -11,69 +13,113 @@ import {
   Icon,
   IconButton,
   LiveStatus,
-  MenuItem,
-  MenuList,
+  LogoTile,
   Monitor,
   Popover,
+  Row,
+  Segmented,
+  Separator,
   Share2,
+  Smartphone,
+  Spacer,
   SquareTerminal,
   Stack,
+  Switch,
   Text,
 } from "../lib/ui";
+import { loadDeviceListing } from "../model/creation";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import {
-  followedGateways,
-  followSurfaces,
-  gatewayTitle,
-  surfaceKey,
-  terminalCommand,
+  attachCommand,
+  type FollowMode,
+  type FollowReply,
+  followArgv,
+  followModes,
+  followReplyOf,
+  followSubLine,
+  type GatewayRow,
+  gatewayRows,
+  phoneNames,
+  titleParts,
+  unfollowArgv,
 } from "../model/follow";
+import type { GatewayCheck } from "../model/gateways";
+import { type Reading, readingOutcome } from "../model/listing";
+import type { DeviceListing } from "../model/privacy";
 import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
 import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
   session: Session;
+  gatewayChecks: GatewayCheck[];
+  onchanged: () => unknown;
+  onconfigure: () => void;
   registry: Registry;
 }
 
-let { session, registry }: Props = $props();
+let { session, gatewayChecks, onchanged, onconfigure, registry }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
-const { t } = useLocale();
-const surfaces = $derived(followSurfaces(session.gateways));
-const gatewayNames = $derived(followedGateways(session.gateways));
-const triggerLabel = $derived(
-  gatewayNames.length === 0
-    ? t("follow.button")
-    : t("follow.buttonOn"),
-);
+interface FollowNotice {
+  gateway: string;
+  reply: FollowReply;
+}
+
+const { t, language } = useLocale();
+const gatewayNames = $derived([...new Set(session.gateways.filter((name) => name !== ""))]);
+const triggerLabel = $derived(gatewayNames.length === 0 ? t("follow.button") : t("follow.buttonOn"));
 const namedLabel = $derived(
   gatewayNames.length === 0 ? undefined : t("follow.buttonNamed", { gateways: gatewayNames.join(", ") }),
 );
+const modeOptions = followModes.map((mode) => ({ value: mode, label: t(`follow.mode.${mode}`) }));
 
 let open = $state(fixtureOverlay()?.follow ?? false);
+let mode = $state<FollowMode>("mirror");
 let copyState = $state<CopyState>("idle");
+let devices = $state<Reading<DeviceListing> | null>(null);
+let actionFailure = $state<Failure | null>(null);
+let followNotice = $state<FollowNotice | null>(null);
+let busyGateway = $state<string | null>(null);
+let expected = $state<Record<string, boolean>>({});
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
+const rows = $derived<GatewayRow[]>(gatewayRows(gatewayChecks, session.gateways));
+const phones = $derived<string[] | null>(devices?.ok ? phoneNames(devices.value.devices) : null);
+const failure = $derived(actionFailure);
+const failureMessage = $derived(
+  failure === null
+    ? ""
+    : failure.code === "command_refused"
+      ? failure.detail
+      : t(`failure.${failure.code}`),
+);
 const copyMessage = $derived(
   copyState === "copied" ? t("follow.copied") : copyState === "failed" ? t("follow.copyFailed") : "",
 );
 const copyTone = $derived(copyState === "failed" ? "err" : "ok");
+const modeHint = $derived(mode === "mirror" ? t("follow.mirrorHint") : t("follow.transferHint"));
 
 function firstAction(): HTMLElement | null {
-  return wrapper?.querySelector<HTMLElement>("[role='dialog'] button") ?? null;
+  return wrapper?.querySelector<HTMLElement>("[role='dialog'] button:not(:disabled)") ?? null;
+}
+
+async function loadReadings() {
+  devices = await loadDeviceListing(language);
 }
 
 function show() {
   open = true;
+  void loadReadings();
   void tick().then(() => firstAction()?.focus());
 }
 
 function hide() {
   open = false;
   copyState = "idle";
+  actionFailure = null;
+  followNotice = null;
 }
 
 function toggle() {
@@ -100,9 +146,45 @@ function onwindowfocusout(event: FocusEvent) {
   }
 }
 
+function checkedOf(row: GatewayRow): boolean {
+  return expected[row.name] ?? row.bound;
+}
+
+function subOf(row: GatewayRow): string {
+  return followSubLine(
+    {
+      reply: followNotice?.gateway === row.name ? followNotice.reply : null,
+      bound: row.bound,
+      ready: row.ready,
+    },
+    t,
+  );
+}
+
+async function setGateway(row: GatewayRow, on: boolean) {
+  const argv = on
+    ? followArgv(session.name, row.name, mode)
+    : unfollowArgv(session.name, row.name);
+  busyGateway = row.name;
+  expected[row.name] = on;
+  actionFailure = null;
+  followNotice = null;
+  const outcome = await runCommand(argv, language);
+  actionFailure = outcomeFailure(outcome);
+  if (actionFailure === null && on) {
+    const read = readingOutcome(outcome, followReplyOf, "session follow");
+    followNotice = read.ok ? { gateway: row.name, reply: read.value } : null;
+  }
+  if (actionFailure === null) {
+    await onchanged();
+  }
+  delete expected[row.name];
+  busyGateway = null;
+}
+
 async function copyCommand() {
   try {
-    await navigator.clipboard.writeText(terminalCommand);
+    await navigator.clipboard.writeText(attachCommand(session.name));
     copyState = "copied";
   } catch {
     copyState = "failed";
@@ -112,7 +194,16 @@ async function copyCommand() {
 
 <svelte:window onpointerdown={onwindowpointerdown} onfocusout={onwindowfocusout} />
 
-<Popover bind:wrapper open={open} label={t("follow.label")} fid="follow-popover" padded onclose={hide}>
+<Popover
+  bind:wrapper
+  open={open}
+  label={t("follow.label")}
+  fid="follow-menu"
+  headFid="follow-head"
+  compactHead
+  inset={{ top: 40, right: 160 }}
+  onclose={hide}
+>
   {#snippet trigger()}
     <Button
       fid="follow-trigger"
@@ -137,45 +228,88 @@ async function copyCommand() {
       </Stack>
     </Button>
   {/snippet}
-  <MenuList>
-    {#each surfaces as surface (surfaceKey(surface))}
-      {#if surface.kind === "here"}
-        <MenuItem current>
-          {#snippet leading()}
-            <Icon glyph={Monitor} size={14} tone="tx" />
-          {/snippet}
-          <Text tone="fg" size="md" weight={500}>{t("follow.here")}</Text>
-          <Text size="xs" tone="di">{t("follow.hereHint")}</Text>
-          {#snippet trailing()}
-            <Chip tone="ok">{t("follow.hereChip")}</Chip>
-          {/snippet}
-        </MenuItem>
-      {:else if surface.kind === "gateway"}
-        <MenuItem>
-          {#snippet leading()}
-            <GatewayMark svg={registry.brandMark(surface.name)} size={15} tone="tx" />
-          {/snippet}
-          <Text tone="fg" size="md" weight={500}>{gatewayTitle(surface.name)}</Text>
-          <Text size="xs" tone="di">{t("follow.gateway")}</Text>
-        </MenuItem>
-      {:else}
-        <MenuItem>
-          {#snippet leading()}
-            <Icon glyph={SquareTerminal} size={14} tone="tx" />
-          {/snippet}
-          <Text tone="fg" size="md" weight={500}>{t("follow.terminal")}</Text>
-          <Text size="xs" tone="title" mono>{surface.command}</Text>
-          {#snippet trailing()}
-            <IconButton
-              glyph={copyState === "copied" ? Check : Copy}
-              label={copyState === "copied" ? t("follow.copied") : t("follow.copy")}
-              size="sm"
-              onclick={copyCommand}
-            />
-          {/snippet}
-        </MenuItem>
-      {/if}
+  {#snippet header()}
+    <Stack direction="row" align="center" grow>
+      <Text weight={500} tone="fg" fontSize="var(--fs-13)">{t("follow.label")}</Text>
+      <Spacer />
+      <Segmented
+        label={t("follow.modeLabel")}
+        options={modeOptions}
+        value={mode}
+        onselect={(next) => (mode = next)}
+      />
+    </Stack>
+  {/snippet}
+  <Stack>
+    <Text as="p" size="caption" tone="di" fid="follow-hint" paddingCss="0 var(--space-10) var(--space-8)">{modeHint}</Text>
+    <Row current fid="follow-here">
+      <LogoTile><Icon glyph={Monitor} size={14} tone="tx" /></LogoTile>
+      <Stack grow>
+        <Text size="md" weight={500} tone="fg">{t("follow.here")}</Text>
+        <Text size="caption" tone="di">{t("follow.hereHint")}</Text>
+      </Stack>
+      <Chip tone="ok">{t("follow.hereChip")}</Chip>
+    </Row>
+    {#each rows as row (row.name)}
+      <Row current={checkedOf(row)} fid={`follow-gateway-${row.name}`}>
+        <LogoTile><GatewayMark svg={registry.brandMark(row.name)} size={15} tone="tx" /></LogoTile>
+        <Stack grow>
+          {@const parts = titleParts(row.title)}
+          <Text size="md" weight={500} tone="fg">{parts.surface}{parts.channel === "" ? "" : " "}{#if parts.channel !== ""}<Text as="span" size="md" weight={500} tone="mu">{parts.channel}</Text>{/if}</Text>
+          <Text size="caption" tone="di">{subOf(row)}</Text>
+        </Stack>
+        <Switch
+          checked={checkedOf(row)}
+          label={t("follow.switchLabel", { gateway: row.title })}
+          disabled={(!row.ready && !row.bound) || busyGateway === row.name}
+          onchange={(on) => setGateway(row, on)}
+        />
+      </Row>
     {/each}
-  </MenuList>
+    <Row fid="follow-terminal">
+      <LogoTile><Icon glyph={SquareTerminal} size={14} tone="tx" /></LogoTile>
+      <Stack grow>
+        <Text size="md" weight={500} tone="fg">{t("follow.terminal")}</Text>
+        <Text size="caption" tone="di"><Text as="span" tone="title" mono fontSize="var(--fs-11)">{attachCommand(session.name)}</Text></Text>
+      </Stack>
+      <IconButton
+        glyph={copyState === "copied" ? Check : Copy}
+        label={t("follow.copy")}
+        size="sm"
+        onclick={copyCommand}
+      />
+    </Row>
+    <Row fid="follow-phone">
+      <LogoTile><Icon glyph={Smartphone} size={14} tone="tx" /></LogoTile>
+      <Stack grow>
+        <Text size="md" weight={500} tone="fg">{t("follow.phone")}</Text>
+        <Text size="caption" tone="di">
+          {#if devices === null}
+            {t("follow.loading")}
+          {:else if phones === null}
+            {t("follow.phoneUnreadable")}
+          {:else if phones.length === 0}
+            {t("follow.phoneNone")}
+          {:else}
+            {t("follow.phonePaired", { names: phones.join(", ") })}
+          {/if}
+        </Text>
+      </Stack>
+    </Row>
+    <Stack marginCss="var(--space-4) 0">
+      <Separator />
+    </Stack>
+    <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-6) var(--space-8) var(--space-4)" fid="follow-foot">
+      <Text size="caption" tone="di">{t("follow.defaultsHint")}</Text>
+      <Spacer />
+      <Button variant="ghost" size="sm" iconSize={12} label={t("follow.configure")} iconEnd={ArrowUpRight} onclick={onconfigure}>
+        {t("follow.configure")}
+      </Button>
+    </Stack>
+  </Stack>
+  {#if failure !== null}
+    <Text as="p" size="caption" tone="err" role="alert" paddingCss="var(--space-8) var(--space-10)">{failureMessage}</Text>
+  {/if}
   <LiveStatus message={copyMessage} tone={copyTone} />
 </Popover>
+

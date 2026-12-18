@@ -96,6 +96,7 @@ export {
   Share2,
   Shield,
   ShieldUser,
+  Smartphone,
   Square,
   SquarePen,
   SquareTerminal,

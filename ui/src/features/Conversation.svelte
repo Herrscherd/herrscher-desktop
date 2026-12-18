@@ -44,7 +44,7 @@ import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
-import { reviewRoute, subagentsRoute } from "../model/registry";
+import { reviewRoute, settingsRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { loadChangesSummary } from "../model/review";
 import { titleOf } from "../model/sessions";
@@ -246,7 +246,13 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           }}
         />
       {/if}
-      <FollowMenu {session} {registry} />
+      <FollowMenu
+        {session}
+        {gatewayChecks}
+        onchanged={() => workspace.refresh()}
+        onconfigure={() => registry.open(settingsRoute("passerelles"))}
+        {registry}
+      />
       <ToggleChip
         label={t("focus.label")}
         pressed={focused}
