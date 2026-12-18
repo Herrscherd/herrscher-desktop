@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { Monogram, Spacer } from "../lib/ui";
+import { Monogram, Spacer, SvgMark } from "../lib/ui";
 import { brandInitial, brandInitials } from "../model/agents";
+import { brandRegistry } from "../model/brandRegistry";
 
 type BrandSize = "xxs" | "xs" | "sm" | "mark" | "logo" | "row" | "md" | "card";
 
@@ -15,14 +16,18 @@ interface Props {
 
 let { name, size, letters = 1, reserve = false, mark }: Props = $props();
 
-const reservedWidth: Record<BrandSize, number> = { xxs: 18, xs: 18, sm: 16, mark: 13, logo: 12, row: 22, md: 26, card: 30 };
+const markWidth: Record<BrandSize, number> = { xxs: 18, xs: 18, sm: 16, mark: 13, logo: 12, row: 22, md: 26, card: 30 };
+const registry = brandRegistry();
 const letter = $derived(letters === 2 ? brandInitials(name) : brandInitial(name));
+const svg = $derived(registry?.brandMark(name) ?? null);
 </script>
 
 {#if letter !== "" && mark !== undefined}
   {@render mark(letter)}
+{:else if letter !== "" && svg !== null}
+  <SvgMark {svg} size={markWidth[size]} />
 {:else if letter !== ""}
   <Monogram {letter} {size} />
 {:else if reserve}
-  <Spacer width={reservedWidth[size]} />
+  <Spacer width={markWidth[size]} />
 {/if}
