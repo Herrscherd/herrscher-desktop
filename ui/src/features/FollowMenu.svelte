@@ -28,6 +28,7 @@ import {
   Text,
 } from "../lib/ui";
 import { loadDeviceListing } from "../model/creation";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import {
   attachCommand,
   type FollowMode,
@@ -42,7 +43,6 @@ import {
   titleParts,
   unfollowArgv,
 } from "../model/follow";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { GatewayCheck } from "../model/gateways";
 import { type Reading, readingOutcome } from "../model/listing";
 import type { DeviceListing } from "../model/privacy";
