@@ -12,7 +12,7 @@ import {
   Copy,
   Icon,
   IconButton,
-  Link as LinkGlyph,
+  LinkGlyph,
   LiveStatus,
   LogoTile,
   Monitor,
