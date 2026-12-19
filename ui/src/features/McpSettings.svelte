@@ -65,7 +65,7 @@ import {
   addStdioServer,
   connectServer,
   importServers,
-  setServerDisabled,
+  setAgentUse,
   setToolRule,
 } from "../model/mcpActions";
 
@@ -271,9 +271,7 @@ async function importFile(trustTracked: boolean) {
 }
 
 function toggleServer(server: MCPRegistryRow, agent: string, available: boolean) {
-  void write(() =>
-    setServerDisabled(server.name, !available, { agent, session: "", defaults: false }, language),
-  );
+  void write(() => setAgentUse(server.name, agent, available, language));
 }
 
 function connect(server: MCPRegistryRow) {
@@ -431,7 +429,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
               checked={isAvailable(server, agent)}
               label={t("mcp.available.for", { agent })}
               disabled={busy || !isKnownReading(weightsByAgent.get(agent))}
-              onchange={(checked) => toggleServer(server, agent, !checked)}
+              onchange={(checked) => toggleServer(server, agent, checked)}
             />
           </Stack>
         {/each}
