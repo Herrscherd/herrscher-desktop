@@ -10,6 +10,7 @@ import {
   Coins,
   Dialog,
   Download,
+  Globe,
   Icon,
   Kpi,
   ListItem,
@@ -326,10 +327,10 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 {#snippet selfRow()}
   {#if selfTools?.ok && selfTools.value.kind === "present"}
     {@const facts = selfTools.value.facts}
-    <ListItem active={activeKey === selfKey} onclick={() => (selectedKey = selfKey)}>
-      <Stack direction="row" gap={3} align="center">
-        <Monogram glyph={Plug} size="md" tone="tile" />
-        <Stack direction="column" gap={0} grow>
+    <ListItem active={activeKey === selfKey} height="52px" onclick={() => (selectedKey = selfKey)}>
+      <Stack direction="row" gap={3} align="center" paddingCss="0 var(--space-4)">
+        <Monogram glyph={Plug} size="lg" tone="skill" glyphSize={15} />
+        <Stack direction="column" gap={0} grow gapCss="var(--space-3)">
           <Stack direction="row" gap={2} align="center">
             <Text size="base" weight={500} tone="fg" truncate leading="tight">herrscher</Text>
             <Chip tone={facts.enabled ? "ok" : "neutral"} size="xs" leading="tight" icon={facts.enabled ? CircleCheck : undefined} iconSize={10}>{t("mcp.self.tools", { count: formatCount(language, facts.tools) })}</Chip>
@@ -347,23 +348,27 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 {#snippet serverRow(server: MCPRegistryRow)}
   {@const state = agentServerState(server, picked, pickedRead, language)}
   {@const weight = weightByName.get(server.name)}
-  <ListItem active={activeKey === server.name} onclick={() => (selectedKey = server.name)}>
-    <Stack direction="row" gap={3} align="center">
-      <Monogram glyph={Plug} size="md" tone="tile" />
-      <Stack direction="column" gap={0} grow>
+  {@const origin = server.url === "" ? Terminal : Globe}
+  <ListItem active={activeKey === server.name} height="52px" onclick={() => (selectedKey = server.name)}>
+    <Stack direction="row" gap={3} align="center" paddingCss="0 var(--space-4)">
+      <Monogram glyph={Plug} size="lg" tone="skill" glyphSize={15} />
+      <Stack direction="column" gap={0} grow gapCss="var(--space-3)">
         <Stack direction="row" gap={2} align="center">
           <Text size="base" weight={500} tone="fg" truncate>{server.name}</Text>
           <Chip tone={chipTone(state.tone)} size="xs" icon={chipIcon(state.tone)} iconSize={10}>{t(state.label, state.params)}</Chip>
         </Stack>
-        <Text size="xs" tone="di" mono truncate>{serverHost(server)}</Text>
+        <Stack direction="row" gap={2} align="center">
+          <Icon glyph={origin} size={11} tone="di" />
+          <Text size="caption" tone="di" truncate leading="tight">{serverHost(server)}</Text>
+        </Stack>
       </Stack>
-      <Stack direction="column" gap={0} align="end">
+      <Stack direction="column" gap={1} align="end">
         <Stack direction="row" gap={0} gapCss="var(--space-3)">
           {#if server.defaultUse}
             <Monogram glyph={MessageSquare} glyphSize={8} size="mini" tone="avatar" title={t("mcp.available.defaults")} />
           {/if}
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
-            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} />
+            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} tint="var(--on-fg)" ring={false} />
           {/each}
         </Stack>
         {#if weight?.measured}
@@ -438,30 +443,21 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         </Stack>
       </Card>
     {/if}
-    <Card>
+    <Card bare clip>
       {#snippet header()}
         <Stack direction="row" gap={2} align="center">
-          <Text size="sm" weight={500} tone="fg">{t("mcp.available.title")}</Text>
+          <Stack direction="column" gap={0} grow>
+            <Text size="md" weight={500} tone="fg">{t("mcp.available.title")}</Text>
+          </Stack>
           <Text size="xs" tone="di" numeric>{t("mcp.available.count", { count: formatCount(language, tally.available), total: formatCount(language, tally.total) })}</Text>
         </Stack>
       {/snippet}
       <Stack direction="column" gap={0} divided>
-        {#each agentNames as agent (agent)}
-          <Stack direction="row" gap={3} align="center" paddingCss="var(--space-8) var(--space-14)">
-            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} />
-            <Text size="sm" tone="tx">{agent}</Text>
-            <Switch
-              checked={isAvailable(server, agent)}
-              label={t("mcp.available.for", { agent })}
-              disabled={busy || !isKnownReading(weightsByAgent.get(agent))}
-              onchange={(checked) => toggleServer(server, agent, !checked)}
-            />
-          </Stack>
-        {/each}
-        <Stack direction="row" gap={3} align="center" paddingCss="var(--space-8) var(--space-14)">
+        <Stack direction="row" gap={3} align="center" minHeight="46px" paddingCss="var(--space-6) var(--space-14)">
+          <Monogram glyph={MessageSquare} glyphSize={13} size="row" tone="avatar" title={t("mcp.available.defaults")} />
           <Stack direction="column" gap={0} grow>
-            <Text size="sm" tone="tx">{t("mcp.available.defaults")}</Text>
-            <Text size="xs" tone="di">{t("mcp.available.defaultsHint")}</Text>
+            <Text size="md" tone="tx" leading="tight">{t("mcp.available.defaults")}</Text>
+            <Text size="caption" tone="di" leading="tight" truncate>{t("mcp.available.defaultsHint")}</Text>
           </Stack>
           <Switch
             checked={server.defaultUse}
@@ -470,6 +466,22 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             onchange={(checked) => toggleDefault(server, checked)}
           />
         </Stack>
+        {#each agentNames as agent (agent)}
+          {@const agentState = agentServerState(server, agent, weightsByAgent.get(agent), language)}
+          <Stack direction="row" gap={3} align="center" minHeight="46px" paddingCss="var(--space-6) var(--space-14)">
+            <Monogram letter={agentInitial(agent)} size="row" tone="avatar" hue={agentHues.get(agent)} tint="var(--on-fg)" ring={false} />
+            <Stack direction="column" gap={0} grow>
+              <Text size="md" tone="tx" leading="tight">{agent}</Text>
+              <Text size="caption" tone="di" leading="tight" truncate>{t(agentState.label, agentState.params)}</Text>
+            </Stack>
+            <Switch
+              checked={isAvailable(server, agent)}
+              label={t("mcp.available.for", { agent })}
+              disabled={busy || !isKnownReading(weightsByAgent.get(agent))}
+              onchange={(checked) => toggleServer(server, agent, !checked)}
+            />
+          </Stack>
+        {/each}
       </Stack>
     </Card>
     <Card>
