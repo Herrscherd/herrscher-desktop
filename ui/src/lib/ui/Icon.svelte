@@ -6,7 +6,7 @@ import type { Tone } from "./tone";
 interface Props {
   glyph?: IconGlyph | undefined;
   svg?: string | undefined;
-  size?: 10 | 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
+  size?: 8 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
   tone?: Tone | undefined;
   spin?: boolean;
   label?: string | undefined;

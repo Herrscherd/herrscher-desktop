@@ -524,7 +524,7 @@
   "mcp.available.count": "{count} sur {total}",
   "mcp.available.for": "Disponible pour {agent}",
   "mcp.available.defaults": "Sessions sans agent",
-  "mcp.available.defaultsHint": "quand une session s’ouvre sans agent choisi",
+  "mcp.available.defaultsHint": "quand tu ouvres Claude, Codex ou Cursor sans choisir d’agent",
   "mcp.available.forDefaults": "Disponible pour les sessions sans agent",
   "mcp.import.trust": "Faire confiance au fichier même si git le suit",
   "mcp.import_tracked": "{from} est suivi par git : il peut porter une commande lancée au prochain démarrage. Relisez-le, puis confirmez l’import ci-dessous.",

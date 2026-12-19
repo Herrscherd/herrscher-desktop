@@ -376,6 +376,23 @@ export function isTrackedImportNotice(notice: Notice | null): boolean {
   return notice?.code === trackedImportNoticeCode;
 }
 
+export interface AvailabilityTally {
+  available: number;
+  total: number;
+}
+
+export function availabilityTally(
+  agents: readonly string[],
+  isAgentAvailable: (agent: string) => boolean,
+  defaultUse: boolean,
+): AvailabilityTally {
+  const availableAgents = agents.filter(isAgentAvailable).length;
+  return {
+    available: availableAgents + (defaultUse ? 1 : 0),
+    total: agents.length + 1,
+  };
+}
+
 export const selfKey = "";
 const addedOrigin = "";
 

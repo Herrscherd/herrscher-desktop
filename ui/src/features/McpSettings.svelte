@@ -13,6 +13,7 @@ import {
   Icon,
   Kpi,
   ListItem,
+  MessageSquare,
   Monogram,
   Notice,
   Plug,
@@ -40,6 +41,7 @@ import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
 import {
   agentServerState,
+  availabilityTally,
   exposureKey,
   filterMCPRows,
   formatCount,
@@ -239,6 +241,16 @@ async function write(action: () => Promise<Failure | null>): Promise<Failure | n
   return writeFailure;
 }
 
+function openDialog(next: OpenDialog) {
+  importNotice = null;
+  dialog = next;
+}
+
+function closeDialog() {
+  importNotice = null;
+  dialog = null;
+}
+
 async function addServer() {
   const name = draftName.trim();
   const failure =
@@ -246,7 +258,7 @@ async function addServer() {
       ? await write(() => addStdioServer({ name, command: draftCommand.trim(), args: draftArgs }, language))
       : await write(() => addRemoteServer({ name, url: draftUrl.trim() }, language));
   if (failure === null) {
-    dialog = null;
+    closeDialog();
   }
 }
 
@@ -266,7 +278,7 @@ async function importFile(trustTracked: boolean) {
   importNotice = outcome.notice;
   writeFailure = outcome.failure;
   if (outcome.failure === null) {
-    dialog = null;
+    closeDialog();
     importedBanner = outcome.count === null ? null : { count: outcome.count, from };
     await refresh();
   }
@@ -347,6 +359,9 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       </Stack>
       <Stack direction="column" gap={0} align="end">
         <Stack direction="row" gap={0} gapCss="var(--space-3)">
+          {#if server.defaultUse}
+            <Monogram glyph={MessageSquare} glyphSize={8} size="mini" tone="avatar" title={t("mcp.available.defaults")} />
+          {/if}
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
             <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} />
           {/each}
@@ -397,7 +412,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 {#snippet serverDetail(server: MCPRegistryRow)}
   {@const weight = weightByName.get(server.name)}
   {@const state = agentServerState(server, picked, pickedRead, language)}
-  {@const availableCount = agentNames.filter((agent) => isAvailable(server, agent)).length}
+  {@const tally = availabilityTally(agentNames, (agent) => isAvailable(server, agent), server.defaultUse)}
   <Stack direction="column" gap={3}>
     <Stack direction="row" gap={3} align="center">
       <Monogram glyph={Plug} size="xl" tone="tile" />
@@ -427,7 +442,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       {#snippet header()}
         <Stack direction="row" gap={2} align="center">
           <Text size="sm" weight={500} tone="fg">{t("mcp.available.title")}</Text>
-          <Text size="xs" tone="di" numeric>{t("mcp.available.count", { count: formatCount(language, availableCount), total: formatCount(language, agentNames.length) })}</Text>
+          <Text size="xs" tone="di" numeric>{t("mcp.available.count", { count: formatCount(language, tally.available), total: formatCount(language, tally.total) })}</Text>
         </Stack>
       {/snippet}
       <Stack direction="column" gap={0} divided>
@@ -490,8 +505,8 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("mcp.title")}</Text>
       <Text size="md" tone="mu" maxWidthCss="var(--size-620)">{t("mcp.intro")}</Text>
     </Stack>
-    <Button size="sm" variant="outline" icon={Download} iconSize={13} loose disabled={busy} onclick={() => (dialog = "import")}>{t("mcp.open.import")}</Button>
-    <Button size="sm" variant="primary" icon={Plus} iconSize={13} loose disabled={busy} onclick={() => (dialog = "add")}>{t("mcp.dialog.add")}</Button>
+    <Button size="sm" variant="outline" icon={Download} iconSize={13} loose disabled={busy} onclick={() => openDialog("import")}>{t("mcp.open.import")}</Button>
+    <Button size="sm" variant="primary" icon={Plus} iconSize={13} loose disabled={busy} onclick={() => openDialog("add")}>{t("mcp.dialog.add")}</Button>
   </Stack>
   {#if !daemonOnline && lastRead !== null}
     <Notice lead={t("mcp.stale")} />
@@ -590,7 +605,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 </Stack>
 
 {#if dialog === "add"}
-  <Dialog compact title={t("mcp.dialog.add")} closeLabel={t("mcp.dialog.close")} onclose={() => (dialog = null)}>
+  <Dialog compact title={t("mcp.dialog.add")} closeLabel={t("mcp.dialog.close")} onclose={closeDialog}>
     <Stack direction="column" gap={3}>
       <Segmented label={t("mcp.add.kind")} options={addKindOptions} value={addKind} onselect={(kind) => (addKind = kind as AddKind)} />
       <TextField label={t("mcp.add.name")} placeholder={t("mcp.add.namePlaceholder")} bind:value={draftName} />
@@ -612,7 +627,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     </Stack>
   </Dialog>
 {:else if dialog === "import"}
-  <Dialog compact title={t("mcp.import.title")} closeLabel={t("mcp.dialog.close")} onclose={() => (dialog = null)}>
+  <Dialog compact title={t("mcp.import.title")} closeLabel={t("mcp.dialog.close")} onclose={closeDialog}>
     <Stack direction="column" gap={3}>
       <TextField label={t("mcp.import.from")} placeholder={t("mcp.import.fromPlaceholder")} bind:value={importFrom} />
       <Switch checked={importTrust} label={t("mcp.import.trust")} disabled={busy} onchange={(checked) => (importTrust = checked)} />
