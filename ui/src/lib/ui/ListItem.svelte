@@ -4,6 +4,7 @@ import type { Snippet } from "svelte";
 interface Props {
   active?: boolean;
   dense?: boolean;
+  dimmed?: boolean;
   flush?: boolean;
   height?: string | undefined;
   size?: "md" | undefined;
@@ -11,13 +12,23 @@ interface Props {
   children: Snippet;
 }
 
-let { active = false, dense = false, flush = false, height = undefined, size = undefined, onclick, children }: Props = $props();
+let {
+  active = false,
+  dense = false,
+  dimmed = false,
+  flush = false,
+  height = undefined,
+  size = undefined,
+  onclick,
+  children,
+}: Props = $props();
 </script>
 
 <button
   class="item"
   class:active
   class:dense
+  class:dimmed
   class:flush
   class:md={size === "md"}
   type="button"
@@ -49,6 +60,10 @@ let { active = false, dense = false, flush = false, height = undefined, size = u
   .item.flush {
     width: 100%;
     margin: 0;
+  }
+
+  .item.dimmed {
+    opacity: 0.45;
   }
 
   .item:hover {

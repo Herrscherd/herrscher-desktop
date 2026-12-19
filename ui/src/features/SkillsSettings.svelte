@@ -179,15 +179,16 @@ function sharingLabel(approved: boolean): string {
               flush
               height="var(--size-52)"
               active={selected?.name === skill.name}
+              dimmed={!skill.offered}
               onclick={() => {
                 picked = skill.name;
               }}
             >
               <Stack direction="row" gap={3} align="center" paddingX={1}>
-                <Monogram letter={wordInitials(skill.name)} size="lg" tone="skill" tint={skillTint(skill.name)} />
+                <Monogram letter={wordInitials(skill.label)} size="lg" tone="skill" tint={skillTint(skill.label)} />
                 <Stack direction="column" gapCss="var(--space-3)" grow>
                   <Stack direction="row" gap={2} align="center">
-                    <Text weight={500} tone="fg" truncate minWidth="0" dense>{skill.name}</Text>
+                    <Text weight={500} tone="fg" truncate minWidth="0" dense>{skill.label}</Text>
                     <Chip size="xs" tone={stateTone(skill)}>{stateLabel(skill)}</Chip>
                   </Stack>
                   <Text size="caption" tone="di" truncate dense>{skill.description}</Text>
@@ -207,11 +208,14 @@ function sharingLabel(approved: boolean): string {
       {#if selected !== null}
         <Stack direction="column" gap={3} grow basisCss="var(--size-320)" paddingCss="0 0 var(--space-20)">
           <Stack direction="row" gap={3} align="center">
-            <Monogram letter={wordInitials(selected.name)} size="xl" tone="skill" tint={skillTint(selected.name)} />
+            <Monogram letter={wordInitials(selected.label)} size="xl" tone="skill" tint={skillTint(selected.label)} />
             <Stack direction="column" gap={0} grow>
-              <Text as="h3" size="subhead" weight={600} tone="fg" truncate>{selected.name}</Text>
+              <Text as="h3" size="subhead" weight={600} tone="fg" truncate>{selected.label}</Text>
               {#if selected.description !== ""}
                 <Text size="sm" tone="di" truncate>{selected.description}</Text>
+              {/if}
+              {#if !selected.offered}
+                <Text size="xs" tone="di">{t("skills.notOffered")}</Text>
               {/if}
             </Stack>
             {#if selected.approved !== null}

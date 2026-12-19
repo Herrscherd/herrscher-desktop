@@ -356,12 +356,13 @@ function onPromptKeydown(event: KeyboardEvent) {
               <Button
                 variant="plain"
                 size="row"
-                label={skill.name}
+                label={skill.label}
+                disabled={!skill.offered}
                 onclick={() => {
-                  prompt = `/${skill.name} `;
+                  prompt = `/${skill.label} `;
                 }}
               >
-                <Text tone="fg" size="sm" mono>{skill.name}</Text>
+                <Text tone="fg" size="sm" mono>{skill.label}</Text>
                 <Text tone="di" size="xs" truncate>{skill.description}</Text>
               </Button>
             {/each}

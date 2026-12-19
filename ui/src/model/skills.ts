@@ -11,12 +11,14 @@ export type SkillFilter = "all" | SkillOrigin;
 
 export interface SkillOption {
   name: string;
+  label: string;
   origin: string;
   description: string;
   state: string;
   approved: boolean | null;
   lastSeen: string | null;
   path: string;
+  offered: boolean;
 }
 
 export function parseSkillList(json: string): SkillOption[] | null {
@@ -33,16 +35,19 @@ export function parseSkillList(json: string): SkillOption[] | null {
     if (name === "") {
       return null;
     }
+    const label = text(row, "label");
     const origin = text(row, "origin");
     const lastSeen = text(row, "lastSeen");
     skills.push({
       name,
+      label: label === "" ? name : label,
       origin,
       description: text(row, "description"),
       state: text(row, "state"),
       approved: origin === learnedOrigin ? row.approved === true : null,
       lastSeen: lastSeen === "" ? null : lastSeen,
       path: text(row, "path"),
+      offered: row.offered !== false,
     });
   }
   return skills;

@@ -11,21 +11,25 @@ import {
 const library: SkillOption[] = [
   {
     name: "rust-book",
+    label: "rust-book",
     origin: "learned",
     description: "Livre maison pour le Rust",
     state: "active",
     approved: true,
     lastSeen: null,
     path: "",
+    offered: true,
   },
   {
     name: "ui-polish",
+    label: "ui-polish",
     origin: "installed",
     description: "Finir une interface",
     state: "",
     approved: null,
     lastSeen: null,
     path: "/skills/ui-polish",
+    offered: true,
   },
 ];
 
@@ -34,27 +38,50 @@ describe("parseSkillList", () => {
     const skills = parseSkillList(
       JSON.stringify([
         {
-          name: "rust-book",
+          name: "agents/rust/skills/rust-book",
+          label: "rust-book",
           origin: "learned",
           description: "d",
           state: "active",
           approved: true,
           lastSeen: "2026-12-01T10:00:00Z",
           path: "/s",
+          offered: true,
         },
       ]),
     );
     expect(skills).toEqual([
       {
-        name: "rust-book",
+        name: "agents/rust/skills/rust-book",
+        label: "rust-book",
         origin: "learned",
         description: "d",
         state: "active",
         approved: true,
         lastSeen: "2026-12-01T10:00:00Z",
         path: "/s",
+        offered: true,
       },
     ]);
+  });
+
+  it("labels a row with its name when the daemon sends no label", () => {
+    const [skill] =
+      parseSkillList('[{"name":"ui-polish","origin":"installed","approved":false}]') ?? [];
+    expect(skill?.label).toBe("ui-polish");
+  });
+
+  it("reads a skill the engine does not offer as not offered", () => {
+    const [skill] =
+      parseSkillList(
+        '[{"name":"ui-polish","label":"ui-polish","origin":"installed","offered":false}]',
+      ) ?? [];
+    expect(skill?.offered).toBe(false);
+  });
+
+  it("treats a row without the offered field as offered, like an older daemon", () => {
+    const [skill] = parseSkillList('[{"name":"ui-polish","origin":"installed"}]') ?? [];
+    expect(skill?.offered).toBe(true);
   });
 
   it("reads the last use of each skill, null when the daemon has none", () => {
@@ -68,21 +95,25 @@ describe("parseSkillList", () => {
     ).toEqual([
       {
         name: "release-herrscher",
+        label: "release-herrscher",
         origin: "learned",
         description: "",
         state: "",
         approved: false,
         lastSeen: "2026-12-01",
         path: "",
+        offered: true,
       },
       {
         name: "worktree-pr",
+        label: "worktree-pr",
         origin: "learned",
         description: "",
         state: "",
         approved: true,
         lastSeen: null,
         path: "",
+        offered: true,
       },
     ]);
   });
@@ -103,12 +134,14 @@ describe("parseSkillList", () => {
     expect(parseSkillList('[{"name":"a","origin":"learned"}]')).toEqual([
       {
         name: "a",
+        label: "a",
         origin: "learned",
         description: "",
         state: "",
         approved: false,
         lastSeen: null,
         path: "",
+        offered: true,
       },
     ]);
     expect(parseSkillList('[{"origin":"learned"}]')).toBeNull();
@@ -190,12 +223,14 @@ describe("filterSkills", () => {
 function learnedSkill(name: string, approved: boolean): SkillOption {
   return {
     name,
+    label: name,
     origin: "learned",
     description: "",
     state: "active",
     approved,
     lastSeen: null,
     path: "",
+    offered: true,
   };
 }
 

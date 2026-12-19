@@ -1552,6 +1552,7 @@
   "skills.origin.installed": "installée",
   "skills.sharing.approved": "Approuvée pour le partage",
   "skills.sharing.private": "Privée",
+  "skills.notOffered": "Non proposée aux agents : le moteur ne propose aucune skill sur cette machine.",
   "skills.none": "Aucune skill dans la bibliothèque.",
   "skills.noMatch": "Aucune skill ne correspond au filtre.",
   "skills.loading": "Chargement des skills…",

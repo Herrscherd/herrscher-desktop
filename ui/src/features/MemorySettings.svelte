@@ -265,7 +265,7 @@ async function loadLearnedSkills() {
           <Stack direction="row" gap={3} align="center" paddingCss="var(--space-10) var(--space-14)">
             <Monogram letter="/" size="sm" />
             <Stack direction="column" grow>
-              <Text size="sm" tone="fg" mono>{skill.name}</Text>
+              <Text size="sm" tone="fg" mono>{skill.label}</Text>
               {#if skill.description !== ""}
                 <Text size="sm" tone="di">{skill.description}</Text>
               {/if}

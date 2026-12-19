@@ -35,7 +35,7 @@ const columns = $derived<DataColumn[]>([
       <DataTable label={t("agents.tab.skills")} {columns} rows={skills.items} rowKey={(skill) => skill.name}>
         {#snippet cell(skill: SkillOption, key: string)}
           <Text tone={key === "name" ? "fg" : "mu"} size="sm" truncate>
-            {key === "name" ? skill.name : key === "origin" ? skill.origin : skill.description}
+            {key === "name" ? skill.label : key === "origin" ? skill.origin : skill.description}
           </Text>
         {/snippet}
       </DataTable>
