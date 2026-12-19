@@ -115,7 +115,8 @@ export function skillQualifiers(skills: readonly SkillOption[]): ReadonlyMap<str
   const qualifiers = new Map<string, string>();
   for (const skill of skills) {
     const qualifier = skill.owner === "" ? skill.name : skill.owner;
-    if ((labelCounts.get(skill.label) ?? 0) > 1 && qualifier !== skill.label) {
+    const repeatsTheLabel = skill.owner === "" && qualifier === skill.label;
+    if ((labelCounts.get(skill.label) ?? 0) > 1 && !repeatsTheLabel) {
       qualifiers.set(skill.name, qualifier);
     }
   }

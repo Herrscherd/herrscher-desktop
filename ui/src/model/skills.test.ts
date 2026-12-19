@@ -295,6 +295,19 @@ describe("skillQualifiers", () => {
     );
   });
 
+  it("qualifies an agent named like its skill by that agent", () => {
+    const skills = [
+      labelled("agents/deploy/skills/deploy", "deploy", "deploy"),
+      labelled("agents/rust/skills/deploy", "deploy", "rust"),
+    ];
+    expect(skillQualifiers(skills)).toEqual(
+      new Map([
+        ["agents/deploy/skills/deploy", "deploy"],
+        ["agents/rust/skills/deploy", "rust"],
+      ]),
+    );
+  });
+
   it("leaves a row alone when its label is unique", () => {
     const skills = [
       labelled("agents/ganyu/skills/deploy", "deploy", "ganyu"),
