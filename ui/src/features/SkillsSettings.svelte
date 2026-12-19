@@ -26,6 +26,7 @@ import {
   learnedSkillsAwaitingApproval,
   type SkillFilter,
   type SkillOption,
+  skillQualifiers,
   skillStateKey,
   skillTint,
 } from "../model/skills";
@@ -50,6 +51,7 @@ const learnedCount = $derived(items.filter((skill) => skill.origin === "learned"
 const installedCount = $derived(items.filter((skill) => skill.origin === "installed").length);
 const awaitingReview = $derived(learnedSkillsAwaitingApproval(items).length);
 const visible = $derived(filterSkills(items, origin, query));
+const qualifiers = $derived(skillQualifiers(items));
 const selected = $derived(visible.find((skill) => skill.name === picked) ?? visible[0] ?? null);
 const stale = $derived(!daemonOnline && lastRead !== null);
 const filterOptions = $derived<{ value: SkillFilter; label: string }[]>([
@@ -179,7 +181,6 @@ function sharingLabel(approved: boolean): string {
               flush
               height="var(--size-52)"
               active={selected?.name === skill.name}
-              dimmed={!skill.offered}
               onclick={() => {
                 picked = skill.name;
               }}
@@ -189,7 +190,13 @@ function sharingLabel(approved: boolean): string {
                 <Stack direction="column" gapCss="var(--space-3)" grow>
                   <Stack direction="row" gap={2} align="center">
                     <Text weight={500} tone="fg" truncate minWidth="0" dense>{skill.label}</Text>
+                    {#if qualifiers.has(skill.name)}
+                      <Text size="xs" tone="mu" mono truncate minWidth="0" dense>{qualifiers.get(skill.name)}</Text>
+                    {/if}
                     <Chip size="xs" tone={stateTone(skill)}>{stateLabel(skill)}</Chip>
+                    {#if !skill.offered}
+                      <Chip size="xs" outline>{t("skills.chip.notOffered")}</Chip>
+                    {/if}
                   </Stack>
                   <Text size="caption" tone="di" truncate dense>{skill.description}</Text>
                 </Stack>
@@ -211,6 +218,9 @@ function sharingLabel(approved: boolean): string {
             <Monogram letter={wordInitials(selected.label)} size="xl" tone="skill" tint={skillTint(selected.label)} />
             <Stack direction="column" gap={0} grow>
               <Text as="h3" size="subhead" weight={600} tone="fg" truncate>{selected.label}</Text>
+              {#if qualifiers.has(selected.name)}
+                <Text size="xs" tone="mu" mono truncate>{qualifiers.get(selected.name)}</Text>
+              {/if}
               {#if selected.description !== ""}
                 <Text size="sm" tone="di" truncate>{selected.description}</Text>
               {/if}

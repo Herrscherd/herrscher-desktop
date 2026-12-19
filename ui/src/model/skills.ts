@@ -1,6 +1,6 @@
 import type { MessageKey } from "../i18n";
 import type { ColorToken } from "../lib/ui/token";
-import { decodeJson, isRow, text } from "./wire";
+import { decodeJson, isRow, text, textList } from "./wire";
 
 const learnedOrigin = "learned";
 
@@ -12,6 +12,7 @@ export type SkillFilter = "all" | SkillOrigin;
 export interface SkillOption {
   name: string;
   label: string;
+  owner: string;
   origin: string;
   description: string;
   state: string;
@@ -19,6 +20,13 @@ export interface SkillOption {
   lastSeen: string | null;
   path: string;
   offered: boolean;
+}
+
+function agentOfLearnedKey(key: string): string {
+  const parts = key.split("/");
+  return parts.length === 4 && parts[0] === "agents" && parts[2] === "skills"
+    ? (parts[1] ?? "")
+    : "";
 }
 
 export function parseSkillList(json: string): SkillOption[] | null {
@@ -41,6 +49,7 @@ export function parseSkillList(json: string): SkillOption[] | null {
     skills.push({
       name,
       label: label === "" ? name : label,
+      owner: textList(row, "agents")[0] ?? agentOfLearnedKey(name),
       origin,
       description: text(row, "description"),
       state: text(row, "state"),
@@ -92,6 +101,25 @@ export function filterSkills(
       (filter === "all" || skill.origin === filter) &&
       (needle === "" || `${skill.name} ${skill.description}`.toLocaleLowerCase().includes(needle)),
   );
+}
+
+export function offeredSkills(skills: readonly SkillOption[]): SkillOption[] {
+  return skills.filter((skill) => skill.offered);
+}
+
+export function skillQualifiers(skills: readonly SkillOption[]): ReadonlyMap<string, string> {
+  const labelCounts = new Map<string, number>();
+  for (const skill of skills) {
+    labelCounts.set(skill.label, (labelCounts.get(skill.label) ?? 0) + 1);
+  }
+  const qualifiers = new Map<string, string>();
+  for (const skill of skills) {
+    const qualifier = skill.owner === "" ? skill.name : skill.owner;
+    if ((labelCounts.get(skill.label) ?? 0) > 1 && qualifier !== skill.label) {
+      qualifiers.set(skill.name, qualifier);
+    }
+  }
+  return qualifiers;
 }
 
 export function learnedSkills(skills: readonly SkillOption[]): SkillOption[] {

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   filterSkills,
   learnedSkillsAwaitingApproval,
+  offeredSkills,
   parseSkillList,
   type SkillOption,
+  skillQualifiers,
   skillStateKey,
   skillTint,
 } from "./skills";
@@ -12,6 +14,7 @@ const library: SkillOption[] = [
   {
     name: "rust-book",
     label: "rust-book",
+    owner: "",
     origin: "learned",
     description: "Livre maison pour le Rust",
     state: "active",
@@ -23,6 +26,7 @@ const library: SkillOption[] = [
   {
     name: "ui-polish",
     label: "ui-polish",
+    owner: "",
     origin: "installed",
     description: "Finir une interface",
     state: "",
@@ -54,6 +58,7 @@ describe("parseSkillList", () => {
       {
         name: "agents/rust/skills/rust-book",
         label: "rust-book",
+        owner: "rust",
         origin: "learned",
         description: "d",
         state: "active",
@@ -79,6 +84,31 @@ describe("parseSkillList", () => {
     expect(skill?.offered).toBe(false);
   });
 
+  it("reads the owning agent from the agents list, else from the learned key", () => {
+    const [agentScoped, projectScoped, installed] =
+      parseSkillList(
+        JSON.stringify([
+          {
+            name: "agents/ganyu/skills/deploy",
+            label: "deploy",
+            origin: "learned",
+            scope: "agent",
+            agents: ["ganyu"],
+          },
+          {
+            name: "agents/rust/skills/deploy",
+            label: "deploy",
+            origin: "learned",
+            scope: "project",
+          },
+          { name: "deploy", label: "deploy", origin: "installed", scope: "user" },
+        ]),
+      ) ?? [];
+    expect(agentScoped?.owner).toBe("ganyu");
+    expect(projectScoped?.owner).toBe("rust");
+    expect(installed?.owner).toBe("");
+  });
+
   it("treats a row without the offered field as offered, like an older daemon", () => {
     const [skill] = parseSkillList('[{"name":"ui-polish","origin":"installed"}]') ?? [];
     expect(skill?.offered).toBe(true);
@@ -96,6 +126,7 @@ describe("parseSkillList", () => {
       {
         name: "release-herrscher",
         label: "release-herrscher",
+        owner: "",
         origin: "learned",
         description: "",
         state: "",
@@ -107,6 +138,7 @@ describe("parseSkillList", () => {
       {
         name: "worktree-pr",
         label: "worktree-pr",
+        owner: "",
         origin: "learned",
         description: "",
         state: "",
@@ -135,6 +167,7 @@ describe("parseSkillList", () => {
       {
         name: "a",
         label: "a",
+        owner: "",
         origin: "learned",
         description: "",
         state: "",
@@ -224,6 +257,7 @@ function learnedSkill(name: string, approved: boolean): SkillOption {
   return {
     name,
     label: name,
+    owner: "",
     origin: "learned",
     description: "",
     state: "active",
@@ -233,6 +267,57 @@ function learnedSkill(name: string, approved: boolean): SkillOption {
     offered: true,
   };
 }
+
+describe("offeredSkills", () => {
+  it("keeps only the skills the engine proposes", () => {
+    const hidden: SkillOption = { ...learnedSkill("deploy", false), offered: false };
+    const shown: SkillOption = { ...learnedSkill("deploy", true), owner: "ganyu" };
+    expect(offeredSkills([hidden, shown])).toEqual([shown]);
+    expect(offeredSkills([hidden])).toEqual([]);
+  });
+});
+
+describe("skillQualifiers", () => {
+  function labelled(name: string, label: string, owner: string): SkillOption {
+    return { ...learnedSkill(name, true), label, owner };
+  }
+
+  it("qualifies each row of a shared label with its owning agent", () => {
+    const skills = [
+      labelled("agents/ganyu/skills/deploy", "deploy", "ganyu"),
+      labelled("agents/rust/skills/deploy", "deploy", "rust"),
+    ];
+    expect(skillQualifiers(skills)).toEqual(
+      new Map([
+        ["agents/ganyu/skills/deploy", "ganyu"],
+        ["agents/rust/skills/deploy", "rust"],
+      ]),
+    );
+  });
+
+  it("leaves a row alone when its label is unique", () => {
+    const skills = [
+      labelled("agents/ganyu/skills/deploy", "deploy", "ganyu"),
+      labelled("agents/rust/skills/backfill", "backfill", "rust"),
+    ];
+    expect(skillQualifiers(skills)).toEqual(new Map());
+  });
+
+  it("qualifies an installed skill that shares a label by its name, not repeating the label", () => {
+    const installed = { ...labelled("deploy", "deploy", ""), origin: "installed" };
+    const learned = labelled("agents/ganyu/skills/deploy", "deploy", "ganyu");
+    expect(skillQualifiers([installed, learned])).toEqual(
+      new Map([["agents/ganyu/skills/deploy", "ganyu"]]),
+    );
+    const configured = labelled("/roots/deploy", "deploy", "");
+    expect(skillQualifiers([configured, learned])).toEqual(
+      new Map([
+        ["/roots/deploy", "/roots/deploy"],
+        ["agents/ganyu/skills/deploy", "ganyu"],
+      ]),
+    );
+  });
+});
 
 describe("learnedSkillsAwaitingApproval", () => {
   it("lists the learned skills whose sharing is not approved yet", () => {

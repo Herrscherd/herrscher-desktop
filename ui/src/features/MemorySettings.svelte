@@ -27,7 +27,12 @@ import { learnWriteArgv } from "../model/learn";
 import type { Listing, Reading } from "../model/listing";
 import { memoryBackends, staleMemoryKey } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
-import { learnedSkills, learnedSkillsAwaitingApproval, type SkillOption } from "../model/skills";
+import {
+  learnedSkills,
+  learnedSkillsAwaitingApproval,
+  type SkillOption,
+  skillQualifiers,
+} from "../model/skills";
 import { clockOfDay } from "../model/time";
 
 interface Props {
@@ -54,6 +59,7 @@ const backends = $derived(reading?.ok ? memoryBackends(reading.value) : []);
 const staleKey = $derived(staleMemoryKey(daemonOnline, reading));
 const learned = $derived(skills?.ok ? learnedSkills(skills.items).length : 0);
 const awaiting = $derived(skills?.ok ? learnedSkillsAwaitingApproval(skills.items) : []);
+const qualifiers = $derived(skillQualifiers(skills?.ok ? skills.items : []));
 const searched = $derived(query.trim());
 const memoryColumns: DataColumn[] = $derived([
   { key: "kind", label: t("memory.column.type"), width: "16%" },
@@ -265,7 +271,12 @@ async function loadLearnedSkills() {
           <Stack direction="row" gap={3} align="center" paddingCss="var(--space-10) var(--space-14)">
             <Monogram letter="/" size="sm" />
             <Stack direction="column" grow>
-              <Text size="sm" tone="fg" mono>{skill.label}</Text>
+              <Stack direction="row" gap={2} align="center">
+                <Text size="sm" tone="fg" mono>{skill.label}</Text>
+                {#if qualifiers.has(skill.name)}
+                  <Text size="xs" tone="di" mono>{qualifiers.get(skill.name)}</Text>
+                {/if}
+              </Stack>
               {#if skill.description !== ""}
                 <Text size="sm" tone="di">{skill.description}</Text>
               {/if}
