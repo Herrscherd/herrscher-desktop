@@ -66,6 +66,7 @@ export {
   GitBranch,
   GitMerge,
   GitPullRequest,
+  Globe,
   History,
   Laptop,
   LayoutGrid,

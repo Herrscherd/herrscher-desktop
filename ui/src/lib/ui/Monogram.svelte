@@ -12,6 +12,8 @@ interface BaseProps {
   tint?: ColorToken | undefined;
   ring?: boolean;
   leading?: string | undefined;
+  glyphSize?: 8 | 10 | 13 | 15;
+  title?: string | undefined;
 }
 
 type Props = BaseProps & ({ fill?: ColorToken | undefined; hue?: never } | { hue?: Hue | undefined; fill?: never });
@@ -26,6 +28,8 @@ let {
   tint = undefined,
   ring = true,
   leading = undefined,
+  glyphSize = 10,
+  title = undefined,
 }: Props = $props();
 </script>
 
@@ -37,12 +41,13 @@ let {
   style:color={tint}
   style:line-height={leading}
   style:box-shadow={ring ? undefined : "none"}
+  {title}
   aria-hidden="true"
 >
   {#if glyph === undefined}
     {letter}
   {:else}
-    <Icon {glyph} size={10} />
+    <Icon {glyph} size={glyphSize} />
   {/if}
 </span>
 

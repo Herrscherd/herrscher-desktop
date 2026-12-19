@@ -338,6 +338,7 @@ export const knownNotices = new Map<number, KnownNotice>([
   [126, { key: "notifications.fleet.quotaLow.detail", args: ["Account", "Backend", "Percent"] }],
   [127, { key: "notifications.fleet.skillPending.detail", args: ["Key"] }],
   [128, { key: "notifications.fleet.checksRed.detail", args: ["Name", "Number"] }],
+  [129, { key: "mcp.import_tracked", args: ["From"] }],
 ]);
 
 export function noticeLook(notice: Notice): NoticeLook {

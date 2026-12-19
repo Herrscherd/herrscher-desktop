@@ -6,8 +6,10 @@ import {
   addStdioArgv,
   agentUseArgv,
   connectArgv,
+  defaultUseArgv,
   importArgv,
   importServers,
+  refusalNoticeOf,
   ruleArgv,
   toggleArgv,
 } from "./mcpActions";
@@ -31,7 +33,7 @@ beforeEach(() => {
   registry.loadMCPRegistry.mockReset();
 });
 
-const everywhere = { agent: "", session: "", defaults: false };
+const everywhere = { agent: "", defaults: false };
 
 describe("MCP action argv", () => {
   it("builds the stdio add with the command and its arguments", () => {
@@ -116,14 +118,30 @@ describe("MCP action argv", () => {
     expect(toggleArgv("fs", true, everywhere)).toEqual(["mcp", "disable", "--name=fs"]);
   });
 
-  it("enables a server for one agent and one session with the default flag", () => {
-    expect(toggleArgv("fs", false, { agent: "claude", session: "s1", defaults: true })).toEqual([
+  it("enables a server for one agent alone", () => {
+    expect(toggleArgv("fs", false, { agent: "claude", defaults: false })).toEqual([
       "mcp",
       "enable",
       "--name=fs",
       "--agent=claude",
-      "--session=s1",
+    ]);
+  });
+
+  it("enables a server for the sessions without an agent with the default flag alone", () => {
+    expect(toggleArgv("fs", false, { agent: "", defaults: true })).toEqual([
+      "mcp",
+      "enable",
+      "--name=fs",
       "--default",
+    ]);
+  });
+
+  it("sends the agent alone when an agent and the default set are both chosen", () => {
+    expect(toggleArgv("fs", true, { agent: "claude", defaults: true })).toEqual([
+      "mcp",
+      "disable",
+      "--name=fs",
+      "--agent=claude",
     ]);
   });
 });
@@ -148,6 +166,16 @@ describe("agentUseArgv", () => {
   });
 });
 
+describe("defaultUseArgv", () => {
+  it("enables a server for sessions without agent when its switch goes on", () => {
+    expect(defaultUseArgv("fs", true)).toEqual(["mcp", "enable", "--name=fs", "--default"]);
+  });
+
+  it("disables a server for sessions without agent when its switch goes off", () => {
+    expect(defaultUseArgv("fs", false)).toEqual(["mcp", "disable", "--name=fs", "--default"]);
+  });
+});
+
 describe("importServers", () => {
   it("returns how many servers the registry gained", async () => {
     registry.loadMCPRegistry
@@ -156,6 +184,7 @@ describe("importServers", () => {
     daemon.runCommand.mockResolvedValue(imported);
     await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
       failure: null,
+      notice: null,
       count: 2,
     });
     expect(daemon.runCommand).toHaveBeenCalledWith(
@@ -172,6 +201,24 @@ describe("importServers", () => {
     });
     await expect(importServers("/repo/.mcp.json", false, "fr")).resolves.toEqual({
       failure: { code: "command_refused", detail: "fichier suivi" },
+      notice: null,
+      count: null,
+    });
+  });
+
+  it("carries the notice of a tracked file refusal with its failure", async () => {
+    registry.loadMCPRegistry.mockResolvedValue({ ok: true, items: [] });
+    const notice = '{"code":129,"args":[{"kind":1,"name":"From","value":"/repo/.mcp.json"}]}';
+    daemon.runCommand.mockResolvedValue({
+      ok: true,
+      reply: { kind: "refused", reason: "tracked", notice },
+    });
+    await expect(importServers("/repo/.mcp.json", false, "fr")).resolves.toEqual({
+      failure: { code: "command_refused", detail: "tracked" },
+      notice: {
+        code: 129,
+        args: [{ name: "From", value: "/repo/.mcp.json" }],
+      },
       count: null,
     });
   });
@@ -183,6 +230,7 @@ describe("importServers", () => {
     daemon.runCommand.mockResolvedValue(imported);
     await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
       failure: null,
+      notice: null,
       count: 0,
     });
   });
@@ -194,7 +242,38 @@ describe("importServers", () => {
     daemon.runCommand.mockResolvedValue(imported);
     await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
       failure: null,
+      notice: null,
       count: null,
     });
+  });
+});
+
+describe("refusalNoticeOf", () => {
+  it("reads the notice of a refused reply", () => {
+    const outcome: CommandOutcome = {
+      ok: true,
+      reply: {
+        kind: "refused",
+        reason: "tracked",
+        notice: '{"code":129,"args":[{"kind":1,"name":"From","value":"x"}]}',
+      },
+    };
+    expect(refusalNoticeOf(outcome)?.code).toBe(129);
+  });
+
+  it("gives no notice for a refused reply without one", () => {
+    expect(
+      refusalNoticeOf({ ok: true, reply: { kind: "refused", reason: "x", notice: null } }),
+    ).toBeNull();
+  });
+
+  it("gives no notice for a done reply", () => {
+    expect(refusalNoticeOf(imported)).toBeNull();
+  });
+
+  it("gives no notice when the command never reached the daemon", () => {
+    expect(
+      refusalNoticeOf({ ok: false, failure: { code: "daemon_unreachable", detail: "" } }),
+    ).toBeNull();
   });
 });

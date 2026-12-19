@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { joinedNames } from "../i18n";
 import type { ProviderCard } from "./providers";
-import { joinedAccountNames, providerLayout } from "./providers";
+import { providerLayout } from "./providers";
 
 function card(overrides: Partial<ProviderCard>): ProviderCard {
   return {
@@ -50,9 +51,9 @@ describe("providerLayout", () => {
   });
 });
 
-describe("joinedAccountNames", () => {
-  it("joins the account names with the language's conjunction", () => {
-    expect(joinedAccountNames(["ChatGPT Plus", "API"], "fr")).toBe("ChatGPT Plus et API");
-    expect(joinedAccountNames(["ChatGPT Plus", "API"], "en")).toBe("ChatGPT Plus and API");
+describe("joinedNames", () => {
+  it("joins the names with the language's conjunction", () => {
+    expect(joinedNames(["ChatGPT Plus", "API"], "fr")).toBe("ChatGPT Plus et API");
+    expect(joinedNames(["ChatGPT Plus", "API"], "en")).toBe("ChatGPT Plus and API");
   });
 });

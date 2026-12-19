@@ -1,11 +1,11 @@
-import { type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
+import { type Notice, parseNotice } from "./health";
 import { loadMCPRegistry, type MCPRuleWord } from "./mcp";
 import { failureOf } from "./reviewActions";
 
 export interface MCPScope {
   agent: string;
-  session: string;
   defaults: boolean;
 }
 
@@ -42,19 +42,19 @@ export function ruleArgv(name: string, tool: string, rule: MCPRuleWord): string[
   return ["mcp", "rule", `--name=${name}`, `--tool=${tool}`, `--rule=${rule}`];
 }
 
-export function toggleArgv(name: string, disabled: boolean, scope: MCPScope): string[] {
-  const argv = ["mcp", disabled ? "disable" : "enable", `--name=${name}`];
+function scopeFlags(scope: MCPScope): string[] {
   if (scope.agent !== "") {
-    argv.push(`--agent=${scope.agent}`);
+    return [`--agent=${scope.agent}`];
   }
-  if (scope.session !== "") {
-    argv.push(`--session=${scope.session}`);
-  }
-  return scope.defaults ? [...argv, "--default"] : argv;
+  return scope.defaults ? ["--default"] : [];
+}
+
+export function toggleArgv(name: string, disabled: boolean, scope: MCPScope): string[] {
+  return ["mcp", disabled ? "disable" : "enable", `--name=${name}`, ...scopeFlags(scope)];
 }
 
 export function agentUseArgv(name: string, available: boolean, agent: string): string[] {
-  return toggleArgv(name, !available, { agent, session: "", defaults: false });
+  return toggleArgv(name, !available, { agent, defaults: false });
 }
 
 async function perform(argv: string[], language: Language): Promise<Failure | null> {
@@ -74,7 +74,15 @@ export function addRemoteServer(
 
 export interface ImportOutcome {
   failure: Failure | null;
+  notice: Notice | null;
   count: number | null;
+}
+
+export function refusalNoticeOf(outcome: CommandOutcome): Notice | null {
+  if (!outcome.ok || outcome.reply.kind !== "refused") {
+    return null;
+  }
+  return parseNotice(outcome.reply.notice ?? "");
 }
 
 async function registrySize(language: Language): Promise<number | null> {
@@ -88,12 +96,17 @@ export async function importServers(
   language: Language,
 ): Promise<ImportOutcome> {
   const before = await registrySize(language);
-  const failure = await perform(importArgv(from, trustTracked), language);
+  const outcome = await runCommand(importArgv(from, trustTracked), language);
+  const failure = failureOf(outcome);
   if (failure !== null) {
-    return { failure, count: null };
+    return { failure, notice: refusalNoticeOf(outcome), count: null };
   }
   const after = await registrySize(language);
-  return { failure: null, count: before === null || after === null ? null : after - before };
+  return {
+    failure: null,
+    notice: null,
+    count: before === null || after === null ? null : after - before,
+  };
 }
 
 export function connectServer(name: string, language: Language): Promise<Failure | null> {
@@ -116,4 +129,16 @@ export function setAgentUse(
   language: Language,
 ): Promise<Failure | null> {
   return perform(agentUseArgv(name, available, agent), language);
+}
+
+export function defaultUseArgv(name: string, available: boolean): string[] {
+  return toggleArgv(name, !available, { agent: "", defaults: true });
+}
+
+export function setDefaultUse(
+  name: string,
+  available: boolean,
+  language: Language,
+): Promise<Failure | null> {
+  return perform(defaultUseArgv(name, available), language);
 }

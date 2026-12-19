@@ -1,6 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import type { Failure } from "../daemon";
+import { joinedNames } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Badge,
@@ -33,7 +34,6 @@ import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
 import {
   type AccountCard,
-  joinedAccountNames,
   type ProviderCard,
   type ProviderPage,
   percentText,
@@ -141,7 +141,7 @@ function summaryOf(card: ProviderCard): string | null {
   if (named.length === 0) {
     return null;
   }
-  const names = joinedAccountNames(
+  const names = joinedNames(
     named.map((account) => account.name),
     language,
   );

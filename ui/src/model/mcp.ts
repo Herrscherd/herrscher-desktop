@@ -1,6 +1,5 @@
-import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
-import type { StateTone } from "./health";
+import type { Notice, StateTone } from "./health";
 import { type Listing, listing, type Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -32,6 +31,10 @@ export type MCPRuleWord = "auto" | "ask" | "never";
 
 const statuses: readonly MCPStatus[] = ["pending", "connected", "failed", "disabled"];
 const ruleWords: readonly MCPRuleWord[] = ["auto", "ask", "never"];
+const disabledStatus: MCPStatus = "disabled";
+const disabledCause = "disabled";
+const unusedCause = "unused";
+const trackedImportNoticeCode = 129;
 
 export interface MCPWeight {
   tools: number;
@@ -52,6 +55,7 @@ export interface MCPRegistryRow {
   oauth: boolean;
   toolRules: Record<string, MCPRuleWord>;
   weight: MCPWeight | null;
+  defaultUse: boolean;
 }
 
 export function selfToolsCheckOf(checks: unknown[]): SelfToolsCheck | null {
@@ -162,6 +166,13 @@ function parseToolRules(value: unknown): Record<string, MCPRuleWord> | undefined
   return rules;
 }
 
+function parseDefaultUse(value: unknown): boolean | undefined {
+  if (value === undefined) {
+    return false;
+  }
+  return typeof value === "boolean" ? value : undefined;
+}
+
 function parseRegistryRow(row: Row): MCPRegistryRow | null {
   const name = text(row, "name");
   const status = statuses.find((candidate) => candidate === row.status);
@@ -173,6 +184,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
   const origin = optionalText(row, "origin");
   const weight = parseWeight(row.weight);
   const toolRules = parseToolRules(row.tool_rules);
+  const defaultUse = parseDefaultUse(row.default_use);
   if (
     name === "" ||
     typeof row.transport !== "string" ||
@@ -185,6 +197,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
     origin === null ||
     weight === undefined ||
     toolRules === undefined ||
+    defaultUse === undefined ||
     (row.oauth !== undefined && row.oauth !== null && !isRow(row.oauth))
   ) {
     return null;
@@ -202,6 +215,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
     oauth: isRow(row.oauth),
     toolRules,
     weight,
+    defaultUse,
   };
 }
 
@@ -269,6 +283,10 @@ export function serverNote(server: MCPServerRow): MessageKey {
       return "mcp.server.notStarted";
     case "not_stdio":
       return "mcp.server.notStdio";
+    case disabledCause:
+      return "mcp.server.disabled";
+    case unusedCause:
+      return "mcp.server.unused";
     default:
       return "mcp.server.unmeasured";
   }
@@ -290,6 +308,9 @@ export function serverState(server: MCPServerRow, language: Language): ServerSta
   if (server.cause === "not_started") {
     return { tone: "idle", label: "mcp.state.notStarted", params: {} };
   }
+  if (server.cause === disabledCause) {
+    return { tone: "idle", label: "mcp.state.disabled", params: {} };
+  }
   if (server.measured) {
     return {
       tone: "ok",
@@ -298,6 +319,17 @@ export function serverState(server: MCPServerRow, language: Language): ServerSta
     };
   }
   return { tone: "warn", label: "mcp.state.unmeasured", params: {} };
+}
+
+export function isWithheldCause(cause: string): boolean {
+  return cause === disabledCause || cause === unusedCause;
+}
+
+function causeOf(server: MCPRegistryRow, weight: MCPServerRow | undefined): string {
+  if (weight !== undefined && isWithheldCause(weight.cause)) {
+    return weight.cause;
+  }
+  return server.status === disabledStatus ? disabledCause : server.cause;
 }
 
 export function serverRowOf(
@@ -310,7 +342,7 @@ export function serverRowOf(
     measured: weight?.measured ?? false,
     tools: weight?.tools ?? 0,
     tokens: weight?.tokens ?? 0,
-    cause: server.cause,
+    cause: causeOf(server, weight),
   };
 }
 
@@ -330,7 +362,7 @@ export function agentServerState(
     return { tone: "idle", label: "mcp.state.unreadable", params: {} };
   }
   const weight = read.value.find((row) => row.name === server.name);
-  if (weight === undefined) {
+  if (weight === undefined || weight.cause === unusedCause) {
     return { tone: "idle", label: "mcp.state.unused", params: { agent } };
   }
   return serverState(serverRowOf(server, weight), language);
@@ -340,13 +372,25 @@ export function isKnownReading<T>(read: Reading<T> | undefined): boolean {
   return read?.ok === true;
 }
 
-const trackedImportMarkers: readonly string[] = ["suivi par git", "tracked by git"];
+export function isTrackedImportNotice(notice: Notice | null): boolean {
+  return notice?.code === trackedImportNoticeCode;
+}
 
-export function isTrackedImportRefusal(failure: Failure | null): boolean {
-  return (
-    failure?.code === "command_refused" &&
-    trackedImportMarkers.some((marker) => failure.detail.includes(marker))
-  );
+export interface AvailabilityTally {
+  available: number;
+  total: number;
+}
+
+export function availabilityTally(
+  agents: readonly string[],
+  isAgentAvailable: (agent: string) => boolean,
+  defaultUse: boolean,
+): AvailabilityTally {
+  const availableAgents = agents.filter(isAgentAvailable).length;
+  return {
+    available: availableAgents + (defaultUse ? 1 : 0),
+    total: agents.length + 1,
+  };
 }
 
 export const selfKey = "";

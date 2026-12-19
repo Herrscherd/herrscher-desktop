@@ -262,7 +262,3 @@ export function providerLayout(card: ProviderCard): ProviderLayout {
   const settled = card.state === "ok" || card.state === "off";
   return implicit && settled ? "compact" : "card";
 }
-
-export function joinedAccountNames(names: readonly string[], language: Language): string {
-  return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(names);
-}
