@@ -15,6 +15,10 @@ export type MessageParams = Record<string, string | number>;
 
 export type Translate = (key: MessageKey, params?: MessageParams) => string;
 
+export function joinedNames(names: readonly string[], language: Language): string {
+  return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(names);
+}
+
 export function translator(language: Language): Translate {
   const catalog = catalogs[language];
   return (key, params) =>
