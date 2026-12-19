@@ -1,5 +1,6 @@
-import { type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
+import { type Notice, parseNotice } from "./health";
 import { loadMCPRegistry, type MCPRuleWord } from "./mcp";
 import { failureOf } from "./reviewActions";
 
@@ -70,7 +71,15 @@ export function addRemoteServer(
 
 export interface ImportOutcome {
   failure: Failure | null;
+  notice: Notice | null;
   count: number | null;
+}
+
+export function refusalNoticeOf(outcome: CommandOutcome): Notice | null {
+  if (!outcome.ok || outcome.reply.kind !== "refused") {
+    return null;
+  }
+  return parseNotice(outcome.reply.notice ?? "");
 }
 
 async function registrySize(language: Language): Promise<number | null> {
@@ -84,12 +93,17 @@ export async function importServers(
   language: Language,
 ): Promise<ImportOutcome> {
   const before = await registrySize(language);
-  const failure = await perform(importArgv(from, trustTracked), language);
+  const outcome = await runCommand(importArgv(from, trustTracked), language);
+  const failure = failureOf(outcome);
   if (failure !== null) {
-    return { failure, count: null };
+    return { failure, notice: refusalNoticeOf(outcome), count: null };
   }
   const after = await registrySize(language);
-  return { failure: null, count: before === null || after === null ? null : after - before };
+  return {
+    failure: null,
+    notice: null,
+    count: before === null || after === null ? null : after - before,
+  };
 }
 
 export function connectServer(name: string, language: Language): Promise<Failure | null> {

@@ -7,6 +7,7 @@ import {
   connectArgv,
   importArgv,
   importServers,
+  refusalNoticeOf,
   ruleArgv,
   toggleArgv,
 } from "./mcpActions";
@@ -135,6 +136,7 @@ describe("importServers", () => {
     daemon.runCommand.mockResolvedValue(imported);
     await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
       failure: null,
+      notice: null,
       count: 2,
     });
     expect(daemon.runCommand).toHaveBeenCalledWith(
@@ -151,6 +153,24 @@ describe("importServers", () => {
     });
     await expect(importServers("/repo/.mcp.json", false, "fr")).resolves.toEqual({
       failure: { code: "command_refused", detail: "fichier suivi" },
+      notice: null,
+      count: null,
+    });
+  });
+
+  it("carries the notice of a tracked file refusal with its failure", async () => {
+    registry.loadMCPRegistry.mockResolvedValue({ ok: true, items: [] });
+    const notice = '{"code":129,"args":[{"kind":1,"name":"From","value":"/repo/.mcp.json"}]}';
+    daemon.runCommand.mockResolvedValue({
+      ok: true,
+      reply: { kind: "refused", reason: "tracked", notice },
+    });
+    await expect(importServers("/repo/.mcp.json", false, "fr")).resolves.toEqual({
+      failure: { code: "command_refused", detail: "tracked" },
+      notice: {
+        code: 129,
+        args: [{ name: "From", value: "/repo/.mcp.json" }],
+      },
       count: null,
     });
   });
@@ -162,6 +182,7 @@ describe("importServers", () => {
     daemon.runCommand.mockResolvedValue(imported);
     await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
       failure: null,
+      notice: null,
       count: 0,
     });
   });
@@ -173,7 +194,38 @@ describe("importServers", () => {
     daemon.runCommand.mockResolvedValue(imported);
     await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
       failure: null,
+      notice: null,
       count: null,
     });
+  });
+});
+
+describe("refusalNoticeOf", () => {
+  it("reads the notice of a refused reply", () => {
+    const outcome: CommandOutcome = {
+      ok: true,
+      reply: {
+        kind: "refused",
+        reason: "tracked",
+        notice: '{"code":129,"args":[{"kind":1,"name":"From","value":"x"}]}',
+      },
+    };
+    expect(refusalNoticeOf(outcome)?.code).toBe(129);
+  });
+
+  it("gives no notice for a refused reply without one", () => {
+    expect(
+      refusalNoticeOf({ ok: true, reply: { kind: "refused", reason: "x", notice: null } }),
+    ).toBeNull();
+  });
+
+  it("gives no notice for a done reply", () => {
+    expect(refusalNoticeOf(imported)).toBeNull();
+  });
+
+  it("gives no notice when the command never reached the daemon", () => {
+    expect(
+      refusalNoticeOf({ ok: false, failure: { code: "daemon_unreachable", detail: "" } }),
+    ).toBeNull();
   });
 });

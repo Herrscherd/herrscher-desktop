@@ -34,6 +34,7 @@ import type { AgentOption } from "../model/agents";
 import { agentInitial, currentAgent } from "../model/agents";
 import { loadAgents, loadMCPServers } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
+import { type Notice as CommandNotice, noticeLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing, Reading } from "../model/listing";
@@ -44,7 +45,8 @@ import {
   formatCount,
   isAttention,
   isKnownReading,
-  isTrackedImportRefusal,
+  isTrackedImportNotice,
+  isWithheldCause,
   loadMCPRegistry,
   type MCPFilterMode,
   type MCPRegistryRow,
@@ -99,7 +101,7 @@ let draftArgs = $state("");
 let draftUrl = $state("");
 let importFrom = $state("");
 let importTrust = $state(false);
-let importFailure = $state<Failure | null>(null);
+let importNotice = $state<CommandNotice | null>(null);
 let importedBanner = $state<{ count: number; from: string } | null>(null);
 let busy = $state(false);
 let writeFailure = $state<Failure | null>(null);
@@ -201,7 +203,7 @@ function weightRowsOf(agent: string): MCPServerRow[] {
 }
 
 function isAvailable(server: MCPRegistryRow, agent: string): boolean {
-  return weightRowsOf(agent).some((row) => row.name === server.name);
+  return weightRowsOf(agent).some((row) => row.name === server.name && !isWithheldCause(row.cause));
 }
 
 async function loadAllWeights(names: string[]): Promise<Map<string, Reading<MCPServerRow[]>>> {
@@ -261,7 +263,7 @@ async function importFile(trustTracked: boolean) {
   busy = true;
   const outcome = await importServers(from, trustTracked, language);
   busy = false;
-  importFailure = outcome.failure;
+  importNotice = outcome.notice;
   writeFailure = outcome.failure;
   if (outcome.failure === null) {
     dialog = null;
@@ -273,6 +275,12 @@ async function importFile(trustTracked: boolean) {
 function toggleServer(server: MCPRegistryRow, agent: string, available: boolean) {
   void write(() =>
     setServerDisabled(server.name, !available, { agent, session: "", defaults: false }, language),
+  );
+}
+
+function toggleDefault(server: MCPRegistryRow, used: boolean) {
+  void write(() =>
+    setServerDisabled(server.name, !used, { agent: "", session: "", defaults: true }, language),
   );
 }
 
@@ -435,6 +443,18 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             />
           </Stack>
         {/each}
+        <Stack direction="row" gap={3} align="center" paddingCss="var(--space-8) var(--space-14)">
+          <Stack direction="column" gap={0} grow>
+            <Text size="sm" tone="tx">{t("mcp.available.defaults")}</Text>
+            <Text size="xs" tone="di">{t("mcp.available.defaultsHint")}</Text>
+          </Stack>
+          <Switch
+            checked={server.defaultUse}
+            label={t("mcp.available.forDefaults")}
+            disabled={busy || registry === null}
+            onchange={(checked) => toggleDefault(server, checked)}
+          />
+        </Stack>
       </Stack>
     </Card>
     <Card>
@@ -596,13 +616,14 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     <Stack direction="column" gap={3}>
       <TextField label={t("mcp.import.from")} placeholder={t("mcp.import.fromPlaceholder")} bind:value={importFrom} />
       <Switch checked={importTrust} label={t("mcp.import.trust")} disabled={busy} onchange={(checked) => (importTrust = checked)} />
-      {#if isTrackedImportRefusal(importFailure)}
-        <Notice lead={t("mcp.import.trustHint")} />
+      {#if importNotice !== null && isTrackedImportNotice(importNotice)}
+        {@const look = noticeLook(importNotice)}
+        <Notice lead={t(look.key, look.params)} />
       {:else if writeFailure !== null}
         <Notice lead={failureLead(writeFailure, t)} detail={failureDetail(writeFailure, t)} />
       {/if}
       <Button variant="outline" size="sm" disabled={busy || importFrom.trim() === ""} onclick={() => importFile(importTrust)}>{t("mcp.import.submit")}</Button>
-      {#if isTrackedImportRefusal(importFailure)}
+      {#if importNotice !== null && isTrackedImportNotice(importNotice)}
         <Button variant="outline" size="sm" disabled={busy} onclick={() => importFile(true)}>{t("mcp.import.trustConfirm")}</Button>
       {/if}
     </Stack>

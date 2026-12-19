@@ -7,7 +7,8 @@ import {
   formatCount,
   isAttention,
   isKnownReading,
-  isTrackedImportRefusal,
+  isTrackedImportNotice,
+  isWithheldCause,
   type MCPRegistryRow,
   type MCPServerRow,
   needsConnection,
@@ -165,6 +166,32 @@ describe("serverNote", () => {
     ).toBe("mcp.server.notStdio");
   });
 
+  it("says a switched off server is not measured", () => {
+    expect(
+      serverNote({
+        name: "fs",
+        transport: "stdio",
+        measured: false,
+        tools: 0,
+        tokens: 0,
+        cause: "disabled",
+      }),
+    ).toBe("mcp.server.disabled");
+  });
+
+  it("says a server the agent does not select is not measured", () => {
+    expect(
+      serverNote({
+        name: "fs",
+        transport: "stdio",
+        measured: false,
+        tools: 0,
+        tokens: 0,
+        cause: "unused",
+      }),
+    ).toBe("mcp.server.unused");
+  });
+
   it("never claims a weight for a server without a known cause", () => {
     expect(
       serverNote({
@@ -234,6 +261,7 @@ describe("parseMCPRegistry", () => {
         oauth: false,
         toolRules: { read: "auto", write: "ask" },
         weight: { tools: 3, tokens: 420, toolNames: ["read", "write", "list"] },
+        defaultUse: false,
       },
     ]);
   });
@@ -278,6 +306,26 @@ describe("parseMCPRegistry", () => {
   it("refuses a listing that is not an array", () => {
     expect(parseMCPRegistry("{}")).toBeNull();
   });
+
+  it("reads the default session use of each server", () => {
+    const [server] =
+      parseMCPRegistry(
+        `[${registryRow.replace('"status":"connected"', '"status":"connected","default_use":true')}]`,
+      ) ?? [];
+    expect(server?.defaultUse).toBe(true);
+  });
+
+  it("reads a server without a default use as not used by default", () => {
+    expect(parseMCPRegistry(`[${registryRow}]`)?.[0]?.defaultUse).toBe(false);
+  });
+
+  it("refuses a default use that is not a boolean", () => {
+    expect(
+      parseMCPRegistry(
+        `[${registryRow.replace('"status":"connected"', '"status":"connected","default_use":"yes"')}]`,
+      ),
+    ).toBeNull();
+  });
 });
 
 function registered(overrides: Partial<MCPRegistryRow>): MCPRegistryRow {
@@ -294,6 +342,7 @@ function registered(overrides: Partial<MCPRegistryRow>): MCPRegistryRow {
     oauth: false,
     toolRules: {},
     weight: null,
+    defaultUse: false,
     ...overrides,
   };
 }
@@ -348,6 +397,7 @@ const registryServer: MCPRegistryRow = {
   oauth: false,
   toolRules: {},
   weight: null,
+  defaultUse: false,
 };
 
 const measuredOnClaude: MCPServerRow = {
@@ -398,6 +448,44 @@ describe("agentServerState", () => {
     });
   });
 
+  it("says a server the agent withholds as unused is unused by it", () => {
+    const withheld = { ...measuredOnClaude, measured: false, tools: 0, tokens: 0, cause: "unused" };
+    expect(
+      agentServerState(registryServer, "claude", { ok: true, value: [withheld] }, "en"),
+    ).toEqual({
+      tone: "idle",
+      label: "mcp.state.unused",
+      params: { agent: "claude" },
+    });
+  });
+
+  it("says a server the agent withholds as disabled is disabled", () => {
+    const withheld = {
+      ...measuredOnClaude,
+      measured: false,
+      tools: 0,
+      tokens: 0,
+      cause: "disabled",
+    };
+    expect(
+      agentServerState(registryServer, "claude", { ok: true, value: [withheld] }, "en"),
+    ).toEqual({
+      tone: "idle",
+      label: "mcp.state.disabled",
+      params: {},
+    });
+  });
+
+  it("says a server switched off in the registry is disabled with no agent picked", () => {
+    expect(
+      agentServerState({ ...registryServer, status: "disabled" }, "", undefined, "en"),
+    ).toEqual({
+      tone: "idle",
+      label: "mcp.state.disabled",
+      params: {},
+    });
+  });
+
   it("reads the state from the registry alone when no agent is picked", () => {
     expect(agentServerState(registryServer, "", undefined, "en")).toEqual({
       tone: "warn",
@@ -408,6 +496,23 @@ describe("agentServerState", () => {
 });
 
 describe("serverRowOf", () => {
+  it("takes the withheld cause of the agent weight over the registry cause", () => {
+    const withheld = {
+      ...measuredOnClaude,
+      measured: false,
+      tools: 0,
+      tokens: 0,
+      cause: "disabled",
+    };
+    expect(serverRowOf(registryServer, withheld)).toEqual(withheld);
+  });
+
+  it("reads a registry switch-off as the disabled cause when no weight is known", () => {
+    expect(serverRowOf({ ...registryServer, status: "disabled" }, undefined).cause).toBe(
+      "disabled",
+    );
+  });
+
   it("keeps the measured figures of the weight, or zero when no weight is known", () => {
     expect(serverRowOf(registryServer, measuredOnClaude)).toEqual(measuredOnClaude);
     expect(serverRowOf(registryServer, undefined)).toEqual({
@@ -431,44 +536,31 @@ describe("isKnownReading", () => {
   });
 });
 
-describe("isTrackedImportRefusal", () => {
-  it("recognises the refusal of a file git tracks, in French", () => {
+describe("isTrackedImportNotice", () => {
+  it("recognises the notice 129 that names a file git tracks", () => {
     expect(
-      isTrackedImportRefusal({
-        code: "command_refused",
-        detail:
-          "/srv/mcp.json est suivi par git : il peut porter une commande lancée au prochain démarrage.",
-      }),
+      isTrackedImportNotice({ code: 129, args: [{ name: "From", value: "/srv/mcp.json" }] }),
     ).toBe(true);
   });
 
-  it("recognises the refusal of a file git tracks, in English", () => {
-    expect(
-      isTrackedImportRefusal({
-        code: "command_refused",
-        detail:
-          "/srv/mcp.json is tracked by git: it may carry a command that runs at the next start.",
-      }),
-    ).toBe(true);
+  it("does not offer the trust prompt for another notice of the import", () => {
+    expect(isTrackedImportNotice({ code: 128, args: [] })).toBe(false);
   });
 
-  it("does not offer the trust prompt for another refusal of the import", () => {
-    expect(
-      isTrackedImportRefusal({
-        code: "command_refused",
-        detail: "le fichier n'est pas un JSON valide",
-      }),
-    ).toBe(false);
+  it("does not offer the trust prompt when no notice came back", () => {
+    expect(isTrackedImportNotice(null)).toBe(false);
+  });
+});
+
+describe("isWithheldCause", () => {
+  it("names the two causes that withhold a server from an agent", () => {
+    expect(isWithheldCause("disabled")).toBe(true);
+    expect(isWithheldCause("unused")).toBe(true);
   });
 
-  it("does not offer the trust prompt for a transport failure that repeats the wording", () => {
-    expect(
-      isTrackedImportRefusal({ code: "daemon_unreachable", detail: "est suivi par git" }),
-    ).toBe(false);
-  });
-
-  it("does not offer the trust prompt when nothing failed", () => {
-    expect(isTrackedImportRefusal(null)).toBe(false);
+  it("does not take a measurement cause for a withheld one", () => {
+    expect(isWithheldCause("")).toBe(false);
+    expect(isWithheldCause("start")).toBe(false);
   });
 });
 
