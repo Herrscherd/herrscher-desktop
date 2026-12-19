@@ -11,7 +11,15 @@ interface Props {
   children: Snippet;
 }
 
-let { active = false, dense = false, flush = false, height = undefined, size = undefined, onclick, children }: Props = $props();
+let {
+  active = false,
+  dense = false,
+  flush = false,
+  height = undefined,
+  size = undefined,
+  onclick,
+  children,
+}: Props = $props();
 </script>
 
 <button

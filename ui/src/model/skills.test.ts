@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   filterSkills,
   learnedSkillsAwaitingApproval,
+  offeredSkills,
   parseSkillList,
   type SkillOption,
+  skillQualifiers,
   skillStateKey,
   skillTint,
 } from "./skills";
@@ -11,21 +13,27 @@ import {
 const library: SkillOption[] = [
   {
     name: "rust-book",
+    label: "rust-book",
+    owner: "",
     origin: "learned",
     description: "Livre maison pour le Rust",
     state: "active",
     approved: true,
     lastSeen: null,
     path: "",
+    offered: true,
   },
   {
     name: "ui-polish",
+    label: "ui-polish",
+    owner: "",
     origin: "installed",
     description: "Finir une interface",
     state: "",
     approved: null,
     lastSeen: null,
     path: "/skills/ui-polish",
+    offered: true,
   },
 ];
 
@@ -34,27 +42,76 @@ describe("parseSkillList", () => {
     const skills = parseSkillList(
       JSON.stringify([
         {
-          name: "rust-book",
+          name: "agents/rust/skills/rust-book",
+          label: "rust-book",
           origin: "learned",
           description: "d",
           state: "active",
           approved: true,
           lastSeen: "2026-12-01T10:00:00Z",
           path: "/s",
+          offered: true,
         },
       ]),
     );
     expect(skills).toEqual([
       {
-        name: "rust-book",
+        name: "agents/rust/skills/rust-book",
+        label: "rust-book",
+        owner: "rust",
         origin: "learned",
         description: "d",
         state: "active",
         approved: true,
         lastSeen: "2026-12-01T10:00:00Z",
         path: "/s",
+        offered: true,
       },
     ]);
+  });
+
+  it("labels a row with its name when the daemon sends no label", () => {
+    const [skill] =
+      parseSkillList('[{"name":"ui-polish","origin":"installed","approved":false}]') ?? [];
+    expect(skill?.label).toBe("ui-polish");
+  });
+
+  it("reads a skill the engine does not offer as not offered", () => {
+    const [skill] =
+      parseSkillList(
+        '[{"name":"ui-polish","label":"ui-polish","origin":"installed","offered":false}]',
+      ) ?? [];
+    expect(skill?.offered).toBe(false);
+  });
+
+  it("reads the owning agent from the agents list, else from the learned key", () => {
+    const [agentScoped, projectScoped, installed] =
+      parseSkillList(
+        JSON.stringify([
+          {
+            name: "agents/ganyu/skills/deploy",
+            label: "deploy",
+            origin: "learned",
+            scope: "agent",
+            agents: ["ganyu"],
+          },
+          {
+            name: "agents/rust/skills/deploy",
+            label: "deploy",
+            origin: "learned",
+            scope: "project",
+          },
+          { name: "deploy", label: "deploy", origin: "installed", scope: "user" },
+        ]),
+      ) ?? [];
+    expect(agentScoped?.owner).toBe("ganyu");
+    expect(projectScoped?.owner).toBe("rust");
+    expect(installed?.owner).toBe("");
+  });
+
+  it("treats a row without the offered field as offered, like an older daemon", () => {
+    const [skill] = parseSkillList('[{"name":"ui-polish","origin":"installed"}]') ?? [];
+    expect(skill?.offered).toBe(true);
   });
 
   it("reads the last use of each skill, null when the daemon has none", () => {
@@ -68,21 +125,27 @@ describe("parseSkillList", () => {
     ).toEqual([
       {
         name: "release-herrscher",
+        label: "release-herrscher",
+        owner: "",
         origin: "learned",
         description: "",
         state: "",
         approved: false,
         lastSeen: "2026-12-01",
         path: "",
+        offered: true,
       },
       {
         name: "worktree-pr",
+        label: "worktree-pr",
+        owner: "",
         origin: "learned",
         description: "",
         state: "",
         approved: true,
         lastSeen: null,
         path: "",
+        offered: true,
       },
     ]);
   });
@@ -103,12 +166,15 @@ describe("parseSkillList", () => {
     expect(parseSkillList('[{"name":"a","origin":"learned"}]')).toEqual([
       {
         name: "a",
+        label: "a",
+        owner: "",
         origin: "learned",
         description: "",
         state: "",
         approved: false,
         lastSeen: null,
         path: "",
+        offered: true,
       },
     ]);
     expect(parseSkillList('[{"origin":"learned"}]')).toBeNull();
@@ -190,14 +256,81 @@ describe("filterSkills", () => {
 function learnedSkill(name: string, approved: boolean): SkillOption {
   return {
     name,
+    label: name,
+    owner: "",
     origin: "learned",
     description: "",
     state: "active",
     approved,
     lastSeen: null,
     path: "",
+    offered: true,
   };
 }
+
+describe("offeredSkills", () => {
+  it("keeps only the skills the engine proposes", () => {
+    const hidden: SkillOption = { ...learnedSkill("deploy", false), offered: false };
+    const shown: SkillOption = { ...learnedSkill("deploy", true), owner: "ganyu" };
+    expect(offeredSkills([hidden, shown])).toEqual([shown]);
+    expect(offeredSkills([hidden])).toEqual([]);
+  });
+});
+
+describe("skillQualifiers", () => {
+  function labelled(name: string, label: string, owner: string): SkillOption {
+    return { ...learnedSkill(name, true), label, owner };
+  }
+
+  it("qualifies each row of a shared label with its owning agent", () => {
+    const skills = [
+      labelled("agents/ganyu/skills/deploy", "deploy", "ganyu"),
+      labelled("agents/rust/skills/deploy", "deploy", "rust"),
+    ];
+    expect(skillQualifiers(skills)).toEqual(
+      new Map([
+        ["agents/ganyu/skills/deploy", "ganyu"],
+        ["agents/rust/skills/deploy", "rust"],
+      ]),
+    );
+  });
+
+  it("qualifies an agent named like its skill by that agent", () => {
+    const skills = [
+      labelled("agents/deploy/skills/deploy", "deploy", "deploy"),
+      labelled("agents/rust/skills/deploy", "deploy", "rust"),
+    ];
+    expect(skillQualifiers(skills)).toEqual(
+      new Map([
+        ["agents/deploy/skills/deploy", "deploy"],
+        ["agents/rust/skills/deploy", "rust"],
+      ]),
+    );
+  });
+
+  it("leaves a row alone when its label is unique", () => {
+    const skills = [
+      labelled("agents/ganyu/skills/deploy", "deploy", "ganyu"),
+      labelled("agents/rust/skills/backfill", "backfill", "rust"),
+    ];
+    expect(skillQualifiers(skills)).toEqual(new Map());
+  });
+
+  it("qualifies an installed skill that shares a label by its name, not repeating the label", () => {
+    const installed = { ...labelled("deploy", "deploy", ""), origin: "installed" };
+    const learned = labelled("agents/ganyu/skills/deploy", "deploy", "ganyu");
+    expect(skillQualifiers([installed, learned])).toEqual(
+      new Map([["agents/ganyu/skills/deploy", "ganyu"]]),
+    );
+    const configured = labelled("/roots/deploy", "deploy", "");
+    expect(skillQualifiers([configured, learned])).toEqual(
+      new Map([
+        ["/roots/deploy", "/roots/deploy"],
+        ["agents/ganyu/skills/deploy", "ganyu"],
+      ]),
+    );
+  });
+});
 
 describe("learnedSkillsAwaitingApproval", () => {
   it("lists the learned skills whose sharing is not approved yet", () => {

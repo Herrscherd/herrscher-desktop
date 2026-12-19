@@ -50,7 +50,7 @@ import {
   withProject,
 } from "../model/newSession";
 import { projectMarkOf } from "../model/projects";
-import type { SkillOption } from "../model/skills";
+import { offeredSkills, type SkillOption } from "../model/skills";
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
 import AgentPicker from "./AgentPicker.svelte";
@@ -202,7 +202,7 @@ async function loadChoices() {
     gatewayChoices = gatewayReading.value;
   }
   if (skillListing.ok) {
-    skills = skillListing.items;
+    skills = offeredSkills(skillListing.items);
   }
   if (modelListing.ok) {
     models = modelListing.items;
@@ -356,12 +356,12 @@ function onPromptKeydown(event: KeyboardEvent) {
               <Button
                 variant="plain"
                 size="row"
-                label={skill.name}
+                label={skill.label}
                 onclick={() => {
-                  prompt = `/${skill.name} `;
+                  prompt = `/${skill.label} `;
                 }}
               >
-                <Text tone="fg" size="sm" mono>{skill.name}</Text>
+                <Text tone="fg" size="sm" mono>{skill.label}</Text>
                 <Text tone="di" size="xs" truncate>{skill.description}</Text>
               </Button>
             {/each}
