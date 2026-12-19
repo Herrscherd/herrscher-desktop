@@ -6,7 +6,6 @@ import { failureOf } from "./reviewActions";
 
 export interface MCPScope {
   agent: string;
-  session: string;
   defaults: boolean;
 }
 
@@ -47,9 +46,6 @@ function scopeFlags(scope: MCPScope): string[] {
   if (scope.agent !== "") {
     return [`--agent=${scope.agent}`];
   }
-  if (scope.session !== "") {
-    return [`--session=${scope.session}`];
-  }
   return scope.defaults ? ["--default"] : [];
 }
 
@@ -58,7 +54,7 @@ export function toggleArgv(name: string, disabled: boolean, scope: MCPScope): st
 }
 
 export function agentUseArgv(name: string, available: boolean, agent: string): string[] {
-  return toggleArgv(name, !available, { agent, session: "", defaults: false });
+  return toggleArgv(name, !available, { agent, defaults: false });
 }
 
 async function perform(argv: string[], language: Language): Promise<Failure | null> {
@@ -136,7 +132,7 @@ export function setAgentUse(
 }
 
 export function defaultUseArgv(name: string, available: boolean): string[] {
-  return toggleArgv(name, !available, { agent: "", session: "", defaults: true });
+  return toggleArgv(name, !available, { agent: "", defaults: true });
 }
 
 export function setDefaultUse(

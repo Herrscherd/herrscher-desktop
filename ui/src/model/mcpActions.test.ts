@@ -33,7 +33,7 @@ beforeEach(() => {
   registry.loadMCPRegistry.mockReset();
 });
 
-const everywhere = { agent: "", session: "", defaults: false };
+const everywhere = { agent: "", defaults: false };
 
 describe("MCP action argv", () => {
   it("builds the stdio add with the command and its arguments", () => {
@@ -119,7 +119,7 @@ describe("MCP action argv", () => {
   });
 
   it("enables a server for one agent alone", () => {
-    expect(toggleArgv("fs", false, { agent: "claude", session: "", defaults: false })).toEqual([
+    expect(toggleArgv("fs", false, { agent: "claude", defaults: false })).toEqual([
       "mcp",
       "enable",
       "--name=fs",
@@ -128,7 +128,7 @@ describe("MCP action argv", () => {
   });
 
   it("enables a server for the sessions without an agent with the default flag alone", () => {
-    expect(toggleArgv("fs", false, { agent: "", session: "", defaults: true })).toEqual([
+    expect(toggleArgv("fs", false, { agent: "", defaults: true })).toEqual([
       "mcp",
       "enable",
       "--name=fs",
@@ -136,21 +136,12 @@ describe("MCP action argv", () => {
     ]);
   });
 
-  it("sends one scope only when an agent, a session and the default set are all chosen", () => {
-    expect(toggleArgv("fs", true, { agent: "claude", session: "s1", defaults: true })).toEqual([
+  it("sends the agent alone when an agent and the default set are both chosen", () => {
+    expect(toggleArgv("fs", true, { agent: "claude", defaults: true })).toEqual([
       "mcp",
       "disable",
       "--name=fs",
       "--agent=claude",
-    ]);
-  });
-
-  it("never adds the default flag to a session scope", () => {
-    expect(toggleArgv("fs", true, { agent: "", session: "s1", defaults: false })).toEqual([
-      "mcp",
-      "disable",
-      "--name=fs",
-      "--session=s1",
     ]);
   });
 });
