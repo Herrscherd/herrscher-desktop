@@ -4,6 +4,7 @@ import { fallbackReadArgv, fallbackWriteArgv } from "./accountFallback";
 import {
   addRemoteArgv,
   addStdioArgv,
+  agentUseArgv,
   connectArgv,
   importArgv,
   importServers,
@@ -149,6 +150,26 @@ describe("MCP action argv", () => {
       "disable",
       "--name=fs",
       "--session=s1",
+    ]);
+  });
+});
+
+describe("agentUseArgv", () => {
+  it("enables a server for an agent when its switch goes on", () => {
+    expect(agentUseArgv("fs", true, "claude")).toEqual([
+      "mcp",
+      "enable",
+      "--name=fs",
+      "--agent=claude",
+    ]);
+  });
+
+  it("disables a server for an agent when its switch goes off", () => {
+    expect(agentUseArgv("fs", false, "claude")).toEqual([
+      "mcp",
+      "disable",
+      "--name=fs",
+      "--agent=claude",
     ]);
   });
 });

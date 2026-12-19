@@ -57,6 +57,10 @@ export function toggleArgv(name: string, disabled: boolean, scope: MCPScope): st
   return ["mcp", disabled ? "disable" : "enable", `--name=${name}`, ...scopeFlags(scope)];
 }
 
+export function agentUseArgv(name: string, available: boolean, agent: string): string[] {
+  return toggleArgv(name, !available, { agent, session: "", defaults: false });
+}
+
 async function perform(argv: string[], language: Language): Promise<Failure | null> {
   return failureOf(await runCommand(argv, language));
 }
@@ -122,11 +126,11 @@ export function setToolRule(
   return perform(ruleArgv(name, tool, rule), language);
 }
 
-export function setServerDisabled(
+export function setAgentUse(
   name: string,
-  disabled: boolean,
-  scope: MCPScope,
+  agent: string,
+  available: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(toggleArgv(name, disabled, scope), language);
+  return perform(agentUseArgv(name, available, agent), language);
 }
