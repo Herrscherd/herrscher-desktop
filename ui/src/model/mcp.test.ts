@@ -641,23 +641,24 @@ describe("serverTools", () => {
 describe("availabilityTally", () => {
   const agents = ["claude", "codex", "cursor", "gemini"];
 
-  it("counts the sessions without an agent in the numerator when the server is their default", () => {
+  it("counts the sessions without an agent as one target when the server is their default", () => {
     const tally = availabilityTally(agents, (agent) => agent === "claude", true);
-    expect(tally).toEqual({ available: 2, total: 4 });
+    expect(tally).toEqual({ available: 2, total: 5 });
   });
 
   it("leaves the sessions without an agent out of the numerator when the server is not their default", () => {
     const tally = availabilityTally(agents, (agent) => agent === "claude", false);
-    expect(tally).toEqual({ available: 1, total: 4 });
+    expect(tally).toEqual({ available: 1, total: 5 });
   });
 
-  it("counts only the agents in the total", () => {
-    const tally = availabilityTally(agents, () => true, false);
-    expect(tally).toEqual({ available: 4, total: 4 });
+  it("never counts more targets than it lists when every target has the server", () => {
+    const tally = availabilityTally(agents, () => true, true);
+    expect(tally).toEqual({ available: 5, total: 5 });
   });
 
-  it("offers no choice when no agent is installed and the server is not the default", () => {
-    expect(availabilityTally([], () => false, false)).toEqual({ available: 0, total: 0 });
+  it("keeps the sessions without an agent as the only target when no agent is installed", () => {
+    expect(availabilityTally([], () => false, true)).toEqual({ available: 1, total: 1 });
+    expect(availabilityTally([], () => false, false)).toEqual({ available: 0, total: 1 });
   });
 });
 

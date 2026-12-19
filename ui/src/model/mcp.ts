@@ -389,7 +389,7 @@ export function availabilityTally(
   const availableAgents = agents.filter(isAgentAvailable).length;
   return {
     available: availableAgents + (defaultUse ? 1 : 0),
-    total: agents.length,
+    total: agents.length + 1,
   };
 }
 
