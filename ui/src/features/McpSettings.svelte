@@ -1,6 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import type { Failure } from "../daemon";
+import { joinedNames } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -30,6 +31,7 @@ import {
   Text,
   TextField,
   TriangleAlert,
+  UsersGlyph,
 } from "../lib/ui";
 import { agentHue } from "../model/agentFields";
 import type { AgentOption } from "../model/agents";
@@ -71,8 +73,10 @@ import {
   connectServer,
   importServers,
   setAgentUse,
+  setDefaultUse,
   setToolRule,
 } from "../model/mcpActions";
+import { availabilityView } from "../model/mcpAvailability";
 
 interface Props {
   health: HealthSource;
@@ -108,6 +112,7 @@ let importNotice = $state<CommandNotice | null>(null);
 let importedBanner = $state<{ count: number; from: string } | null>(null);
 let busy = $state(false);
 let writeFailure = $state<Failure | null>(null);
+let expandedAvailability = $state<string | null>(null);
 const startSelfTools = latestRequests();
 const startAgents = latestRequests();
 const startRegistry = latestRequests();
@@ -290,9 +295,14 @@ function toggleServer(server: MCPRegistryRow, agent: string, available: boolean)
 }
 
 function toggleDefault(server: MCPRegistryRow, used: boolean) {
-  void write(() =>
-    setServerDisabled(server.name, !used, { agent: "", session: "", defaults: true }, language),
-  );
+  void write(() => setDefaultUse(server.name, used, language));
+}
+
+function withheldText(names: readonly string[]): string {
+  const joined = joinedNames(names, language);
+  return names.length === 1
+    ? t("mcp.available.missing.one", { names: joined })
+    : t("mcp.available.missing.many", { names: joined });
 }
 
 function connect(server: MCPRegistryRow) {
@@ -325,7 +335,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 {#snippet selfRow()}
   {#if selfTools?.ok && selfTools.value.kind === "present"}
     {@const facts = selfTools.value.facts}
-    <ListItem active={activeKey === selfKey} height="52px" onclick={() => (selectedKey = selfKey)}>
+    <ListItem active={activeKey === selfKey} height="var(--size-52)" onclick={() => (selectedKey = selfKey)}>
       <Stack direction="row" gap={3} align="center" paddingCss="0 var(--space-4)">
         <Monogram glyph={Plug} size="lg" tone="skill" glyphSize={15} />
         <Stack direction="column" gap={0} grow gapCss="var(--space-3)">
@@ -347,7 +357,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   {@const state = agentServerState(server, picked, pickedRead, language)}
   {@const weight = weightByName.get(server.name)}
   {@const origin = server.url === "" ? Terminal : Globe}
-  <ListItem active={activeKey === server.name} height="52px" onclick={() => (selectedKey = server.name)}>
+  <ListItem active={activeKey === server.name} height="var(--size-52)" onclick={() => (selectedKey = server.name)}>
     <Stack direction="row" gap={3} align="center" paddingCss="0 var(--space-4)">
       <Monogram glyph={Plug} size="lg" tone="skill" glyphSize={15} />
       <Stack direction="column" gap={0} grow gapCss="var(--space-3)">
@@ -416,6 +426,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   {@const weight = weightByName.get(server.name)}
   {@const state = agentServerState(server, picked, pickedRead, language)}
   {@const tally = availabilityTally(agentNames, (agent) => isAvailable(server, agent), server.defaultUse)}
+  {@const availability = availabilityView(agentNames, (agent) => isAvailable(server, agent), expandedAvailability === server.name)}
   <Stack direction="column" gap={3}>
     <Stack direction="row" gap={3} align="center">
       <Monogram glyph={Plug} size="xl" tone="tile" />
@@ -451,7 +462,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         </Stack>
       {/snippet}
       <Stack direction="column" gap={0} divided>
-        <Stack direction="row" gap={3} align="center" minHeight="46px" paddingCss="var(--space-6) var(--space-14)">
+        <Stack direction="row" gap={3} align="center" minHeight="var(--size-46)" paddingCss="var(--space-6) var(--space-14)">
           <Monogram glyph={MessageSquare} glyphSize={13} size="row" tone="avatar" title={t("mcp.available.defaults")} />
           <Stack direction="column" gap={0} grow>
             <Text size="md" tone="tx" leading="tight">{t("mcp.available.defaults")}</Text>
@@ -464,9 +475,9 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             onchange={(checked) => toggleDefault(server, checked)}
           />
         </Stack>
-        {#each agentNames as agent (agent)}
+        {#each availability.visible as agent (agent)}
           {@const agentState = agentServerState(server, agent, weightsByAgent.get(agent), language)}
-          <Stack direction="row" gap={3} align="center" minHeight="46px" paddingCss="var(--space-6) var(--space-14)">
+          <Stack direction="row" gap={3} align="center" minHeight="var(--size-46)" paddingCss="var(--space-6) var(--space-14)">
             <Monogram letter={agentInitial(agent)} size="row" tone="avatar" hue={agentHues.get(agent)} tint="var(--on-fg)" ring={false} />
             <Stack direction="column" gap={0} grow>
               <Text size="md" tone="tx" leading="tight">{agent}</Text>
@@ -480,6 +491,15 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             />
           </Stack>
         {/each}
+        {#if availability.withheld.length > 0}
+          <Stack direction="row" gap={2} align="center" minHeight="var(--space-32)" paddingCss="0 var(--space-14)">
+            <Icon glyph={UsersGlyph} size={12} tone="di" />
+            <Stack direction="column" gap={0} grow>
+              <Text size="xs" tone="di" truncate>{withheldText(availability.withheld)}</Text>
+            </Stack>
+            <Button variant="ghostText" size="sm" onclick={() => (expandedAvailability = server.name)}>{t("mcp.available.showAll")}</Button>
+          </Stack>
+        {/if}
       </Stack>
     </Card>
     <Card>

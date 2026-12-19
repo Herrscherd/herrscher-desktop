@@ -6,6 +6,7 @@ import {
   addStdioArgv,
   agentUseArgv,
   connectArgv,
+  defaultUseArgv,
   importArgv,
   importServers,
   refusalNoticeOf,
@@ -171,6 +172,16 @@ describe("agentUseArgv", () => {
       "--name=fs",
       "--agent=claude",
     ]);
+  });
+});
+
+describe("defaultUseArgv", () => {
+  it("enables a server for sessions without agent when its switch goes on", () => {
+    expect(defaultUseArgv("fs", true)).toEqual(["mcp", "enable", "--name=fs", "--default"]);
+  });
+
+  it("disables a server for sessions without agent when its switch goes off", () => {
+    expect(defaultUseArgv("fs", false)).toEqual(["mcp", "disable", "--name=fs", "--default"]);
   });
 });
 

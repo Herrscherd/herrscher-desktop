@@ -134,3 +134,15 @@ export function setAgentUse(
 ): Promise<Failure | null> {
   return perform(agentUseArgv(name, available, agent), language);
 }
+
+export function defaultUseArgv(name: string, available: boolean): string[] {
+  return toggleArgv(name, !available, { agent: "", session: "", defaults: true });
+}
+
+export function setDefaultUse(
+  name: string,
+  available: boolean,
+  language: Language,
+): Promise<Failure | null> {
+  return perform(defaultUseArgv(name, available), language);
+}
