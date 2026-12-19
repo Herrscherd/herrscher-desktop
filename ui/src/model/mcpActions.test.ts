@@ -116,14 +116,39 @@ describe("MCP action argv", () => {
     expect(toggleArgv("fs", true, everywhere)).toEqual(["mcp", "disable", "--name=fs"]);
   });
 
-  it("enables a server for one agent and one session with the default flag", () => {
-    expect(toggleArgv("fs", false, { agent: "claude", session: "s1", defaults: true })).toEqual([
+  it("enables a server for one agent alone", () => {
+    expect(toggleArgv("fs", false, { agent: "claude", session: "", defaults: false })).toEqual([
       "mcp",
       "enable",
       "--name=fs",
       "--agent=claude",
-      "--session=s1",
+    ]);
+  });
+
+  it("enables a server for the sessions without an agent with the default flag alone", () => {
+    expect(toggleArgv("fs", false, { agent: "", session: "", defaults: true })).toEqual([
+      "mcp",
+      "enable",
+      "--name=fs",
       "--default",
+    ]);
+  });
+
+  it("sends one scope only when an agent, a session and the default set are all chosen", () => {
+    expect(toggleArgv("fs", true, { agent: "claude", session: "s1", defaults: true })).toEqual([
+      "mcp",
+      "disable",
+      "--name=fs",
+      "--agent=claude",
+    ]);
+  });
+
+  it("never adds the default flag to a session scope", () => {
+    expect(toggleArgv("fs", true, { agent: "", session: "s1", defaults: false })).toEqual([
+      "mcp",
+      "disable",
+      "--name=fs",
+      "--session=s1",
     ]);
   });
 });

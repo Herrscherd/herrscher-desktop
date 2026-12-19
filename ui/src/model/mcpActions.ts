@@ -43,15 +43,18 @@ export function ruleArgv(name: string, tool: string, rule: MCPRuleWord): string[
   return ["mcp", "rule", `--name=${name}`, `--tool=${tool}`, `--rule=${rule}`];
 }
 
-export function toggleArgv(name: string, disabled: boolean, scope: MCPScope): string[] {
-  const argv = ["mcp", disabled ? "disable" : "enable", `--name=${name}`];
+function scopeFlags(scope: MCPScope): string[] {
   if (scope.agent !== "") {
-    argv.push(`--agent=${scope.agent}`);
+    return [`--agent=${scope.agent}`];
   }
   if (scope.session !== "") {
-    argv.push(`--session=${scope.session}`);
+    return [`--session=${scope.session}`];
   }
-  return scope.defaults ? [...argv, "--default"] : argv;
+  return scope.defaults ? ["--default"] : [];
+}
+
+export function toggleArgv(name: string, disabled: boolean, scope: MCPScope): string[] {
+  return ["mcp", disabled ? "disable" : "enable", `--name=${name}`, ...scopeFlags(scope)];
 }
 
 async function perform(argv: string[], language: Language): Promise<Failure | null> {
