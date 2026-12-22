@@ -1725,7 +1725,7 @@
   "gallery.showSidebar": "Show sidebar",
   "gallery.size": ", size {size}",
   "gallery.sortedBy": "sorted by",
-  "gallery.sortPrompt": "Sort the images of batch {lot} in bank {bank} that are still to sort. Read them with \"herrscher {family} search\" and look at each image with \"herrscher {family} content\". Compare them with the images already kept in the project. Then leave a single proposal with \"herrscher {family} propose-triage\": a verdict (keep, maybe or reject), a short reason and tags for each image, a summary, and the steps you really took. Write nothing to the bank yourself.",
+  "gallery.sortPrompt": "Sort the images of batch {lot} in bank {bank} that are still to sort. Read them with \"herrscher {family} search\" and look at each image with \"herrscher {family} fetch\". Compare them with the images already kept in the project. Then leave a single proposal with \"herrscher {family} propose-triage\": a verdict (keep, maybe or reject), a short reason and tags for each image, a summary, and the steps you really took. Write nothing to the bank yourself.",
   "gallery.sortWith": "Sort with {agent}",
   "gallery.star.many": "{count} stars",
   "gallery.star.one": "{count} star",

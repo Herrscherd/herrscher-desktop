@@ -137,8 +137,14 @@ export function annotateArgv(
   );
 }
 
+function imageNameOf(file: string): string {
+  const base = file.split(/[\\/]/).at(-1) ?? "";
+  const dot = base.lastIndexOf(".");
+  return dot > 0 ? base.slice(0, dot) : base;
+}
+
 export function storeArgv(address: BankAddress, lot: string, file: string): string[] {
-  return operationArgv(address, "store", { lot, file });
+  return operationArgv(address, "store", withoutBlanks({ lot, file, name: imageNameOf(file) }));
 }
 
 export function proposalsArgv(family: string): string[] {
@@ -158,6 +164,7 @@ export function triageArgv(
   lot: string,
   changes: string,
   summary: string,
+  author: string,
 ): string[] {
-  return operatorArgv(address, "triage", withoutBlanks({ lot, changes, summary }));
+  return operatorArgv(address, "triage", withoutBlanks({ lot, changes, summary, author }));
 }

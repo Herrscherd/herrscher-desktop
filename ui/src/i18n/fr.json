@@ -1725,7 +1725,7 @@
   "gallery.showSidebar": "Afficher la barre latérale",
   "gallery.size": ", taille {size}",
   "gallery.sortedBy": "trié par",
-  "gallery.sortPrompt": "Trie les images du lot {lot} de la banque {bank} qui sont encore à trier. Lis-les avec « herrscher {family} search » et regarde chaque image avec « herrscher {family} content ». Compare-les aux images déjà gardées du projet. Dépose ensuite une seule proposition avec « herrscher {family} propose-triage » : un verdict (keep, maybe ou reject), une raison courte et des tags pour chaque image, un résumé, et les étapes que tu as vraiment faites. N'écris rien dans la banque toi-même.",
+  "gallery.sortPrompt": "Trie les images du lot {lot} de la banque {bank} qui sont encore à trier. Lis-les avec « herrscher {family} search » et regarde chaque image avec « herrscher {family} fetch ». Compare-les aux images déjà gardées du projet. Dépose ensuite une seule proposition avec « herrscher {family} propose-triage » : un verdict (keep, maybe ou reject), une raison courte et des tags pour chaque image, un résumé, et les étapes que tu as vraiment faites. N'écris rien dans la banque toi-même.",
   "gallery.sortWith": "Trier avec {agent}",
   "gallery.star.many": "{count} étoiles",
   "gallery.star.one": "{count} étoile",

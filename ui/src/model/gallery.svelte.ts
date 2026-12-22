@@ -327,16 +327,15 @@ export class Gallery {
       return;
     }
     const written =
-      this.edits.size === 0
-        ? await this.#decide(decideArgv(this.family, "keep", proposal.id))
-        : (await this.#decide(
-            triageArgv(
-              this.address,
-              proposal.lot,
-              changesJson(revisedChanges(proposal.changes, this.edits)),
-              proposal.summary,
-            ),
-          )) && (await this.#decide(decideArgv(this.family, "ignore", proposal.id)));
+      (await this.#decide(
+        triageArgv(
+          this.address,
+          proposal.lot,
+          changesJson(revisedChanges(proposal.changes, this.edits)),
+          proposal.summary,
+          this.instance?.agents[0] ?? "",
+        ),
+      )) && (await this.#decide(decideArgv(this.family, "ignore", proposal.id)));
     if (written) {
       this.leaveTriage();
     }

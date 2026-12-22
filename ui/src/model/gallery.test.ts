@@ -76,7 +76,23 @@ describe("commands sent to the bank connector", () => {
 
   it("keeps a value that starts with dashes attached to its flag", () => {
     expect(storeArgv(address, "enderbot/casino", "--odd.png")).toContain("--file=--odd.png");
-    expect(triageArgv(address, "enderbot/casino", "[]", "")).not.toContain("--summary");
+  });
+
+  it("signs a triage with its agent and leaves out what is blank", () => {
+    const signed = triageArgv(address, "enderbot/casino", "[]", "", "pixel");
+    expect(signed).toEqual(expect.arrayContaining(["--author", "pixel"]));
+    expect(signed).not.toContain("--summary");
+    expect(triageArgv(address, "enderbot/casino", "[]", "", "")).not.toContain("--author");
+  });
+
+  it.each([
+    ["/tmp/casino/slot.v2.png", "slot.v2"],
+    ["C:\\art\\coin.png", "coin"],
+    ["/tmp/.hidden", ".hidden"],
+  ])("names the image stored from %s after its file", (file, name) => {
+    expect(storeArgv(address, "enderbot/casino", file)).toEqual(
+      expect.arrayContaining(["--name", name]),
+    );
   });
 });
 
