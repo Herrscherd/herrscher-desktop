@@ -80,6 +80,24 @@ describe("applying a proposed triage", () => {
   });
 });
 
+describe("the pages of the gallery", () => {
+  it("follows the cursor of the bank and keeps the total of the first page", async () => {
+    replies.set("proposals", []);
+    replies.set("search", { entries: [entry(2, "second")], total: 2, next: "1764583200000.2" });
+    const gallery = await started();
+    replies.set("search", { entries: [entry(1, "first")], total: null, next: null });
+    await gallery.loadMore();
+    expect(commandsOf("search").at(-1)).toEqual(
+      expect.arrayContaining(["--after", "1764583200000.2"]),
+    );
+    expect(gallery.entries.map((shown) => shown.id)).toEqual([2, 1]);
+    expect(gallery.total).toBe(2);
+    const asked = commandsOf("search").length;
+    await gallery.loadMore();
+    expect(commandsOf("search")).toHaveLength(asked);
+  });
+});
+
 describe("the images kept in memory", () => {
   it("drops those a new search no longer shows", async () => {
     replies.set("proposals", []);

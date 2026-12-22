@@ -57,7 +57,7 @@ function wireProposal(values: Record<string, string>, operation = "triage") {
 
 describe("commands sent to the bank connector", () => {
   it("leaves every default filter out of a search", () => {
-    expect(searchArgv(address, wholeBank, 100, 0)).toEqual([
+    expect(searchArgv(address, wholeBank, 100, "")).toEqual([
       "images",
       "search",
       "--json",
@@ -71,9 +71,14 @@ describe("commands sent to the bank connector", () => {
   });
 
   it("asks for hand-made images by their source and never by generator", () => {
-    const argv = searchArgv(address, { ...wholeBank, generator: handMade, rating: "3" }, 100, 200);
+    const argv = searchArgv(
+      address,
+      { ...wholeBank, generator: handMade, rating: "3" },
+      100,
+      "1764583200000.7",
+    );
     expect(argv).toEqual(expect.arrayContaining(["--source", "hand-made", "--rating", "3"]));
-    expect(argv).toEqual(expect.arrayContaining(["--offset", "200"]));
+    expect(argv).toEqual(expect.arrayContaining(["--after", "1764583200000.7"]));
     expect(argv).not.toContain("--generator");
   });
 

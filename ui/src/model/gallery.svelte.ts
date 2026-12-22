@@ -90,7 +90,7 @@ export class Gallery {
   readonly #language: Language;
   readonly #images: GalleryImages;
   #covers: readonly string[] = [];
-  #next: number | null = null;
+  #next: string | null = null;
   #searches = 0;
   #shows = 0;
   #loadingMore = false;
@@ -190,7 +190,7 @@ export class Gallery {
     this.#searches += 1;
     const attempt = this.#searches;
     const read = await reading(
-      searchArgv(this.address, this.scope, pageSize, 0),
+      searchArgv(this.address, this.scope, pageSize, ""),
       this.#language,
       parsePage,
       `${this.family} search`,
@@ -231,8 +231,7 @@ export class Gallery {
       this.actionFailure = read.failure;
       return;
     }
-    const known = new Set(this.entries.map((entry) => entry.id));
-    this.entries = [...this.entries, ...read.value.entries.filter((entry) => !known.has(entry.id))];
+    this.entries = [...this.entries, ...read.value.entries];
     this.#next = read.value.next;
     this.#request(read.value.entries);
   }
@@ -410,7 +409,7 @@ export class Gallery {
   async #loadLot(): Promise<void> {
     const { project, collection } = this.scope;
     const read = await reading(
-      searchArgv(this.address, { ...wholeBank, project, collection }, lotSize, 0),
+      searchArgv(this.address, { ...wholeBank, project, collection }, lotSize, ""),
       this.#language,
       parsePage,
       `${this.family} search`,

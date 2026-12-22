@@ -78,7 +78,7 @@ export function searchArgv(
   address: BankAddress,
   scope: GalleryScope,
   limit: number,
-  offset: number,
+  after: string,
 ): string[] {
   return operationArgv(
     address,
@@ -93,7 +93,7 @@ export function searchArgv(
       find: scope.find.trim(),
       order: scope.order,
       limit: String(limit),
-      offset: offset === 0 ? "" : String(offset),
+      after,
     }),
   );
 }

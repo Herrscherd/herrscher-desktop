@@ -69,7 +69,7 @@ export interface BankEntry {
 export interface EntryPage {
   entries: BankEntry[];
   total: number;
-  next: number | null;
+  next: string | null;
 }
 
 export type JournalField = "added" | "status" | "rating" | "note" | "tag";
@@ -219,7 +219,7 @@ export function parsePage(json: string): EntryPage | null {
   return {
     entries: entriesOf(decoded, "entries"),
     total: positiveNumber(decoded, "total"),
-    next: typeof decoded.next === "number" ? decoded.next : null,
+    next: typeof decoded.next === "string" ? decoded.next : null,
   };
 }
 

@@ -56,13 +56,13 @@ const bankReplies: Record<string, string> = {
 export const browseReplies: Record<string, string> = {
   ...bankReplies,
   ...replyTo(proposalsArgv(address.family), []),
-  ...replyTo(searchArgv(address, browseScope, pageSize, 0), bank.browse),
+  ...replyTo(searchArgv(address, browseScope, pageSize, ""), bank.browse),
   ...replyTo(showArgv(address, bank.selected), bank.detail),
 };
 
 export const triageReplies: Record<string, string> = {
   ...bankReplies,
   ...replyTo(proposalsArgv(address.family), bank.proposals),
-  ...replyTo(searchArgv(address, lotScope, pageSize, 0), bank.lot),
-  ...replyTo(searchArgv(address, lotScope, lotSize, 0), bank.lot),
+  ...replyTo(searchArgv(address, lotScope, pageSize, ""), bank.lot),
+  ...replyTo(searchArgv(address, lotScope, lotSize, ""), bank.lot),
 };
