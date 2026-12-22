@@ -1,4 +1,4 @@
-import { hues } from "../lib/ui/hue";
+import { type Hue, hues } from "../lib/ui/hue";
 import type { Entry, Transcript } from "./events";
 import type { SessionStatus } from "./sessions";
 
@@ -29,13 +29,20 @@ export function channelRows(
   return rows.sort((left, right) => left.order - right.order);
 }
 
-export function agentColorOf(name: string): string {
+function agentHueOf(name: string): Hue {
   let hash = 0;
   for (const char of name) {
     hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   }
-  const hue = hues[hash % hues.length];
-  return hue === undefined ? "" : `var(--hue-${hue})`;
+  return hues[hash % hues.length] ?? hues[0];
+}
+
+export function agentColorOf(name: string): string {
+  return `var(--hue-${agentHueOf(name)})`;
+}
+
+export function agentInkOf(name: string): string {
+  return `var(--hue-${agentHueOf(name)}-soft)`;
 }
 
 export interface ChannelMessage {

@@ -100,16 +100,25 @@ describe("the contrast of the light theme", () => {
     }
   });
 
-  it.each(["ok", "warn", "err", "ci-failed", "info", "agent", "sage"])(
-    "keeps %s text readable in every row state",
-    (tone) => {
-      for (const surface of surfaces) {
-        for (const state of rowStates) {
-          expect(lightContrast(tone, [surface, ...state])).toBeGreaterThanOrEqual(readable);
-        }
+  it.each([
+    "ok",
+    "warn",
+    "err",
+    "ci-failed",
+    "info",
+    "agent",
+    "sage",
+    "hue-rose-soft",
+    "hue-amber-soft",
+    "hue-teal-soft",
+    "hue-fuchsia-soft",
+  ])("keeps %s text readable in every row state", (tone) => {
+    for (const surface of surfaces) {
+      for (const state of rowStates) {
+        expect(lightContrast(tone, [surface, ...state])).toBeGreaterThanOrEqual(readable);
       }
-    },
-  );
+    }
+  });
 
   it.each([
     ["ok", "ok-tint"],

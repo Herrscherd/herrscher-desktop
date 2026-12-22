@@ -2,7 +2,7 @@
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Button, ChannelInput, ChannelRow, ChannelSide, Chip, Column, Crumb, EmptyState, GitBranch, Icon, IconButton, ListItem, MessageSquare, Pane, ScrollArea, SectionLabel, Segmented, SidePanel, Spacer, Stack, Text, UsersGlyph, X } from "../lib/ui";
-import { agentColorOf, channelMessages, channelRows } from "../model/channel";
+import { agentColorOf, agentInkOf, channelMessages, channelRows } from "../model/channel";
 import { loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
 import { defaultAccountOf } from "../model/health";
@@ -126,6 +126,7 @@ onDestroy(() => salon.close());
                   name={message.name}
                   letter={letterOf(message.name)}
                   color={agentColorOf(message.name)}
+                  ink={agentInkOf(message.name)}
                   principal={message.principal}
                   mark={message.principal ? brand : null}
                   text={message.text}
