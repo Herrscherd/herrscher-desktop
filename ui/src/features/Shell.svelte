@@ -22,11 +22,13 @@ import {
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
+import { galleryFamilyOf } from "../model/galleryArgv";
 import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
+import { railSignals } from "../model/railSignals";
 import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { SurfacePickerState } from "../model/surfacePicker.svelte";
@@ -38,6 +40,7 @@ import Connecting from "./Connecting.svelte";
 import Conversation from "./Conversation.svelte";
 import FirstRun from "./FirstRun.svelte";
 import FleetView from "./FleetView.svelte";
+import GalleryView from "./gallery/GalleryView.svelte";
 import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
 import PluginView from "./PluginView.svelte";
@@ -102,9 +105,10 @@ const pluginScreen = $derived(pluginRoute === null ? null : registry.viewScreen(
 const pluginTitle = $derived(
   pluginRoute === null ? "" : pluginText === null ? pluginRoute.view : label(pluginText),
 );
+const galleryFamily = $derived(galleryFamilyOf(pluginScreen?.root ?? null));
 const shortcutTargets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const hasSelection = $derived(workspace.selected !== null);
-const running = $derived(workspace.sessions.filter((session) => session.status === "running").length);
+const signals = $derived(railSignals(workspace.sessions, workspace.approvals));
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
 const sidebarOverlay = $derived(collapsesSidebar(viewportWidth));
 const panelOverlay = $derived(overlaysPanel(viewportWidth));
@@ -184,6 +188,17 @@ async function createAppSession() {
   }
   newSessionPrompt = prompt;
   newSessionOpen = true;
+}
+
+async function createSortSession(agent: string, prompt: string) {
+  const draft = appSessionDraft(prompt, workspace.selected?.project ?? "", workspace.sessions);
+  const created = draft !== null && (await workspace.createSession({ ...draft, agent })).kind === "created";
+  registry.open(sessionsRoute);
+  if (!created) {
+    newSessionAgent = agent;
+    newSessionPrompt = prompt;
+    newSessionOpen = true;
+  }
 }
 
 $effect(() => {
@@ -336,7 +351,7 @@ onMount(() => {
 {#snippet children()}
 <Frame>
   {#if !settingsOpen}
-    <AppRail {registry} {running} firstRunEnabled={workspace.online} picker={surfaces} oncreateapp={createAppSession} />
+    <AppRail {registry} {signals} firstRunEnabled={workspace.online} picker={surfaces} oncreateapp={createAppSession} />
   {/if}
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
@@ -429,6 +444,22 @@ onMount(() => {
       onclose={() => registry.open(sessionsRoute)}
       bind:navOpen={settingsNavOpen}
     />
+  {:else if pluginRoute !== null && galleryFamily !== ""}
+    {#key pluginRoute}
+      <GalleryView
+        {workspace}
+        title={pluginTitle}
+        family={galleryFamily}
+        params={pluginRoute.params}
+        {sidebarOverlay}
+        {panelOverlay}
+        onsession={(name) => {
+          workspace.select(name);
+          registry.open(sessionsRoute);
+        }}
+        onsort={createSortSession}
+      />
+    {/key}
   {:else if pluginRoute !== null}
     <PluginView
       kind={pluginScreen === null ? "" : pluginScreen.kind}

@@ -214,6 +214,7 @@ $effect(() => {
 <style>
   .anchor {
     position: relative;
+    display: flex;
     flex: none;
   }
 

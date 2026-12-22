@@ -1,9 +1,12 @@
 <script lang="ts" generics="Value extends string">
 import { keyedSelection, nextTabIndex, selectsOnKey, tabStopIndex } from "./tabsKeys";
+import type { VerdictTone } from "./tone";
+import VerdictDot from "./VerdictDot.svelte";
 
 interface Option {
   value: Value;
   label: string;
+  verdict?: VerdictTone;
 }
 
 interface Props {
@@ -64,6 +67,9 @@ function handleKey(event: KeyboardEvent, index: number) {
         onclick={() => onselect(option.value)}
         onkeydown={(event) => handleKey(event, index)}
       />
+      {#if option.verdict !== undefined}
+        <VerdictDot verdict={option.verdict} />
+      {/if}
       <span>{option.label}</span>
     </label>
   {/each}

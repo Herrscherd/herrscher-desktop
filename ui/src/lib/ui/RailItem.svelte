@@ -14,6 +14,7 @@ interface Props {
   count?: number;
   dot?: boolean;
   own?: boolean;
+  dim?: boolean;
   disabled?: boolean;
   onclick?: () => void;
   oncontextmenu?: (event: MouseEvent) => void;
@@ -31,6 +32,7 @@ let {
   count = 0,
   dot = false,
   own = false,
+  dim = false,
   disabled = false,
   onclick,
   oncontextmenu,
@@ -41,6 +43,7 @@ let {
   {id}
   class="rail-item"
   class:active
+  class:dim
   type="button"
   aria-label={label}
   aria-current={active && !popup ? "page" : undefined}
@@ -76,6 +79,7 @@ let {
     align-items: center;
     justify-content: center;
     flex: none;
+    font: inherit;
     color: var(--di);
     background: none;
     cursor: pointer;
@@ -83,6 +87,11 @@ let {
       background-color var(--motion) ease-out,
       color var(--motion) ease-out;
   }
+
+  .rail-item.dim:not(:hover, .active) {
+    color: var(--rail-add);
+  }
+
   .rail-item:disabled {
     opacity: 0.35;
     cursor: default;

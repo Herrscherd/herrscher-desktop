@@ -10,6 +10,8 @@ interface Props extends Fidable {
   size?: "sm" | "md" | "row" | "account";
   icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
+  iconStrokeWidth?: 1.75 | 2;
+  iconEndSize?: 11 | undefined;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
@@ -39,6 +41,8 @@ let {
   size = "md",
   icon,
   iconSize,
+  iconStrokeWidth = 1.75,
+  iconEndSize = undefined,
   loose = false,
   iconBleed = false,
   insetStart = false,
@@ -95,13 +99,13 @@ const descriptionId = `${uid}-description`;
   data-fid={fid}
 >
   {#if icon}
-    <Icon glyph={icon} size={glyphSize} />
+    <Icon glyph={icon} size={glyphSize} strokeWidth={iconStrokeWidth} />
   {/if}
   {@render children()}
   {#if disclosureOpen !== undefined}
     <DisclosureChevron open={disclosureOpen} size={glyphSize} />
   {:else if iconEnd}
-    <Icon glyph={iconEnd} size={glyphSize} />
+    <Icon glyph={iconEnd} size={iconEndSize ?? glyphSize} tone={iconEndSize === undefined ? undefined : "di"} />
   {/if}
   {#if description !== undefined}
     <span id={descriptionId} hidden>{description}</span>
@@ -170,11 +174,11 @@ const descriptionId = `${uid}-description`;
     line-height: var(--lh-17-4);
   }
 
-  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:first-child) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark):first-child) {
     margin-left: var(--tight-inset);
   }
 
-  .button:is([data-size="md"], [data-size="sm"]) > :global(.icon:nth-last-child(1 of :not([hidden]))) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark):nth-last-child(1 of :not([hidden]))) {
     margin-right: var(--tight-inset);
   }
 

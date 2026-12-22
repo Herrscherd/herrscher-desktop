@@ -136,6 +136,22 @@
   --share-1: light-dark(#1a1a1a, #e5e5e5);
   --share-2: light-dark(#5c5c5c, #a3a3a3);
   --share-3: light-dark(#919191, #6e6e6e);
+  --rail-add: light-dark(#767676, #6e6e6e);
+  --bank-unreviewed: light-dark(#919191, #6e6e6e);
+  --bank-keep: light-dark(#059669, #34d399);
+  --bank-maybe: light-dark(#d97706, #fbbf24);
+  --bank-reject: light-dark(#dc2626, #f87171);
+  --bank-unreviewed-edge: light-dark(#91919155, #6e6e6e55);
+  --bank-keep-edge: light-dark(#05966955, #34d39955);
+  --bank-maybe-edge: light-dark(#d9770655, #fbbf2455);
+  --bank-reject-edge: light-dark(#dc262655, #f8717155);
+  --bank-star: light-dark(#b45309, #fbbf24);
+  --bank-stage: light-dark(#fafafa, #0d0d0d);
+  --bank-check: light-dark(#ededed, #141414);
+  --bank-selected: light-dark(rgba(0, 0, 0, 0.55), rgba(255, 255, 255, 0.45));
+  --bank-proposal: light-dark(rgba(255, 255, 255, 0.88), rgba(10, 10, 10, 0.82));
+  --bank-agent: light-dark(#b45309, #fcd34d);
+  --bank-consent: light-dark(rgba(180, 83, 9, 0.03), rgba(251, 191, 36, 0.03));
   --share-4: light-dark(#bfbfbf, #404040);
   --account-ink: light-dark(#ffffff, #0a0a0a);
   --fs-6: 6px;
@@ -320,6 +336,14 @@ body {
 
 [data-tone="pri"] {
   color: var(--pri);
+}
+
+[data-tone="warn-soft"] {
+  color: var(--warn-soft);
+}
+
+[data-tone="agent-soft"] {
+  color: var(--agent-soft);
 }
 
 [data-tone="title-active"] {

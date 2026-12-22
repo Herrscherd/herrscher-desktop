@@ -90,6 +90,10 @@ function clearOnEscape(event: KeyboardEvent) {
     font: inherit;
   }
 
+  .search:not(.sized) .field {
+    padding-bottom: var(--space-1);
+  }
+
   .hint {
     display: inline-flex;
     gap: var(--space-2);

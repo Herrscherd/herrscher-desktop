@@ -34,6 +34,7 @@ describe("parseContributions", () => {
         icon: "bot",
         order: 2,
         opens: "fixture.board.view",
+        badge: null,
       },
     ]);
     expect(parsed?.declaration.views).toEqual([

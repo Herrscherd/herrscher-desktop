@@ -1,6 +1,6 @@
 <script lang="ts">
 interface Props {
-  tone: "ok" | "warn" | "err" | "idle";
+  tone: "ok" | "live" | "warn" | "err" | "idle";
   label?: string;
 }
 
@@ -37,6 +37,10 @@ let { tone, label }: Props = $props();
 
   .dot[data-variant="warn"] {
     background: var(--warn);
+  }
+
+  .dot[data-variant="live"] {
+    background: var(--bank-keep);
   }
 
   .dot[data-variant="err"] {

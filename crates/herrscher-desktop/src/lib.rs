@@ -3,6 +3,7 @@
 mod bridge;
 mod external;
 mod graphics;
+mod image_files;
 
 use std::process::ExitCode;
 
@@ -24,7 +25,8 @@ pub fn run() -> Result<ExitCode, AppError> {
             bridge::daemon_start,
             bridge::daemon_events,
             bridge::daemon_events_stop,
-            external::open_external
+            external::open_external,
+            image_files::image_files
         ])
         .run(tauri::generate_context!())?;
     Ok(ExitCode::SUCCESS)

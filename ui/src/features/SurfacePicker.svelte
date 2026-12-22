@@ -84,6 +84,7 @@ onDestroy(() => picker.hide());
     <RailItem
       id="rail-surfaces"
       glyph={Plus}
+      dim
       label={t("surfaces.label")}
       active={picker.open}
       expanded={picker.open}

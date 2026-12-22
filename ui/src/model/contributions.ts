@@ -34,6 +34,7 @@ export interface UIRailEntry {
   icon: string;
   order: number;
   opens: string;
+  badge?: BlockNode | null;
 }
 
 export interface UIView {
@@ -168,9 +169,15 @@ function parseRail(declaration: Row, views: UIView[]): UIRailEntry[] {
         icon: optionalString(item, "icon"),
         order: optionalNumber(item, "order"),
         opens,
+        badge: parseBoundStat(label, item.badge),
       },
     ];
   });
+}
+
+function parseBoundStat(title: string, bind: unknown): BlockNode | null {
+  const root = parseBlock({ type: "stat", title, bind });
+  return root === null || root.bind === null ? null : root;
 }
 
 function parseSettings(declaration: Row): UISettingsPage[] {
@@ -244,11 +251,11 @@ function parseStatus(declaration: Row, views: UIView[]): UIStatusItem[] {
       }
       const id = stringOf(item, "id");
       const label = stringOf(item, "label");
-      if (!nonEmpty(id) || !nonEmpty(label) || !isRow(item.bind)) {
+      if (!nonEmpty(id) || !nonEmpty(label)) {
         return [];
       }
-      const root = parseBlock({ type: "stat", title: label, bind: item.bind });
-      if (root === null || root.bind === null) {
+      const root = parseBoundStat(label, item.bind);
+      if (root === null) {
         return [];
       }
       const opens = optionalString(item, "opens");

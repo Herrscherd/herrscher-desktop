@@ -1,0 +1,1759 @@
+{
+  "selected": 1282,
+  "instances": [
+    {
+      "name": "default",
+      "kind": "imagebank",
+      "default": true,
+      "agents": ["pixel"]
+    }
+  ],
+  "overview": {
+    "version": "0.4",
+    "total": 1284,
+    "counts": {
+      "unreviewed": 312,
+      "keep": 641,
+      "maybe": 128,
+      "reject": 203
+    },
+    "projects": [
+      {
+        "name": "enderbot",
+        "count": 206,
+        "collections": [
+          {
+            "name": "heroes",
+            "count": 42,
+            "cover": ""
+          },
+          {
+            "name": "dice",
+            "count": 128,
+            "cover": ""
+          },
+          {
+            "name": "casino",
+            "count": 36,
+            "cover": ""
+          }
+        ]
+      },
+      {
+        "name": "karamon",
+        "count": 812,
+        "collections": []
+      },
+      {
+        "name": "neublox",
+        "count": 266,
+        "collections": []
+      }
+    ],
+    "generators": [
+      {
+        "name": "pixellab",
+        "count": 1106
+      },
+      {
+        "name": "",
+        "count": 178
+      }
+    ]
+  },
+  "browse": {
+    "entries": [
+      {
+        "id": 1284,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-ruby-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "ba83561d983483e609b22a83f7c27dedc5f893b557914c901bc929617ba74d54",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 4,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1283,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-sky-03",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "dd630301318fee8763cb28f4f18fdf24cd091bf6f3cf0908d1144aa7606203ec",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 3,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1282,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-amethyst-04",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "9f3a0711d6a3b3219fc23a399824dd571a250029fd14d590a372e536bb10c41e",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "amethyst casino die, four pips, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {
+            "session": "Dés du casino"
+          }
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 5,
+          "note": "Dé améthyste de trois quarts, face quatre, contour net d’un pixel, ombre vers la droite. Lisible à 32 px, bon pour l’interface.",
+          "tags": ["dé", "casino", "violet", "ui"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1281,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-gold-05",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "1a73e6fb16e957fa5869e5afb9b37817b055bc4fa508955c08b871c8c63488af",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "maybe",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1280,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-01",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "30a5b7717f2ae3529d68a3b524fdd9588c39dcb6c5e0ce28e9e2bcccd3853d83",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 4,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1279,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "fc224c8760c2bd82a80d2c62db94eaada8c7097d92ffde95aed7989fc1074467",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1278,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-03",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "d2939af6f7ee49ab3f3e8e8da5103cb11dcb6c0697baf1e655122d37c98cf16f",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1277,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-04",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "dc8e9551c2b2f5f9da5eb38f90f102f1a722b580b2ad94d7f1bdfcda43bbb558",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "reject",
+          "rating": 1,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1276,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-01",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "da57b449764092fad29cd601b8a7370aabd217e13c8fa965e12429a28fc8e897",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 4,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1275,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "ad251db0f0d51518206bfe9249d9917d074dc86239d43d6fbd1b85ee6a589585",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1274,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-03",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "8ec89553979751e24d4809917acd63ec38e756559a4f90bc15bf75537fc82fba",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "maybe",
+          "rating": 2,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1273,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-04",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "6b58a808563f6c32ddac8551e9e9f25ba23d85427479e40638779f4057190496",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1272,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-01",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "c9b89efa9010f82c36ae1652739b50234b66a417f94d0dcb1113bc3902e7f68c",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1271,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "c7b496df8fc180e888816e68f4b5919024de4477f4c4385e0601e6cdfec3473b",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 3,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1270,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-03",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "7335b3e3d2710ae6a16a7f5302e1800b9753ebf92990a126d5e01e2738890000",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1269,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-04",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "6b4db72067f27e85cd1ec1788578cd18ae2fc4cda2a95ee430153898dc212236",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "reject",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1268,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "slime-01",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "13066c41b2285df9232c651a9b14413c0b30637f50376e049d418b047caaa424",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "slime, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1267,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "slime-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "f8fabf75ef441290e1d52e27992af1afea364f1d4fb93d816393bedd526139bd",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "slime, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "maybe",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1266,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-06",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "d2939af6f7ee49ab3f3e8e8da5103cb11dcb6c0697baf1e655122d37c98cf16f",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1265,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-05",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "da57b449764092fad29cd601b8a7370aabd217e13c8fa965e12429a28fc8e897",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 3,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      }
+    ],
+    "total": 128,
+    "next": null
+  },
+  "lot": {
+    "entries": [
+      {
+        "id": 1284,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "fc224c8760c2bd82a80d2c62db94eaada8c7097d92ffde95aed7989fc1074467",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1283,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-03",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "d2939af6f7ee49ab3f3e8e8da5103cb11dcb6c0697baf1e655122d37c98cf16f",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1282,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "ad251db0f0d51518206bfe9249d9917d074dc86239d43d6fbd1b85ee6a589585",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1281,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-04",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "6b58a808563f6c32ddac8551e9e9f25ba23d85427479e40638779f4057190496",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1280,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-01",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "c9b89efa9010f82c36ae1652739b50234b66a417f94d0dcb1113bc3902e7f68c",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1279,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-03",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "7335b3e3d2710ae6a16a7f5302e1800b9753ebf92990a126d5e01e2738890000",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1278,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "slime-01",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "13066c41b2285df9232c651a9b14413c0b30637f50376e049d418b047caaa424",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "slime, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1277,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-gold-05",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "1a73e6fb16e957fa5869e5afb9b37817b055bc4fa508955c08b871c8c63488af",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1276,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-05",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "da57b449764092fad29cd601b8a7370aabd217e13c8fa965e12429a28fc8e897",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1275,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-04",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "c7b496df8fc180e888816e68f4b5919024de4477f4c4385e0601e6cdfec3473b",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1274,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-05",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "30a5b7717f2ae3529d68a3b524fdd9588c39dcb6c5e0ce28e9e2bcccd3853d83",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1273,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "slime-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "f8fabf75ef441290e1d52e27992af1afea364f1d4fb93d816393bedd526139bd",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "slime, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1272,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "knight-a-06",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "8ec89553979751e24d4809917acd63ec38e756559a4f90bc15bf75537fc82fba",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "knight, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1271,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-07",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "dc8e9551c2b2f5f9da5eb38f90f102f1a722b580b2ad94d7f1bdfcda43bbb558",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1270,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "mage-b-05",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "6b4db72067f27e85cd1ec1788578cd18ae2fc4cda2a95ee430153898dc212236",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "mage, idle, front view",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1269,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-ruby-06",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "ba83561d983483e609b22a83f7c27dedc5f893b557914c901bc929617ba74d54",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "unreviewed",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      }
+    ],
+    "total": 128,
+    "next": null
+  },
+  "detail": {
+    "entry": {
+      "id": 1282,
+      "project": "enderbot",
+      "collection": "dice",
+      "name": "dice-amethyst-04",
+      "origin": "captured",
+      "source_path": null,
+      "created_at": "2026-12-16T13:51:00Z",
+      "image": {
+        "hash": "9f3a0711d6a3b3219fc23a399824dd571a250029fd14d590a372e536bb10c41e",
+        "format": "png",
+        "width": 64,
+        "height": 64,
+        "bytes": 2150
+      },
+      "generation": {
+        "generator": "pixellab",
+        "model": "pro",
+        "prompt": "amethyst casino die, four pips, 3/4 view, crisp outline",
+        "negative": null,
+        "seed": 7,
+        "size": 64,
+        "options": {
+          "session": "Dés du casino"
+        }
+      },
+      "annotation": {
+        "status": "keep",
+        "rating": 5,
+        "note": "Dé améthyste de trois quarts, face quatre, contour net d’un pixel, ombre vers la droite. Lisible à 32 px, bon pour l’interface.",
+        "tags": ["dé", "casino", "violet", "ui"],
+        "updated_at": null
+      }
+    },
+    "journal": [
+      {
+        "at": "2026-12-15T13:51:00Z",
+        "actor": "pixellab",
+        "field": "added",
+        "before": null,
+        "after": "enderbot/dice/dice-amethyst-04",
+        "via": ""
+      },
+      {
+        "at": "2026-12-15T14:02:00Z",
+        "actor": "agent:pixel",
+        "field": "note",
+        "before": null,
+        "after": "Dé améthyste de trois quarts, face quatre, contour net d’un pixel, ombre vers la droite. Lisible à 32 px, bon pour l’interface.",
+        "via": "bank_get, vue"
+      },
+      {
+        "at": "2026-12-15T14:02:00Z",
+        "actor": "agent:pixel",
+        "field": "tag",
+        "before": null,
+        "after": "dé",
+        "via": ""
+      },
+      {
+        "at": "2026-12-15T14:02:00Z",
+        "actor": "agent:pixel",
+        "field": "tag",
+        "before": null,
+        "after": "casino",
+        "via": ""
+      },
+      {
+        "at": "2026-12-15T14:02:00Z",
+        "actor": "agent:pixel",
+        "field": "tag",
+        "before": null,
+        "after": "violet",
+        "via": ""
+      },
+      {
+        "at": "2026-12-15T14:05:00Z",
+        "actor": "shan",
+        "field": "status",
+        "before": "unreviewed",
+        "after": "keep",
+        "via": ""
+      },
+      {
+        "at": "2026-12-15T14:05:00Z",
+        "actor": "shan",
+        "field": "rating",
+        "before": null,
+        "after": "5",
+        "via": ""
+      }
+    ],
+    "near": [
+      {
+        "id": 1284,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-ruby-02",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "ba83561d983483e609b22a83f7c27dedc5f893b557914c901bc929617ba74d54",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 4,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1283,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-sky-03",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "dd630301318fee8763cb28f4f18fdf24cd091bf6f3cf0908d1144aa7606203ec",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 3,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1281,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "dice-gold-05",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "1a73e6fb16e957fa5869e5afb9b37817b055bc4fa508955c08b871c8c63488af",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino die, 3/4 view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "maybe",
+          "rating": null,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      },
+      {
+        "id": 1280,
+        "project": "enderbot",
+        "collection": "dice",
+        "name": "coin-casino-01",
+        "origin": "captured",
+        "source_path": null,
+        "created_at": "2026-12-16T13:51:00Z",
+        "image": {
+          "hash": "30a5b7717f2ae3529d68a3b524fdd9588c39dcb6c5e0ce28e9e2bcccd3853d83",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 2150
+        },
+        "generation": {
+          "generator": "pixellab",
+          "model": "pro",
+          "prompt": "casino coin, front view, crisp outline",
+          "negative": null,
+          "seed": 7,
+          "size": 64,
+          "options": {}
+        },
+        "annotation": {
+          "status": "keep",
+          "rating": 4,
+          "note": null,
+          "tags": ["casino"],
+          "updated_at": null
+        }
+      }
+    ]
+  },
+  "proposals": [
+    {
+      "id": "p1",
+      "operation": "triage",
+      "proposer": "tri-des-du-casino",
+      "created": "2026-12-16T09:50:00Z",
+      "target": "default",
+      "paths": {
+        "lot": "enderbot/dice"
+      },
+      "values": {
+        "changes": "[{\"id\": 1284, \"status\": \"keep\", \"reason\": \"net, centré\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1283, \"status\": \"reject\", \"reason\": \"contour baveux\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1282, \"status\": \"keep\", \"reason\": \"silhouette lisible\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1281, \"status\": \"maybe\", \"reason\": \"épée coupée\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1280, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1279, \"status\": \"reject\", \"reason\": \"yeux absents\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1278, \"status\": \"keep\", \"reason\": \"propre à 32 px\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1277, \"status\": \"keep\", \"reason\": \"face cinq nette\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1276, \"status\": \"keep\", \"reason\": \"cohérent au lot\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1275, \"status\": \"maybe\", \"reason\": \"cape coupée\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1274, \"status\": \"keep\", \"reason\": \"net, centré\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1273, \"status\": \"reject\", \"reason\": \"hors palette\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1272, \"status\": \"keep\", \"reason\": \"pose du lot\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1271, \"status\": \"reject\", \"reason\": \"reflet faux\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1270, \"status\": \"maybe\", \"reason\": \"bâton coupé\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1269, \"status\": \"keep\", \"reason\": \"face deux nette\", \"tags\": [\"casino\", \"net\", \"lot\"]}, {\"id\": 1268, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1267, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1266, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1265, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1264, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1263, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1262, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1261, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1260, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1259, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1258, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1257, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1256, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1255, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1254, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1253, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1252, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1251, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1250, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1249, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1248, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1247, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1246, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1245, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1244, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1243, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1242, \"status\": \"keep\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1241, \"status\": \"maybe\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1240, \"status\": \"reject\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1239, \"status\": \"reject\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1238, \"status\": \"reject\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}, {\"id\": 1237, \"status\": \"reject\", \"reason\": \"palette du lot\", \"tags\": [\"casino\", \"net\"]}]",
+        "steps": "[{\"kind\": \"search\", \"text\": \"`bank_search` statut à trier, lot dice\", \"detail\": \"48\"}, {\"kind\": \"look\", \"text\": \"Regardé chaque image, `view: true`\", \"detail\": \"48 vues\"}, {\"kind\": \"compare\", \"text\": \"Comparé aux 641 images gardées du projet\", \"detail\": \"\"}]",
+        "summary": "Le lot tient la palette du projet. Huit images ont un contour baveux ou des yeux manquants, je propose de les rejeter. Quatre sont à revoir, toutes coupées au bord."
+      }
+    }
+  ],
+  "unread": [1, 2, 3, 4],
+  "bundles": [
+    {
+      "kind": "editor",
+      "declaration": {
+        "brand": "",
+        "rail": [
+          {
+            "id": "editor",
+            "label": "Éditeur",
+            "icon": "code-xml",
+            "order": 5,
+            "opens": "editor"
+          }
+        ],
+        "views": [
+          {
+            "id": "editor",
+            "title": "Éditeur",
+            "params": [],
+            "root": {
+              "type": "text",
+              "title": "Éditeur"
+            }
+          }
+        ],
+        "settings": [],
+        "panels": [],
+        "menus": [],
+        "palette": [],
+        "status": [],
+        "notices": [],
+        "widgets": []
+      },
+      "icons": {}
+    },
+    {
+      "kind": "mail",
+      "declaration": {
+        "brand": "",
+        "rail": [
+          {
+            "id": "mail",
+            "label": "Mails",
+            "icon": "mail",
+            "order": 10,
+            "opens": "mail",
+            "badge": {
+              "verb": ["mail", "unread"]
+            }
+          }
+        ],
+        "views": [
+          {
+            "id": "mail",
+            "title": "Mails",
+            "params": [],
+            "root": {
+              "type": "text",
+              "title": "Mails"
+            }
+          }
+        ],
+        "settings": [],
+        "panels": [],
+        "menus": [],
+        "palette": [],
+        "status": [],
+        "notices": [],
+        "widgets": []
+      },
+      "icons": {}
+    },
+    {
+      "kind": "artifacts",
+      "declaration": {
+        "brand": "",
+        "rail": [
+          {
+            "id": "artifacts",
+            "label": "Artefacts",
+            "icon": "shapes",
+            "order": 20,
+            "opens": "artifacts"
+          }
+        ],
+        "views": [
+          {
+            "id": "artifacts",
+            "title": "Artefacts",
+            "params": [],
+            "root": {
+              "type": "text",
+              "title": "Artefacts"
+            }
+          }
+        ],
+        "settings": [],
+        "panels": [],
+        "menus": [],
+        "palette": [],
+        "status": [],
+        "notices": [],
+        "widgets": []
+      },
+      "icons": {}
+    },
+    {
+      "kind": "imagebank",
+      "declaration": {
+        "brand": "",
+        "rail": [
+          {
+            "id": "imagebank",
+            "label": "Images",
+            "icon": "images",
+            "order": 30,
+            "opens": "imagebank"
+          }
+        ],
+        "views": [
+          {
+            "id": "imagebank",
+            "title": "Images",
+            "params": [],
+            "root": {
+              "type": "gallery",
+              "bind": {
+                "verb": ["images", "list"]
+              }
+            }
+          }
+        ],
+        "settings": [],
+        "panels": [],
+        "menus": [],
+        "palette": [],
+        "status": [],
+        "notices": [],
+        "widgets": []
+      },
+      "icons": {}
+    },
+    {
+      "kind": "files",
+      "declaration": {
+        "brand": "",
+        "rail": [
+          {
+            "id": "files",
+            "label": "Fichiers",
+            "icon": "hard-drive",
+            "order": 40,
+            "opens": "files"
+          }
+        ],
+        "views": [
+          {
+            "id": "files",
+            "title": "Fichiers",
+            "params": [],
+            "root": {
+              "type": "text",
+              "title": "Fichiers"
+            }
+          }
+        ],
+        "settings": [],
+        "panels": [],
+        "menus": [],
+        "palette": [],
+        "status": [],
+        "notices": [],
+        "widgets": []
+      },
+      "icons": {}
+    },
+    {
+      "kind": "calendar",
+      "declaration": {
+        "brand": "",
+        "rail": [
+          {
+            "id": "calendar",
+            "label": "Agenda",
+            "icon": "calendar.svg",
+            "order": 50,
+            "opens": "calendar"
+          }
+        ],
+        "views": [
+          {
+            "id": "calendar",
+            "title": "Agenda",
+            "params": [],
+            "root": {
+              "type": "text",
+              "title": "Agenda"
+            }
+          }
+        ],
+        "settings": [],
+        "panels": [],
+        "menus": [],
+        "palette": [],
+        "status": [],
+        "notices": [],
+        "widgets": []
+      },
+      "icons": {
+        "calendar.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/></svg>"
+      }
+    }
+  ],
+  "images": {
+    "ba83561d983483e609b22a83f7c27dedc5f893b557914c901bc929617ba74d54": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAa0lEQVR4nGNgGGjACGPYSMj9J0XjkRePGBkYGBhYkAUPn1rFcDKugoGBgYHBfFEHTs22ZmFwNhMptmIDLOgC+GzGBih2wRAy4GRcBTyGqOoCjFjABXDFDkpK3FcSQLTNbCWTGBkYqOCFgQcAROsUHbgKIAgAAAAASUVORK5CYII="
+    },
+    "dd630301318fee8763cb28f4f18fdf24cd091bf6f3cf0908d1144aa7606203ec": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdUlEQVR4nGNgGGjACGPIa3r9J0Xjw+vbGBkYGBhYkAWPH97KkF75mYGBgYFhZjsvTs2Wtt5wNhMptmIDLOgC+GzGBvC6IL3yM9xLZBlADMDwAjIgxjtEuwCXd2jrBWSAyzsoKbGkZivRNudGMzIyMFDBCwMPAEy+GPI2O/phAAAAAElFTkSuQmCC"
+    },
+    "9f3a0711d6a3b3219fc23a399824dd571a250029fd14d590a372e536bb10c41e": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAa0lEQVR4nGNgGGjACGPoSDj8J0XjlRcHGBkYGBhYkAVPXdnPsCDvLgMDAwNDwiRlFA3I4mY6jnBxJtIcjAlY0AXQbSYkTrELBqEBC/LuwkOcGPGBjwUUAy5tIc7WOR37GSwSIImYYi8MPAAA9sAdIvjmQEYAAAAASUVORK5CYII="
+    },
+    "1a73e6fb16e957fa5869e5afb9b37817b055bc4fa508955c08b871c8c63488af": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdElEQVR4nGNgGGjACGNYaAj8J0XjiRsfGBkYGBhYkAWPnzvEcH1BGAMDAwODZsIqFA3I4pZGdnBxJtIcjAlY0AXQbSYkjtcF1xeEwZ2OC1DfC8gAl7PxugCXs3GJD3wsoKTEQ6u8iLaZTW8ZIwMDFbww8AAAUD0h7CGSrMAAAAAASUVORK5CYII="
+    },
+    "30a5b7717f2ae3529d68a3b524fdd9588c39dcb6c5e0ce28e9e2bcccd3853d83": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwklEQVR4nGNgoCWw0BD4b6Eh8B+fGkZsmmDsQ6u8GBgYGBjswrbB5U/c+ICiB4UD0wzTiA5gBiEbwkSsZlaVCrgcsivhJlloCPxH1nznyDkUA1RsjFBcAnMFEwMWgK4ZlxjcAHTbCYFDq7zg3sDqAkKAVaUC1QUnbnxgRI4qQpotjexwhwGrSgVKgMGAio0RA6tKBcPvOx0o4iixwMCAPxp/3+nASAtwF8AEsHkFl2YUF6C7BOYamJ/RLSIKEJOZKAYAMMRYs7xp1WkAAAAASUVORK5CYII="
+    },
+    "fc224c8760c2bd82a80d2c62db94eaada8c7097d92ffde95aed7989fc1074467": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwklEQVR4nLWTvRHDIAyFZV9GoGEDBiCdqgyQkgE8iAsGyQAuPQOlB/AGbrwDqaQgfmLucnmVDfrk9xAG+KeUNVFZE7/VDDWInv3qAQBgfs68f267YMQLwQTmokZpk7EXdhp5L3V5S4tS+BWC7ICfmjTSCBUVcGONGyhrYst6TX71HKPq4EpOo3RwbvuQ5rqCzf3BkygcOI0wIRbghAhOIyyHPAueZ88YlyMUd4Ed0EItSgsWDnIn5IYy5x/qUs/P9LPeLG5V7ECiEw8AAAAASUVORK5CYII="
+    },
+    "d2939af6f7ee49ab3f3e8e8da5103cb11dcb6c0697baf1e655122d37c98cf16f": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxElEQVR4nGNgoCWQ0DD4L6Fh8B+fGkZsmmDski3bGBgYGBh6fLzg8i9uXEDRg8KBaYZpRAcwg5ANYSJWc5ScJFwO2ZUsyIqQNW/YdQTVBDcbuBpkLzExYAEYmnGIwQ2Q0DD4j8vp2EDJlm1wb2B1ASEQJSeJ6oIXNy4wIvuLkGYjPUN4TGC4IEpOkiEAGmDIIMDNhiFKTpJh2aPnKOLw+CQmGpc9eo6RFuAugAlg8wouzSguQHcJzDUwP6NbRBQgJjNRDACstFYUQ459SgAAAABJRU5ErkJggg=="
+    },
+    "dc8e9551c2b2f5f9da5eb38f90f102f1a722b580b2ad94d7f1bdfcda43bbb558": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxElEQVR4nGNgoCWwkZD7byMh9x+fGkZsmmDsfSUBDAwMDAxOPRvg8kdePELRg8KBaYZpRAcwg5ANYSJWM2tYFFwO2ZUsyIqQNZ/bcgnFACMkNcheYmLAAtA14xKDG2AjIfcfl9OxgX0lAXBvYHUBIcAaFoXqgiMvHjEi+4uQZluzMHhMYLiANSyKwchHD0OjkY8eA2tYFMPvVctQxOHxSUw0/l61DCMtwF0AE8DmFVyaUVyA7hKYa2B+RreIKEBMZqIYAACfoFYClOHzPgAAAABJRU5ErkJggg=="
+    },
+    "da57b449764092fad29cd601b8a7370aabd217e13c8fa965e12429a28fc8e897": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABC0lEQVR4nK2SsYrCQBCGv4CtYHF96jT2ggdWHkSsbPICvoGlpXCNXap7gICNZQStBAV7G2ubVKn0AcZimdwmu+GO4wYWZmb/HeabHfhvC6NYwiiW3+YdUZqJpJnUxG157+MwimU6fzgFNNcsEqigP9wAcD0nAPSHm1ZfdffbLugA3G+7ABIBWCxz1quJt0v7zrxptFiUpr1e702a3JorSnEQHf6iFO/xzSGwi1xOOdu9iQ/HJ+NR1/FnHzB4n1QIHZtxuzcCgPUq4Xr+vvv6zCuNYz6ENDMtT+cPSbN2hKqADtAWKLuds7XODPSrlPlwfAJU/njUdb6xtki+ZWmLdZFqGLb/U+wZ5d/sBai2GtgOAeTEAAAAAElFTkSuQmCC"
+    },
+    "ad251db0f0d51518206bfe9249d9917d074dc86239d43d6fbd1b85ee6a589585": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABM0lEQVR4nK1SLW/DMBB9rdb/EFRgZBQQ0JFUiooDigIC8hOGAgL2Awb8KwYMjAqGQzKQBAxMBUUFRdN+QFXNwAPVWXbdaR/aQ5e7d5d37wz8N9Jobv5SQxrNTRrNzYe4MxT/pGYJfZYZl+h+91nmNVMNAKbuIMEZAGAlNoFCyhGHcAMAz2+HSQ18vZ+DercH9QQK2noNwRm2p6MlUtP2dITgDG29DhVc4v2+xKwovZxWEi9PrwF3CpxNFJx5TUPVQCsJrSSGqrH5WVFCcGZP6ilYLgp0o4JW8ryCs0abx7h9fMByUXhGWg+SPEY3Kvs3d1eKh6pBNyokeXzdA60kkjy2JyOnV2JjaJBW0vNgQoH7ugRnqHd7O4A8ci9DNdtsDn3wyly4NeIGhEsl14Z8x/k1PgHTdq7AhFdT0QAAAABJRU5ErkJggg=="
+    },
+    "8ec89553979751e24d4809917acd63ec38e756559a4f90bc15bf75537fc82fba": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABH0lEQVR4nK2SLa7CQBSFvxKWUIOr7AIqR1fiYAEIJLJBVVR2AU9WIkaiSAXqOlhABQIFhj3MU3cy/XsJyTvJJJ177s+Zcwv/jThL3TfcYpiQFDlxlrowWe/KzTYAeNYtANW58oXVuepxs/J+XtbFWeo+7uW0WI/GNGeyOLMHF2epy+zB38PvkNMm/gmNCDtjAHjsTzQihNxjfwJgZ0yPi0IV8w8c43Pvop4ChRoGkBQ5SZFPcoqFTtfERsQXPevWO58UuZcernM5nL5dGexbwBjKddmbvF0Z7JQHqiDc81CuNlMFz7rlc+8i74FuAKC7XWlEKNcl5bqkEaG7XZnKHZmYFDn2LVw2Rx+7bI7Yt/QMHUFNCf++kAtj3678T/wC4AGyyGFRxScAAAAASUVORK5CYII="
+    },
+    "6b58a808563f6c32ddac8551e9e9f25ba23d85427479e40638779f4057190496": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABAElEQVR4nK2SIXLDMBBFXzoNFwjoAQyEgwwyPYAPUGDoAxTnCMEGgTmAD9ADeAKKCgQyBT5AYFGAAzYgsxpZllLQ7oxmpN3//67+LPwxFqlkaY2k8p/fP0n8hFhaI3JxctpbGV0to6vltLciFydaz5JjYHxUeCZSWiOjqx93CCZULMBzCDi8vwDQtCRFtJ5V1/GNWc08MGYlISZL1j+GX9K71mYiKYNiA1NGAzypyHXY0bRnLwjQdxV9V01yTXvmOux884mJSgIYjl+8vn1484rNGsDnZgLLYkvfMSGFrmu+7yqWxRa4v/1qhmPHXcLptJZd69iw2NgkKRe/bea/xA1fqtKyweSCZAAAAABJRU5ErkJggg=="
+    },
+    "c9b89efa9010f82c36ae1652739b50234b66a417f94d0dcb1113bc3902e7f68c": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABFklEQVR4nK1Sq27DQBCcRAX5gUpWFebAU0FAsG0Q1C8wNjIozif4C4wO+COKDOJCK8AgMrRZVUVKsFW2AdZe7s7XqKqy5B4zO7c7e8CjQngB/Xa+h6mLPO6IAeEFVBdEwgtI37u4hshwGYk2Qb9jziS5Lsh41dWizQOAucuPNJITD9JIOr2buYz5+mnx3Z2xESEA4NBWeFk9Y7kQKrE9fc4mAmkksd76ivT6Nq7Hj9uLTdkj3yemgF3ieusj2YVGqTKr0JS9OrOIUcGhrQBAlW6HjnMFKjmPO2MKw4WU4zw6nsLdf8BkJurCOs55T7oHxfutx6bslaHcO+NpJJHvE5p4ILOxR9tA3UjGDQ90Edcv/Cv+r7gCp/nptnQflZEAAAAASUVORK5CYII="
+    },
+    "c7b496df8fc180e888816e68f4b5919024de4477f4c4385e0601e6cdfec3473b": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABJUlEQVR4nK2TIZKDQBBFH1srIhERIyIjUCkSjUakImL2BqujUBwAhULkCBEoBIVAcwAkAhVBOANmVs3sQCZVu1vbZrr+/P97ursG/iuE50tb/qN74flymKQUni+F58u0H3RuwxT3yWQpTPvBipniNyWOyor0dGTsWudVm2PXOunpSFRW9jaUe3DNn15gYlZxcM21wHXXUuGK7Lprfa/MdAsA5zCgqBsAVmKD8Hy5vcRsLzHC8+VKbAAo6oZzGOji7ypR4qJuiMpqRiyIZwXUqQ3GrnXIku++woo+SyiIAeizRGPmQK0DHCYph0nO1pf2g8aXg9QzMJ8F6JWq1ZlhcrVB/vkBwGG353Z/sIzb/cFht59xZ2Hu+tVfMDnPDtg/0V84v4ovm5rzqDvXTlQAAAAASUVORK5CYII="
+    },
+    "7335b3e3d2710ae6a16a7f5302e1800b9753ebf92990a126d5e01e2738890000": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABKUlEQVR4nK1SoW7DMBB9qUqr4aHiksBJkRJpaKDRuH9g2g+YTDKcNDIWtA+IFFLoSg2KtEqTBkuKSzIS0C0fcAPpebbjaqSHfO/e873zGbhkzBdL8vMQZudTuyCVxutzbghxWp1OwmDMOezXUdDBfLGktiMqSiLOi5Ko7f5yWzMJWVttgLrpDalueqw24TGmDMRphbvbmSP0w+UIOuzXkZnDvvX76xNX1zeO2Mf4DSYslkqbRzseu4g7hjCptGlotsDWB4GgOK2w24oRZnONAw4W8FkqDan0CB+FvbqiJLp/+HHW1nYDxnWuOSM8PvXYbQXYepIBH+8aAJBk+Yk11OqmMs2dEQDg7WUGYPhxSZYjyXJIpZ1aMNgS/zx7rT7m/8azl/2HXSR+AaRkyDOQRhfyAAAAAElFTkSuQmCC"
+    },
+    "6b4db72067f27e85cd1ec1788578cd18ae2fc4cda2a95ee430153898dc212236": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABAUlEQVR4nLWSLY4CQRCFvyFzCBQChSCEIFCQkFYrECiOgZpj9ElQLVaswoCYIDabDWLUiFacgGwwvYJUpZnp/RHwTL+pvOp59arhWZh1eyHF/90cfBlm3V6I+XMdiKjZmLooruVSsIM+BegJsCtWABjrAkBTczj7LE+5OX1deBsPMdYhjS8fp79HuNqNBlYuFhqi8ODLcLWbu7E68QgA8+ka4fvjlv1xqy7m07XyVrDxyoIvWw6k3gw2TznQAKsagMlydPd3oB3iZDm6kapmV6ww1sVb0FqsA8jiEeygrwLZgEAue3/9pKhqDmef6QgxRBA3Gesw1qn9H5F6eb99PwTf4YuxGJWw2ScAAAAASUVORK5CYII="
+    },
+    "13066c41b2285df9232c651a9b14413c0b30637f50376e049d418b047caaa424": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABLklEQVR4nK1SLY6DQBT+aDgAYg5QOQeYOlQFqcJxgR6gkqBGjGo4AIeYOhRBVNUVtQqxAkUNyR7hrdi8yUyXNBV9hve9/2/4gE+aUJKEkvQuBoDYT27L7A/UIAB4hZdhjABgw82mNZjqPrioKyp0RRXEprqHaQ2eL4FQkpQ9UTNbYn+hmRaaSdkTCSWpma3zV/n7Sebr836uCZp5s1CSkkQEuJktJYkIMA+JAWAZxkjn2j1iV1Swj1uw5PvnC4fLGQCgc43gEX07pqkrNK2BaQ0A4HA545im/6hHTGG8XyF3+yA53q8AsBqXuz2WYYw2TMEv4q32cXNUOMYDmUIMz/wrtmUGnWvnr9U4CkxjW2aBmHgrD+JhU927C1wz/19fOCwkX1gvtcDfd3x8yn4Bi6HgWyWA7dsAAAAASUVORK5CYII="
+    },
+    "f8fabf75ef441290e1d52e27992af1afea364f1d4fb93d816393bedd526139bd": {
+      "format": "png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABH0lEQVR4nLVTO26DQBQcWz7AFhQcgGJrKiyhPUAOsIVLDsAxItcUlCh1DsABEEpcbUFBXHAASlcunOKliB96i3F+UqZ6vO/sjAD+C4lWtBT/aCjRii7djhKtSMZfLku0or7Ui40yJ3sAYM2FKg+RFeO3LLNiRJWH09KNLDbPDwAAY+vrQhAAcMz1oXW39C/djujcUV9qUiqg+ROUCqgvNdG58zSZGAytQ4Q9AODlMUCUxjC2JmbGV9+HvcdgJa/cpXhFlMb8RByOp2nWU7cvtWehtFL2LIr46hq8PVkYW6PKQ+8657iH4S1gmk36OSBcmeI51vJjGxsMrYOx9U2jsTWG1mEbGy+/AYDD8bRizyXuiZkVoy+ixNz/P/1Uv8EHLma2zpqVWsYAAAAASUVORK5CYII="
+    }
+  }
+}

@@ -5,6 +5,7 @@ interface Props {
   label: string;
   header?: Snippet;
   footer?: Snippet;
+  dock?: Snippet | undefined;
   children: Snippet;
   overlay?: boolean;
   stacked?: boolean;
@@ -12,7 +13,7 @@ interface Props {
   height?: string | undefined;
 }
 
-let { label, header, footer, children, overlay = false, stacked = false, flush = false, height = undefined }: Props = $props();
+let { label, header, footer, dock, children, overlay = false, stacked = false, flush = false, height = undefined }: Props = $props();
 </script>
 
 <aside class="side" class:overlay class:stacked style:height aria-label={label}>
@@ -22,6 +23,9 @@ let { label, header, footer, children, overlay = false, stacked = false, flush =
   <div class="body" class:flush>{@render children()}</div>
   {#if footer}
     <div class="foot">{@render footer()}</div>
+  {/if}
+  {#if dock}
+    <div class="dock">{@render dock()}</div>
   {/if}
 </aside>
 
@@ -70,6 +74,10 @@ let { label, header, footer, children, overlay = false, stacked = false, flush =
 
   .body.flush {
     padding: 0;
+  }
+
+  .dock {
+    flex: none;
   }
 
   .foot {
