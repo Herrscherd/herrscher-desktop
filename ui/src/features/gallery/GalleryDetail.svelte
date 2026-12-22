@@ -146,7 +146,7 @@ function decide(picked: Decision) {
         />
       {:else}
         <VerdictDot {verdict} />
-        <Text size="sm" tone="mu">{t(`gallery.filter.${verdict}`)}</Text>
+        <Text size="sm" tone="mu">{t(`gallery.judged.${verdict}`)}</Text>
       {/if}
       <Spacer />
       <Rating
@@ -157,6 +157,7 @@ function decide(picked: Decision) {
         onrate={(rating) => gallery.annotate(entry, { rating })}
       />
     </Stack>
+    {#if annotates || entry.tags.length > 0}
     <Stack direction="row" align="center" gap={1} wrap marginCss="var(--space-8) 0 0">
       {#each entry.tags as known (known)}
         <TagChip
@@ -181,6 +182,7 @@ function decide(picked: Decision) {
       </Popover>
       {/if}
     </Stack>
+    {/if}
   </PanelSection>
   {#if entry.note !== ""}
     <PanelSection fid="fiche-note">

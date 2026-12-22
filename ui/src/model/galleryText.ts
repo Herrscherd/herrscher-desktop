@@ -64,7 +64,7 @@ export function entryDescription(
   t: Translate,
 ): string {
   const stars = rating === 0 ? [] : [ratingPhrase(String(rating), t)];
-  return [name, t(`gallery.filter.${verdict}`), ...stars].join(", ");
+  return [name, t(`gallery.judged.${verdict}`), ...stars].join(", ");
 }
 
 export type JournalMark = "person" | "agent" | "generated" | "imported";

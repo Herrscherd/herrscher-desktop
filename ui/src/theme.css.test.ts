@@ -64,33 +64,81 @@ describe("theme tokens", () => {
 describe("the contrast of the light theme", () => {
   const readable = 4.5;
   const surfaces = ["card", "bg", "sb", "sunk", "source-bg", "rail", "side", "bubble"];
+  const rowStates = [[], ["hover"], ["active"], ["active-hover"]];
 
   it("measures black on white as the reference pair", () => {
     expect(lightContrast("fg-hover", ["card"])).toBeCloseTo(21);
   });
 
-  it.each(surfaces)("keeps quiet text readable on %s, hovered or active", (surface) => {
+  it.each(surfaces)("keeps quiet text readable on %s in every row state", (surface) => {
     for (const text of ["mu", "di"]) {
-      for (const layers of [[surface], [surface, "hover"], [surface, "active"]]) {
-        expect(lightContrast(text, layers)).toBeGreaterThanOrEqual(readable);
+      for (const state of rowStates) {
+        expect(lightContrast(text, [surface, ...state])).toBeGreaterThanOrEqual(readable);
       }
     }
   });
 
-  it.each(["ok", "warn", "err", "info", "agent"])("keeps the %s pill readable", (tone) => {
+  const pills = [
+    "ok",
+    "warn",
+    "err",
+    "info",
+    "agent",
+    "hue-rose",
+    "hue-amber",
+    "hue-teal",
+    "hue-fuchsia",
+  ];
+
+  it.each(pills)("keeps the %s pill readable in every row state", (tone) => {
     for (const surface of surfaces) {
-      expect(lightContrast(`${tone}-soft`, [surface, `${tone}-tint`])).toBeGreaterThanOrEqual(
+      for (const state of rowStates) {
+        expect(
+          lightContrast(`${tone}-soft`, [surface, ...state, `${tone}-tint`]),
+        ).toBeGreaterThanOrEqual(readable);
+      }
+    }
+  });
+
+  it.each(["ok", "warn", "err", "ci-failed", "info", "agent", "sage"])(
+    "keeps %s text readable in every row state",
+    (tone) => {
+      for (const surface of surfaces) {
+        for (const state of rowStates) {
+          expect(lightContrast(tone, [surface, ...state])).toBeGreaterThanOrEqual(readable);
+        }
+      }
+    },
+  );
+
+  it.each([
+    ["ok", "ok-tint"],
+    ["err", "err-tint"],
+    ["diff-add-sign", "diff-add-tint"],
+    ["diff-del-sign", "removed-tint"],
+    ["diff-hunk-tx", "diff-hunk-tint"],
+  ])("keeps %s readable on the diff line it marks", (text, line) => {
+    for (const surface of ["card", "bg"]) {
+      expect(lightContrast(text, [surface, line])).toBeGreaterThanOrEqual(readable);
+    }
+  });
+
+  it.each([
+    ["diff-add-tint", "diff-add-gutter"],
+    ["removed-tint", "removed-gutter-tint"],
+  ])("keeps line numbers readable on a line in %s", (line, gutter) => {
+    for (const surface of ["card", "bg"]) {
+      expect(lightContrast("diff-gutter", [surface, line, gutter])).toBeGreaterThanOrEqual(
         readable,
       );
     }
   });
 
-  it.each(["diff-add-gutter", "removed-gutter-tint"])(
-    "keeps line numbers readable on %s",
-    (tint) => {
-      for (const surface of ["card", "bg", "source-bg"]) {
-        expect(lightContrast("diff-gutter", [surface, tint])).toBeGreaterThanOrEqual(readable);
-      }
-    },
-  );
+  it("keeps the line numbers of the source editor readable", () => {
+    expect(lightContrast("diff-gutter", ["source-bg"])).toBeGreaterThanOrEqual(readable);
+  });
+
+  it.each(["fg", "pri"])("keeps a key readable on a button filled with %s", (fill) => {
+    expect(lightContrast("kbd-on-fill", [fill, "kbd"])).toBeGreaterThanOrEqual(readable);
+  });
 });

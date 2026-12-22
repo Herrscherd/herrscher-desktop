@@ -786,6 +786,23 @@ describe("the images kept in memory", () => {
     expect(commandsOf("content")).toHaveLength(20);
   });
 
+  it("reads each image once when the screen scrolls while others wait", async () => {
+    replies.set("proposals", []);
+    replies.set("search", { entries: crowdOf(20), total: 20, next: null });
+    const contents = holdEvery("content");
+    const gallery = await started();
+    gallery.look(0, 10);
+    gallery.look(2, 12);
+    await vi.waitFor(() => {
+      for (const settle of contents.splice(0)) {
+        settle(done({ format: "png", data: "AAAA" }));
+      }
+      expect(Object.keys(gallery.images)).toHaveLength(20);
+    });
+    await settled();
+    expect(commandsOf("content")).toHaveLength(20);
+  });
+
   it("reads those of the next page once it arrives", async () => {
     replies.set("proposals", []);
     replies.set("content", { format: "png", data: "AAAA" });

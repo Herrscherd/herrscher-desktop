@@ -198,6 +198,7 @@ const descriptionId = `${uid}-description`;
   .button[data-variant="primary"] {
     background: var(--fg);
     color: var(--on-fg);
+    --kbd-ink: var(--kbd-on-fill);
   }
 
   .button[data-variant="primary"]:hover:enabled {
@@ -207,6 +208,7 @@ const descriptionId = `${uid}-description`;
   .button[data-variant="accent"] {
     background: var(--pri);
     color: var(--on-pri);
+    --kbd-ink: var(--kbd-on-fill);
   }
 
   .button[data-variant="accent"]:hover:enabled {

@@ -25,6 +25,6 @@ let { fid = undefined, children, decorative = false }: Props = $props();
     background: var(--kbd);
     box-shadow: inset 0 -1px 0 var(--kbd-edge);
     font: 500 var(--fs-10) var(--mono-key);
-    color: var(--mu);
+    color: var(--kbd-ink, var(--mu));
   }
 </style>

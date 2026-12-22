@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
 import type { Fidable } from "./fid";
+import { itemsInView } from "./gridRows";
 
 interface Props extends Fidable {
   label: string;
@@ -24,8 +25,18 @@ function report() {
     return;
   }
   const bottom = grid.scrollTop + grid.clientHeight;
-  const itemsPerPx = items.length / grid.scrollHeight;
-  onlook?.(Math.floor(grid.scrollTop * itemsPerPx), Math.ceil(bottom * itemsPerPx));
+  const style = getComputedStyle(grid);
+  const { from, to } = itemsInView({
+    top: grid.scrollTop,
+    height: grid.clientHeight,
+    scrollHeight: grid.scrollHeight,
+    paddingTop: Number.parseFloat(style.paddingTop),
+    paddingBottom: Number.parseFloat(style.paddingBottom),
+    rowGap: Number.parseFloat(style.rowGap),
+    columns: style.gridTemplateColumns.split(" ").length,
+    count: items.length,
+  });
+  onlook?.(from, to);
   if (grid.scrollHeight - bottom < nearEndPx) {
     onend?.();
   }
