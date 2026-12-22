@@ -16,6 +16,8 @@ pub(crate) enum ImageFilesError {
     Empty(String),
     #[error("{0}")]
     TooMany(usize),
+    #[error("{0}")]
+    NotUnicode(String),
 }
 
 #[derive(Debug, Serialize)]
@@ -25,6 +27,7 @@ pub(crate) enum ImageFilesCode {
     Unreadable,
     Empty,
     TooMany,
+    NotUnicode,
 }
 
 #[derive(Debug, Serialize)]
@@ -40,6 +43,7 @@ impl From<ImageFilesError> for ImageFilesFailure {
             ImageFilesError::Unreadable(_) => ImageFilesCode::Unreadable,
             ImageFilesError::Empty(_) => ImageFilesCode::Empty,
             ImageFilesError::TooMany(_) => ImageFilesCode::TooMany,
+            ImageFilesError::NotUnicode(_) => ImageFilesCode::NotUnicode,
         };
         Self {
             code,
@@ -58,48 +62,59 @@ fn is_image(path: &Path) -> bool {
         })
 }
 
-fn images_in(folder: &Path) -> Result<Vec<PathBuf>, io::Error> {
+fn text_of(path: PathBuf) -> Result<String, ImageFilesError> {
+    path.into_os_string()
+        .into_string()
+        .map_err(|name| ImageFilesError::NotUnicode(name.to_string_lossy().into_owned()))
+}
+
+fn images_in(folder: &Path) -> Result<Vec<String>, ImageFilesError> {
     let mut found = Vec::new();
-    for entry in folder.read_dir()? {
-        let entry = entry?;
+    for entry in folder.read_dir().map_err(ImageFilesError::Unreadable)? {
+        let entry = entry.map_err(ImageFilesError::Unreadable)?;
         let path = entry.path();
-        if is_image(&path) && entry.file_type()?.is_file() {
-            found.push(path);
+        let kind = entry.file_type().map_err(ImageFilesError::Unreadable)?;
+        if is_image(&path) && kind.is_file() {
+            if found.len() == MOST_IMAGES {
+                return Err(ImageFilesError::TooMany(MOST_IMAGES));
+            }
+            found.push(text_of(path)?);
         }
     }
     found.sort();
     Ok(found)
 }
 
-pub(crate) fn find(raw: &str) -> Result<Vec<PathBuf>, ImageFilesError> {
+pub(crate) fn find(raw: &str) -> Result<Vec<String>, ImageFilesError> {
     let path = Path::new(raw);
     if !path.is_absolute() {
         return Err(ImageFilesError::NotAbsolute(raw.to_owned()));
     }
     let metadata = path.metadata().map_err(ImageFilesError::Unreadable)?;
     let found = if metadata.is_dir() {
-        images_in(path).map_err(ImageFilesError::Unreadable)?
+        images_in(path)?
     } else if is_image(path) {
-        vec![path.to_owned()]
+        vec![raw.to_owned()]
     } else {
         Vec::new()
     };
     if found.is_empty() {
         return Err(ImageFilesError::Empty(raw.to_owned()));
     }
-    if found.len() > MOST_IMAGES {
-        return Err(ImageFilesError::TooMany(MOST_IMAGES));
-    }
     Ok(found)
 }
 
 #[tauri::command(async)]
-pub(crate) fn image_files(path: &str) -> Result<Vec<PathBuf>, ImageFilesFailure> {
+pub(crate) fn image_files(path: &str) -> Result<Vec<String>, ImageFilesFailure> {
     Ok(find(path)?)
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
+    use std::ffi::OsStr;
+    #[cfg(target_os = "linux")]
+    use std::os::unix::ffi::OsStrExt;
     #[cfg(unix)]
     use std::os::unix::fs::symlink;
     use std::path::{Path, PathBuf};
@@ -135,11 +150,9 @@ mod tests {
     #[test]
     fn lists_only_the_images_of_a_folder_in_order() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("icons");
-        assert!(
-            find(&folder.to_string_lossy()).is_ok_and(|found| {
-                found.is_sorted() && found.iter().all(|path| is_image(path))
-            })
-        );
+        assert!(find(&folder.to_string_lossy()).is_ok_and(|found| {
+            found.is_sorted() && found.iter().all(|path| is_image(Path::new(path)))
+        }));
     }
 
     #[test]
@@ -147,6 +160,15 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         assert!(matches!(
             find(&folder.to_string_lossy()),
+            Err(ImageFilesError::Empty(_))
+        ));
+    }
+
+    #[test]
+    fn refuses_a_file_that_is_not_an_image() {
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        assert!(matches!(
+            find(&manifest.to_string_lossy()),
             Err(ImageFilesError::Empty(_))
         ));
     }
@@ -160,7 +182,7 @@ mod tests {
             Ok(Self(root))
         }
 
-        fn found(&self) -> Result<Vec<PathBuf>, ImageFilesError> {
+        fn found(&self) -> Result<Vec<String>, ImageFilesError> {
             find(&self.0.to_string_lossy())
         }
     }
@@ -178,7 +200,23 @@ mod tests {
         let dice = folder.0.join("dice.png");
         fs::write(&dice, b"")?;
         symlink(&dice, folder.0.join("link.png"))?;
-        assert!(folder.found().is_ok_and(|found| found == [dice]));
+        assert!(
+            folder
+                .found()
+                .is_ok_and(|found| found == [dice.to_string_lossy()])
+        );
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn names_the_file_whose_name_is_not_unicode() -> Result<(), io::Error> {
+        let folder = Folder::new("unicode")?;
+        fs::write(folder.0.join(OsStr::from_bytes(b"d\xffe.png")), b"")?;
+        assert!(matches!(
+            folder.found(),
+            Err(ImageFilesError::NotUnicode(name)) if name.ends_with("d\u{fffd}e.png")
+        ));
         Ok(())
     }
 

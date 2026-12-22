@@ -13,9 +13,9 @@ interface Props extends Fidable {
   natural?: { width: number; height: number } | undefined;
   verdict?: VerdictTone | undefined;
   rating?: number;
-  selected?: boolean;
+  selected?: boolean | undefined;
   proposal?: { verdict: VerdictTone; text: string } | undefined;
-  onclick: () => void;
+  onclick?: (() => void) | undefined;
 }
 
 let {
@@ -25,14 +25,14 @@ let {
   natural,
   verdict,
   rating = 0,
-  selected = false,
+  selected,
   proposal,
   onclick,
   fid = undefined,
 }: Props = $props();
 </script>
 
-<button class="card" class:selected type="button" aria-label={description} aria-pressed={selected} data-fid={fid} {onclick}>
+<button class="card" class:selected type="button" aria-label={description} aria-pressed={selected} disabled={onclick === undefined} data-fid={fid} {onclick}>
   <PixelStage {src} alt="" {natural} frame="card">
     {#if verdict !== undefined}
       <span class="corner"><VerdictDot {verdict} halo /></span>
@@ -70,7 +70,11 @@ let {
     transition: border-color var(--motion) ease-out;
   }
 
-  .card:hover {
+  .card:disabled {
+    cursor: default;
+  }
+
+  .card:hover:enabled {
     border-color: var(--line2);
   }
 

@@ -1,9 +1,10 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { useLocale } from "../../i18n/context";
-import { Button, Popover, Stack, Text, TextField } from "../../lib/ui";
+import { Button, Form, Popover, Stack, Text, TextField } from "../../lib/ui";
 import { failureDetail } from "../../model/failure";
 import type { Gallery } from "../../model/gallery.svelte";
+import { fileNameOf } from "../../model/galleryArgv";
 import { imageFiles } from "../../model/imageFiles";
 
 interface Props {
@@ -19,6 +20,7 @@ let open = $state(false);
 let path = $state("");
 let lot = $state("");
 let problem = $state("");
+const refusalsShown = 5;
 const lotPattern = /^[^/\s]+\/[^/\s]+$/;
 const label = $derived(folder ? t("gallery.importFolder") : t("gallery.addImage"));
 const ready = $derived(path.trim() !== "" && lotPattern.test(lot.trim()) && !gallery.busy);
@@ -42,15 +44,18 @@ async function store() {
     problem = t(`gallery.store.${found.code}`, { detail: found.detail });
     return;
   }
-  const stored = await gallery.store(lot.trim(), found.files);
-  if (stored === null) {
+  const outcome = await gallery.store(lot.trim(), found.files);
+  if (outcome === null) {
     return;
   }
-  if (gallery.actionFailure !== null) {
+  if (outcome.refused.length > 0) {
     problem = t("gallery.store.partial", {
-      stored,
+      stored: outcome.stored,
       total: found.files.length,
-      detail: failureDetail(gallery.actionFailure, t),
+      detail: outcome.refused
+        .slice(0, refusalsShown)
+        .map(({ file, failure }) => `${fileNameOf(file)} : ${failureDetail(failure, t)}`)
+        .join(" "),
     });
     return;
   }
@@ -63,7 +68,8 @@ async function store() {
   {#snippet trigger()}
     {@render opener(open, toggle)}
   {/snippet}
-  <Stack gap={2}>
+  <Form onsubmit={store}>
+  <Stack gap={2} paddingCss="var(--space-6) var(--space-14) var(--space-10)">
     <Text size="sm" tone="mu">{folder ? t("gallery.store.folderHint") : t("gallery.store.fileHint")}</Text>
     <TextField
       bind:value={path}
@@ -76,7 +82,8 @@ async function store() {
       <Text size="sm" tone="err" role="alert" wrap="anywhere">{problem}</Text>
     {/if}
     <Stack direction="row" justify="end">
-      <Button variant="primary" size="sm" disabled={!ready} onclick={store}>{t("gallery.store.confirm")}</Button>
+      <Button variant="primary" size="sm" type="submit" disabled={!ready}>{t("gallery.store.confirm")}</Button>
     </Stack>
   </Stack>
+  </Form>
 </Popover>

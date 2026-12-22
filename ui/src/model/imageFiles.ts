@@ -4,7 +4,7 @@ export type ImageFiles =
   | { ok: true; files: string[] }
   | { ok: false; code: RefusalCode; detail: string };
 
-const refusalCodes = ["not_absolute", "unreadable", "empty", "too_many"] as const;
+const refusalCodes = ["not_absolute", "unreadable", "empty", "too_many", "not_unicode"] as const;
 
 type RefusalCode = (typeof refusalCodes)[number];
 

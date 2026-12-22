@@ -5,16 +5,15 @@ import { Tag } from "./icons";
 interface Props {
   tag: string;
   label: string;
-  disabled?: boolean;
-  onclick: () => void;
+  onclick?: (() => void) | undefined;
 }
 
-let { tag, label, disabled = false, onclick }: Props = $props();
+let { tag, label, onclick }: Props = $props();
 </script>
 
-<button type="button" class="tag" aria-label={label} title={label} {disabled} {onclick}>
+<button type="button" class="tag" aria-label={label} title={label} disabled={onclick === undefined} {onclick}>
   <Icon glyph={Tag} size={10} />
-  {tag}
+  <span class="name">{tag}</span>
 </button>
 
 <style>
@@ -27,6 +26,7 @@ let { tag, label, disabled = false, onclick }: Props = $props();
     align-items: center;
     gap: var(--space-4);
     flex: none;
+    max-width: 100%;
     font: inherit;
     font-size: var(--fs-11);
     font-weight: 500;
@@ -34,6 +34,16 @@ let { tag, label, disabled = false, onclick }: Props = $props();
     background: var(--chip);
     color: var(--mu);
     cursor: pointer;
+  }
+
+  .tag:disabled {
+    cursor: default;
+  }
+
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .tag:hover:enabled {

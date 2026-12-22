@@ -24,6 +24,7 @@ const browseScope: GalleryScope = {
   tag: "casino",
 };
 const lotScope: GalleryScope = { ...wholeBank, ...lot };
+const restOfLot = "1765893060000.1269";
 
 export const galleryView = "imagebank";
 export const galleryBundles = bank.bundles;
@@ -64,5 +65,7 @@ export const triageReplies: Record<string, string> = {
   ...bankReplies,
   ...replyTo(proposalsArgv(address.family), bank.proposals),
   ...replyTo(searchArgv(address, lotScope, pageSize, ""), bank.lot),
-  ...replyTo(searchArgv(address, lotScope, lotSize, ""), bank.lot),
+  ...replyTo(searchArgv(address, lotScope, lotSize, ""), { ...bank.lot, next: restOfLot }),
 };
+
+export const triageUnanswered = [searchArgv(address, lotScope, lotSize, restOfLot).join(" ")];

@@ -53,6 +53,7 @@ let { label, header, footer, dock, children, overlay = false, stacked = false, f
     right: 0;
     bottom: 0;
     z-index: 4;
+    width: min(344px, 100%);
     box-shadow: var(--shadow);
   }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../../i18n/context";
 import {
+  Button,
   ChevronDown,
   ChevronRight,
   Dot,
@@ -20,7 +21,7 @@ import {
   WandSparkles,
 } from "../../lib/ui";
 import { type BankProject, opensToAgents, verdicts } from "../../model/gallery";
-import type { Gallery } from "../../model/gallery.svelte";
+import type { BankStanding, Gallery } from "../../model/gallery.svelte";
 import { handMade, type wholeBank } from "../../model/galleryArgv";
 import { plainCount } from "../../model/galleryText";
 import BrandMark from "../BrandMark.svelte";
@@ -43,9 +44,25 @@ let search = $state<HTMLInputElement | null>(null);
 
 const overview = $derived(gallery.overview);
 const scope = $derived(gallery.scope);
-const reachable = $derived(gallery.failure === null && overview !== null);
 const shared = $derived(gallery.instance !== null && opensToAgents(gallery.instance));
-let query = $derived(scope.find);
+const standingTones: Record<BankStanding, "live" | "err" | "idle"> = {
+  served: "live",
+  unreachable: "err",
+  loading: "idle",
+  absent: "idle",
+};
+const standingText = $derived.by(() => {
+  switch (gallery.standing) {
+    case "served":
+      return t("gallery.served", { kind: gallery.instance?.kind ?? "", version: overview?.version ?? "" });
+    case "unreachable":
+      return t("gallery.unreachable");
+    case "absent":
+      return t("gallery.noBank");
+    default:
+      return t("gallery.loading");
+  }
+});
 const place = $derived.by(() => {
   if (scope.project !== "") {
     return "project";
@@ -57,7 +74,7 @@ const place = $derived.by(() => {
 });
 
 $effect(() => {
-  const find = query;
+  const find = gallery.query;
   const timer = setTimeout(() => {
     if (find !== gallery.scope.find) {
       gallery.narrow({ find });
@@ -111,10 +128,11 @@ function focusSearch(event: KeyboardEvent) {
   {/snippet}
   {#snippet children()}
     <Stack paddingCss="0 var(--space-8) var(--space-6)">
-      <SearchField raised bind:value={query} bind:ref={search} label={t("gallery.search")} placeholder={t("gallery.search")}>
+      <SearchField raised bind:value={gallery.query} bind:ref={search} label={t("gallery.search")} placeholder={t("gallery.search")}>
         {#snippet hint()}<Kbd decorative>/</Kbd>{/snippet}
       </SearchField>
     </Stack>
+    <Stack grow scrollY minHeight="0">
     {#if overview !== null}
       <NavGroup>
         <NavRow
@@ -178,15 +196,18 @@ function focusSearch(event: KeyboardEvent) {
           {/each}
         </NavGroup>
       {/if}
+    {:else if gallery.overviewFailed && gallery.failure === null}
+      <Stack align="center" padding={3}>
+        <Button size="sm" onclick={() => gallery.retry()}>{t("gallery.retry")}</Button>
+      </Stack>
     {/if}
+    </Stack>
   {/snippet}
   {#snippet footer()}
-    <Dot tone={reachable ? "live" : "err"} />
+    <Dot tone={standingTones[gallery.standing]} />
     <Stack grow minWidthCss="0">
       <Text size="sm" tone="mu" truncate>
-        {reachable
-          ? t("gallery.served", { kind: gallery.instance?.kind ?? "", version: overview?.version ?? "" })
-          : t("gallery.unreachable")}
+        {standingText}
       </Text>
     </Stack>
     {#if shared}

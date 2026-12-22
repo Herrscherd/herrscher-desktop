@@ -4,13 +4,14 @@ import type { Fidable } from "./fid";
 
 interface Props extends Fidable {
   label: string;
+  wrap?: boolean;
   children: Snippet;
 }
 
-let { label, children, fid = undefined }: Props = $props();
+let { label, wrap = false, children, fid = undefined }: Props = $props();
 </script>
 
-<section class="toolbar" aria-label={label} data-fid={fid}>{@render children()}</section>
+<section class="toolbar" class:wrap aria-label={label} data-fid={fid}>{@render children()}</section>
 
 <style>
   .toolbar {
@@ -22,5 +23,13 @@ let { label, children, fid = undefined }: Props = $props();
     gap: var(--space-8);
     flex: none;
     min-width: 0;
+  }
+
+  .toolbar.wrap {
+    height: auto;
+    min-height: 44px;
+    padding-block: var(--space-8);
+    box-sizing: border-box;
+    flex-wrap: wrap;
   }
 </style>

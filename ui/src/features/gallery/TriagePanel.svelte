@@ -24,6 +24,7 @@ import {
   Text,
   type Tone,
   TraceBox,
+  X,
 } from "../../lib/ui";
 import { loadModels } from "../../model/creation";
 import { decisions } from "../../model/gallery";
@@ -45,10 +46,11 @@ interface Props {
   session: Session | null;
   overlay: boolean;
   onreview: () => void;
+  onclose: () => void;
   onsession: (name: string) => void;
 }
 
-let { gallery, workspace, proposal, changes, name, session, overlay, onreview, onsession }: Props = $props();
+let { gallery, workspace, proposal, changes, name, session, overlay, onreview, onclose, onsession }: Props = $props();
 
 const { t, language } = useLocale();
 let models = $state.raw<ModelOption[]>([]);
@@ -118,6 +120,9 @@ async function send() {
       <Chip tone={working ? "info" : "ok"}>{t(working ? "gallery.triage.working" : "gallery.triage.done")}</Chip>
       <IconButton glyph={ExternalLink} size="sm" glyphSize={14} label={t("gallery.triage.openSession")} onclick={() => onsession(session.name)} />
     {/if}
+    {#if overlay}
+      <IconButton glyph={X} size="sm" glyphSize={14} label={t("gallery.close")} onclick={onclose} />
+    {/if}
   {/snippet}
   <PanelSection first fid="tri-etapes">
     {#if proposal.steps.length > 0}
@@ -149,9 +154,12 @@ async function send() {
       {t("gallery.triage.journalBefore")} <Text size="caption" tone="di" mono>{agentActor(proposal.session)}</Text> {t("gallery.triage.journalAfter")}
     </Text>
     {/if}
-    <Stack direction="row" align="center" gap={2} paddingCss="var(--space-10) 0 0 var(--space-22)">
-      <Button variant="primary" size="sm" disabled={gallery.busy} onclick={() => gallery.applyTriage()}>
-        {t("gallery.triage.apply", { count: plainCount(changes.length, language) })}
+    {#if gallery.lacksImages}
+      <Text as="p" size="sm" tone="err" role="alert" wrap="words" paddingCss="var(--space-8) 0 0 var(--space-22)">{t("gallery.triage.unseen", { count: plainCount(gallery.unseenChanges, language) })}</Text>
+    {/if}
+    <Stack wrap direction="row" align="center" gap={2} paddingCss="var(--space-10) 0 0 var(--space-22)">
+      <Button variant="primary" size="sm" disabled={!gallery.canApply} onclick={() => gallery.applyTriage()}>
+        {changes.length === 1 ? t("gallery.triage.applyOne") : t("gallery.triage.apply", { count: plainCount(changes.length, language) })}
         <Kbd decorative>↵</Kbd>
       </Button>
       <Button variant="outline" size="sm" onclick={onreview}>{t("gallery.triage.review")}</Button>

@@ -15,6 +15,7 @@ interface Props {
   variant?: "plain" | "send" | "stop";
   type?: "button" | "submit";
   onclick?: () => void;
+  element?: HTMLButtonElement | undefined;
 }
 
 let {
@@ -30,11 +31,13 @@ let {
   variant = "plain",
   type = "button",
   onclick,
+  element = $bindable(),
 }: Props = $props();
 const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 : 15);
 </script>
 
 <button
+  bind:this={element}
   class="icon-button"
   class:active
   data-size={size}

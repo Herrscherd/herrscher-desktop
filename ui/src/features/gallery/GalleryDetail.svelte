@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { useLocale } from "../../i18n/context";
 import {
   Bot,
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Form,
   Icon,
   IconButton,
   type IconGlyph,
@@ -31,7 +33,7 @@ import {
   WandSparkles,
   X,
 } from "../../lib/ui";
-import { type BankEntry, decisions, type EntryDetail } from "../../model/gallery";
+import { type BankEntry, type Decision, decisions, type EntryDetail, toggledVerdict } from "../../model/gallery";
 import type { Gallery } from "../../model/gallery.svelte";
 import { imageFacts, type JournalMark, journalLines, noteAuthor, shortHash } from "../../model/galleryText";
 
@@ -40,17 +42,20 @@ interface Props {
   detail: EntryDetail;
   among: readonly BankEntry[];
   overlay: boolean;
+  proposed?: Decision | undefined;
 }
 
-let { gallery, detail, among, overlay }: Props = $props();
+let { gallery, detail, among, overlay, proposed = undefined }: Props = $props();
 
 const { t, language } = useLocale();
 const nearShown = 4;
 let tagging = $state(false);
 let tag = $state("");
 let copied = $state("");
+let tagOpener = $state<HTMLButtonElement>();
 
 const entry = $derived(detail.entry);
+const verdict = $derived(proposed ?? gallery.statusOf(entry));
 const author = $derived(noteAuthor(detail.journal));
 const lines = $derived(journalLines(entry, detail.journal, language, t));
 const previous = $derived(gallery.neighbour(among, -1));
@@ -87,10 +92,25 @@ async function copyHash() {
 }
 
 async function addTag() {
-  await gallery.annotate(entry, { tag: tag.trim() });
-  if (gallery.actionFailure === null) {
+  if (await gallery.annotate(entry, { tag: tag.trim() })) {
     tag = "";
     tagging = false;
+  }
+}
+
+async function removeTag(known: string) {
+  await gallery.annotate(entry, { untag: known });
+  await tick();
+  if (document.activeElement === document.body) {
+    tagOpener?.focus();
+  }
+}
+
+function decide(picked: Decision) {
+  if (proposed === undefined) {
+    void gallery.annotate(entry, { status: toggledVerdict(verdict, picked) });
+  } else {
+    gallery.revise(entry.id, picked);
   }
 }
 </script>
@@ -114,37 +134,45 @@ async function addTag() {
     </Stack>
   </PanelSection>
   <PanelSection fid="fiche-verdict">
-    <Stack direction="row" align="center" gap={2}>
+    <Stack direction="row" align="center" gap={2} wrap>
       <Segmented
         label={t("gallery.verdict")}
         options={decisions.map((decision) => ({ value: decision, label: t(`gallery.decide.${decision}`), verdict: decision }))}
-        value={entry.verdict === "unreviewed" ? undefined : entry.verdict}
-        onselect={(status) => gallery.annotate(entry, { status })}
+        value={verdict === "unreviewed" ? undefined : verdict}
+        onselect={decide}
       />
       <Spacer />
       <Rating
         label={t("gallery.rating")}
         starLabel={(count) => t(count === 1 ? "gallery.star.one" : "gallery.star.many", { count })}
-        value={entry.rating}
-        disabled={gallery.busy}
+        value={gallery.ratingOf(entry)}
+        disabled={proposed !== undefined}
         onrate={(rating) => gallery.annotate(entry, { rating })}
       />
     </Stack>
     <Stack direction="row" align="center" gap={1} wrap marginCss="var(--space-8) 0 0">
       {#each entry.tags as known (known)}
-        <TagChip tag={known} label={t("gallery.removeTag", { tag: known })} disabled={gallery.busy} onclick={() => gallery.annotate(entry, { untag: known })} />
+        <TagChip
+          tag={known}
+          label={proposed === undefined ? t("gallery.removeTag", { tag: known }) : known}
+          onclick={proposed === undefined ? () => removeTag(known) : undefined}
+        />
       {/each}
+      {#if proposed === undefined}
       <Popover open={tagging} label={t("gallery.addTag")} width={220} fixed padded hugging onclose={() => (tagging = false)}>
         {#snippet trigger()}
-          <IconButton glyph={Plus} size="sm" glyphSize={12} label={t("gallery.addTag")} expanded={tagging} onclick={() => (tagging = !tagging)} />
+          <IconButton bind:element={tagOpener} glyph={Plus} size="sm" glyphSize={12} label={t("gallery.addTag")} expanded={tagging} onclick={() => (tagging = !tagging)} />
         {/snippet}
-        <Stack gap={2}>
+        <Form onsubmit={addTag}>
+        <Stack gap={2} paddingCss="var(--space-6) var(--space-14) var(--space-10)">
           <TextField bind:value={tag} label={t("gallery.addTag")} placeholder={t("gallery.tagExample")} focusOnMount />
           <Stack direction="row" justify="end">
-            <Button variant="primary" size="sm" disabled={tag.trim() === "" || gallery.busy} onclick={addTag}>{t("gallery.addTag")}</Button>
+            <Button variant="primary" size="sm" type="submit" disabled={tag.trim() === ""}>{t("gallery.addTag")}</Button>
           </Stack>
         </Stack>
+        </Form>
       </Popover>
+      {/if}
     </Stack>
   </PanelSection>
   {#if entry.note !== ""}

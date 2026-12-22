@@ -8,6 +8,7 @@ import {
   parseInstances,
   parseOverview,
   parsePage,
+  toggledVerdict,
 } from "./gallery";
 import {
   annotateArgv,
@@ -20,6 +21,7 @@ import {
 import {
   changesJson,
   parseProposals,
+  proposalFor,
   proposedEntries,
   revisedChanges,
   stepParts,
@@ -195,6 +197,13 @@ describe("replies of the bank connector", () => {
   });
 });
 
+describe("the verdict picked in the detail", () => {
+  it("is undone by picking it again", () => {
+    expect(toggledVerdict("keep", "keep")).toBe("unreviewed");
+    expect(toggledVerdict("keep", "reject")).toBe("reject");
+  });
+});
+
 describe("a proposed triage", () => {
   const changes = JSON.stringify([
     { id: 1, status: "keep", reason: "net", tags: ["casino", "dice"] },
@@ -216,6 +225,13 @@ describe("a proposed triage", () => {
       verdicts: { keep: 1, maybe: 0, reject: 1 },
       tags: 2,
     });
+  });
+
+  it("belongs to one bank and one lot", () => {
+    const proposals = parseProposals(wireProposal({ changes })) ?? [];
+    expect(proposalFor(proposals, "studio", "enderbot/casino")).toBe(proposals[0]);
+    expect(proposalFor(proposals, "other", "enderbot/casino")).toBeNull();
+    expect(proposalFor(proposals, "studio", "enderbot/bar")).toBeNull();
   });
 
   it("ignores the proposals of another operation and those that change nothing", () => {

@@ -103,6 +103,10 @@ export function isVerdict(value: string): value is Verdict {
   return (verdicts as readonly string[]).includes(value);
 }
 
+export function toggledVerdict(current: Verdict, picked: Decision): Verdict {
+  return current === picked ? "unreviewed" : picked;
+}
+
 export function isDecision(value: string): value is Decision {
   return (decisions as readonly string[]).includes(value);
 }

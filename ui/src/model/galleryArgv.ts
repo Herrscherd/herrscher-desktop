@@ -137,8 +137,12 @@ export function annotateArgv(
   );
 }
 
+export function fileNameOf(file: string): string {
+  return file.split(/[\\/]/).at(-1) ?? "";
+}
+
 function imageNameOf(file: string): string {
-  const base = file.split(/[\\/]/).at(-1) ?? "";
+  const base = fileNameOf(file);
   const dot = base.lastIndexOf(".");
   return dot > 0 ? base.slice(0, dot) : base;
 }
@@ -151,12 +155,8 @@ export function proposalsArgv(family: string): string[] {
   return [family, "proposals", "--json"];
 }
 
-export function decideArgv(
-  family: string,
-  decision: "keep" | "ignore",
-  proposal: string,
-): string[] {
-  return commandArgv([family, decision], { proposal }, false);
+export function ignoreArgv(family: string, proposal: string): string[] {
+  return commandArgv([family, "ignore"], { proposal }, false);
 }
 
 export function triageArgv(

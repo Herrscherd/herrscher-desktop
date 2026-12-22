@@ -18,10 +18,12 @@ import {
   galleryView,
   triageParams,
   triageReplies,
+  triageUnanswered,
 } from "./gallery";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  unanswered?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
 }
@@ -1556,5 +1558,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: galleryView,
     params: triageParams,
     replies: { ...galleryShellReplies, ...triageReplies },
+    unanswered: triageUnanswered,
   },
 };

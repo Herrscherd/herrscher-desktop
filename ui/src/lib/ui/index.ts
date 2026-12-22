@@ -34,6 +34,7 @@ export { default as Fields } from "./Fields.svelte";
 export { default as FilePicker } from "./FilePicker.svelte";
 export { default as FilterButton } from "./FilterButton.svelte";
 export { default as Footer } from "./Footer.svelte";
+export { default as Form } from "./Form.svelte";
 export { default as Frame } from "./Frame.svelte";
 export { default as Frozen } from "./Frozen.svelte";
 export { default as Grid } from "./Grid.svelte";

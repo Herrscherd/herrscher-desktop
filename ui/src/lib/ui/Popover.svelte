@@ -165,7 +165,10 @@ $effect(() => {
   if (!open || !dismissible) {
     return;
   }
-  untrack(() => pop)?.focus();
+  const opened = untrack(() => pop);
+  if (opened?.contains(document.activeElement) === false) {
+    opened.focus();
+  }
   window.addEventListener("keydown", keepFocusInside);
   window.addEventListener("mousedown", dismissOnPress);
   return () => {

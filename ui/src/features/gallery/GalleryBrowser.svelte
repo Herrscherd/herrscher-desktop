@@ -4,16 +4,17 @@ import { Button, EmptyState, FilterButton, Images, PixelCard, PixelGrid, Spacer,
 import { type Verdict, verdicts } from "../../model/gallery";
 import type { Gallery } from "../../model/gallery.svelte";
 import { anyGenerator, handMade, type RatingFloor, type SortOrder, wholeBank } from "../../model/galleryArgv";
-import { plainCount } from "../../model/galleryText";
+import { entryDescription, imageCount } from "../../model/galleryText";
 import GalleryDetail from "./GalleryDetail.svelte";
 
 interface Props {
   gallery: Gallery;
   layout: "grid" | "lots";
   panelOverlay: boolean;
+  onopen: (lot: { project: string; collection: string }) => void;
 }
 
-let { gallery, layout, panelOverlay }: Props = $props();
+let { gallery, layout, panelOverlay, onopen }: Props = $props();
 
 const { t, language } = useLocale();
 const columnMin = 130;
@@ -56,28 +57,32 @@ const filtered = $derived(
 $effect(() => {
   if (layout === "lots") {
     gallery.covers(lots.map((lot) => lot.cover));
+    return () => gallery.covers([]);
   }
+  return undefined;
 });
 </script>
 
-<Toolbar label={t("gallery.filters")} fid="banque-filtres">
+<Toolbar label={t("gallery.filters")} fid="banque-filtres" wrap={panelOverlay}>
   <FilterButton label={t("gallery.filter.status")} prefix={t("gallery.filter.status")} options={statusOptions} value={scope.verdict} onselect={(verdict) => gallery.narrow({ verdict })} />
   <FilterButton label={t("gallery.filter.note")} prefix={t("gallery.filter.note")} options={ratingOptions} value={scope.rating} onselect={(rating) => gallery.narrow({ rating })} />
   <FilterButton label={t("gallery.filter.generator")} options={generatorOptions} value={scope.generator} onselect={(generator) => gallery.narrow({ generator })} />
   <FilterButton label={t("gallery.filter.tag")} prefix={t("gallery.filter.tag")} options={tagOptions} value={scope.tag} onselect={(tag) => gallery.narrow({ tag })} />
   <Spacer />
-  <Text size="xs" tone="di">{t("gallery.sortedBy")}</Text>
-  <FilterButton label={t("gallery.sortedBy")} align="end" options={orderOptions} value={scope.order} onselect={(order) => gallery.narrow({ order })} />
+  <Stack direction="row" align="center" gap={2}>
+    <Text size="xs" tone="di" wrap="nowrap">{t("gallery.sortedBy")}</Text>
+    <FilterButton label={t("gallery.sortedBy")} align="end" options={orderOptions} value={scope.order} onselect={(order) => gallery.narrow({ order })} />
+  </Stack>
 </Toolbar>
-<Stack direction="row" align="stretch" grow minHeight="0">
+<Stack direction="row" align="stretch" grow relative minHeight="0">
   {#if layout === "lots"}
     <PixelGrid label={t("gallery.layout.lots")} {columnMin}>
       {#each lots as lot (`${lot.project}/${lot.name}`)}
         <PixelCard
           name={lot.name}
-          description={t("gallery.lotCard", { lot: `${lot.project}/${lot.name}`, count: plainCount(lot.count, language) })}
+          description={`${lot.project}/${lot.name}, ${imageCount(lot.count, language, t)}`}
           src={gallery.images[lot.cover]}
-          onclick={() => gallery.goTo({ project: lot.project, collection: lot.name })}
+          onclick={() => onopen({ project: lot.project, collection: lot.name })}
         />
       {/each}
     </PixelGrid>
@@ -92,15 +97,15 @@ $effect(() => {
       </EmptyState>
     </Stack>
   {:else}
-    <PixelGrid label={t("gallery.layout.grid")} {columnMin} fid="banque-grille" onend={() => gallery.loadMore()}>
+    <PixelGrid label={t("gallery.layout.grid")} {columnMin} fid="banque-grille" items={gallery.entries} onend={() => gallery.loadMore()}>
       {#each gallery.entries as entry (entry.id)}
         <PixelCard
           name={entry.name}
-          description={entry.name}
+          description={entryDescription(entry.name, gallery.statusOf(entry), gallery.ratingOf(entry), t)}
           src={gallery.images[entry.image.hash]}
           natural={entry.image}
-          verdict={entry.verdict}
-          rating={entry.rating}
+          verdict={gallery.statusOf(entry)}
+          rating={gallery.ratingOf(entry)}
           selected={gallery.selectedId === entry.id}
           fid={`carte-${entry.name}`}
           onclick={() => gallery.show(entry.id)}

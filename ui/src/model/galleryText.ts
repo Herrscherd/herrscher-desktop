@@ -8,6 +8,11 @@ export function plainCount(count: number, language: Language): string {
   return new Intl.NumberFormat(language).format(count).replace(/[\u00a0\u202f]/g, " ");
 }
 
+export function imageCount(count: number, language: Language, t: Translate): string {
+  const amount = plainCount(count, language);
+  return t(count === 1 ? "gallery.images.one" : "gallery.images.many", { count: amount });
+}
+
 function capitalized(name: string): string {
   return name.charAt(0).toLocaleUpperCase() + name.slice(1);
 }
@@ -50,6 +55,16 @@ export function imageWeight(bytes: number, language: Language, t: Translate): st
 export function imageFacts(entry: BankEntry, language: Language, t: Translate): string {
   const { format, width, height, bytes } = entry.image;
   return `${format}, ${width} × ${height}, ${imageWeight(bytes, language, t)}`;
+}
+
+export function entryDescription(
+  name: string,
+  verdict: Verdict,
+  rating: number,
+  t: Translate,
+): string {
+  const stars = rating === 0 ? [] : [ratingPhrase(String(rating), t)];
+  return [name, t(`gallery.filter.${verdict}`), ...stars].join(", ");
 }
 
 export type JournalMark = "person" | "agent" | "generated" | "imported";

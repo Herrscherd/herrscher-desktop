@@ -28,12 +28,15 @@ export function acceptZoom(level: ZoomLevel): Promise<boolean> {
   return Promise.resolve(level > 0);
 }
 
-export function fixtureCommand(argv: string[]): CommandOutcome | null {
+export function fixtureCommand(argv: string[]): CommandOutcome | Promise<CommandOutcome> | null {
   const fixture = currentFixture();
   if (fixture === null) {
     return null;
   }
   const key = argv.join(" ");
+  if (fixture.unanswered?.includes(key)) {
+    return new Promise(() => undefined);
+  }
   const text = fixture.replies[key];
   if (text === undefined) {
     return { ok: true, reply: { kind: "refused", reason: `fixture: ${key}`, notice: null } };

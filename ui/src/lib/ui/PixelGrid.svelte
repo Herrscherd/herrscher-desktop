@@ -1,30 +1,48 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import type { Fidable } from "./fid";
 
 interface Props extends Fidable {
   label: string;
   columnMin: number;
+  items?: readonly unknown[];
   onend?: (() => void) | undefined;
   children: Snippet;
 }
 
-let { label, columnMin, onend, children, fid = undefined }: Props = $props();
+let { label, columnMin, items = [], onend, children, fid = undefined }: Props = $props();
 
 const nearEndPx = 400;
 
-function onscroll(event: Event) {
-  const grid = event.currentTarget;
-  if (!(grid instanceof HTMLElement)) {
-    return;
-  }
-  if (grid.scrollHeight - grid.scrollTop - grid.clientHeight < nearEndPx) {
+let grid = $state<HTMLElement>();
+
+function askNearEnd() {
+  if (
+    grid !== undefined &&
+    items.length > 0 &&
+    grid.scrollHeight - grid.scrollTop - grid.clientHeight < nearEndPx
+  ) {
     onend?.();
   }
 }
+
+$effect(() => {
+  if (items.length > 0) {
+    untrack(askNearEnd);
+  }
+});
+
+$effect(() => {
+  if (grid === undefined) {
+    return;
+  }
+  const resizes = new ResizeObserver(askNearEnd);
+  resizes.observe(grid);
+  return () => resizes.disconnect();
+});
 </script>
 
-<section class="grid" aria-label={label} style:--column-min="{columnMin}px" data-fid={fid} {onscroll}>
+<section bind:this={grid} class="grid" aria-label={label} style:--column-min="{columnMin}px" data-fid={fid} onscroll={askNearEnd}>
   {@render children()}
 </section>
 

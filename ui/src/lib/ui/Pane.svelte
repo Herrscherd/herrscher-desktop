@@ -9,12 +9,16 @@ interface Props extends Fidable {
   children: Snippet;
   side?: Snippet | undefined;
   fluidHeader?: boolean;
+  focusable?: boolean;
+  element?: HTMLElement | undefined;
 }
 
-let { label, header, children, side, fluidHeader = false, fid = undefined }: Props = $props();
+let { label, header, children, side, fluidHeader = false, focusable = false, element = $bindable(), fid = undefined }: Props = $props();
+
+const focus = $derived(focusable ? { tabindex: -1 } : {});
 </script>
 
-<main class="pane" aria-label={label}>
+<main bind:this={element} class="pane" aria-label={label} {...focus}>
   {#if header}
     <header class="top" class:fluid={fluidHeader} data-fid={fid} use:fitHeader>{@render header()}</header>
   {/if}
@@ -36,6 +40,10 @@ let { label, header, children, side, fluidHeader = false, fid = undefined }: Pro
     display: flex;
     flex-direction: column;
     position: relative;
+  }
+
+  .pane:focus {
+    outline: none;
   }
 
   .top {

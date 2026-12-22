@@ -8,19 +8,21 @@ import {
   type BankOverview,
   type Decision,
   type EntryDetail,
+  type EntryPage,
   isVerdict,
   opensToAgent,
   parseDetail,
   parseInstances,
   parseOverview,
   parsePage,
+  type Verdict,
 } from "./gallery";
 import {
   annotateArgv,
   type BankAddress,
-  decideArgv,
   type EntryChange,
   type GalleryScope,
+  ignoreArgv,
   instancesArgv,
   lotOf,
   lotSize,
@@ -39,13 +41,31 @@ import {
   changesJson,
   parseProposals,
   proposalFor,
+  proposedEntries,
   revisedChanges,
   type TriageProposal,
 } from "./galleryTriage";
-import { reading } from "./listing";
+import { type Reading, reading } from "./listing";
 import { failureOf } from "./reviewActions";
 
+export interface StoreRefusal {
+  file: string;
+  failure: Failure;
+}
+
+export interface StoreOutcome {
+  stored: number;
+  refused: StoreRefusal[];
+}
+
 export type GalleryParams = Record<string, string>;
+
+export type BankStanding = "loading" | "unreachable" | "absent" | "served";
+
+interface PendingChange {
+  entry: BankEntry;
+  change: EntryChange;
+}
 
 const ratingFloors: readonly string[] = ["0", "1", "2", "3", "4", "5"];
 
@@ -71,13 +91,16 @@ export class Gallery {
   instances = $state.raw<BankInstance[]>([]);
   bank = $state("");
   overview = $state.raw<BankOverview | null>(null);
+  overviewFailed = $state(false);
   scope = $state.raw<GalleryScope>(wholeBank);
+  query = $state("");
   entries = $state.raw<BankEntry[]>([]);
   total = $state(0);
   detail = $state.raw<EntryDetail | null>(null);
   selectedId = $state<number | null>(null);
   proposals = $state.raw<TriageProposal[]>([]);
   lotEntries = $state.raw<BankEntry[]>([]);
+  lotRead = $state(false);
   triageOpen = $state(false);
   loading = $state(true);
   busy = $state(false);
@@ -85,6 +108,7 @@ export class Gallery {
   actionFailure = $state.raw<Failure | null>(null);
   backends = $state.raw<string[]>([]);
   edits = $state.raw<ReadonlyMap<number, Decision>>(new Map());
+  pending = $state.raw<readonly PendingChange[]>([]);
 
   readonly family: string;
   readonly #language: Language;
@@ -93,7 +117,11 @@ export class Gallery {
   #next: string | null = null;
   #searches = 0;
   #shows = 0;
-  #loadingMore = false;
+  #lots = 0;
+  #writes = 0;
+  #pagedSearch = 0;
+  #lotReading: Promise<void> = Promise.resolve();
+  #annotations: Promise<boolean> = Promise.resolve(true);
 
   constructor(family: string, language: Language, params: GalleryParams) {
     this.family = family;
@@ -118,6 +146,16 @@ export class Gallery {
     return { family: this.family, bank: this.bank };
   }
 
+  get standing(): BankStanding {
+    if (this.failure !== null || (this.overview === null && this.overviewFailed)) {
+      return "unreachable";
+    }
+    if (this.overview !== null) {
+      return "served";
+    }
+    return this.loading || this.bank !== "" ? "loading" : "absent";
+  }
+
   get instance(): BankInstance | null {
     return this.instances.find((item) => item.name === this.bank) ?? null;
   }
@@ -134,13 +172,25 @@ export class Gallery {
     return this.triageOpen && this.proposal !== null;
   }
 
+  get unseenChanges(): number {
+    const changes = this.proposal?.changes ?? [];
+    return changes.length - this.proposed(this.lotEntries).length;
+  }
+
+  proposed(entries: readonly BankEntry[]): BankEntry[] {
+    return proposedEntries(this.proposal?.changes ?? [], entries).map(({ entry }) => entry);
+  }
+
+  get canApply(): boolean {
+    return !this.busy && this.pending.length === 0 && !this.lacksImages;
+  }
+
+  get lacksImages(): boolean {
+    return this.lotRead && this.unseenChanges > 0;
+  }
+
   async start(): Promise<void> {
-    const listed = await reading(
-      instancesArgv(this.family),
-      this.#language,
-      parseInstances,
-      `${this.family} list`,
-    );
+    const listed = await this.#read(instancesArgv(this.family), parseInstances, "list");
     if (!listed.ok) {
       this.failure = listed.failure;
       this.loading = false;
@@ -168,32 +218,32 @@ export class Gallery {
 
   async retry(): Promise<void> {
     this.failure = null;
+    this.actionFailure = null;
+    this.overviewFailed = false;
     this.loading = true;
     await this.start();
   }
 
   narrow(change: Partial<GalleryScope>): void {
-    this.scope = { ...this.scope, ...change };
+    this.query = change.find ?? this.query;
+    this.scope = { ...this.scope, ...change, find: this.query };
     this.closeDetail();
     this.leaveTriage();
     void this.search();
-    if (this.proposal !== null) {
-      void this.#loadLot();
-    }
   }
 
   goTo(place: Partial<GalleryScope>): void {
-    this.narrow({ ...wholeBank, order: this.scope.order, find: this.scope.find, ...place });
+    this.narrow({ ...wholeBank, order: this.scope.order, find: this.query, ...place });
   }
 
   async search(): Promise<void> {
     this.#searches += 1;
+    this.#next = null;
     const attempt = this.#searches;
-    const read = await reading(
+    const read = await this.#read(
       searchArgv(this.address, this.scope, pageSize, ""),
-      this.#language,
       parsePage,
-      `${this.family} search`,
+      "search",
     );
     if (attempt !== this.#searches) {
       return;
@@ -212,21 +262,20 @@ export class Gallery {
   }
 
   async loadMore(): Promise<void> {
-    if (this.#next === null || this.#loadingMore) {
+    const attempt = this.#searches;
+    if (this.#next === null || this.#pagedSearch === attempt) {
       return;
     }
-    this.#loadingMore = true;
-    const attempt = this.#searches;
-    const read = await reading(
+    this.#pagedSearch = attempt;
+    const read = await this.#read(
       searchArgv(this.address, this.scope, pageSize, this.#next),
-      this.#language,
       parsePage,
-      `${this.family} search`,
+      "search",
     );
-    this.#loadingMore = false;
     if (attempt !== this.#searches) {
       return;
     }
+    this.#pagedSearch = 0;
     if (!read.ok) {
       this.actionFailure = read.failure;
       return;
@@ -240,12 +289,7 @@ export class Gallery {
     this.selectedId = id;
     this.#shows += 1;
     const attempt = this.#shows;
-    const read = await reading(
-      showArgv(this.address, id),
-      this.#language,
-      parseDetail,
-      `${this.family} show`,
-    );
+    const read = await this.#read(showArgv(this.address, id), parseDetail, "show");
     if (attempt !== this.#shows) {
       return;
     }
@@ -269,22 +313,57 @@ export class Gallery {
     return index < 0 ? null : (among[index + step] ?? null);
   }
 
-  async annotate(entry: BankEntry, change: EntryChange): Promise<void> {
-    if (this.busy) {
-      return;
+  statusOf(entry: BankEntry): Verdict {
+    return this.#pendingFor(entry, "status")?.change.status ?? entry.verdict;
+  }
+
+  ratingOf(entry: BankEntry): number {
+    return this.#pendingFor(entry, "rating")?.change.rating ?? entry.rating;
+  }
+
+  annotate(entry: BankEntry, change: EntryChange): Promise<boolean> {
+    if (this.pending.length === 0) {
+      this.actionFailure = null;
     }
-    this.busy = true;
-    this.actionFailure = null;
+    const asked: PendingChange = { entry, change };
+    this.pending = [...this.pending, asked];
+    this.#annotations = this.#annotations.then(() => this.#settle(asked));
+    return this.#annotations;
+  }
+
+  #pendingFor(entry: BankEntry, field: "status" | "rating"): PendingChange | undefined {
+    return this.pending.findLast(
+      (item) => item.entry.id === entry.id && item.change[field] !== undefined,
+    );
+  }
+
+  #isSuperseded(asked: PendingChange): boolean {
+    return (["status", "rating"] as const).some((field) => {
+      const last = this.#pendingFor(asked.entry, field);
+      return asked.change[field] !== undefined && last !== asked;
+    });
+  }
+
+  async #settle(asked: PendingChange): Promise<boolean> {
+    const settled = this.#isSuperseded(asked) || (await this.#write(asked));
+    this.pending = this.pending.filter((item) => item !== asked);
+    if (this.pending.length === 0) {
+      void this.#loadOverview();
+    }
+    return settled;
+  }
+
+  async #write({ entry, change }: PendingChange): Promise<boolean> {
     const read = await reading(
       annotateArgv(this.address, lotOf(entry), entry.id, change),
       this.#language,
       parseDetail,
       `${this.family} annotate`,
     );
-    this.busy = false;
+    this.#writes += 1;
     if (!read.ok) {
       this.actionFailure = read.failure;
-      return;
+      return false;
     }
     const written = read.value;
     this.entries = this.entries.map((item) => (item.id === entry.id ? written.entry : item));
@@ -292,49 +371,61 @@ export class Gallery {
       this.detail = written;
       this.#request(written.near);
     }
-    await this.#loadOverview();
+    return true;
   }
 
-  async store(lot: string, files: readonly string[]): Promise<number | null> {
+  async store(lot: string, files: readonly string[]): Promise<StoreOutcome | null> {
     if (this.busy) {
       return null;
     }
     this.busy = true;
     this.actionFailure = null;
-    let stored = 0;
+    const refused: StoreRefusal[] = [];
     for (const file of files) {
       const failure = await this.#perform(storeArgv(this.address, lot, file));
       if (failure !== null) {
-        this.actionFailure = failure;
-        break;
+        refused.push({ file, failure });
       }
-      stored += 1;
     }
+    const stored = files.length - refused.length;
+    this.actionFailure = refused[0]?.failure ?? null;
+    this.#writes += 1;
     this.busy = false;
     if (stored > 0) {
       await Promise.all([this.#loadOverview(), this.search()]);
     }
-    return stored;
+    return { stored, refused };
   }
 
   openTriage(): void {
     this.closeDetail();
     this.triageOpen = true;
-    void this.#loadLot();
+    void this.#readLot();
   }
 
   leaveTriage(): void {
     this.triageOpen = false;
     this.edits = new Map();
+    this.#forgetLot();
+    this.#images.keepOnly(this.#hashesInView());
   }
 
   revise(id: number, verdict: Decision): void {
-    this.edits = new Map([...this.edits, [id, verdict]]);
+    if (!this.busy) {
+      this.edits = new Map([...this.edits, [id, verdict]]);
+    }
   }
 
   async applyTriage(): Promise<void> {
     const proposal = this.proposal;
-    if (proposal === null || this.busy) {
+    if (proposal === null || !this.canApply) {
+      return;
+    }
+    await this.#lotReading;
+    if (!this.lotRead && this.showsTriage && this.proposal?.id === proposal.id) {
+      await this.#readLot();
+    }
+    if (this.proposal?.id !== proposal.id || !this.lotRead || !this.canApply) {
       return;
     }
     const written =
@@ -346,8 +437,8 @@ export class Gallery {
           proposal.summary,
           proposal.session,
         ),
-      )) && (await this.#decide(decideArgv(this.family, "ignore", proposal.id)));
-    if (written) {
+      )) && (await this.#decide(ignoreArgv(this.family, proposal.id)));
+    if (written && this.proposal?.id === proposal.id) {
       this.leaveTriage();
     }
     await this.refresh();
@@ -358,8 +449,10 @@ export class Gallery {
     if (proposal === null || this.busy) {
       return;
     }
-    if (await this.#decide(decideArgv(this.family, "ignore", proposal.id))) {
-      this.leaveTriage();
+    if (await this.#decide(ignoreArgv(this.family, proposal.id))) {
+      if (this.proposal?.id === proposal.id) {
+        this.leaveTriage();
+      }
       await this.#loadProposals();
     }
   }
@@ -367,6 +460,7 @@ export class Gallery {
   async #decide(argv: string[]): Promise<boolean> {
     this.busy = true;
     this.actionFailure = await this.#perform(argv);
+    this.#writes += 1;
     this.busy = false;
     return this.actionFailure === null;
   }
@@ -375,56 +469,77 @@ export class Gallery {
     return failureOf(await runCommand(argv, this.#language));
   }
 
+  async #read<T>(
+    argv: string[],
+    parse: (text: string) => T | null,
+    operation: string,
+  ): Promise<Reading<T>> {
+    for (;;) {
+      const writes = this.#writes;
+      const read = await reading(argv, this.#language, parse, `${this.family} ${operation}`);
+      if (writes === this.#writes) {
+        return read;
+      }
+    }
+  }
+
   async #loadOverview(): Promise<void> {
-    const read = await reading(
-      overviewArgv(this.address),
-      this.#language,
-      parseOverview,
-      `${this.family} overview`,
-    );
+    const read = await this.#read(overviewArgv(this.address), parseOverview, "overview");
+    this.overviewFailed = !read.ok;
     if (!read.ok) {
-      this.failure = read.failure;
+      this.actionFailure = read.failure;
       return;
     }
     this.overview = read.value;
   }
 
   async #loadProposals(): Promise<void> {
-    const read = await reading(
-      proposalsArgv(this.family),
-      this.#language,
-      parseProposals,
-      `${this.family} proposals`,
-    );
+    const read = await this.#read(proposalsArgv(this.family), parseProposals, "proposals");
     if (!read.ok) {
       this.actionFailure = read.failure;
       return;
     }
     this.proposals = read.value;
-    if (this.proposal !== null) {
-      await this.#loadLot();
+    if (this.showsTriage) {
+      await this.#readLot();
     }
   }
 
+  #forgetLot(): void {
+    this.#lots += 1;
+    this.lotEntries = [];
+    this.lotRead = false;
+  }
+
+  #readLot(): Promise<void> {
+    this.#lotReading = this.#loadLot();
+    return this.#lotReading;
+  }
+
   async #loadLot(): Promise<void> {
+    this.#forgetLot();
+    const attempt = this.#lots;
     const { project, collection } = this.scope;
-    const read = await reading(
-      searchArgv(this.address, { ...wholeBank, project, collection }, lotSize, ""),
-      this.#language,
-      parsePage,
-      `${this.family} search`,
-    );
-    if (project !== this.scope.project || collection !== this.scope.collection) {
-      return;
+    const lot = { ...wholeBank, project, collection };
+    let after: string | null = "";
+    while (after !== null) {
+      const read: Reading<EntryPage> = await this.#read(
+        searchArgv(this.address, lot, lotSize, after),
+        parsePage,
+        "search",
+      );
+      if (attempt !== this.#lots) {
+        return;
+      }
+      if (!read.ok) {
+        this.actionFailure = read.failure;
+        return;
+      }
+      this.lotEntries = [...this.lotEntries, ...read.value.entries];
+      this.#request(this.proposed(read.value.entries));
+      after = read.value.next;
     }
-    if (!read.ok) {
-      this.actionFailure = read.failure;
-      return;
-    }
-    this.lotEntries = read.value.entries;
-    if (this.showsTriage) {
-      this.#request(read.value.entries);
-    }
+    this.lotRead = true;
   }
 
   covers(hashes: readonly string[]): void {
@@ -434,7 +549,7 @@ export class Gallery {
 
   #hashesInView(): string[] {
     const near = this.detail === null ? [] : [this.detail.entry, ...this.detail.near];
-    const entries = [...this.entries, ...this.lotEntries, ...near];
+    const entries = [...this.entries, ...this.proposed(this.lotEntries), ...near];
     return [...this.#covers, ...entries.map((entry) => entry.image.hash)];
   }
 
