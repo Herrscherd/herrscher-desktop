@@ -1,5 +1,5 @@
 import type { MessageKey } from "../i18n";
-import type { BlockNode } from "./blockTree";
+import type { BindingNode, BlockNode } from "./blockTree";
 import type { UIBundle } from "./contributions";
 import { type IconRef, resolveIcon } from "./icons";
 import type { UIProfile } from "./profile";
@@ -23,6 +23,7 @@ export interface RailEntry {
   hidden: boolean;
   needsDaemon: boolean;
   user: boolean;
+  badge: BindingNode | null;
 }
 
 export interface SettingsSection {
@@ -90,11 +91,13 @@ interface RailDraft extends Omit<RailEntry, "icon" | "hidden"> {
 }
 
 const nativeRail: RailDraft[] = [
-  nativeEntry("sessions", "rail.sessions", "message-square", {
+  nativeEntry("sessions", "rail.sessions", "message-square-text", {
     hideable: false,
     description: "rail.sessions.description",
   }),
-  nativeEntry("review", "rail.review", "file-pen", { description: "rail.review.description" }),
+  nativeEntry("review", "rail.review", "git-pull-request", {
+    description: "rail.review.description",
+  }),
   nativeEntry("fleet", "rail.fleet", "layout-grid", { description: "rail.fleet.description" }),
   nativeEntry("agents", "rail.agents", "bot", { description: "rail.agents.description" }),
   nativeEntry("firstRun", "rail.firstRun", "compass", {
@@ -144,6 +147,7 @@ function nativeEntry(
     hideable: options.hideable ?? true,
     needsDaemon: options.needsDaemon ?? false,
     user: false,
+    badge: null,
   };
 }
 
@@ -166,6 +170,14 @@ export function buildRail(bundles: UIBundle[], profile: UIProfile): RailEntry[] 
 
 export function shownRail(entries: RailEntry[]): RailEntry[] {
   return entries.filter((entry) => !entry.hidden);
+}
+
+export function isContributedAfterNative(entries: readonly RailEntry[], index: number): boolean {
+  const before = entries[index - 1];
+  return (
+    before?.route.source === "native" &&
+    entries.slice(index).every((entry) => entry.route.source === "plugin")
+  );
 }
 
 export function viewTextOf(bundles: UIBundle[], view: string): Text | null {
@@ -239,6 +251,7 @@ function pluginRail(bundles: UIBundle[]): RailDraft[] {
           hideable: true,
           needsDaemon: false,
           user: bundle.origin === "user",
+          badge: entry.badge?.bind ?? null,
         },
       })),
     )

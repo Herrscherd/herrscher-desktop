@@ -14,6 +14,13 @@ describe("message catalogs", () => {
     }
   });
 
+  it("write every apostrophe curly", () => {
+    const straight = [...Object.values(fr), ...Object.values(en)].filter((message) =>
+      message.includes("'"),
+    );
+    expect(straight).toEqual([]);
+  });
+
   it("translate a key in the chosen language", () => {
     expect(translator("en")("daemon.retry")).toBe("Retry");
     expect(translator("fr")("daemon.retry")).toBe("Réessayer");

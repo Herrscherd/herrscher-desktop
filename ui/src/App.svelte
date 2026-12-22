@@ -50,6 +50,9 @@ if (initialFixture !== null) {
         workspace.selectedName = initialFixture.session;
       }
       break;
+    case "contributed":
+      registry.open({ source: "plugin", view: initialFixture.view, params: initialFixture.params });
+      break;
     case "subagents":
       registry.open(subagentsRoute(initialFixture.parent, initialFixture.focus, initialFixture.mode));
       break;

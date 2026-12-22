@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { ChannelHead, ChannelInput, ChannelRow, ChannelSide, RosterRow, ScrollArea, Stack, Text } from "../lib/ui";
-import { agentColorOf, channelMessages, channelRows, dotOf } from "../model/channel";
+import { agentColorOf, agentInkOf, channelMessages, channelRows, dotOf } from "../model/channel";
 import type { Salon } from "../model/salon.svelte";
 import type { Session } from "../model/sessions";
 
@@ -36,6 +36,7 @@ function letterOf(name: string): string {
             name={message.name}
             letter={letterOf(message.name)}
             color={agentColorOf(message.name)}
+            ink={agentInkOf(message.name)}
             principal={message.principal}
             mark={message.principal ? brand : null}
             badge={message.principal ? t("salon.principal") : ""}
@@ -58,6 +59,7 @@ function letterOf(name: string): string {
         name={agent.name}
         letter={letterOf(agent.name)}
         color={agentColorOf(agent.name)}
+        ink={agentInkOf(agent.name)}
         principal={agent.name === parent}
         mark={agent.name === parent ? brand : null}
         dot={dotOf(agent.status)}

@@ -5,13 +5,14 @@ interface Props {
   name: string;
   letter: string;
   color: string;
+  ink: string;
   principal?: boolean;
   mark?: string | null;
   dot: string;
   detail: string;
 }
 
-let { name, letter, color, principal = false, mark = null, dot, detail }: Props = $props();
+let { name, letter, color, ink, principal = false, mark = null, dot, detail }: Props = $props();
 </script>
 
 <div class="roster">
@@ -24,7 +25,7 @@ let { name, letter, color, principal = false, mark = null, dot, detail }: Props 
     <span class="dot" aria-hidden="true" style:background={dot}></span>
   </span>
   <span class="text">
-    <span class="name" style:color={principal ? "var(--fg)" : color}>{name}</span>
+    <span class="name" style:color={principal ? "var(--fg)" : ink}>{name}</span>
     <span class="detail">{detail}</span>
   </span>
 </div>

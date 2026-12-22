@@ -8,19 +8,22 @@ interface Props {
   svg?: string | undefined;
   size?: 8 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 32;
   tone?: Tone | undefined;
+  strokeTone?: "fg" | "mu" | "di" | undefined;
+  strokeWidth?: 1.75 | 2 | 2.25;
   spin?: boolean;
   label?: string | undefined;
   title?: string | undefined;
 }
 
-let { glyph: Glyph, svg, size = 16, tone, spin = false, label, title }: Props = $props();
+let { glyph: Glyph, svg, size = 16, tone, strokeTone, strokeWidth = 1.75, spin = false, label, title }: Props = $props();
 
+const strokeColor = $derived(strokeTone === undefined ? "currentColor" : `var(--${strokeTone})`);
 const maskImage = $derived(svg === undefined ? "" : `url("${svgDataUrl(svg)}")`);
 </script>
 
 {#snippet mark()}
   {#if Glyph !== undefined}
-    <Glyph {size} strokeWidth={1.75} />
+    <Glyph {size} {strokeWidth} color={strokeColor} />
   {:else}
     <span class="plugin-mark" style:width="{size}px" style:height="{size}px" style:--icon-url={maskImage}></span>
   {/if}

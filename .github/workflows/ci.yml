@@ -25,7 +25,7 @@ jobs:
       - run: pnpm exec svelte-check
       - run: pnpm vitest run
       - run: pnpm vite build
-      - run: 'test -d ui/dist && ! grep -rqE "ReglagesProviders|SessionSuivre|NouvelleSessionBranche|AgentProfil\b|fixture=|fixture: |fixtureScreens|fixtureOverlay|provideFixtureOverlay|Claude Max 20x|Clé API facturée" ui/dist'
+      - run: 'test -d ui/dist && ! grep -rqE "ReglagesProviders|SessionSuivre|NouvelleSessionBranche|AgentProfil\b|fixture=|fixture: |fixtureScreens|fixtureOverlay|provideFixtureOverlay|Claude Max 20x|Clé API facturée|contour baveux" ui/dist'
 
   fidelity:
     runs-on: ubuntu-latest

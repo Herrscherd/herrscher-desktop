@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Arrivals, agentColorOf, channelRows } from "./channel";
+import { type Arrivals, agentColorOf, agentInkOf, channelRows } from "./channel";
 import { emptyTranscript, type Transcript } from "./events";
 
 function transcriptOf(keys: string[]): Transcript {
@@ -50,5 +50,11 @@ describe("channelRows", () => {
 describe("agentColorOf", () => {
   it("gives the same colour to the same name", () => {
     expect(agentColorOf("schema-draft")).toBe(agentColorOf("schema-draft"));
+  });
+
+  it("writes the name in the readable shade of the avatar's colour", () => {
+    for (const name of ["schema-draft", "reviewer", "tests", "docs", "api"]) {
+      expect(agentInkOf(name)).toBe(agentColorOf(name).replace(")", "-soft)"));
+    }
   });
 });

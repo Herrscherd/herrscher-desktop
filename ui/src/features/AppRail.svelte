@@ -1,34 +1,28 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, MenuItem, MenuList, nativeIcons, Popover, Rail, RailItem } from "../lib/ui";
-import { type RailEntry, shownRail } from "../model/registry";
+import { Button, MenuItem, MenuList, Popover, Rail, RailSeparator } from "../lib/ui";
+import type { RailSignal } from "../model/railSignals";
+import { isContributedAfterNative, type RailEntry, shownRail } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
+import RailButton from "./RailButton.svelte";
 import SurfacePicker from "./SurfacePicker.svelte";
 
 interface Props {
   registry: Registry;
-  running: number;
+  signals: Record<string, RailSignal>;
   firstRunEnabled: boolean;
   picker: SurfacePickerState;
   oncreateapp: () => void;
 }
 
-let { registry, running, firstRunEnabled, picker, oncreateapp }: Props = $props();
+let { registry, signals, firstRunEnabled, picker, oncreateapp }: Props = $props();
 
 const { t, label } = useLocale();
 let menuFor = $state<string | null>(null);
 const shown = $derived(shownRail(registry.rail));
 const top = $derived(shown.filter((entry) => !entry.footer));
 const bottom = $derived(shown.filter((entry) => entry.footer));
-
-function glyphOf(entry: RailEntry) {
-  return entry.icon.kind === "native" ? nativeIcons[entry.icon.name] : undefined;
-}
-
-function svgOf(entry: RailEntry) {
-  return entry.icon.kind === "svg" ? entry.icon.svg : undefined;
-}
 
 function open(entry: RailEntry) {
   if (!registry.isRouteActive(entry.route)) {
@@ -48,14 +42,10 @@ function hide(entry: RailEntry) {
 </script>
 
 {#snippet button(entry: RailEntry)}
-  <RailItem
-    id={`rail-${entry.id}`}
-    glyph={glyphOf(entry)}
-    svg={svgOf(entry)}
-    label={entry.user ? t("userApps.railLabel", { label: label(entry.text) }) : label(entry.text)}
-    own={entry.user}
+  <RailButton
+    {entry}
     active={registry.isRouteActive(entry.route)}
-    count={entry.id === "native.sessions" ? running : 0}
+    signal={signals[entry.id]}
     disabled={entry.needsDaemon && !firstRunEnabled}
     onclick={() => open(entry)}
     oncontextmenu={(event) => openMenu(event, entry)}
@@ -91,7 +81,10 @@ function hide(entry: RailEntry) {
 {/snippet}
 
 <Rail label={t("rail.label")}>
-  {#each top as entry (entry.id)}
+  {#each top as entry, index (entry.id)}
+    {#if isContributedAfterNative(top, index)}
+      <RailSeparator />
+    {/if}
     {@render item(entry)}
   {/each}
   <SurfacePicker {registry} {picker} {oncreateapp} />

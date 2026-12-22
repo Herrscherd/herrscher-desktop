@@ -6,7 +6,8 @@ interface Props {
   glyph: IconGlyph;
   label: string;
   size?: "sm" | "md";
-  glyphSize?: 14 | 16 | undefined;
+  glyphSize?: 11 | 12 | 14 | 15 | 16 | undefined;
+  strokeWidth?: 1.75 | 2.25;
   active?: boolean;
   expanded?: boolean | undefined;
   controls?: string | undefined;
@@ -14,6 +15,7 @@ interface Props {
   variant?: "plain" | "send" | "stop";
   type?: "button" | "submit";
   onclick?: () => void;
+  element?: HTMLButtonElement | undefined;
 }
 
 let {
@@ -21,6 +23,7 @@ let {
   label,
   size = "md",
   glyphSize = undefined,
+  strokeWidth = 1.75,
   active = false,
   expanded,
   controls,
@@ -28,11 +31,13 @@ let {
   variant = "plain",
   type = "button",
   onclick,
+  element = $bindable(),
 }: Props = $props();
 const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 : 15);
 </script>
 
 <button
+  bind:this={element}
   class="icon-button"
   class:active
   data-size={size}
@@ -46,7 +51,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   {disabled}
   {onclick}
 >
-  <Icon {glyph} size={glyphSize ?? defaultGlyphSize} />
+  <Icon {glyph} size={glyphSize ?? defaultGlyphSize} {strokeWidth} />
 </button>
 
 <style>

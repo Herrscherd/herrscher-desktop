@@ -299,7 +299,7 @@ export interface PullRequestMark {
   showsCiFailed: boolean;
 }
 
-function isPullRequestOpen(pullRequest: SessionPullRequest): boolean {
+export function isPullRequestOpen(pullRequest: SessionPullRequest): boolean {
   return pullRequest.state === "open" && pullRequest.draft !== true;
 }
 

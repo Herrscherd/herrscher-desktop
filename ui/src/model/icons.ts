@@ -27,6 +27,14 @@ export const nativeIconNames = [
   "monitor",
   "sun",
   "moon",
+  "blocks",
+  "code-xml",
+  "git-pull-request",
+  "hard-drive",
+  "images",
+  "mail",
+  "message-square-text",
+  "shapes",
 ] as const;
 
 export type NativeIconName = (typeof nativeIconNames)[number];

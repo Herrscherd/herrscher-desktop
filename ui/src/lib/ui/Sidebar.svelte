@@ -9,17 +9,18 @@ interface Props extends Fidable {
   footer?: Snippet;
   overlay?: boolean;
   width?: number;
+  headPadding?: string | undefined;
   footPadding?: string | undefined;
   fill?: boolean;
   flush?: boolean;
   element?: HTMLElement | undefined;
 }
 
-let { label, header, children, footer, overlay = false, width = undefined, footPadding = undefined, fill = false, flush = false, element = $bindable(), fid = undefined }: Props = $props();
+let { label, header, children, footer, overlay = false, width = undefined, headPadding = undefined, footPadding = undefined, fill = false, flush = false, element = $bindable(), fid = undefined }: Props = $props();
 </script>
 
 <aside bind:this={element} class="sidebar" class:overlay class:fill class:flush style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
-  <div class="head">{@render header()}</div>
+  <div class="head" style:padding={headPadding}>{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
     <div class="foot" style:padding={footPadding}>{@render footer()}</div>

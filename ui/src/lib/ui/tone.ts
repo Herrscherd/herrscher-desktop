@@ -12,7 +12,11 @@ export type Tone =
   | "sage"
   | "pri"
   | "title"
-  | "title-active";
+  | "title-active"
+  | "warn-soft"
+  | "agent-soft";
+
+export type VerdictTone = "unreviewed" | "keep" | "maybe" | "reject";
 
 export type Gap = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 

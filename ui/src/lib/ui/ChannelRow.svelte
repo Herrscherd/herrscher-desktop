@@ -5,13 +5,14 @@ interface Props {
   name: string;
   letter: string;
   color: string;
+  ink: string;
   principal?: boolean;
   mark?: string | null;
   badge?: string;
   text: string;
 }
 
-let { name, letter, color, principal = false, mark = null, badge = "", text }: Props = $props();
+let { name, letter, color, ink, principal = false, mark = null, badge = "", text }: Props = $props();
 </script>
 
 <div class="row">
@@ -24,7 +25,7 @@ let { name, letter, color, principal = false, mark = null, badge = "", text }: P
   </div>
   <div class="body">
     <div class="who">
-      <span class="name" style:color={principal ? "var(--fg)" : color}>{name}</span>
+      <span class="name" style:color={principal ? "var(--fg)" : ink}>{name}</span>
       {#if badge !== ""}
         <span class="badge">{badge}</span>
       {/if}

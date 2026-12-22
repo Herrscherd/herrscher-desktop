@@ -11,9 +11,19 @@ import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import gatewayContributions from "./contributions.json";
 import { type FixtureFrame, salonTurns } from "./events";
+import {
+  browseParams,
+  browseReplies,
+  galleryBundles,
+  galleryView,
+  triageParams,
+  triageReplies,
+  triageUnanswered,
+} from "./gallery";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  unanswered?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
 }
@@ -22,6 +32,7 @@ export type FixtureNavigation =
   | { kind: "section"; section: string }
   | { kind: "session"; session: string }
   | { kind: "view"; view: string; session?: string; params?: Record<string, string> }
+  | { kind: "contributed"; view: string; params: Record<string, string> }
   | { kind: "subagents"; parent: string; focus: string; mode: "salon" | "fil" | "lignee" };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
@@ -1266,6 +1277,56 @@ const memoryTurns: Record<string, FixtureFrame[]> = {
   ],
 };
 
+const triageSession = "pixel";
+
+function reviewedRow(name: string, number: number) {
+  return {
+    ...sessionRow(name, "", "paused", 0, ""),
+    pullRequest: { number, state: "open", draft: false, checks: "passed" },
+  };
+}
+
+const galleryRailProfile = {
+  ...maquetteProfile,
+  rail: {
+    order: ["native.sessions", "native.review", "editor", "native.fleet", "native.agents"],
+    hidden: [],
+    icons: { "native.firstRun": "blocks" },
+  },
+};
+
+const galleryShellReplies = {
+  ...shellReplies,
+  "agent list --json": JSON.stringify([
+    { name: "pixel", tags: [], backend: "claude", color: "" },
+    { name: "Rin", tags: [], backend: "codex", color: "" },
+  ]),
+  "ui prefs get --revision --json": JSON.stringify({
+    revision: profileRevision,
+    profile: galleryRailProfile,
+  }),
+  "session list --json": JSON.stringify([
+    reviewedRow("refonte-api", 286),
+    reviewedRow("inventaire-protocole", 291),
+    reviewedRow("synchro-studio-roblox", 294),
+    sessionRow(triageSession, "", "paused", 0.42, "Trier le lot dice"),
+  ]),
+  "session overview": "[]",
+  "session info": JSON.stringify([
+    {
+      Name: triageSession,
+      Model: "claude-sonnet-5-5",
+      Effort: "",
+      Project: "enderbot",
+      Dir: `/w/${triageSession}`,
+      ContextTokens: 0,
+      ContextWindow: 0,
+    },
+  ]),
+  "approve list --json": JSON.stringify(fleetApprovals.slice(0, 1)),
+  "ui contributions --json": JSON.stringify([subagentProvider, ...galleryBundles]),
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -1485,5 +1546,18 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
         },
       ]),
     },
+  },
+  ModeImages: {
+    kind: "contributed",
+    view: galleryView,
+    params: browseParams,
+    replies: { ...galleryShellReplies, ...browseReplies },
+  },
+  ImagesTri: {
+    kind: "contributed",
+    view: galleryView,
+    params: triageParams,
+    replies: { ...galleryShellReplies, ...triageReplies },
+    unanswered: triageUnanswered,
   },
 };

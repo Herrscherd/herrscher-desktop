@@ -18,6 +18,7 @@ interface Props {
   flush?: boolean | undefined;
   padded?: boolean | undefined;
   compactHead?: boolean | undefined;
+  hugging?: boolean | undefined;
   headFid?: string | undefined;
   inset?: { top: number; right: number } | undefined;
   onclose?: (() => void) | undefined;
@@ -41,6 +42,7 @@ let {
   flush = false,
   padded = false,
   compactHead = false,
+  hugging = false,
   headFid = undefined,
   inset = undefined,
   onclose,
@@ -163,7 +165,10 @@ $effect(() => {
   if (!open || !dismissible) {
     return;
   }
-  untrack(() => pop)?.focus();
+  const opened = untrack(() => pop);
+  if (opened?.contains(document.activeElement) === false) {
+    opened.focus();
+  }
   window.addEventListener("keydown", keepFocusInside);
   window.addEventListener("mousedown", dismissOnPress);
   return () => {
@@ -173,7 +178,7 @@ $effect(() => {
 });
 </script>
 
-<div class="anchor" bind:this={wrapper}>
+<div class="anchor" class:hugging bind:this={wrapper}>
   {@render trigger()}
   {#if open}
     <div
@@ -215,6 +220,10 @@ $effect(() => {
   .anchor {
     position: relative;
     flex: none;
+  }
+
+  .anchor.hugging {
+    display: flex;
   }
 
   .pop {

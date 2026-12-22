@@ -9,11 +9,12 @@ interface Props {
   placeholder: string;
   width?: number;
   height?: string;
+  raised?: boolean;
   hint?: Snippet;
   ref?: HTMLInputElement | null;
 }
 
-let { value = $bindable(""), label, placeholder, width, height = undefined, hint, ref = $bindable(null) }: Props = $props();
+let { value = $bindable(""), label, placeholder, width, height = undefined, raised = false, hint, ref = $bindable(null) }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -26,6 +27,7 @@ function clearOnEscape(event: KeyboardEvent) {
 <div
   class="search"
   class:sized={height !== undefined}
+  class:raised
   style:width={width === undefined ? undefined : `${width}px`}
   style:flex={width === undefined ? undefined : "none"}
   style:height={height}
@@ -88,6 +90,10 @@ function clearOnEscape(event: KeyboardEvent) {
     background: none;
     color: var(--tx);
     font: inherit;
+  }
+
+  .search.raised .field {
+    padding-bottom: var(--space-1);
   }
 
   .hint {

@@ -47,7 +47,8 @@ let {
   data-leading={leading === "tight" ? leading : undefined}
   style:height={height}
   style:padding={padding}
-  style:--chip-hue={hue === undefined ? undefined : `var(--hue-${hue})`}
+  style:--chip-tint={hue === undefined ? undefined : `var(--hue-${hue}-tint)`}
+  style:--chip-ink={hue === undefined ? undefined : `var(--hue-${hue}-soft)`}
   {title}
 >
   {#if icon}
@@ -113,7 +114,7 @@ let {
   }
 
   .chip[data-hue] {
-    background: color-mix(in srgb, var(--chip-hue) 12%, transparent);
-    color: var(--chip-hue);
+    background: var(--chip-tint);
+    color: var(--chip-ink);
   }
 </style>

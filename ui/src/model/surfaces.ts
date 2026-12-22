@@ -110,6 +110,7 @@ export function menuNodesOf(bundles: UIBundle[], object: UIObject): BlockNode[] 
         tone: "",
         href: "",
         bind: null,
+        writes: [],
         fields: [],
         actions: [item.action],
         children: [],
