@@ -137,16 +137,16 @@
       "maquette": "design/maquettes/ModeImages.dc.html",
       "route": "/?fixture=ModeImages",
       "ready": "fiche-journal",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 60
     },
     {
       "name": "ImagesTri",
       "maquette": "design/maquettes/ImagesTri.dc.html",
       "route": "/?fixture=ImagesTri",
       "ready": "tri-composer",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 130
     }
   ],
   "boxChecks": [

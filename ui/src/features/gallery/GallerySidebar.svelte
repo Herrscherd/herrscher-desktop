@@ -19,7 +19,7 @@ import {
   Text,
   WandSparkles,
 } from "../../lib/ui";
-import { type BankProject, verdicts } from "../../model/gallery";
+import { type BankProject, opensToAgents, verdicts } from "../../model/gallery";
 import type { Gallery } from "../../model/gallery.svelte";
 import { handMade, type wholeBank } from "../../model/galleryArgv";
 import { plainCount } from "../../model/galleryText";
@@ -37,16 +37,15 @@ interface Props {
 let { gallery, title, overlay, onhide, onpick }: Props = $props();
 
 const { t, language } = useLocale();
-const mainBackend = "claude";
 const searchDelayMs = 250;
 let toggled = $state.raw<ReadonlyMap<string, boolean>>(new Map());
-let query = $state("");
 let search = $state<HTMLInputElement | null>(null);
 
 const overview = $derived(gallery.overview);
 const scope = $derived(gallery.scope);
 const reachable = $derived(gallery.failure === null && overview !== null);
-const agents = $derived(gallery.instance?.agents ?? []);
+const shared = $derived(gallery.instance !== null && opensToAgents(gallery.instance));
+let query = $derived(scope.find);
 const place = $derived.by(() => {
   if (scope.project !== "") {
     return "project";
@@ -86,8 +85,8 @@ function pick(change: Partial<typeof wholeBank>) {
 }
 
 function focusSearch(event: KeyboardEvent) {
-  const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-  if (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  const elsewhere = event.target instanceof Element && event.target.closest('input, textarea, [role="dialog"]') !== null;
+  if (event.key === "/" && !elsewhere && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     search?.focus();
   }
@@ -112,7 +111,7 @@ function focusSearch(event: KeyboardEvent) {
   {/snippet}
   {#snippet children()}
     <Stack paddingCss="0 var(--space-8) var(--space-6)">
-      <SearchField bind:value={query} bind:ref={search} label={t("gallery.search")} placeholder={t("gallery.search")}>
+      <SearchField raised bind:value={query} bind:ref={search} label={t("gallery.search")} placeholder={t("gallery.search")}>
         {#snippet hint()}<Kbd decorative>/</Kbd>{/snippet}
       </SearchField>
     </Stack>
@@ -190,8 +189,10 @@ function focusSearch(event: KeyboardEvent) {
           : t("gallery.unreachable")}
       </Text>
     </Stack>
-    {#if agents.length > 0}
-      <BrandMark name={mainBackend} size="logo" />
+    {#if shared}
+      {#each gallery.backends as backend (backend)}
+        <BrandMark name={backend} size="logo" />
+      {/each}
       <Text size="xs" tone="di">{t("gallery.agentAccess")}</Text>
     {/if}
   {/snippet}

@@ -21,7 +21,7 @@ const steps = [1, 2, 3, 4, 5];
       type="button"
       class:unset={step > value}
       aria-label={starLabel(step)}
-      aria-pressed={step <= value}
+      aria-pressed={step === value}
       {disabled}
       onclick={() => onrate(step === value ? 0 : step)}
     >

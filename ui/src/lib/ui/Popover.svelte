@@ -18,6 +18,7 @@ interface Props {
   flush?: boolean | undefined;
   padded?: boolean | undefined;
   compactHead?: boolean | undefined;
+  hugging?: boolean | undefined;
   headFid?: string | undefined;
   inset?: { top: number; right: number } | undefined;
   onclose?: (() => void) | undefined;
@@ -41,6 +42,7 @@ let {
   flush = false,
   padded = false,
   compactHead = false,
+  hugging = false,
   headFid = undefined,
   inset = undefined,
   onclose,
@@ -173,7 +175,7 @@ $effect(() => {
 });
 </script>
 
-<div class="anchor" bind:this={wrapper}>
+<div class="anchor" class:hugging bind:this={wrapper}>
   {@render trigger()}
   {#if open}
     <div
@@ -214,8 +216,11 @@ $effect(() => {
 <style>
   .anchor {
     position: relative;
-    display: flex;
     flex: none;
+  }
+
+  .anchor.hugging {
+    display: flex;
   }
 
   .pop {

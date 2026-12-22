@@ -43,6 +43,9 @@ async function store() {
     return;
   }
   const stored = await gallery.store(lot.trim(), found.files);
+  if (stored === null) {
+    return;
+  }
   if (gallery.actionFailure !== null) {
     problem = t("gallery.store.partial", {
       stored,
@@ -56,7 +59,7 @@ async function store() {
 }
 </script>
 
-<Popover {open} {label} width={320} fixed padded onclose={close}>
+<Popover {open} {label} width={320} fixed padded hugging onclose={close}>
   {#snippet trigger()}
     {@render opener(open, toggle)}
   {/snippet}

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseContent, parseDetail, parseOverview, parsePage } from "./gallery";
+import {
+  agentsWithAccess,
+  opensToAgent,
+  opensToAgents,
+  parseContent,
+  parseDetail,
+  parseInstances,
+  parseOverview,
+  parsePage,
+} from "./gallery";
 import {
   annotateArgv,
   handMade,
@@ -134,6 +143,36 @@ describe("replies of the bank connector", () => {
     );
     expect(detail?.journal.map((row) => row.field)).toEqual(["status"]);
     expect(detail?.near.map((entry) => entry.id)).toEqual([2]);
+  });
+
+  it("reads which agents a bank opens to, their own access before the default one", () => {
+    const [closed, open] =
+      parseInstances(
+        JSON.stringify([
+          {
+            name: "studio",
+            kind: "imagebank",
+            folders: [],
+            default: "none",
+            agents: { rin: "none", pixel: "write" },
+          },
+          {
+            name: "shared",
+            kind: "imagebank",
+            folders: [],
+            default: "read",
+            agents: { rin: "none" },
+          },
+        ]),
+      ) ?? [];
+    if (closed === undefined || open === undefined) {
+      throw new Error("both banks are listed");
+    }
+    expect(agentsWithAccess(closed)).toEqual(["pixel"]);
+    expect([opensToAgent(closed, "pixel"), opensToAgent(closed, "other")]).toEqual([true, false]);
+    expect([opensToAgent(open, "rin"), opensToAgent(open, "other")]).toEqual([false, true]);
+    expect(opensToAgents(open)).toBe(true);
+    expect(opensToAgents({ ...closed, access: new Map([["rin", false]]) })).toBe(false);
   });
 
   it("refuses what is not an overview, a page or a detail", () => {

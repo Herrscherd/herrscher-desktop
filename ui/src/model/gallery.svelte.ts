@@ -1,13 +1,15 @@
 import { type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
+import { loadAgents } from "./creation";
 import {
+  agentsWithAccess,
   type BankEntry,
   type BankInstance,
   type BankOverview,
   type Decision,
   type EntryDetail,
   isVerdict,
-  parseContent,
+  opensToAgent,
   parseDetail,
   parseInstances,
   parseOverview,
@@ -16,7 +18,6 @@ import {
 import {
   annotateArgv,
   type BankAddress,
-  contentArgv,
   decideArgv,
   type EntryChange,
   type GalleryScope,
@@ -33,6 +34,7 @@ import {
   triageArgv,
   wholeBank,
 } from "./galleryArgv";
+import { GalleryImages } from "./galleryImages.svelte";
 import {
   changesJson,
   parseProposals,
@@ -45,7 +47,6 @@ import { failureOf } from "./reviewActions";
 
 export type GalleryParams = Record<string, string>;
 
-const contentLanes = 6;
 const ratingFloors: readonly string[] = ["0", "1", "2", "3", "4", "5"];
 
 function isRatingFloor(value: string): value is RatingFloor {
@@ -82,14 +83,13 @@ export class Gallery {
   busy = $state(false);
   failure = $state.raw<Failure | null>(null);
   actionFailure = $state.raw<Failure | null>(null);
-  images = $state<Record<string, string>>({});
+  backends = $state.raw<string[]>([]);
   edits = $state.raw<ReadonlyMap<number, Decision>>(new Map());
 
   readonly family: string;
   readonly #language: Language;
-  readonly #wanted = new Set<string>();
-  readonly #waiting: string[] = [];
-  #lanes = 0;
+  readonly #images: GalleryImages;
+  #covers: readonly string[] = [];
   #next: number | null = null;
   #searches = 0;
   #shows = 0;
@@ -98,11 +98,20 @@ export class Gallery {
   constructor(family: string, language: Language, params: GalleryParams) {
     this.family = family;
     this.#language = language;
+    this.#images = new GalleryImages(language);
     this.scope = scopeFrom(params);
     this.bank = params.bank ?? "";
     const entry = Number(params.entry ?? "");
     this.selectedId = Number.isInteger(entry) && entry > 0 ? entry : null;
     this.triageOpen = params.triage === "open";
+  }
+
+  get images(): Record<string, string> {
+    return this.#images.shown;
+  }
+
+  get sortAgent(): string {
+    return this.instance === null ? "" : (agentsWithAccess(this.instance)[0] ?? "");
   }
 
   get address(): BankAddress {
@@ -139,10 +148,9 @@ export class Gallery {
     }
     this.instances = listed.value;
     if (this.instance === null) {
-      const fallback = listed.value.find((item) => item.isDefault) ?? listed.value[0];
-      this.bank = fallback?.name ?? "";
+      this.bank = listed.value[0]?.name ?? "";
     }
-    await this.refresh();
+    await Promise.all([this.refresh(), this.#loadBackends()]);
   }
 
   async refresh(): Promise<void> {
@@ -199,6 +207,7 @@ export class Gallery {
     this.entries = read.value.entries;
     this.total = read.value.total;
     this.#next = read.value.next;
+    this.#images.keepOnly(this.#hashesInView());
     this.#request(read.value.entries);
   }
 
@@ -287,7 +296,10 @@ export class Gallery {
     await this.#loadOverview();
   }
 
-  async store(lot: string, files: readonly string[]): Promise<number> {
+  async store(lot: string, files: readonly string[]): Promise<number | null> {
+    if (this.busy) {
+      return null;
+    }
     this.busy = true;
     this.actionFailure = null;
     let stored = 0;
@@ -333,7 +345,7 @@ export class Gallery {
           proposal.lot,
           changesJson(revisedChanges(proposal.changes, this.edits)),
           proposal.summary,
-          this.instance?.agents[0] ?? "",
+          proposal.session,
         ),
       )) && (await this.#decide(decideArgv(this.family, "ignore", proposal.id)));
     if (written) {
@@ -417,40 +429,32 @@ export class Gallery {
   }
 
   covers(hashes: readonly string[]): void {
-    this.#want(hashes);
+    this.#covers = hashes;
+    this.#images.want(this.address, hashes);
+  }
+
+  #hashesInView(): string[] {
+    const near = this.detail === null ? [] : [this.detail.entry, ...this.detail.near];
+    const entries = [...this.entries, ...this.lotEntries, ...near];
+    return [...this.#covers, ...entries.map((entry) => entry.image.hash)];
   }
 
   #request(entries: readonly BankEntry[]): void {
-    this.#want(entries.map((entry) => entry.image.hash));
+    this.#images.want(
+      this.address,
+      entries.map((entry) => entry.image.hash),
+    );
   }
 
-  #want(hashes: readonly string[]): void {
-    for (const hash of hashes) {
-      if (hash !== "" && !this.#wanted.has(hash)) {
-        this.#wanted.add(hash);
-        this.#waiting.push(hash);
-      }
+  async #loadBackends(): Promise<void> {
+    const instance = this.instance;
+    const listed = await loadAgents(this.#language);
+    if (instance === null || !listed.ok) {
+      return;
     }
-    while (this.#lanes < contentLanes && this.#waiting.length > 0) {
-      this.#lanes += 1;
-      void this.#drain();
-    }
-  }
-
-  async #drain(): Promise<void> {
-    for (let hash = this.#waiting.shift(); hash !== undefined; hash = this.#waiting.shift()) {
-      const read = await reading(
-        contentArgv(this.address, hash),
-        this.#language,
-        parseContent,
-        `${this.family} content`,
-      );
-      if (read.ok) {
-        this.images[hash] = read.value;
-      } else {
-        this.#wanted.delete(hash);
-      }
-    }
-    this.#lanes -= 1;
+    const backends = listed.items
+      .filter((agent) => agent.backend !== "" && opensToAgent(instance, agent.name))
+      .map((agent) => agent.backend);
+    this.backends = [...new Set(backends)];
   }
 }

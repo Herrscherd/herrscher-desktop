@@ -1745,6 +1745,7 @@
   "gallery.store.lotExample": "project/collection",
   "gallery.store.not_absolute": "Give a full path, not \"{detail}\".",
   "gallery.store.partial": "{stored} of {total} added. {detail}",
+  "gallery.store.too_many": "This folder holds more than {detail} images. Split it first.",
   "gallery.store.unreadable": "This path cannot be read: {detail}",
   "gallery.tagExample": "casino",
   "gallery.theAgent": "The agent",

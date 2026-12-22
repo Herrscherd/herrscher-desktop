@@ -41,7 +41,6 @@ interface Props {
   workspace: Workspace;
   proposal: TriageProposal;
   changes: readonly ProposedChange[];
-  agent: string;
   name: string;
   session: Session | null;
   overlay: boolean;
@@ -49,7 +48,7 @@ interface Props {
   onsession: (name: string) => void;
 }
 
-let { gallery, workspace, proposal, changes, agent, name, session, overlay, onreview, onsession }: Props = $props();
+let { gallery, workspace, proposal, changes, name, session, overlay, onreview, onsession }: Props = $props();
 
 const { t, language } = useLocale();
 let models = $state.raw<ModelOption[]>([]);
@@ -75,13 +74,6 @@ onMount(async () => {
   }
 });
 
-function applyOnEnter(event: KeyboardEvent) {
-  if (event.key === "Enter" && event.target === document.body && !event.defaultPrevented) {
-    event.preventDefault();
-    void gallery.applyTriage();
-  }
-}
-
 async function send() {
   if (session === null) {
     return;
@@ -94,8 +86,6 @@ async function send() {
   }
 }
 </script>
-
-<svelte:window onkeydown={applyOnEnter} />
 
 {#snippet composer()}
   <AskBox
@@ -154,11 +144,13 @@ async function send() {
       <Icon glyph={ShieldCheck} size={14} tone="warn" />
       <Text size="sm" tone="warn-soft">{t("gallery.triage.consent")}</Text>
     </Stack>
+    {#if proposal.session !== ""}
     <Text as="p" size="caption" tone="di" wrap="words" paddingCss="var(--space-4) 0 0 var(--space-22)">
-      {t("gallery.triage.journalBefore")} <Text size="caption" tone="di" mono>{agentActor(agent)}</Text> {t("gallery.triage.journalAfter")}
+      {t("gallery.triage.journalBefore")} <Text size="caption" tone="di" mono>{agentActor(proposal.session)}</Text> {t("gallery.triage.journalAfter")}
     </Text>
+    {/if}
     <Stack direction="row" align="center" gap={2} paddingCss="var(--space-10) 0 0 var(--space-22)">
-      <Button variant="primary" size="sm" disabled={gallery.busy} keyshortcuts="Enter" onclick={() => gallery.applyTriage()}>
+      <Button variant="primary" size="sm" disabled={gallery.busy} onclick={() => gallery.applyTriage()}>
         {t("gallery.triage.apply", { count: plainCount(changes.length, language) })}
         <Kbd decorative>↵</Kbd>
       </Button>

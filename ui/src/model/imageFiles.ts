@@ -2,13 +2,18 @@ import { invoke } from "@tauri-apps/api/core";
 
 export type ImageFiles =
   | { ok: true; files: string[] }
-  | { ok: false; code: "not_absolute" | "unreadable" | "empty"; detail: string };
+  | { ok: false; code: RefusalCode; detail: string };
+
+const refusalCodes = ["not_absolute", "unreadable", "empty", "too_many"] as const;
+
+type RefusalCode = (typeof refusalCodes)[number];
 
 function refusalOf(error: unknown): ImageFiles {
   if (typeof error === "object" && error !== null && "code" in error && "detail" in error) {
     const { code, detail } = error;
-    if (code === "not_absolute" || code === "unreadable" || code === "empty") {
-      return { ok: false, code, detail: String(detail) };
+    const known = refusalCodes.find((refusal) => refusal === code);
+    if (known !== undefined) {
+      return { ok: false, code: known, detail: String(detail) };
     }
   }
   return { ok: false, code: "unreadable", detail: String(error) };

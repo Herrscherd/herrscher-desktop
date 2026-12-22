@@ -10,7 +10,7 @@ interface Props extends Fidable {
   name: string;
   description: string;
   src: string | undefined;
-  natural: { width: number; height: number };
+  natural?: { width: number; height: number } | undefined;
   verdict?: VerdictTone | undefined;
   rating?: number;
   selected?: boolean;

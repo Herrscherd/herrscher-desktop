@@ -48,8 +48,8 @@ let sidebarOpen = $state(false);
 let layout = $state<"grid" | "lots">("grid");
 let side = $state<"proposed" | "before">("proposed");
 
-const agent = $derived(gallery.instance?.agents[0] ?? "");
-const sortName = $derived(agent === "" ? t("gallery.anAgent") : agentName(agent));
+const sorter = $derived(gallery.proposal?.session ?? gallery.sortAgent);
+const sortName = $derived(sorter === "" ? t("gallery.anAgent") : agentName(sorter));
 const scope = $derived(gallery.scope);
 const count = $derived(plainCount(gallery.total, language));
 const proposed = $derived(gallery.proposal?.changes.length ?? 0);
@@ -67,7 +67,7 @@ function sort() {
     return;
   }
   const prompt = t("gallery.sortPrompt", { lot: gallery.lot, family, bank: gallery.bank });
-  void onsort(agent, prompt);
+  void onsort(gallery.sortAgent, prompt);
 }
 
 onMount(() => {

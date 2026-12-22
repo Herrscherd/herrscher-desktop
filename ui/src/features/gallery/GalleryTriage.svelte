@@ -28,8 +28,8 @@ const changes = $derived(revisedChanges(proposal?.changes ?? [], gallery.edits))
 const cards = $derived(proposedEntries(changes, gallery.lotEntries));
 const visible = $derived(shown === "" ? cards : cards.filter((card) => card.change.verdict === shown));
 const session = $derived(workspace.sessions.find((item) => item.name === proposal?.session) ?? null);
-const agent = $derived(gallery.instance?.agents[0] ?? "");
-const name = $derived(agent === "" ? t("gallery.theAgent") : agentName(agent));
+const author = $derived(proposal?.session ?? "");
+const name = $derived(author === "" ? t("gallery.theAgent") : agentName(author));
 const options = $derived<{ value: Decision | ""; label: string }[]>([
   { value: "", label: t("gallery.triage.all") },
   ...decisions.map((decision) => ({ value: decision, label: t(`gallery.triage.only.${decision}`) })),
@@ -69,6 +69,6 @@ function reviewOneByOne() {
   {#if gallery.detail !== null}
     <GalleryDetail {gallery} detail={gallery.detail} among={visible.map((card) => card.entry)} overlay={panelOverlay} />
   {:else if proposal !== null}
-    <TriagePanel {gallery} {workspace} {proposal} {changes} {agent} {name} {session} overlay={panelOverlay} onreview={reviewOneByOne} {onsession} />
+    <TriagePanel {gallery} {workspace} {proposal} {changes} {name} {session} overlay={panelOverlay} onreview={reviewOneByOne} {onsession} />
   {/if}
 </Stack>

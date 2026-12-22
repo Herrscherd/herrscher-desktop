@@ -1275,7 +1275,7 @@ const memoryTurns: Record<string, FixtureFrame[]> = {
   ],
 };
 
-const triageSession = "tri-des-du-casino";
+const triageSession = "pixel";
 
 function reviewedRow(name: string, number: number) {
   return {
@@ -1295,6 +1295,10 @@ const galleryRailProfile = {
 
 const galleryShellReplies = {
   ...shellReplies,
+  "agent list --json": JSON.stringify([
+    { name: "pixel", tags: [], backend: "claude", color: "" },
+    { name: "Rin", tags: [], backend: "codex", color: "" },
+  ]),
   "ui prefs get --revision --json": JSON.stringify({
     revision: profileRevision,
     profile: galleryRailProfile,

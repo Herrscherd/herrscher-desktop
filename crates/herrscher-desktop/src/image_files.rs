@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 const EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
+const MOST_IMAGES: usize = 1000;
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum ImageFilesError {
@@ -13,6 +14,8 @@ pub(crate) enum ImageFilesError {
     Unreadable(#[source] io::Error),
     #[error("{0}")]
     Empty(String),
+    #[error("{0}")]
+    TooMany(usize),
 }
 
 #[derive(Debug, Serialize)]
@@ -21,6 +24,7 @@ pub(crate) enum ImageFilesCode {
     NotAbsolute,
     Unreadable,
     Empty,
+    TooMany,
 }
 
 #[derive(Debug, Serialize)]
@@ -35,6 +39,7 @@ impl From<ImageFilesError> for ImageFilesFailure {
             ImageFilesError::NotAbsolute(_) => ImageFilesCode::NotAbsolute,
             ImageFilesError::Unreadable(_) => ImageFilesCode::Unreadable,
             ImageFilesError::Empty(_) => ImageFilesCode::Empty,
+            ImageFilesError::TooMany(_) => ImageFilesCode::TooMany,
         };
         Self {
             code,
@@ -56,8 +61,9 @@ fn is_image(path: &Path) -> bool {
 fn images_in(folder: &Path) -> Result<Vec<PathBuf>, io::Error> {
     let mut found = Vec::new();
     for entry in folder.read_dir()? {
-        let path = entry?.path();
-        if is_image(&path) && path.is_file() {
+        let entry = entry?;
+        let path = entry.path();
+        if is_image(&path) && entry.file_type()?.is_file() {
             found.push(path);
         }
     }
@@ -81,6 +87,9 @@ pub(crate) fn find(raw: &str) -> Result<Vec<PathBuf>, ImageFilesError> {
     if found.is_empty() {
         return Err(ImageFilesError::Empty(raw.to_owned()));
     }
+    if found.len() > MOST_IMAGES {
+        return Err(ImageFilesError::TooMany(MOST_IMAGES));
+    }
     Ok(found)
 }
 
@@ -91,9 +100,12 @@ pub(crate) fn image_files(path: &str) -> Result<Vec<PathBuf>, ImageFilesFailure>
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
+    #[cfg(unix)]
+    use std::os::unix::fs::symlink;
+    use std::path::{Path, PathBuf};
+    use std::{env, fs, io, process};
 
-    use super::{ImageFilesError, find, is_image};
+    use super::{ImageFilesError, MOST_IMAGES, find, is_image};
 
     #[test]
     fn accepts_the_formats_the_bank_reads() {
@@ -137,5 +149,49 @@ mod tests {
             find(&folder.to_string_lossy()),
             Err(ImageFilesError::Empty(_))
         ));
+    }
+
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Result<Self, io::Error> {
+            let root = env::temp_dir().join(format!("image-files-{name}-{}", process::id()));
+            fs::create_dir_all(&root)?;
+            Ok(Self(root))
+        }
+
+        fn found(&self) -> Result<Vec<PathBuf>, ImageFilesError> {
+            find(&self.0.to_string_lossy())
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap_or_default();
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn leaves_a_link_of_a_folder_out() -> Result<(), io::Error> {
+        let folder = Folder::new("link")?;
+        let dice = folder.0.join("dice.png");
+        fs::write(&dice, b"")?;
+        symlink(&dice, folder.0.join("link.png"))?;
+        assert!(folder.found().is_ok_and(|found| found == [dice]));
+        Ok(())
+    }
+
+    #[test]
+    fn refuses_a_folder_that_holds_too_many_images() -> Result<(), io::Error> {
+        let folder = Folder::new("many")?;
+        for index in 0..=MOST_IMAGES {
+            fs::write(folder.0.join(format!("{index}.png")), b"")?;
+        }
+        assert!(matches!(
+            folder.found(),
+            Err(ImageFilesError::TooMany(MOST_IMAGES))
+        ));
+        Ok(())
     }
 }

@@ -48,7 +48,7 @@ function choose(option: Option) {
 }
 </script>
 
-<Popover bind:wrapper {label} {open} {align} width={220} fixed flush onclose={close}>
+<Popover bind:wrapper {label} {open} {align} width={220} fixed flush hugging onclose={close}>
   {#snippet trigger()}
     <Button
       size="sm"

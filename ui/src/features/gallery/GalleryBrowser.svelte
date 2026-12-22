@@ -77,7 +77,6 @@ $effect(() => {
           name={lot.name}
           description={t("gallery.lotCard", { lot: `${lot.project}/${lot.name}`, count: plainCount(lot.count, language) })}
           src={gallery.images[lot.cover]}
-          natural={{ width: 1, height: 1 }}
           onclick={() => gallery.goTo({ project: lot.project, collection: lot.name })}
         />
       {/each}

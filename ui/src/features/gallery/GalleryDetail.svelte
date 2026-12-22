@@ -134,7 +134,7 @@ async function addTag() {
       {#each entry.tags as known (known)}
         <TagChip tag={known} label={t("gallery.removeTag", { tag: known })} disabled={gallery.busy} onclick={() => gallery.annotate(entry, { untag: known })} />
       {/each}
-      <Popover open={tagging} label={t("gallery.addTag")} width={220} fixed padded onclose={() => (tagging = false)}>
+      <Popover open={tagging} label={t("gallery.addTag")} width={220} fixed padded hugging onclose={() => (tagging = false)}>
         {#snippet trigger()}
           <IconButton glyph={Plus} size="sm" glyphSize={12} label={t("gallery.addTag")} expanded={tagging} onclick={() => (tagging = !tagging)} />
         {/snippet}

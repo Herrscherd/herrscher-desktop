@@ -6,7 +6,7 @@ import { Images } from "./icons";
 interface Props {
   src: string | undefined;
   alt: string;
-  natural: { width: number; height: number };
+  natural?: { width: number; height: number } | undefined;
   frame: "card" | "panel" | "thumb";
   children?: Snippet;
 }
@@ -16,18 +16,20 @@ const bounds: Record<Props["frame"], number> = { card: 64, panel: 128, thumb: 32
 let { src, alt, natural, frame, children }: Props = $props();
 
 let stored = $state(0);
+let storedHeight = $state(0);
 
-const longest = $derived(Math.max(natural.width, natural.height, 1));
+const size = $derived(natural ?? { width: stored, height: storedHeight });
+const longest = $derived(Math.max(size.width, size.height, 1));
 const factor = $derived(bounds[frame] / longest);
 const shown = $derived({
-  width: Math.round(natural.width * factor),
-  height: Math.round(natural.height * factor),
+  width: Math.round(size.width * factor),
+  height: Math.round(size.height * factor),
 });
 </script>
 
 <span class="stage" data-frame={frame}>
   {#if src !== undefined}
-    <img {src} {alt} width={shown.width} height={shown.height} bind:naturalWidth={stored} class:enlarged={stored <= shown.width} />
+    <img {src} {alt} width={shown.width} height={shown.height} bind:naturalWidth={stored} bind:naturalHeight={storedHeight} class:enlarged={stored <= shown.width} />
   {:else}
     <Icon glyph={Images} size={16} tone="di" label={alt} />
   {/if}

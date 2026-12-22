@@ -10,8 +10,8 @@ export const decisions: readonly Decision[] = ["keep", "maybe", "reject"];
 export interface BankInstance {
   name: string;
   kind: string;
-  isDefault: boolean;
-  agents: string[];
+  opensToAll: boolean;
+  access: ReadonlyMap<string, boolean>;
 }
 
 export interface BankCollection {
@@ -107,6 +107,24 @@ export function isDecision(value: string): value is Decision {
   return (decisions as readonly string[]).includes(value);
 }
 
+const closedAccess = "none";
+
+function opens(access: unknown): boolean {
+  return typeof access === "string" && access !== "" && access !== closedAccess;
+}
+
+export function agentsWithAccess(instance: BankInstance): string[] {
+  return [...instance.access].flatMap(([agent, open]) => (open ? [agent] : []));
+}
+
+export function opensToAgent(instance: BankInstance, agent: string): boolean {
+  return instance.access.get(agent) ?? instance.opensToAll;
+}
+
+export function opensToAgents(instance: BankInstance): boolean {
+  return instance.opensToAll || agentsWithAccess(instance).length > 0;
+}
+
 export function parseInstances(json: string): BankInstance[] | null {
   const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
@@ -115,8 +133,10 @@ export function parseInstances(json: string): BankInstance[] | null {
   return decoded.filter(isRow).map((row) => ({
     name: text(row, "name"),
     kind: text(row, "kind"),
-    isDefault: row.default === true,
-    agents: textList(row, "agents"),
+    opensToAll: opens(row.default),
+    access: new Map(
+      Object.entries(nestedRow(row, "agents")).map(([agent, access]) => [agent, opens(access)]),
+    ),
   }));
 }
 

@@ -4,8 +4,8 @@
     {
       "name": "default",
       "kind": "imagebank",
-      "default": true,
-      "agents": ["pixel"]
+      "default": "none",
+      "agents": { "pixel": "read" }
     }
   ],
   "overview": {
@@ -1455,7 +1455,7 @@
     {
       "id": "p1",
       "operation": "triage",
-      "proposer": "tri-des-du-casino",
+      "proposer": "pixel",
       "created": "2026-12-16T09:50:00Z",
       "target": "default",
       "paths": {
