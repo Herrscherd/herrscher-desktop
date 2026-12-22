@@ -97,7 +97,7 @@ $effect(() => {
       </EmptyState>
     </Stack>
   {:else}
-    <PixelGrid label={t("gallery.layout.grid")} {columnMin} fid="banque-grille" items={gallery.entries} onend={() => gallery.loadMore()}>
+    <PixelGrid label={t("gallery.layout.grid")} {columnMin} fid="banque-grille" items={gallery.entries} onend={() => gallery.loadMore()} onlook={(from, to) => gallery.look(from, to)}>
       {#each gallery.entries as entry (entry.id)}
         <PixelCard
           name={entry.name}

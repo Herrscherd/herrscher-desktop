@@ -67,6 +67,10 @@ interface PendingChange {
   change: EntryChange;
 }
 
+function tagIn(change: EntryChange): string | undefined {
+  return change.tag ?? change.untag;
+}
+
 const ratingFloors: readonly string[] = ["0", "1", "2", "3", "4", "5"];
 
 function isRatingFloor(value: string): value is RatingFloor {
@@ -103,7 +107,8 @@ export class Gallery {
   lotRead = $state(false);
   triageOpen = $state(false);
   loading = $state(true);
-  busy = $state(false);
+  storing = $state(false);
+  deciding = $state(false);
   failure = $state.raw<Failure | null>(null);
   actionFailure = $state.raw<Failure | null>(null);
   backends = $state.raw<string[]>([]);
@@ -120,7 +125,11 @@ export class Gallery {
   #lots = 0;
   #writes = 0;
   #pagedSearch = 0;
+  #departures = 0;
+  #nearFrom = -pageSize;
+  #nearTo = 2 * pageSize;
   #lotReading: Promise<void> = Promise.resolve();
+  #storage: Promise<StoreOutcome | null> = Promise.resolve(null);
   #annotations: Promise<boolean> = Promise.resolve(true);
 
   constructor(family: string, language: Language, params: GalleryParams) {
@@ -179,6 +188,10 @@ export class Gallery {
 
   proposed(entries: readonly BankEntry[]): BankEntry[] {
     return proposedEntries(this.proposal?.changes ?? [], entries).map(({ entry }) => entry);
+  }
+
+  get busy(): boolean {
+    return this.storing || this.deciding;
   }
 
   get canApply(): boolean {
@@ -257,8 +270,9 @@ export class Gallery {
     this.entries = read.value.entries;
     this.total = read.value.total;
     this.#next = read.value.next;
-    this.#images.keepOnly(this.#hashesInView());
-    this.#request(read.value.entries);
+    this.#nearFrom = -pageSize;
+    this.#nearTo = 2 * pageSize;
+    this.#showNear();
   }
 
   async loadMore(): Promise<void> {
@@ -282,7 +296,17 @@ export class Gallery {
     }
     this.entries = [...this.entries, ...read.value.entries];
     this.#next = read.value.next;
-    this.#request(read.value.entries);
+    this.#request(this.#nearEntries());
+  }
+
+  look(from: number, to: number): void {
+    const nearFrom = (Math.floor(from / pageSize) - 1) * pageSize;
+    const nearTo = (Math.ceil(to / pageSize) + 1) * pageSize;
+    if (nearFrom !== this.#nearFrom || nearTo !== this.#nearTo) {
+      this.#nearFrom = nearFrom;
+      this.#nearTo = nearTo;
+      this.#showNear();
+    }
   }
 
   async show(id: number): Promise<void> {
@@ -322,6 +346,9 @@ export class Gallery {
   }
 
   annotate(entry: BankEntry, change: EntryChange): Promise<boolean> {
+    if (this.#repeatsTag(entry, change)) {
+      return this.#annotations;
+    }
     if (this.pending.length === 0) {
       this.actionFailure = null;
     }
@@ -335,6 +362,14 @@ export class Gallery {
     return this.pending.findLast(
       (item) => item.entry.id === entry.id && item.change[field] !== undefined,
     );
+  }
+
+  #repeatsTag(entry: BankEntry, change: EntryChange): boolean {
+    const name = tagIn(change);
+    const last = this.pending.findLast(
+      (item) => item.entry.id === entry.id && tagIn(item.change) === name,
+    );
+    return name !== undefined && last !== undefined && last.change.tag === change.tag;
   }
 
   #isSuperseded(asked: PendingChange): boolean {
@@ -378,7 +413,12 @@ export class Gallery {
     if (this.busy) {
       return null;
     }
-    this.busy = true;
+    this.#storage = this.#storeEach(lot, files);
+    return this.#storage;
+  }
+
+  async #storeEach(lot: string, files: readonly string[]): Promise<StoreOutcome> {
+    this.storing = true;
     this.actionFailure = null;
     const refused: StoreRefusal[] = [];
     for (const file of files) {
@@ -390,7 +430,7 @@ export class Gallery {
     const stored = files.length - refused.length;
     this.actionFailure = refused[0]?.failure ?? null;
     this.#writes += 1;
-    this.busy = false;
+    this.storing = false;
     if (stored > 0) {
       await Promise.all([this.#loadOverview(), this.search()]);
     }
@@ -404,6 +444,7 @@ export class Gallery {
   }
 
   leaveTriage(): void {
+    this.#departures += 1;
     this.triageOpen = false;
     this.edits = new Map();
     this.#forgetLot();
@@ -411,7 +452,7 @@ export class Gallery {
   }
 
   revise(id: number, verdict: Decision): void {
-    if (!this.busy) {
+    if (!this.deciding) {
       this.edits = new Map([...this.edits, [id, verdict]]);
     }
   }
@@ -421,11 +462,16 @@ export class Gallery {
     if (proposal === null || !this.canApply) {
       return;
     }
+    const departures = this.#departures;
+    const stands = () => departures === this.#departures && this.proposal?.id === proposal.id;
     await this.#lotReading;
-    if (!this.lotRead && this.showsTriage && this.proposal?.id === proposal.id) {
+    if (!this.lotRead && stands()) {
       await this.#readLot();
     }
-    if (this.proposal?.id !== proposal.id || !this.lotRead || !this.canApply) {
+    while (stands() && (this.storing || this.pending.length > 0)) {
+      await Promise.all([this.#storage, this.#annotations]);
+    }
+    if (!stands() || !this.lotRead || !this.canApply) {
       return;
     }
     const written =
@@ -458,10 +504,10 @@ export class Gallery {
   }
 
   async #decide(argv: string[]): Promise<boolean> {
-    this.busy = true;
+    this.deciding = true;
     this.actionFailure = await this.#perform(argv);
     this.#writes += 1;
-    this.busy = false;
+    this.deciding = false;
     return this.actionFailure === null;
   }
 
@@ -547,9 +593,18 @@ export class Gallery {
     this.#images.want(this.address, hashes);
   }
 
+  #nearEntries(): BankEntry[] {
+    return this.entries.slice(Math.max(0, this.#nearFrom), this.#nearTo);
+  }
+
+  #showNear(): void {
+    this.#images.keepOnly(this.#hashesInView());
+    this.#request(this.#nearEntries());
+  }
+
   #hashesInView(): string[] {
     const near = this.detail === null ? [] : [this.detail.entry, ...this.detail.near];
-    const entries = [...this.entries, ...this.proposed(this.lotEntries), ...near];
+    const entries = [...this.#nearEntries(), ...this.proposed(this.lotEntries), ...near];
     return [...this.#covers, ...entries.map((entry) => entry.image.hash)];
   }
 

@@ -221,11 +221,13 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_folder_that_holds_too_many_images() -> Result<(), io::Error> {
+    fn takes_a_thousand_images_and_not_one_more() -> Result<(), io::Error> {
         let folder = Folder::new("many")?;
-        for index in 0..=MOST_IMAGES {
+        for index in 0..1000 {
             fs::write(folder.0.join(format!("{index}.png")), b"")?;
         }
+        assert!(folder.found().is_ok_and(|found| found.len() == 1000));
+        fs::write(folder.0.join("1000.png"), b"")?;
         assert!(matches!(
             folder.found(),
             Err(ImageFilesError::TooMany(MOST_IMAGES))

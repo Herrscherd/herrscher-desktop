@@ -222,6 +222,157 @@ describe("applying a proposed triage", () => {
     expect(gallery.lotEntries).toEqual([]);
   });
 
+  it("applies nothing when the triage was left then opened again while the lot was read", async () => {
+    const gallery = await started();
+    const held = holdNext("search");
+    gallery.openTriage();
+    const applied = gallery.applyTriage();
+    gallery.leaveTriage();
+    gallery.openTriage();
+    gallery.revise(1, "reject");
+    held[0]?.(done({ entries: [entry(1, "first")], total: 1, next: null }));
+    await applied;
+    await settled();
+    expect(gallery.lotRead).toBe(true);
+    expect(commandsOf("triage")).toHaveLength(0);
+  });
+
+  it("applies nothing when the end of the lot shows that an image is missing", async () => {
+    const gallery = await started();
+    const held = holdNext("search");
+    gallery.openTriage();
+    const applied = gallery.applyTriage();
+    held[0]?.(done({ entries: [entry(2, "second")], total: 1, next: null }));
+    await applied;
+    expect(gallery.lacksImages).toBe(true);
+    expect(commandsOf("triage")).toHaveLength(0);
+  });
+
+  it("applies nothing when the agent proposed another triage while the lot was read", async () => {
+    const gallery = await started();
+    const held = holdNext("search");
+    gallery.openTriage();
+    const applied = gallery.applyTriage();
+    gallery.proposals = gallery.proposals.map((shown) => ({ ...shown, id: "p2" }));
+    held[0]?.(done({ entries: [entry(1, "first")], total: 1, next: null }));
+    await applied;
+    expect(gallery.lotRead).toBe(true);
+    expect(commandsOf("triage")).toHaveLength(0);
+  });
+
+  it("sends the triage once when it is asked twice", async () => {
+    replies.set("triage", {});
+    replies.set("ignore", {});
+    const gallery = await started();
+    const held = holdNext("search");
+    gallery.openTriage();
+    const applied = [gallery.applyTriage(), gallery.applyTriage()];
+    held[0]?.(done({ entries: [entry(1, "first")], total: 1, next: null }));
+    await Promise.all(applied);
+    expect(commandsOf("triage")).toHaveLength(1);
+  });
+
+  it("can not be applied again while the bank writes it", async () => {
+    const gallery = await sorting();
+    const held = holdNext("triage");
+    const applied = gallery.applyTriage();
+    await vi.waitFor(() => expect(held).toHaveLength(1));
+    expect(gallery.canApply).toBe(false);
+    held[0]?.(refused);
+    await applied;
+    expect(gallery.canApply).toBe(true);
+  });
+
+  it("waits for a verdict being written before it applies the triage", async () => {
+    replies.set("triage", {});
+    replies.set("ignore", {});
+    const gallery = await started();
+    const lot = holdNext("search");
+    gallery.openTriage();
+    const applied = gallery.applyTriage();
+    const annotation = holdNext("annotate");
+    const written = gallery.annotate(firstOf(gallery), { rating: 3 });
+    lot[0]?.(done({ entries: [entry(1, "first")], total: 1, next: null }));
+    await vi.waitFor(() => expect(annotation).toHaveLength(1));
+    await settled();
+    expect(commandsOf("triage")).toHaveLength(0);
+    annotation[0]?.(done({ entry: entry(1, "first"), journal: [], near: [] }));
+    await Promise.all([written, applied]);
+    expect(commandsOf("triage")).toHaveLength(1);
+  });
+
+  it("waits for an import started while the lot was read", async () => {
+    replies.set("triage", {});
+    replies.set("ignore", {});
+    const gallery = await started();
+    const lot = holdNext("search");
+    gallery.openTriage();
+    const applied = gallery.applyTriage();
+    const file = holdNext("store");
+    const stored = gallery.store("enderbot/bar", ["/tmp/a.png"]);
+    lot[0]?.(refused);
+    await settled();
+    expect(commandsOf("triage")).toHaveLength(0);
+    file[0]?.(done({}));
+    await Promise.all([stored, applied]);
+    expect(commandsOf("triage")).toHaveLength(1);
+  });
+
+  it("takes a corrected verdict while a folder is imported", async () => {
+    const gallery = await sorting();
+    const held = holdNext("store");
+    const stored = gallery.store("enderbot/bar", ["/tmp/a.png"]);
+    gallery.revise(1, "reject");
+    expect(gallery.edits.get(1)).toBe("reject");
+    expect(gallery.canApply).toBe(false);
+    held[0]?.(refused);
+    await stored;
+  });
+
+  it("leaves the triage of another lot open when an apply ends after the move", async () => {
+    replies.set("proposals", [proposal, { ...proposal, id: "p2", paths: { lot: "enderbot/bar" } }]);
+    replies.set("ignore", {});
+    const gallery = await sorting();
+    const held = holdNext("triage");
+    const applied = gallery.applyTriage();
+    await vi.waitFor(() => expect(held).toHaveLength(1));
+    gallery.goTo({ project: "enderbot", collection: "bar" });
+    gallery.openTriage();
+    held[0]?.(done({}));
+    await applied;
+    expect(gallery.showsTriage).toBe(true);
+    expect(gallery.proposal?.id).toBe("p2");
+  });
+
+  it("reads a lot of several pages whole", async () => {
+    const gallery = await started();
+    replies.set("search", { entries: [entry(2, "second")], total: 2, next: "1764583200000.2" });
+    const held = holdNext("search", 1);
+    gallery.openTriage();
+    await vi.waitFor(() => expect(held).toHaveLength(1));
+    held[0]?.(done({ entries: [entry(1, "first")], total: null, next: null }));
+    await vi.waitFor(() => expect(gallery.lotRead).toBe(true));
+    expect(gallery.lotEntries.map((shown) => shown.id)).toEqual([2, 1]);
+  });
+
+  it("forgets the corrected verdicts once left", async () => {
+    const gallery = await sorting();
+    gallery.revise(1, "reject");
+    gallery.leaveTriage();
+    expect(gallery.edits.size).toBe(0);
+  });
+
+  it("frees the images of the lot once left", async () => {
+    replies.set("content", { format: "png", data: "AAAA" });
+    replies.set("search", { entries: [entry(2, "second")], total: 1, next: null });
+    const gallery = await started();
+    replies.set("search", { entries: [entry(1, "first")], total: 1, next: null });
+    gallery.openTriage();
+    await vi.waitFor(() => expect(Object.keys(gallery.images).sort()).toEqual(["first", "second"]));
+    gallery.leaveTriage();
+    expect(Object.keys(gallery.images)).toEqual(["second"]);
+  });
+
   it("frees the lot once left", async () => {
     const gallery = await sorting();
     gallery.leaveTriage();
@@ -295,6 +446,23 @@ describe("replies that arrive late", () => {
     expect(gallery.entries[0]?.verdict).toBe("keep");
   });
 
+  it.each([
+    ["an import", (gallery: Gallery) => gallery.store("enderbot/casino", ["/tmp/a.png"])],
+    ["a dropped triage", (gallery: Gallery) => gallery.dropTriage()],
+  ])("reads again the detail that %s made stale", async (_, write) => {
+    replies.set("proposals", [proposal]);
+    replies.set("store", {});
+    replies.set("ignore", {});
+    replies.set("show", { entry: entry(1, "new"), journal: [], near: [] });
+    const gallery = await started();
+    const held = holdNext("show");
+    const showing = gallery.show(1);
+    await write(gallery);
+    held[0]?.(done({ entry: entry(1, "old"), journal: [], near: [] }));
+    await showing;
+    expect(gallery.detail?.entry.name).toBe("new");
+  });
+
   it("keeps the images on screen when only the overview fails", async () => {
     replies.set("search", { entries: [entry(1, "first")], total: 1, next: null });
     replies.delete("overview");
@@ -358,6 +526,41 @@ describe("annotating an image", () => {
     await Promise.all([first, ...others]);
     const picked = commandsOf("annotate").map((argv) => argv[argv.indexOf("--status") + 1]);
     expect(picked).toEqual(["keep", "reject"]);
+  });
+
+  it.each([
+    [[{ tag: "red" }, { tag: "red" }], ["--tag"]],
+    [
+      [{ tag: "red" }, { untag: "red" }, { tag: "red" }],
+      ["--tag", "--untag", "--tag"],
+    ],
+    [
+      [{ tag: "red" }, { tag: "blue" }, { tag: "red" }],
+      ["--tag", "--tag"],
+    ],
+    [
+      [{ rating: 3 }, { tag: "red" }],
+      ["--rating", "--tag"],
+    ],
+  ])("sends %j as %j", async (changes, flags) => {
+    const gallery = await started();
+    const shown = firstOf(gallery);
+    await Promise.all(changes.map((change) => gallery.annotate(shown, change)));
+    expect(commandsOf("annotate").map((argv) => argv.find((part) => flags.includes(part)))).toEqual(
+      flags,
+    );
+  });
+
+  it("counts the bank again once after several changes", async () => {
+    const gallery = await started();
+    const shown = firstOf(gallery);
+    const counted = commandsOf("overview").length;
+    await Promise.all([
+      gallery.annotate(shown, { status: "keep" }),
+      gallery.annotate(shown, { rating: 4 }),
+    ]);
+    await settled();
+    expect(commandsOf("overview")).toHaveLength(counted + 1);
   });
 
   it("lets no triage be applied before it is written", async () => {
@@ -429,9 +632,40 @@ describe("the pages of the gallery", () => {
     await gallery.loadMore();
     expect(commandsOf("search")).toHaveLength(asked);
   });
+
+  it("goes on to the third page", async () => {
+    replies.set("proposals", []);
+    replies.set("search", { entries: [entry(3, "third")], total: 3, next: "1764583200000.3" });
+    const gallery = await started();
+    replies.set("search", { entries: [entry(2, "second")], total: null, next: "1764583200000.2" });
+    await gallery.loadMore();
+    replies.set("search", { entries: [entry(1, "first")], total: null, next: null });
+    await gallery.loadMore();
+    expect(gallery.entries.map((shown) => shown.id)).toEqual([3, 2, 1]);
+  });
 });
 
 describe("the images kept in memory", () => {
+  it("frees those far from the screen and reads them again on the way back", async () => {
+    const crowd = Array.from({ length: 500 }, (_, index) => entry(index + 1, `hash${index}`));
+    replies.set("proposals", []);
+    replies.set("content", { format: "png", data: "AAAA" });
+    replies.set("search", { entries: crowd, total: 500, next: null });
+    const held = () => Object.keys(gallery.images);
+    const gallery = await started();
+    await vi.waitFor(() => expect(held()).toHaveLength(200));
+    gallery.look(410, 430);
+    await vi.waitFor(() => expect(held()).toContain("hash499"));
+    expect(held()).toHaveLength(200);
+    expect(held()).not.toContain("hash299");
+    expect(held()).toContain("hash300");
+    const read = commandsOf("content").length;
+    gallery.look(420, 440);
+    expect(commandsOf("content")).toHaveLength(read);
+    gallery.look(0, 20);
+    await vi.waitFor(() => expect(held()).toContain("hash0"));
+  });
+
   it("drops those a new search no longer shows", async () => {
     replies.set("proposals", []);
     replies.set("content", { format: "png", data: "AAAA" });
@@ -512,8 +746,11 @@ describe("storing images", () => {
 
   it("says nothing was tried while another write runs", async () => {
     const gallery = await started();
-    gallery.busy = true;
-    expect(await gallery.store("enderbot/casino", ["/tmp/dice.png"])).toBeNull();
-    expect(commandsOf("store")).toHaveLength(0);
+    const held = holdNext("store");
+    const first = gallery.store("enderbot/casino", ["/tmp/a.png"]);
+    expect(await gallery.store("enderbot/casino", ["/tmp/b.png"])).toBeNull();
+    held[0]?.(refused);
+    await first;
+    expect(commandsOf("store")).toHaveLength(1);
   });
 });

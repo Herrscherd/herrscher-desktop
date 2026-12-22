@@ -7,28 +7,31 @@ interface Props extends Fidable {
   columnMin: number;
   items?: readonly unknown[];
   onend?: (() => void) | undefined;
+  onlook?: ((from: number, to: number) => void) | undefined;
   children: Snippet;
 }
 
-let { label, columnMin, items = [], onend, children, fid = undefined }: Props = $props();
+let { label, columnMin, items = [], onend, onlook, children, fid = undefined }: Props = $props();
 
 const nearEndPx = 400;
 
 let grid = $state<HTMLElement>();
 
-function askNearEnd() {
-  if (
-    grid !== undefined &&
-    items.length > 0 &&
-    grid.scrollHeight - grid.scrollTop - grid.clientHeight < nearEndPx
-  ) {
+function report() {
+  if (grid === undefined || items.length === 0 || grid.scrollHeight === 0) {
+    return;
+  }
+  const bottom = grid.scrollTop + grid.clientHeight;
+  const itemsPerPx = items.length / grid.scrollHeight;
+  onlook?.(Math.floor(grid.scrollTop * itemsPerPx), Math.ceil(bottom * itemsPerPx));
+  if (grid.scrollHeight - bottom < nearEndPx) {
     onend?.();
   }
 }
 
 $effect(() => {
   if (items.length > 0) {
-    untrack(askNearEnd);
+    untrack(report);
   }
 });
 
@@ -36,13 +39,13 @@ $effect(() => {
   if (grid === undefined) {
     return;
   }
-  const resizes = new ResizeObserver(askNearEnd);
+  const resizes = new ResizeObserver(report);
   resizes.observe(grid);
   return () => resizes.disconnect();
 });
 </script>
 
-<section bind:this={grid} class="grid" aria-label={label} style:--column-min="{columnMin}px" data-fid={fid} onscroll={askNearEnd}>
+<section bind:this={grid} class="grid" aria-label={label} style:--column-min="{columnMin}px" data-fid={fid} onscroll={report}>
   {@render children()}
 </section>
 

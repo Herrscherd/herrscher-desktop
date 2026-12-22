@@ -73,12 +73,16 @@ function focusPaneIfLost() {
   }
 }
 
+function refocus(): number {
+  return requestAnimationFrame(focusPaneIfLost);
+}
+
 $effect(() => {
   if (view === untrack(() => shownView)) {
     return;
   }
   shownView = view;
-  const frame = requestAnimationFrame(focusPaneIfLost);
+  const frame = refocus();
   return () => cancelAnimationFrame(frame);
 });
 
@@ -204,7 +208,7 @@ onMount(() => {
   {:else if gallery.bank === ""}
     <EmptyState glyph={Images} title={t("gallery.noBank")} description={t("gallery.noBankHint", { family })} />
   {:else if gallery.showsTriage}
-    <GalleryTriage {gallery} {workspace} {side} {panelOverlay} onreview={() => (side = "proposed")} {onsession} />
+    <GalleryTriage {gallery} {workspace} {side} {panelOverlay} onreview={() => (side = "proposed")} onrearrange={refocus} {onsession} />
   {:else}
     <GalleryBrowser {gallery} {layout} {panelOverlay} onopen={openLot} />
   {/if}

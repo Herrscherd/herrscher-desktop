@@ -3,7 +3,7 @@ import type { Snippet } from "svelte";
 import { useLocale } from "../../i18n/context";
 import { Button, Form, Popover, Stack, Text, TextField } from "../../lib/ui";
 import { failureDetail } from "../../model/failure";
-import type { Gallery } from "../../model/gallery.svelte";
+import type { Gallery, StoreRefusal } from "../../model/gallery.svelte";
 import { fileNameOf } from "../../model/galleryArgv";
 import { imageFiles } from "../../model/imageFiles";
 
@@ -37,6 +37,16 @@ function close() {
   open = false;
 }
 
+function refusalText(refused: readonly StoreRefusal[]): string {
+  const named = refused
+    .slice(0, refusalsShown)
+    .map(({ file, failure }) =>
+      t("gallery.store.refusedFile", { file: fileNameOf(file), reason: failureDetail(failure, t) }),
+    );
+  const more = refused.length - named.length;
+  return [...named, ...(more > 0 ? [t("gallery.store.moreRefusals", { count: more })] : [])].join(" ");
+}
+
 async function store() {
   problem = "";
   const found = await imageFiles(path.trim());
@@ -52,10 +62,7 @@ async function store() {
     problem = t("gallery.store.partial", {
       stored: outcome.stored,
       total: found.files.length,
-      detail: outcome.refused
-        .slice(0, refusalsShown)
-        .map(({ file, failure }) => `${fileNameOf(file)} : ${failureDetail(failure, t)}`)
-        .join(" "),
+      detail: refusalText(outcome.refused),
     });
     return;
   }

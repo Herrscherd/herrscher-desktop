@@ -30,10 +30,11 @@ interface Props {
   side: "proposed" | "before";
   panelOverlay: boolean;
   onreview: () => void;
+  onrearrange: () => void;
   onsession: (name: string) => void;
 }
 
-let { gallery, workspace, side, panelOverlay, onreview, onsession }: Props = $props();
+let { gallery, workspace, side, panelOverlay, onreview, onrearrange, onsession }: Props = $props();
 
 const { t } = useLocale();
 const columnMin = 165;
@@ -56,10 +57,20 @@ const options = $derived<{ value: Decision | ""; label: string }[]>([
 
 useLayer(() => panelOverlay && !panelHidden && gallery.detail === null, {
   dismiss: () => {
-    panelHidden = true;
+    hidePanel(true);
     return true;
   },
 });
+
+function filterBy(decision: Decision | "") {
+  shown = decision;
+  onrearrange();
+}
+
+function hidePanel(hidden: boolean) {
+  panelHidden = hidden;
+  onrearrange();
+}
 
 function reviewOneByOne() {
   const first = visible[0] ?? cards[0];
@@ -78,9 +89,9 @@ function reviewOneByOne() {
   <Stack grow minWidthCss="0">
     <Text size="sm" tone="mu" truncate>{t(side === "proposed" ? "gallery.triage.hint" : "gallery.triage.beforeHint", { agent: name })}</Text>
   </Stack>
-  <FilterButton label={t("gallery.triage.filter")} align="end" {options} value={shown} onselect={(value) => (shown = value)} />
+  <FilterButton label={t("gallery.triage.filter")} align="end" {options} value={shown} onselect={filterBy} />
   {#if panelOverlay && panelHidden}
-    <IconButton glyph={PanelRight} size="sm" label={t("gallery.triage.showPanel")} onclick={() => (panelHidden = false)} />
+    <IconButton glyph={PanelRight} size="sm" label={t("gallery.triage.showPanel")} onclick={() => hidePanel(false)} />
   {/if}
 </Toolbar>
 <Stack direction="row" align="stretch" grow relative minHeight="0">
@@ -88,7 +99,7 @@ function reviewOneByOne() {
     <Stack grow justify="center">
       <EmptyState glyph={Images} title={t("gallery.noMatch")}>
         {#snippet actions()}
-          <Button onclick={() => (shown = "")}>{t("gallery.clearFilters")}</Button>
+          <Button onclick={() => filterBy("")}>{t("gallery.clearFilters")}</Button>
         {/snippet}
       </EmptyState>
     </Stack>
@@ -114,6 +125,6 @@ function reviewOneByOne() {
   {#if gallery.detail !== null}
     <GalleryDetail {gallery} detail={gallery.detail} among={visible.map((card) => card.entry)} overlay={panelOverlay} proposed={selected?.verdict} />
   {:else if proposal !== null && !(panelOverlay && panelHidden)}
-    <TriagePanel {gallery} {workspace} {proposal} {changes} {name} {session} overlay={panelOverlay} onreview={reviewOneByOne} onclose={() => (panelHidden = true)} {onsession} />
+    <TriagePanel {gallery} {workspace} {proposal} {changes} {name} {session} overlay={panelOverlay} onreview={reviewOneByOne} onclose={() => hidePanel(true)} {onsession} />
   {/if}
 </Stack>
