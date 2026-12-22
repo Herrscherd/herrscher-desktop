@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { lightContrast } from "./fixture/contrast";
 import { declarationsOf, propertiesOf } from "./fixture/themeCss";
 
 const css = readFileSync(new URL("./theme.css", import.meta.url), "utf8");
@@ -58,4 +59,38 @@ describe("theme tokens", () => {
     expect(avatar.background).toBe("var(--claude-tile)");
     expect(avatar["box-shadow"]).toBe("inset 0 0 0 1px var(--claude-edge)");
   });
+});
+
+describe("the contrast of the light theme", () => {
+  const readable = 4.5;
+  const surfaces = ["card", "bg", "sb", "sunk", "source-bg", "rail", "side", "bubble"];
+
+  it("measures black on white as the reference pair", () => {
+    expect(lightContrast("fg-hover", ["card"])).toBeCloseTo(21);
+  });
+
+  it.each(surfaces)("keeps quiet text readable on %s, hovered or active", (surface) => {
+    for (const text of ["mu", "di"]) {
+      for (const layers of [[surface], [surface, "hover"], [surface, "active"]]) {
+        expect(lightContrast(text, layers)).toBeGreaterThanOrEqual(readable);
+      }
+    }
+  });
+
+  it.each(["ok", "warn", "err", "info", "agent"])("keeps the %s pill readable", (tone) => {
+    for (const surface of surfaces) {
+      expect(lightContrast(`${tone}-soft`, [surface, `${tone}-tint`])).toBeGreaterThanOrEqual(
+        readable,
+      );
+    }
+  });
+
+  it.each(["diff-add-gutter", "removed-gutter-tint"])(
+    "keeps line numbers readable on %s",
+    (tint) => {
+      for (const surface of ["card", "bg", "source-bg"]) {
+        expect(lightContrast("diff-gutter", [surface, tint])).toBeGreaterThanOrEqual(readable);
+      }
+    },
+  );
 });
