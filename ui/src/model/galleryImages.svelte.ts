@@ -24,9 +24,18 @@ export class GalleryImages {
         this.#waiting.push(hash);
       }
     }
+    this.hasten(hashes);
     while (this.#lanes < contentLanes && this.#waiting.length > 0) {
       this.#lanes += 1;
       void this.#drain(address);
+    }
+  }
+
+  hasten(hashes: readonly string[]): void {
+    if (this.#waiting.length > 0) {
+      const waiting = new Set(this.#waiting);
+      const first = new Set(hashes.filter((hash) => waiting.has(hash)));
+      this.#waiting = [...first, ...this.#waiting.filter((hash) => !first.has(hash))];
     }
   }
 

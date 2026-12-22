@@ -80,6 +80,7 @@ export interface BlockNode {
   tone: BlockTone;
   href: string;
   bind: BindingNode | null;
+  writes: string[];
   fields: FieldNode[];
   actions: ActionNode[];
   children: BlockNode[];
@@ -101,6 +102,7 @@ export function parseBlock(value: unknown): BlockNode | null {
     tone: oneOfTone(text(value, "tone")),
     href: text(value, "href"),
     bind: parseBinding(value.bind),
+    writes: stringsOf(value, "writes"),
     fields: listOf(value, "fields").flatMap((item) => parseField(item) ?? []),
     actions: listOf(value, "actions").flatMap((item) => parseAction(item) ?? []),
     children: listOf(value, "children").flatMap((item) => parseBlock(item) ?? []),

@@ -1597,7 +1597,8 @@
               "type": "gallery",
               "bind": {
                 "verb": ["images", "list"]
-              }
+              },
+              "writes": ["annotate", "store", "triage"]
             }
           }
         ],

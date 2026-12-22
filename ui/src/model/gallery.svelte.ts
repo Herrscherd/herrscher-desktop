@@ -22,6 +22,8 @@ import {
   type BankAddress,
   type EntryChange,
   type GalleryScope,
+  type GallerySource,
+  type GalleryWrite,
   ignoreArgv,
   instancesArgv,
   lotOf,
@@ -65,6 +67,11 @@ export type BankStanding = "loading" | "unreachable" | "absent" | "served";
 interface PendingChange {
   entry: BankEntry;
   change: EntryChange;
+  settled: Promise<boolean>;
+}
+
+function hashesOf(entries: readonly BankEntry[]): string[] {
+  return entries.map((entry) => entry.image.hash);
 }
 
 function tagIn(change: EntryChange): string | undefined {
@@ -99,6 +106,7 @@ export class Gallery {
   scope = $state.raw<GalleryScope>(wholeBank);
   query = $state("");
   entries = $state.raw<BankEntry[]>([]);
+  listedScope = $state.raw<GalleryScope>(wholeBank);
   total = $state(0);
   detail = $state.raw<EntryDetail | null>(null);
   selectedId = $state<number | null>(null);
@@ -116,6 +124,7 @@ export class Gallery {
   pending = $state.raw<readonly PendingChange[]>([]);
 
   readonly family: string;
+  readonly #writable: readonly string[];
   readonly #language: Language;
   readonly #images: GalleryImages;
   #covers: readonly string[] = [];
@@ -132,8 +141,9 @@ export class Gallery {
   #storage: Promise<StoreOutcome | null> = Promise.resolve(null);
   #annotations: Promise<boolean> = Promise.resolve(true);
 
-  constructor(family: string, language: Language, params: GalleryParams) {
-    this.family = family;
+  constructor(source: GallerySource, language: Language, params: GalleryParams) {
+    this.family = source.family;
+    this.#writable = source.writes;
     this.#language = language;
     this.#images = new GalleryImages(language);
     this.scope = scopeFrom(params);
@@ -141,6 +151,10 @@ export class Gallery {
     const entry = Number(params.entry ?? "");
     this.selectedId = Number.isInteger(entry) && entry > 0 ? entry : null;
     this.triageOpen = params.triage === "open";
+  }
+
+  offers(write: GalleryWrite): boolean {
+    return this.#writable.includes(write);
   }
 
   get images(): Record<string, string> {
@@ -253,8 +267,9 @@ export class Gallery {
     this.#searches += 1;
     this.#next = null;
     const attempt = this.#searches;
+    const scope = this.scope;
     const read = await this.#read(
-      searchArgv(this.address, this.scope, pageSize, ""),
+      searchArgv(this.address, scope, pageSize, ""),
       parsePage,
       "search",
     );
@@ -268,11 +283,12 @@ export class Gallery {
     }
     this.failure = null;
     this.entries = read.value.entries;
+    this.listedScope = scope;
     this.total = read.value.total;
     this.#next = read.value.next;
     this.#nearFrom = -pageSize;
     this.#nearTo = 2 * pageSize;
-    this.#showNear();
+    this.#showNear([]);
   }
 
   async loadMore(): Promise<void> {
@@ -300,12 +316,15 @@ export class Gallery {
   }
 
   look(from: number, to: number): void {
+    const visible = this.entries.slice(from, to);
     const nearFrom = (Math.floor(from / pageSize) - 1) * pageSize;
     const nearTo = (Math.ceil(to / pageSize) + 1) * pageSize;
     if (nearFrom !== this.#nearFrom || nearTo !== this.#nearTo) {
       this.#nearFrom = nearFrom;
       this.#nearTo = nearTo;
-      this.#showNear();
+      this.#showNear(visible);
+    } else {
+      this.#images.hasten(hashesOf(visible));
     }
   }
 
@@ -346,16 +365,21 @@ export class Gallery {
   }
 
   annotate(entry: BankEntry, change: EntryChange): Promise<boolean> {
-    if (this.#repeatsTag(entry, change)) {
-      return this.#annotations;
+    const repeated = this.#sameTagPending(entry, change);
+    if (repeated !== undefined) {
+      return repeated.settled;
     }
     if (this.pending.length === 0) {
       this.actionFailure = null;
     }
-    const asked: PendingChange = { entry, change };
+    const asked: PendingChange = {
+      entry,
+      change,
+      settled: this.#annotations.then(() => this.#settle(asked)),
+    };
     this.pending = [...this.pending, asked];
-    this.#annotations = this.#annotations.then(() => this.#settle(asked));
-    return this.#annotations;
+    this.#annotations = asked.settled;
+    return asked.settled;
   }
 
   #pendingFor(entry: BankEntry, field: "status" | "rating"): PendingChange | undefined {
@@ -364,12 +388,15 @@ export class Gallery {
     );
   }
 
-  #repeatsTag(entry: BankEntry, change: EntryChange): boolean {
+  #sameTagPending(entry: BankEntry, change: EntryChange): PendingChange | undefined {
     const name = tagIn(change);
+    if (name === undefined) {
+      return undefined;
+    }
     const last = this.pending.findLast(
       (item) => item.entry.id === entry.id && tagIn(item.change) === name,
     );
-    return name !== undefined && last !== undefined && last.change.tag === change.tag;
+    return last?.change.tag === change.tag ? last : undefined;
   }
 
   #isSuperseded(asked: PendingChange): boolean {
@@ -495,6 +522,7 @@ export class Gallery {
     if (proposal === null || this.busy) {
       return;
     }
+    this.#departures += 1;
     if (await this.#decide(ignoreArgv(this.family, proposal.id))) {
       if (this.proposal?.id === proposal.id) {
         this.leaveTriage();
@@ -540,6 +568,9 @@ export class Gallery {
   }
 
   async #loadProposals(): Promise<void> {
+    if (!this.offers("triage")) {
+      return;
+    }
     const read = await this.#read(proposalsArgv(this.family), parseProposals, "proposals");
     if (!read.ok) {
       this.actionFailure = read.failure;
@@ -597,22 +628,19 @@ export class Gallery {
     return this.entries.slice(Math.max(0, this.#nearFrom), this.#nearTo);
   }
 
-  #showNear(): void {
+  #showNear(first: readonly BankEntry[]): void {
     this.#images.keepOnly(this.#hashesInView());
-    this.#request(this.#nearEntries());
+    this.#request([...first, ...this.#nearEntries()]);
   }
 
   #hashesInView(): string[] {
     const near = this.detail === null ? [] : [this.detail.entry, ...this.detail.near];
     const entries = [...this.#nearEntries(), ...this.proposed(this.lotEntries), ...near];
-    return [...this.#covers, ...entries.map((entry) => entry.image.hash)];
+    return [...this.#covers, ...hashesOf(entries)];
   }
 
   #request(entries: readonly BankEntry[]): void {
-    this.#images.want(
-      this.address,
-      entries.map((entry) => entry.image.hash),
-    );
+    this.#images.want(this.address, hashesOf(entries));
   }
 
   async #loadBackends(): Promise<void> {

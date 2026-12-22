@@ -22,6 +22,7 @@ import {
 } from "../../lib/ui";
 import { failureDetail, failureLead } from "../../model/failure";
 import { Gallery, type GalleryParams } from "../../model/gallery.svelte";
+import type { GallerySource } from "../../model/galleryArgv";
 import { agentName, imageCount, plainCount } from "../../model/galleryText";
 import type { Workspace } from "../../model/workspace.svelte";
 import GalleryBrowser from "./GalleryBrowser.svelte";
@@ -32,7 +33,7 @@ import StorePopover from "./StorePopover.svelte";
 interface Props {
   workspace: Workspace;
   title: string;
-  family: string;
+  source: GallerySource;
   params: GalleryParams;
   sidebarOverlay: boolean;
   panelOverlay: boolean;
@@ -40,10 +41,10 @@ interface Props {
   onsort: (agent: string, prompt: string) => Promise<void>;
 }
 
-let { workspace, title, family, params, sidebarOverlay, panelOverlay, onsession, onsort }: Props = $props();
+let { workspace, title, source, params, sidebarOverlay, panelOverlay, onsession, onsort }: Props = $props();
 
 const { t, language } = useLocale();
-const gallery = untrack(() => new Gallery(family, language, params));
+const gallery = untrack(() => new Gallery(source, language, params));
 let sidebarOpen = $state(false);
 let layout = $state<"grid" | "lots">("grid");
 let side = $state<"proposed" | "before">("proposed");
@@ -94,7 +95,7 @@ async function sort() {
     gallery.openTriage();
     return;
   }
-  const prompt = t("gallery.sortPrompt", { lot: gallery.lot, family, bank: gallery.bank });
+  const prompt = t("gallery.sortPrompt", { lot: gallery.lot, family: gallery.family, bank: gallery.bank });
   sorting = true;
   try {
     await onsort(gallery.sortAgent, prompt);
@@ -182,16 +183,20 @@ onMount(() => {
           layout = value;
         }}
       />
-      <Stack marginCss="0 0 0 var(--space-4)">
-        <Button variant="outline" size="sm" icon={ScanEye} iconSize={13} disabled={gallery.lot === "" || sorting} onclick={sort}>
-          {t(gallery.proposal === null ? "gallery.sortWith" : "gallery.seeSort", { agent: sortName })}
-        </Button>
-      </Stack>
-      <StorePopover {gallery}>
-        {#snippet trigger(open, toggle)}
-          <Button variant="primary" size="sm" icon={Plus} iconSize={13} iconStrokeWidth={2} expanded={open} popup="dialog" onclick={toggle}>{t("gallery.add")}</Button>
-        {/snippet}
-      </StorePopover>
+      {#if gallery.offers("triage")}
+        <Stack marginCss="0 0 0 var(--space-4)">
+          <Button variant="outline" size="sm" icon={ScanEye} iconSize={13} disabled={gallery.lot === "" || sorting} onclick={sort}>
+            {t(gallery.proposal === null ? "gallery.sortWith" : "gallery.seeSort", { agent: sortName })}
+          </Button>
+        </Stack>
+      {/if}
+      {#if gallery.offers("store")}
+        <StorePopover {gallery}>
+          {#snippet trigger(open, toggle)}
+            <Button variant="primary" size="sm" icon={Plus} iconSize={13} iconStrokeWidth={2} expanded={open} popup="dialog" onclick={toggle}>{t("gallery.add")}</Button>
+          {/snippet}
+        </StorePopover>
+      {/if}
     {/if}
   {/snippet}
   {#if gallery.actionFailure !== null && gallery.failure === null}
@@ -206,7 +211,7 @@ onMount(() => {
   {:else if gallery.loading}
     <EmptyState glyph={LoaderCircle} spin title={t("gallery.loading")} />
   {:else if gallery.bank === ""}
-    <EmptyState glyph={Images} title={t("gallery.noBank")} description={t("gallery.noBankHint", { family })} />
+    <EmptyState glyph={Images} title={t("gallery.noBank")} description={t("gallery.noBankHint", { family: gallery.family })} />
   {:else if gallery.showsTriage}
     <GalleryTriage {gallery} {workspace} {side} {panelOverlay} onreview={() => (side = "proposed")} onrearrange={refocus} {onsession} />
   {:else}

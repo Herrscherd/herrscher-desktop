@@ -30,6 +30,7 @@ import {
   type Tone,
   UserRound,
   useLayer,
+  VerdictDot,
   WandSparkles,
   X,
 } from "../../lib/ui";
@@ -55,6 +56,7 @@ let copied = $state("");
 let tagOpener = $state<HTMLButtonElement>();
 
 const entry = $derived(detail.entry);
+const annotates = $derived(proposed === undefined && gallery.offers("annotate"));
 const verdict = $derived(proposed ?? gallery.statusOf(entry));
 const author = $derived(noteAuthor(detail.journal));
 const lines = $derived(journalLines(entry, detail.journal, language, t));
@@ -135,18 +137,23 @@ function decide(picked: Decision) {
   </PanelSection>
   <PanelSection fid="fiche-verdict">
     <Stack direction="row" align="center" gap={2} wrap>
-      <Segmented
-        label={t("gallery.verdict")}
-        options={decisions.map((decision) => ({ value: decision, label: t(`gallery.decide.${decision}`), verdict: decision }))}
-        value={verdict === "unreviewed" ? undefined : verdict}
-        onselect={decide}
-      />
+      {#if annotates || proposed !== undefined}
+        <Segmented
+          label={t("gallery.verdict")}
+          options={decisions.map((decision) => ({ value: decision, label: t(`gallery.decide.${decision}`), verdict: decision }))}
+          value={verdict === "unreviewed" ? undefined : verdict}
+          onselect={decide}
+        />
+      {:else}
+        <VerdictDot {verdict} />
+        <Text size="sm" tone="mu">{t(`gallery.filter.${verdict}`)}</Text>
+      {/if}
       <Spacer />
       <Rating
         label={t("gallery.rating")}
         starLabel={(count) => t(count === 1 ? "gallery.star.one" : "gallery.star.many", { count })}
         value={gallery.ratingOf(entry)}
-        disabled={proposed !== undefined}
+        disabled={!annotates}
         onrate={(rating) => gallery.annotate(entry, { rating })}
       />
     </Stack>
@@ -154,11 +161,11 @@ function decide(picked: Decision) {
       {#each entry.tags as known (known)}
         <TagChip
           tag={known}
-          label={proposed === undefined ? t("gallery.removeTag", { tag: known }) : known}
-          onclick={proposed === undefined ? () => removeTag(known) : undefined}
+          label={annotates ? t("gallery.removeTag", { tag: known }) : known}
+          onclick={annotates ? () => removeTag(known) : undefined}
         />
       {/each}
-      {#if proposed === undefined}
+      {#if annotates}
       <Popover open={tagging} label={t("gallery.addTag")} width={220} fixed padded hugging onclose={() => (tagging = false)}>
         {#snippet trigger()}
           <IconButton bind:element={tagOpener} glyph={Plus} size="sm" glyphSize={12} label={t("gallery.addTag")} expanded={tagging} onclick={() => (tagging = !tagging)} />

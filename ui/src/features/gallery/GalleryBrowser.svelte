@@ -53,6 +53,9 @@ const lots = $derived(
 const filtered = $derived(
   scope.verdict !== "" || scope.rating !== "0" || scope.generator !== "" || scope.tag !== "" || scope.find !== "",
 );
+const emptyHint = $derived(
+  filtered ? t("gallery.noMatchHint") : gallery.offers("store") ? t("gallery.emptyHint") : "",
+);
 
 $effect(() => {
   if (layout === "lots") {
@@ -88,7 +91,7 @@ $effect(() => {
     </PixelGrid>
   {:else if gallery.entries.length === 0}
     <Stack grow justify="center">
-      <EmptyState glyph={Images} title={filtered ? t("gallery.noMatch") : t("gallery.empty")} description={filtered ? t("gallery.noMatchHint") : t("gallery.emptyHint")}>
+      <EmptyState glyph={Images} title={filtered ? t("gallery.noMatch") : t("gallery.empty")} description={emptyHint}>
         {#snippet actions()}
           {#if filtered}
             <Button onclick={() => gallery.narrow({ ...wholeBank, project: scope.project, collection: scope.collection })}>{t("gallery.clearFilters")}</Button>
@@ -97,7 +100,7 @@ $effect(() => {
       </EmptyState>
     </Stack>
   {:else}
-    <PixelGrid label={t("gallery.layout.grid")} {columnMin} fid="banque-grille" items={gallery.entries} onend={() => gallery.loadMore()} onlook={(from, to) => gallery.look(from, to)}>
+    <PixelGrid label={t("gallery.layout.grid")} {columnMin} fid="banque-grille" items={gallery.entries} listing={gallery.listedScope} onend={() => gallery.loadMore()} onlook={(from, to) => gallery.look(from, to)}>
       {#each gallery.entries as entry (entry.id)}
         <PixelCard
           name={entry.name}

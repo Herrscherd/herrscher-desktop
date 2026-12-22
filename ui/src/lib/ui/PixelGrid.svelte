@@ -6,16 +6,18 @@ interface Props extends Fidable {
   label: string;
   columnMin: number;
   items?: readonly unknown[];
+  listing?: unknown;
   onend?: (() => void) | undefined;
   onlook?: ((from: number, to: number) => void) | undefined;
   children: Snippet;
 }
 
-let { label, columnMin, items = [], onend, onlook, children, fid = undefined }: Props = $props();
+let { label, columnMin, items = [], listing = undefined, onend, onlook, children, fid = undefined }: Props = $props();
 
 const nearEndPx = 400;
 
 let grid = $state<HTMLElement>();
+let listed = untrack(() => listing);
 
 function report() {
   if (grid === undefined || items.length === 0 || grid.scrollHeight === 0) {
@@ -28,6 +30,13 @@ function report() {
     onend?.();
   }
 }
+
+$effect(() => {
+  if (grid !== undefined && listing !== listed) {
+    listed = listing;
+    grid.scrollTop = 0;
+  }
+});
 
 $effect(() => {
   if (items.length > 0) {

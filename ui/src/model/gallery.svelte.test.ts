@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import type { BankEntry } from "./gallery";
 import { Gallery } from "./gallery.svelte";
+import type { GallerySource } from "./galleryArgv";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
@@ -28,6 +29,10 @@ const proposal = {
 
 function entry(id: number, hash: string) {
   return { id, project: "enderbot", collection: "casino", name: hash, image: { hash } };
+}
+
+function crowdOf(size: number) {
+  return Array.from({ length: size }, (_, index) => entry(index + 1, `hash${index}`));
 }
 
 const replies = new Map<string, unknown>();
@@ -73,6 +78,19 @@ function holdNext(verb: string, after = 0): Settle[] {
   return held;
 }
 
+function holdEvery(verb: string): Settle[] {
+  const held: Settle[] = [];
+  const answer = daemon.runCommand.getMockImplementation();
+  daemon.runCommand.mockImplementation((argv: string[]) => {
+    if (argv[1] !== verb) {
+      return answer?.(argv);
+    }
+    sent.push(argv);
+    return new Promise<CommandOutcome>((resolve) => held.push(resolve));
+  });
+  return held;
+}
+
 async function settled(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -92,8 +110,10 @@ function firstOf(gallery: Gallery): BankEntry {
   return shown;
 }
 
-async function started(): Promise<Gallery> {
-  const gallery = new Gallery("images", "en", { project: "enderbot", collection: "casino" });
+const images: GallerySource = { family: "images", writes: ["annotate", "store", "triage"] };
+
+async function started(source = images): Promise<Gallery> {
+  const gallery = new Gallery(source, "en", { project: "enderbot", collection: "casino" });
   await gallery.start();
   return gallery;
 }
@@ -186,6 +206,34 @@ describe("applying a proposed triage", () => {
     await vi.waitFor(() => expect(gallery.actionFailure).not.toBeNull());
     await gallery.applyTriage();
     expect(commandsOf("triage")).toHaveLength(1);
+  });
+
+  it("applies nothing when the lot can not be read either time", async () => {
+    replies.set("triage", {});
+    replies.set("ignore", {});
+    const gallery = await started();
+    replies.delete("search");
+    gallery.openTriage();
+    await vi.waitFor(() => expect(gallery.actionFailure).not.toBeNull());
+    const asked = commandsOf("search").length;
+    await gallery.applyTriage();
+    expect(commandsOf("search")).toHaveLength(asked + 1);
+    expect(gallery.lotRead).toBe(false);
+    expect(commandsOf("triage")).toHaveLength(0);
+  });
+
+  it("applies nothing once the operator dropped the triage, even when the drop is refused", async () => {
+    replies.set("triage", {});
+    const gallery = await started();
+    const held = holdNext("search");
+    gallery.openTriage();
+    const applied = gallery.applyTriage();
+    await gallery.dropTriage();
+    held[0]?.(done({ entries: [entry(1, "first")], total: 1, next: null }));
+    await applied;
+    expect(gallery.proposal?.id).toBe("p1");
+    expect(commandsOf("ignore")).toHaveLength(1);
+    expect(commandsOf("triage")).toHaveLength(0);
   });
 
   it("never applies a verdict on an image the lot does not hold", async () => {
@@ -551,6 +599,31 @@ describe("annotating an image", () => {
     );
   });
 
+  it("answers a repeated tag with the result of the first one", async () => {
+    const gallery = await started();
+    const shown = firstOf(gallery);
+    const held = holdNext("annotate");
+    const answers = [
+      gallery.annotate(shown, { tag: "red" }),
+      gallery.annotate(shown, { rating: 4 }),
+      gallery.annotate(shown, { tag: "red" }),
+    ];
+    await vi.waitFor(() => expect(held).toHaveLength(1));
+    held[0]?.(refused);
+    expect(await Promise.all(answers)).toEqual([false, true, false]);
+  });
+
+  it("writes the same tag on two images", async () => {
+    replies.set("search", {
+      entries: [entry(1, "first"), entry(2, "second")],
+      total: 2,
+      next: null,
+    });
+    const gallery = await started();
+    await Promise.all(gallery.entries.map((shown) => gallery.annotate(shown, { tag: "red" })));
+    expect(commandsOf("annotate")).toHaveLength(2);
+  });
+
   it("counts the bank again once after several changes", async () => {
     const gallery = await started();
     const shown = firstOf(gallery);
@@ -592,7 +665,7 @@ describe("the text searched", () => {
 
 describe("what the gallery says of the bank", () => {
   it("tells a bank still read from a served one", async () => {
-    const gallery = new Gallery("images", "en", {});
+    const gallery = new Gallery(images, "en", {});
     expect(gallery.standing).toBe("loading");
     await gallery.start();
     expect(gallery.standing).toBe("served");
@@ -613,6 +686,23 @@ describe("what the gallery says of the bank", () => {
     replies.set("overview", overview);
     await gallery.retry();
     expect(gallery.standing).toBe("served");
+  });
+});
+
+describe("the search the images on screen answer", () => {
+  it("changes when the narrowed images arrive, not when a page is added or read again", async () => {
+    replies.set("proposals", []);
+    replies.set("search", { entries: [entry(2, "second")], total: 2, next: "1764583200000.2" });
+    const gallery = await started();
+    const first = gallery.listedScope;
+    await gallery.loadMore();
+    await gallery.search();
+    expect(gallery.listedScope).toBe(first);
+    const held = holdNext("search");
+    gallery.narrow({ verdict: "keep" });
+    expect(gallery.listedScope).toBe(first);
+    held[0]?.(done({ entries: [], total: 0, next: null }));
+    await vi.waitFor(() => expect(gallery.listedScope.verdict).toBe("keep"));
   });
 });
 
@@ -647,10 +737,9 @@ describe("the pages of the gallery", () => {
 
 describe("the images kept in memory", () => {
   it("frees those far from the screen and reads them again on the way back", async () => {
-    const crowd = Array.from({ length: 500 }, (_, index) => entry(index + 1, `hash${index}`));
     replies.set("proposals", []);
     replies.set("content", { format: "png", data: "AAAA" });
-    replies.set("search", { entries: crowd, total: 500, next: null });
+    replies.set("search", { entries: crowdOf(500), total: 500, next: null });
     const held = () => Object.keys(gallery.images);
     const gallery = await started();
     await vi.waitFor(() => expect(held()).toHaveLength(200));
@@ -664,6 +753,47 @@ describe("the images kept in memory", () => {
     expect(commandsOf("content")).toHaveLength(read);
     gallery.look(0, 20);
     await vi.waitFor(() => expect(held()).toContain("hash0"));
+  });
+
+  it.each([
+    ["a jump to pages never asked for", 410],
+    ["a jump to pages already waiting", 150],
+    ["a scroll inside the same pages", 60],
+  ])("reads those on screen first after %s", async (_, from) => {
+    replies.set("proposals", []);
+    replies.set("search", { entries: crowdOf(500), total: 500, next: null });
+    const contents = holdEvery("content");
+    const gallery = await started();
+    gallery.look(0, 20);
+    gallery.look(from, from + 20);
+    const already = contents.length;
+    for (const settle of contents.splice(0)) {
+      settle(refused);
+    }
+    await vi.waitFor(() => expect(commandsOf("content").length).toBeGreaterThan(already));
+    expect(commandsOf("content")[already]).toEqual(expect.arrayContaining([`hash${from}`]));
+  });
+
+  it("asks for a refused image once while the same pages stay on screen", async () => {
+    replies.set("proposals", []);
+    replies.set("search", { entries: crowdOf(20), total: 20, next: null });
+    const gallery = await started();
+    await vi.waitFor(() => expect(commandsOf("content")).toHaveLength(20));
+    await settled();
+    gallery.look(0, 10);
+    gallery.look(2, 12);
+    await settled();
+    expect(commandsOf("content")).toHaveLength(20);
+  });
+
+  it("reads those of the next page once it arrives", async () => {
+    replies.set("proposals", []);
+    replies.set("content", { format: "png", data: "AAAA" });
+    replies.set("search", { entries: [entry(2, "second")], total: 2, next: "1764583200000.2" });
+    const gallery = await started();
+    replies.set("search", { entries: [entry(1, "first")], total: null, next: null });
+    await gallery.loadMore();
+    await vi.waitFor(() => expect(Object.keys(gallery.images)).toEqual(["second", "first"]));
   });
 
   it("drops those a new search no longer shows", async () => {
@@ -704,17 +834,9 @@ describe("the images kept in memory", () => {
 
   it("never reads an image that left the screen while it waited its turn", async () => {
     replies.set("proposals", []);
-    const crowd = Array.from({ length: 8 }, (_, index) => entry(index + 1, `hash${index}`));
+    const crowd = crowdOf(8);
     replies.set("search", { entries: crowd, total: 8, next: null });
-    const answer = daemon.runCommand.getMockImplementation();
-    const held: Settle[] = [];
-    daemon.runCommand.mockImplementation((argv: string[]) => {
-      if (argv[1] !== "content") {
-        return answer?.(argv);
-      }
-      sent.push(argv);
-      return new Promise<CommandOutcome>((resolve) => held.push(resolve));
-    });
+    const held = holdEvery("content");
     const gallery = await started();
     const reading = held.length;
     expect(reading).toBeLessThan(crowd.length);
@@ -752,5 +874,18 @@ describe("storing images", () => {
     held[0]?.(refused);
     await first;
     expect(commandsOf("store")).toHaveLength(1);
+  });
+});
+
+describe("the writes the plugin declared", () => {
+  it("offers no other, and asks for no proposal without a triage", async () => {
+    const gallery = await started({ family: "images", writes: ["store"] });
+    expect(gallery.standing).toBe("served");
+    expect(gallery.offers("store")).toBe(true);
+    expect(gallery.offers("annotate")).toBe(false);
+    expect(gallery.offers("triage")).toBe(false);
+    expect(commandsOf("proposals")).toHaveLength(0);
+    await started();
+    expect(commandsOf("proposals")).toHaveLength(1);
   });
 });

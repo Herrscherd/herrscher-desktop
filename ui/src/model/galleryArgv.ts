@@ -38,8 +38,16 @@ export const wholeBank: GalleryScope = {
 export const pageSize = 100;
 export const lotSize = 500;
 
-export function galleryFamilyOf(root: BlockNode | null): string {
-  return root?.type === "gallery" ? (root.bind?.verb[0] ?? "") : "";
+export type GalleryWrite = "annotate" | "store" | "triage";
+
+export interface GallerySource {
+  family: string;
+  writes: readonly string[];
+}
+
+export function gallerySourceOf(root: BlockNode | null): GallerySource | null {
+  const family = root?.type === "gallery" ? root.bind?.verb[0] : undefined;
+  return root === null || family === undefined ? null : { family, writes: root.writes };
 }
 
 function operationArgv(

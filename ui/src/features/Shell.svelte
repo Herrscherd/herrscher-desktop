@@ -22,7 +22,7 @@ import {
   visiblePanes,
   writeFocusFlag,
 } from "../model/focus";
-import { galleryFamilyOf } from "../model/galleryArgv";
+import { gallerySourceOf } from "../model/galleryArgv";
 import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { appSessionDraft } from "../model/newSession";
@@ -105,7 +105,7 @@ const pluginScreen = $derived(pluginRoute === null ? null : registry.viewScreen(
 const pluginTitle = $derived(
   pluginRoute === null ? "" : pluginText === null ? pluginRoute.view : label(pluginText),
 );
-const galleryFamily = $derived(galleryFamilyOf(pluginScreen?.root ?? null));
+const gallerySource = $derived(gallerySourceOf(pluginScreen?.root ?? null));
 const shortcutTargets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const hasSelection = $derived(workspace.selected !== null);
 const signals = $derived(railSignals(workspace.sessions, workspace.approvals));
@@ -444,12 +444,12 @@ onMount(() => {
       onclose={() => registry.open(sessionsRoute)}
       bind:navOpen={settingsNavOpen}
     />
-  {:else if pluginRoute !== null && galleryFamily !== ""}
+  {:else if pluginRoute !== null && gallerySource !== null}
     {#key pluginRoute}
       <GalleryView
         {workspace}
         title={pluginTitle}
-        family={galleryFamily}
+        source={gallerySource}
         params={pluginRoute.params}
         {sidebarOverlay}
         {panelOverlay}

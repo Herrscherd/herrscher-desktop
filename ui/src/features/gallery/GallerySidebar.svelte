@@ -120,11 +120,13 @@ function focusSearch(event: KeyboardEvent) {
     <Stack grow>
       <Text tone="fg" weight={600} fontSize="var(--fs-13-5)">{title}</Text>
     </Stack>
-    <StorePopover {gallery} folder>
-      {#snippet trigger(open, toggle)}
-        <IconButton glyph={Download} size="sm" glyphSize={15} label={t("gallery.importFolder")} expanded={open} onclick={toggle} />
-      {/snippet}
-    </StorePopover>
+    {#if gallery.offers("store")}
+      <StorePopover {gallery} folder>
+        {#snippet trigger(open, toggle)}
+          <IconButton glyph={Download} size="sm" glyphSize={15} label={t("gallery.importFolder")} expanded={open} onclick={toggle} />
+        {/snippet}
+      </StorePopover>
+    {/if}
   {/snippet}
   {#snippet children()}
     <Stack paddingCss="0 var(--space-8) var(--space-6)">
