@@ -6,7 +6,18 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/target", "!**/gen", "!**/icons", "!schema", "!design/maquettes"]
+    "includes": [
+      "**",
+      "!**/target",
+      "!**/gen",
+      "!**/icons",
+      "!schema",
+      "!design/maquettes",
+      "!ui/src/protocol/constants.ts",
+      "!ui/src/protocol/types.ts",
+      "!ui/src/protocol/validators.js",
+      "!ui/src/protocol/validators.d.ts"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
