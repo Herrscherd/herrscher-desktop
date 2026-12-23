@@ -1,16 +1,9 @@
 import type { CommandOutcome } from "../daemon";
-import { argvOf } from "../verbs/argv";
-import { family, flag, text } from "../verbs/declare";
+import { callOf, type VerbCall } from "../verbs/call";
+import { approveAllow, approveDeny, approveGranted } from "../verbs/catalog";
 import type { ApprovalRisk } from "./eventFrame";
 import type { Approval } from "./overview";
 import { decodeJson, isRow } from "./wire";
-
-const approveFamily = family("approve");
-const allowVerb = approveFamily.act("allow", {
-  params: { id: text(), session: flag(), always: flag() },
-});
-const denyVerb = approveFamily.act("deny", { params: { id: text(), reason: text() } });
-const grantedVerb = approveFamily.read("granted", parseGrantedToday, { json: true });
 
 export const approvalWaitMs = 5 * 60_000;
 export const refusalReasonMaxLength = 200;
@@ -89,21 +82,21 @@ export function oldestWaitStart(approvals: readonly Approval[], readAt: number):
   }, null);
 }
 
-export function approvalAnswerArgv(id: string, scope: ApprovalScope, reason: string): string[] {
+export function approvalAnswerCall(id: string, scope: ApprovalScope, reason: string): VerbCall {
   switch (scope) {
     case "once":
-      return argvOf(allowVerb, { id });
+      return callOf(approveAllow, { id });
     case "session":
-      return argvOf(allowVerb, { id, session: true });
+      return callOf(approveAllow, { id, session: true });
     case "always":
-      return argvOf(allowVerb, { id, always: true });
+      return callOf(approveAllow, { id, always: true });
     case "deny":
-      return denyArgv(id, reason);
+      return denyCall(id, reason);
   }
 }
 
-export function grantedArgv(): string[] {
-  return argvOf(grantedVerb, {});
+export function grantedCall(): VerbCall {
+  return callOf(approveGranted, {});
 }
 
 export function parseGrantedToday(json: string): number | null {
@@ -121,9 +114,9 @@ export function grantedTodayOf(outcome: CommandOutcome): number | null {
     : null;
 }
 
-function denyArgv(id: string, reason: string): string[] {
+function denyCall(id: string, reason: string): VerbCall {
   const normalized = capRunes(collapseWhitespace(reason), refusalReasonMaxLength);
-  return argvOf(denyVerb, { id, reason: normalized === "" ? undefined : normalized });
+  return callOf(approveDeny, { id, reason: normalized === "" ? undefined : normalized });
 }
 
 function collapseWhitespace(text: string): string {

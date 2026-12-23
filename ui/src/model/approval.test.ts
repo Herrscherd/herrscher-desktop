@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { VerbCall } from "../verbs/call";
 import {
-  approvalAnswerArgv,
+  approvalAnswerCall,
   approvalRemainingMs,
-  grantedArgv,
   grantedTodayOf,
   parseGrantedToday,
   withApprovalDeadline,
@@ -86,59 +86,45 @@ describe("approvalRemainingMs", () => {
   });
 });
 
-describe("approvalAnswerArgv", () => {
-  it("allows the request once with no flag", () => {
-    expect(approvalAnswerArgv("ap1", "once", "")).toEqual(["approve", "allow", "--id=ap1"]);
+function reasonOf(call: VerbCall): unknown {
+  return (call.input as { reason?: unknown }).reason;
+}
+
+describe("approvalAnswerCall", () => {
+  it("allows the request once without a flag", () => {
+    expect(approvalAnswerCall("ap1", "once", "").input).toEqual({ id: "ap1" });
   });
 
   it("allows the request for the session", () => {
-    expect(approvalAnswerArgv("ap1", "session", "")).toEqual([
-      "approve",
-      "allow",
-      "--id=ap1",
-      "--session",
-    ]);
+    expect(approvalAnswerCall("ap1", "session", "").input).toEqual({ id: "ap1", session: true });
   });
 
   it("allows the request always", () => {
-    expect(approvalAnswerArgv("ap1", "always", "")).toEqual([
-      "approve",
-      "allow",
-      "--id=ap1",
-      "--always",
-    ]);
+    expect(approvalAnswerCall("ap1", "always", "").input).toEqual({ id: "ap1", always: true });
   });
 
   it("denies the request without a reason when none is given", () => {
-    expect(approvalAnswerArgv("ap1", "deny", "   ")).toEqual(["approve", "deny", "--id=ap1"]);
+    expect(reasonOf(approvalAnswerCall("ap1", "deny", "   "))).toBeUndefined();
   });
 
   it("denies the request with the trimmed reason", () => {
-    expect(approvalAnswerArgv("ap1", "deny", "  trop large  ")).toEqual([
-      "approve",
-      "deny",
-      "--id=ap1",
-      "--reason=trop large",
-    ]);
+    expect(reasonOf(approvalAnswerCall("ap1", "deny", "  trop large  "))).toBe("trop large");
   });
 
   it("cuts a reason longer than 200 runes down to 200 runes", () => {
-    const [, , , flag] = approvalAnswerArgv("ap1", "deny", "a".repeat(250));
-    expect(flag).toBe(`--reason=${"a".repeat(200)}`);
+    expect(reasonOf(approvalAnswerCall("ap1", "deny", "a".repeat(250)))).toBe("a".repeat(200));
   });
 
   it("cuts by code points, so an emoji on the boundary is kept whole", () => {
-    const [, , , flag] = approvalAnswerArgv("ap1", "deny", `${"a".repeat(199)}😀b`);
-    expect(flag).toBe(`--reason=${"a".repeat(199)}😀`);
+    expect(reasonOf(approvalAnswerCall("ap1", "deny", `${"a".repeat(199)}😀b`))).toBe(
+      `${"a".repeat(199)}😀`,
+    );
   });
 
   it("collapses each run of whitespace into one space, as the terminal does", () => {
-    expect(approvalAnswerArgv("ap1", "deny", "trop\n\n  large\tbien")).toEqual([
-      "approve",
-      "deny",
-      "--id=ap1",
-      "--reason=trop large bien",
-    ]);
+    expect(reasonOf(approvalAnswerCall("ap1", "deny", "trop\n\n  large\tbien"))).toBe(
+      "trop large bien",
+    );
   });
 });
 
@@ -162,10 +148,6 @@ describe("withoutVanished", () => {
 });
 
 describe("approve granted", () => {
-  it("asks the daemon for the count as JSON", () => {
-    expect(grantedArgv()).toEqual(["approve", "granted", "--json"]);
-  });
-
   it("reads the granted count of today", () => {
     expect(parseGrantedToday('{"granted":14}')).toBe(14);
     expect(parseGrantedToday('{"granted":0}')).toBe(0);

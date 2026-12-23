@@ -1,5 +1,7 @@
 import type { Language } from "../i18n";
-import { type Reading, reading } from "./listing";
+import { callOf, read, type VerbCall } from "../verbs/call";
+import { approveDefaultsRead, approveDefaultsWrite } from "../verbs/catalog";
+import type { Reading } from "./listing";
 import { decodeJson, isRow } from "./wire";
 
 export const approvalModeChoices = [
@@ -88,35 +90,19 @@ export function parseExecutionDefaults(text: string): ExecutionDefaults | null {
 }
 
 export function loadExecutionDefaults(language: Language): Promise<Reading<ExecutionDefaults>> {
-  return reading(
-    ["approve", "defaults", "--json"],
-    language,
-    parseExecutionDefaults,
-    "approve defaults",
-  );
+  return read(approveDefaultsRead, {}, language, parseExecutionDefaults);
 }
 
-export function executionDefaultsWriteArgv(change: ExecutionDefaultsChange): string[] {
-  const argv = ["approve", "defaults"];
-  if (change.wait !== undefined) {
-    argv.push(`--wait=${change.wait}`);
-  }
-  if (change.mode !== undefined) {
-    argv.push(`--mode=${change.mode}`);
-  }
-  if (change.sessionCost !== undefined) {
-    argv.push(`--session-cost=${change.sessionCost}`);
-  }
-  if (change.dayCost !== undefined) {
-    argv.push(`--day-cost=${change.dayCost}`);
-  }
-  if (change.subagents !== undefined) {
-    argv.push(`--subagents=${switchWord(change.subagents)}`);
-  }
-  if (change.subscriptions !== undefined) {
-    argv.push(`--subscriptions=${switchWord(change.subscriptions)}`);
-  }
-  return argv;
+export function executionDefaultsWriteCall(change: ExecutionDefaultsChange): VerbCall {
+  return callOf(approveDefaultsWrite, {
+    wait: change.wait,
+    mode: change.mode,
+    "session-cost": change.sessionCost,
+    "day-cost": change.dayCost,
+    subagents: change.subagents === undefined ? undefined : switchWord(change.subagents),
+    subscriptions:
+      change.subscriptions === undefined ? undefined : switchWord(change.subscriptions),
+  });
 }
 
 function switchWord(on: boolean): "on" | "off" {
