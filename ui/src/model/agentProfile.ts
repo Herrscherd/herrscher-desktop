@@ -1,6 +1,7 @@
 import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
-import { reading } from "./listing";
+import { read } from "../verbs/call";
+import { agentShow } from "../verbs/catalog";
 import type { Session } from "./sessions";
 import { decodeJson, isRow, positiveNumber, type Row, text, textList } from "./wire";
 
@@ -132,11 +133,6 @@ export function agentSessions(sessions: readonly Session[], name: string): Sessi
 }
 
 export async function loadAgentProfile(name: string, language: Language): Promise<ProfileLoad> {
-  const read = await reading(
-    ["agent", "show", `--name=${name}`, "--json"],
-    language,
-    parseAgentProfile,
-    "agent show",
-  );
-  return read.ok ? { ok: true, profile: read.value } : read;
+  const reading = await read(agentShow, { name }, language, parseAgentProfile);
+  return reading.ok ? { ok: true, profile: reading.value } : reading;
 }

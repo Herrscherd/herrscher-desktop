@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import {
   type AgentDraft,
-  agentCreateArgv,
+  agentCreateCall,
   backendOptionLabel,
   canCreateAgent,
   duplicateAgentPlan,
@@ -73,35 +73,24 @@ describe("canCreateAgent", () => {
   });
 });
 
-describe("agentCreateArgv", () => {
+describe("agentCreateCall", () => {
   it("sends only the slugged name for a bare draft", () => {
-    expect(agentCreateArgv(draft)).toEqual(["agent", "create", "--name=pixel"]);
+    expect(agentCreateCall(draft).input).toEqual({ name: "pixel" });
   });
 
   it("sends the trimmed soul, the backend and the host when given", () => {
     expect(
-      agentCreateArgv({
+      agentCreateCall({
         name: "Rin",
         soul: "  # Rin\nTu relis.\n",
         backend: "grok",
         host: "build1",
-      }),
-    ).toEqual([
-      "agent",
-      "create",
-      "--name=rin",
-      "--soul=# Rin\nTu relis.",
-      "--backend=grok",
-      "--host=build1",
-    ]);
+      }).input,
+    ).toEqual({ name: "rin", soul: "# Rin\nTu relis.", backend: "grok", host: "build1" });
   });
 
   it("leaves the soul out when it is only blank", () => {
-    expect(agentCreateArgv({ ...draft, soul: "  \n " })).toEqual([
-      "agent",
-      "create",
-      "--name=pixel",
-    ]);
+    expect(agentCreateCall({ ...draft, soul: "  \n " }).input).toEqual({ name: "pixel" });
   });
 });
 

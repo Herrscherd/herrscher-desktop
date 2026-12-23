@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import { type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -18,7 +18,7 @@ import { duplicateAgentPlan } from "../model/agentCreation";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentProfile } from "../model/agentProfile";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { shellQuote } from "../model/shellQuote";
+import { commandLine, sendCall } from "../verbs/call";
 
 interface Props {
   profile: AgentProfile;
@@ -40,7 +40,7 @@ const problem = $derived(agentNameProblem(name, taken));
 const ready = $derived(problem === null && !creating && createdName === null);
 const plan = $derived(duplicateAgentPlan(profile, slug));
 const command = $derived(
-  [plan.create, ...plan.followUps].map((argv) => `herrscher ${argv.map(shellQuote).join(" ")}`).join(" && "),
+  [plan.create, ...plan.followUps].map(commandLine).join(" && "),
 );
 const problemText = $derived(
   problem === "invalid"
@@ -59,16 +59,6 @@ const nameNote = $derived(
 const nameNoteId = "agent-duplicate-name-note";
 const notice = $derived(createFailure);
 
-function failureOf(outcome: CommandOutcome): Failure | null {
-  if (!outcome.ok) {
-    return outcome.failure;
-  }
-  if (outcome.reply.kind === "refused") {
-    return { code: "command_refused", detail: outcome.reply.reason };
-  }
-  return null;
-}
-
 function close() {
   onclose(createdName);
 }
@@ -81,7 +71,7 @@ async function create() {
   creating = true;
   createFailure = null;
   refusal = null;
-  const outcome = await runCommand(plan.create, language);
+  const outcome = await sendCall(plan.create, language);
   if (!outcome.ok) {
     creating = false;
     createFailure = outcome.failure;
@@ -93,8 +83,8 @@ async function create() {
     return;
   }
   createdName = created;
-  for (const argv of plan.followUps) {
-    const failure = failureOf(await runCommand(argv, language));
+  for (const call of plan.followUps) {
+    const failure = outcomeFailure(await sendCall(call, language));
     if (failure !== null) {
       creating = false;
       createFailure = failure;

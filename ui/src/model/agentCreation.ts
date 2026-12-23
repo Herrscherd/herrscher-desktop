@@ -1,5 +1,7 @@
 import type { Translate } from "../i18n";
-import { copyEdits, editArgv } from "./agentFields";
+import { callOf, type VerbCall } from "../verbs/call";
+import { agentCreate } from "../verbs/catalog";
+import { copyEdits, editCall } from "./agentFields";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile } from "./agentProfile";
 import { checkReady, type KindCheck, stateLook } from "./health";
@@ -29,42 +31,34 @@ export function backendOptionLabel(kind: KindCheck, translate: Translate): strin
       });
 }
 
-export function agentCreateArgv(draft: AgentDraft): string[] {
-  const argv = ["agent", "create", `--name=${slugAgentName(draft.name)}`];
-  const soul = draft.soul.trim();
-  if (soul !== "") {
-    argv.push(`--soul=${soul}`);
-  }
-  if (draft.backend !== "") {
-    argv.push(`--backend=${draft.backend}`);
-  }
-  if (draft.host !== "") {
-    argv.push(`--host=${draft.host}`);
-  }
-  return argv;
+function orUndefined(value: string): string | undefined {
+  return value === "" ? undefined : value;
+}
+
+export function agentCreateCall(draft: AgentDraft): VerbCall {
+  return callOf(agentCreate, {
+    name: slugAgentName(draft.name),
+    soul: orUndefined(draft.soul.trim()),
+    backend: orUndefined(draft.backend),
+    host: orUndefined(draft.host),
+  });
 }
 
 export interface DuplicatePlan {
-  create: string[];
-  followUps: string[][];
+  create: VerbCall;
+  followUps: VerbCall[];
 }
 
 export function duplicateAgentPlan(source: AgentProfile, name: string): DuplicatePlan {
   const slug = slugAgentName(name);
-  const create = ["agent", "create", `--name=${slug}`];
-  if (source.soul !== "") {
-    create.push(`--soul=${source.soul}`);
-  }
-  if (source.backend !== "") {
-    create.push(`--backend=${source.backend}`);
-  }
-  if (source.host !== "") {
-    create.push(`--host=${source.host}`);
-  }
-  if (source.tags.length > 0) {
-    create.push(`--tags=${source.tags.join(",")}`);
-  }
-  const followUps = copyEdits(source).map((edit) => editArgv(slug, edit));
+  const create = callOf(agentCreate, {
+    name: slug,
+    soul: orUndefined(source.soul),
+    backend: orUndefined(source.backend),
+    host: orUndefined(source.host),
+    tags: source.tags.length > 0 ? source.tags : undefined,
+  });
+  const followUps = copyEdits(source).map((edit) => editCall(slug, edit));
   return { create, followUps };
 }
 

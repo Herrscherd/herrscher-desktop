@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { argvOf } from "../verbs/argv";
 import {
   type AgentEdit,
   type AgentValues,
@@ -11,7 +12,7 @@ import {
   colorEdits,
   colorPresets,
   copyEdits,
-  editArgv,
+  editCall,
   engineEdit,
   engineValuesOf,
   modelEdits,
@@ -57,60 +58,51 @@ function changed(patch: Partial<AgentValues>): AgentValues {
   return { ...unchanged, ...patch };
 }
 
-describe("editArgv", () => {
-  it("renames with the new name as its own flag", () => {
-    expect(editArgv("rin", { kind: "rename", to: "rin-2" })).toEqual([
-      "agent",
-      "rename",
-      "--name=rin",
-      "--new-name=rin-2",
-    ]);
+describe("editCall", () => {
+  it("renames with the new name as its own input", () => {
+    expect(editCall("rin", { kind: "rename", to: "rin-2" }).input).toEqual({
+      name: "rin",
+      "new-name": "rin-2",
+    });
   });
 
-  it("sends a text field to the verb that owns it, with the value as a flag", () => {
-    expect(editArgv("rin", { kind: "field", field: "color", value: "#fca5a5" })).toEqual([
-      "agent",
-      "set-color",
-      "--name=rin",
-      "--value=#fca5a5",
-    ]);
-    expect(editArgv("rin", { kind: "field", field: "description", value: "" })).toEqual([
-      "agent",
-      "set-description",
-      "--name=rin",
-      "--value=",
-    ]);
+  it("sends a text field with its value, the empty value included", () => {
+    expect(editCall("rin", { kind: "field", field: "color", value: "#fca5a5" }).input).toEqual({
+      name: "rin",
+      value: "#fca5a5",
+    });
+    expect(editCall("rin", { kind: "field", field: "description", value: "" }).input).toEqual({
+      name: "rin",
+      value: "",
+    });
   });
 
-  it("sends the account fallback switch and the fallback model through set-fallback", () => {
-    expect(editArgv("rin", { kind: "field", field: "accountFallback", value: "off" })).toEqual([
-      "agent",
-      "set-fallback",
-      "--name=rin",
-      "--value=off",
-    ]);
-    expect(editArgv("rin", { kind: "field", field: "fallbackModel", value: "sonnet-5-5" })).toEqual(
-      ["agent", "set-fallback", "--name=rin", "--value=sonnet-5-5"],
-    );
+  it("sends the account fallback switch and the fallback model with the same input shape", () => {
+    expect(
+      editCall("rin", { kind: "field", field: "accountFallback", value: "off" }).input,
+    ).toEqual({
+      name: "rin",
+      value: "off",
+    });
+    expect(
+      editCall("rin", { kind: "field", field: "fallbackModel", value: "sonnet-5-5" }).input,
+    ).toEqual({ name: "rin", value: "sonnet-5-5" });
   });
 
-  it("sends the session budget as a dollar amount, zero clearing it", () => {
-    expect(editArgv("rin", { kind: "budget", sessionCost: 0 })).toEqual([
-      "agent",
-      "set-budget",
-      "--name=rin",
-      "--session-cost=0",
-    ]);
-    expect(editArgv("rin", { kind: "budget", sessionCost: 2.5 })).toContain("--session-cost=2.5");
+  it("sends the session budget as a dollar amount, zero included", () => {
+    expect(editCall("rin", { kind: "budget", sessionCost: 0 }).input).toEqual({
+      name: "rin",
+      "session-cost": 0,
+    });
+    expect(editCall("rin", { kind: "budget", sessionCost: 2.5 }).input).toEqual({
+      name: "rin",
+      "session-cost": 2.5,
+    });
   });
 
   it("sets the default agent by name, and clears it with no name", () => {
-    expect(editArgv("rin", { kind: "default", on: true })).toEqual([
-      "agent",
-      "set-default",
-      "--name=rin",
-    ]);
-    expect(editArgv("rin", { kind: "default", on: false })).toEqual(["agent", "set-default"]);
+    expect(editCall("rin", { kind: "default", on: true }).input).toEqual({ name: "rin" });
+    expect(editCall("rin", { kind: "default", on: false }).input).toEqual({});
   });
 });
 
@@ -298,7 +290,9 @@ describe("saveAgentEdits", () => {
       { kind: "rename", to: "rin-2" },
     ];
     expect(await saveAgentEdits("rin", edits, "fr")).toEqual({ ok: true });
-    expect(write.mock.calls).toEqual([
+    expect(
+      write.mock.calls.map(([call, language]) => [argvOf(call.verb, call.input), language]),
+    ).toEqual([
       [["agent", "set-color", "--name=rin", "--value=#fca5a5"], "fr"],
       [["agent", "rename", "--name=rin", "--new-name=rin-2"], "fr"],
     ]);

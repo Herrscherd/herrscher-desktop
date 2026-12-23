@@ -1,7 +1,7 @@
 import type { CommandOutcome, Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, reply } from "../verbs/call";
-import { family, text as textParam } from "../verbs/declare";
+import { configGet, configSet } from "../verbs/catalog";
 import { type Reading, readingOutcome } from "./listing";
 
 export const accountFallbackKey = "accounts.fallback";
@@ -31,9 +31,7 @@ function unsetReadsAsOff(outcome: CommandOutcome): CommandOutcome {
 }
 
 export async function loadAccountFallback(language: Language): Promise<Reading<boolean>> {
-  const outcome = unsetReadsAsOff(
-    await reply(accountFallbackReadVerb, { key: accountFallbackKey }, language),
-  );
+  const outcome = unsetReadsAsOff(await reply(configGet, { key: accountFallbackKey }, language));
   return readingOutcome(outcome, parseAccountFallback, accountFallbackKey);
 }
 
@@ -41,17 +39,5 @@ export async function setAccountFallback(
   fallback: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return act(
-    accountFallbackWriteVerb,
-    { key: accountFallbackKey, value: fallback ? "true" : "false" },
-    language,
-  );
+  return act(configSet, { key: accountFallbackKey, value: fallback ? "true" : "false" }, language);
 }
-
-export const accountFallbackReadVerb = family("config").read("get", parseAccountFallback, {
-  params: { key: textParam() },
-});
-
-export const accountFallbackWriteVerb = family("config").act("set", {
-  params: { key: textParam(true), value: textParam(true) },
-});
