@@ -1,12 +1,14 @@
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import type { Locale } from "../i18n/context";
 import { parseCatalogs } from "../i18n/plugin";
+import { callOf, list, read, sendCall } from "../verbs/call";
+import { uiCatalog, uiContributions, uiPrefsGet, uiPrefsReset, uiPrefsSet } from "../verbs/catalog";
 import { moveEntry, orderBy, visibleIn } from "./arrangement";
 import type { BlockNode } from "./blockTree";
 import { brandMarkOf } from "./brandMark";
 import { parseContributions, type UIBundle, type UIObject } from "./contributions";
 import { failureDetail } from "./failure";
-import { type Listing, listing, reading } from "./listing";
+import type { Listing } from "./listing";
 import {
   type Accent,
   canSaveLayout,
@@ -435,7 +437,7 @@ export class Registry {
   async #readBundles(): Promise<Listing<UIBundle>> {
     const language = this.#locale.language;
     const [contributions, apps] = await Promise.all([
-      listing(["ui", "contributions", "--json"], language, parseContributions, "ui contributions"),
+      list(uiContributions, {}, language, parseContributions),
       listUserApps(language),
     ]);
     if (!contributions.ok) {
@@ -446,11 +448,11 @@ export class Registry {
   }
 
   async #readState(): Promise<Snapshot | null> {
-    const revisioned = await reading(
-      ["ui", "prefs", "get", "--revision", "--json"],
+    const revisioned = await read(
+      uiPrefsGet,
+      { revision: true },
       this.#locale.language,
       parseRevisionRead,
-      "ui prefs",
     );
     if (!revisioned.ok) {
       return null;
@@ -474,8 +476,8 @@ export class Registry {
       return { kind: "oversized" };
     }
     this.#refused = false;
-    const outcome = await runCommand(
-      ["ui", "prefs", "set", "--profile", serializeProfile(next), "--if-revision", known],
+    const outcome = await sendCall(
+      callOf(uiPrefsSet, { profile: serializeProfile(next), "if-revision": known }),
       this.#locale.language,
     );
     if (!outcome.ok) {
@@ -494,8 +496,8 @@ export class Registry {
   }
 
   async #reset(known: string): Promise<WriteResult> {
-    const outcome = await runCommand(
-      ["ui", "prefs", "reset", "--if-revision", known],
+    const outcome = await sendCall(
+      callOf(uiPrefsReset, { "if-revision": known }),
       this.#locale.language,
     );
     if (!outcome.ok) {
@@ -537,12 +539,7 @@ export class Registry {
 
   async #loadCatalogs(): Promise<void> {
     const language = this.#locale.language;
-    const catalogs = await reading(
-      ["ui", "catalog", "--json"],
-      language,
-      parseCatalogs,
-      "ui catalog",
-    );
+    const catalogs = await read(uiCatalog, {}, language, parseCatalogs);
     if (catalogs.ok) {
       this.#locale.catalogs.replace(catalogs.value);
     }

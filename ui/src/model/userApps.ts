@@ -1,7 +1,9 @@
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import { type Language, translator } from "../i18n";
+import { callOf, read, sendCall } from "../verbs/call";
+import { uiAppsDelete, uiAppsGet, uiAppsList, uiAppsSet } from "../verbs/catalog";
 import type { UIBundle } from "./contributions";
-import { type Reading, reading } from "./listing";
+import type { Reading } from "./listing";
 import { isRevision } from "./profileSync";
 import { decodeJson, isRow } from "./wire";
 
@@ -106,16 +108,11 @@ export function markUserBundles(bundles: UIBundle[], userKinds: string[]): UIBun
 }
 
 export function listUserApps(language: Language): Promise<Reading<UserAppSummary[]>> {
-  return reading(["ui", "apps", "list", "--json"], language, parseUserAppList, "ui apps list");
+  return read(uiAppsList, {}, language, parseUserAppList);
 }
 
 export function readUserApp(language: Language, id: string): Promise<Reading<UserAppRead>> {
-  return reading(
-    ["ui", "apps", "get", "--id", id, "--json"],
-    language,
-    parseUserAppRead,
-    "ui apps get",
-  );
+  return read(uiAppsGet, { id }, language, parseUserAppRead);
 }
 
 export type UserAppWrite =
@@ -144,11 +141,10 @@ export async function saveUserApp(
   if (knownRevision === null && listedIds.includes(id)) {
     return { kind: "exists", id };
   }
-  const argv = ["ui", "apps", "set", "--id", id, "--app", compact];
-  if (knownRevision !== null) {
-    argv.push("--if-revision", knownRevision);
-  }
-  const outcome = await runCommand(argv, language);
+  const outcome = await sendCall(
+    callOf(uiAppsSet, { id, app: compact, "if-revision": knownRevision ?? undefined }),
+    language,
+  );
   if (!outcome.ok) {
     return { kind: "failed", failure: outcome.failure };
   }
@@ -167,8 +163,8 @@ export async function deleteUserApp(
   id: string,
   knownRevision: string,
 ): Promise<UserAppWrite> {
-  const outcome = await runCommand(
-    ["ui", "apps", "delete", "--id", id, "--if-revision", knownRevision],
+  const outcome = await sendCall(
+    callOf(uiAppsDelete, { id, "if-revision": knownRevision }),
     language,
   );
   if (!outcome.ok) {
