@@ -247,7 +247,7 @@ export const uiPrefsSet = uiPrefs.act("set", {
 export const uiPrefsReset = uiPrefs.act("reset", { params: { "if-revision": text() } });
 
 export const usageLimits = family("usage").read("", { json: true });
-export const usageSpend = family("usage").read("", { params: { range: text(true) } });
+export const usageSpend = family("usage").read("", { params: { range: text() } });
 
 const worktree = family("worktree");
 
