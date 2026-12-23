@@ -3,49 +3,48 @@ import {
   type BlockNode,
   blockCount,
   blockDepth,
+  blockOf,
   fitsBlockLimits,
   isKnownBlockType,
   knownBlockTypes,
-  parseBlock,
 } from "./blockTree";
 
-function chain(depth: number): BlockNode {
-  const leaf = parseBlock({ type: "stack" });
-  if (leaf === null) {
+function stack(): BlockNode {
+  const node = blockOf({ type: "stack" });
+  if (node === null) {
     throw new Error("fixture");
   }
-  let node = leaf;
+  return node;
+}
+
+function chain(depth: number): BlockNode {
+  let node = stack();
   for (let level = 1; level < depth; level += 1) {
-    node = { ...leaf, children: [node] };
+    node = { ...stack(), children: [node] };
   }
   return node;
 }
 
 function wide(count: number): BlockNode {
-  const leaf = parseBlock({ type: "stack" });
-  if (leaf === null) {
-    throw new Error("fixture");
-  }
-  return { ...leaf, children: Array.from({ length: count - 1 }, () => leaf) };
+  return { ...stack(), children: Array.from({ length: count - 1 }, stack) };
 }
 
-describe("parseBlock", () => {
+describe("blockOf", () => {
   it("keeps a block of a type this client does not know, so it can ask for an update", () => {
-    expect(parseBlock({ type: "hologram" })?.type).toBe("hologram");
+    expect(blockOf({ type: "hologram" })?.type).toBe("hologram");
   });
 
-  it("refuses a block without a type", () => {
-    expect(parseBlock({ title: "x" })).toBeNull();
-    expect(parseBlock("stack")).toBeNull();
+  it("drops a block whose type is empty", () => {
+    expect(blockOf({ type: "" })).toBeNull();
   });
 
-  it("drops a child that is not a block and keeps the others", () => {
-    const node = parseBlock({ type: "stack", children: [7, { type: "card" }, { title: "x" }] });
+  it("keeps the blocks of its children that have a type", () => {
+    const node = blockOf({ type: "stack", children: [{ type: "card" }, { type: "" }] });
     expect(node?.children.map((child) => child.type)).toEqual(["card"]);
   });
 
   it("reads the binding with its verb, params, select and refresh", () => {
-    const node = parseBlock({
+    const node = blockOf({
       type: "list",
       bind: {
         verb: ["sessions", "list"],
@@ -64,16 +63,16 @@ describe("parseBlock", () => {
   });
 
   it("drops a binding without a verb", () => {
-    expect(parseBlock({ type: "list", bind: { select: "/items" } })?.bind).toBeNull();
+    expect(blockOf({ type: "list", bind: { verb: [], select: "/items" } })?.bind).toBeNull();
   });
 
   it("falls back to the default tone when the tone is not one of the five", () => {
-    expect(parseBlock({ type: "notice", tone: "rainbow" })?.tone).toBe("");
-    expect(parseBlock({ type: "notice", tone: "danger" })?.tone).toBe("danger");
+    expect(blockOf({ type: "notice", tone: "rainbow" })?.tone).toBe("");
+    expect(blockOf({ type: "notice", tone: "danger" })?.tone).toBe("danger");
   });
 
   it("drops a format that is not known and keeps the field", () => {
-    const node = parseBlock({ type: "fields", fields: [{ path: "/x", format: "sparkle" }] });
+    const node = blockOf({ type: "fields", fields: [{ path: "/x", format: "sparkle" }] });
     expect(node?.fields).toEqual([{ label: "", path: "/x", format: "" }]);
   });
 });

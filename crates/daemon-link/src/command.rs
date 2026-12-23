@@ -680,7 +680,7 @@ mod tests {
     #[tokio::test]
     async fn a_refused_version_on_the_verb_table_reaches_the_caller() {
         let proxy = ProxyProgram::shell(
-            r#"read line; printf '{"protocol":3,"err":"commandes absentes"}\n'"#,
+            r#"read line; case "$line" in *'"commands"'*) printf '{"protocol":3,"err":"commandes absentes"}\n';; *) printf '{"protocol":2,"ok":"[]"}\n';; esac"#,
         );
         let error = proxy.run_command(&session_list()).await.unwrap_err();
         assert_eq!(error.code(), FailureCode::ProtocolUnsupported);

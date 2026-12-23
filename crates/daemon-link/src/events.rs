@@ -168,7 +168,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_line_that_is_not_an_object_is_left_to_the_listener() {
+    async fn a_line_that_is_not_an_object_stops_the_stream_before_the_listener() {
         let proxy = ProxyProgram::shell(r"printf 'pas du json\n'");
         let mut lines = Vec::new();
         let stop = proxy
@@ -177,8 +177,8 @@ mod tests {
                 ControlFlow::Continue(())
             })
             .await;
-        assert_eq!(stop.code(), FailureCode::StreamEnded);
-        assert_eq!(lines, ["pas du json"]);
+        assert_eq!(stop.code(), FailureCode::ProtocolUnsupported);
+        assert_eq!(lines, Vec::<String>::new());
     }
 
     #[tokio::test]

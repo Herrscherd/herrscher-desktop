@@ -354,14 +354,20 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
     {#if workspace.followFailure && !offline}
       <Column>
         <Card tone="warn">
-          <Step glyph={Unplug} tone="warn">{t("conversation.followLost")}</Step>
+          <Step glyph={Unplug} tone="warn"
+            >{workspace.followFailure.code === "protocol_unsupported"
+              ? failureLead(workspace.followFailure, t)
+              : t("conversation.followLost")}</Step
+          >
         </Card>
       </Column>
     {/if}
     {#if workspace.appFollowLost && !offline}
       <Column>
         <Card tone="warn">
-          <Step glyph={Unplug} tone="warn">{t("conversation.appFollowLost")}</Step>
+          <Step glyph={Unplug} tone="warn"
+            >{workspace.appFollowRefused ? t("failure.protocol_unsupported") : t("conversation.appFollowLost")}</Step
+          >
         </Card>
       </Column>
     {/if}

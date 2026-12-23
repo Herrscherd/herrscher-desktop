@@ -1,61 +1,34 @@
+import {
+  ApprovalAnsweredTextValues,
+  CaughtUpValueValues,
+  ClosedValueValues,
+  CompactTriggerValues,
+  ErrorValueValues,
+  EventTypeValues,
+  GapValueValues,
+  QueueOpValues,
+  ToolCallStateValues,
+  TurnOutcomeValues,
+} from "../protocol/constants";
+import { badFieldsOf, type ProtocolValidator, shapeErrorsOf } from "../protocol/guard";
+import type { MenuOption, MenuPayload, TodoItem } from "../protocol/types";
+import {
+  validateCompactionDone,
+  validateCompactionFailure,
+  validateEventFrame,
+  validateMenuPayload,
+  validateOutboundFrame,
+} from "../protocol/validators";
 import { type Notice, noticeOfRow } from "./health";
 
-export const PROTOCOL_VERSION = 2;
+export type EventType = (typeof EventTypeValues)[number];
+export type ToolState = (typeof ToolCallStateValues)[number];
+export type TurnOutcome = (typeof TurnOutcomeValues)[number];
+export type CompactTrigger = (typeof CompactTriggerValues)[number];
+export type ApprovalAnswer = (typeof ApprovalAnsweredTextValues)[number];
 
-export const SCHEMA_EVENT_TYPES = [
-  "chunk",
-  "thinking",
-  "status",
-  "tool_done",
-  "todos",
-  "subagent",
-  "reset",
-  "reply",
-  "abandoned",
-  "closed",
-  "notice",
-  "project",
-  "backend_notice",
-  "input",
-  "human",
-  "paused",
-  "interrupt",
-  "pick",
-  "language",
-  "menu",
-  "approval",
-  "approval_risk",
-  "approval_subject",
-  "approval_answered",
-  "compaction_started",
-  "compaction_done",
-  "compaction_failed",
-  "outbound_files",
-  "gap",
-  "caught_up",
-  "error",
-] as const;
-
-export const DAEMON_EVENT_TYPES = ["approval_answer", "approval_ask"] as const;
-
-export const EVENT_TYPES = [...SCHEMA_EVENT_TYPES, ...DAEMON_EVENT_TYPES] as const;
-
-export type EventType = (typeof EVENT_TYPES)[number];
-
-const TOOL_STATES = ["started", "succeeded", "failed"] as const;
-const TURN_OUTCOMES = ["failed", "interrupted"] as const;
-const TRIGGERS = ["manual", "automatic"] as const;
-const APPROVAL_ANSWERS = ["allow", "deny", "expired", "ended"] as const;
 const APPROVAL_RISKS = ["low", "medium", "high"] as const;
-const GAP_VALUES = ["expired", "dropped"] as const;
-const CAUGHT_UP_STATES = ["idle", "running", "empty"] as const;
-const CURSOR_ERRORS = ["malformed_cursor"] as const;
-const CLOSED_VALUES = ["renamed"] as const;
 
-export type ToolState = (typeof TOOL_STATES)[number];
-export type TurnOutcome = (typeof TURN_OUTCOMES)[number];
-export type CompactTrigger = (typeof TRIGGERS)[number];
-export type ApprovalAnswer = (typeof APPROVAL_ANSWERS)[number];
 export type ApprovalRisk = (typeof APPROVAL_RISKS)[number];
 
 export interface ToolCall {
@@ -68,11 +41,6 @@ export interface ToolCall {
   at: number | null;
 }
 
-export interface TodoItem {
-  text: string;
-  state: string;
-}
-
 export interface Subagent {
   id: string;
   name: string;
@@ -80,15 +48,7 @@ export interface Subagent {
   state: string;
 }
 
-export interface MenuOption {
-  label: string;
-  value: string;
-}
-
-export interface MenuPayload {
-  prompt: string;
-  options: MenuOption[];
-}
+export type { MenuOption, MenuPayload, TodoItem };
 
 export interface OutboundFile {
   name: string;
@@ -131,7 +91,7 @@ export type EventFrame =
       }
     >
   | Frame<"abandoned">
-  | Frame<"closed", { value: (typeof CLOSED_VALUES)[number] | null }>
+  | Frame<"closed", { value: (typeof ClosedValueValues)[number] | null }>
   | Frame<"notice", { value: string | null; notice: Notice | null }>
   | Frame<"project", { project: string | null }>
   | Frame<"backend_notice", { value: string | null }>
@@ -154,18 +114,15 @@ export type EventFrame =
   | Frame<"approval", { value: string | null; deadline: string | null }>
   | Frame<"approval_risk", { value: string | null; risk: ApprovalRisk | null }>
   | Frame<"approval_subject", { value: string | null }>
-  | Frame<"approval_ask", { value: string | null }>
-  | Frame<
-      "approval_answered" | "approval_answer",
-      { value: string | null; answer: ApprovalAnswer | null }
-    >
+  | Frame<"approval_answered", { value: string | null; answer: ApprovalAnswer | null }>
   | Frame<"compaction_started", { trigger: CompactTrigger | null }>
   | Frame<"compaction_done", { trigger: CompactTrigger | null }>
   | Frame<"compaction_failed", { trigger: CompactTrigger | null; reason: string | null }>
   | Frame<"outbound_files", { files: OutboundFile[]; refused: string[] }>
-  | Frame<"gap", { value: (typeof GAP_VALUES)[number] | null }>
-  | Frame<"caught_up", { value: (typeof CAUGHT_UP_STATES)[number] | null }>
-  | Frame<"error", { value: (typeof CURSOR_ERRORS)[number] | null }>;
+  | Frame<"gap", { value: (typeof GapValueValues)[number] | null }>
+  | Frame<"caught_up", { value: (typeof CaughtUpValueValues)[number] | null }>
+  | Frame<"queue", { value: string | null; op: (typeof QueueOpValues)[number] | null }>
+  | Frame<"error", { value: (typeof ErrorValueValues)[number] | null }>;
 
 export type MalformedReason =
   | "invalid_json"
@@ -184,137 +141,25 @@ export type DecodedEvent =
 
 type Fields = Record<string, unknown>;
 
-type Check = (value: unknown) => boolean;
+const ENVELOPE_REASONS: Readonly<Record<string, Exclude<MalformedReason, "bad_field">>> = {
+  protocol: "bad_protocol",
+  session: "bad_session",
+  seq: "bad_seq",
+};
+
+const EMBEDDED_VALIDATORS: Readonly<Partial<Record<EventType, ProtocolValidator<unknown>>>> = {
+  menu: validateMenuPayload,
+  compaction_done: validateCompactionDone,
+  compaction_failed: validateCompactionFailure,
+  outbound_files: validateOutboundFrame,
+};
 
 function isFields(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isAbsent(value: unknown): boolean {
-  return value === undefined;
-}
-
-const isText: Check = (value) => typeof value === "string";
-const isFlag: Check = (value) => typeof value === "boolean";
-const isCost: Check = (value) => typeof value === "number";
-const isCount: Check = (value) => typeof value === "number" && Number.isInteger(value);
-const isNonNegativeCount: Check = (value) =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0;
-
-function shapeOf(fields: Record<string, Check>): Check {
-  return (value) =>
-    isFields(value) &&
-    Object.entries(fields).every(([name, check]) => isAbsent(value[name]) || check(value[name]));
-}
-
-function arrayOf(item: Check): Check {
-  return (value) => Array.isArray(value) && value.every((entry) => item(entry));
-}
-
-function embeddedOf(shape: Check): Check {
-  return (value) => {
-    if (!isText(value)) {
-      return false;
-    }
-    if (value === "") {
-      return true;
-    }
-    const fields = embeddedFields(value);
-    return fields !== null && shape(fields);
-  };
-}
-
-const toolCallShape = shapeOf({
-  id: isText,
-  tool: isText,
-  detail: isText,
-  state: isText,
-  error: isText,
-  at: isText,
-  output_bytes: isCount,
-});
-
-const subagentShape = shapeOf({ id: isText, name: isText, kind: isText, state: isText });
-
-const todoShape = shapeOf({ text: isText, state: isText });
-
-const menuShape = shapeOf({
-  prompt: isText,
-  options: arrayOf(shapeOf({ label: isText, value: isText })),
-});
-
-const compactionShape = shapeOf({ trigger: isText, reason: isText });
-
-const outboundShape = shapeOf({
-  files: arrayOf(shapeOf({ name: isText, content_type: isText })),
-  refused: arrayOf(isText),
-});
-
-const injectedShape = shapeOf({
-  part: isText,
-  tokens: isNonNegativeCount,
-  items: isNonNegativeCount,
-});
-
-const FIELD_CHECKS: Record<EventType, Record<string, Check>> = {
-  chunk: { text: isText },
-  thinking: { text: isText },
-  status: { text: isText, tool_call: toolCallShape },
-  tool_done: { tool_call: toolCallShape },
-  todos: { todos: arrayOf(todoShape) },
-  subagent: { subagent: subagentShape },
-  reset: {},
-  reply: {
-    text: isText,
-    done: isFlag,
-    outcome: isText,
-    cost: isCost,
-    injected: arrayOf(injectedShape),
-  },
-  abandoned: {},
-  closed: { value: isText },
-  notice: { value: isText },
-  project: { project: isText },
-  backend_notice: { value: isText },
-  input: { value: isText },
-  human: {
-    who: isText,
-    text: isText,
-    attachments: arrayOf(isText),
-    origin: isText,
-    delegated: isFlag,
-  },
-  paused: {},
-  interrupt: {},
-  pick: { value: isText },
-  language: { value: isText },
-  menu: { value: embeddedOf(menuShape) },
-  approval: { value: isText, text: isText },
-  approval_risk: { value: isText, text: isText },
-  approval_subject: { value: isText },
-  approval_ask: { value: isText },
-  approval_answered: { value: isText, text: isText },
-  approval_answer: { value: isText, text: isText },
-  compaction_started: { value: isText },
-  compaction_done: { value: embeddedOf(compactionShape) },
-  compaction_failed: { value: embeddedOf(compactionShape) },
-  outbound_files: { value: embeddedOf(outboundShape) },
-  gap: { value: isText },
-  caught_up: { value: isText },
-  error: { value: isText },
-};
-
-function badFieldOf(t: EventType, fields: Fields): string | null {
-  for (const [name, check] of Object.entries(FIELD_CHECKS[t])) {
-    if (!isAbsent(fields[name]) && !check(fields[name])) {
-      return name;
-    }
-  }
-  return null;
-}
-
 function isEventType(value: string): value is EventType {
-  return (EVENT_TYPES as readonly string[]).includes(value);
+  return (EventTypeValues as readonly string[]).includes(value);
 }
 
 function choice<Option extends string>(value: unknown, options: readonly Option[]): Option | null {
@@ -327,6 +172,10 @@ function textOf(value: unknown): string {
 
 function nullableText(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
+}
+
+function stringOf(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
 }
 
 function integerOf(value: unknown): number | null {
@@ -355,12 +204,20 @@ function embeddedFields(value: unknown): Fields | null {
   }
 }
 
+function instantOf(value: unknown): number | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const milliseconds = Date.parse(value);
+  return Number.isNaN(milliseconds) ? null : milliseconds;
+}
+
 function toolCallOf(value: unknown): ToolCall | null {
   if (!isFields(value)) {
     return null;
   }
   const id = textOf(value.id);
-  const state = choice(value.state, TOOL_STATES);
+  const state = choice(value.state, ToolCallStateValues);
   if (id === "" || state === null) {
     return null;
   }
@@ -377,14 +234,6 @@ function toolCallOf(value: unknown): ToolCall | null {
   };
 }
 
-function instantOf(value: unknown): number | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const milliseconds = Date.parse(value);
-  return Number.isNaN(milliseconds) ? null : milliseconds;
-}
-
 function subagentOf(value: unknown): Subagent | null {
   if (!isFields(value)) {
     return null;
@@ -397,15 +246,15 @@ function subagentOf(value: unknown): Subagent | null {
   };
 }
 
-function todoOf(value: unknown) {
+function todoOf(value: unknown): TodoItem | null {
   return isFields(value) ? { text: textOf(value.text), state: textOf(value.state) } : null;
 }
 
-function menuOptionOf(value: unknown) {
+function menuOptionOf(value: unknown): MenuOption | null {
   return isFields(value) ? { label: textOf(value.label), value: textOf(value.value) } : null;
 }
 
-function outboundFileOf(value: unknown) {
+function outboundFileOf(value: unknown): OutboundFile | null {
   return isFields(value)
     ? { name: textOf(value.name), contentType: textOf(value.content_type) }
     : null;
@@ -434,14 +283,9 @@ function menuOf(value: unknown): MenuPayload | null {
   };
 }
 
-function stringOf(value: unknown): string | null {
-  return typeof value === "string" ? value : null;
-}
-
 function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFrame {
   switch (t) {
     case "chunk":
-      return { ...envelope, t, text: textOf(fields.text) };
     case "thinking":
       return { ...envelope, t, text: textOf(fields.text) };
     case "status":
@@ -453,6 +297,9 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "subagent":
       return { ...envelope, t, subagent: subagentOf(fields.subagent) };
     case "reset":
+    case "abandoned":
+    case "paused":
+    case "interrupt":
       return { ...envelope, t };
     case "reply":
       return {
@@ -460,16 +307,12 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         t,
         text: textOf(fields.text),
         done: fields.done === true,
-        outcome: choice(fields.outcome, TURN_OUTCOMES),
+        outcome: choice(fields.outcome, TurnOutcomeValues),
         cost: typeof fields.cost === "number" && Number.isFinite(fields.cost) ? fields.cost : 0,
         injected: listOf(fields.injected, injectedBlockOf),
       };
-    case "abandoned":
-      return { ...envelope, t };
     case "closed":
-      return { ...envelope, t, value: choice(fields.value, CLOSED_VALUES) };
-    case "project":
-      return { ...envelope, t, project: nullableText(fields.project) };
+      return { ...envelope, t, value: choice(fields.value, ClosedValueValues) };
     case "notice":
       return {
         ...envelope,
@@ -477,13 +320,26 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         value: nullableText(fields.value),
         notice: noticeOfRow(fields.notice),
       };
+    case "project":
+      return { ...envelope, t, project: nullableText(fields.project) };
     case "backend_notice":
     case "input":
     case "pick":
     case "language":
     case "approval_subject":
-    case "approval_ask":
       return { ...envelope, t, value: nullableText(fields.value) };
+    case "human":
+      return {
+        ...envelope,
+        t,
+        who: textOf(fields.who),
+        text: textOf(fields.text),
+        attachments: listOf(fields.attachments, stringOf),
+        origin: nullableText(fields.origin),
+        delegated: fields.delegated === true,
+      };
+    case "menu":
+      return { ...envelope, t, menu: menuOf(fields.value) };
     case "approval":
       return {
         ...envelope,
@@ -498,39 +354,27 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         value: nullableText(fields.value),
         risk: choice(fields.text, APPROVAL_RISKS),
       };
-    case "human":
-      return {
-        ...envelope,
-        t,
-        who: textOf(fields.who),
-        text: textOf(fields.text),
-        attachments: listOf(fields.attachments, stringOf),
-        origin: nullableText(fields.origin),
-        delegated: fields.delegated === true,
-      };
-    case "paused":
-    case "interrupt":
-      return { ...envelope, t };
-    case "menu":
-      return { ...envelope, t, menu: menuOf(fields.value) };
     case "approval_answered":
-    case "approval_answer":
       return {
         ...envelope,
         t,
         value: nullableText(fields.value),
-        answer: choice(fields.text, APPROVAL_ANSWERS),
+        answer: choice(fields.text, ApprovalAnsweredTextValues),
       };
     case "compaction_started":
-      return { ...envelope, t, trigger: choice(fields.value, TRIGGERS) };
+      return { ...envelope, t, trigger: choice(fields.value, CompactTriggerValues) };
     case "compaction_done":
-      return { ...envelope, t, trigger: choice(embeddedFields(fields.value)?.trigger, TRIGGERS) };
+      return {
+        ...envelope,
+        t,
+        trigger: choice(embeddedFields(fields.value)?.trigger, CompactTriggerValues),
+      };
     case "compaction_failed": {
       const failure = embeddedFields(fields.value);
       return {
         ...envelope,
         t,
-        trigger: choice(failure?.trigger, TRIGGERS),
+        trigger: choice(failure?.trigger, CompactTriggerValues),
         reason: nullableText(failure?.reason),
       };
     }
@@ -544,44 +388,70 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
       };
     }
     case "gap":
-      return { ...envelope, t, value: choice(fields.value, GAP_VALUES) };
+      return { ...envelope, t, value: choice(fields.value, GapValueValues) };
     case "caught_up":
-      return { ...envelope, t, value: choice(fields.value, CAUGHT_UP_STATES) };
+      return { ...envelope, t, value: choice(fields.value, CaughtUpValueValues) };
+    case "queue":
+      return {
+        ...envelope,
+        t,
+        value: nullableText(fields.value),
+        op: choice(isFields(fields.queue) ? fields.queue.op : null, QueueOpValues),
+      };
     case "error":
-      return { ...envelope, t, value: choice(fields.value, CURSOR_ERRORS) };
+      return { ...envelope, t, value: choice(fields.value, ErrorValueValues) };
   }
+}
+
+function isMalformedEmbedded(t: EventType, fields: Fields): boolean {
+  const validate = EMBEDDED_VALIDATORS[t];
+  const value = fields.value;
+  if (validate === undefined || typeof value !== "string" || value === "") {
+    return false;
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(value);
+  } catch {
+    return true;
+  }
+  validate(payload);
+  return shapeErrorsOf(validate).length > 0;
 }
 
 export function decodeEventFrame(raw: unknown): DecodedEvent {
   if (!isFields(raw)) {
     return { kind: "malformed", reason: "not_object" };
   }
-  const t = textOf(raw.t);
-  if (t === "") {
+  if (textOf(raw.t) === "") {
     return { kind: "malformed", reason: "missing_type" };
   }
-  if (raw.protocol !== undefined && integerOf(raw.protocol) === null) {
-    return { kind: "malformed", reason: "bad_protocol" };
+  validateEventFrame(raw);
+  const badFields = badFieldsOf(validateEventFrame);
+  for (const [field, reason] of Object.entries(ENVELOPE_REASONS)) {
+    if (badFields.includes(field)) {
+      return { kind: "malformed", reason };
+    }
   }
-  if (raw.session !== undefined && typeof raw.session !== "string") {
-    return { kind: "malformed", reason: "bad_session" };
+  const t = textOf(raw.t);
+  const session = textOf(raw.session);
+  const protocol = integerOf(raw.protocol);
+  if (!isEventType(t)) {
+    return { kind: "unknown", t, session, protocol, raw };
   }
-  if (raw.seq !== undefined && integerOf(raw.seq) === null) {
-    return { kind: "malformed", reason: "bad_seq" };
+  const field = badFields[0];
+  if (field !== undefined) {
+    return { kind: "malformed", reason: "bad_field", field, session };
+  }
+  if (isMalformedEmbedded(t, raw)) {
+    return { kind: "malformed", reason: "bad_field", field: "value", session };
   }
   const envelope: Envelope = {
-    protocol: integerOf(raw.protocol),
-    session: textOf(raw.session),
+    protocol,
+    session,
     seq: integerOf(raw.seq) ?? 0,
     atMs: integerOf(raw.at_ms),
   };
-  if (!isEventType(t)) {
-    return { kind: "unknown", t, session: envelope.session, protocol: envelope.protocol, raw };
-  }
-  const field = badFieldOf(t, raw);
-  if (field !== null) {
-    return { kind: "malformed", reason: "bad_field", field, session: envelope.session };
-  }
   return { kind: "frame", frame: decodeKnown(t, envelope, raw) };
 }
 

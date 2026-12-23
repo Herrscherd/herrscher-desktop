@@ -22,7 +22,7 @@ pub(crate) fn check_reply(line: &str) -> Result<(), LinkError> {
 pub(crate) fn check_event(line: &str) -> Result<(), LinkError> {
     match declared_version(line) {
         Ok(declared) => supported(declared),
-        Err(_not_an_object) => Ok(()),
+        Err(_not_an_object) => supported(None),
     }
 }
 

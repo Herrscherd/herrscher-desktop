@@ -879,6 +879,12 @@ pub struct EventFrame {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
+    pub queue: ::std::option::Option<QueueChange>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
     pub resume: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
@@ -1077,6 +1083,8 @@ pub enum EventFrameT {
     Gap,
     #[serde(rename = "caught_up")]
     CaughtUp,
+    #[serde(rename = "queue")]
+    Queue,
     #[serde(rename = "error")]
     Error,
 }
@@ -1129,6 +1137,7 @@ impl ::std::fmt::Display for EventFrameT {
             Self::OutboundFiles => f.write_str("outbound_files"),
             Self::Gap => f.write_str("gap"),
             Self::CaughtUp => f.write_str("caught_up"),
+            Self::Queue => f.write_str("queue"),
             Self::Error => f.write_str("error"),
         }
     }
@@ -1169,6 +1178,7 @@ impl ::std::str::FromStr for EventFrameT {
             "outbound_files" => Ok(Self::OutboundFiles),
             "gap" => Ok(Self::Gap),
             "caught_up" => Ok(Self::CaughtUp),
+            "queue" => Ok(Self::Queue),
             "error" => Ok(Self::Error),
             _ => Err("invalid value".into()),
         }
@@ -1253,6 +1263,8 @@ pub struct InjectedPart {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub items: ::std::option::Option<u64>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub keys: ::std::vec::Vec<::std::string::String>,
     pub part: ::std::string::String,
     pub tokens: u64,
 }
@@ -1497,6 +1509,21 @@ impl ::std::str::FromStr for PullRequestState {
             _ => Err("invalid value".into()),
         }
     }
+}
+///`QueueChange`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub struct QueueChange {
+    pub op: ::std::string::String,
 }
 ///`SessionInfo`
 #[derive(
@@ -2300,6 +2327,8 @@ pub struct UiBlock {
     pub tone: ::std::option::Option<::std::string::String>,
     #[serde(rename = "type")]
     pub type_: ::std::string::String,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub writes: ::std::vec::Vec<::std::string::String>,
 }
 ///`UiBundle`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
