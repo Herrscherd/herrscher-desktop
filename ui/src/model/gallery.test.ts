@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBlock } from "./blockTree";
+import { blockOf } from "./blockTree";
 import {
   agentsWithAccess,
   opensToAgent,
@@ -271,17 +271,17 @@ describe("the view a plugin declares", () => {
   const bind = { verb: ["pictures", "list"] };
 
   it("is a gallery of the bound family with its declared writes", () => {
-    const root = parseBlock({ type: "gallery", bind, writes: ["annotate"] });
+    const root = blockOf({ type: "gallery", bind, writes: ["annotate"] });
     expect(gallerySourceOf(root)).toEqual({ family: "pictures", writes: ["annotate"] });
-    expect(gallerySourceOf(parseBlock({ type: "gallery", bind }))).toEqual({
+    expect(gallerySourceOf(blockOf({ type: "gallery", bind }))).toEqual({
       family: "pictures",
       writes: [],
     });
   });
 
   it("is no gallery without a family or with another block", () => {
-    expect(gallerySourceOf(parseBlock({ type: "gallery" }))).toBeNull();
-    expect(gallerySourceOf(parseBlock({ type: "list", bind }))).toBeNull();
+    expect(gallerySourceOf(blockOf({ type: "gallery" }))).toBeNull();
+    expect(gallerySourceOf(blockOf({ type: "list", bind }))).toBeNull();
     expect(gallerySourceOf(null)).toBeNull();
   });
 });

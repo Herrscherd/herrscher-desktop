@@ -20,3 +20,18 @@ export function badFieldsOf(validate: ProtocolValidator<unknown>): string[] {
   });
   return [...new Set(fields)];
 }
+
+const TOLERATED_KEYWORDS: ReadonlySet<string> = new Set([
+  "required",
+  "enum",
+  "minLength",
+  "maxLength",
+  "maxItems",
+]);
+
+export function tolerates<T>(validate: ProtocolValidator<T>, data: unknown): data is Partial<T> {
+  return (
+    validate(data) ||
+    (validate.errors ?? []).every((error) => TOLERATED_KEYWORDS.has(error.keyword))
+  );
+}

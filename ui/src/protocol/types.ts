@@ -61,718 +61,114 @@ export interface Notice {
   code: number;
     args?:
     | []
+    | [NoticeArg]
+    | [NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg]
+    | [NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg, NoticeArg]
     | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg
       ]
     | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg
       ]
     | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg
       ]
     | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg
       ]
     | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg
       ]
     | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
-      ]
-    | [
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        },
-        {
-                    name: string;
-          kind: number;
-          value: unknown;
-        }
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg,
+        NoticeArg
       ];
+}
+export interface NoticeArg {
+    name: string;
+  kind: number;
+  value: unknown;
 }
 export interface CompactionFailure {
   trigger: CompactTrigger;

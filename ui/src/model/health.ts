@@ -1,5 +1,8 @@
 import type { MessageKey, MessageParams, Translate } from "../i18n";
 import { NoticeParams } from "../protocol/constants";
+import { tolerates } from "../protocol/guard";
+import type * as Wire from "../protocol/types";
+import { validateNotice, validateNoticeArg } from "../protocol/validators";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
 import { vendorHealthGroup, vendorLabel } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
@@ -24,15 +27,9 @@ const pluginsGroup: HealthGroup = "plugins";
 const textArgKind = 1;
 const remedyRunCode = 43;
 
-export interface NoticeArg {
-  name: string;
-  value: string;
-}
+export type NoticeArg = Pick<Wire.NoticeArg, "name"> & { value: string };
 
-export interface Notice {
-  code: number;
-  args: NoticeArg[];
-}
+export type Notice = Pick<Wire.Notice, "code"> & { args: NoticeArg[] };
 
 export interface HealthCheck {
   group: HealthGroup;
@@ -77,20 +74,25 @@ export function parseNotice(value: string): Notice | null {
 }
 
 export function noticeOfRow(decoded: unknown): Notice | null {
-  if (!isRow(decoded) || typeof decoded.code !== "number" || !Number.isInteger(decoded.code)) {
+  if (!isRow(decoded)) {
     return null;
   }
-  const args: NoticeArg[] = [];
-  for (const arg of Array.isArray(decoded.args) ? decoded.args : []) {
-    if (!isRow(arg) || arg.kind !== textArgKind) {
-      continue;
-    }
-    const name = text(arg, "name");
-    if (name !== "" && typeof arg.value === "string") {
-      args.push({ name, value: arg.value });
-    }
+  const args = Array.isArray(decoded.args) ? decoded.args.flatMap(textArgOf) : [];
+  const notice = { ...decoded, args };
+  return tolerates(validateNotice, notice) && notice.code !== undefined
+    ? { code: notice.code, args }
+    : null;
+}
+
+function textArgOf(arg: unknown): NoticeArg[] {
+  if (!tolerates(validateNoticeArg, arg)) {
+    return [];
   }
-  return { code: decoded.code, args };
+  const name = arg.name ?? "";
+  if (arg.kind !== textArgKind || name === "" || typeof arg.value !== "string") {
+    return [];
+  }
+  return [{ name, value: arg.value }];
 }
 
 function parseCheck(value: unknown): HealthCheck | null {

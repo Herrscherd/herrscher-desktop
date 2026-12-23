@@ -18,6 +18,10 @@ const validatedDefinitions = [
   "CompactionDone",
   "CompactionFailure",
   "OutboundFrame",
+  "Notice",
+  "NoticeArg",
+  "UIBundle",
+  "UICatalogBundle",
 ];
 
 type Schema = {
@@ -44,6 +48,29 @@ type Branch = {
 };
 
 const schema = JSON.parse(readFileSync(schemaFile, "utf8")) as Schema;
+
+function withNoticeArg(source: Schema): Schema {
+  const notice = source.$defs.Notice as {
+    properties: { args: { items: Definition } };
+  };
+  const arg = notice.properties.args.items;
+  return {
+    ...source,
+    $defs: {
+      ...source.$defs,
+      NoticeArg: arg,
+      Notice: {
+        ...notice,
+        properties: {
+          ...notice.properties,
+          args: { ...notice.properties.args, items: { $ref: "#/$defs/NoticeArg" } },
+        },
+      },
+    },
+  };
+}
+
+const derived = withNoticeArg(schema);
 
 function pascal(name: string): string {
   return name
@@ -140,7 +167,7 @@ function validatorsSource(): { js: string; declarations: string } {
     validateFormats: false,
     code: { source: true, esm: true },
   });
-  ajv.addSchema(tolerant(schema));
+  ajv.addSchema(tolerant(derived));
   const exported: Record<string, string> = {};
   for (const name of validatedDefinitions) {
     exported[`validate${name}`] = `${schema.$id}#/$defs/${name}`;
@@ -160,7 +187,7 @@ function validatorsSource(): { js: string; declarations: string } {
 }
 
 async function typesSource(): Promise<string> {
-  const source = await compile(schema as unknown as Parameters<typeof compile>[0], "Protocol", {
+  const source = await compile(derived as unknown as Parameters<typeof compile>[0], "Protocol", {
     bannerComment: `/* ${generatedFrom} */`,
     additionalProperties: false,
     unreachableDefinitions: true,

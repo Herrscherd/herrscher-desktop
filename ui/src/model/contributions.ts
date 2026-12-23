@@ -1,12 +1,16 @@
+import { tolerates } from "../protocol/guard";
+import type * as Wire from "../protocol/types";
+import { validateUIBundle } from "../protocol/validators";
 import {
   type ActionNode,
+  actionOf,
   type BlockNode,
   type BlockTone,
+  bindingOf,
+  blockOf,
   oneOfTone,
-  parseAction,
-  parseBlock,
 } from "./blockTree";
-import { decodeJson, isRow, type Row } from "./wire";
+import { decodeJson } from "./wire";
 
 export const maxSurfaceItems = 64;
 
@@ -100,254 +104,163 @@ export function parseContributions(json: string): UIBundle[] | null {
   if (!Array.isArray(decoded)) {
     return null;
   }
-  return decoded.flatMap((item) => parseBundle(item) ?? []);
+  return decoded.flatMap((item) =>
+    tolerates(validateUIBundle, item) ? (bundleOf(item) ?? []) : [],
+  );
 }
 
-function parseBundle(value: unknown): UIBundle | null {
-  if (!isRow(value)) {
+function bundleOf(bundle: Partial<Wire.UIBundle>): UIBundle | null {
+  const kind = bundle.kind ?? "";
+  if (kind === "") {
     return null;
   }
-  const kind = stringOf(value, "kind");
-  if (kind === null || kind === "" || !isRow(value.declaration)) {
-    return null;
-  }
-  const declaration = value.declaration;
-  const views = parseViews(declaration);
+  const declaration = bundle.declaration ?? {};
+  const views = (declaration.views ?? []).flatMap(viewOf);
   return {
     kind,
-    declaration: {
-      brand: stringOf(declaration, "brand") ?? "",
-      rail: parseRail(declaration, views),
-      views,
-      settings: parseSettings(declaration),
-      panels: parsePanels(declaration),
-      menus: parseMenus(declaration),
-      palette: listOf(declaration, "palette")
-        .flatMap((item) => parseAction(item) ?? [])
-        .slice(0, maxSurfaceItems),
-      status: parseStatus(declaration, views),
-      notices: parseNotices(declaration),
-      widgets: parseWidgets(declaration),
-    },
-    icons: parseIcons(value.icons),
+    declaration: declarationOf(declaration, views),
+    icons: iconsOf(bundle.icons ?? {}),
   };
 }
 
-function parseViews(declaration: Row): UIView[] {
-  return listOf(declaration, "views").flatMap((item) => {
-    if (!isRow(item)) {
-      return [];
-    }
-    const id = stringOf(item, "id");
-    const title = stringOf(item, "title");
-    if (!nonEmpty(id) || !nonEmpty(title)) {
-      return [];
-    }
-    return [{ id, title, params: stringsOf(item, "params"), root: parseBlock(item.root) }];
-  });
+function declarationOf(declaration: Partial<Wire.UIDeclaration>, views: UIView[]): UIDeclaration {
+  return {
+    brand: declaration.brand ?? "",
+    rail: (declaration.rail ?? []).flatMap((entry) => railOf(entry, views)),
+    views,
+    settings: (declaration.settings ?? []).flatMap(settingsOf),
+    panels: (declaration.panels ?? []).flatMap(panelOf).slice(0, maxSurfaceItems),
+    menus: (declaration.menus ?? []).flatMap(menuOf).slice(0, maxSurfaceItems),
+    palette: (declaration.palette ?? [])
+      .flatMap((item) => actionOf(item) ?? [])
+      .slice(0, maxSurfaceItems),
+    status: (declaration.status ?? [])
+      .flatMap((item) => statusOf(item, views))
+      .slice(0, maxSurfaceItems),
+    notices: (declaration.notices ?? []).flatMap(noticeOf).slice(0, maxSurfaceItems),
+    widgets: (declaration.widgets ?? []).flatMap(widgetOf).slice(0, maxSurfaceItems),
+  };
 }
 
-function parseRail(declaration: Row, views: UIView[]): UIRailEntry[] {
-  return listOf(declaration, "rail").flatMap((item) => {
-    if (!isRow(item)) {
-      return [];
-    }
-    const id = stringOf(item, "id");
-    const label = stringOf(item, "label");
-    const opens = stringOf(item, "opens");
-    if (!nonEmpty(id) || !nonEmpty(label) || !nonEmpty(opens)) {
-      return [];
-    }
-    if (!views.some((view) => view.id === opens)) {
-      return [];
-    }
-    return [
-      {
-        id,
-        label,
-        description: optionalString(item, "description"),
-        icon: optionalString(item, "icon"),
-        order: optionalNumber(item, "order"),
-        opens,
-        badge: parseBoundStat(label, item.badge),
-      },
-    ];
-  });
-}
-
-function parseBoundStat(title: string, bind: unknown): BlockNode | null {
-  const root = parseBlock({ type: "stat", title, bind });
-  return root === null || root.bind === null ? null : root;
-}
-
-function parseSettings(declaration: Row): UISettingsPage[] {
-  return listOf(declaration, "settings").flatMap((item) => {
-    if (!isRow(item)) {
-      return [];
-    }
-    const id = stringOf(item, "id");
-    const title = stringOf(item, "title");
-    if (!nonEmpty(id) || !nonEmpty(title)) {
-      return [];
-    }
-    return [
-      {
-        id,
-        title,
-        icon: optionalString(item, "icon"),
-        order: optionalNumber(item, "order"),
-        settings: stringsOf(item, "settings"),
-        root: parseBlock(item.root),
-      },
-    ];
-  });
-}
-
-function parsePanels(declaration: Row): UIPanel[] {
-  return listOf(declaration, "panels")
-    .flatMap((item) => {
-      if (!isRow(item)) {
-        return [];
-      }
-      const id = stringOf(item, "id");
-      const title = stringOf(item, "title");
-      const object = objectOf(item.object);
-      const root = parseBlock(item.root);
-      if (!nonEmpty(id) || !nonEmpty(title) || object === null || root === null) {
-        return [];
-      }
-      return [{ id, title, icon: optionalString(item, "icon"), object, root }];
-    })
-    .slice(0, maxSurfaceItems);
-}
-
-function parseMenus(declaration: Row): UIMenuItem[] {
-  return listOf(declaration, "menus")
-    .flatMap((item) => {
-      if (!isRow(item)) {
-        return [];
-      }
-      const object = objectOf(item.object);
-      const action = parseAction(item.action);
-      if (object === null || action === null) {
-        return [];
-      }
-      return [{ object, action }];
-    })
-    .slice(0, maxSurfaceItems);
-}
-
-function objectOf(value: unknown): UIObject | null {
-  return typeof value === "string" && (uiObjects as readonly string[]).includes(value)
-    ? (value as UIObject)
-    : null;
-}
-
-function parseStatus(declaration: Row, views: UIView[]): UIStatusItem[] {
-  return listOf(declaration, "status")
-    .flatMap((item) => {
-      if (!isRow(item)) {
-        return [];
-      }
-      const id = stringOf(item, "id");
-      const label = stringOf(item, "label");
-      if (!nonEmpty(id) || !nonEmpty(label)) {
-        return [];
-      }
-      const root = parseBoundStat(label, item.bind);
-      if (root === null) {
-        return [];
-      }
-      const opens = optionalString(item, "opens");
-      return [
-        {
-          id,
-          label,
-          icon: optionalString(item, "icon"),
-          opens: views.some((view) => view.id === opens) ? opens : "",
-          root,
-        },
-      ];
-    })
-    .slice(0, maxSurfaceItems);
-}
-
-function parseNotices(declaration: Row): UINoticeCategory[] {
-  return listOf(declaration, "notices")
-    .flatMap((item) => {
-      if (!isRow(item)) {
-        return [];
-      }
-      const id = stringOf(item, "id");
-      const label = stringOf(item, "label");
-      if (!nonEmpty(id) || !nonEmpty(label)) {
-        return [];
-      }
-      return [
-        {
-          id,
-          label,
-          icon: optionalString(item, "icon"),
-          tone: oneOfTone(optionalString(item, "tone")),
-        },
-      ];
-    })
-    .slice(0, maxSurfaceItems);
-}
-
-function parseWidgets(declaration: Row): UIWidget[] {
-  return listOf(declaration, "widgets")
-    .flatMap((item) => {
-      if (!isRow(item)) {
-        return [];
-      }
-      const id = stringOf(item, "id");
-      const title = stringOf(item, "title");
-      const root = parseBlock(item.root);
-      if (!nonEmpty(id) || !nonEmpty(title) || root === null) {
-        return [];
-      }
-      return [{ id, title, icon: optionalString(item, "icon"), root }];
-    })
-    .slice(0, maxSurfaceItems);
-}
-
-function parseIcons(value: unknown): Record<string, string> {
-  if (!isRow(value)) {
-    return {};
+function viewOf(view: Partial<Wire.UIView>): UIView[] {
+  const id = view.id ?? "";
+  const title = view.title ?? "";
+  if (id === "" || title === "") {
+    return [];
   }
-  const icons: Record<string, string> = {};
-  for (const [name, svg] of Object.entries(value)) {
-    if (name.endsWith(".svg") && typeof svg === "string") {
-      icons[name] = svg;
-    }
+  return [{ id, title, params: view.params ?? [], root: blockOrNull(view.root) }];
+}
+
+function railOf(entry: Partial<Wire.UIRailEntry>, views: UIView[]): UIRailEntry[] {
+  const id = entry.id ?? "";
+  const label = entry.label ?? "";
+  const opens = entry.opens ?? "";
+  if (id === "" || label === "" || opens === "" || !views.some((view) => view.id === opens)) {
+    return [];
   }
-  return icons;
+  return [
+    {
+      id,
+      label,
+      description: entry.description ?? "",
+      icon: entry.icon ?? "",
+      order: entry.order ?? 0,
+      opens,
+      badge: statOf(label, entry.badge),
+    },
+  ];
 }
 
-function listOf(row: Row, key: string): unknown[] {
-  const value = row[key];
-  return Array.isArray(value) ? value : [];
+function statOf(title: string, bind: Partial<Wire.UIBinding> | undefined): BlockNode | null {
+  const root = blockOf({ type: "stat", title });
+  const binding = bind === undefined ? null : bindingOf(bind);
+  return root === null || binding === null ? null : { ...root, bind: binding };
 }
 
-function stringsOf(row: Row, key: string): string[] {
-  return listOf(row, key).filter((item): item is string => typeof item === "string");
+function settingsOf(page: Partial<Wire.UISettingsPage>): UISettingsPage[] {
+  const id = page.id ?? "";
+  const title = page.title ?? "";
+  if (id === "" || title === "") {
+    return [];
+  }
+  return [
+    {
+      id,
+      title,
+      icon: page.icon ?? "",
+      order: page.order ?? 0,
+      settings: page.settings ?? [],
+      root: blockOrNull(page.root),
+    },
+  ];
 }
 
-function stringOf(row: Row, key: string): string | null {
-  const value = row[key];
-  return typeof value === "string" ? value : null;
+function panelOf(panel: Partial<Wire.UIPanel>): UIPanel[] {
+  const id = panel.id ?? "";
+  const title = panel.title ?? "";
+  const object = objectOf(panel.object ?? "");
+  const root = blockOrNull(panel.root);
+  if (id === "" || title === "" || object === null || root === null) {
+    return [];
+  }
+  return [{ id, title, icon: panel.icon ?? "", object, root }];
 }
 
-function optionalString(row: Row, key: string): string {
-  return stringOf(row, key) ?? "";
+function menuOf(item: Partial<Wire.UIMenuItem>): UIMenuItem[] {
+  const object = objectOf(item.object ?? "");
+  const action = item.action === undefined ? null : actionOf(item.action);
+  if (object === null || action === null) {
+    return [];
+  }
+  return [{ object, action }];
 }
 
-function optionalNumber(row: Row, key: string): number {
-  const value = row[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+function objectOf(value: string): UIObject | null {
+  return (uiObjects as readonly string[]).includes(value) ? (value as UIObject) : null;
 }
 
-function nonEmpty(value: string | null): value is string {
-  return value !== null && value !== "";
+function statusOf(item: Partial<Wire.UIStatusItem>, views: UIView[]): UIStatusItem[] {
+  const id = item.id ?? "";
+  const label = item.label ?? "";
+  const root = statOf(label, item.bind);
+  if (id === "" || label === "" || root === null) {
+    return [];
+  }
+  const opens = item.opens ?? "";
+  return [
+    {
+      id,
+      label,
+      icon: item.icon ?? "",
+      opens: views.some((view) => view.id === opens) ? opens : "",
+      root,
+    },
+  ];
+}
+
+function noticeOf(item: Partial<Wire.UINoticeCategory>): UINoticeCategory[] {
+  const id = item.id ?? "";
+  const label = item.label ?? "";
+  if (id === "" || label === "") {
+    return [];
+  }
+  return [{ id, label, icon: item.icon ?? "", tone: oneOfTone(item.tone ?? "") }];
+}
+
+function widgetOf(item: Partial<Wire.UIWidget>): UIWidget[] {
+  const id = item.id ?? "";
+  const title = item.title ?? "";
+  const root = blockOrNull(item.root);
+  if (id === "" || title === "" || root === null) {
+    return [];
+  }
+  return [{ id, title, icon: item.icon ?? "", root }];
+}
+
+function blockOrNull(block: Partial<Wire.UIBlock> | undefined): BlockNode | null {
+  return block === undefined ? null : blockOf(block);
+}
+
+function iconsOf(icons: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(icons).filter(([name]) => name.endsWith(".svg")));
 }
