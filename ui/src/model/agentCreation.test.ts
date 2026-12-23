@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
+import { argvOf } from "../verbs/argv";
 import {
   type AgentDraft,
   agentCreateCall,
   backendOptionLabel,
   canCreateAgent,
+  type DuplicatePlan,
   duplicateAgentPlan,
   parseHostNames,
 } from "./agentCreation";
@@ -12,6 +14,14 @@ import { agentNameProblem, slugAgentName } from "./agentName";
 import { stateLook } from "./health";
 
 const draft: AgentDraft = { name: "Pixel", soul: "", backend: "", host: "" };
+
+function planArgv(source: Parameters<typeof duplicateAgentPlan>[0], name: string) {
+  const plan: DuplicatePlan = duplicateAgentPlan(source, name);
+  return {
+    create: argvOf(plan.create.verb, plan.create.input),
+    followUps: plan.followUps.map((call) => argvOf(call.verb, call.input)),
+  };
+}
 
 describe("slugAgentName", () => {
   it("lowercases the name and turns each run of other characters into one dash", () => {
@@ -141,7 +151,7 @@ describe("duplicateAgentPlan", () => {
   };
 
   it("creates the copy with the typed name, the soul, the backend and the tags, then copies the reply", () => {
-    expect(duplicateAgentPlan(source, "Reviewer Two")).toEqual({
+    expect(planArgv(source, "Reviewer Two")).toEqual({
       create: [
         "agent",
         "create",
@@ -155,7 +165,7 @@ describe("duplicateAgentPlan", () => {
   });
 
   it("copies the host at creation and the description, color, model, fallback and budget afterwards", () => {
-    const plan = duplicateAgentPlan(
+    const plan = planArgv(
       {
         ...source,
         host: "build1",
@@ -184,38 +194,40 @@ describe("duplicateAgentPlan", () => {
   });
 
   it("copies a preset colour and never a colour outside the presets", () => {
-    expect(duplicateAgentPlan({ ...source, color: "#fca5a5" }, "copie").followUps).toContainEqual([
+    expect(planArgv({ ...source, color: "#fca5a5" }, "copie").followUps).toContainEqual([
       "agent",
       "set-color",
       "--name=copie",
       "--value=#fca5a5",
     ]);
-    expect(duplicateAgentPlan({ ...source, color: "#123456" }, "copie").followUps).toEqual([
+    expect(planArgv({ ...source, color: "#123456" }, "copie").followUps).toEqual([
       ["agent", "set-reply", "--name=copie", "--rule=mention"],
     ]);
   });
 
   it("never makes the copy the default agent", () => {
-    expect(
-      duplicateAgentPlan({ ...source, isDefault: true }, "copie").followUps,
-    ).not.toContainEqual(["agent", "set-default", "--name=copie"]);
+    expect(planArgv({ ...source, isDefault: true }, "copie").followUps).not.toContainEqual([
+      "agent",
+      "set-default",
+      "--name=copie",
+    ]);
   });
 
   it("leaves out the soul, backend and tags the source does not set", () => {
-    expect(duplicateAgentPlan({ ...source, soul: "", backend: "", tags: [] }, "copie")).toEqual({
+    expect(planArgv({ ...source, soul: "", backend: "", tags: [] }, "copie")).toEqual({
       create: ["agent", "create", "--name=copie"],
       followUps: [["agent", "set-reply", "--name=copie", "--rule=mention"]],
     });
   });
 
   it("does not copy a fallback switch left at inherit or invalid", () => {
-    expect(
-      duplicateAgentPlan({ ...source, accountFallback: "invalid" }, "copie").followUps,
-    ).toEqual([["agent", "set-reply", "--name=copie", "--rule=mention"]]);
+    expect(planArgv({ ...source, accountFallback: "invalid" }, "copie").followUps).toEqual([
+      ["agent", "set-reply", "--name=copie", "--rule=mention"],
+    ]);
   });
 
   it("sets no reply when the source has none", () => {
-    expect(duplicateAgentPlan({ ...source, reply: "" }, "copie").followUps).toEqual([]);
+    expect(planArgv({ ...source, reply: "" }, "copie").followUps).toEqual([]);
   });
 });
 

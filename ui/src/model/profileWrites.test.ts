@@ -96,10 +96,10 @@ function setProfile(fake: Fake, argv: string[]): CommandOutcome {
     fake.silentRefuseSets -= 1;
     return refused("");
   }
-  if (argv[argv.indexOf("--if-revision") + 1] !== revisionOf(fake)) {
+  if (flagOf(argv, "if-revision") !== revisionOf(fake)) {
     return refused();
   }
-  fake.text = argv[argv.indexOf("--profile") + 1] ?? "";
+  fake.text = flagOf(argv, "profile") ?? "";
   fake.version += 1;
   return done(hex(fake.version));
 }
@@ -113,7 +113,7 @@ async function answer(fake: Fake, argv: string[]): Promise<CommandOutcome> {
     return readRevisioned(fake);
   }
   if (argv[2] === "reset") {
-    if (argv[argv.indexOf("--if-revision") + 1] !== revisionOf(fake)) {
+    if (flagOf(argv, "if-revision") !== revisionOf(fake)) {
       return refused();
     }
     fake.text = null;
@@ -185,7 +185,12 @@ function sentWith(verb: string): string[][] {
 }
 
 function revisionSent(argv: string[] | undefined): string | undefined {
-  return argv?.[argv.indexOf("--if-revision") + 1];
+  return argv === undefined ? undefined : flagOf(argv, "if-revision");
+}
+
+function flagOf(argv: readonly string[], name: string): string | undefined {
+  const inline = argv.find((arg) => arg.startsWith(`--${name}=`));
+  return inline === undefined ? argv[argv.indexOf(`--${name}`) + 1] : inline.slice(name.length + 3);
 }
 
 async function loaded(initial: string | null): Promise<{ registry: Registry; fake: Fake }> {
@@ -238,7 +243,7 @@ describe("profile writes", () => {
     expect(sent).toHaveLength(2);
     expect(revisionSent(sent[0])).toBe(hex(1));
     expect(revisionSent(sent[1])).toBe(hex(2));
-    expect(JSON.parse(sent[1]?.[sent[1].indexOf("--profile") + 1] ?? "{}").appearance).toEqual({
+    expect(JSON.parse(flagOf(sent[1] ?? [], "profile") ?? "{}").appearance).toEqual({
       density: "compact",
       accent: "teal",
     });

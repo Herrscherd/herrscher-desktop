@@ -5,7 +5,10 @@ import { importServers, refusalNoticeOf, setAgentUse, setDefaultUse } from "./mc
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 const registry = vi.hoisted(() => ({ loadMCPRegistry: vi.fn() }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  ...daemon,
+}));
 vi.mock("./mcp", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./mcp")>()),
   ...registry,
