@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import {
-  allowAllProjectsArgv,
-  allowProjectsArgv,
-  checkHostArgv,
+  allowAllProjectsCall,
+  allowProjectsCall,
+  checkHostCall,
   cpuPercent,
   draftFingerprint,
   type HostDraft,
   type HostRow,
-  hostAddArgv,
+  hostAddCall,
   hostAddCommand,
   hostDraftReady,
-  hostProvisionArgv,
-  hostRemoveArgv,
+  hostProvisionCall,
+  hostRemoveCall,
   hostState,
   hostStateLook,
   hostTable,
@@ -30,11 +30,11 @@ import {
   parseHostRows,
   reachLookOf,
   remoteHostsOf,
-  sessionMoveArgv,
+  sessionMoveCall,
   sessionsLabel,
   sessionsOnHost,
-  setMaxSessionsArgv,
-  setWhenFullArgv,
+  setMaxSessionsCall,
+  setWhenFullCall,
   staleHostsKey,
 } from "./hosts";
 import type { Listing } from "./listing";
@@ -534,37 +534,29 @@ describe("projects and session cap", () => {
     });
   });
 
-  it("builds the allow-project argv with the list as the daemon reads it", () => {
-    expect(allowProjectsArgv("build1", " api,web ")).toEqual([
-      "host",
-      "set",
-      "--name=build1",
-      "--allow-project=api,web",
-    ]);
+  it("sends the project list trimmed to the host set verb", () => {
+    expect(allowProjectsCall("build1", " api,web ").input).toEqual({
+      name: "build1",
+      "allow-project": "api,web",
+    });
   });
 
-  it("builds the allow-all-projects argv as a bare flag", () => {
-    expect(allowAllProjectsArgv("build1")).toEqual([
-      "host",
-      "set",
-      "--name=build1",
-      "--allow-all-projects",
-    ]);
+  it("sends the all-projects flag as a switch on", () => {
+    expect(allowAllProjectsCall("build1").input).toEqual({
+      name: "build1",
+      "allow-all-projects": true,
+    });
   });
 
-  it("builds the max-sessions argv with the value typed, trimmed and not validated here", () => {
-    expect(setMaxSessionsArgv("build1", " 4 ")).toEqual([
-      "host",
-      "set",
-      "--name=build1",
-      "--max-sessions=4",
-    ]);
-    expect(setMaxSessionsArgv("build1", "x")).toEqual([
-      "host",
-      "set",
-      "--name=build1",
-      "--max-sessions=x",
-    ]);
+  it("sends the max-sessions value trimmed and not validated here", () => {
+    expect(setMaxSessionsCall("build1", " 4 ").input).toEqual({
+      name: "build1",
+      "max-sessions": "4",
+    });
+    expect(setMaxSessionsCall("build1", "x").input).toEqual({
+      name: "build1",
+      "max-sessions": "x",
+    });
   });
 });
 
@@ -575,13 +567,11 @@ describe("when_full", () => {
     expect(parseHostRows(remoteJson({}))?.[0]?.whenFull).toBe("refuse");
   });
 
-  it("builds the host set argv", () => {
-    expect(setWhenFullArgv("build1", "wait")).toEqual([
-      "host",
-      "set",
-      "--name=build1",
-      "--when-full=wait",
-    ]);
+  it("sends the policy to the host set verb", () => {
+    expect(setWhenFullCall("build1", "wait").input).toEqual({
+      name: "build1",
+      "when-full": "wait",
+    });
   });
 });
 
@@ -600,34 +590,30 @@ describe("hostDraftReady", () => {
   });
 });
 
-describe("hostAddArgv", () => {
+describe("hostAddCall", () => {
   it("builds the first step, which presents the host key for checking", () => {
-    expect(hostAddArgv(draft, null)).toEqual([
-      "host",
-      "add",
-      "--name=build1",
-      "--ssh=deploy@build1",
-      "--workspace=/srv/herrscher",
-      "--allow-project=api, web",
-    ]);
+    expect(hostAddCall(draft, null).input).toEqual({
+      name: "build1",
+      ssh: "deploy@build1",
+      workspace: "/srv/herrscher",
+      "allow-project": "api, web",
+    });
   });
 
   it("builds the second step, which registers the host with the checked key", () => {
-    expect(hostAddArgv(draft, " SHA256:abc ")).toEqual([
-      "host",
-      "add",
-      "--name=build1",
-      "--ssh=deploy@build1",
-      "--workspace=/srv/herrscher",
-      "--allow-project=api, web",
-      "--host-key=SHA256:abc",
-    ]);
+    expect(hostAddCall(draft, " SHA256:abc ").input).toEqual({
+      name: "build1",
+      ssh: "deploy@build1",
+      workspace: "/srv/herrscher",
+      "allow-project": "api, web",
+      "host-key": "SHA256:abc",
+    });
   });
 });
 
-describe("checkHostArgv", () => {
-  it("names the host to check with the --name flag", () => {
-    expect(checkHostArgv("build1")).toEqual(["host", "check", "--name=build1"]);
+describe("hostCheckCall", () => {
+  it("names the host to check", () => {
+    expect(checkHostCall("build1").input).toEqual({ name: "build1" });
   });
 });
 
@@ -656,37 +642,33 @@ describe("draftFingerprint", () => {
   });
 });
 
-describe("hostProvisionArgv", () => {
+describe("hostProvisionCall", () => {
   it("names the host to provision", () => {
-    expect(hostProvisionArgv("build1")).toEqual(["host", "provision", "--name=build1"]);
+    expect(hostProvisionCall("build1").input).toEqual({ name: "build1" });
   });
 });
 
-describe("hostRemoveArgv", () => {
+describe("hostRemoveCall", () => {
   it("names the host to forget", () => {
-    expect(hostRemoveArgv("build1")).toEqual(["host", "rm", "--name=build1"]);
+    expect(hostRemoveCall("build1").input).toEqual({ name: "build1" });
   });
 });
 
-describe("sessionMoveArgv", () => {
+describe("sessionMoveCall", () => {
   it("names the session and the host it moves to", () => {
-    expect(sessionMoveArgv("fix-login", "build1")).toEqual([
-      "session",
-      "move",
-      "--name=fix-login",
-      "--host=build1",
-    ]);
+    expect(sessionMoveCall("fix-login", "build1").input).toEqual({
+      name: "fix-login",
+      host: "build1",
+    });
   });
 });
 
-describe("hostAddArgv without projects", () => {
-  it("omits the allow-project flag when no project is typed", () => {
-    expect(hostAddArgv({ ...draft, projects: "  " }, null)).toEqual([
-      "host",
-      "add",
-      "--name=build1",
-      "--ssh=deploy@build1",
-      "--workspace=/srv/herrscher",
-    ]);
+describe("hostAddCall without projects", () => {
+  it("leaves the allow-project input out when no project is typed", () => {
+    expect(hostAddCall({ ...draft, projects: "  " }, null).input).toEqual({
+      name: "build1",
+      ssh: "deploy@build1",
+      workspace: "/srv/herrscher",
+    });
   });
 });

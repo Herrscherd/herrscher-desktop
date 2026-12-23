@@ -1,4 +1,14 @@
 import type { Language, MessageKey, Translate } from "../i18n";
+import { callOf, displayLine, type VerbCall } from "../verbs/call";
+import {
+  hostAdd,
+  hostCheck,
+  hostProvision,
+  hostRemove,
+  hostSet,
+  hostTrust,
+  sessionMove,
+} from "../verbs/catalog";
 import { formatMemory } from "./format";
 import type { Listing } from "./listing";
 import { elapsedSince, elapsedText } from "./time";
@@ -256,36 +266,43 @@ export function measuredAgoText(
 }
 
 export function hostAddCommand(t: Translate): string {
-  return `herrscher host add --name=${t("command.token.name")} --ssh=${t("command.token.target")} --workspace=${t("command.token.absolutePath")} --allow-project=${t("command.token.project")}`;
+  return displayLine(
+    callOf(hostAdd, {
+      name: t("command.token.name"),
+      ssh: t("command.token.target"),
+      workspace: t("command.token.absolutePath"),
+      "allow-project": t("command.token.project"),
+    }),
+  );
 }
 
 export function hostTrustCommands(name: string, t: Translate): string {
-  const fingerprintStep = `herrscher host trust --name=${name}`;
-  return `${fingerprintStep}\n${fingerprintStep} --host-key=${t("command.token.fingerprint")}`;
+  const fingerprintStep = displayLine(callOf(hostTrust, { name }));
+  return `${fingerprintStep}\n${displayLine(callOf(hostTrust, { name, "host-key": t("command.token.fingerprint") }))}`;
 }
 
 export function isHostMissing(host: string, hosts: readonly HostRow[]): boolean {
   return host !== "" && !hosts.some((row) => row.name === host);
 }
 
-export function setWhenFullArgv(name: string, policy: FullPolicy): string[] {
-  return ["host", "set", `--name=${name}`, `--when-full=${policy}`];
+export function setWhenFullCall(name: string, policy: FullPolicy): VerbCall {
+  return callOf(hostSet, { name, "when-full": policy });
 }
 
-export function setMaxSessionsArgv(name: string, maxSessions: string): string[] {
-  return ["host", "set", `--name=${name}`, `--max-sessions=${maxSessions.trim()}`];
+export function setMaxSessionsCall(name: string, maxSessions: string): VerbCall {
+  return callOf(hostSet, { name, "max-sessions": maxSessions.trim() });
 }
 
-export function allowProjectsArgv(name: string, projects: string): string[] {
-  return ["host", "set", `--name=${name}`, `--allow-project=${projects.trim()}`];
+export function allowProjectsCall(name: string, projects: string): VerbCall {
+  return callOf(hostSet, { name, "allow-project": projects.trim() });
 }
 
-export function allowAllProjectsArgv(name: string): string[] {
-  return ["host", "set", `--name=${name}`, "--allow-all-projects"];
+export function allowAllProjectsCall(name: string): VerbCall {
+  return callOf(hostSet, { name, "allow-all-projects": true });
 }
 
-export function checkHostArgv(name: string): string[] {
-  return ["host", "check", `--name=${name}`];
+export function checkHostCall(name: string): VerbCall {
+  return callOf(hostCheck, { name });
 }
 
 export interface HostDraft {
@@ -302,30 +319,32 @@ export function hostDraftReady(draft: HostDraft): boolean {
 }
 
 export function draftFingerprint(draft: HostDraft): string {
-  return JSON.stringify(hostAddArgv(draft, null));
+  return JSON.stringify(hostAddInput(draft, null));
 }
 
-export function hostAddArgv(draft: HostDraft, hostKey: string | null): string[] {
+function hostAddInput(draft: HostDraft, hostKey: string | null) {
   const projects = draft.projects.trim();
-  const argv = [
-    "host",
-    "add",
-    `--name=${draft.name.trim()}`,
-    `--ssh=${draft.ssh.trim()}`,
-    `--workspace=${draft.workspace.trim()}`,
-    ...(projects === "" ? [] : [`--allow-project=${projects}`]),
-  ];
-  return hostKey === null ? argv : [...argv, `--host-key=${hostKey.trim()}`];
+  return {
+    name: draft.name.trim(),
+    ssh: draft.ssh.trim(),
+    workspace: draft.workspace.trim(),
+    "host-key": hostKey === null ? undefined : hostKey.trim(),
+    "allow-project": projects === "" ? undefined : projects,
+  };
 }
 
-export function hostProvisionArgv(name: string): string[] {
-  return ["host", "provision", `--name=${name}`];
+export function hostAddCall(draft: HostDraft, hostKey: string | null): VerbCall {
+  return callOf(hostAdd, hostAddInput(draft, hostKey));
 }
 
-export function hostRemoveArgv(name: string): string[] {
-  return ["host", "rm", `--name=${name}`];
+export function hostProvisionCall(name: string): VerbCall {
+  return callOf(hostProvision, { name });
 }
 
-export function sessionMoveArgv(name: string, host: string): string[] {
-  return ["session", "move", `--name=${name}`, `--host=${host}`];
+export function hostRemoveCall(name: string): VerbCall {
+  return callOf(hostRemove, { name });
+}
+
+export function sessionMoveCall(name: string, host: string): VerbCall {
+  return callOf(sessionMove, { name, host });
 }
