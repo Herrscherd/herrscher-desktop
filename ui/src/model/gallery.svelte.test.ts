@@ -6,7 +6,10 @@ import type { GallerySource } from "./galleryArgv";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (original) => ({
+  ...(await original<typeof import("../daemon")>()),
+  ...daemon,
+}));
 
 const done = (value: unknown): CommandOutcome => ({
   ok: true,
@@ -128,7 +131,7 @@ describe("applying a proposed triage", () => {
     replies.set("ignore", {});
     const gallery = await sorting();
     await gallery.applyTriage();
-    expect(commandsOf("triage")[0]).toEqual(expect.arrayContaining(["--author", "casino-sprites"]));
+    expect(commandsOf("triage")[0]).toEqual(expect.arrayContaining(["--author=casino-sprites"]));
     expect(commandsOf("ignore")).toHaveLength(1);
   });
 
@@ -149,7 +152,9 @@ describe("applying a proposed triage", () => {
     gallery.revise(1, "reject");
     await gallery.applyTriage();
     const argv = commandsOf("triage")[0] ?? [];
-    const changes = JSON.parse(argv[argv.indexOf("--changes") + 1] ?? "[]");
+    const changes = JSON.parse(
+      argv.find((part) => part.startsWith("--changes="))?.slice(10) ?? "[]",
+    );
     expect(changes).toMatchObject([{ id: 1, status: "reject" }]);
   });
 
@@ -181,7 +186,7 @@ describe("applying a proposed triage", () => {
     await applied;
     expect(commandsOf("triage")).toHaveLength(1);
     expect(commandsOf("search")).toContainEqual(
-      expect.arrayContaining(["--after", "1764583200000.2"]),
+      expect.arrayContaining(["--after=1764583200000.2"]),
     );
   });
 
@@ -572,30 +577,32 @@ describe("annotating an image", () => {
     expect(commandsOf("annotate")).toHaveLength(1);
     held[0]?.(done({ entry: entry(1, "first"), journal: [], near: [] }));
     await Promise.all([first, ...others]);
-    const picked = commandsOf("annotate").map((argv) => argv[argv.indexOf("--status") + 1]);
+    const picked = commandsOf("annotate").map((argv) =>
+      argv.find((part) => part.startsWith("--status="))?.slice(9),
+    );
     expect(picked).toEqual(["keep", "reject"]);
   });
 
   it.each([
-    [[{ tag: "red" }, { tag: "red" }], ["--tag"]],
+    [[{ tag: "red" }, { tag: "red" }], ["--tag=red"]],
     [
       [{ tag: "red" }, { untag: "red" }, { tag: "red" }],
-      ["--tag", "--untag", "--tag"],
+      ["--tag=red", "--untag=red", "--tag=red"],
     ],
     [
       [{ tag: "red" }, { tag: "blue" }, { tag: "red" }],
-      ["--tag", "--tag"],
+      ["--tag=red", "--tag=blue"],
     ],
     [
       [{ rating: 3 }, { tag: "red" }],
-      ["--rating", "--tag"],
+      ["--rating=3", "--tag=red"],
     ],
   ])("sends %j as %j", async (changes, flags) => {
     const gallery = await started();
     const shown = firstOf(gallery);
     await Promise.all(changes.map((change) => gallery.annotate(shown, change)));
-    expect(commandsOf("annotate").map((argv) => argv.find((part) => flags.includes(part)))).toEqual(
-      flags,
+    expect(commandsOf("annotate").map((argv) => argv.slice(2))).toEqual(
+      flags.map((flag) => ["--bank=studio", "--lot=enderbot/casino", "--entry=1", flag, "--json"]),
     );
   });
 
@@ -714,7 +721,7 @@ describe("the pages of the gallery", () => {
     replies.set("search", { entries: [entry(1, "first")], total: null, next: null });
     await gallery.loadMore();
     expect(commandsOf("search").at(-1)).toEqual(
-      expect.arrayContaining(["--after", "1764583200000.2"]),
+      expect.arrayContaining(["--after=1764583200000.2"]),
     );
     expect(gallery.entries.map((shown) => shown.id)).toEqual([2, 1]);
     expect(gallery.total).toBe(2);
@@ -771,7 +778,7 @@ describe("the images kept in memory", () => {
       settle(refused);
     }
     await vi.waitFor(() => expect(commandsOf("content").length).toBeGreaterThan(already));
-    expect(commandsOf("content")[already]).toEqual(expect.arrayContaining([`hash${from}`]));
+    expect(commandsOf("content")[already]).toEqual(expect.arrayContaining([`--hash=hash${from}`]));
   });
 
   it("asks for a refused image once while the same pages stay on screen", async () => {

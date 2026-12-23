@@ -1,7 +1,9 @@
 import type { Language } from "../i18n";
 import { PullRequestStateValues, SessionPullRequestChecksValues } from "../protocol/constants";
 import type { PullRequestState as WirePullRequestState } from "../protocol/types";
-import { type Reading, reading } from "./listing";
+import { read } from "../verbs/call";
+import { sessionPr } from "../verbs/families";
+import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
 export type PullRequestState = WirePullRequestState | "unknown";
@@ -129,24 +131,14 @@ export function loadPullRequestShow(
   name: string,
   language: Language,
 ): Promise<Reading<PullRequestShow>> {
-  return reading(
-    ["session", "pr", "show", `--name=${name}`, "--json"],
-    language,
-    parsePullRequestShow,
-    "session pr show",
-  );
+  return read(pullRequestShowVerb, { name }, language);
 }
 
 export function loadPullRequestDetails(
   name: string,
   language: Language,
 ): Promise<Reading<PullRequestDetails>> {
-  return reading(
-    ["session", "pr", "status", `--name=${name}`, "--json"],
-    language,
-    parsePullRequestDetails,
-    "session pr status",
-  );
+  return read(pullRequestDetailsVerb, { name }, language);
 }
 
 export function parsePullRequestDetails(json: string): PullRequestDetails | null {
@@ -195,3 +187,7 @@ export function pullRequestWatchTarget(
 ): string | null {
   return tab === "git" || (tab === "session" && hasPullRequest) ? name : null;
 }
+
+const pullRequestShowVerb = sessionPr.read("show", parsePullRequestShow, { json: true });
+
+const pullRequestDetailsVerb = sessionPr.read("status", parsePullRequestDetails, { json: true });

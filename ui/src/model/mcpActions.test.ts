@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { fallbackReadArgv, fallbackWriteArgv } from "./accountFallback";
+import { argvOf } from "../verbs/argv";
+import {
+  accountFallbackKey,
+  accountFallbackReadVerb,
+  accountFallbackWriteVerb,
+} from "./accountFallback";
 import {
   addRemoteArgv,
   addStdioArgv,
@@ -17,7 +22,10 @@ import {
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 const registry = vi.hoisted(() => ({ loadMCPRegistry: vi.fn() }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (original) => ({
+  ...(await original<typeof import("../daemon")>()),
+  ...daemon,
+}));
 vi.mock("./mcp", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./mcp")>()),
   ...registry,
@@ -82,17 +90,21 @@ describe("MCP action argv", () => {
   });
 
   it("reads the account fallback key", () => {
-    expect(fallbackReadArgv()).toEqual(["config", "get", "--key=accounts.fallback"]);
+    expect(argvOf(accountFallbackReadVerb, { key: accountFallbackKey })).toEqual([
+      "config",
+      "get",
+      "--key=accounts.fallback",
+    ]);
   });
 
   it("turns the account fallback on or off with config set", () => {
-    expect(fallbackWriteArgv(true)).toEqual([
+    expect(argvOf(accountFallbackWriteVerb, { key: accountFallbackKey, value: "true" })).toEqual([
       "config",
       "set",
       "--key=accounts.fallback",
       "--value=true",
     ]);
-    expect(fallbackWriteArgv(false)).toEqual([
+    expect(argvOf(accountFallbackWriteVerb, { key: accountFallbackKey, value: "false" })).toEqual([
       "config",
       "set",
       "--key=accounts.fallback",

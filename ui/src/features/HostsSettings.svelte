@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, outcomeFailure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
 import { whileBusy } from "../model/busy";
@@ -37,7 +37,6 @@ import {
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
-import { failureOf } from "../model/reviewActions";
 import type { Session } from "../model/sessions";
 
 interface Props {
@@ -195,28 +194,28 @@ async function savePolicy() {
   if (selectedRemote === null) {
     return;
   }
-  policyFailure = failureOf(await run(setWhenFullArgv(selectedRemote.name, policyValue)));
+  policyFailure = outcomeFailure(await run(setWhenFullArgv(selectedRemote.name, policyValue)));
 }
 
 async function saveCap() {
   if (selectedRemote === null) {
     return;
   }
-  capFailure = failureOf(await run(setMaxSessionsArgv(selectedRemote.name, capDraft)));
+  capFailure = outcomeFailure(await run(setMaxSessionsArgv(selectedRemote.name, capDraft)));
 }
 
 async function saveProjects() {
   if (selectedRemote === null) {
     return;
   }
-  projectsFailure = failureOf(await run(allowProjectsArgv(selectedRemote.name, projectsDraft)));
+  projectsFailure = outcomeFailure(await run(allowProjectsArgv(selectedRemote.name, projectsDraft)));
 }
 
 async function allowEveryProject() {
   if (selectedRemote === null) {
     return;
   }
-  projectsFailure = failureOf(await run(allowAllProjectsArgv(selectedRemote.name)));
+  projectsFailure = outcomeFailure(await run(allowAllProjectsArgv(selectedRemote.name)));
 }
 
 async function moveSession() {
@@ -224,7 +223,7 @@ async function moveSession() {
     return;
   }
   const outcome = await run(sessionMoveArgv(moveSessionName, moveHostName));
-  moveFailure = failureOf(outcome);
+  moveFailure = outcomeFailure(outcome);
   actionDone = moveFailure === null ? replyText(outcome) : null;
 }
 
@@ -232,21 +231,21 @@ async function checkSelected() {
   if (selectedRemote === null) {
     return;
   }
-  hostFailure = failureOf(await run(checkHostArgv(selectedRemote.name)));
+  hostFailure = outcomeFailure(await run(checkHostArgv(selectedRemote.name)));
 }
 
 async function presentKey() {
   const fingerprint = draftFingerprint(draft);
   hostKey = "";
   const outcome = await run(hostAddArgv(draft, null));
-  addFailure = failureOf(outcome);
+  addFailure = outcomeFailure(outcome);
   presented = addFailure === null ? replyText(outcome) : null;
   presentedFor = fingerprint;
 }
 
 async function registerHost() {
   const outcome = await run(hostAddArgv(draft, hostKey));
-  addFailure = failureOf(outcome);
+  addFailure = outcomeFailure(outcome);
   if (addFailure === null) {
     actionDone = replyText(outcome);
     closeAdd();
@@ -277,7 +276,7 @@ function closeMenu() {
 async function settleAction(argv: string[]) {
   closeMenu();
   const outcome = await run(argv);
-  actionFailure = failureOf(outcome);
+  actionFailure = outcomeFailure(outcome);
   actionDone = actionFailure === null ? replyText(outcome) : null;
 }
 </script>

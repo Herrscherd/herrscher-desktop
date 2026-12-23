@@ -1,8 +1,7 @@
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, outcomeFailure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
 import { type Notice, parseNotice } from "./health";
 import { loadMCPRegistry, type MCPRuleWord } from "./mcp";
-import { failureOf } from "./reviewActions";
 
 export interface MCPScope {
   agent: string;
@@ -58,7 +57,7 @@ export function agentUseArgv(name: string, available: boolean, agent: string): s
 }
 
 async function perform(argv: string[], language: Language): Promise<Failure | null> {
-  return failureOf(await runCommand(argv, language));
+  return outcomeFailure(await runCommand(argv, language));
 }
 
 export function addStdioServer(draft: MCPStdioDraft, language: Language): Promise<Failure | null> {
@@ -97,7 +96,7 @@ export async function importServers(
 ): Promise<ImportOutcome> {
   const before = await registrySize(language);
   const outcome = await runCommand(importArgv(from, trustTracked), language);
-  const failure = failureOf(outcome);
+  const failure = outcomeFailure(outcome);
   if (failure !== null) {
     return { failure, notice: refusalNoticeOf(outcome), count: null };
   }

@@ -17,13 +17,13 @@ import {
   Switch,
   Text,
 } from "../lib/ui";
-import { loadLearnSetting, loadSkills } from "../model/creation";
+import { loadSkills } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import { learnWriteArgv } from "../model/learn";
+import { learnWriteArgv, readLearnSetting } from "../model/learn";
 import type { Listing, Reading } from "../model/listing";
 import { memoryBackends, staleMemoryKey } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
@@ -112,7 +112,7 @@ async function load() {
 async function loadLearn() {
   await applyLatest(
     startLearnLoad,
-    () => loadLearnSetting(language),
+    () => readLearnSetting(language),
     (next) => {
       learn = next;
     },

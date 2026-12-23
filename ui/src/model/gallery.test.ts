@@ -64,13 +64,10 @@ describe("commands sent to the bank connector", () => {
     expect(searchArgv(address, wholeBank, 100, "")).toEqual([
       "images",
       "search",
+      "--bank=studio",
+      "--order=newest",
+      "--limit=100",
       "--json",
-      "--bank",
-      "studio",
-      "--order",
-      "newest",
-      "--limit",
-      "100",
     ]);
   });
 
@@ -81,14 +78,14 @@ describe("commands sent to the bank connector", () => {
       100,
       "1764583200000.7",
     );
-    expect(argv).toEqual(expect.arrayContaining(["--source", "hand-made", "--rating", "3"]));
-    expect(argv).toEqual(expect.arrayContaining(["--after", "1764583200000.7"]));
+    expect(argv).toEqual(expect.arrayContaining(["--source=hand-made", "--rating=3"]));
+    expect(argv).toEqual(expect.arrayContaining(["--after=1764583200000.7"]));
     expect(argv).not.toContain("--generator");
   });
 
   it("sends a zero rating, which clears the stars", () => {
     expect(annotateArgv(address, "enderbot/casino", 7, { rating: 0 })).toEqual(
-      expect.arrayContaining(["--lot", "enderbot/casino", "--entry", "7", "--rating", "0"]),
+      expect.arrayContaining(["--lot=enderbot/casino", "--entry=7", "--rating=0"]),
     );
   });
 
@@ -98,7 +95,7 @@ describe("commands sent to the bank connector", () => {
 
   it("signs a triage with its agent and leaves out what is blank", () => {
     const signed = triageArgv(address, "enderbot/casino", "[]", "", "pixel");
-    expect(signed).toEqual(expect.arrayContaining(["--author", "pixel"]));
+    expect(signed).toEqual(expect.arrayContaining(["--author=pixel"]));
     expect(signed).not.toContain("--summary");
     expect(triageArgv(address, "enderbot/casino", "[]", "", "")).not.toContain("--author");
   });
@@ -109,7 +106,7 @@ describe("commands sent to the bank connector", () => {
     ["/tmp/.hidden", ".hidden"],
   ])("names the image stored from %s after its file", (file, name) => {
     expect(storeArgv(address, "enderbot/casino", file)).toEqual(
-      expect.arrayContaining(["--name", name]),
+      expect.arrayContaining([`--name=${name}`]),
     );
   });
 });
