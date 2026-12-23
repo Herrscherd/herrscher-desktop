@@ -1793,5 +1793,17 @@
   "gallery.weight.bytes": "{size} octets",
   "gallery.weight.kilobytes": "{size} Ko",
   "gallery.weight.megabytes": "{size} Mo",
-  "gallery.wholeBank": "Toute la banque"
+  "gallery.wholeBank": "Toute la banque",
+  "approval.reminder": "Rappel : l’approbation {approval} de la session {name} attend votre réponse.",
+  "memory.ceiling": "La mémoire de la session {name} a atteint son plafond.",
+  "memory.ceiling_limit": "La mémoire de la session {name} a atteint la limite de {limit}.",
+  "notices.held_lost": "{count} notification(s) retenue(s) ont été perdues.",
+  "issue.task_undelivered": "{count} tâche(s) de l’issue {issue} n’ont pas été livrées.",
+  "notices.undelivered": "{count} notification(s) n’ont pas été livrées.",
+  "host.exists": "L’hôte {name} existe déjà.",
+  "host.key_mismatch": "La clé de l’hôte {host} ne correspond pas à celle attendue.",
+  "host.provision_failed": "La préparation de l’hôte {host} a échoué : {reason}",
+  "host.key_store_failed": "La clé n’a pas pu être écrite dans {path} : {reason}",
+  "host.register_failed": "L’enregistrement de l’hôte {host} a échoué : {reason}",
+  "host.key_weak": "La clé de l’hôte {host} est trop faible."
 }

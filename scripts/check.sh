@@ -12,6 +12,9 @@ capped() {
 }
 
 pnpm install --frozen-lockfile
+pnpm protocol:generate
+git add -N ui/src/protocol
+git diff --exit-code -- ui/src/protocol
 pnpm biome ci .
 capped pnpm exec svelte-check
 capped pnpm vitest run

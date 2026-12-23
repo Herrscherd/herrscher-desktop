@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CommandOutcome, EventCursor, FollowEnd, StartOutcome } from "../daemon";
+import type { CommandOutcome, FollowEnd, StartOutcome } from "../daemon";
 import { translator } from "../i18n";
+import type { EventCursor } from "../protocol/types";
 import { Workspace } from "./workspace.svelte";
 
 const daemon = vi.hoisted(() => ({
@@ -2456,12 +2457,11 @@ describe("Workspace approval details and answers", () => {
     expect(workspace.approvalDetails).toEqual({});
   });
 
-  it("drops the details of an answer the daemon sends as approval_answer, without an unknown type", async () => {
+  it("drops the details of an answered approval, without an unknown type", async () => {
     const approval = await listingApproval(approvalJson);
     follows[0]?.emit({ t: "approval_risk", value: "a1", text: "high", seq: 1 });
     scriptedReplies.approve = replyWith("[]");
-    follows[0]?.emit({ t: "approval_ask", value: "{}", seq: 2 });
-    follows[0]?.emit({ t: "approval_answer", value: "a1", text: "allow", seq: 3 });
+    follows[0]?.emit({ t: "approval_answered", value: "a1", text: "allow", seq: 2 });
     await settle();
     expect(workspace.approvalRisk(approval)).toBeNull();
     expect(workspace.unknownEventTypes).toEqual([]);

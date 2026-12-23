@@ -2,6 +2,7 @@ import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 import { reviewRoute } from "../model/registry";
+import type { NoticeArg } from "../protocol/types";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
@@ -36,12 +37,6 @@ export type FixtureNavigation =
   | { kind: "subagents"; parent: string; focus: string; mode: "salon" | "fil" | "lignee" };
 
 export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
-
-interface NoticeArg {
-  kind: 1;
-  name: string;
-  value: string;
-}
 
 const connectedCode = 36;
 const notLoggedInCode = 38;

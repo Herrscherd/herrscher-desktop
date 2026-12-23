@@ -1,12 +1,14 @@
 import type { Language } from "../i18n";
+import { PullRequestStateValues, SessionPullRequestChecksValues } from "../protocol/constants";
+import type { PullRequestState as WirePullRequestState } from "../protocol/types";
 import { type Reading, reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
-export type PullRequestState = "open" | "closed" | "merged" | "unknown";
+export type PullRequestState = WirePullRequestState | "unknown";
 
 export type MergeState = "unknown" | "clean" | "conflicting" | "blocked" | "behind" | "draft";
 
-export type ChecksState = "unknown" | "none" | "pending" | "passed" | "failed" | "action_required";
+export type ChecksState = (typeof SessionPullRequestChecksValues)[number] | "unknown";
 
 export interface PullRequest {
   number: number;
@@ -34,16 +36,9 @@ export interface PullRequestCheck {
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
 
-const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
+const pullRequestStates: readonly PullRequestState[] = PullRequestStateValues;
 const mergeStates: readonly MergeState[] = ["clean", "conflicting", "blocked", "behind", "draft"];
-const checksStates: readonly ChecksState[] = [
-  "unknown",
-  "none",
-  "pending",
-  "passed",
-  "failed",
-  "action_required",
-];
+const checksStates: readonly ChecksState[] = ["unknown", ...SessionPullRequestChecksValues];
 
 function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: T): T {
   return known.find((candidate) => candidate === value) ?? fallback;
