@@ -21,6 +21,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm protocol:generate
+      - run: git add -N ui/src/protocol && git diff --exit-code -- ui/src/protocol
       - run: pnpm biome ci .
       - run: pnpm exec svelte-check
       - run: pnpm vitest run
