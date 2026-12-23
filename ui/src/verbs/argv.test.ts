@@ -4,7 +4,7 @@ import { family, flag, list, number, text } from "./declare";
 
 const probe = family("probe", { json: true }).with({ params: { name: text(true) } });
 
-const search = probe.read("search", () => null, {
+const search = probe.read("search", {
   params: { limit: number(), tags: list(), raw: flag(), query: text() },
 });
 

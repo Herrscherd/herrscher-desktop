@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import "./catalog";
 import { type AnyVerb, declaredVerbs } from "./declare";
 
-import.meta.glob(["../model/*.ts", "!../model/*.test.ts", "!../model/workspace.svelte.ts"], {
-  eager: true,
-});
+const dispatchedOutsideGolden: readonly string[] = ["worktree remove"];
 
 interface GoldenParams {
   required: string[];
@@ -52,6 +51,10 @@ describe("declared verbs against the daemon golden", () => {
 
   for (const verb of verbs) {
     const path = verb.path.join(" ");
+
+    if (dispatchedOutsideGolden.includes(path)) {
+      continue;
+    }
 
     it(`${path} exists in the daemon`, () => {
       expect(golden.has(path)).toBe(true);
