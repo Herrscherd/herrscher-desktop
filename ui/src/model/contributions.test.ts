@@ -102,27 +102,52 @@ describe("parseContributions", () => {
     expect(parsed?.declaration.rail).toEqual([]);
   });
 
-  it("drops a malformed rail entry and keeps the valid ones", () => {
+  it("discards a bundle holding an entry of the wrong type and keeps the other bundles", () => {
     const declared = bundle();
-    const mixed = bundle({
+    const malformed = bundle({
+      kind: "broken",
       declaration: {
         ...declared.declaration,
-        rail: [
-          { id: 7, label: "broken", opens: "fixture.board.view" },
-          declared.declaration.rail[0],
-        ],
+        rail: [{ id: 7, label: "broken", opens: "fixture.board.view" }],
       },
     });
-    const [parsed] = parseContributions(JSON.stringify([mixed])) ?? [];
-    expect(parsed?.declaration.rail.map((entry) => entry.id)).toEqual(["fixture.board"]);
+    const parsed = parseContributions(JSON.stringify([malformed, bundle({ kind: "fixture" })]));
+    expect(parsed?.map((item) => item.kind)).toEqual(["fixture"]);
   });
 
-  it("keeps only the SVG icons whose value is a string", () => {
+  it("discards a bundle whose icon is not a string and keeps the other bundles", () => {
+    const parsed = parseContributions(
+      JSON.stringify([
+        bundle({ icons: { "a.svg": "<svg/>", "c.svg": 3 } }),
+        bundle({ kind: "other" }),
+      ]),
+    );
+    expect(parsed?.map((item) => item.kind)).toEqual(["other"]);
+  });
+
+  it("keeps only the SVG icons among the icons of a bundle", () => {
     const [parsed] =
       parseContributions(
-        JSON.stringify([bundle({ icons: { "a.svg": "<svg/>", "b.png": "x", "c.svg": 3 } })]),
+        JSON.stringify([bundle({ icons: { "a.svg": "<svg/>", "b.png": "x" } })]),
       ) ?? [];
     expect(parsed?.icons).toEqual({ "a.svg": "<svg/>" });
+  });
+
+  it("gives no tone to a notice category whose tone is not one of the five", () => {
+    const [parsed] =
+      parseContributions(
+        JSON.stringify([
+          bundle({
+            declaration: {
+              ...bundle().declaration,
+              notices: [{ id: "fixture.news", label: "news", tone: "rainbow" }],
+            },
+          }),
+        ]),
+      ) ?? [];
+    expect(parsed?.declaration.notices).toEqual([
+      { id: "fixture.news", label: "news", icon: "", tone: "" },
+    ]);
   });
 
   it("keeps at most maxSurfaceItems entries of a list", () => {
@@ -154,9 +179,9 @@ describe("parseContributions", () => {
     },
   );
 
-  it("drops a status item whose bind is not an object, and clears an opens that names no view", () => {
+  it("drops a status item whose bind names no verb, and clears an opens that names no view", () => {
     const status = [
-      { id: "fixture.bad", label: "bad", bind: "not-a-row" },
+      { id: "fixture.bad", label: "bad", bind: { verb: [] } },
       {
         id: "fixture.ok",
         label: "ok",

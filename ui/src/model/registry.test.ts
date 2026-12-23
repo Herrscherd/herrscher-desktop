@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBlock } from "./blockTree";
+import { blockOf } from "./blockTree";
 import type { UIBundle } from "./contributions";
 import { neutralIcon, resolveIcon } from "./icons";
 import { defaultProfile, type UIProfile, withHidden, withIcon } from "./profile";
@@ -211,7 +211,7 @@ describe("resolveIcon", () => {
 });
 
 describe("screens a plugin declares", () => {
-  const notice = parseBlock({ type: "notice", text: "hello" });
+  const notice = blockOf({ type: "notice", text: "hello" });
   const withScreens: UIBundle = {
     kind: "fixture",
     declaration: {

@@ -1,9 +1,10 @@
-import { decodeJson, isRow } from "../model/wire";
+import { decodeJson } from "../model/wire";
+import { tolerates } from "../protocol/guard";
+import type * as Wire from "../protocol/types";
+import { validateUICatalogBundle } from "../protocol/validators";
 import type { Language } from ".";
 
 export type PluralForm = "zero" | "one" | "two" | "few" | "many" | "other";
-
-const pluralForms: readonly PluralForm[] = ["zero", "one", "two", "few", "many", "other"];
 
 export type PluginMessage = Partial<Record<PluralForm, string>> & { other: string };
 
@@ -19,40 +20,39 @@ export function parseCatalogs(json: string): PluginCatalog[] | null {
   if (!Array.isArray(decoded)) {
     return null;
   }
-  return decoded.flatMap((item) => parseCatalog(item) ?? []);
+  return decoded.flatMap((item) =>
+    tolerates(validateUICatalogBundle, item) ? (catalogOf(item) ?? []) : [],
+  );
 }
 
-function parseCatalog(value: unknown): PluginCatalog | null {
-  if (
-    !isRow(value) ||
-    typeof value.kind !== "string" ||
-    value.kind === "" ||
-    !isRow(value.messages)
-  ) {
+function catalogOf(catalog: Partial<Wire.UICatalogBundle>): PluginCatalog | null {
+  const kind = catalog.kind ?? "";
+  if (kind === "") {
     return null;
   }
   const messages: Record<string, PluginMessage> = {};
-  for (const [key, message] of Object.entries(value.messages)) {
-    const parsed = parseMessage(message);
+  for (const [key, message] of Object.entries(catalog.messages ?? {})) {
+    const parsed = messageOf(message);
     if (parsed !== null) {
       messages[key] = parsed;
     }
   }
-  return { kind: value.kind, messages };
+  return { kind, messages };
 }
 
-function parseMessage(value: unknown): PluginMessage | null {
-  if (!isRow(value) || typeof value.other !== "string") {
+function messageOf(message: Partial<Wire.UIMessage>): PluginMessage | null {
+  const other = message.other ?? "";
+  if (other === "") {
     return null;
   }
-  const message: PluginMessage = { other: value.other };
-  for (const form of pluralForms) {
-    const text = value[form];
-    if (form !== "other" && typeof text === "string") {
-      message[form] = text;
+  const parsed: PluginMessage = { other };
+  for (const form of ["zero", "one", "two", "few", "many"] as const) {
+    const text = message[form];
+    if (text !== undefined) {
+      parsed[form] = text;
     }
   }
-  return message;
+  return parsed;
 }
 
 export function translatePlugin(
