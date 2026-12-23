@@ -2,13 +2,16 @@ import { type AnyVerb, declaredVerbs, type VerbShape } from "./declare";
 
 export type Scalar = string | number | boolean | readonly string[] | undefined;
 
-export type VerbInput = Partial<Record<string, Scalar>> & { operands?: readonly string[] };
+export type NamedInput = Partial<Record<string, Scalar>>;
 
-export function argvOf(verb: VerbShape, input: VerbInput): string[] {
+export function argvOf(
+  verb: VerbShape,
+  named: NamedInput,
+  operands: readonly string[] = [],
+): string[] {
   if (!verb.open && !declaredVerbs().includes(verb as AnyVerb)) {
     throw new Error(`verb ${verb.path.join(" ")}: not declared in the verb layer`);
   }
-  const { operands = [], ...named } = input;
   for (const operand of operands) {
     if (operand.startsWith("--")) {
       throw new Error(`verb ${verb.path.join(" ")}: an operand cannot begin with "--"`);
@@ -25,7 +28,7 @@ export function pluginArgv(
   return argvOf({ path, params: {}, operands: [], json, open: true }, params);
 }
 
-function flagsOf(verb: VerbShape, named: Partial<Record<string, Scalar>>): string[] {
+function flagsOf(verb: VerbShape, named: NamedInput): string[] {
   const declared = Object.keys(verb.params);
   const given = Object.keys(named).filter((name) => named[name] !== undefined);
   if (!verb.open) {

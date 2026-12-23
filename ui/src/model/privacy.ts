@@ -289,7 +289,7 @@ export function distinctRecipients(shares: ConnectionShare[]): number {
 }
 
 export function shareRemoveArgs(share: ConnectionShare): string[] {
-  return argvOf(connectionUnshareVerb, { operands: [share.connection, share.target] });
+  return argvOf(connectionUnshareVerb, {}, [share.connection, share.target]);
 }
 
 export const journalRowLimit = 50;

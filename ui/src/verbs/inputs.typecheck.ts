@@ -25,3 +25,6 @@ read(search, { name: "rin", raw: "yes" }, "fr");
 act(create, {}, "fr");
 
 void act(create, { name: "rin" }, "fr");
+
+// @ts-expect-error
+family("probe").act("shadow", { params: { operands: text() } });

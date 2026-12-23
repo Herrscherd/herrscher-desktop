@@ -1,7 +1,7 @@
 import { type CommandOutcome, type Failure, outcomeFailure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
 import { type Reading, readingOutcome } from "../model/listing";
-import { argvOf, type VerbInput } from "./argv";
+import { argvOf, type NamedInput } from "./argv";
 import type { ActVerb, Input, ParamMap, ReadVerb } from "./declare";
 
 export function reply<P extends ParamMap, O extends readonly string[]>(
@@ -9,7 +9,8 @@ export function reply<P extends ParamMap, O extends readonly string[]>(
   input: Input<P, O>,
   language: Language,
 ): Promise<CommandOutcome> {
-  return runCommand(argvOf(verb, input as VerbInput), language);
+  const { operands = [], ...named } = input as NamedInput & { operands?: readonly string[] };
+  return runCommand(argvOf(verb, named, operands), language);
 }
 
 export async function read<P extends ParamMap, O extends readonly string[], T>(
