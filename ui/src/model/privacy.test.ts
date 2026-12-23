@@ -6,7 +6,6 @@ import {
   approvalAnswerCommands,
   type ConnectionShare,
   certificateLook,
-  connectionLogArgs,
   type DeviceListing,
   devicePairCommand,
   devicePairingAnswerCommands,
@@ -24,7 +23,7 @@ import {
   requestAge,
   shareKindKey,
   shareLevelKey,
-  shareRemoveArgs,
+  shareRemoveCall,
   staleKey,
 } from "./privacy";
 
@@ -275,7 +274,7 @@ describe("parseShares", () => {
   });
 });
 
-describe("shareRemoveArgs", () => {
+describe("shareRemoveCall", () => {
   it("names the connection and the person the daemon unshares", () => {
     const share: ConnectionShare = {
       id: "c1/person:alex",
@@ -285,7 +284,7 @@ describe("shareRemoveArgs", () => {
       level: "lire",
       createdAt: null,
     };
-    expect(shareRemoveArgs(share)).toEqual(["connection", "unshare", "c1", "alex"]);
+    expect(shareRemoveCall(share).input).toEqual({ operands: ["c1", "alex"] });
   });
 });
 
@@ -365,15 +364,5 @@ describe("journal des accès", () => {
       session: "",
     }));
     expect(mergeJournal([many])).toHaveLength(journalRowLimit);
-  });
-
-  it("demande le journal d'une connexion en JSON et borné", () => {
-    expect(connectionLogArgs("claude-perso")).toEqual([
-      "connection",
-      "log",
-      "--ref=claude-perso",
-      "--limit=50",
-      "--json",
-    ]);
   });
 });

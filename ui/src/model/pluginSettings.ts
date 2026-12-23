@@ -1,22 +1,10 @@
 import type { CommandOutcome } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
 import { read, reply } from "../verbs/call";
-import { family, text as textParam } from "../verbs/declare";
+import { settingsDescribe, settingsGet, settingsSet, whoami } from "../verbs/catalog";
 import { detailOrNoDetail, failureDetail } from "./failure";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, text as textOf } from "./wire";
-
-const settingsFamily = family("settings", { json: true });
-const settingsDescribeVerb = settingsFamily.read("describe", parseSettingsSpec, {
-  params: { plugin: textParam() },
-});
-const settingsGetVerb = settingsFamily.read("get", parseSettingsCurrent, {
-  params: { plugin: textParam() },
-});
-const settingsSetVerb = settingsFamily.act("set", {
-  params: { plugin: textParam(true), key: textParam(true), value: textParam() },
-});
-const whoamiVerb = family("whoami").read("", parseRole, { json: true });
 
 export const settingKinds = [
   "text",
@@ -221,12 +209,12 @@ export async function loadPluginSettings(
   plugin: string,
   keys: readonly string[],
 ): Promise<Reading<PluginSettingsPage>> {
-  const spec = await read(settingsDescribeVerb, { plugin }, language);
+  const spec = await read(settingsDescribe, { plugin }, language, parseSettingsSpec);
   if (!spec.ok) {
     return spec;
   }
-  const role = await read(whoamiVerb, {}, language);
-  const values = await read(settingsGetVerb, { plugin }, language);
+  const role = await read(whoami, {}, language, parseRole);
+  const values = await read(settingsGet, { plugin }, language, parseSettingsCurrent);
   const scoped = pageSettings(spec.value, keys);
   const roleName = role.ok ? role.value : null;
   if (!values.ok) {
@@ -376,7 +364,7 @@ export async function saveSettings(
     const result = saveOutcome(
       change.key,
       change.restart,
-      await reply(settingsSetVerb, { plugin, key: change.key, value: change.value }, language),
+      await reply(settingsSet, { plugin, key: change.key, value: change.value }, language),
       translator(language),
     );
     results.push(result);

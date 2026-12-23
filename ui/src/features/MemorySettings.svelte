@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type Failure, runCommandFailure } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Card,
@@ -17,13 +17,13 @@ import {
   Switch,
   Text,
 } from "../lib/ui";
-import { loadLearnSetting, loadSkills } from "../model/creation";
+import { loadSkills } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import { learnWriteArgv } from "../model/learn";
+import { loadLearnSetting, setLearnSetting } from "../model/learn";
 import type { Listing, Reading } from "../model/listing";
 import { memoryBackends, staleMemoryKey } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
@@ -120,7 +120,7 @@ async function loadLearn() {
 }
 
 async function setLearn(enabled: boolean) {
-  learnFailure = await runCommandFailure(learnWriteArgv(enabled), language);
+  learnFailure = await setLearnSetting(enabled, language);
   await loadLearn();
 }
 

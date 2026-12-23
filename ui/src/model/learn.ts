@@ -1,15 +1,10 @@
-import type { CommandOutcome } from "../daemon";
-import { argvOf } from "../verbs/argv";
-import { family, text } from "../verbs/declare";
+import type { CommandOutcome, Failure } from "../daemon";
+import type { Language } from "../i18n";
+import { act, reply } from "../verbs/call";
+import { envGet, envSet } from "../verbs/catalog";
 import { type Reading, readingOutcome } from "./listing";
 
 export const learnSetting = "TERMINAL_LEARN";
-
-const envFamily = family("env");
-export const learnReadVerb = envFamily.read("get", parseLearnSetting, {
-  params: { key: text() },
-});
-const learnWriteVerb = envFamily.act("set", { params: { key: text(true), value: text(true) } });
 
 const defaultEnabled = true;
 const trueWords: readonly string[] = ["1", "t", "T", "TRUE", "true", "True"];
@@ -46,6 +41,10 @@ export function parseLearnSetting(text: string): boolean {
   return defaultEnabled;
 }
 
-export function learnWriteArgv(enabled: boolean): string[] {
-  return argvOf(learnWriteVerb, { key: learnSetting, value: enabled ? "true" : "false" });
+export async function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
+  return learnReadingOutcome(await reply(envGet, { key: learnSetting }, language));
+}
+
+export function setLearnSetting(enabled: boolean, language: Language): Promise<Failure | null> {
+  return act(envSet, { key: learnSetting, value: enabled ? "true" : "false" }, language);
 }

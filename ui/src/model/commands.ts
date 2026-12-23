@@ -1,6 +1,6 @@
 import type { Language } from "../i18n";
-import { read } from "../verbs/call";
-import { family } from "../verbs/declare";
+import { list } from "../verbs/call";
+import { commandsList } from "../verbs/catalog";
 import { cachedListing, type Listing } from "./listing";
 import { decodeJson, isRow, type Row } from "./wire";
 
@@ -140,10 +140,6 @@ function samePath(left: string[], right: string[]): boolean {
 }
 
 export const loadDaemonVerbs = cachedListing(
-  async (language: Language): Promise<Listing<DaemonVerb>> => {
-    const reading = await read(daemonVerbsVerb, {}, language);
-    return reading.ok ? { ok: true, items: reading.value } : reading;
-  },
+  (language: Language): Promise<Listing<DaemonVerb>> =>
+    list(commandsList, {}, language, parseDaemonVerbs),
 );
-
-const daemonVerbsVerb = family("commands", { json: true }).read("", parseDaemonVerbs);

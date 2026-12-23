@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { agentInitial } from "../model/agents";
@@ -28,10 +28,11 @@ import {
   requestAge,
   shareKindKey,
   shareLevelKey,
-  shareRemoveArgs,
+  shareRemoveCall,
   staleKey,
 } from "../model/privacy";
 import { clockOfDay, elapsedText } from "../model/time";
+import { sendCall } from "../verbs/call";
 
 interface Props {
   daemonOnline: boolean;
@@ -130,7 +131,7 @@ function pendingLabel(pending: PendingPairing): string {
 
 async function removeShare(share: ConnectionShare) {
   removing = share.id;
-  const outcome = await runCommand(shareRemoveArgs(share), language);
+  const outcome = await sendCall(shareRemoveCall(share), language);
   removing = null;
   if (outcome.ok) {
     removeFailure = null;

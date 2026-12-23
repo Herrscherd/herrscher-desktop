@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { learnReadingOutcome, learnWriteArgv, parseLearnSetting } from "./learn";
+import { learnReadingOutcome, parseLearnSetting } from "./learn";
 
 const refused = (reason: string): CommandOutcome => ({
   ok: true,
@@ -94,12 +94,5 @@ describe("learnReadingOutcome", () => {
   it("passes a transport failure through", () => {
     const failure = { code: "daemon_unreachable", detail: "" } as const;
     expect(learnReadingOutcome({ ok: false, failure })).toEqual({ ok: false, failure });
-  });
-});
-
-describe("learn argv", () => {
-  it("writes the variable through the environment verb", () => {
-    expect(learnWriteArgv(false)).toEqual(["env", "set", "--key=TERMINAL_LEARN", "--value=false"]);
-    expect(learnWriteArgv(true)).toEqual(["env", "set", "--key=TERMINAL_LEARN", "--value=true"]);
   });
 });
