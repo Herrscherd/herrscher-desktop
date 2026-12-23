@@ -1793,5 +1793,17 @@
   "gallery.weight.bytes": "{size} bytes",
   "gallery.weight.kilobytes": "{size} KB",
   "gallery.weight.megabytes": "{size} MB",
-  "gallery.wholeBank": "Whole bank"
+  "gallery.wholeBank": "Whole bank",
+  "approval.reminder": "Reminder: the approval {approval} of session {name} is waiting for your answer.",
+  "memory.ceiling": "The memory of session {name} has reached its ceiling.",
+  "memory.ceiling_limit": "The memory of session {name} has reached the limit of {limit}.",
+  "notices.held_lost": "{count} held notification(s) were lost.",
+  "issue.task_undelivered": "{count} task(s) of issue {issue} were not delivered.",
+  "notices.undelivered": "{count} notification(s) were not delivered.",
+  "host.exists": "The host {name} already exists.",
+  "host.key_mismatch": "The key of host {host} does not match the expected one.",
+  "host.provision_failed": "Provisioning host {host} failed: {reason}",
+  "host.key_store_failed": "The key could not be written to {path}: {reason}",
+  "host.register_failed": "Registering host {host} failed: {reason}",
+  "host.key_weak": "The key of host {host} is too weak."
 }
