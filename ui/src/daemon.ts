@@ -1,6 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { fixtureRequested, loadFixture } from "./fixture/gate";
 import type { Language } from "./i18n";
+import type { EventCursor } from "./protocol/types";
 
 export type FailureCode =
   | "proxy_missing"
@@ -25,11 +26,6 @@ export type CommandReply =
   | { kind: "refused"; reason: string; notice: string | null };
 
 export type FollowEnd = { kind: "stopped" } | ({ kind: "failed" } & Failure);
-
-export interface EventCursor {
-  session: string;
-  since?: number;
-}
 
 export type CommandOutcome = { ok: true; reply: CommandReply } | { ok: false; failure: Failure };
 

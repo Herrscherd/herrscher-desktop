@@ -12,6 +12,7 @@ import {
   TurnOutcomeValues,
 } from "../protocol/constants";
 import { badFieldsOf, type ProtocolValidator, shapeErrorsOf } from "../protocol/guard";
+import type { MenuOption, MenuPayload, TodoItem } from "../protocol/types";
 import {
   validateCompactionDone,
   validateCompactionFailure,
@@ -41,11 +42,6 @@ export interface ToolCall {
   at: number | null;
 }
 
-export interface TodoItem {
-  text: string;
-  state: string;
-}
-
 export interface Subagent {
   id: string;
   name: string;
@@ -53,15 +49,7 @@ export interface Subagent {
   state: string;
 }
 
-export interface MenuOption {
-  label: string;
-  value: string;
-}
-
-export interface MenuPayload {
-  prompt: string;
-  options: MenuOption[];
-}
+export type { MenuOption, MenuPayload, TodoItem };
 
 export interface OutboundFile {
   name: string;

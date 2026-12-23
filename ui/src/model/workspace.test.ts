@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CommandOutcome, EventCursor, FollowEnd, StartOutcome } from "../daemon";
+import type { CommandOutcome, FollowEnd, StartOutcome } from "../daemon";
 import { translator } from "../i18n";
+import type { EventCursor } from "../protocol/types";
 import { Workspace } from "./workspace.svelte";
 
 const daemon = vi.hoisted(() => ({

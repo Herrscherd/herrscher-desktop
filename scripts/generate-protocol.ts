@@ -163,6 +163,7 @@ function tolerant<T>(node: T): T {
 function validatorsSource(): { js: string; declarations: string } {
   const ajv = new Ajv2020({
     allErrors: true,
+    messages: false,
     strict: false,
     validateFormats: false,
     code: { source: true, esm: true },
