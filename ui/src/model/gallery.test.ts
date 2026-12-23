@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pluginCall } from "../verbs/call";
 import { parseBlock } from "./blockTree";
 import {
   agentsWithAccess,
@@ -12,12 +13,12 @@ import {
   toggledVerdict,
 } from "./gallery";
 import {
-  annotateArgv,
+  annotateCall,
   gallerySourceOf,
   handMade,
-  searchArgv,
-  storeArgv,
-  triageArgv,
+  searchCall,
+  storeCall,
+  triageCall,
   wholeBank,
 } from "./galleryArgv";
 import {
@@ -61,43 +62,48 @@ function wireProposal(values: Record<string, string>, operation = "triage") {
 
 describe("commands sent to the bank connector", () => {
   it("leaves every default filter out of a search", () => {
-    expect(searchArgv(address, wholeBank, 100, "")).toEqual([
-      "images",
-      "search",
-      "--bank=studio",
-      "--order=newest",
-      "--limit=100",
-      "--json",
-    ]);
+    expect(searchCall(address, wholeBank, 100, "")).toEqual(
+      pluginCall(["images", "search"], { bank: "studio", order: "newest", limit: "100" }, true),
+    );
   });
 
   it("asks for hand-made images by their source and never by generator", () => {
-    const argv = searchArgv(
+    const call = searchCall(
       address,
       { ...wholeBank, generator: handMade, rating: "3" },
       100,
       "1764583200000.7",
     );
-    expect(argv).toEqual(expect.arrayContaining(["--source=hand-made", "--rating=3"]));
-    expect(argv).toEqual(expect.arrayContaining(["--after=1764583200000.7"]));
-    expect(argv).not.toContain("--generator");
+    expect(call.params).toMatchObject({
+      source: "hand-made",
+      rating: "3",
+      after: "1764583200000.7",
+    });
+    expect(call.params).not.toHaveProperty("generator");
   });
 
   it("sends a zero rating, which clears the stars", () => {
-    expect(annotateArgv(address, "enderbot/casino", 7, { rating: 0 })).toEqual(
-      expect.arrayContaining(["--lot=enderbot/casino", "--entry=7", "--rating=0"]),
-    );
+    expect(annotateCall(address, "enderbot/casino", 7, { rating: 0 }).params).toMatchObject({
+      lot: "enderbot/casino",
+      entry: "7",
+      rating: "0",
+    });
   });
 
-  it("keeps a value that starts with dashes attached to its flag", () => {
-    expect(storeArgv(address, "enderbot/casino", "--odd.png")).toContain("--file=--odd.png");
+  it("keeps a file name that starts with dashes as the file value", () => {
+    expect(storeCall(address, "enderbot/casino", "--odd.png").params.file).toBe("--odd.png");
   });
 
   it("signs a triage with its agent and leaves out what is blank", () => {
-    const signed = triageArgv(address, "enderbot/casino", "[]", "", "pixel");
-    expect(signed).toEqual(expect.arrayContaining(["--author=pixel"]));
-    expect(signed).not.toContain("--summary");
-    expect(triageArgv(address, "enderbot/casino", "[]", "", "")).not.toContain("--author");
+    expect(triageCall(address, "enderbot/casino", "[]", "", "pixel").params).toEqual({
+      bank: "studio",
+      lot: "enderbot/casino",
+      changes: "[]",
+      author: "pixel",
+    });
+    expect(triageCall(address, "enderbot/casino", "[]", "", "").params).not.toHaveProperty(
+      "author",
+    );
   });
 
   it.each([
@@ -105,9 +111,7 @@ describe("commands sent to the bank connector", () => {
     ["C:\\art\\coin.png", "coin"],
     ["/tmp/.hidden", ".hidden"],
   ])("names the image stored from %s after its file", (file, name) => {
-    expect(storeArgv(address, "enderbot/casino", file)).toEqual(
-      expect.arrayContaining([`--name=${name}`]),
-    );
+    expect(storeCall(address, "enderbot/casino", file).params).toMatchObject({ name });
   });
 });
 
