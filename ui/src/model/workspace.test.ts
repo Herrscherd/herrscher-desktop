@@ -2307,20 +2307,6 @@ describe("Workspace events from the daemon", () => {
     expect(callsTo("approve", "list").length).toBe(before);
   });
 
-  it("flags a daemon protocol newer than the app", async () => {
-    await selectFollowed();
-    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 3, seq: 1 });
-    expect(workspace.newerProtocol).toBe(3);
-  });
-
-  it("does not flag a daemon protocol the app knows or an older one", async () => {
-    await selectFollowed();
-    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 2, seq: 1 });
-    follows[0]?.emit({ t: "chunk", text: "Ho", protocol: 1, seq: 2 });
-    follows[0]?.emit({ t: "chunk", text: "Ha", seq: 3 });
-    expect(workspace.newerProtocol).toBeNull();
-  });
-
   it("lists each unknown event type once and keeps folding the frames after it", async () => {
     await selectFollowed();
     follows[0]?.emit({ t: "future_event", seq: 1 });

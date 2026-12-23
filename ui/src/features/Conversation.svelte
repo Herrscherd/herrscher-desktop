@@ -365,13 +365,8 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
         </Card>
       </Column>
     {/if}
-    {#if workspace.newerProtocol !== null || workspace.unknownEventTypes.length > 0 || workspace.malformedEvent}
+    {#if workspace.unknownEventTypes.length > 0 || workspace.malformedEvent}
       <Column>
-        {#if workspace.newerProtocol !== null}
-          <Card tone="warn">
-            <Step glyph={CircleAlert} tone="warn">{t("events.protocolNewer", { version: workspace.newerProtocol })}</Step>
-          </Card>
-        {/if}
         {#if workspace.unknownEventTypes.length > 0}
           <Card tone="warn">
             <Step glyph={CircleAlert} tone="warn">{t("events.unknownTypes", { types: workspace.unknownEventTypes.join(", ") })}</Step>

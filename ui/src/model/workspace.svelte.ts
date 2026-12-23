@@ -21,7 +21,6 @@ import {
   decodeEventLine,
   type EventFrame,
   isAppFeedLine,
-  newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
 import {
@@ -209,7 +208,6 @@ export class Workspace {
       ? this.#settledFaults
       : { ...this.#settledFaults, health: healthFault };
   }
-  newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
   readKeys = $state.raw<ReadonlySet<string>>(new Set());
@@ -1345,10 +1343,6 @@ export class Workspace {
   }
 
   #noteDecoded(decoded: DecodedEvent) {
-    const newer = newerProtocolOf(decoded);
-    if (newer !== null) {
-      this.newerProtocol = newer;
-    }
     if (decoded.kind === "unknown") {
       this.unknownEventTypes = withUnknownType(this.unknownEventTypes, decoded.t);
     }

@@ -611,19 +611,3 @@ export function decodeEventLine(line: string): DecodedEvent {
   }
   return decodeEventFrame(parsed);
 }
-
-export function protocolOf(decoded: DecodedEvent): number | null {
-  switch (decoded.kind) {
-    case "frame":
-      return decoded.frame.protocol;
-    case "unknown":
-      return decoded.protocol;
-    case "malformed":
-      return null;
-  }
-}
-
-export function newerProtocolOf(decoded: DecodedEvent): number | null {
-  const protocol = protocolOf(decoded);
-  return protocol !== null && protocol > PROTOCOL_VERSION ? protocol : null;
-}

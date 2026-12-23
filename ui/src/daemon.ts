@@ -13,7 +13,8 @@ export type FailureCode =
   | "listener_gone"
   | "service_refused"
   | "service_silent"
-  | "command_silent";
+  | "command_silent"
+  | "protocol_unsupported";
 
 export interface Failure {
   code: FailureCode;
