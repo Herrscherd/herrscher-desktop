@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -59,16 +59,6 @@ const nameNote = $derived(
 const nameNoteId = "agent-duplicate-name-note";
 const notice = $derived(createFailure);
 
-function failureOf(outcome: CommandOutcome): Failure | null {
-  if (!outcome.ok) {
-    return outcome.failure;
-  }
-  if (outcome.reply.kind === "refused") {
-    return { code: "command_refused", detail: outcome.reply.reason };
-  }
-  return null;
-}
-
 function close() {
   onclose(createdName);
 }
@@ -94,7 +84,7 @@ async function create() {
   }
   createdName = created;
   for (const argv of plan.followUps) {
-    const failure = failureOf(await runCommand(argv, language));
+    const failure = outcomeFailure(await runCommand(argv, language));
     if (failure !== null) {
       creating = false;
       createFailure = failure;

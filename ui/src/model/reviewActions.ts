@@ -1,4 +1,4 @@
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, read } from "../verbs/call";
 import { text as textParam } from "../verbs/declare";
@@ -20,20 +20,6 @@ const sendVerb = session.act("send", { params: { text: textParam(true) } });
 
 export function loadChecks(name: string, language: Language): Promise<Reading<PullRequestCheck[]>> {
   return read(checksVerb, { name }, language);
-}
-
-export function failureOf(outcome: CommandOutcome): Failure | null {
-  if (!outcome.ok) {
-    return outcome.failure;
-  }
-  if (outcome.reply.kind === "refused") {
-    return { code: "command_refused", detail: outcome.reply.reason };
-  }
-  return null;
-}
-
-export async function perform(argv: string[], language: Language): Promise<Failure | null> {
-  return failureOf(await runCommand(argv, language));
 }
 
 export function replyToThread(

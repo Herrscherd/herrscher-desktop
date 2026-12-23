@@ -1,4 +1,4 @@
-import { type Failure, runCommand } from "../daemon";
+import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
 import { loadAgents } from "./creation";
 import {
@@ -48,7 +48,6 @@ import {
   type TriageProposal,
 } from "./galleryTriage";
 import { type Reading, reading } from "./listing";
-import { failureOf } from "./reviewActions";
 
 export interface StoreRefusal {
   file: string;
@@ -540,7 +539,7 @@ export class Gallery {
   }
 
   async #perform(argv: string[]): Promise<Failure | null> {
-    return failureOf(await runCommand(argv, this.#language));
+    return outcomeFailure(await runCommand(argv, this.#language));
   }
 
   async #read<T>(

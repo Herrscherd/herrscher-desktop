@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import type { Failure } from "../daemon";
+import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -37,7 +37,6 @@ import { sessionMoveArgv } from "../model/hosts";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
-import { perform } from "../model/reviewActions";
 import { isSessionBusy, runSessionAction } from "../model/sessionAction";
 import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
@@ -129,7 +128,7 @@ function cancelHostChange(): void {
 
 async function confirmHostChange(): Promise<void> {
   const target = session.name;
-  const outcome = await runSessionAction(target, () => perform(sessionMoveArgv(target, hostDraft), language));
+  const outcome = await runSessionAction(target, async () => outcomeFailure(await runCommand(sessionMoveArgv(target, hostDraft), language)));
   if (outcome.status === "busy" || target !== session.name) {
     return;
   }

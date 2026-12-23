@@ -22,7 +22,10 @@ import {
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 const registry = vi.hoisted(() => ({ loadMCPRegistry: vi.fn() }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (original) => ({
+  ...(await original<typeof import("../daemon")>()),
+  ...daemon,
+}));
 vi.mock("./mcp", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./mcp")>()),
   ...registry,
