@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { argvOf } from "../verbs/argv";
+import type { VerbCall } from "../verbs/call";
 import { removeWorktrees } from "./cleanup";
 import type { WorktreeRow } from "./worktrees";
 
@@ -17,10 +19,15 @@ function row(name: string): WorktreeRow {
   };
 }
 
+function argvOfCall(call: VerbCall): string[] {
+  return argvOf(call.verb, call.input);
+}
+
 describe("removeWorktrees", () => {
   it("removes each row once and reports the failures", async () => {
     const calls: string[][] = [];
-    const failures = await removeWorktrees([row("a"), row("b")], { held: false }, async (argv) => {
+    const failures = await removeWorktrees([row("a"), row("b")], { held: false }, async (call) => {
+      const argv = argvOfCall(call);
       calls.push(argv);
       return argv.includes("--instance=b") ? "refused" : null;
     });

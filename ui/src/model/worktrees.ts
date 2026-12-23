@@ -1,4 +1,6 @@
 import type { MessageKey } from "../i18n";
+import { callOf, type VerbCall } from "../verbs/call";
+import { sessionResume, worktreeDeleteBranch, worktreeRemove } from "../verbs/catalog";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
@@ -112,17 +114,15 @@ function nullableCount(value: unknown): number | null {
   return typeof value === "number" ? value : null;
 }
 
-export function worktreeDeleteBranchArgv(list: BranchList, branch: LocalBranch): string[] | null {
+export function worktreeDeleteBranchCall(list: BranchList, branch: LocalBranch): VerbCall | null {
   if (branch.checkedOut || branch.merged !== true || list.repo === "") {
     return null;
   }
-  return [
-    "worktree",
-    "delete-branch",
-    `--project=${list.project}`,
-    `--repo=${list.repo}`,
-    `--branch=${branch.name}`,
-  ];
+  return callOf(worktreeDeleteBranch, {
+    project: list.project,
+    repo: list.repo,
+    branch: branch.name,
+  });
 }
 
 export function worktreeState(row: WorktreeRow): WorktreeState {
@@ -193,25 +193,18 @@ function nullableText(value: unknown): string | null {
 
 const sessionsDirectory = ".herrscher-sessions";
 
-export function worktreeRemoveArgv(row: WorktreeRow, force: boolean): string[] | null {
+export function worktreeRemoveCall(row: WorktreeRow, force: boolean): VerbCall | null {
   const segments = row.path.split("/");
   const name = segments.at(-1) ?? "";
   const instance = segments.at(-2) ?? "";
   if (name === "" || instance === "" || segments.at(-3) !== sessionsDirectory) {
     return null;
   }
-  const argv = [
-    "worktree",
-    "remove",
-    `--repo=${row.repo}`,
-    `--name=${name}`,
-    `--instance=${instance}`,
-  ];
-  return force ? [...argv, "--force"] : argv;
+  return callOf(worktreeRemove, { repo: row.repo, name, instance, force: force || undefined });
 }
 
-export function worktreeResumeArgv(row: WorktreeRow): string[] | null {
-  return row.session === null ? null : ["session", "resume", `--name=${row.session}`];
+export function worktreeResumeCall(row: WorktreeRow): VerbCall | null {
+  return row.session === null ? null : callOf(sessionResume, { name: row.session });
 }
 
 export function cleanupKey(count: number): MessageKey {
@@ -219,5 +212,5 @@ export function cleanupKey(count: number): MessageKey {
 }
 
 export function mergedWorktrees(rows: readonly WorktreeRow[]): WorktreeRow[] {
-  return rows.filter((row) => row.merged === true && worktreeRemoveArgv(row, false) !== null);
+  return rows.filter((row) => row.merged === true && worktreeRemoveCall(row, false) !== null);
 }
