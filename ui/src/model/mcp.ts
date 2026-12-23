@@ -1,6 +1,8 @@
 import type { Language, MessageKey } from "../i18n";
+import { list } from "../verbs/call";
+import { mcpList } from "../verbs/catalog";
 import type { Notice, StateTone } from "./health";
-import { type Listing, listing, type Reading } from "./listing";
+import type { Listing, Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
 const coreGroup = "core";
@@ -242,7 +244,7 @@ export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
 }
 
 export function loadMCPRegistry(language: Language): Promise<Listing<MCPRegistryRow>> {
-  return listing(["mcp", "list", "--json"], language, parseMCPRegistry, "mcp list");
+  return list(mcpList, {}, language, parseMCPRegistry);
 }
 
 export function isAttention(server: MCPRegistryRow): boolean {

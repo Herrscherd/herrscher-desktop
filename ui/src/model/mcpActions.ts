@@ -1,8 +1,9 @@
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import type { Language } from "../i18n";
+import { callFailure, callOf, sendCall, type VerbCall } from "../verbs/call";
+import { mcpAdd, mcpConnect, mcpDisable, mcpEnable, mcpImport, mcpRule } from "../verbs/catalog";
 import { type Notice, parseNotice } from "./health";
 import { loadMCPRegistry, type MCPRuleWord } from "./mcp";
-import { failureOf } from "./reviewActions";
 
 export interface MCPScope {
   agent: string;
@@ -20,56 +21,35 @@ export interface MCPRemoteDraft {
   url: string;
 }
 
-export function addStdioArgv(draft: MCPStdioDraft): string[] {
-  const argv = ["mcp", "add", `--name=${draft.name}`, `--command=${draft.command}`];
-  return draft.args.trim() === "" ? argv : [...argv, `--args=${draft.args}`];
+export function addStdioCall(draft: MCPStdioDraft): VerbCall {
+  return callOf(mcpAdd, {
+    name: draft.name,
+    command: draft.command,
+    args: draft.args.trim() === "" ? undefined : draft.args,
+  });
 }
 
-export function addRemoteArgv(draft: MCPRemoteDraft): string[] {
-  return ["mcp", "add", `--name=${draft.name}`, `--url=${draft.url}`];
+export function addRemoteCall(draft: MCPRemoteDraft): VerbCall {
+  return callOf(mcpAdd, { name: draft.name, url: draft.url });
 }
 
-export function importArgv(from: string, trustTracked: boolean): string[] {
-  const argv = ["mcp", "import", `--from=${from}`];
-  return trustTracked ? [...argv, "--trust-tracked"] : argv;
-}
-
-export function connectArgv(name: string): string[] {
-  return ["mcp", "connect", `--name=${name}`];
-}
-
-export function ruleArgv(name: string, tool: string, rule: MCPRuleWord): string[] {
-  return ["mcp", "rule", `--name=${name}`, `--tool=${tool}`, `--rule=${rule}`];
-}
-
-function scopeFlags(scope: MCPScope): string[] {
-  if (scope.agent !== "") {
-    return [`--agent=${scope.agent}`];
-  }
-  return scope.defaults ? ["--default"] : [];
-}
-
-export function toggleArgv(name: string, disabled: boolean, scope: MCPScope): string[] {
-  return ["mcp", disabled ? "disable" : "enable", `--name=${name}`, ...scopeFlags(scope)];
-}
-
-export function agentUseArgv(name: string, available: boolean, agent: string): string[] {
-  return toggleArgv(name, !available, { agent, defaults: false });
-}
-
-async function perform(argv: string[], language: Language): Promise<Failure | null> {
-  return failureOf(await runCommand(argv, language));
+export function toggleCall(name: string, disabled: boolean, scope: MCPScope): VerbCall {
+  const input =
+    scope.agent !== ""
+      ? { name, agent: scope.agent }
+      : { name, default: scope.defaults || undefined };
+  return disabled ? callOf(mcpDisable, input) : callOf(mcpEnable, input);
 }
 
 export function addStdioServer(draft: MCPStdioDraft, language: Language): Promise<Failure | null> {
-  return perform(addStdioArgv(draft), language);
+  return callFailure(addStdioCall(draft), language);
 }
 
 export function addRemoteServer(
   draft: MCPRemoteDraft,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(addRemoteArgv(draft), language);
+  return callFailure(addRemoteCall(draft), language);
 }
 
 export interface ImportOutcome {
@@ -85,6 +65,10 @@ export function refusalNoticeOf(outcome: CommandOutcome): Notice | null {
   return parseNotice(outcome.reply.notice ?? "");
 }
 
+function importCall(from: string, trustTracked: boolean): VerbCall {
+  return callOf(mcpImport, { from, "trust-tracked": trustTracked || undefined });
+}
+
 async function registrySize(language: Language): Promise<number | null> {
   const registry = await loadMCPRegistry(language);
   return registry.ok ? registry.items.length : null;
@@ -96,8 +80,8 @@ export async function importServers(
   language: Language,
 ): Promise<ImportOutcome> {
   const before = await registrySize(language);
-  const outcome = await runCommand(importArgv(from, trustTracked), language);
-  const failure = failureOf(outcome);
+  const outcome = await sendCall(importCall(from, trustTracked), language);
+  const failure = outcomeFailure(outcome);
   if (failure !== null) {
     return { failure, notice: refusalNoticeOf(outcome), count: null };
   }
@@ -110,7 +94,7 @@ export async function importServers(
 }
 
 export function connectServer(name: string, language: Language): Promise<Failure | null> {
-  return perform(connectArgv(name), language);
+  return callFailure(callOf(mcpConnect, { name }), language);
 }
 
 export function setToolRule(
@@ -119,7 +103,7 @@ export function setToolRule(
   rule: MCPRuleWord,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(ruleArgv(name, tool, rule), language);
+  return callFailure(callOf(mcpRule, { name, tool, rule }), language);
 }
 
 export function setAgentUse(
@@ -128,11 +112,7 @@ export function setAgentUse(
   available: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(agentUseArgv(name, available, agent), language);
-}
-
-export function defaultUseArgv(name: string, available: boolean): string[] {
-  return toggleArgv(name, !available, { agent: "", defaults: true });
+  return callFailure(toggleCall(name, !available, { agent, defaults: false }), language);
 }
 
 export function setDefaultUse(
@@ -140,5 +120,5 @@ export function setDefaultUse(
   available: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(defaultUseArgv(name, available), language);
+  return callFailure(toggleCall(name, !available, { agent: "", defaults: true }), language);
 }
