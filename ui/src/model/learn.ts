@@ -1,7 +1,15 @@
 import type { CommandOutcome } from "../daemon";
+import { argvOf } from "../verbs/argv";
+import { family, text } from "../verbs/declare";
 import { type Reading, readingOutcome } from "./listing";
 
 export const learnSetting = "TERMINAL_LEARN";
+
+const envFamily = family("env");
+export const learnReadVerb = envFamily.read("get", parseLearnSetting, {
+  params: { key: text() },
+});
+const learnWriteVerb = envFamily.act("set", { params: { key: text(true), value: text(true) } });
 
 const defaultEnabled = true;
 const trueWords: readonly string[] = ["1", "t", "T", "TRUE", "true", "True"];
@@ -38,10 +46,6 @@ export function parseLearnSetting(text: string): boolean {
   return defaultEnabled;
 }
 
-export function learnReadArgv(): string[] {
-  return ["env", "get", learnSetting];
-}
-
 export function learnWriteArgv(enabled: boolean): string[] {
-  return ["env", "set", `--key=${learnSetting}`, `--value=${enabled ? "true" : "false"}`];
+  return argvOf(learnWriteVerb, { key: learnSetting, value: enabled ? "true" : "false" });
 }

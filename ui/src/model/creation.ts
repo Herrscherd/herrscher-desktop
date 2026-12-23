@@ -1,5 +1,6 @@
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
+import { reply } from "../verbs/call";
 import { parseHostNames } from "./agentCreation";
 import { type AgentOption, parseAgentList } from "./agents";
 import {
@@ -16,7 +17,7 @@ import {
 } from "./approvals";
 import { settleLimited } from "./concurrency";
 import { type HostRow, parseHostRows } from "./hosts";
-import { learnReadArgv, learnReadingOutcome } from "./learn";
+import { learnReadingOutcome, learnReadVerb, learnSetting } from "./learn";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import { type MCPServerRow, parseMCPServers } from "./mcp";
 import { type ModelOption, parseModelList } from "./models";
@@ -181,7 +182,7 @@ export async function loadScopedApprovalRules(
 }
 
 export async function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
-  return learnReadingOutcome(await runCommand(learnReadArgv(), language));
+  return learnReadingOutcome(await reply(learnReadVerb, { key: learnSetting }, language));
 }
 
 export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {

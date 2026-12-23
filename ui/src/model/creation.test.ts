@@ -88,7 +88,7 @@ describe("loadConnectionJournal", () => {
       if (argv[0] === "connection" && argv[1] === "list") {
         return connections;
       }
-      if (argv[2] === "claude-perso") {
+      if (argv.includes("--ref=claude-perso")) {
         return done(
           JSON.stringify([
             {

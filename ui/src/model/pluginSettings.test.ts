@@ -19,7 +19,7 @@ import {
   type SettingSpec,
   type SettingsSpec,
   saveOutcome,
-  setArgv,
+  saveSettings,
   settingError,
   shownValueOf,
   toggleChoice,
@@ -135,33 +135,45 @@ describe("parseSettingsCurrent", () => {
   });
 });
 
-describe("setArgv", () => {
-  it("builds the positional form of settings set", () => {
-    expect(setArgv("drive", "remote", "work")).toEqual([
-      "settings",
-      "set",
-      "drive",
-      "remote",
-      "work",
+describe("saveSettings", () => {
+  const change = (key: string, value: string) => ({
+    key,
+    value,
+    restart: false,
+    error: null,
+  });
+  const done = {
+    ok: true as const,
+    reply: { kind: "done" as const, text: "", notice: null, output: null },
+  };
+
+  function sentArgv(): string[][] {
+    return daemon.runCommand.mock.calls.map(([argv]) => argv as string[]);
+  }
+
+  it("sends each change as named parameters of settings set", async () => {
+    daemon.runCommand.mockReset();
+    daemon.runCommand.mockResolvedValue(done);
+    await saveSettings("en", "drive", [change("remote", "work")]);
+    expect(sentArgv()).toEqual([
+      ["settings", "set", "--plugin=drive", "--key=remote", "--value=work"],
     ]);
   });
 
-  it("clears the setting when the value is empty", () => {
-    expect(setArgv("drive", "remote", "")).toEqual(["settings", "set", "drive", "remote", ""]);
+  it("sends an empty value as a value flag, which clears the setting", async () => {
+    daemon.runCommand.mockReset();
+    daemon.runCommand.mockResolvedValue(done);
+    await saveSettings("en", "drive", [change("remote", "")]);
+    expect(sentArgv()).toEqual([["settings", "set", "--plugin=drive", "--key=remote", "--value="]]);
   });
 
-  it("joins a value that starts with a double dash to its value flag", () => {
-    expect(setArgv("drive", "flags", "--force")).toEqual([
-      "settings",
-      "set",
-      "drive",
-      "flags",
-      "--value=--force",
+  it("joins a value that starts with a double dash to its value flag", async () => {
+    daemon.runCommand.mockReset();
+    daemon.runCommand.mockResolvedValue(done);
+    await saveSettings("en", "drive", [change("flags", "--force")]);
+    expect(sentArgv()).toEqual([
+      ["settings", "set", "--plugin=drive", "--key=flags", "--value=--force"],
     ]);
-  });
-
-  it("keeps a value that starts with a single dash positional", () => {
-    expect(setArgv("drive", "offset", "-5")).toEqual(["settings", "set", "drive", "offset", "-5"]);
   });
 });
 

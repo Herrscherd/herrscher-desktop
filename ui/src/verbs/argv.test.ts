@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { argvOf } from "./argv";
-import { dataVerb, family, flag, list, number, text } from "./declare";
+import { argvOf, pluginArgv } from "./argv";
+import { family, flag, list, number, text } from "./declare";
 
 const probe = family("probe", { json: true }).with({ params: { name: text(true) } });
 
@@ -55,9 +55,15 @@ describe("argvOf", () => {
     );
   });
 
-  it("passes through every named value of a data verb in the given order", () => {
-    const data = dataVerb(["gallery", "list"], { json: true });
-    expect(argvOf(data, { status: "open", limit: "2" })).toEqual([
+  it("refuses a closed verb that was built outside the declaration registry", () => {
+    const rogue = { path: ["probe", "rogue"], params: {}, operands: [], json: false, open: false };
+    expect(() => argvOf(rogue as never, {})).toThrow(/not declared/);
+  });
+});
+
+describe("pluginArgv", () => {
+  it("passes through every named value of a plugin verb in the given order", () => {
+    expect(pluginArgv(["gallery", "list"], { status: "open", limit: "2" }, true)).toEqual([
       "gallery",
       "list",
       "--status=open",

@@ -1,9 +1,22 @@
-import { type CommandOutcome, runCommand } from "../daemon";
+import type { CommandOutcome } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
-import { commandArgv } from "./blockArgv";
+import { read, reply } from "../verbs/call";
+import { family, text as textParam } from "../verbs/declare";
 import { detailOrNoDetail, failureDetail } from "./failure";
-import { type Reading, reading } from "./listing";
+import type { Reading } from "./listing";
 import { decodeJson, isRow, text as textOf } from "./wire";
+
+const settingsFamily = family("settings", { json: true });
+const settingsDescribeVerb = settingsFamily.read("describe", parseSettingsSpec, {
+  params: { plugin: textParam() },
+});
+const settingsGetVerb = settingsFamily.read("get", parseSettingsCurrent, {
+  params: { plugin: textParam() },
+});
+const settingsSetVerb = settingsFamily.act("set", {
+  params: { plugin: textParam(true), key: textParam(true), value: textParam() },
+});
+const whoamiVerb = family("whoami").read("", parseRole, { json: true });
 
 export const settingKinds = [
   "text",
@@ -208,22 +221,12 @@ export async function loadPluginSettings(
   plugin: string,
   keys: readonly string[],
 ): Promise<Reading<PluginSettingsPage>> {
-  const spec = await reading(
-    commandArgv(["settings", "describe"], { plugin }, true),
-    language,
-    parseSettingsSpec,
-    "settings describe",
-  );
+  const spec = await read(settingsDescribeVerb, { plugin }, language);
   if (!spec.ok) {
     return spec;
   }
-  const role = await reading(commandArgv(["whoami"], {}, true), language, parseRole, "whoami");
-  const values = await reading(
-    commandArgv(["settings", "get"], { plugin }, true),
-    language,
-    parseSettingsCurrent,
-    "settings get",
-  );
+  const role = await read(whoamiVerb, {}, language);
+  const values = await read(settingsGetVerb, { plugin }, language);
   const scoped = pageSettings(spec.value, keys);
   const roleName = role.ok ? role.value : null;
   if (!values.ok) {
@@ -232,11 +235,6 @@ export async function loadPluginSettings(
       : values;
   }
   return { ok: true, value: { spec: scoped, current: values.value, role: roleName } };
-}
-
-export function setArgv(plugin: string, key: string, value: string): string[] {
-  const valueArgs = value.startsWith("--") ? [`--value=${value}`] : [value];
-  return ["settings", "set", plugin, key, ...valueArgs];
 }
 
 export function effectiveValue(spec: SettingSpec, current: SettingCurrent | undefined): string {
@@ -378,7 +376,7 @@ export async function saveSettings(
     const result = saveOutcome(
       change.key,
       change.restart,
-      await runCommand(setArgv(plugin, change.key, change.value), language),
+      await reply(settingsSetVerb, { plugin, key: change.key, value: change.value }, language),
       translator(language),
     );
     results.push(result);

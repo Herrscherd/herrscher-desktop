@@ -1,1 +1,1 @@
-export { dataArgv as commandArgv } from "../verbs/call";
+export { pluginArgv as commandArgv } from "../verbs/argv";

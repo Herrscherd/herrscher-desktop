@@ -236,7 +236,7 @@ describe("sessionCreateArgv", () => {
       "--base=main",
       "--agent=reviewer",
       "--approvals=plan",
-      "--cost_cap=4.5",
+      "--cost-cap=4.5",
     ]);
   });
 

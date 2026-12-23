@@ -26,8 +26,6 @@ export type ParamMap = Record<string, AnyParam>;
 
 export type NoParams = Record<never, AnyParam>;
 
-export type LooseParams = Record<string, TextParam<false>>;
-
 export function text(required: true): TextParam<true>;
 export function text(required?: false): TextParam<false>;
 export function text(required = false): TextParam<boolean> {
@@ -207,29 +205,4 @@ function makeFamily<P extends ParamMap>(
 
 export function family(path: string, options: { json?: boolean } = {}): Family<NoParams> {
   return makeFamily(segmentsOf(path), {} as NoParams, options.json ?? false);
-}
-
-export function dataVerb<T>(
-  path: readonly string[],
-  options: { json?: boolean; decode: Decoder<T> },
-): ReadVerb<LooseParams, readonly [], T>;
-export function dataVerb(
-  path: readonly string[],
-  options?: { json?: boolean },
-): ActVerb<LooseParams, readonly []>;
-export function dataVerb<T>(
-  path: readonly string[],
-  options: { json?: boolean; decode?: Decoder<T> } = {},
-): ReadVerb<LooseParams, readonly [], T> | ActVerb<LooseParams, readonly []> {
-  const base = {
-    path,
-    params: {} as LooseParams,
-    operands: [] as const,
-    json: options.json ?? false,
-    open: true,
-  };
-  if (options.decode === undefined) {
-    return { ...base, kind: "act" };
-  }
-  return { ...base, kind: "read", decode: options.decode };
 }

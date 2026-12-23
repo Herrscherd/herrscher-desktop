@@ -2,7 +2,7 @@ import { type CommandOutcome, type Failure, outcomeFailure, runCommand } from ".
 import type { Language } from "../i18n";
 import { type Reading, readingOutcome } from "../model/listing";
 import { argvOf, type VerbInput } from "./argv";
-import { type ActVerb, dataVerb, type Input, type ParamMap, type ReadVerb } from "./declare";
+import type { ActVerb, Input, ParamMap, ReadVerb } from "./declare";
 
 export function reply<P extends ParamMap, O extends readonly string[]>(
   verb: ActVerb<P, O> | ReadVerb<P, O, unknown>,
@@ -26,12 +26,4 @@ export async function act<P extends ParamMap, O extends readonly string[]>(
   language: Language,
 ): Promise<Failure | null> {
   return outcomeFailure(await reply(verb, input, language));
-}
-
-export function dataArgv(
-  path: readonly string[],
-  params: Record<string, string>,
-  json: boolean,
-): string[] {
-  return argvOf(dataVerb(path, { json }), params);
 }

@@ -1,4 +1,6 @@
 import type { MessageKey, MessageParams } from "../i18n";
+import { argvOf } from "../verbs/argv";
+import { family, text } from "../verbs/declare";
 import { decodeJson, isRow, positiveNumber, textList } from "./wire";
 
 export type RuleDecision = "allow" | "ask" | "deny";
@@ -114,9 +116,15 @@ export function orderRulesByDecision<T extends { rule: ApprovalRule }>(rules: re
   );
 }
 
+const ruleVerb = family("approve").act("rule", {
+  params: { rule: text(), rm: text(), session: text() },
+});
+
 export function ruleRemovalArgv({ rule, scope }: ScopedRule): string[] {
-  const argv = ["approve", "rule", `--rm=${rule.decision} ${ruleTarget(rule)}`];
-  return scope.kind === "all" ? argv : [...argv, `--session=${scope.name}`];
+  return argvOf(ruleVerb, {
+    rm: `${rule.decision} ${ruleTarget(rule)}`,
+    session: scope.kind === "all" ? undefined : scope.name,
+  });
 }
 
 export function ruleTarget(rule: ApprovalRule): string {
