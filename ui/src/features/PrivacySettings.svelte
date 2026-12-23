@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type Failure, runCommand } from "../daemon";
+import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { agentInitial } from "../model/agents";
@@ -130,13 +130,16 @@ function pendingLabel(pending: PendingPairing): string {
 
 async function removeShare(share: ConnectionShare) {
   removing = share.id;
-  const outcome = await runCommand(shareRemoveArgs(share), language);
-  removing = null;
-  if (outcome.ok) {
-    removeFailure = null;
-    await load();
-  } else {
-    removeFailure = outcome.failure;
+  removeFailure = null;
+  try {
+    removeFailure = outcomeFailure(await runCommand(shareRemoveArgs(share), language));
+    if (removeFailure === null) {
+      await load();
+    }
+  } catch (error) {
+    removeFailure = { code: "request_invalid", detail: error instanceof Error ? error.message : String(error) };
+  } finally {
+    removing = null;
   }
 }
 </script>
