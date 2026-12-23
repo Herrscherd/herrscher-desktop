@@ -1,26 +1,8 @@
-import { argvOf } from "../verbs/argv";
-import { family, flag, list, text } from "../verbs/declare";
+import { callOf, type VerbCall } from "../verbs/call";
+import { sessionCreate } from "../verbs/catalog";
 import { localHostName } from "./hosts";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
-
-const sessionCreateVerb = family("session").act("create", {
-  params: {
-    name: text(true),
-    project: text(),
-    base: text(),
-    model: text(),
-    vendor: text(),
-    effort: text(),
-    account: text(),
-    agent: text(),
-    approvals: text(),
-    shared: flag(),
-    host: text(),
-    gateways: list(),
-    "cost-cap": text(),
-  },
-});
 
 function orAbsent(value: string): string | undefined {
   return value === "" ? undefined : value;
@@ -174,9 +156,9 @@ export function shownAccountOf(
   return names.length === 1 && only !== undefined ? only : "";
 }
 
-export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
+export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
   const host = draft.host.trim();
-  return argvOf(sessionCreateVerb, {
+  return callOf(sessionCreate, {
     name,
     project: draft.project.trim(),
     base: orAbsent(draft.base.trim()),

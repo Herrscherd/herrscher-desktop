@@ -1,8 +1,7 @@
 import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, read } from "../verbs/call";
-import { flag, text as textParam } from "../verbs/declare";
-import { session, sessionPr } from "../verbs/families";
+import { prReady, sessionCommit, sessionGit, sessionPush, sessionRevert } from "../verbs/catalog";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
@@ -53,7 +52,7 @@ export function parseSessionGit(json: string): SessionGit | null {
 }
 
 export function loadSessionGit(name: string, language: Language): Promise<Reading<SessionGit>> {
-  return read(sessionGitVerb, { name }, language);
+  return read(sessionGit, { name }, language, parseSessionGit);
 }
 
 export function commitAll(
@@ -61,11 +60,11 @@ export function commitAll(
   message: string,
   language: Language,
 ): Promise<Failure | null> {
-  return act(commitVerb, { name, message, all: true }, language);
+  return act(sessionCommit, { name, message, all: true }, language);
 }
 
 export function pushBranch(name: string, language: Language): Promise<Failure | null> {
-  return act(pushVerb, { name }, language);
+  return act(sessionPush, { name }, language);
 }
 
 export function discardFile(
@@ -74,21 +73,9 @@ export function discardFile(
   fingerprint: string,
   language: Language,
 ): Promise<Failure | null> {
-  return act(revertVerb, { name, path, hash: fingerprint }, language);
+  return act(sessionRevert, { name, path, hash: fingerprint }, language);
 }
 
 export function markPullRequestReady(name: string, language: Language): Promise<Failure | null> {
-  return act(prReadyVerb, { name }, language);
+  return act(prReady, { name }, language);
 }
-
-const sessionGitVerb = session.read("git", parseSessionGit, { json: true });
-
-const commitVerb = session.act("commit", { params: { message: textParam(true), all: flag() } });
-
-const pushVerb = session.act("push");
-
-const revertVerb = session.act("revert", {
-  params: { path: textParam(true), hash: textParam(true) },
-});
-
-const prReadyVerb = sessionPr.act("ready");

@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  attachCommand,
-  followArgv,
-  followReplyOf,
-  followSubLine,
-  gatewayRows,
-  phoneNames,
-  titleParts,
-  unfollowArgv,
-} from "./follow";
+import { followReplyOf, followSubLine, gatewayRows, phoneNames, titleParts } from "./follow";
 import type { GatewayCheck } from "./gateways";
 import { readingOutcome } from "./listing";
 
@@ -18,38 +9,6 @@ const check = (name: string, state: GatewayCheck["state"]): GatewayCheck => ({
   state,
   account: "",
   detail: null,
-});
-
-describe("followArgv and unfollowArgv", () => {
-  it("names the session, the gateway and the mode", () => {
-    expect(followArgv("hr-286", "discord", "transfer")).toEqual([
-      "session",
-      "follow",
-      "--name=hr-286",
-      "--gateway=discord",
-      "--mode=transfer",
-      "--level=all",
-    ]);
-  });
-
-  it("names the session and the gateway it stops", () => {
-    expect(unfollowArgv("hr-286", "discord")).toEqual([
-      "session",
-      "unfollow",
-      "--name=hr-286",
-      "--gateway=discord",
-    ]);
-  });
-});
-
-describe("attachCommand", () => {
-  it("shows the terminal command that attaches the session", () => {
-    expect(attachCommand("hr-286")).toBe("herrscher attach hr-286");
-  });
-
-  it("quotes a session name that holds a space or an apostrophe", () => {
-    expect(attachCommand("l'équipe alpha")).toBe("herrscher attach 'l'\\''équipe alpha'");
-  });
 });
 
 describe("followReplyOf", () => {

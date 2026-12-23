@@ -33,17 +33,17 @@ import { pausedReasonLabel } from "../model/cap";
 import { type CheckMark, checkLabel, checkMarkOf, checkShownText } from "../model/checkLabel";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDollars, formatPanelDollars } from "../model/format";
-import { sessionMoveArgv } from "../model/hosts";
+import { sessionMoveCall } from "../model/hosts";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
-import { perform } from "../model/reviewActions";
 import { isSessionBusy, runSessionAction } from "../model/sessionAction";
 import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
 import { vendorProductLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
+import { callFailure } from "../verbs/call";
 import HostPicker from "./HostPicker.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import SessionGitBlock from "./SessionGitBlock.svelte";
@@ -129,7 +129,7 @@ function cancelHostChange(): void {
 
 async function confirmHostChange(): Promise<void> {
   const target = session.name;
-  const outcome = await runSessionAction(target, () => perform(sessionMoveArgv(target, hostDraft), language));
+  const outcome = await runSessionAction(target, () => callFailure(sessionMoveCall(target, hostDraft), language));
   if (outcome.status === "busy" || target !== session.name) {
     return;
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { VerbInput } from "../verbs/argv";
 import { accountLimits } from "./accountLimits.testing";
 import {
   accountDetailOf,
@@ -9,7 +10,7 @@ import {
   isCostCap,
   projectsOf,
   type SessionDraft,
-  sessionCreateArgv,
+  sessionCreateCall,
   sessionNameFor,
   shownAccountOf,
   withProject,
@@ -183,83 +184,76 @@ describe("accountDetailOf", () => {
   });
 });
 
-describe("sessionCreateArgv", () => {
-  it("passes --shared only when the draft works in the main copy", () => {
-    expect(sessionCreateArgv("fix-login", { ...draft, shared: true })).toContain("--shared");
-    expect(sessionCreateArgv("fix-login", draft)).not.toContain("--shared");
+function inputOf(name: string, value: SessionDraft): VerbInput {
+  return sessionCreateCall(name, value).input;
+}
+
+describe("sessionCreateCall", () => {
+  it("sends the shared switch only when the draft works in the main copy", () => {
+    expect(inputOf("fix-login", { ...draft, shared: true })).toMatchObject({ shared: true });
+    expect(inputOf("fix-login", draft)).toMatchObject({ shared: false });
   });
-  it("passes --host only for a registered host and --gateways for the chosen kinds", () => {
-    expect(sessionCreateArgv("fix-login", { ...draft, host: "build1" })).toContain("--host=build1");
-    expect(sessionCreateArgv("fix-login", { ...draft, host: "local" })).not.toContain(
-      "--host=local",
-    );
-    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--host"))).toBe(
-      false,
-    );
-    expect(
-      sessionCreateArgv("fix-login", { ...draft, gateways: ["discord", "telegram"] }),
-    ).toContain("--gateways=discord,telegram");
-    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--gateways"))).toBe(
-      false,
-    );
+
+  it("sends the host only for a registered host and the gateways for the chosen kinds", () => {
+    expect(inputOf("fix-login", { ...draft, host: "build1" })).toMatchObject({ host: "build1" });
+    expect(inputOf("fix-login", { ...draft, host: "local" }).host).toBeUndefined();
+    expect(inputOf("fix-login", draft).host).toBeUndefined();
+    expect(inputOf("fix-login", { ...draft, gateways: ["discord", "telegram"] })).toMatchObject({
+      gateways: ["discord", "telegram"],
+    });
+    expect(inputOf("fix-login", draft).gateways).toBeUndefined();
   });
+
   it("sends the name, the project and the approval mode for a bare draft", () => {
-    expect(sessionCreateArgv("fix-login", draft)).toEqual([
-      "session",
-      "create",
-      "--name=fix-login",
-      "--project=herrscher",
-      "--approvals=ask",
-    ]);
+    expect(inputOf("fix-login", draft)).toMatchObject({
+      name: "fix-login",
+      project: "herrscher",
+      approvals: "ask",
+    });
+    expect(inputOf("fix-login", draft).base).toBeUndefined();
+    expect(inputOf("fix-login", draft).agent).toBeUndefined();
+    expect(inputOf("fix-login", draft)["cost-cap"]).toBeUndefined();
   });
 
   it("trims the project it sends", () => {
-    expect(sessionCreateArgv("n", { ...draft, project: " herrscher " })).toContain(
-      "--project=herrscher",
-    );
+    expect(inputOf("n", { ...draft, project: " herrscher " })).toMatchObject({
+      project: "herrscher",
+    });
   });
 
-  it("adds base, agent and cost cap when given", () => {
-    const argv = sessionCreateArgv("fix-login", {
-      ...draft,
-      project: " herrscher ",
+  it("sends base, agent and cost cap when given", () => {
+    expect(
+      inputOf("fix-login", {
+        ...draft,
+        project: " herrscher ",
+        base: "main",
+        agent: "reviewer",
+        approvals: "plan",
+        costCap: "4.5",
+      }),
+    ).toMatchObject({
+      name: "fix-login",
+      project: "herrscher",
       base: "main",
       agent: "reviewer",
       approvals: "plan",
-      costCap: "4.5",
+      "cost-cap": "4.5",
     });
-    expect(argv).toEqual([
-      "session",
-      "create",
-      "--name=fix-login",
-      "--project=herrscher",
-      "--base=main",
-      "--agent=reviewer",
-      "--approvals=plan",
-      "--cost-cap=4.5",
-    ]);
   });
 
   it("sends the model with its vendor when one is chosen", () => {
-    const argv = sessionCreateArgv("n", {
-      ...draft,
-      model: { id: "opus", vendor: "anthropic", effort: "" },
-    });
-    expect(argv).toContain("--model=opus");
-    expect(argv).toContain("--vendor=anthropic");
+    expect(
+      inputOf("n", { ...draft, model: { id: "opus", vendor: "anthropic", effort: "" } }),
+    ).toMatchObject({ model: "opus", vendor: "anthropic" });
   });
 
   it("sends the chosen effort with the model and nothing when no effort is chosen", () => {
-    const chosen = sessionCreateArgv("n", {
-      ...draft,
-      model: { id: "opus", vendor: "anthropic", effort: "high" },
-    });
-    expect(chosen).toContain("--effort=high");
-    const unchosen = sessionCreateArgv("n", {
-      ...draft,
-      model: { id: "opus", vendor: "anthropic", effort: "" },
-    });
-    expect(unchosen.some((arg) => arg.startsWith("--effort"))).toBe(false);
+    expect(
+      inputOf("n", { ...draft, model: { id: "opus", vendor: "anthropic", effort: "high" } }),
+    ).toMatchObject({ effort: "high" });
+    expect(
+      inputOf("n", { ...draft, model: { id: "opus", vendor: "anthropic", effort: "" } }).effort,
+    ).toBeUndefined();
   });
 });
 
@@ -273,11 +267,7 @@ describe("account choice", () => {
   it("shows the only account of the vendor but sends nothing until one is chosen", () => {
     expect(shownAccountOf("claude", "", [personal])).toBe("Personnel");
     expect(chosenAccountOf("claude", "", [personal])).toBe("");
-    expect(
-      sessionCreateArgv("n", { ...draft, model: claudeModel, account: "" }).some((arg) =>
-        arg.startsWith("--account="),
-      ),
-    ).toBe(false);
+    expect(inputOf("n", { ...draft, model: claudeModel, account: "" }).account).toBeUndefined();
   });
 
   it("shows nothing when the vendor has several accounts", () => {
@@ -286,9 +276,9 @@ describe("account choice", () => {
 
   it("sends the account the user chose, among several", () => {
     expect(chosenAccountOf("claude", "Travail", [personal, work])).toBe("Travail");
-    expect(sessionCreateArgv("n", { ...draft, model: claudeModel, account: "Travail" })).toContain(
-      "--account=Travail",
-    );
+    expect(inputOf("n", { ...draft, model: claudeModel, account: "Travail" })).toMatchObject({
+      account: "Travail",
+    });
   });
 
   it("drops a chosen account that belongs to another vendor", () => {
@@ -304,12 +294,12 @@ describe("account choice", () => {
 
   it("still sends the chosen account to a remote host, which answers the refusal", () => {
     expect(
-      sessionCreateArgv("n", {
+      inputOf("n", {
         ...draft,
         model: claudeModel,
         host: "build1",
         account: "Personnel",
       }),
-    ).toContain("--account=Personnel");
+    ).toMatchObject({ account: "Personnel" });
   });
 });
