@@ -1,6 +1,6 @@
 import type { Language } from "../i18n";
 import { read } from "../verbs/call";
-import { sessionPr } from "../verbs/families";
+import { prComments } from "../verbs/catalog";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -55,7 +55,7 @@ export function parseThreads(json: string): ReviewThread[] | null {
 }
 
 export function loadThreads(name: string, language: Language): Promise<Reading<ReviewThread[]>> {
-  return read(threadsVerb, { name }, language);
+  return read(prComments, { name }, language, parseThreads);
 }
 
 export function threadPlace(thread: ReviewThread): string {
@@ -94,5 +94,3 @@ export function fileLevelThreads(
     (thread) => thread.path === path && (thread.line === null || !diffNewLines.has(thread.line)),
   );
 }
-
-const threadsVerb = sessionPr.read("comments", parseThreads, { json: true });

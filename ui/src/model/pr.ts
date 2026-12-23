@@ -1,6 +1,6 @@
 import type { Language } from "../i18n";
 import { read } from "../verbs/call";
-import { sessionPr } from "../verbs/families";
+import { prShow, prStatus } from "../verbs/catalog";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -136,14 +136,14 @@ export function loadPullRequestShow(
   name: string,
   language: Language,
 ): Promise<Reading<PullRequestShow>> {
-  return read(pullRequestShowVerb, { name }, language);
+  return read(prShow, { name }, language, parsePullRequestShow);
 }
 
 export function loadPullRequestDetails(
   name: string,
   language: Language,
 ): Promise<Reading<PullRequestDetails>> {
-  return read(pullRequestDetailsVerb, { name }, language);
+  return read(prStatus, { name }, language, parsePullRequestDetails);
 }
 
 export function parsePullRequestDetails(json: string): PullRequestDetails | null {
@@ -192,7 +192,3 @@ export function pullRequestWatchTarget(
 ): string | null {
   return tab === "git" || (tab === "session" && hasPullRequest) ? name : null;
 }
-
-const pullRequestShowVerb = sessionPr.read("show", parsePullRequestShow, { json: true });
-
-const pullRequestDetailsVerb = sessionPr.read("status", parsePullRequestDetails, { json: true });
