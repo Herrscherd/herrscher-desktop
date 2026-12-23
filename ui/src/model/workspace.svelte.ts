@@ -1318,7 +1318,8 @@ export class Workspace {
     if (frame.t === "approval_risk") {
       this.approvalDetails = withApprovalRisk(this.approvalDetails, frame.value, frame.risk);
     }
-    if (frame.t === "approval_answered") {
+    const answered = frame.t === "approval_answered";
+    if (answered) {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
     }
     if (frame.t === "caught_up") {
