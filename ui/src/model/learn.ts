@@ -1,5 +1,7 @@
 import type { CommandOutcome } from "../daemon";
+import type { Language } from "../i18n";
 import { argvOf } from "../verbs/argv";
+import { reply } from "../verbs/call";
 import { family, text } from "../verbs/declare";
 import { type Reading, readingOutcome } from "./listing";
 
@@ -20,6 +22,10 @@ const unsetReasons: readonly string[] = [
   "the settings file does not set this variable",
 ];
 
+export async function readLearnSetting(language: Language): Promise<Reading<boolean>> {
+  return learnReadingOutcome(await reply(learnReadVerb, { key: learnSetting }, language));
+}
+
 export function learnReadingOutcome(outcome: CommandOutcome): Reading<boolean> {
   if (
     outcome.ok &&
@@ -28,7 +34,7 @@ export function learnReadingOutcome(outcome: CommandOutcome): Reading<boolean> {
   ) {
     return { ok: true, value: defaultEnabled };
   }
-  return readingOutcome(outcome, parseLearnSetting, "env get");
+  return readingOutcome(outcome, learnReadVerb.decode, learnReadVerb.path.join(" "));
 }
 
 export function parseLearnSetting(text: string): boolean {
