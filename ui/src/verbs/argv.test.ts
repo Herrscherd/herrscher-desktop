@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { argvOf } from "./argv";
+import { dataVerb, family, flag, list, number, text } from "./declare";
+
+const probe = family("probe", { json: true }).with({ params: { name: text(true) } });
+
+const search = probe.read("search", () => null, {
+  params: { limit: number(), tags: list(), raw: flag(), query: text() },
+});
+
+describe("argvOf", () => {
+  it("writes each named value as one token and appends json last", () => {
+    expect(argvOf(search, { name: "rin", limit: 3, tags: ["a", "b"], raw: true })).toEqual([
+      "probe",
+      "search",
+      "--name=rin",
+      "--limit=3",
+      "--tags=a,b",
+      "--raw",
+      "--json",
+    ]);
+  });
+
+  it("keeps a value that starts with a double dash inside its flag token", () => {
+    expect(argvOf(search, { name: "--force", query: "--x" })).toEqual([
+      "probe",
+      "search",
+      "--name=--force",
+      "--query=--x",
+      "--json",
+    ]);
+  });
+
+  it("drops an absent optional flag and a false boolean", () => {
+    expect(argvOf(search, { name: "rin", raw: false })).toEqual([
+      "probe",
+      "search",
+      "--name=rin",
+      "--json",
+    ]);
+  });
+
+  it("refuses a parameter the verb does not declare", () => {
+    expect(() => argvOf(search, { name: "rin", ghost: "x" } as never)).toThrow(/ghost/);
+  });
+
+  it("refuses a call that omits a required parameter", () => {
+    expect(() => argvOf(search, { limit: 1 } as never)).toThrow(/name/);
+  });
+
+  it("refuses an operand that begins with a double dash", () => {
+    const withOperand = probe.act("ref", { operands: ["ref"] as const });
+    expect(() => argvOf(withOperand, { name: "rin", operands: ["--bad"] } as never)).toThrow(
+      /operand/,
+    );
+  });
+
+  it("passes through every named value of a data verb in the given order", () => {
+    const data = dataVerb(["gallery", "list"], { json: true });
+    expect(argvOf(data, { status: "open", limit: "2" })).toEqual([
+      "gallery",
+      "list",
+      "--status=open",
+      "--limit=2",
+      "--json",
+    ]);
+  });
+});

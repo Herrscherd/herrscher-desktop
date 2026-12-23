@@ -1,5 +1,8 @@
 import type { Language } from "../i18n";
-import { type Reading, reading } from "./listing";
+import { read } from "../verbs/call";
+import { flag } from "../verbs/declare";
+import { session } from "../verbs/families";
+import type { Reading } from "./listing";
 import type { SessionGit } from "./sessionGit";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
@@ -104,24 +107,14 @@ export function parseChanges(json: string): ReviewChanges | null {
 }
 
 export function loadChanges(name: string, language: Language): Promise<Reading<ReviewChanges>> {
-  return reading(
-    ["session", "changes", `--name=${name}`, "--json"],
-    language,
-    parseChanges,
-    "session changes",
-  );
+  return read(changesVerb, { name }, language);
 }
 
 export function loadChangesSummary(
   name: string,
   language: Language,
 ): Promise<Reading<ReviewChanges>> {
-  return reading(
-    ["session", "changes", `--name=${name}`, "--json", "--summary"],
-    language,
-    parseChanges,
-    "session changes",
-  );
+  return read(changesVerb, { name, summary: true }, language);
 }
 
 const hunkHeader = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
@@ -344,3 +337,8 @@ export function fileStatusLetter(status: FileStatus): string {
       return "?";
   }
 }
+
+const changesVerb = session.read("changes", parseChanges, {
+  json: true,
+  params: { summary: flag() },
+});

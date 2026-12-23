@@ -1,15 +1,25 @@
 import { type CommandOutcome, type Failure, runCommand } from "../daemon";
 import type { Language } from "../i18n";
-import { type Reading, reading } from "./listing";
+import { act, read } from "../verbs/call";
+import { text as textParam } from "../verbs/declare";
+import { session, sessionPr } from "../verbs/families";
+import type { Reading } from "./listing";
 import { type PullRequestCheck, parseChecks } from "./pr";
 
+const checksVerb = sessionPr.read("checks", (json) => parseChecks(json) ?? null, { json: true });
+
+const replyVerb = sessionPr.act("reply", {
+  params: { thread: textParam(true), body: textParam(true) },
+});
+
+const resolveVerb = sessionPr.act("resolve", { params: { thread: textParam(true) } });
+
+const openVerb = sessionPr.act("open", { params: { title: textParam(true) } });
+
+const sendVerb = session.act("send", { params: { text: textParam(true) } });
+
 export function loadChecks(name: string, language: Language): Promise<Reading<PullRequestCheck[]>> {
-  return reading(
-    ["session", "pr", "checks", `--name=${name}`, "--json"],
-    language,
-    (json) => parseChecks(json) ?? null,
-    "session pr checks",
-  );
+  return read(checksVerb, { name }, language);
 }
 
 export function failureOf(outcome: CommandOutcome): Failure | null {
@@ -32,10 +42,7 @@ export function replyToThread(
   body: string,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(
-    ["session", "pr", "reply", `--name=${name}`, `--thread=${threadId}`, `--body=${body}`],
-    language,
-  );
+  return act(replyVerb, { name, thread: threadId, body }, language);
 }
 
 export function resolveThread(
@@ -43,7 +50,7 @@ export function resolveThread(
   threadId: string,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(["session", "pr", "resolve", `--name=${name}`, `--thread=${threadId}`], language);
+  return act(resolveVerb, { name, thread: threadId }, language);
 }
 
 export function openPullRequest(
@@ -51,7 +58,7 @@ export function openPullRequest(
   title: string,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(["session", "pr", "open", `--name=${name}`, `--title=${title}`], language);
+  return act(openVerb, { name, title }, language);
 }
 
 export function sendToAgent(
@@ -59,5 +66,5 @@ export function sendToAgent(
   text: string,
   language: Language,
 ): Promise<Failure | null> {
-  return perform(["session", "send", `--name=${name}`, `--text=${text}`], language);
+  return act(sendVerb, { name, text }, language);
 }

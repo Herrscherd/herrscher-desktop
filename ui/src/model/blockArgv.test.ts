@@ -1,24 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { commandArgv, flagArg } from "./blockArgv";
-
-describe("flagArg", () => {
-  it("writes a value after its flag", () => {
-    expect(flagArg("status", "open")).toEqual(["--status", "open"]);
-  });
-
-  it("joins a value that starts with a double dash to its flag", () => {
-    expect(flagArg("query", "--force")).toEqual(["--query=--force"]);
-  });
-});
+import { commandArgv } from "./blockArgv";
 
 describe("commandArgv", () => {
-  it("adds the json token after the verb when the view asks for it", () => {
+  it("writes each param as one flag token and adds the json token last", () => {
     expect(commandArgv(["sessions", "list"], { status: "open" }, true)).toEqual([
       "sessions",
       "list",
+      "--status=open",
       "--json",
-      "--status",
-      "open",
+    ]);
+  });
+
+  it("joins a value that starts with a double dash to its flag", () => {
+    expect(commandArgv(["sessions", "search"], { query: "--force" }, false)).toEqual([
+      "sessions",
+      "search",
+      "--query=--force",
     ]);
   });
 

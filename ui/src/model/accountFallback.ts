@@ -1,17 +1,10 @@
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import type { CommandOutcome, Failure } from "../daemon";
 import type { Language } from "../i18n";
+import { act, reply } from "../verbs/call";
+import { family, text as textParam } from "../verbs/declare";
 import { type Reading, readingOutcome } from "./listing";
-import { failureOf } from "./reviewActions";
 
 export const accountFallbackKey = "accounts.fallback";
-
-export function fallbackReadArgv(): string[] {
-  return ["config", "get", `--key=${accountFallbackKey}`];
-}
-
-export function fallbackWriteArgv(fallback: boolean): string[] {
-  return ["config", "set", `--key=${accountFallbackKey}`, `--value=${fallback ? "true" : "false"}`];
-}
 
 export function parseAccountFallback(text: string): boolean | null {
   const word = text.trim();
@@ -38,7 +31,9 @@ function unsetReadsAsOff(outcome: CommandOutcome): CommandOutcome {
 }
 
 export async function loadAccountFallback(language: Language): Promise<Reading<boolean>> {
-  const outcome = unsetReadsAsOff(await runCommand(fallbackReadArgv(), language));
+  const outcome = unsetReadsAsOff(
+    await reply(accountFallbackReadVerb, { key: accountFallbackKey }, language),
+  );
   return readingOutcome(outcome, parseAccountFallback, accountFallbackKey);
 }
 
@@ -46,5 +41,17 @@ export async function setAccountFallback(
   fallback: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return failureOf(await runCommand(fallbackWriteArgv(fallback), language));
+  return act(
+    accountFallbackWriteVerb,
+    { key: accountFallbackKey, value: fallback ? "true" : "false" },
+    language,
+  );
 }
+
+export const accountFallbackReadVerb = family("config").read("get", parseAccountFallback, {
+  params: { key: textParam() },
+});
+
+export const accountFallbackWriteVerb = family("config").act("set", {
+  params: { key: textParam(true), value: textParam(true) },
+});
