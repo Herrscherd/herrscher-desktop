@@ -43,30 +43,11 @@ fn fake_herrscher(dir: &Path, session_list: &str, events: &str) -> io::Result<Pr
     Ok(ProxyProgram::herrscher(script))
 }
 
-fn session_info() -> serde_json::Value {
-    json!({
-        "Name": "api",
-        "Incarnation": "1",
-        "ChannelID": "c1",
-        "Type": "agent",
-        "Gateways": ["discord"],
-        "Backend": "claude",
-        "Model": "opus",
-        "Effort": "high",
-        "Project": "herrscher",
-        "Dir": "/work/herrscher",
-        "Archived": false,
-        "Resumable": true,
-        "ContextTokens": 1200,
-        "AutoCompactPercent": 80,
-        "ContextWindow": 200_000,
-        "Language": 1
-    })
-}
+const DAEMON_SESSION_LIST: &str = include_str!("session_list.golden.json");
 
 fn session_list_reply() -> String {
-    let output = json!([session_info()]).to_string();
-    json!({"protocol": 2, "ok": "1 session", "output": output}).to_string() + "\n"
+    let output = DAEMON_SESSION_LIST;
+    json!({"protocol": 2, "ok": "5 sessions", "output": output}).to_string() + "\n"
 }
 
 fn events() -> String {
@@ -89,7 +70,7 @@ async fn the_demo_lists_sessions_then_prints_the_typed_stream() {
 
     assert_eq!(
         String::from_utf8(out).unwrap(),
-        "api [claude, opus] herrscher\nchunk: bonjour\nmenu\n  menu \"Pick\" with 0 options\n"
+        "alpha [agent-a, paused] herrscher\nbeta [agent-a, archived] herrscher\ngamma [agent-b, paused] tools\ndelta [agent-a, running] herrscher\nepsilon [agent-a, running] herrscher\nchunk: bonjour\nmenu\n  menu \"Pick\" with 0 options\n"
     );
     assert_eq!(
         fs::read_to_string(dir.join("cursor")).unwrap(),
@@ -115,7 +96,7 @@ async fn the_demo_stops_on_a_daemon_of_another_version() {
     assert!(error.to_string().contains("protocol"));
     assert_eq!(
         String::from_utf8(out).unwrap(),
-        "api [claude, opus] herrscher\n"
+        "alpha [agent-a, paused] herrscher\nbeta [agent-a, archived] herrscher\ngamma [agent-b, paused] tools\ndelta [agent-a, running] herrscher\nepsilon [agent-a, running] herrscher\n"
     );
     fs::remove_dir_all(&dir).unwrap();
 }

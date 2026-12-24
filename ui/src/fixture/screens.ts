@@ -2,7 +2,7 @@ import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 import { reviewRoute } from "../model/registry";
-import type { NoticeArg } from "../protocol/types";
+import type { NoticeArg, SessionPreviousAgent, SessionRow } from "../protocol/types";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
@@ -205,17 +205,18 @@ const sessionStartedAt = "2026-12-15T08:00:00Z";
 function sessionRow(
   name: string,
   parent: string,
-  status: string,
+  status: SessionRow["status"],
   cost: number,
   brief: string,
-  previousAgents: unknown[] = [],
-) {
+  previousAgents: SessionPreviousAgent[] = [],
+): SessionRow & { usage: NonNullable<SessionRow["usage"]> } {
   return {
     id: name,
     incarnation: "i1",
     name,
     agent: "claude",
     project: "herrscher",
+    repo: "herrscher",
     status,
     worktree: `/w/${name}`,
     gateways: [],
@@ -238,7 +239,7 @@ function sessionRow(
   };
 }
 
-const sessionRows = [
+const sessionRows: SessionRow[] = [
   sessionRow(
     "refonte-api",
     "",
@@ -260,7 +261,7 @@ const sessionRows = [
         duration_ms: 42000,
         cost: 0.08,
       },
-      { name: "sans-date", status: "open", ended_at: null, duration_ms: 0, cost: 0 },
+      { name: "sans-date", status: "open", ended_at: "", duration_ms: 0, cost: 0 },
     ],
   ),
   sessionRow(
@@ -279,11 +280,11 @@ const sessionRows = [
   ),
 ];
 
-function usageRow(row: ReturnType<typeof sessionRow>, usage: Record<string, unknown>) {
+function usageRow(row: SessionRow, usage: Partial<SessionRow["usage"] & object>): SessionRow {
   return { ...row, usage: { ...row.usage, ...usage } };
 }
 
-const memorySessionRows = sessionRows.map((row) =>
+const memorySessionRows: SessionRow[] = sessionRows.map((row) =>
   row.name === "refonte-api"
     ? {
         ...usageRow(row, { cost: 1.84, cost_cap: 5 }),
@@ -414,7 +415,7 @@ function subagentReplies(profile: typeof maquetteProfile): Record<string, string
 
 function sessionReplies(
   profile: typeof maquetteProfile,
-  rows: unknown[] = sessionRows,
+  rows: SessionRow[] = sessionRows,
 ): Record<string, string> {
   return {
     "ui prefs get --revision --json": JSON.stringify({
@@ -480,20 +481,23 @@ const executionMonthSpend = {
 const reviewedSession = "inventaire-protocole";
 const reviewedPullRequestTitle = "Schéma neutre du protocole client";
 
-const reviewedSessions = [
+const reviewedSessions: SessionRow[] = [
   {
+    id: reviewedSession,
+    incarnation: "i1",
     name: reviewedSession,
     agent: "claude",
     project: "herrscher",
+    repo: "herrscher",
     status: "running",
     worktree: "",
     host: "",
     branch: "session/revue-desk",
     account: "Personnel",
     gateways: [],
+    resumable: true,
     task: "Inventaire du protocole client",
     parent: "",
-    usage: null,
   },
 ];
 
@@ -1088,7 +1092,23 @@ const fleetSessions: FleetSession[] = [
   },
 ];
 
-const fleetSessionRows = fleetSessions.map((session) => {
+function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "issue"> {
+  return {
+    ...(session.pullRequest === undefined
+      ? {}
+      : {
+          pullRequest: {
+            number: session.pullRequest,
+            state: "open",
+            draft: false,
+            ...(session.checks === undefined ? {} : { checks: session.checks }),
+          },
+        }),
+    ...(session.issue === undefined ? {} : { issue: session.issue }),
+  };
+}
+
+const fleetSessionRows: SessionRow[] = fleetSessions.map((session) => {
   const row = sessionRow(
     session.name,
     session.parent ?? "",
@@ -1099,20 +1119,12 @@ const fleetSessionRows = fleetSessions.map((session) => {
   return {
     ...row,
     project: session.project,
+    repo: session.project,
     host: session.host,
     branch: session.branch,
     gateways: session.gateways ?? [],
     agent: session.agent ?? row.agent,
-    pullRequest:
-      session.pullRequest === undefined
-        ? null
-        : {
-            number: session.pullRequest,
-            state: "open",
-            draft: false,
-            checks: session.checks ?? "unknown",
-          },
-    issue: session.issue ?? null,
+    ...fleetExtras(session),
     usage: { ...row.usage, started_at: secondsAgo(session.activeSeconds) },
   };
 });
@@ -1204,25 +1216,16 @@ const reviewedFleetSession = fleetSessionOf(reviewedSession);
 
 const reviewQueue = [reviewedFleetSession];
 
-const reviewQueueRows = reviewQueue.map((session) => {
+const reviewQueueRows: SessionRow[] = reviewQueue.map((session) => {
   const row = sessionRow(session.name, "", "running", 0, session.brief);
   return {
     ...row,
     agent: "",
     project: session.project,
     branch: session.branch,
-    pullRequest:
-      session.pullRequest === undefined
-        ? null
-        : {
-            number: session.pullRequest,
-            state: "open",
-            draft: false,
-            checks: session.checks ?? "unknown",
-          },
-    issue: session.issue ?? null,
+    ...fleetExtras(session),
     task: session.brief,
-    usage: { ...row.usage, started_at: null },
+    usage: { ...row.usage, started_at: "" },
   };
 });
 
@@ -1274,7 +1277,7 @@ const memoryTurns: Record<string, FixtureFrame[]> = {
 
 const triageSession = "pixel";
 
-function reviewedRow(name: string, number: number) {
+function reviewedRow(name: string, number: number): SessionRow {
   return {
     ...sessionRow(name, "", "paused", 0, ""),
     pullRequest: { number, state: "open", draft: false, checks: "passed" },

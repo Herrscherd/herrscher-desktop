@@ -1,12 +1,14 @@
 import type { Language } from "../i18n";
-import { PullRequestStateValues, SessionPullRequestChecksValues } from "../protocol/constants";
-import type { PullRequestState as WirePullRequestState } from "../protocol/types";
+import {
+  SessionPullRequestChecksValues,
+  SessionPullRequestStateValues,
+} from "../protocol/constants";
 import { read } from "../verbs/call";
 import { sessionPr } from "../verbs/families";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
-export type PullRequestState = WirePullRequestState | "unknown";
+export type PullRequestState = (typeof SessionPullRequestStateValues)[number];
 
 export type MergeState = "unknown" | "clean" | "conflicting" | "blocked" | "behind" | "draft";
 
@@ -38,7 +40,7 @@ export interface PullRequestCheck {
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
 
-const pullRequestStates: readonly PullRequestState[] = PullRequestStateValues;
+const pullRequestStates: readonly PullRequestState[] = SessionPullRequestStateValues;
 const mergeStates: readonly MergeState[] = ["clean", "conflicting", "blocked", "behind", "draft"];
 const checksStates: readonly ChecksState[] = ["unknown", ...SessionPullRequestChecksValues];
 

@@ -193,8 +193,19 @@ describe("loadScopedApprovalRules", () => {
   });
   it("reads the rules of open sessions four at a time", async () => {
     const sessions = Array.from({ length: 9 }, (_, index) => ({
+      id: `s${index}`,
+      incarnation: "i1",
       name: `s${index}`,
+      agent: "claude",
+      project: "herrscher",
+      repo: "herrscher",
       status: "running",
+      worktree: "",
+      gateways: [],
+      host: "",
+      branch: "",
+      account: "",
+      resumable: true,
     }));
     let inFlight = 0;
     let peak = 0;

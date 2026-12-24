@@ -26,6 +26,7 @@ const row = {
   name: sessionName,
   agent: "claude",
   project: "herrscher",
+  repo: "herrscher",
   status: "running",
   worktree: "/w/fix-auth",
   gateways: [],
@@ -152,7 +153,7 @@ const pausedOnCost = {
 const raisedAndRunning = {
   ...row,
   status: "running",
-  usage: { ...row.usage, cost: 5, cost_cap: 10, paused_reason: "" },
+  usage: { ...row.usage, cost: 5, cost_cap: 10 },
 };
 
 const archivedRow = { ...pausedOnCost, status: "archived" };
