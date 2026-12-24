@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { daemonResource, isStale, readingOfListing, sectionState } from "./daemonResource.svelte";
+import { describe, expect, it, vi } from "vitest";
+import {
+  daemonResource,
+  isStale,
+  readAbandonMilliseconds,
+  readingOfListing,
+  refreshEvery,
+  sectionState,
+} from "./daemonResource.svelte";
 import type { Listing, Reading } from "./listing";
 
 function deferred<T>() {
@@ -174,5 +181,44 @@ describe("daemonResource section state", () => {
     expect(isStale(false, 100)).toBe(true);
     expect(isStale(true, 100)).toBe(false);
     expect(isStale(false, null)).toBe(false);
+  });
+});
+
+describe("daemonResource abandon and refresh", () => {
+  it("stops counting a read as pending once the abandon bound has passed", () => {
+    const time = clock(0);
+    const resource = daemonResource(() => new Promise<Reading<number>>(() => undefined), {
+      ...live,
+      now: time.now,
+      abandonAfter: readAbandonMilliseconds,
+    });
+    void resource.reload();
+    time.set(readAbandonMilliseconds - 1);
+    expect(resource.pending).toBe(true);
+    time.set(readAbandonMilliseconds);
+    expect(resource.pending).toBe(false);
+  });
+
+  it("refreshes on a tick only when no read is in flight", () => {
+    vi.useFakeTimers();
+    const time = clock(0);
+    let reads = 0;
+    const resource = daemonResource(
+      () => {
+        reads += 1;
+        return new Promise<Reading<number>>(() => undefined);
+      },
+      { ...live, now: time.now, abandonAfter: readAbandonMilliseconds },
+    );
+    const stop = refreshEvery(resource, 30_000);
+    vi.advanceTimersByTime(30_000);
+    expect(reads).toBe(1);
+    vi.advanceTimersByTime(30_000);
+    expect(reads).toBe(1);
+    time.set(readAbandonMilliseconds);
+    vi.advanceTimersByTime(30_000);
+    expect(reads).toBe(2);
+    stop();
+    vi.useRealTimers();
   });
 });

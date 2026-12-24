@@ -13,10 +13,13 @@ export type Settled<V> =
   | { kind: "value"; key: string | undefined; value: V; readAt: number }
   | { kind: "failure"; key: string | undefined; failure: Failure; last: Kept<V> | null };
 
+export const readAbandonMilliseconds = 90_000;
+
 export interface DaemonResourceOptions {
   online: () => boolean;
   key?: () => string;
   now?: () => number;
+  abandonAfter?: number;
 }
 
 const nothing = { kind: "none" } as const;
@@ -30,12 +33,15 @@ export class DaemonResource<V> {
   #settled = $state.raw<Settled<V>>(nothing);
   #pending = $state(false);
   #seenKey: string | undefined;
+  #abandonAfter: number | undefined;
+  #startedAt = 0;
 
   constructor(load: () => Promise<Reading<V>>, options: DaemonResourceOptions) {
     this.#load = load;
     this.#online = options.online;
     this.#key = options.key;
     this.#now = options.now ?? Date.now;
+    this.#abandonAfter = options.abandonAfter;
     this.#seenKey = this.#key?.();
     $effect(() => {
       const key = this.#key?.();
@@ -57,7 +63,11 @@ export class DaemonResource<V> {
   }
 
   get pending(): boolean {
-    return this.#pending;
+    return this.#pending && !this.#abandoned();
+  }
+
+  #abandoned(): boolean {
+    return this.#abandonAfter !== undefined && this.#now() - this.#startedAt >= this.#abandonAfter;
   }
 
   get value(): V | null {
@@ -95,6 +105,7 @@ export class DaemonResource<V> {
 
   reload(): Promise<void> {
     const key = this.#key?.();
+    this.#startedAt = this.#now();
     this.#pending = true;
     return applyLatest(this.#start, this.#readSafely, (reading) => {
       this.#pending = false;
@@ -137,6 +148,15 @@ export class DaemonResource<V> {
     }
     return settled.last;
   }
+}
+
+export function refreshEvery<V>(resource: DaemonResource<V>, milliseconds: number): () => void {
+  const timer = setInterval(() => {
+    if (!resource.pending) {
+      void resource.reload();
+    }
+  }, milliseconds);
+  return () => clearInterval(timer);
 }
 
 export function daemonResource<V>(
