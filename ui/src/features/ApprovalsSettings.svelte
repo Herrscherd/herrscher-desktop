@@ -1,5 +1,4 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -24,29 +23,26 @@ import {
 } from "../lib/ui";
 import {
   approvalRuleCommand,
-  type MonthSpend,
   projectShares,
   ruleDecisionLook,
   ruleOriginKey,
   ruleRemovalCall,
   ruleTargetSegments,
   type ScopedRule,
-  type SpendReport,
   spendGaps,
 } from "../model/approvals";
 import {
   loadScopedApprovalRules,
   loadSpendLastDay,
   loadSpendMonth,
-  type ScopedApprovalRules,
   type UnreadableSession,
 } from "../model/creation";
+import { daemonResource } from "../model/daemonResource.svelte";
 import { formatDuration } from "../model/duration";
 import {
   approvalModeChoices,
   costFromDraft,
   durationSeconds,
-  type ExecutionDefaults,
   type ExecutionDefaultsChange,
   executionDefaultsWriteCall,
   loadExecutionDefaults,
@@ -54,9 +50,8 @@ import {
 } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDollars } from "../model/format";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Reading } from "../model/listing";
 import { callFailure } from "../verbs/call";
+import DaemonSection from "./DaemonSection.svelte";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
 import SettingsPageHead from "./SettingsPageHead.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
@@ -65,25 +60,24 @@ type ApprovalRow =
   | { id: string; kind: "rule"; scoped: ScopedRule }
   | { id: string; kind: "unreadable"; unreadable: UnreadableSession };
 
+let { daemonOnline }: Pick<SettingsPageProps, "daemonOnline"> = $props();
 const { language, t } = useLocale();
-let rules = $state<Reading<ScopedApprovalRules> | null>(null);
-let spend = $state<Reading<SpendReport> | null>(null);
-let month = $state<Reading<MonthSpend> | null>(null);
-let execution = $state<Reading<ExecutionDefaults> | null>(null);
+const rules = daemonResource(() => loadScopedApprovalRules(language), { online: () => daemonOnline });
+const spend = daemonResource(() => loadSpendLastDay(language), { online: () => daemonOnline });
+const month = daemonResource(() => loadSpendMonth(language), { online: () => daemonOnline });
+const execution = daemonResource(() => loadExecutionDefaults(language), { online: () => daemonOnline });
 let executionFailure = $state<Failure | null>(null);
-let sessionCostDraft = $state("");
-let dayCostDraft = $state("");
+let sessionCostEdit = $state<string | null>(null);
+let dayCostEdit = $state<string | null>(null);
 let removal = $state<Failure | null>(null);
 let adding = $state(false);
 let projectDetail = $state(false);
-const startRulesLoad = latestRequests();
-const startSpendLoad = latestRequests();
-const startMonthLoad = latestRequests();
-const startExecutionLoad = latestRequests();
 
-const current = $derived(execution?.ok ? execution.value : null);
-const daySpent = $derived(spend?.ok ? spend.value.cost : null);
-const monthShares = $derived(month?.ok ? projectShares(month.value) : []);
+const current = $derived(execution.value);
+const sessionCostText = $derived(sessionCostEdit ?? current?.sessionCost.toFixed(2) ?? "");
+const dayCostText = $derived(dayCostEdit ?? current?.dayCost.toFixed(2) ?? "");
+const daySpent = $derived(spend.value?.cost ?? null);
+const monthShares = $derived(month.value === null ? [] : projectShares(month.value));
 const shareToneAt = (index: number): "share-1" | "share-2" | "share-3" | "share-4" => {
   switch (index % 4) {
     case 0:
@@ -112,16 +106,16 @@ const waitChoices = $derived<SelectOption[]>(
 );
 
 const rows = $derived<ApprovalRow[]>(
-  rules?.ok
-    ? [
+  rules.value === null
+    ? []
+    : [
         ...rules.value.rules.map((scoped, index) => ({ id: `rule-${index}`, kind: "rule" as const, scoped })),
         ...rules.value.unreadable.map((unreadable, index) => ({
           id: `unreadable-${index}`,
           kind: "unreadable" as const,
           unreadable,
         })),
-      ]
-    : [],
+      ],
 );
 const columns = $derived<DataColumn[]>([
   { key: "action", label: t("approvals.col.action"), width: "15%", compactWidth: "auto" },
@@ -131,35 +125,18 @@ const columns = $derived<DataColumn[]>([
   { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "auto" },
 ]);
 
-onMount(() => {
-  void loadRules();
-  void loadSpend();
-  void loadMonth();
-  void loadExecution();
-});
-
-async function loadExecution() {
-  await applyLatest(startExecutionLoad, () => loadExecutionDefaults(language), (next) => {
-    execution = next;
-    if (next.ok) {
-      sessionCostDraft = next.value.sessionCost.toFixed(2);
-      dayCostDraft = next.value.dayCost.toFixed(2);
-    }
-  });
-}
-
 async function changeExecution(change: ExecutionDefaultsChange) {
   executionFailure = await callFailure(executionDefaultsWriteCall(change), language);
-  await loadExecution();
+  await execution.reload();
 }
 
 function commitSessionCost() {
   if (current === null) {
     return;
   }
-  const cost = costFromDraft(sessionCostDraft, current.sessionCostMax);
+  const cost = costFromDraft(sessionCostText, current.sessionCostMax);
+  sessionCostEdit = null;
   if (cost === null || cost === current.sessionCost) {
-    sessionCostDraft = current.sessionCost.toFixed(2);
     return;
   }
   void changeExecution({ sessionCost: cost });
@@ -169,35 +146,17 @@ function commitDayCost() {
   if (current === null) {
     return;
   }
-  const cost = costFromDraft(dayCostDraft, current.dayCostMax);
+  const cost = costFromDraft(dayCostText, current.dayCostMax);
+  dayCostEdit = null;
   if (cost === null || cost === current.dayCost) {
-    dayCostDraft = current.dayCost.toFixed(2);
     return;
   }
   void changeExecution({ dayCost: cost });
 }
 
-async function loadRules() {
-  await applyLatest(startRulesLoad, () => loadScopedApprovalRules(language), (next) => {
-    rules = next;
-  });
-}
-
-async function loadSpend() {
-  await applyLatest(startSpendLoad, () => loadSpendLastDay(language), (next) => {
-    spend = next;
-  });
-}
-
-async function loadMonth() {
-  await applyLatest(startMonthLoad, () => loadSpendMonth(language), (next) => {
-    month = next;
-  });
-}
-
 async function removeRule(scoped: ScopedRule) {
   removal = await callFailure(ruleRemovalCall(scoped), language);
-  await loadRules();
+  await rules.reload();
 }
 
 function scopeLabel(row: ApprovalRow): string {
@@ -241,7 +200,6 @@ const projectsDescription = $derived(
           .join(", "),
       }),
 );
-let { registry: _registry }: Partial<SettingsPageProps> = $props();
 </script>
 
 {#snippet modeControl()}
@@ -276,7 +234,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
 
 {#snippet costControl()}
   <TextField
-    bind:value={sessionCostDraft}
+    bind:value={() => sessionCostText, (next) => { sessionCostEdit = next; }}
     width="90px"
     prefix="$"
     inputmode="decimal"
@@ -292,7 +250,7 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
       <Progress decorative width={120} fill="mu" value={daySpent / current.dayCost} label={dayProgressText(daySpent, current.dayCost)} />
     {/if}
     <TextField
-      bind:value={dayCostDraft}
+      bind:value={() => dayCostText, (next) => { dayCostEdit = next; }}
       width="90px"
       prefix="$"
       inputmode="decimal"
@@ -368,22 +326,15 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
           />
         </Stack>
       {/if}
-      {#if execution === null}
-        <Stack paddingCss="var(--space-12) 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
-      {:else if !execution.ok}
-        <Stack paddingCss="var(--space-12) 0">
-          <Notice
-            lead={failureLead(execution.failure, t)}
-            detail={failureDetail(execution.failure, t)}
-          />
-        </Stack>
-      {:else}
-        <Stack marginCss="calc(var(--space-4) * -1) 0 0">
-          <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
-        </Stack>
-        <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
-        <SettingRow title={t("approvals.execution.subagents")} description={t("approvals.execution.subagentsHint")} control={subagentsControl} divided />
-      {/if}
+      <DaemonSection resource={execution} loadingKey="approvals.loading" offlineKey="approvals.loading" paddingCss="var(--space-12) 0">
+        {#snippet content()}
+          <Stack marginCss="calc(var(--space-4) * -1) 0 0">
+            <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
+          </Stack>
+          <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
+          <SettingRow title={t("approvals.execution.subagents")} description={t("approvals.execution.subagentsHint")} control={subagentsControl} divided />
+        {/snippet}
+      </DaemonSection>
     </Card>
 
     <Stack direction="column" marginCss="var(--space-8) 0 0">
@@ -404,30 +355,23 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
             <Notice lead={failureLead(removal, t)} detail={failureDetail(removal, t)} />
           </Stack>
         {/if}
-        {#if rules === null}
-          <Stack paddingCss="var(--space-12) 0"><Text tone="di">{t("approvals.loading")}</Text></Stack>
-        {:else if !rules.ok}
-          <Stack paddingCss="var(--space-12) 0">
-            <Notice
-              lead={failureLead(rules.failure, t)}
-              detail={failureDetail(rules.failure, t)}
-            />
-          </Stack>
-        {:else}
-          <Stack marginCss="calc(var(--space-4) * -1) calc(var(--space-14) * -1)">
-            <DataTable
-              label={t("approvals.rules.tableLabel")}
-              {columns}
-              {rows}
-              rowKey={(row) => row.id}
-              compactMaxWidth={640}
-              {cell}
-            />
-          </Stack>
-          {#if rows.length === 0}
-            <Stack paddingCss="var(--space-12) 0"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
-          {/if}
-        {/if}
+        <DaemonSection resource={rules} loadingKey="approvals.loading" offlineKey="approvals.loading" paddingCss="var(--space-12) 0">
+          {#snippet content()}
+            <Stack marginCss="calc(var(--space-4) * -1) calc(var(--space-14) * -1)">
+              <DataTable
+                label={t("approvals.rules.tableLabel")}
+                {columns}
+                {rows}
+                rowKey={(row) => row.id}
+                compactMaxWidth={640}
+                {cell}
+              />
+            </Stack>
+            {#if rows.length === 0}
+              <Stack paddingCss="var(--space-12) 0"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+            {/if}
+          {/snippet}
+        </DaemonSection>
       </Card>
     </Stack>
   </Stack>
@@ -442,43 +386,37 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
         <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
         <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} control={dayCostControl} divided />
       {/if}
-      {#if month === null}
-        <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
-      {:else if !month.ok}
-        <Stack paddingCss="var(--space-12) var(--space-14)">
-          <Notice
-            lead={failureLead(month.failure, t)}
-            detail={failureDetail(month.failure, t)}
-          />
-        </Stack>
-      {:else}
-        <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
-        {#if projectDetail}
-          <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 var(--space-14) var(--space-12)">
-            {#each monthShares as share (share.project)}
-              <Stack direction="row" gap={3} align="center">
-                <Stack grow><Text size="sm" tone="tx">{projectLabel(share.project)}</Text></Stack>
-                <Text size="xs" tone="mu" numeric>{formatDollars(language, share.cost)}</Text>
-              </Stack>
-            {/each}
-          </Stack>
-        {/if}
-      {/if}
+      <DaemonSection resource={month} paddingCss="var(--space-12) var(--space-14)">
+        {#snippet loading()}
+          <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
+        {/snippet}
+        {#snippet offline()}
+          <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
+        {/snippet}
+        {#snippet content()}
+          <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
+          {#if projectDetail}
+            <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 var(--space-14) var(--space-12)">
+              {#each monthShares as share (share.project)}
+                <Stack direction="row" gap={3} align="center">
+                  <Stack grow><Text size="sm" tone="tx">{projectLabel(share.project)}</Text></Stack>
+                  <Text size="xs" tone="mu" numeric>{formatDollars(language, share.cost)}</Text>
+                </Stack>
+              {/each}
+            </Stack>
+          {/if}
+        {/snippet}
+      </DaemonSection>
       {#if current !== null}
         <SettingRow title={t("approvals.execution.subscriptions")} description={t("approvals.execution.subscriptionsHint")} control={subscriptionsControl} divided />
       {/if}
-      {#if spend !== null && !spend.ok}
-        <Stack paddingCss="var(--space-12) var(--space-14)">
-          <Notice
-            lead={failureLead(spend.failure, t)}
-            detail={failureDetail(spend.failure, t)}
-          />
-        </Stack>
-      {:else if spend?.ok}
-        {#each spendGaps(spend.value) as gap (gap.key)}
-          <Stack paddingCss="0 var(--space-14) var(--space-12)"><Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text></Stack>
-        {/each}
-      {/if}
+      <DaemonSection resource={spend} paddingCss="var(--space-12) var(--space-14)">
+        {#snippet content(report)}
+          {#each spendGaps(report) as gap (gap.key)}
+            <Stack paddingCss="0 var(--space-14) var(--space-12)"><Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text></Stack>
+          {/each}
+        {/snippet}
+      </DaemonSection>
     </Card>
   </Stack>
 </Stack>

@@ -139,7 +139,7 @@ async function setLearn(enabled: boolean) {
     <Stack direction="column" gap={2}>
       <Text size="md" weight={500} tone="mu">{t("memory.recall.title")}</Text>
       <Card flush>
-        <DaemonSection resource={learn} inset>
+        <DaemonSection resource={learn} paddingCss="var(--space-12) var(--space-14)">
           {#snippet content(enabled)}
             {#if learnFailure !== null}
               <Stack paddingCss="var(--space-12) var(--space-14)">

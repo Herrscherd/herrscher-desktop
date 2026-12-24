@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
@@ -7,9 +6,8 @@ import { wordInitials } from "../model/agents";
 import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing } from "../model/listing";
 import type { Session } from "../model/sessions";
 import {
   cleanupKey,
@@ -25,7 +23,8 @@ import {
   worktreeResumeCall,
   worktreeState,
 } from "../model/worktrees";
-import { sendCall, type VerbCall } from "../verbs/call";
+import { callFailure, sendCall, type VerbCall } from "../verbs/call";
+import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -34,16 +33,14 @@ interface Props {
 let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
-let worktrees = $state<Listing<WorktreeRow> | null>(null);
-let sessions = $state<Listing<Session> | null>(null);
-let lastRead = $state<number | null>(null);
+const worktrees = daemonResource(() => loadWorktrees(language).then(readingOfListing), { online: () => daemonOnline });
+const sessions = daemonResource(() => loadSessionRows(language).then(readingOfListing), { online: () => daemonOnline });
 let filters = $state<Record<string, WorktreeFilter>>({});
 let confirmRemove = $state<string | null>(null);
 let confirmCleanup = $state(false);
 let actionFailures = $state<{ key: string; failure: Failure }[]>([]);
 let busy = $state(false);
 const cleanupLock = $state({ held: false });
-const startRead = latestRequests();
 
 const stateTone: Record<WorktreeState, "neutral" | "warn" | "err" | "info"> = {
   clean: "neutral",
@@ -62,15 +59,14 @@ const dotTone: Record<WorktreeState, "ok" | "warn" | "err" | "idle"> = {
 };
 
 const working = $derived(busy || cleanupLock.held);
-const repos = $derived(worktrees?.ok ? groupByRepo(worktrees.items) : []);
-const usedCount = $derived(worktrees?.ok ? worktrees.items.filter((worktree) => worktree.session !== null).length : 0);
-const merged = $derived(worktrees?.ok ? mergedWorktrees(worktrees.items) : []);
+const rows = $derived(worktrees.value ?? []);
+const repos = $derived(groupByRepo(rows));
+const usedCount = $derived(rows.filter((worktree) => worktree.session !== null).length);
+const merged = $derived(mergedWorktrees(rows));
 const sessionsByName = $derived.by(() => {
   const byName = new Map<string, Session>();
-  if (sessions?.ok) {
-    for (const session of sessions.items) {
-      byName.set(session.name, session);
-    }
+  for (const session of sessions.value ?? []) {
+    byName.set(session.name, session);
   }
   return byName;
 });
@@ -85,14 +81,6 @@ const columns = $derived<DataColumn[]>([
   { key: "state", label: t("worktrees.col.state"), width: "15%", hideWhenCompact: true },
   { key: "actions", label: "", width: "25%", align: "end", hideWhenCompact: true },
 ]);
-
-$effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void loadList();
-    });
-  }
-});
 
 function run(call: VerbCall): Promise<CommandOutcome> {
   return whileBusy(
@@ -111,7 +99,7 @@ async function removeOne(worktree: WorktreeRow) {
   confirmRemove = null;
   const failure = outcomeFailure(await run(call));
   actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
-  await loadList();
+  await reloadAll();
 }
 
 async function resumeOne(worktree: WorktreeRow) {
@@ -121,32 +109,21 @@ async function resumeOne(worktree: WorktreeRow) {
   }
   const failure = outcomeFailure(await run(call));
   actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
-  await loadList();
+  await reloadAll();
 }
 
 async function cleanMerged() {
   confirmCleanup = false;
-  const failures = await removeWorktrees(merged, cleanupLock, async (call) => outcomeFailure(await sendCall(call, language)));
+  const failures = await removeWorktrees(merged, cleanupLock, (call) => callFailure(call, language));
   if (failures === null) {
     return;
   }
   actionFailures = failures;
-  await loadList();
+  await reloadAll();
 }
 
-async function readAll() {
-  const [nextWorktrees, nextSessions] = await Promise.all([loadWorktrees(language), loadSessionRows(language)]);
-  return { nextWorktrees, nextSessions };
-}
-
-async function loadList() {
-  await applyLatest(startRead, readAll, ({ nextWorktrees, nextSessions }) => {
-    worktrees = nextWorktrees;
-    sessions = nextSessions;
-    if (nextWorktrees.ok) {
-      lastRead = Date.now();
-    }
-  });
+async function reloadAll() {
+  await Promise.all([worktrees.reload(), sessions.reload()]);
 }
 </script>
 
@@ -230,23 +207,21 @@ async function loadList() {
       {/if}
     {/if}
   </Stack>
-  {#if !daemonOnline && lastRead !== null}
+  {#if worktrees.stale}
     <Notice lead={t("worktrees.stale")} />
   {/if}
   {#each actionFailures as entry (entry.key)}
     <Notice lead={failureLead(entry.failure, t)} detail={failureDetail(entry.failure, t)} />
   {/each}
 
-  {#if worktrees === null}
-    <Text tone="di">{daemonOnline ? t("worktrees.loading") : t("worktrees.offline")}</Text>
-  {:else if !worktrees.ok}
-    <Notice
-      lead={failureLead(worktrees.failure, t)}
-      detail={failureDetail(worktrees.failure, t)}
-    />
-  {:else if worktrees.items.length === 0}
-    <Text tone="di">{t("worktrees.none")}</Text>
-  {:else}
+  <DaemonSection
+    resource={worktrees}
+    loadingKey="worktrees.loading"
+    offlineKey="worktrees.offline"
+    emptyKey="worktrees.none"
+    isEmpty={(items) => items.length === 0}
+  >
+    {#snippet content()}
     <Stack direction="column" gap={3}>
       <Stack direction="row" gap={3}>
         <Stack basisCss="calc((100% - var(--space-24)) / 3)">
@@ -254,7 +229,7 @@ async function loadList() {
             <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
               <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
               <Stack direction="row" gap={2} align="center">
-                <Text size="sm" tone="di" numeric>{worktrees.items.length}</Text>
+                <Text size="sm" tone="di" numeric>{rows.length}</Text>
                 <Text size="sm" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
               </Stack>
             </Stack>
@@ -300,5 +275,6 @@ async function loadList() {
         {/each}
       </Stack>
     </Stack>
-  {/if}
+    {/snippet}
+  </DaemonSection>
 </Stack>

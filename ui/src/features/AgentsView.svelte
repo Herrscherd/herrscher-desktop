@@ -1,11 +1,9 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   IconButton,
   ListItem,
   Monogram,
-  Notice,
   Pane,
   SearchField,
   Sidebar,
@@ -13,15 +11,14 @@ import {
   Text,
   UserPlus,
 } from "../lib/ui";
-import { applyAgentListing, emptyAgentList } from "../model/agentList";
+import { agentDirectory } from "../model/agentDirectory.svelte";
 import { agentSessions } from "../model/agentProfile";
 import { agentInitial, currentAgent, filterAgents } from "../model/agents";
 import { loadAgents } from "../model/creation";
-import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
-import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
+import DaemonSection from "./DaemonSection.svelte";
 import NewAgent from "./NewAgent.svelte";
 
 interface Props {
@@ -33,29 +30,19 @@ interface Props {
 let { workspace, onopen, onnewsession }: Props = $props();
 
 const { language, t } = useLocale();
-let list = $state(emptyAgentList);
 let query = $state("");
 let picked = $state<string | null>(fixtureOverlay()?.agent ?? null);
 let creating = $state(false);
 
-const visible = $derived(filterAgents(list.agents, query));
+const directory = agentDirectory(() => loadAgents(language), () => workspace.online);
+const agents = $derived(directory.value ?? []);
+const visible = $derived(filterAgents(agents, query));
 const current = $derived(currentAgent(visible, picked));
-const startListLoad = latestRequests();
-
-onMount(() => {
-  void loadList();
-});
-
-async function loadList() {
-  await applyLatest(startListLoad, () => loadAgents(language), (listing) => {
-    list = applyAgentListing(list, listing);
-  });
-}
 
 function duplicated(created: string) {
   query = "";
   picked = created;
-  void loadList();
+  void directory.reload();
 }
 
 function closeCreation(created: string | null) {
@@ -63,7 +50,7 @@ function closeCreation(created: string | null) {
   if (created !== null) {
     query = "";
     picked = created;
-    void loadList();
+    void directory.reload();
   }
 }
 </script>
@@ -86,45 +73,47 @@ function closeCreation(created: string | null) {
         <Stack grow>
           <Text size="xs" weight={500} tone="di" lineHeight="var(--lh-15-95)">{t("agents.listLabel")}</Text>
         </Stack>
-        <Text size="xs" tone="di" numeric>{list.agents.length}</Text>
+        <Text size="xs" tone="di" numeric>{agents.length}</Text>
       </Stack>
-      {#if list.failure !== null}
-        <Notice
-          lead={failureLead(list.failure, t)}
-          detail={failureDetail(list.failure, t)}
-        />
-      {:else if !list.loaded}
-        <Text size="xs" tone="di">{t("agents.loading")}</Text>
-      {:else if list.agents.length === 0}
-        <Text size="xs" tone="di">{t("agents.none")}</Text>
-      {:else if visible.length === 0}
-        <Text size="xs" tone="di">{t("agents.noMatch")}</Text>
-      {/if}
-      {#each visible as agent (agent.name)}
-        {@const sessionCount = agentSessions(workspace.sessions, agent.name).length}
-        <ListItem active={current?.name === agent.name} onclick={() => { picked = agent.name; }}>
-          <Stack direction="row" gap={2} align="center">
-            <Monogram letter={agentInitial(agent.name)} />
-            <Stack direction="column">
-              <Stack direction="row" gap={1} align="center">
-                <Text tone="fg" fontSize="var(--fs-12-5)" lineHeight="var(--lh-16-25)" weight={500} truncate>{agent.name}</Text>
+      <DaemonSection
+        resource={directory}
+        loadingKey="agents.loading"
+        offlineKey="agents.loading"
+        emptyKey="agents.none"
+        isEmpty={(items) => items.length === 0}
+        lineSize="xs"
+      >
+        {#snippet content()}
+          {#if directory.failure === null && visible.length === 0 && agents.length > 0}
+            <Text size="xs" tone="di">{t("agents.noMatch")}</Text>
+          {/if}
+          {#each visible as agent (agent.name)}
+            {@const sessionCount = agentSessions(workspace.sessions, agent.name).length}
+            <ListItem active={current?.name === agent.name} onclick={() => { picked = agent.name; }}>
+              <Stack direction="row" gap={2} align="center">
+                <Monogram letter={agentInitial(agent.name)} />
+                <Stack direction="column">
+                  <Stack direction="row" gap={1} align="center">
+                    <Text tone="fg" fontSize="var(--fs-12-5)" lineHeight="var(--lh-16-25)" weight={500} truncate>{agent.name}</Text>
+                  </Stack>
+                  {#if agent.tags.length > 0}
+                    <Text size="xs" tone="di" lineHeight="var(--lh-14-3)" truncate>{agent.tags.join(", ")}</Text>
+                  {/if}
+                  <Text size="xs" tone="di" numeric>
+                    {t(sessionCount === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessionCount })}
+                  </Text>
+                </Stack>
               </Stack>
-              {#if agent.tags.length > 0}
-                <Text size="xs" tone="di" lineHeight="var(--lh-14-3)" truncate>{agent.tags.join(", ")}</Text>
-              {/if}
-              <Text size="xs" tone="di" numeric>
-                {t(sessionCount === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessionCount })}
-              </Text>
-            </Stack>
-          </Stack>
-        </ListItem>
-      {/each}
+            </ListItem>
+          {/each}
+        {/snippet}
+      </DaemonSection>
     </Sidebar>
     {#if current !== null}
       <AgentDetail
         name={current.name}
         sessions={agentSessions(workspace.sessions, current.name)}
-        agents={list.agents}
+        agents={agents}
         {onopen}
         onduplicated={duplicated}
         {onnewsession}
@@ -133,6 +122,6 @@ function closeCreation(created: string | null) {
     {/if}
   </Stack>
   {#if creating}
-    <NewAgent agents={list.agents} onclose={closeCreation} health={workspace.health} />
+    <NewAgent agents={agents} onclose={closeCreation} health={workspace.health} />
   {/if}
 </Pane>

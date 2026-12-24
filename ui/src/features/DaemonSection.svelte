@@ -12,11 +12,13 @@ interface Props {
   loadingKey?: MessageKey;
   loading?: Snippet;
   offlineKey?: MessageKey;
+  offline?: Snippet;
   staleKey?: MessageKey;
   readKey?: MessageKey;
   emptyKey?: MessageKey;
   isEmpty?: (value: V) => boolean;
-  inset?: boolean;
+  paddingCss?: string;
+  lineSize?: "base" | "xs" | "sm";
   content: Snippet<[V]>;
 }
 
@@ -25,11 +27,13 @@ let {
   loadingKey,
   loading,
   offlineKey,
+  offline,
   staleKey,
   readKey,
   emptyKey,
   isEmpty,
-  inset = false,
+  paddingCss,
+  lineSize = "base",
   content,
 }: Props = $props();
 
@@ -41,19 +45,11 @@ const view = $derived(sectionState(resource.online, value, failure));
 const stale = $derived(resource.stale);
 </script>
 
-{#snippet padded(children: Snippet)}
-  {#if inset}
-    <Stack paddingCss="var(--space-12) var(--space-14)">{@render children()}</Stack>
-  {:else}
-    {@render children()}
-  {/if}
-{/snippet}
-
 {#snippet line(key: MessageKey)}
-  {#if inset}
-    <Stack paddingCss="var(--space-12) var(--space-14)"><Text tone="di">{t(key)}</Text></Stack>
+  {#if paddingCss !== undefined}
+    <Stack {paddingCss}><Text tone="di" size={lineSize}>{t(key)}</Text></Stack>
   {:else}
-    <Text tone="di">{t(key)}</Text>
+    <Text tone="di" size={lineSize}>{t(key)}</Text>
   {/if}
 {/snippet}
 
@@ -64,8 +60,8 @@ const stale = $derived(resource.stale);
   <Text size="xs" tone="di" numeric>{t(readKey, { time: clockOfDay(readAt, language) })}</Text>
 {/if}
 {#if failure !== null}
-  {#if inset}
-    <Stack paddingCss="var(--space-12) var(--space-14)">
+  {#if paddingCss !== undefined}
+    <Stack {paddingCss}>
       <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
     </Stack>
   {:else}
@@ -79,12 +75,14 @@ const stale = $derived(resource.stale);
   {/if}
 {:else if view === "loading"}
   {#if loading !== undefined}
-    {@render padded(loading)}
+    {@render loading()}
   {:else if loadingKey !== undefined}
     {@render line(loadingKey)}
   {/if}
 {:else if view === "offline"}
-  {#if offlineKey !== undefined}
+  {#if offline !== undefined}
+    {@render offline()}
+  {:else if offlineKey !== undefined}
     {@render line(offlineKey)}
   {/if}
 {/if}
