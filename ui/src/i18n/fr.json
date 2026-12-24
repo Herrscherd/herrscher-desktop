@@ -1293,6 +1293,7 @@
   "blocks.close": "Fermer",
   "blocks.toastsLabel": "Résultats des actions",
   "pluginSettings.loading": "Chargement des réglages",
+  "pluginSettings.offline": "Le démon est hors ligne. Les réglages se chargent à son retour.",
   "pluginSettings.empty": "Ce plugin ne déclare aucun réglage.",
   "pluginSettings.advanced": "Avancé",
   "pluginSettings.readonly.none": "Non affichée",

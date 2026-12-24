@@ -157,7 +157,7 @@ onMount(() => {
       <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
       {#if pluginPage !== null}
         {#key section}
-          <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} />
+          <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} {daemonOnline} />
         {/key}
       {/if}
     {/if}

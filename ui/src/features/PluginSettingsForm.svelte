@@ -2,9 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Banner, Button, Notice, SectionToggle, Stack, Text } from "../lib/ui";
 import { pluginText } from "../model/blockText";
-import { failureDetail, failureLead } from "../model/failure";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Reading } from "../model/listing";
+import { daemonResource } from "../model/daemonResource.svelte";
 import {
   draftsOf,
   type FormDrafts,
@@ -13,8 +11,8 @@ import {
   groupsOf,
   loadPluginSettings,
   needsRestart,
-  type PluginSettingsPage,
   pendingChanges,
+  type PluginSettingsPage,
   readonlyCauseOf,
   type SaveResult,
   type SettingSpec,
@@ -22,24 +20,33 @@ import {
   saveSettings,
   shownValueOf,
 } from "../model/pluginSettings";
+import DaemonSection from "./DaemonSection.svelte";
 import SettingInput from "./SettingInput.svelte";
 
 interface Props {
   kind: string;
   keys: string[];
+  daemonOnline: boolean;
 }
 
-let { kind, keys }: Props = $props();
+let { kind, keys, daemonOnline }: Props = $props();
 
 const { language, t, tp } = useLocale();
-const startLoad = latestRequests();
+const page = daemonResource(() => loadPluginSettings(language, kind, keys), {
+  online: () => daemonOnline,
+  key: () => JSON.stringify([kind, keys]),
+});
 
-let page = $state<Reading<PluginSettingsPage> | null>(null);
 let drafts = $state<FormDrafts>({ values: {}, cleared: {} });
 let lastSave = $state<SaveResult[]>([]);
 let saving = $state(false);
 
-const loaded = $derived(page?.ok ? page.value : null);
+$effect(() => {
+  const reading = page.reading;
+  drafts = reading?.ok ? draftsOf(reading.value) : { values: {}, cleared: {} };
+});
+
+const loaded = $derived(page.value);
 const groups = $derived(loaded === null ? [] : groupsOf(loaded.spec.settings));
 const changes = $derived(
   loaded === null ? [] : pendingChanges(loaded.spec, loaded.current, drafts),
@@ -48,21 +55,6 @@ const blocked = $derived(changes.some((change) => change.error !== null));
 const cause = $derived(loaded === null ? null : readonlyCauseOf(loaded.role, loaded.current));
 const readonly = $derived(loaded === null || cause !== null);
 const failures = $derived(failedSaves(lastSave));
-
-$effect(() => {
-  void reload(kind, keys);
-});
-
-async function reload(plugin: string, scope: string[]) {
-  await applyLatest(
-    startLoad,
-    () => loadPluginSettings(language, plugin, scope),
-    (next) => {
-      page = next;
-      drafts = next.ok ? draftsOf(next.value) : { values: {}, cleared: {} };
-    },
-  );
-}
 
 async function save() {
   if (loaded === null || readonly || blocked || saving || changes.length === 0) {
@@ -74,7 +66,7 @@ async function save() {
   drafts = forgetSecretDrafts(spec, drafts);
   saving = false;
   if (failures.length === 0) {
-    await reload(kind, keys);
+    await page.reload();
   }
 }
 
@@ -128,16 +120,18 @@ function settingsOf(spec: SettingsSpec, group: string, advanced: boolean): Setti
 {/snippet}
 
 <Stack direction="column" gap={4}>
-  {#if page === null}
-    <Text tone="di">{t("pluginSettings.loading")}</Text>
-  {:else if !page.ok}
-    <Notice
-      lead={failureLead(page.failure, t)}
-      detail={failureDetail(page.failure, t)}
-    />
-  {:else if loaded !== null && loaded.spec.settings.length === 0}
-    <Text tone="di">{t("pluginSettings.empty")}</Text>
-  {:else if loaded !== null}
+  <DaemonSection
+    resource={page}
+    loadingKey="pluginSettings.loading"
+    offlineKey="pluginSettings.offline"
+    emptyKey="pluginSettings.empty"
+    isEmpty={(value) => value.spec.settings.length === 0}
+    content={form}
+  />
+</Stack>
+
+{#snippet form(value: PluginSettingsPage)}
+  {#if value.spec.settings.length > 0}
     {#if cause === "role_unknown"}
       <Banner tone="info" lead={t("pluginSettings.readonly.unknownRole.lead")} detail={t("pluginSettings.readonly.unknownRole.detail")} />
     {:else if cause === "role"}
@@ -150,12 +144,12 @@ function settingsOf(spec: SettingsSpec, group: string, advanced: boolean): Setti
         {#if group !== ""}
           <Text as="h3" weight={600}>{tp(kind, group)}</Text>
         {/if}
-        {#each settingsOf(loaded.spec, group, false) as setting (setting.key)}
+        {#each settingsOf(value.spec, group, false) as setting (setting.key)}
           {@render field(setting)}
         {/each}
-        {#if settingsOf(loaded.spec, group, true).length > 0}
+        {#if settingsOf(value.spec, group, true).length > 0}
           <SectionToggle title={t("pluginSettings.advanced")} open={false}>
-            {#each settingsOf(loaded.spec, group, true) as setting (setting.key)}
+            {#each settingsOf(value.spec, group, true) as setting (setting.key)}
               {@render field(setting)}
             {/each}
           </SectionToggle>
@@ -181,4 +175,4 @@ function settingsOf(spec: SettingsSpec, group: string, advanced: boolean): Setti
       <Text size="sm" tone="ok">{t("pluginSettings.saved")}</Text>
     {/if}
   {/if}
-</Stack>
+{/snippet}
