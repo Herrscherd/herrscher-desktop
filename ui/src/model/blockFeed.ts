@@ -1,5 +1,6 @@
 import type { CommandOutcome } from "../daemon";
 import type { Translate } from "../i18n";
+import type { PluginCall } from "../verbs/call";
 import { readPointer } from "./blockRefs";
 import { detailOrNoDetail, failureDetail } from "./failure";
 import { decodeJson } from "./wire";
@@ -53,10 +54,10 @@ export function feedStateOf(
 }
 
 export interface FeedOptions {
-  argv: string[];
+  call: PluginCall;
   select: string;
   everySeconds: number;
-  read: (argv: string[]) => Promise<CommandOutcome>;
+  read: (call: PluginCall) => Promise<CommandOutcome>;
   publish: (state: FeedState) => void;
   translate: Translate;
 }
@@ -129,7 +130,7 @@ export class Feed {
       );
     });
     const answered = this.#options
-      .read(this.#options.argv)
+      .read(this.#options.call)
       .then((outcome) => feedStateOf(outcome, this.#options.select, this.#options.translate));
     return Promise.race([answered, expired]).finally(() => clearTimeout(deadline));
   }

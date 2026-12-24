@@ -1,3 +1,4 @@
+import { sessions } from "../verbs/families";
 import { decodeJson, isRow, text } from "./wire";
 
 export type OverviewState = "waiting" | "working" | "review" | "archived" | "idle" | "unknown";
@@ -172,3 +173,6 @@ export function parseUsageInstant(json: string): number | null {
   const at = Date.parse(text(decoded, "at"));
   return Number.isNaN(at) ? null : at;
 }
+
+export const sessionOverviewVerb = sessions.read("overview", parseOverview, { json: false });
+export const sessionInfoVerb = sessions.read("info", parseSessionInfo, { json: false });

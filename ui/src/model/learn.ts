@@ -1,6 +1,6 @@
-import type { CommandOutcome } from "../daemon";
+import type { CommandOutcome, Failure } from "../daemon";
 import type { Language } from "../i18n";
-import { callOf, reply, type VerbCall } from "../verbs/call";
+import { callFailure, callOf, reply, type VerbCall } from "../verbs/call";
 import { family, text } from "../verbs/declare";
 import { type Reading, readingOutcome } from "./listing";
 
@@ -53,4 +53,8 @@ export function parseLearnSetting(text: string): boolean {
 
 export function learnWriteCall(enabled: boolean): VerbCall {
   return callOf(learnWriteVerb, { key: learnSetting, value: enabled ? "true" : "false" });
+}
+
+export function writeLearnSetting(enabled: boolean, language: Language): Promise<Failure | null> {
+  return callFailure(learnWriteCall(enabled), language);
 }
