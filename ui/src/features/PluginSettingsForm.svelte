@@ -9,7 +9,7 @@ import {
   type FormDrafts,
   failedSaves,
   followDrafts,
-  forgetSecretDrafts,
+  forgetSentSecrets,
   groupsOf,
   loadPluginSettings,
   needsRestart,
@@ -43,12 +43,12 @@ const page = daemonResource(() => loadPluginSettings(language, kind, keys), {
 let drafts = $state<FormDrafts>({ values: {}, cleared: {} });
 let lastSave = $state<SaveResult[]>([]);
 let saving = $state(false);
-let shownPage: PluginSettingsPage | null = null;
+let reference: FormDrafts = { values: {}, cleared: {} };
 
 $effect(() => {
   void formKey;
   untrack(() => {
-    shownPage = null;
+    reference = { values: {}, cleared: {} };
     drafts = { values: {}, cleared: {} };
     lastSave = [];
   });
@@ -60,8 +60,8 @@ $effect(() => {
     return;
   }
   untrack(() => {
-    drafts = followDrafts(shownPage === null ? null : { page: shownPage, drafts }, reading.value);
-    shownPage = reading.value;
+    drafts = followDrafts(drafts, reference, reading.value);
+    reference = draftsOf(reading.value);
   });
 });
 
@@ -80,12 +80,13 @@ async function save() {
     return;
   }
   const spec = loaded.spec;
+  const sent: FormDrafts = { values: { ...drafts.values }, cleared: { ...drafts.cleared } };
   saving = true;
   lastSave = await saveSettings(language, kind, changes);
-  drafts = forgetSecretDrafts(spec, drafts);
+  drafts = forgetSentSecrets(spec, drafts, sent);
   saving = false;
   if (failures.length === 0) {
-    shownPage = null;
+    reference = forgetSentSecrets(spec, sent, sent);
     await page.reload();
   }
 }
@@ -93,6 +94,7 @@ async function save() {
 function revert() {
   if (loaded !== null) {
     drafts = draftsOf(loaded);
+    reference = draftsOf(loaded);
     lastSave = [];
   }
 }

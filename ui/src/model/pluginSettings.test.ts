@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import { translator } from "../i18n";
 import {
+  draftsOf,
   type FormDrafts,
   failedSaves,
   followDrafts,
-  forgetSecretDrafts,
+  forgetSentSecrets,
   groupsOf,
   loadPluginSettings,
   multiValues,
@@ -256,64 +257,54 @@ describe("followDrafts", () => {
     ],
     role: "owner",
   };
-  const untouched: FormDrafts = {
-    values: { remote: "work", interval: "5m", token: "" },
-    cleared: {},
-  };
+  const reference = draftsOf(before);
 
   it("keeps a field the user typed when the daemon value changes", () => {
-    const drafts = followDrafts(
-      { page: before, drafts: { ...untouched, values: { ...untouched.values, remote: "mine" } } },
-      after,
-    );
-    expect(drafts.values.remote).toBe("mine");
+    const typed = { ...reference, values: { ...reference.values, remote: "mine" } };
+    expect(followDrafts(typed, reference, after).values.remote).toBe("mine");
   });
 
   it("moves an unmodified field to the new daemon value", () => {
-    const drafts = followDrafts({ page: before, drafts: untouched }, after);
-    expect(drafts.values).toEqual({ remote: "office", interval: "1h", token: "" });
+    expect(followDrafts(reference, reference, after).values).toEqual({
+      remote: "office",
+      interval: "1h",
+      token: "",
+    });
   });
 
   it("keeps a typed secret, which the daemon never echoes", () => {
-    const drafts = followDrafts(
-      { page: before, drafts: { ...untouched, values: { ...untouched.values, token: "abc" } } },
-      after,
-    );
-    expect(drafts.values.token).toBe("abc");
+    const typed = { ...reference, values: { ...reference.values, token: "abc" } };
+    expect(followDrafts(typed, reference, after).values.token).toBe("abc");
   });
 
   it("keeps a field marked for clearing, with its cleared mark", () => {
-    const drafts = followDrafts(
-      {
-        page: before,
-        drafts: { values: { ...untouched.values, remote: "" }, cleared: { remote: true } },
-      },
-      after,
-    );
-    expect(drafts).toEqual({
+    const marked = { values: { ...reference.values, remote: "" }, cleared: { remote: true } };
+    expect(followDrafts(marked, reference, after)).toEqual({
       values: { remote: "", interval: "1h", token: "" },
       cleared: { remote: true },
     });
   });
 
   it("drops a setting the new page no longer has", () => {
-    const shorter: PluginSettingsPage = {
-      ...after,
-      spec: { plugin: "drive", settings: [remote] },
-    };
-    const drafts = followDrafts({ page: before, drafts: untouched }, shorter);
-    expect(drafts).toEqual({ values: { remote: "office" }, cleared: {} });
+    const shorter: PluginSettingsPage = { ...after, spec: { plugin: "drive", settings: [remote] } };
+    expect(followDrafts(reference, reference, shorter)).toEqual({
+      values: { remote: "office" },
+      cleared: {},
+    });
   });
 
-  it("starts from the daemon values when there is no earlier page", () => {
-    const drafts = followDrafts(null, after);
-    expect(drafts).toEqual({
+  it("starts from the daemon values when nothing was typed yet", () => {
+    const empty: FormDrafts = { values: {}, cleared: {} };
+    expect(followDrafts(empty, empty, after)).toEqual({
       values: { remote: "office", interval: "1h", token: "" },
       cleared: {},
     });
   });
 
-  it("leaves no pending change once a save has been read back", () => {
+  it("keeps a field typed after a successful save whose reread failed", () => {
+    const sent: FormDrafts = { values: { ...reference.values, remote: "mine" }, cleared: {} };
+    const reference2 = forgetSentSecrets(before.spec, sent, sent);
+    const typedSince = { ...sent, values: { ...sent.values, remote: "later" } };
     const saved: PluginSettingsPage = {
       spec: before.spec,
       current: [
@@ -323,7 +314,38 @@ describe("followDrafts", () => {
       ],
       role: "owner",
     };
-    const drafts = followDrafts(null, saved);
+    expect(followDrafts(typedSince, reference2, saved).values.remote).toBe("later");
+  });
+
+  it("leaves no pending change once a save has been read back", () => {
+    const sent: FormDrafts = { values: { ...reference.values, remote: "mine" }, cleared: {} };
+    const afterSave = forgetSentSecrets(before.spec, sent, sent);
+    const saved: PluginSettingsPage = {
+      spec: before.spec,
+      current: [
+        { key: "remote", secret: false, set: true, value: "mine" },
+        { key: "interval", secret: false, set: true, value: "1h" },
+        { key: "token", secret: true, set: true, value: "" },
+      ],
+      role: "owner",
+    };
+    const drafts = followDrafts(afterSave, afterSave, saved);
+    expect(pendingChanges(saved.spec, saved.current, drafts)).toEqual([]);
+  });
+
+  it("leaves no pending change once a cleared secret is saved and read back", () => {
+    const sent: FormDrafts = { values: { ...reference.values }, cleared: { token: true } };
+    const afterSave = forgetSentSecrets(before.spec, sent, sent);
+    const saved: PluginSettingsPage = {
+      spec: before.spec,
+      current: [
+        { key: "remote", secret: false, set: true, value: "work" },
+        { key: "interval", secret: false, set: false, value: "" },
+        { key: "token", secret: true, set: false, value: "" },
+      ],
+      role: "owner",
+    };
+    const drafts = followDrafts(afterSave, afterSave, saved);
     expect(pendingChanges(saved.spec, saved.current, drafts)).toEqual([]);
   });
 });
@@ -576,7 +598,7 @@ describe("saved state", () => {
     expect(needsRestart([{ key: "a", ok: false, detail: "x" }])).toBe(false);
   });
 
-  it("empties the secrets and keeps the other drafts", () => {
+  it("empties the secrets that were sent and keeps the other drafts", () => {
     const page: SettingsSpec = {
       plugin: "p",
       settings: [spec({ key: "s", kind: "secret", secret: true }), spec({ key: "a" })],
@@ -585,10 +607,20 @@ describe("saved state", () => {
       values: { s: "hunter2", a: "x" },
       cleared: { s: true, a: false },
     };
-    expect(forgetSecretDrafts(page, drafts)).toEqual({
+    expect(forgetSentSecrets(page, drafts, drafts)).toEqual({
       values: { s: "", a: "x" },
       cleared: { a: false },
     });
+  });
+
+  it("keeps a secret retyped while the save was running", () => {
+    const page: SettingsSpec = {
+      plugin: "p",
+      settings: [spec({ key: "s", kind: "secret", secret: true })],
+    };
+    const sent = { values: { s: "" }, cleared: { s: true } };
+    const drafts = { values: { s: "new" }, cleared: {} };
+    expect(forgetSentSecrets(page, drafts, sent)).toEqual({ values: { s: "new" }, cleared: {} });
   });
 });
 

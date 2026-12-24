@@ -62,6 +62,10 @@ export class DaemonResource<V> {
     return this.#online();
   }
 
+  get pending(): boolean {
+    return this.#pending;
+  }
+
   #busy(): boolean {
     return this.#pending && !this.#abandoned();
   }

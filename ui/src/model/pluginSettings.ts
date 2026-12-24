@@ -251,35 +251,30 @@ export function draftsOf(page: PluginSettingsPage): FormDrafts {
   return { values, cleared: {} };
 }
 
-export interface DraftBase {
-  page: PluginSettingsPage;
-  drafts: FormDrafts;
-}
-
-export function followDrafts(base: DraftBase | null, next: PluginSettingsPage): FormDrafts {
+export function followDrafts(
+  drafts: FormDrafts,
+  reference: FormDrafts,
+  next: PluginSettingsPage,
+): FormDrafts {
   const fresh = draftsOf(next);
-  if (base === null) {
-    return fresh;
-  }
-  const shown = draftsOf(base.page);
   const values = { ...fresh.values };
   const cleared: Record<string, boolean> = {};
   for (const setting of next.spec.settings) {
-    if (!isEditedSince(setting.key, base, shown)) {
+    if (sameDraft(setting.key, drafts, reference)) {
       continue;
     }
-    values[setting.key] = base.drafts.values[setting.key] ?? "";
-    if (base.drafts.cleared[setting.key] === true) {
+    values[setting.key] = drafts.values[setting.key] ?? "";
+    if (drafts.cleared[setting.key] === true) {
       cleared[setting.key] = true;
     }
   }
   return { values, cleared };
 }
 
-function isEditedSince(key: string, base: DraftBase, shown: FormDrafts): boolean {
+function sameDraft(key: string, left: FormDrafts, right: FormDrafts): boolean {
   return (
-    base.drafts.cleared[key] === true ||
-    (base.drafts.values[key] ?? "") !== (shown.values[key] ?? "")
+    (left.values[key] ?? "") === (right.values[key] ?? "") &&
+    (left.cleared[key] === true) === (right.cleared[key] === true)
   );
 }
 
@@ -417,11 +412,15 @@ export async function saveSettings(
   return results;
 }
 
-export function forgetSecretDrafts(spec: SettingsSpec, drafts: FormDrafts): FormDrafts {
+export function forgetSentSecrets(
+  spec: SettingsSpec,
+  drafts: FormDrafts,
+  sent: FormDrafts,
+): FormDrafts {
   const values = { ...drafts.values };
   const cleared = { ...drafts.cleared };
   for (const setting of spec.settings) {
-    if (setting.secret) {
+    if (setting.secret && sameDraft(setting.key, drafts, sent)) {
       values[setting.key] = "";
       delete cleared[setting.key];
     }
