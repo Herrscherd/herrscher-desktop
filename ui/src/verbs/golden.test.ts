@@ -53,6 +53,9 @@ describe("declared verbs against the daemon golden", () => {
     const path = verb.path.join(" ");
 
     if (dispatchedOutsideGolden.includes(path)) {
+      it(`${path} is absent from the daemon golden`, () => {
+        expect(golden.has(path)).toBe(false);
+      });
       continue;
     }
 

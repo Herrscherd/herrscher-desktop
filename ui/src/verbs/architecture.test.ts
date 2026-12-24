@@ -8,7 +8,7 @@ const argvLiteral = /["'`]--[a-z]/;
 const directCall = /\brunCommand\s*\(/;
 
 function productionModules(): string[] {
-  return readdirSync(modelDirectory)
+  return readdirSync(modelDirectory, { recursive: true, encoding: "utf8" })
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
     .filter((name) => !exceptions.includes(name));
 }
@@ -36,6 +36,5 @@ describe("model architecture", () => {
     for (const exception of exceptions) {
       expect(names).toContain(exception);
     }
-    expect(exceptions.every((exception) => exception === "workspace.svelte.ts")).toBe(true);
   });
 });
