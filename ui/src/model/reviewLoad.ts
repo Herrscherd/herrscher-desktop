@@ -1,9 +1,10 @@
 import type { Failure } from "../daemon";
+import { sectionState } from "./daemonResource.svelte";
 
 export type ReviewLoad<R> =
   | { state: "loading" }
   | { state: "offline" }
-  | { state: "ready"; review: R }
+  | { state: "ready"; review: R; failure: Failure | null }
   | { state: "failed"; failure: Failure };
 
 export interface ReviewLoadInput<R> {
@@ -13,18 +14,22 @@ export interface ReviewLoadInput<R> {
   failure: Failure | null;
 }
 
-export function reviewLoadOf<R>(input: ReviewLoadInput<R>): ReviewLoad<R> {
-  if (input.value !== null) {
-    return { state: "ready", review: input.value };
-  }
-  if (!input.named) {
+export function reviewLoadOf<R>({
+  named,
+  online,
+  value,
+  failure,
+}: ReviewLoadInput<R>): ReviewLoad<R> {
+  if (!named) {
     return { state: "loading" };
   }
-  if (!input.online) {
-    return { state: "offline" };
+  if (value !== null) {
+    return { state: "ready", review: value, failure };
   }
-  if (input.failure !== null) {
-    return { state: "failed", failure: input.failure };
+  if (failure !== null) {
+    return { state: "failed", failure };
   }
-  return { state: "loading" };
+  return sectionState(online, value, failure) === "offline"
+    ? { state: "offline" }
+    : { state: "loading" };
 }

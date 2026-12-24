@@ -49,7 +49,7 @@ import { agentInitial } from "../model/agents";
 import { checkLabel } from "../model/checkLabel";
 import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShortcuts";
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
-import { daemonResource, readAbandonMilliseconds, refreshEvery } from "../model/daemonResource.svelte";
+import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { formatDateTime } from "../model/format";
@@ -208,7 +208,7 @@ $effect(() => {
   actionFailure = null;
 });
 
-$effect(() => refreshEvery(reviewRead, reviewRefreshMilliseconds));
+$effect(() => reviewRead.refreshEvery(reviewRefreshMilliseconds));
 
 async function readReview(target: string): Promise<Reading<Review>> {
   const [changes, threads, show, git, commits] = await Promise.all([
@@ -497,6 +497,11 @@ function onkeydown(event: KeyboardEvent) {
       />
     </Stack>
   {:else}
+    {#if load.failure !== null}
+      <Stack padding={4}>
+        <Notice lead={failureLead(load.failure, t)} detail={failureDetail(load.failure, t)} />
+      </Stack>
+    {/if}
     {#if reviewRead.stale}
       <Stack padding={4}>
         <Notice lead={t("review.stale")} />

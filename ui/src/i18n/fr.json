@@ -1250,7 +1250,6 @@
   "review.discard.confirm": "Annuler définitivement",
   "review.discard.warning": "Le fichier revient à son dernier commit. Ses modifications non committées sont perdues définitivement.",
   "review.git.unavailable": "L’état git de la session n’a pas pu être lu",
-  "review.stale": "Le démon est hors ligne. Ce qui suit date de la dernière lecture.",
   "review.discard.cancel": "Garder",
   "review.collapseAll": "Replier",
   "review.view.label": "Affichage du diff",
