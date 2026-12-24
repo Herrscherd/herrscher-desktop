@@ -1,5 +1,4 @@
 <script lang="ts">
-import { type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Card,
@@ -22,12 +21,12 @@ import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type HealthCheck, noticeLook, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
-import { learnWriteCall, readLearnSetting } from "../model/learn";
+import { readLearnSetting, writeLearnSetting } from "../model/learn";
+import { LearnToggle } from "../model/learnToggle.svelte";
 import type { Listing } from "../model/listing";
 import { memoryBackends } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
 import { learnedSkills, learnedSkillsAwaitingApproval, skillQualifiers } from "../model/skills";
-import { sendCall } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
@@ -42,7 +41,10 @@ const online = { online: () => daemonOnline };
 const snapshot = daemonResource(() => health.readSnapshot(language), online);
 const skills = daemonResource(() => loadSkills(language).then(readingOfListing), online);
 const learn = daemonResource(() => readLearnSetting(language), online);
-let learnFailure = $state<Failure | null>(null);
+const learnToggle = new LearnToggle(
+  (enabled) => writeLearnSetting(enabled, language),
+  () => learn.reload(),
+);
 let query = $state("");
 let found = $state<Listing<MemoryHit> | null>(null);
 const skillItems = $derived(skills.value ?? []);
@@ -75,10 +77,6 @@ $effect(() => {
   };
 });
 
-async function setLearn(enabled: boolean) {
-  learnFailure = outcomeFailure(await sendCall(learnWriteCall(enabled), language));
-  await learn.reload();
-}
 </script>
 
 {#snippet backendCard(check: HealthCheck)}
@@ -141,14 +139,21 @@ async function setLearn(enabled: boolean) {
       <Card flush>
         <DaemonSection resource={learn} inset>
           {#snippet content(enabled)}
-            {#if learnFailure !== null}
+            {#if learnToggle.failure !== null}
               <Stack paddingCss="var(--space-12) var(--space-14)">
-                <Notice lead={failureLead(learnFailure, t)} detail={failureDetail(learnFailure, t)} />
+                <Notice
+                  lead={failureLead(learnToggle.failure, t)}
+                  detail={failureDetail(learnToggle.failure, t)}
+                />
               </Stack>
             {/if}
             <SettingRow title={t("memory.learn.title")} description={t("memory.learn.intro")}>
               {#snippet control()}
-                <Switch checked={enabled} label={t("memory.learn.title")} onchange={setLearn} />
+                <Switch
+                  checked={enabled}
+                  label={t("memory.learn.title")}
+                  onchange={(next) => learnToggle.set(next)}
+                />
               {/snippet}
             </SettingRow>
           {/snippet}

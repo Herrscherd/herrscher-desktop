@@ -1,3 +1,4 @@
+import { family } from "../verbs/declare";
 import { wordInitials } from "./agents";
 import { decodeJson, isRow, text } from "./wire";
 
@@ -39,3 +40,5 @@ export function parseProjectList(json: string): ProjectRow[] | null {
   }
   return rows;
 }
+
+export const projectListVerb = family("project").read("list", parseProjectList, { json: true });

@@ -1,6 +1,5 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Banner,
@@ -21,7 +20,6 @@ import {
   Text,
 } from "../lib/ui";
 import { confirmationText, mayStartAction, needsConfirmation } from "../model/blockActions";
-import { commandArgv } from "../model/blockArgv";
 import { Feed, type FeedState, feedKey } from "../model/blockFeed";
 import { formatValue } from "../model/blockFormat";
 import { linkTarget } from "../model/blockLinks";
@@ -33,6 +31,7 @@ import { type ActionNode, type BlockNode, type FieldNode, isKnownBlockType } fro
 import type { Registry } from "../model/registry.svelte";
 import { patchLines } from "../model/review";
 import { isRow, type Row } from "../model/wire";
+import { pluginCall, pluginReply } from "../verbs/call";
 import BlockView from "./BlockView.svelte";
 
 interface Props {
@@ -79,10 +78,10 @@ $effect(() => {
   const params = resolveParams(binding.params, untrack(() => refs));
   feedState = { kind: "loading" };
   const feed = new Feed({
-    argv: commandArgv(binding.verb, params, true),
+    call: pluginCall(binding.verb, params, true),
     select: binding.select,
     everySeconds: binding.everySeconds,
-    read: (argv) => runCommand(argv, language),
+    read: (call) => pluginReply(call, language),
     publish: (state) => {
       feedState = state;
     },
@@ -161,7 +160,7 @@ async function runAction(action: ActionNode) {
   }
   running = true;
   try {
-    const outcome = await runCommand(commandArgv(action.run, params, false), language);
+    const outcome = await pluginReply(pluginCall(action.run, params, false), language);
     ontoast(actionOutcome(outcome, t("blocks.actionDone"), t));
   } finally {
     running = false;

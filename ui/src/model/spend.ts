@@ -1,3 +1,4 @@
+import { usageRange } from "../verbs/families";
 import { parseSpendReport, type SpendGap, spendGaps } from "./approvals";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -122,3 +123,5 @@ export function barHeight(cost: number, buckets: readonly SpendBucket[]): number
   const peak = Math.max(0, ...buckets.map((bucket) => bucket.cost));
   return peak === 0 ? 0 : cost / peak;
 }
+
+export const dailySpendVerb = usageRange.read("", parseDailySpend);

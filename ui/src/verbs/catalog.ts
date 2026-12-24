@@ -152,6 +152,9 @@ export const sessionMove = session.act("move", { params: { host: text(true) } })
 export const sessionResume = session.act("resume");
 export const sessionArchive = session.act("archive");
 export const sessionInterrupt = session.act("interrupt");
+export const sessionSetAccount = session.act("set-account", {
+  params: { profile: text() },
+});
 export const sessionSetBudget = session.act("set-budget", {
   params: { "cost-cap": number() },
 });
