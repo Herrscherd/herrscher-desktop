@@ -26,6 +26,10 @@ export const agentSetSoul = agent.act("set-soul", {
   params: { name: text(true), soul: text(true) },
 });
 
+const agentSetFallback = agent.act("set-fallback", {
+  params: { name: text(true), value: text(true) },
+});
+
 export const agentFieldVerbs = {
   description: agent.act("set-description", { params: { name: text(true), value: text(true) } }),
   color: agent.act("set-color", { params: { name: text(true), value: text(true) } }),
@@ -35,8 +39,8 @@ export const agentFieldVerbs = {
   model: agent.act("set-model", { params: { name: text(true), value: text(true) } }),
   host: agent.act("set-host", { params: { name: text(true), value: text(true) } }),
   account: agent.act("set-account", { params: { name: text(true), value: text(true) } }),
-  accountFallback: agent.act("set-fallback", { params: { name: text(true), value: text(true) } }),
-  fallbackModel: agent.act("set-fallback", { params: { name: text(true), value: text(true) } }),
+  accountFallback: agentSetFallback,
+  fallbackModel: agentSetFallback,
 } as const;
 
 const approve = family("approve");
