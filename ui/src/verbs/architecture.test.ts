@@ -4,12 +4,14 @@ import { describe, expect, it } from "vitest";
 
 const sourceDirectory = fileURLToPath(new URL("..", import.meta.url));
 const excludedPrefixes: readonly string[] = ["verbs/", "fixture/"];
-const excludedFiles: readonly string[] = ["daemon.ts"];
+const excludedFiles: readonly string[] = ["daemon.ts", "bridge/commands.ts"];
 const sourceFile = /\.(ts|svelte)$/;
 const testFile = /\.test\.ts$/;
 const cssCustomProperty = /cssPixels\(\s*(["'])--[a-z][a-z0-9-]*\1\s*\)/g;
-const dashLiteral = /["'`]--/;
+const dashPrefixLiteral = /["'`]--[a-zA-Z$]/;
+const bareDashConcatenation = /["'`]--["'`]\s*\+|\+\s*["'`]--["'`]/;
 const directCall = /\brunCommand(Failure)?\b/;
+const daemonCommand = /\b(daemon_command|daemonCommand)\b/;
 const argvBuilder = /\b(argvOf|pluginArgv|commandArgv)\b/;
 
 function consumerModules(): string[] {
@@ -23,10 +25,17 @@ function offenceOf(line: string): string | null {
   if (directCall.test(line)) {
     return "direct daemon call";
   }
+  if (daemonCommand.test(line)) {
+    return "direct tauri daemon call";
+  }
   if (argvBuilder.test(line)) {
     return "argv builder";
   }
-  if (dashLiteral.test(line.replace(cssCustomProperty, ""))) {
+  const withoutCssProperties = line.replace(cssCustomProperty, "");
+  if (
+    dashPrefixLiteral.test(withoutCssProperties) ||
+    bareDashConcatenation.test(withoutCssProperties)
+  ) {
     return "literal beginning with --";
   }
   return null;
@@ -44,11 +53,14 @@ const faultyLines: readonly string[] = [
   'const argv = ["session", "list", "--json"];',
   'const flag = "--name=refonte";',
   'const flag = "--" + "force";',
-  'const dash = "--";',
+  'const flag = "--" + value;',
+  'const flag = value + "--";',
   "const single = '--force';",
   "const flag = `--\u0024{name}`;",
   "const lift = cssPixels(`--popover-beside-lift`);",
   'const lift = cssPixels("--popover-beside-lift") + "--force";',
+  'await invoke("daemon_command", { argv });',
+  "await commands.daemonCommand(argv, lang);",
   "await runCommand(argv, language);",
   "await runCommandFailure(argv, language);",
   "const argv = argvOf(verb, input);",
@@ -58,6 +70,7 @@ const faultyLines: readonly string[] = [
 
 const allowedLines: readonly string[] = [
   'const lift = cssPixels("--popover-beside-lift");',
+  'const dash = "--";',
   'const label = "session list";',
   "const hint = `\u0024{value} --`;",
   'const path = "/srv/x";',
