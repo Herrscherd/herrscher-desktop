@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { type CommandReply, type Failure, runCommand } from "../daemon";
+import type { CommandReply, Failure } from "../daemon";
 import type { MessageKey, Translate } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
@@ -35,6 +35,7 @@ import type { AccountLimits } from "../model/providers";
 import type { SettingsGroup } from "../model/registry";
 import { type Session, titleOf } from "../model/sessions";
 import type { ContributedAction } from "../model/surfaces";
+import { pluginCall, pluginReply } from "../verbs/call";
 
 interface Props {
   sessions: Session[];
@@ -139,7 +140,7 @@ function replyNotice(reply: CommandReply, translate: Translate): Notice {
 
 async function runVerb(verb: DaemonVerb) {
   notice = { tone: "tx", text: t("palette.running", { command: verbKey(verb) }) };
-  const outcome = await runCommand(verb.path, language);
+  const outcome = await pluginReply(pluginCall(verb.path, {}, false), language);
   notice = outcome.ok
     ? replyNotice(outcome.reply, t)
     : { tone: "err", text: failureText(outcome.failure) };

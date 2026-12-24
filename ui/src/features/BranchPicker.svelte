@@ -25,15 +25,16 @@ import {
   type BranchOption,
   branchOptions,
   type LocalBranch,
-  worktreeDeleteBranchArgv,
+  worktreeDeleteBranchCall,
 } from "../model/worktrees";
+import type { VerbCall } from "../verbs/call";
 
 interface Props {
   value?: string;
   branches: BranchList | null;
   status: BranchPickerStatus;
   now: number;
-  ondelete: (argv: string[]) => void;
+  ondelete: (call: VerbCall) => void;
   onreopen: () => void;
 }
 
@@ -104,13 +105,13 @@ function onkeydown(event: KeyboardEvent, close: () => void) {
 }
 
 function deletable(local: LocalBranch | null): local is LocalBranch {
-  return branches !== null && local !== null && worktreeDeleteBranchArgv(branches, local) !== null;
+  return branches !== null && local !== null && worktreeDeleteBranchCall(branches, local) !== null;
 }
 
 function remove(branch: LocalBranch) {
-  const argv = branches === null ? null : worktreeDeleteBranchArgv(branches, branch);
-  if (argv !== null) {
-    ondelete(argv);
+  const call = branches === null ? null : worktreeDeleteBranchCall(branches, branch);
+  if (call !== null) {
+    ondelete(call);
   }
 }
 

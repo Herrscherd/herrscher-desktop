@@ -10,7 +10,10 @@ const daemon = vi.hoisted(() => ({
   followEvents: vi.fn(),
 }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  ...daemon,
+}));
 
 interface FakeFollow {
   cursor: EventCursor | null;
@@ -2091,6 +2094,16 @@ describe("Workspace signals", () => {
       details: { kind: "loaded", details: { title: "Foo" } },
     });
     expect(pullRequestCalls("status")).toBe(2);
+  });
+
+  it("counts the session rows the list drops and clears the count once they are valid", async () => {
+    listed = [row, { name: "broken" }];
+    await workspace.refresh();
+    expect(workspace.sessions.map((session) => session.name)).toEqual([row.name]);
+    expect(workspace.sessionsSkipped).toBe(1);
+    listed = [row];
+    await workspace.refresh();
+    expect(workspace.sessionsSkipped).toBe(0);
   });
 
   it("asks the status again when a session is deleted and recreated under the same name", async () => {

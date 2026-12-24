@@ -1,6 +1,6 @@
 <script lang="ts">
 import { tick } from "svelte";
-import { type Failure, outcomeFailure, runCommand } from "../daemon";
+import { type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUpRight,
@@ -34,7 +34,7 @@ import {
   attachCommand,
   type FollowMode,
   type FollowReply,
-  followArgv,
+  followCall,
   followModes,
   followReplyOf,
   followSubLine,
@@ -42,13 +42,14 @@ import {
   gatewayRows,
   phoneNames,
   titleParts,
-  unfollowArgv,
+  unfollowCall,
 } from "../model/follow";
 import type { GatewayCheck } from "../model/gateways";
 import { type Reading, readingOutcome } from "../model/listing";
 import type { DeviceListing } from "../model/privacy";
 import type { Registry } from "../model/registry.svelte";
 import type { Session } from "../model/sessions";
+import { sendCall } from "../verbs/call";
 import GatewayMark from "./GatewayMark.svelte";
 
 interface Props {
@@ -163,14 +164,14 @@ function subOf(row: GatewayRow): string {
 }
 
 async function setGateway(row: GatewayRow, on: boolean) {
-  const argv = on
-    ? followArgv(session.name, row.name, mode)
-    : unfollowArgv(session.name, row.name);
+  const call = on
+    ? followCall(session.name, row.name, mode)
+    : unfollowCall(session.name, row.name);
   busyGateway = row.name;
   expected[row.name] = on;
   actionFailure = null;
   followNotice = null;
-  const outcome = await runCommand(argv, language);
+  const outcome = await sendCall(call, language);
   actionFailure = outcomeFailure(outcome);
   if (actionFailure === null && on) {
     const read = readingOutcome(outcome, followReplyOf, "session follow");

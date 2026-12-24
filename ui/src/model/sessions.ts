@@ -6,6 +6,7 @@ import type {
   SessionUsage as WireSessionUsage,
 } from "../protocol/types";
 import { validateSessionRow } from "../protocol/validators";
+import { sessions } from "../verbs/families";
 import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
 import { decodeJson } from "./wire";
 
@@ -145,12 +146,27 @@ function sessionOf(row: SessionRow): Session {
   };
 }
 
-export function parseSessionList(json: string): Session[] | null {
+export interface SessionListing {
+  sessions: Session[];
+  skipped: number;
+}
+
+export function parseSessionListing(json: string): SessionListing | null {
   const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
     return null;
   }
-  return decoded.filter((row): row is SessionRow => validateSessionRow(row)).map(sessionOf);
+  const rows = decoded.filter((row): row is SessionRow => validateSessionRow(row));
+  return { sessions: rows.map(sessionOf), skipped: decoded.length - rows.length };
+}
+
+export function skippedNoticeOf(
+  count: number,
+): { key: "sessions.skipped.one" | "sessions.skipped.many"; params: { count: number } } | null {
+  if (count === 0) {
+    return null;
+  }
+  return { key: count === 1 ? "sessions.skipped.one" : "sessions.skipped.many", params: { count } };
 }
 
 export function isOpen(session: Session): boolean {
@@ -249,3 +265,5 @@ export function listedChecksOf(session: Session): { number: number; checks: Chec
   }
   return { number: pullRequest.number, checks: pullRequest.checks };
 }
+
+export const sessionListVerb = sessions.read("list", parseSessionListing);

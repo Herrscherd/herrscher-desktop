@@ -43,7 +43,7 @@ fn fake_herrscher(dir: &Path, session_list: &str, events: &str) -> io::Result<Pr
     Ok(ProxyProgram::herrscher(script))
 }
 
-const DAEMON_SESSION_LIST: &str = include_str!("session_list.golden.json");
+const DAEMON_SESSION_LIST: &str = include_str!("../../../schema/session_list.golden.json");
 
 fn session_list_reply() -> String {
     let output = DAEMON_SESSION_LIST;

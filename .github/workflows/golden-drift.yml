@@ -20,5 +20,5 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: sh scripts/refresh-command-golden.sh
-      - run: pnpm exec vitest run ui/src/verbs/golden.test.ts
+      - run: sh scripts/refresh-goldens.sh
+      - run: pnpm exec vitest run ui/src/verbs/golden.test.ts ui/src/model/sessions.test.ts

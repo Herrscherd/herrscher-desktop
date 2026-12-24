@@ -1,16 +1,18 @@
 import {
   type BankAddress,
-  contentArgv,
+  contentCall,
   type GalleryScope,
-  instancesArgv,
+  instancesCall,
   lotSize,
-  overviewArgv,
+  overviewCall,
   pageSize,
-  proposalsArgv,
-  searchArgv,
-  showArgv,
+  proposalsCall,
+  searchCall,
+  showCall,
   wholeBank,
 } from "../model/galleryArgv";
+import { pluginArgv } from "../verbs/argv";
+import type { PluginCall } from "../verbs/call";
 import bank from "./gallery.json";
 
 const address: BankAddress = { family: "images", bank: "default" };
@@ -38,17 +40,21 @@ export const browseParams = {
 };
 export const triageParams = { ...lot, triage: "open" };
 
-function replyTo(argv: string[], value: unknown): Record<string, string> {
-  return { [argv.join(" ")]: JSON.stringify(value) };
+function lineOf(call: PluginCall): string {
+  return pluginArgv(call.path, call.params, call.json).join(" ");
+}
+
+function replyTo(call: PluginCall, value: unknown): Record<string, string> {
+  return { [lineOf(call)]: JSON.stringify(value) };
 }
 
 const bankReplies: Record<string, string> = {
-  ...replyTo(instancesArgv(address.family), bank.instances),
-  ...replyTo(overviewArgv(address), bank.overview),
+  ...replyTo(instancesCall(address.family), bank.instances),
+  ...replyTo(overviewCall(address), bank.overview),
   "mail unread --json": JSON.stringify(bank.unread),
   ...Object.fromEntries(
     Object.entries(bank.images).map(([hash, image]) => [
-      contentArgv(address, hash).join(" "),
+      lineOf(contentCall(address, hash)),
       JSON.stringify(image),
     ]),
   ),
@@ -56,16 +62,16 @@ const bankReplies: Record<string, string> = {
 
 export const browseReplies: Record<string, string> = {
   ...bankReplies,
-  ...replyTo(proposalsArgv(address.family), []),
-  ...replyTo(searchArgv(address, browseScope, pageSize, ""), bank.browse),
-  ...replyTo(showArgv(address, bank.selected), bank.detail),
+  ...replyTo(proposalsCall(address.family), []),
+  ...replyTo(searchCall(address, browseScope, pageSize, ""), bank.browse),
+  ...replyTo(showCall(address, bank.selected), bank.detail),
 };
 
 export const triageReplies: Record<string, string> = {
   ...bankReplies,
-  ...replyTo(proposalsArgv(address.family), bank.proposals),
-  ...replyTo(searchArgv(address, lotScope, pageSize, ""), bank.lot),
-  ...replyTo(searchArgv(address, lotScope, lotSize, ""), { ...bank.lot, next: restOfLot }),
+  ...replyTo(proposalsCall(address.family), bank.proposals),
+  ...replyTo(searchCall(address, lotScope, pageSize, ""), bank.lot),
+  ...replyTo(searchCall(address, lotScope, lotSize, ""), { ...bank.lot, next: restOfLot }),
 };
 
-export const triageUnanswered = [searchArgv(address, lotScope, lotSize, restOfLot).join(" ")];
+export const triageUnanswered = [lineOf(searchCall(address, lotScope, lotSize, restOfLot))];

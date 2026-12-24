@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use herrscher_protocol::{CommandRequest as WireRequest, CommandResponse};
 use serde::{Deserialize, Serialize};
+use specta::Type;
 use tokio::sync::Mutex as AsyncMutex;
 use tokio::sync::MutexGuard as AsyncMutexGuard;
 use tokio::time;
@@ -67,7 +68,7 @@ impl CommandRequest {
 }
 
 /// What the daemon answered to a command.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CommandReply {
     /// The command ran.

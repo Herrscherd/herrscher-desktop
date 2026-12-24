@@ -21,6 +21,7 @@ export function followRetryDelay(failures: number, random: () => number): number
 
 const terminalFailureCodes: ReadonlySet<FailureCode> = new Set<FailureCode>([
   "protocol_unsupported",
+  "bridge_rejected",
 ]);
 
 export function retriesAutomatically(code: FailureCode): boolean {

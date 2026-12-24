@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import golden from "./session_list.golden.json";
+import golden from "../../../schema/session_list.golden.json";
 import {
   isOpen,
   listedChecksOf,
-  parseSessionList,
+  parseSessionListing,
   pullRequestMarkOf,
   type Session,
+  skippedNoticeOf,
   sortRecent,
   statusTone,
   titleOf,
@@ -39,17 +40,20 @@ const row = {
 
 function sessionNamed(name: string, usage: Record<string, unknown>, parent = ""): Session {
   const [session] =
-    parseSessionList(JSON.stringify([{ ...row, name, parent, usage: { cost: 0, ...usage } }])) ??
-    [];
+    listingOf(JSON.stringify([{ ...row, name, parent, usage: { cost: 0, ...usage } }])) ?? [];
   if (session === undefined) {
     throw new Error(`fixture ${name} did not parse`);
   }
   return session;
 }
 
-describe("parseSessionList", () => {
+function listingOf(json: string): Session[] | null {
+  return parseSessionListing(json)?.sessions ?? null;
+}
+
+describe("parseSessionListing", () => {
   it("reads the session list the daemon prints", () => {
-    const sessions = parseSessionList(JSON.stringify(golden));
+    const sessions = listingOf(JSON.stringify(golden));
     expect(sessions?.map((session) => session.name)).toEqual([
       "alpha",
       "beta",
@@ -78,7 +82,7 @@ describe("parseSessionList", () => {
   });
 
   it("reads a minimal session with the empty values of the daemon", () => {
-    const epsilon = parseSessionList(JSON.stringify(golden))?.at(-1);
+    const epsilon = listingOf(JSON.stringify(golden))?.at(-1);
     expect(epsilon).toEqual({
       name: "epsilon",
       agent: "agent-a",
@@ -102,7 +106,7 @@ describe("parseSessionList", () => {
 
   it("reads the usage block into the interface's names", () => {
     const [session] =
-      parseSessionList(
+      listingOf(
         JSON.stringify([
           {
             ...row,
@@ -138,7 +142,7 @@ describe("parseSessionList", () => {
 
   it("reads the brief and the agents closed under a parent, dropping the ones without an end date", () => {
     const [session] =
-      parseSessionList(
+      listingOf(
         JSON.stringify([
           {
             ...row,
@@ -171,7 +175,7 @@ describe("parseSessionList", () => {
 
   it("reads the checks of the pull request and reads an absent one as unknown", () => {
     const pullRequestOf = (checks?: string) =>
-      parseSessionList(
+      listingOf(
         JSON.stringify([
           { ...row, pullRequest: { number: 286, state: "open", draft: false, checks } },
         ]),
@@ -183,35 +187,31 @@ describe("parseSessionList", () => {
 
   it("reads the issue of the session with its checked and total boxes", () => {
     const [session] =
-      parseSessionList(
-        JSON.stringify([{ ...row, issue: { number: 276, checked: 3, total: 8 } }]),
-      ) ?? [];
+      listingOf(JSON.stringify([{ ...row, issue: { number: 276, checked: 3, total: 8 } }])) ?? [];
     expect(session?.issue).toEqual({ number: 276, checked: 3, total: 8 });
   });
 
   it("keeps the issue number alone when the daemon omits the boxes", () => {
-    const [session] = parseSessionList(JSON.stringify([{ ...row, issue: { number: 276 } }])) ?? [];
+    const [session] = listingOf(JSON.stringify([{ ...row, issue: { number: 276 } }])) ?? [];
     expect(session?.issue).toEqual({ number: 276, checked: null, total: null });
   });
 
   it("drops the boxes of an issue that checks more than there are, and keeps the session", () => {
     const [session] =
-      parseSessionList(
-        JSON.stringify([{ ...row, issue: { number: 276, checked: 9, total: 8 } }]),
-      ) ?? [];
+      listingOf(JSON.stringify([{ ...row, issue: { number: 276, checked: 9, total: 8 } }])) ?? [];
     expect(session?.name).toBe("fix-auth");
     expect(session?.issue).toEqual({ number: 276, checked: null, total: null });
   });
 
   it("reads no pull request and no issue when the daemon sends none", () => {
-    const [session] = parseSessionList(JSON.stringify([row])) ?? [];
+    const [session] = listingOf(JSON.stringify([row])) ?? [];
     expect(session?.pullRequest).toBeNull();
     expect(session?.issue).toBeNull();
   });
 
   it("accepts a field the schema does not know, from a newer daemon", () => {
     const [session] =
-      parseSessionList(
+      listingOf(
         JSON.stringify([{ ...row, added_by_newer_daemon: true, usage: { cost: 1, mystery: 2 } }]),
       ) ?? [];
     expect(session?.name).toBe("fix-auth");
@@ -229,20 +229,40 @@ describe("parseSessionList", () => {
     ["an unknown agent state", { previousAgents: [{ name: "x", status: "vide", ended_at: "" }] }],
   ])("drops only the row with %s and keeps the others", (_label, override) => {
     const broken = { ...row, ...override };
-    const sessions = parseSessionList(JSON.stringify([row, broken, { ...row, name: "kept" }]));
+    const sessions = listingOf(JSON.stringify([row, broken, { ...row, name: "kept" }]));
     expect(sessions?.map((session) => session.name)).toEqual(["fix-auth", "kept"]);
   });
 
   it("refuses a reply that is not a list of sessions", () => {
-    expect(parseSessionList("2 sessions")).toBeNull();
-    expect(parseSessionList("{}")).toBeNull();
+    expect(listingOf("2 sessions")).toBeNull();
+    expect(listingOf("{}")).toBeNull();
+  });
+
+  it.each([
+    [0, 0],
+    [1, 1],
+    [3, 3],
+  ])("counts %i dropped row(s) and keeps the others", (dropped, count) => {
+    const broken = { ...row, status: "vide" };
+    const rows = [row, ...Array.from({ length: dropped }, () => broken), { ...row, name: "kept" }];
+    const listing = parseSessionListing(JSON.stringify(rows));
+    expect(listing?.skipped).toBe(count);
+    expect(listing?.sessions.map((session) => session.name)).toEqual(["fix-auth", "kept"]);
+  });
+
+  it("counts no dropped row in the golden list the daemon prints", () => {
+    expect(parseSessionListing(JSON.stringify(golden))?.skipped).toBe(0);
+  });
+
+  it("counts nothing for a reply it refuses", () => {
+    expect(parseSessionListing("{}")).toBeNull();
   });
 });
 
 describe("isOpen", () => {
   it("hides archived sessions only", () => {
-    const [running] = parseSessionList(JSON.stringify([row])) ?? [];
-    const [archived] = parseSessionList(JSON.stringify([{ ...row, status: "archived" }])) ?? [];
+    const [running] = listingOf(JSON.stringify([row])) ?? [];
+    const [archived] = listingOf(JSON.stringify([{ ...row, status: "archived" }])) ?? [];
     expect(running && isOpen(running)).toBe(true);
     expect(archived && isOpen(archived)).toBe(false);
   });
@@ -282,8 +302,7 @@ describe("statusTone", () => {
 
 function withPullRequest(pullRequest: Record<string, unknown>): Session {
   const [session] =
-    parseSessionList(JSON.stringify([{ ...row, pullRequest: { number: 276, ...pullRequest } }])) ??
-    [];
+    listingOf(JSON.stringify([{ ...row, pullRequest: { number: 276, ...pullRequest } }])) ?? [];
   if (session === undefined) {
     throw new Error("fixture with a pull request did not parse");
   }
@@ -481,5 +500,19 @@ describe("withTitles", () => {
     expect(titled[0]).toBe(untouched);
     expect(titled[1]?.title).toBe("Correction auth");
     expect(titled[1]).not.toBe(sessions[1]);
+  });
+});
+
+describe("skippedNoticeOf", () => {
+  it("shows no notice when no row was dropped", () => {
+    expect(skippedNoticeOf(0)).toBeNull();
+  });
+
+  it("names the single dropped row in the singular", () => {
+    expect(skippedNoticeOf(1)).toEqual({ key: "sessions.skipped.one", params: { count: 1 } });
+  });
+
+  it("names the dropped rows in the plural", () => {
+    expect(skippedNoticeOf(3)).toEqual({ key: "sessions.skipped.many", params: { count: 3 } });
   });
 });

@@ -6,7 +6,10 @@ import { journalReadWidth } from "./privacy";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  ...daemon,
+}));
 
 const done = (text: string): CommandOutcome => ({
   ok: true,
@@ -165,6 +168,22 @@ describe("loadConnectionJournal", () => {
   });
 });
 
+const sessionRow = (name: string) => ({
+  id: name,
+  incarnation: "i1",
+  name,
+  agent: "claude",
+  project: "herrscher",
+  repo: "herrscher",
+  status: "running",
+  worktree: "",
+  gateways: [],
+  host: "",
+  branch: "",
+  account: "",
+  resumable: true,
+});
+
 describe("loadScopedApprovalRules", () => {
   it("trie les règles chargées par décision : autorisées, demandées, refusées, à ordre reçu égal", async () => {
     const record = (rule: string) => ({ rule, origin: "manual", date: "2026-11-20" });
@@ -190,6 +209,31 @@ describe("loadScopedApprovalRules", () => {
       "git push --force origin master",
       "rm -rf ~ /",
     ]);
+  });
+  it("reports each session row the list drops as an unreadable entry", async () => {
+    const rows = [sessionRow("kept"), { name: "broken" }, { name: "also broken" }];
+    daemon.runCommand.mockImplementation(async (argv: string[]) => {
+      if (argv[0] === "session") {
+        return done(JSON.stringify(rows));
+      }
+      return done(JSON.stringify([]));
+    });
+    const reading = await loadScopedApprovalRules("en");
+    expect(reading.ok).toBe(true);
+    if (!reading.ok) {
+      return;
+    }
+    expect(reading.value.unreadable.map((entry) => entry.failure.code)).toEqual([
+      "session_row_dropped",
+      "session_row_dropped",
+    ]);
+  });
+  it("reports no unreadable entry when every session row is valid", async () => {
+    daemon.runCommand.mockImplementation(async (argv: string[]) =>
+      done(JSON.stringify(argv[0] === "session" ? [sessionRow("kept")] : [])),
+    );
+    const reading = await loadScopedApprovalRules("en");
+    expect(reading.ok && reading.value.unreadable).toEqual([]);
   });
   it("reads the rules of open sessions four at a time", async () => {
     const sessions = Array.from({ length: 9 }, (_, index) => ({

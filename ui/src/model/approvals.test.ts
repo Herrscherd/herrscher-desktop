@@ -11,7 +11,7 @@ import {
   projectShares,
   ruleDecisionLook,
   ruleOriginKey,
-  ruleRemovalArgv,
+  ruleRemovalCall,
   ruleTarget,
   ruleTargetSegments,
   type ScopedRule,
@@ -464,7 +464,7 @@ describe("scopeSessionRules", () => {
   });
 });
 
-describe("ruleRemovalArgv", () => {
+describe("ruleRemovalCall", () => {
   it("removes a global rule by its rendered text", () => {
     const scoped: ScopedRule = {
       rule: { decision: "allow", tool: "Bash", pattern: "go test ./..." },
@@ -472,7 +472,7 @@ describe("ruleRemovalArgv", () => {
       date: "",
       scope: { kind: "all" },
     };
-    expect(ruleRemovalArgv(scoped)).toEqual(["approve", "rule", "--rm=allow Bash(go test ./...)"]);
+    expect(ruleRemovalCall(scoped).input).toEqual({ rm: "allow Bash(go test ./...)" });
   });
 
   it("removes a session rule inside the session that holds it", () => {
@@ -482,12 +482,10 @@ describe("ruleRemovalArgv", () => {
       date: "",
       scope: { kind: "session", name: "neublox-refacto" },
     };
-    expect(ruleRemovalArgv(scoped)).toEqual([
-      "approve",
-      "rule",
-      "--rm=ask go test ./...",
-      "--session=neublox-refacto",
-    ]);
+    expect(ruleRemovalCall(scoped).input).toEqual({
+      rm: "ask go test ./...",
+      session: "neublox-refacto",
+    });
   });
 });
 

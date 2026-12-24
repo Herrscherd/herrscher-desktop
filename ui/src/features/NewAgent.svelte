@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -18,12 +18,12 @@ import {
   TextArea,
   TextField,
 } from "../lib/ui";
-import { type AgentDraft, agentCreateArgv, backendOptionLabel, canCreateAgent } from "../model/agentCreation";
+import { type AgentDraft, agentCreateCall, backendOptionLabel, canCreateAgent } from "../model/agentCreation";
 import {
   type AgentEdit,
   colorChoices,
   colorEdits,
-  editArgv,
+  editCall,
   modelEdits,
   refusalMessage,
   saveAgentEdits,
@@ -35,8 +35,8 @@ import { loadHosts } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import { checkReady, type KindCheck, noticeLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
-import { shellQuote } from "../model/shellQuote";
 import { vendorHealthGroup, vendorLabel } from "../model/vendors";
+import { commandLine, sendCall } from "../verbs/call";
 import ColorSwatches from "./ColorSwatches.svelte";
 
 interface Props {
@@ -72,8 +72,8 @@ const slug = $derived(slugAgentName(name));
 const ready = $derived(canCreateAgent(draft, taken) && !creating && createdName === null);
 const followUps = $derived<AgentEdit[]>([...colorEdits(color), ...modelEdits(model)]);
 const command = $derived(
-  [agentCreateArgv(draft), ...followUps.map((edit) => editArgv(slug, edit))]
-    .map((argv) => `herrscher ${argv.map(shellQuote).join(" ")}`)
+  [agentCreateCall(draft), ...followUps.map((edit) => editCall(slug, edit))]
+    .map(commandLine)
     .join(" && "),
 );
 const problem = $derived(agentNameProblem(name, taken));
@@ -149,7 +149,7 @@ async function create() {
   creating = true;
   createFailure = null;
   refusal = null;
-  const outcome = await runCommand(agentCreateArgv(draft), language);
+  const outcome = await sendCall(agentCreateCall(draft), language);
   if (!outcome.ok) {
     creating = false;
     createFailure = outcome.failure;

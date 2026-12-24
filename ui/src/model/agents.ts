@@ -1,3 +1,4 @@
+import { family } from "../verbs/declare";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface AgentOption {
@@ -83,3 +84,5 @@ export function filterAgents(agents: AgentOption[], query: string): AgentOption[
     ),
   );
 }
+
+export const agentListVerb = family("agent").read("list", parseAgentList, { json: true });

@@ -1,5 +1,6 @@
 import type { MessageKey } from "../i18n";
 import type { ColorToken } from "../lib/ui/token";
+import { family } from "../verbs/declare";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 const learnedOrigin = "learned";
@@ -130,3 +131,5 @@ export function learnedSkills(skills: readonly SkillOption[]): SkillOption[] {
 export function learnedSkillsAwaitingApproval(skills: readonly SkillOption[]): SkillOption[] {
   return learnedSkills(skills).filter((skill) => !skill.approved);
 }
+
+export const skillListVerb = family("skill").read("list", parseSkillList, { json: true });

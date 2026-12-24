@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const setZoom = vi.fn<(factor: number) => Promise<void>>();
 
-vi.mock("@tauri-apps/api/webview", () => ({
+vi.mock("./bridge/webview", () => ({
   getCurrentWebview: () => ({ setZoom }),
 }));
 

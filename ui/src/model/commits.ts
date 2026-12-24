@@ -47,8 +47,10 @@ export function parseCommits(json: string): SessionCommits | null {
   };
 }
 
+const sessionCommitsVerb = session.read("commits", parseCommits, { json: true });
+
 export function loadCommits(name: string, language: Language): Promise<Reading<SessionCommits>> {
-  return read(commitsVerb, { name }, language);
+  return read(sessionCommitsVerb, { name }, language);
 }
 
 export function truncationNotice(commits: SessionCommits, translate: Translate): string | null {
@@ -60,5 +62,3 @@ export function truncationNotice(commits: SessionCommits, translate: Translate):
     ? translate("review.commits.truncated.one")
     : translate("review.commits.truncated.many", { count });
 }
-
-const commitsVerb = session.read("commits", parseCommits, { json: true });

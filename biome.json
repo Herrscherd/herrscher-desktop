@@ -16,7 +16,8 @@
       "!ui/src/protocol/constants.ts",
       "!ui/src/protocol/types.ts",
       "!ui/src/protocol/validators.js",
-      "!ui/src/protocol/validators.d.ts"
+      "!ui/src/protocol/validators.d.ts",
+      "!ui/src/bridge/commands.ts"
     ]
   },
   "formatter": {

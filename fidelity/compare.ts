@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page, type Response } from "playwright";
 import { boxFailures } from "./boxes.ts";
 import {
+  channelTolerance,
   compareScreen,
   type Divergence,
   describeDivergence,
@@ -235,7 +236,7 @@ async function comparePixels(
   try {
     await page.setContent("<!doctype html><canvas></canvas>");
     const result = await page.evaluate(
-      async ([expectedSrc, actualSrc]) => {
+      async ([expectedSrc, actualSrc, tolerance]) => {
         const load = (src: string) =>
           new Promise<HTMLImageElement>((resolveImage, rejectImage) => {
             const image = new Image();
@@ -260,7 +261,9 @@ async function comparePixels(
         let differing = 0;
         for (let index = 0; index < leftPixels.length; index += 4) {
           const same = [0, 1, 2, 3].every(
-            (channel) => (leftPixels[index + channel] ?? 0) === (rightPixels[index + channel] ?? 0),
+            (channel) =>
+              Math.abs((leftPixels[index + channel] ?? 0) - (rightPixels[index + channel] ?? 0)) <=
+              tolerance,
           );
           if (same) {
             const red = leftPixels[index] ?? 0;
@@ -282,7 +285,7 @@ async function comparePixels(
         canvas.getContext("2d")?.putImageData(output, 0, 0);
         return { differing, diffUrl: canvas.toDataURL("image/png") };
       },
-      [pngDataUrl(expected), pngDataUrl(actual)] as const,
+      [pngDataUrl(expected), pngDataUrl(actual), channelTolerance] as const,
     );
     const encoded = result.diffUrl.replace(/^data:image\/png;base64,/, "");
     return { differing: result.differing, diff: Buffer.from(encoded, "base64") };

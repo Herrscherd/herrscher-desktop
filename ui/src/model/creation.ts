@@ -1,88 +1,89 @@
 import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
-import { parseHostNames } from "./agentCreation";
-import { type AgentOption, parseAgentList } from "./agents";
+import { list, read } from "../verbs/call";
+import { hostNamesVerb } from "./agentCreation";
+import { type AgentOption, agentListVerb } from "./agents";
 import {
   type ApprovalRecord,
+  approveRulesVerb,
   type MonthSpend,
   orderRulesByDecision,
-  parseApprovalRules,
-  parseMonthSpend,
-  parseSpendReport,
   type ScopedRule,
   type SpendReport,
   scopeGlobalRules,
   scopeSessionRules,
+  spendLastDayVerb,
+  spendMonthVerb,
 } from "./approvals";
 import { settleLimited } from "./concurrency";
-import { type HostRow, parseHostRows } from "./hosts";
-import { type Listing, listing, type Reading, reading } from "./listing";
-import { type MCPServerRow, parseMCPServers } from "./mcp";
-import { type ModelOption, parseModelList } from "./models";
+import { type HostRow, hostRowsVerb } from "./hosts";
+import type { Listing, Reading } from "./listing";
+import { type MCPServerRow, mcpWeightVerb } from "./mcp";
+import { type ModelOption, modelListVerb } from "./models";
 import {
   type ApprovalRequest,
+  approveListVerb,
   type ConnectionCall,
   type ConnectionJournal,
   type ConnectionShare,
-  connectionLogArgs,
+  connectionIdsVerb,
+  connectionLogVerb,
+  connectionSharesVerb,
   type DeviceListing,
+  deviceListVerb,
   journalReadWidth,
+  journalRowLimit,
   mergeJournal,
-  parseApprovalRequests,
-  parseConnectionCalls,
-  parseConnectionIds,
-  parseDeviceListing,
-  parseShares,
 } from "./privacy";
-import { type AccountLimits, parseUsageLimits } from "./providers";
-import { isOpen, parseSessionList, type Session } from "./sessions";
-import { parseSkillList, type SkillOption } from "./skills";
-import { type BranchList, parseBranches, parseWorktreeList, type WorktreeRow } from "./worktrees";
+import { type AccountLimits, usageLimitsVerb } from "./providers";
+import { isOpen, type SessionListing, sessionListVerb } from "./sessions";
+import { type SkillOption, skillListVerb } from "./skills";
+import {
+  type BranchList,
+  type WorktreeRow,
+  worktreeBranchesVerb,
+  worktreeListVerb,
+} from "./worktrees";
 
 export function loadWorktrees(language: Language): Promise<Listing<WorktreeRow>> {
-  return listing(["worktree", "list", "--json"], language, parseWorktreeList, "worktree list");
+  return list(worktreeListVerb, {}, language);
 }
 
 export function loadBranches(language: Language, project: string): Promise<Reading<BranchList>> {
-  return reading(
-    ["worktree", "branches", `--project=${project}`, "--json"],
-    language,
-    parseBranches,
-    "worktree branches",
-  );
+  return read(worktreeBranchesVerb, { project }, language);
 }
 
 export function loadModels(language: Language): Promise<Listing<ModelOption>> {
-  return listing(["models", "list", "--json"], language, parseModelList, "models list");
+  return list(modelListVerb, {}, language);
 }
 
 export function loadAgents(language: Language): Promise<Listing<AgentOption>> {
-  return listing(["agent", "list", "--json"], language, parseAgentList, "agent list");
+  return list(agentListVerb, {}, language);
 }
 
 export function loadSkills(language: Language): Promise<Listing<SkillOption>> {
-  return listing(["skill", "list", "--json"], language, parseSkillList, "skill list");
+  return list(skillListVerb, {}, language);
 }
 
 export function loadHosts(language: Language): Promise<Listing<string>> {
-  return listing(["host", "list", "--json"], language, parseHostNames, "host list");
+  return list(hostNamesVerb, {}, language);
 }
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
-  return listing(["host", "list", "--json"], language, parseHostRows, "host list");
+  return list(hostRowsVerb, {}, language);
 }
 
-export function loadSessionRows(language: Language): Promise<Listing<Session>> {
-  return listing(["session", "list", "--json"], language, parseSessionList, "session list");
+export function loadSessionRows(language: Language): Promise<Reading<SessionListing>> {
+  return read(sessionListVerb, {}, language);
 }
 
-export function sessionHostsOf(sessions: Listing<Session>): Listing<string> {
+export function sessionHostsOf(sessions: Reading<SessionListing>): Listing<string> {
   if (!sessions.ok) {
     return sessions;
   }
   return {
     ok: true,
-    items: sessions.items
+    items: sessions.value.sessions
       .filter((session) => session.status !== "archived")
       .map((session) => session.host),
   };
@@ -92,32 +93,22 @@ export function loadMCPServers(
   language: Language,
   agent: string,
 ): Promise<Reading<MCPServerRow[]>> {
-  return reading(
-    ["mcp", "weight", `--agent=${agent}`, "--json"],
-    language,
-    parseMCPServers,
-    "mcp weight",
-  );
+  return read(mcpWeightVerb, { agent }, language);
 }
 
 export function loadUsageLimits(language: Language): Promise<Reading<AccountLimits[]>> {
-  return reading(["usage", "--json"], language, parseUsageLimits, "usage");
+  return read(usageLimitsVerb, {}, language);
 }
 
 export function loadApprovalRules(language: Language): Promise<Listing<ApprovalRecord>> {
-  return listing(["approve", "rules", "--json"], language, parseApprovalRules, "approve rules");
+  return list(approveRulesVerb, {}, language);
 }
 
 export function loadSessionRules(
   language: Language,
   session: string,
 ): Promise<Listing<ApprovalRecord>> {
-  return listing(
-    ["approve", "rules", `--session=${session}`, "--json"],
-    language,
-    parseApprovalRules,
-    "approve rules",
-  );
+  return list(approveRulesVerb, { session }, language);
 }
 
 export interface UnreadableSession {
@@ -147,22 +138,25 @@ async function settleInBatches<T, R>(
 export async function loadScopedApprovalRules(
   language: Language,
 ): Promise<Reading<ScopedApprovalRules>> {
-  const [global, sessions] = await Promise.all([
+  const [global, listing] = await Promise.all([
     loadApprovalRules(language),
-    listing(["session", "list", "--json"], language, parseSessionList, "session list"),
+    loadSessionRows(language),
   ]);
   if (!global.ok) {
     return global;
   }
-  if (!sessions.ok) {
-    return sessions;
+  if (!listing.ok) {
+    return listing;
   }
-  const open = sessions.items.filter(isOpen);
+  const open = listing.value.sessions.filter(isOpen);
   const settled = await settleInBatches(open, sessionRulesConcurrency, (session) =>
     loadSessionRules(language, session.name),
   );
   const rules: ScopedRule[] = scopeGlobalRules(global.items);
-  const unreadable: UnreadableSession[] = [];
+  const unreadable: UnreadableSession[] = Array.from({ length: listing.value.skipped }, () => ({
+    session: "",
+    failure: { code: "session_row_dropped", detail: "" },
+  }));
   settled.forEach((outcome, index) => {
     const session = open[index]?.name ?? "";
     if (outcome.status === "rejected") {
@@ -180,44 +174,34 @@ export async function loadScopedApprovalRules(
 }
 
 export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {
-  return reading(["usage", "--range=24h"], language, parseSpendReport, "usage");
+  return read(spendLastDayVerb, { range: "24h" }, language);
 }
 
 export function loadSpendMonth(language: Language): Promise<Reading<MonthSpend>> {
-  return reading(["usage", "--range=month"], language, parseMonthSpend, "usage");
+  return read(spendMonthVerb, { range: "month" }, language);
 }
 
 export function loadDeviceListing(language: Language): Promise<Reading<DeviceListing>> {
-  return reading(["device", "list", "--json"], language, parseDeviceListing, "device list");
+  return read(deviceListVerb, {}, language);
 }
 
 export function loadConnectionShares(language: Language): Promise<Listing<ConnectionShare>> {
-  return listing(
-    ["connection", "list", "--shared", "--json"],
-    language,
-    parseShares,
-    "connection list --shared",
-  );
+  return list(connectionSharesVerb, { shared: true }, language);
 }
 
 export function loadApprovalRequests(language: Language): Promise<Listing<ApprovalRequest>> {
-  return listing(["approve", "list", "--json"], language, parseApprovalRequests, "approve list");
+  return list(approveListVerb, {}, language);
 }
 
 export async function loadConnectionJournal(
   language: Language,
 ): Promise<Reading<ConnectionJournal>> {
-  const connections = await listing(
-    ["connection", "list", "--json"],
-    language,
-    parseConnectionIds,
-    "connection list",
-  );
+  const connections = await list(connectionIdsVerb, {}, language);
   if (!connections.ok) {
     return connections;
   }
   const logs = await settleLimited(connections.items, journalReadWidth, (id) =>
-    listing(connectionLogArgs(id), language, parseConnectionCalls, "connection log"),
+    list(connectionLogVerb, { ref: id, limit: journalRowLimit }, language),
   );
   const readable: ConnectionCall[][] = [];
   let denied = 0;
