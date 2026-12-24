@@ -15,6 +15,7 @@ import {
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { measureBoxElements } from "./measure.ts";
+import { settledAt } from "./settle.ts";
 import { type BoxCheck, loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
 
 interface Measured {
@@ -188,37 +189,33 @@ async function openPage(
   }
 }
 
-const settledFrames = 5;
+const settledFrames = 6;
 const maxSettleFrames = 120;
 
 async function waitForLayoutToSettle(page: Page): Promise<void> {
-  const settled = await page.evaluate(
-    async ({ stableFrames, maxFrames }) => {
-      const snapshot = () =>
-        JSON.stringify(
-          [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
-            const rect = element.getBoundingClientRect();
-            return [element.dataset.fid, rect.x, rect.y, rect.width, rect.height];
-          }),
-        );
-      let previous = snapshot();
-      let stable = 0;
-      for (let frame = 0; frame < maxFrames; frame += 1) {
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        const current = snapshot();
-        stable = current === previous ? stable + 1 : 0;
-        previous = current;
-        if (stable >= stableFrames) {
-          return true;
-        }
-      }
-      return false;
-    },
-    { stableFrames: settledFrames, maxFrames: maxSettleFrames },
+  await page.evaluate(() =>
+    Promise.all([...document.images].map((image) => image.decode().catch(() => undefined))),
   );
-  if (!settled) {
-    throw new Error(`mise en page instable après ${maxSettleFrames} images`);
+  const samples: string[] = [];
+  for (let frame = 0; frame < maxSettleFrames; frame += 1) {
+    samples.push(await page.evaluate(layoutSnapshot));
+    if (settledAt(samples, settledFrames) !== undefined) {
+      return;
+    }
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
   }
+  throw new Error(`mise en page instable après ${maxSettleFrames} images`);
+}
+
+function layoutSnapshot(): string {
+  const blocks = [...document.querySelectorAll<HTMLElement>("[data-fid]")].map((element) => {
+    const rect = element.getBoundingClientRect();
+    return [element.dataset.fid, rect.x, rect.y, rect.width, rect.height];
+  });
+  const images = [...document.images].map((image) => [image.complete, image.naturalWidth]);
+  return JSON.stringify([blocks, images]);
 }
 
 async function measure(page: Page): Promise<Measured[]> {

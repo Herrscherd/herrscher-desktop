@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, outcomeFailure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
 import { wordInitials } from "../model/agents";
@@ -10,7 +10,6 @@ import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
-import { failureOf } from "../model/reviewActions";
 import type { Session } from "../model/sessions";
 import {
   cleanupKey,
@@ -109,7 +108,7 @@ async function removeOne(worktree: WorktreeRow) {
     return;
   }
   confirmRemove = null;
-  const failure = failureOf(await run(argv));
+  const failure = outcomeFailure(await run(argv));
   actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
   await loadList();
 }
@@ -119,14 +118,14 @@ async function resumeOne(worktree: WorktreeRow) {
   if (argv === null) {
     return;
   }
-  const failure = failureOf(await run(argv));
+  const failure = outcomeFailure(await run(argv));
   actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
   await loadList();
 }
 
 async function cleanMerged() {
   confirmCleanup = false;
-  const failures = await removeWorktrees(merged, cleanupLock, async (argv) => failureOf(await runCommand(argv, language)));
+  const failures = await removeWorktrees(merged, cleanupLock, async (argv) => outcomeFailure(await runCommand(argv, language)));
   if (failures === null) {
     return;
   }

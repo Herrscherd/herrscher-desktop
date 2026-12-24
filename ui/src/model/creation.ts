@@ -1,4 +1,4 @@
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { parseHostNames } from "./agentCreation";
 import { type AgentOption, parseAgentList } from "./agents";
@@ -16,7 +16,6 @@ import {
 } from "./approvals";
 import { settleLimited } from "./concurrency";
 import { type HostRow, parseHostRows } from "./hosts";
-import { learnReadArgv, learnReadingOutcome } from "./learn";
 import { type Listing, listing, type Reading, reading } from "./listing";
 import { type MCPServerRow, parseMCPServers } from "./mcp";
 import { type ModelOption, parseModelList } from "./models";
@@ -178,10 +177,6 @@ export async function loadScopedApprovalRules(
     }
   });
   return { ok: true, value: { rules: orderRulesByDecision(rules), unreadable } };
-}
-
-export async function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
-  return learnReadingOutcome(await runCommand(learnReadArgv(), language));
 }
 
 export function loadSpendLastDay(language: Language): Promise<Reading<SpendReport>> {

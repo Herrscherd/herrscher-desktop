@@ -1,5 +1,7 @@
 import type { Language } from "../i18n";
-import { cachedListing, listing } from "./listing";
+import { read } from "../verbs/call";
+import { family } from "../verbs/declare";
+import { cachedListing, type Listing } from "./listing";
 import { decodeJson, isRow, type Row } from "./wire";
 
 export interface DaemonParam {
@@ -137,6 +139,11 @@ function samePath(left: string[], right: string[]): boolean {
   return left.length === right.length && left.every((segment, index) => segment === right[index]);
 }
 
-export const loadDaemonVerbs = cachedListing((language: Language) =>
-  listing(["commands", "--json"], language, parseDaemonVerbs, "commands list"),
+export const loadDaemonVerbs = cachedListing(
+  async (language: Language): Promise<Listing<DaemonVerb>> => {
+    const reading = await read(daemonVerbsVerb, {}, language);
+    return reading.ok ? { ok: true, items: reading.value } : reading;
+  },
 );
+
+const daemonVerbsVerb = family("commands", { json: true }).read("", parseDaemonVerbs);

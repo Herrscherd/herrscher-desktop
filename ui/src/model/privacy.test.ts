@@ -371,9 +371,9 @@ describe("journal des accès", () => {
     expect(connectionLogArgs("claude-perso")).toEqual([
       "connection",
       "log",
-      "claude-perso",
-      "--json",
+      "--ref=claude-perso",
       "--limit=50",
+      "--json",
     ]);
   });
 });

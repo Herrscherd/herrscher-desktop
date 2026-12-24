@@ -2212,7 +2212,7 @@ describe("Workspace events from the daemon", () => {
     scriptedReplies.approve = replyWith("[]");
     await workspace.answerApproval(approval, "session");
     expect(commandCalls("allow").map(([argv]) => argv)).toEqual([
-      ["approve", "allow", "a1", "--session"],
+      ["approve", "allow", "--id=a1", "--session"],
     ]);
     expect(workspace.awaitingApproval(sessionName)).toBe(false);
   });
@@ -2227,7 +2227,7 @@ describe("Workspace events from the daemon", () => {
     scriptedReplies.approve = refusedWith("approval a1 is no longer waiting");
     await workspace.answerApproval(approval, "deny", "trop large");
     expect(commandCalls("deny").map(([argv]) => argv)).toEqual([
-      ["approve", "deny", "a1", "--reason=trop large"],
+      ["approve", "deny", "--id=a1", "--reason=trop large"],
     ]);
     expect(workspace.approvalNotice).toEqual({
       id: "a1",

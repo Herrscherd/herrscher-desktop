@@ -88,14 +88,14 @@ describe("approvalRemainingMs", () => {
 
 describe("approvalAnswerArgv", () => {
   it("allows the request once with no flag", () => {
-    expect(approvalAnswerArgv("ap1", "once", "")).toEqual(["approve", "allow", "ap1"]);
+    expect(approvalAnswerArgv("ap1", "once", "")).toEqual(["approve", "allow", "--id=ap1"]);
   });
 
   it("allows the request for the session", () => {
     expect(approvalAnswerArgv("ap1", "session", "")).toEqual([
       "approve",
       "allow",
-      "ap1",
+      "--id=ap1",
       "--session",
     ]);
   });
@@ -104,20 +104,20 @@ describe("approvalAnswerArgv", () => {
     expect(approvalAnswerArgv("ap1", "always", "")).toEqual([
       "approve",
       "allow",
-      "ap1",
+      "--id=ap1",
       "--always",
     ]);
   });
 
   it("denies the request without a reason when none is given", () => {
-    expect(approvalAnswerArgv("ap1", "deny", "   ")).toEqual(["approve", "deny", "ap1"]);
+    expect(approvalAnswerArgv("ap1", "deny", "   ")).toEqual(["approve", "deny", "--id=ap1"]);
   });
 
   it("denies the request with the trimmed reason", () => {
     expect(approvalAnswerArgv("ap1", "deny", "  trop large  ")).toEqual([
       "approve",
       "deny",
-      "ap1",
+      "--id=ap1",
       "--reason=trop large",
     ]);
   });
@@ -136,7 +136,7 @@ describe("approvalAnswerArgv", () => {
     expect(approvalAnswerArgv("ap1", "deny", "trop\n\n  large\tbien")).toEqual([
       "approve",
       "deny",
-      "ap1",
+      "--id=ap1",
       "--reason=trop large bien",
     ]);
   });

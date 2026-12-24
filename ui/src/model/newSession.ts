@@ -1,6 +1,30 @@
+import { argvOf } from "../verbs/argv";
+import { family, flag, list, text } from "../verbs/declare";
 import { localHostName } from "./hosts";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
+
+const sessionCreateVerb = family("session").act("create", {
+  params: {
+    name: text(true),
+    project: text(),
+    base: text(),
+    model: text(),
+    vendor: text(),
+    effort: text(),
+    account: text(),
+    agent: text(),
+    approvals: text(),
+    shared: flag(),
+    host: text(),
+    gateways: list(),
+    "cost-cap": text(),
+  },
+});
+
+function orAbsent(value: string): string | undefined {
+  return value === "" ? undefined : value;
+}
 
 export const approvalModes = ["ask", "accept-edits", "plan", "auto", "bypass"] as const;
 export type ApprovalMode = (typeof approvalModes)[number];
@@ -151,38 +175,20 @@ export function shownAccountOf(
 }
 
 export function sessionCreateArgv(name: string, draft: SessionDraft): string[] {
-  const argv = ["session", "create", `--name=${name}`];
-  argv.push(`--project=${draft.project.trim()}`);
-  const base = draft.base.trim();
-  if (base !== "") {
-    argv.push(`--base=${base}`);
-  }
-  if (draft.model !== null) {
-    argv.push(`--model=${draft.model.id}`, `--vendor=${draft.model.vendor}`);
-    if (draft.model.effort !== "") {
-      argv.push(`--effort=${draft.model.effort}`);
-    }
-  }
-  if (draft.account !== "") {
-    argv.push(`--account=${draft.account}`);
-  }
-  if (draft.agent !== "") {
-    argv.push(`--agent=${draft.agent}`);
-  }
-  argv.push(`--approvals=${draft.approvals}`);
-  if (draft.shared) {
-    argv.push("--shared");
-  }
   const host = draft.host.trim();
-  if (host !== "" && host !== localHostName) {
-    argv.push(`--host=${host}`);
-  }
-  if (draft.gateways.length > 0) {
-    argv.push(`--gateways=${draft.gateways.join(",")}`);
-  }
-  const costCap = draft.costCap.trim();
-  if (costCap !== "") {
-    argv.push(`--cost_cap=${costCap}`);
-  }
-  return argv;
+  return argvOf(sessionCreateVerb, {
+    name,
+    project: draft.project.trim(),
+    base: orAbsent(draft.base.trim()),
+    model: draft.model?.id,
+    vendor: draft.model?.vendor,
+    effort: orAbsent(draft.model?.effort ?? ""),
+    account: orAbsent(draft.account),
+    agent: orAbsent(draft.agent),
+    approvals: draft.approvals,
+    shared: draft.shared,
+    host: host !== "" && host !== localHostName ? host : undefined,
+    gateways: draft.gateways.length > 0 ? draft.gateways : undefined,
+    "cost-cap": orAbsent(draft.costCap.trim()),
+  });
 }

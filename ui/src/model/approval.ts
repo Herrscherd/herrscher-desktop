@@ -1,7 +1,16 @@
 import type { CommandOutcome } from "../daemon";
+import { argvOf } from "../verbs/argv";
+import { family, flag, text } from "../verbs/declare";
 import type { ApprovalRisk } from "./eventFrame";
 import type { Approval } from "./overview";
 import { decodeJson, isRow } from "./wire";
+
+const approveFamily = family("approve");
+const allowVerb = approveFamily.act("allow", {
+  params: { id: text(), session: flag(), always: flag() },
+});
+const denyVerb = approveFamily.act("deny", { params: { id: text(), reason: text() } });
+const grantedVerb = approveFamily.read("granted", parseGrantedToday, { json: true });
 
 export const approvalWaitMs = 5 * 60_000;
 export const refusalReasonMaxLength = 200;
@@ -83,18 +92,18 @@ export function oldestWaitStart(approvals: readonly Approval[], readAt: number):
 export function approvalAnswerArgv(id: string, scope: ApprovalScope, reason: string): string[] {
   switch (scope) {
     case "once":
-      return ["approve", "allow", id];
+      return argvOf(allowVerb, { id });
     case "session":
-      return ["approve", "allow", id, "--session"];
+      return argvOf(allowVerb, { id, session: true });
     case "always":
-      return ["approve", "allow", id, "--always"];
+      return argvOf(allowVerb, { id, always: true });
     case "deny":
       return denyArgv(id, reason);
   }
 }
 
 export function grantedArgv(): string[] {
-  return ["approve", "granted", "--json"];
+  return argvOf(grantedVerb, {});
 }
 
 export function parseGrantedToday(json: string): number | null {
@@ -114,9 +123,7 @@ export function grantedTodayOf(outcome: CommandOutcome): number | null {
 
 function denyArgv(id: string, reason: string): string[] {
   const normalized = capRunes(collapseWhitespace(reason), refusalReasonMaxLength);
-  return normalized === ""
-    ? ["approve", "deny", id]
-    : ["approve", "deny", id, `--reason=${normalized}`];
+  return argvOf(denyVerb, { id, reason: normalized === "" ? undefined : normalized });
 }
 
 function collapseWhitespace(text: string): string {
