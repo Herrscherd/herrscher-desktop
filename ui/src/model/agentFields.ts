@@ -77,14 +77,29 @@ export function budgetInput(profile: AgentProfile): string {
   return profile.sessionCostBudget === 0 ? "" : String(profile.sessionCostBudget);
 }
 
-export function mustReseedBot(seeded: AgentProfile | null, next: AgentProfile): boolean {
-  return (
-    seeded === null ||
-    seeded.name !== next.name ||
-    seeded.soul !== next.soul ||
-    seeded.account !== next.account ||
-    budgetInput(seeded) !== budgetInput(next)
-  );
+export interface BotDrafts {
+  persona: string;
+  account: string;
+  budget: string;
+}
+
+function botDraftsOf(profile: AgentProfile): BotDrafts {
+  return { persona: profile.soul, account: profile.account, budget: budgetInput(profile) };
+}
+
+export function followBotDrafts(
+  drafts: BotDrafts,
+  followed: AgentProfile | null,
+  next: AgentProfile,
+): BotDrafts {
+  const fresh = botDraftsOf(next);
+  if (followed === null || followed.name !== next.name) {
+    return fresh;
+  }
+  const shown = botDraftsOf(followed);
+  const follow = (field: keyof BotDrafts) =>
+    drafts[field] === shown[field] ? fresh[field] : drafts[field];
+  return { persona: follow("persona"), account: follow("account"), budget: follow("budget") };
 }
 
 export function engineValuesOf(profile: AgentProfile): Record<EngineField, string> {

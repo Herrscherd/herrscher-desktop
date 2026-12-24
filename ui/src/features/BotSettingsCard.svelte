@@ -1,7 +1,8 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Card, Chip, Select, type SelectOption, SettingRow, Stack, Text, TextField } from "../lib/ui";
-import { type AgentEdit, budgetInput, engineEdit, mustReseedBot, refusalMessage, saveAgentEdits } from "../model/agentFields";
+import { type AgentEdit, type BotDrafts, engineEdit, followBotDrafts, refusalMessage, saveAgentEdits } from "../model/agentFields";
 import { type AgentProfile, replyLabel, replyRules } from "../model/agentProfile";
 import { saveSoul } from "../model/agentSoul";
 import type { AgentWrite } from "../model/agentWrite";
@@ -17,21 +18,17 @@ interface Props {
 let { profile, models, onsaved }: Props = $props();
 
 const { language, t } = useLocale();
-let persona = $state("");
-let account = $state("");
-let budget = $state("");
+let drafts = $state<BotDrafts>({ persona: "", account: "", budget: "" });
 let refusal = $state<string | null>(null);
 
-let seeded: AgentProfile | null = null;
+let followed: AgentProfile | null = null;
 
 $effect(() => {
-  if (!mustReseedBot(seeded, profile)) {
-    return;
-  }
-  seeded = profile;
-  persona = profile.soul;
-  account = profile.account;
-  budget = budgetInput(profile);
+  const next = profile;
+  untrack(() => {
+    drafts = followBotDrafts(drafts, followed, next);
+    followed = next;
+  });
 });
 
 const knownModels = $derived<SelectOption[]>(models.map((model) => ({ value: model.id, label: model.label })));
@@ -61,16 +58,16 @@ async function commit(edit: AgentEdit | null) {
 }
 
 async function commitPersona() {
-  if (persona.trim() === profile.soul.trim()) {
+  if (drafts.persona.trim() === profile.soul.trim()) {
     return;
   }
   refusal = null;
-  settle(await saveSoul(profile.name, persona.trim(), language));
+  settle(await saveSoul(profile.name, drafts.persona.trim(), language));
 }
 </script>
 
 {#snippet personaControl()}
-  <TextField bind:value={persona} width="300px" label={t("bots.detail.persona")} placeholder={t("agents.notSet")} onblur={commitPersona} />
+  <TextField bind:value={drafts.persona} width="300px" label={t("bots.detail.persona")} placeholder={t("agents.notSet")} onblur={commitPersona} />
 {/snippet}
 
 {#snippet modelControl()}
@@ -82,7 +79,7 @@ async function commitPersona() {
       groups={[{ label: null, options: modelOptions }]}
       bind:value={() => profile.model, (next) => void commit(engineEdit(profile, "model", next))}
     />
-    <TextField bind:value={account} width="120px" label={t("agents.field.account")} placeholder={t("agents.notSet")} onblur={() => commit(engineEdit(profile, "account", account))} />
+    <TextField bind:value={drafts.account} width="120px" label={t("agents.field.account")} placeholder={t("agents.notSet")} onblur={() => commit(engineEdit(profile, "account", drafts.account))} />
   </Stack>
 {/snippet}
 
@@ -106,12 +103,12 @@ async function commitPersona() {
 
 {#snippet budgetControl()}
   <TextField
-    bind:value={budget}
+    bind:value={drafts.budget}
     width="120px"
     inputmode="decimal"
     label={t("bots.detail.budget")}
     placeholder={t("bots.detail.budgetNone")}
-    onblur={() => commit(engineEdit(profile, "budget", budget))}
+    onblur={() => commit(engineEdit(profile, "budget", drafts.budget))}
   />
 {/snippet}
 
