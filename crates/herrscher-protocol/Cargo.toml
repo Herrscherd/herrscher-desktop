@@ -12,6 +12,7 @@ repository.workspace = true
 json-serde = "1.1"
 serde.workspace = true
 serde_json.workspace = true
+specta.workspace = true
 
 [dev-dependencies]
 protocol-codegen = { path = "../protocol-codegen", version = "0.1.0" }
