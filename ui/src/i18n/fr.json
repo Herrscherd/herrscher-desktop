@@ -788,6 +788,7 @@
   "agents.search": "Chercher un agent",
   "agents.searchLabel": "Chercher un agent",
   "agents.loading": "Chargement des agents…",
+  "agents.offline": "Le démon est hors ligne. L’agent se charge à son retour.",
   "agents.none": "Aucun agent pour l’instant.",
   "agents.noMatch": "Aucun agent ne correspond à la recherche.",
   "agents.create.open": "Nouvel agent",

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -30,16 +29,16 @@ import {
 } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { loadSkills } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import { checkReady, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { overlaysPanel } from "../model/layout";
-import type { Listing } from "../model/listing";
-import { loadMCPRegistry, type MCPRegistryRow } from "../model/mcp";
+import type { Listing, Reading } from "../model/listing";
+import { loadMCPRegistry } from "../model/mcp";
 import { ProfileDraft } from "../model/profileDraft.svelte";
 import type { Session } from "../model/sessions";
-import type { SkillOption } from "../model/skills";
 import AgentBots from "./AgentBots.svelte";
 import AgentEngineCard from "./AgentEngineCard.svelte";
 import AgentMemory from "./AgentMemory.svelte";
@@ -52,6 +51,7 @@ import SoulEditor from "./SoulEditor.svelte";
 
 interface Props {
   health: HealthSource;
+  daemonOnline: boolean;
   name: string;
   sessions: Session[];
   agents: AgentOption[];
@@ -63,25 +63,49 @@ interface Props {
 type Tab = "profile" | "soul" | "tools" | "skills" | "memory" | "bots" | "sessions";
 type Load =
   | { state: "loading" }
+  | { state: "offline" }
   | { state: "ready"; profile: AgentProfile }
   | { state: "failed"; failure: Failure };
 
-let { name, sessions, agents, onopen, onduplicated, onnewsession, health }: Props = $props();
+let { name, sessions, agents, onopen, onduplicated, onnewsession, health, daemonOnline }: Props = $props();
 
 const taken = $derived(agents.map((agent) => agent.name));
 
 const { language, t } = useLocale();
 let tab = $state<Tab>("profile");
-let load = $state<Load>({ state: "loading" });
-let revision = $state(0);
-let gatewayChecks = $state<GatewayCheck[]>([]);
-let registry = $state<Listing<MCPRegistryRow> | null>(null);
-let skills = $state<Listing<SkillOption> | null>(null);
 let duplicating = $state(false);
 const profileDraft = new ProfileDraft();
 
+const profile = daemonResource(
+  async () => {
+    const outcome = await loadAgentProfile(name, language);
+    return outcome.ok ? { ok: true, value: outcome.profile } : outcome;
+  },
+  { online: () => daemonOnline, key: () => name },
+);
+const checks = daemonResource(() => health.readGatewayChecks(language), { online: () => daemonOnline });
+const registryRead = daemonResource(() => loadMCPRegistry(language).then(readingOfListing), { online: () => daemonOnline });
+const skillsRead = daemonResource(() => loadSkills(language).then(readingOfListing), { online: () => daemonOnline });
+
+const gatewayChecks = $derived<GatewayCheck[]>(checks.value ?? []);
+const registry = $derived(listingOf(registryRead.reading));
+const skills = $derived(listingOf(skillsRead.reading));
+
 $effect(() => {
   profileDraft.follow(name);
+});
+
+const load = $derived.by((): Load => {
+  if (profile.value !== null) {
+    return { state: "ready", profile: profile.value };
+  }
+  if (!daemonOnline) {
+    return { state: "offline" };
+  }
+  if (profile.failure !== null) {
+    return { state: "failed", failure: profile.failure };
+  }
+  return { state: "loading" };
 });
 
 const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
@@ -93,37 +117,6 @@ const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
   { id: "bots", label: t("agents.tab.bots"), count: linkedGateways },
   { id: "sessions", label: t("agents.tab.sessions"), count: sessions.length },
 ]);
-
-onMount(() => {
-  void health.readGatewayChecks(language).then((reading) => {
-    if (reading.ok) {
-      gatewayChecks = reading.value;
-    }
-  });
-  void loadMCPRegistry(language).then((listing) => {
-    registry = listing;
-  });
-  void loadSkills(language).then((listing) => {
-    skills = listing;
-  });
-});
-
-$effect(() => {
-  const target = name;
-  void revision;
-  load = { state: "loading" };
-  let stale = false;
-  void loadAgentProfile(target, language).then((outcome) => {
-    if (!stale) {
-      load = outcome.ok
-        ? { state: "ready", profile: outcome.profile }
-        : { state: "failed", failure: outcome.failure };
-    }
-  });
-  return () => {
-    stale = true;
-  };
-});
 
 let viewportWidth = $state(window.innerWidth);
 const panelBelow = $derived(overlaysPanel(viewportWidth));
@@ -148,7 +141,14 @@ function replyLabel(rule: string): string {
 }
 
 function reload() {
-  revision += 1;
+  void profile.reload();
+}
+
+function listingOf<T>(reading: Reading<T[]> | null): Listing<T> | null {
+  if (reading === null) {
+    return null;
+  }
+  return reading.ok ? { ok: true, items: reading.value } : reading;
 }
 
 function closeDuplicate(created: string | null) {
@@ -220,6 +220,8 @@ function closeDuplicate(created: string | null) {
         <AgentMemory />
       {:else if load.state === "loading"}
         <Text tone="di">{t("agents.loading")}</Text>
+      {:else if load.state === "offline"}
+        <Text tone="di">{t("agents.offline")}</Text>
       {:else if load.state === "failed"}
         <Notice
           lead={failureLead(load.failure, t)}

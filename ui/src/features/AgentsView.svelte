@@ -129,6 +129,7 @@ function closeCreation(created: string | null) {
         onduplicated={duplicated}
         {onnewsession}
         health={workspace.health}
+        daemonOnline={workspace.online}
       />
     {/if}
   </Stack>

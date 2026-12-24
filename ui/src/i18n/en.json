@@ -788,6 +788,7 @@
   "agents.search": "Find an agent",
   "agents.searchLabel": "Find an agent",
   "agents.loading": "Loading agents…",
+  "agents.offline": "The daemon is offline. The agent loads when it is back.",
   "agents.none": "No agent yet.",
   "agents.noMatch": "No agent matches this search.",
   "agents.create.open": "New agent",
