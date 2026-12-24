@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CommandOutcome, EventCursor, FollowEnd, StartOutcome } from "../daemon";
+import type { CommandOutcome, FollowEnd, StartOutcome } from "../daemon";
 import { translator } from "../i18n";
+import type { EventCursor } from "../protocol/types";
 import { Workspace } from "./workspace.svelte";
 
 const daemon = vi.hoisted(() => ({
@@ -43,12 +44,18 @@ const unreachable: CommandOutcome = {
   failure: { code: "daemon_unreachable", detail: "" },
 };
 
+const refused: CommandOutcome = {
+  ok: false,
+  failure: { code: "protocol_unsupported", detail: "" },
+};
+
 const accepted: CommandOutcome = {
   ok: true,
   reply: { kind: "done", text: "", notice: null, output: null },
 };
 
 let up = true;
+let refusing = false;
 let sendOutcome: CommandOutcome = accepted;
 let outcomes: Record<string, CommandOutcome> = {};
 let onCommand: (argv: string[]) => void = () => {};
@@ -188,6 +195,7 @@ async function openSessionThenLoseDaemon() {
 beforeEach(() => {
   vi.useFakeTimers({ now: 0 });
   up = true;
+  refusing = false;
   sendOutcome = accepted;
   outcomes = {};
   scriptedReplies = {};
@@ -198,6 +206,9 @@ beforeEach(() => {
   daemon.runCommand.mockReset().mockImplementation(async (argv: string[]) => {
     if (!up) {
       return unreachable;
+    }
+    if (refusing) {
+      return refused;
     }
     const verb = argv[1] ?? "";
     const scripted = scriptKeys(argv)
@@ -248,6 +259,58 @@ beforeEach(() => {
 afterEach(() => {
   workspace.dispose();
   vi.useRealTimers();
+});
+
+describe("Workspace when the daemon speaks another protocol", () => {
+  it("stops retrying the listing after a version refusal", async () => {
+    refusing = true;
+    await workspace.refresh();
+    const connection = workspace.connection;
+    expect(connection.state === "offline" && connection.failure.code).toBe("protocol_unsupported");
+    const calls = listCalls();
+    await advanceTo(300_000);
+    expect(listCalls()).toBe(calls);
+  });
+
+  it("relaunches the listing once when the user retries", async () => {
+    refusing = true;
+    await workspace.refresh();
+    const calls = listCalls();
+    await advanceTo(300_000);
+    refusing = false;
+    await workspace.reconnect();
+    expect(listCalls()).toBe(calls + 1);
+    expect(workspace.connection.state).toBe("online");
+  });
+
+  it("keeps the automatic retries for any other failure", async () => {
+    up = false;
+    await workspace.refresh();
+    await advanceTo(2000);
+    expect(listCalls()).toBe(2);
+    await advanceTo(6000);
+    expect(listCalls()).toBe(3);
+  });
+
+  it("does not relaunch the app feed after a version refusal, but relaunches it once on retry", async () => {
+    await workspace.refresh();
+    expect(appFollows).toHaveLength(1);
+    appFollows[0]?.end({ kind: "failed", code: "protocol_unsupported", detail: "" });
+    await vi.advanceTimersByTimeAsync(0);
+    await advanceTo(300_000);
+    expect(appFollows).toHaveLength(1);
+    expect(workspace.appFollowLost).toBe(true);
+    await workspace.reconnect();
+    expect(appFollows).toHaveLength(2);
+  });
+
+  it("keeps relaunching the app feed after any other failure", async () => {
+    await workspace.refresh();
+    appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+    await vi.advanceTimersByTimeAsync(0);
+    await advanceTo(2000);
+    expect(appFollows).toHaveLength(2);
+  });
 });
 
 describe("Workspace while the daemon is away", () => {
@@ -2310,20 +2373,6 @@ describe("Workspace events from the daemon", () => {
     expect(callsTo("approve", "list").length).toBe(before);
   });
 
-  it("flags a daemon protocol newer than the app", async () => {
-    await selectFollowed();
-    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 3, seq: 1 });
-    expect(workspace.newerProtocol).toBe(3);
-  });
-
-  it("does not flag a daemon protocol the app knows or an older one", async () => {
-    await selectFollowed();
-    follows[0]?.emit({ t: "chunk", text: "Hi", protocol: 2, seq: 1 });
-    follows[0]?.emit({ t: "chunk", text: "Ho", protocol: 1, seq: 2 });
-    follows[0]?.emit({ t: "chunk", text: "Ha", seq: 3 });
-    expect(workspace.newerProtocol).toBeNull();
-  });
-
   it("lists each unknown event type once and keeps folding the frames after it", async () => {
     await selectFollowed();
     follows[0]?.emit({ t: "future_event", seq: 1 });
@@ -2459,12 +2508,11 @@ describe("Workspace approval details and answers", () => {
     expect(workspace.approvalDetails).toEqual({});
   });
 
-  it("drops the details of an answer the daemon sends as approval_answer, without an unknown type", async () => {
+  it("drops the details of an answered approval, without an unknown type", async () => {
     const approval = await listingApproval(approvalJson);
     follows[0]?.emit({ t: "approval_risk", value: "a1", text: "high", seq: 1 });
     scriptedReplies.approve = replyWith("[]");
-    follows[0]?.emit({ t: "approval_ask", value: "{}", seq: 2 });
-    follows[0]?.emit({ t: "approval_answer", value: "a1", text: "allow", seq: 3 });
+    follows[0]?.emit({ t: "approval_answered", value: "a1", text: "allow", seq: 2 });
     await settle();
     expect(workspace.approvalRisk(approval)).toBeNull();
     expect(workspace.unknownEventTypes).toEqual([]);

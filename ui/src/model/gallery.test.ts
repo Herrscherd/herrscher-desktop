@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { pluginCall } from "../verbs/call";
-import { parseBlock } from "./blockTree";
+import { pluginArgv } from "../verbs/argv";
+import type { PluginCall } from "../verbs/call";
+import { blockOf } from "./blockTree";
 import {
   agentsWithAccess,
   opensToAgent,
@@ -60,50 +61,52 @@ function wireProposal(values: Record<string, string>, operation = "triage") {
   ]);
 }
 
+const pluginArgvOf = (call: PluginCall): string[] => pluginArgv(call.path, call.params, call.json);
+const searchArgv = (...args: Parameters<typeof searchCall>) => pluginArgvOf(searchCall(...args));
+const annotateArgv = (...args: Parameters<typeof annotateCall>) =>
+  pluginArgvOf(annotateCall(...args));
+const storeArgv = (...args: Parameters<typeof storeCall>) => pluginArgvOf(storeCall(...args));
+const triageArgv = (...args: Parameters<typeof triageCall>) => pluginArgvOf(triageCall(...args));
+
 describe("commands sent to the bank connector", () => {
   it("leaves every default filter out of a search", () => {
-    expect(searchCall(address, wholeBank, 100, "")).toEqual(
-      pluginCall(["images", "search"], { bank: "studio", order: "newest", limit: "100" }, true),
-    );
+    expect(searchArgv(address, wholeBank, 100, "")).toEqual([
+      "images",
+      "search",
+      "--bank=studio",
+      "--order=newest",
+      "--limit=100",
+      "--json",
+    ]);
   });
 
   it("asks for hand-made images by their source and never by generator", () => {
-    const call = searchCall(
+    const argv = searchArgv(
       address,
       { ...wholeBank, generator: handMade, rating: "3" },
       100,
       "1764583200000.7",
     );
-    expect(call.params).toMatchObject({
-      source: "hand-made",
-      rating: "3",
-      after: "1764583200000.7",
-    });
-    expect(call.params).not.toHaveProperty("generator");
+    expect(argv).toEqual(expect.arrayContaining(["--source=hand-made", "--rating=3"]));
+    expect(argv).toEqual(expect.arrayContaining(["--after=1764583200000.7"]));
+    expect(argv).not.toContain("--generator");
   });
 
   it("sends a zero rating, which clears the stars", () => {
-    expect(annotateCall(address, "enderbot/casino", 7, { rating: 0 }).params).toMatchObject({
-      lot: "enderbot/casino",
-      entry: "7",
-      rating: "0",
-    });
+    expect(annotateArgv(address, "enderbot/casino", 7, { rating: 0 })).toEqual(
+      expect.arrayContaining(["--lot=enderbot/casino", "--entry=7", "--rating=0"]),
+    );
   });
 
-  it("keeps a file name that starts with dashes as the file value", () => {
-    expect(storeCall(address, "enderbot/casino", "--odd.png").params.file).toBe("--odd.png");
+  it("keeps a value that starts with dashes attached to its flag", () => {
+    expect(storeArgv(address, "enderbot/casino", "--odd.png")).toContain("--file=--odd.png");
   });
 
   it("signs a triage with its agent and leaves out what is blank", () => {
-    expect(triageCall(address, "enderbot/casino", "[]", "", "pixel").params).toEqual({
-      bank: "studio",
-      lot: "enderbot/casino",
-      changes: "[]",
-      author: "pixel",
-    });
-    expect(triageCall(address, "enderbot/casino", "[]", "", "").params).not.toHaveProperty(
-      "author",
-    );
+    const signed = triageArgv(address, "enderbot/casino", "[]", "", "pixel");
+    expect(signed).toEqual(expect.arrayContaining(["--author=pixel"]));
+    expect(signed).not.toContain("--summary");
+    expect(triageArgv(address, "enderbot/casino", "[]", "", "")).not.toContain("--author");
   });
 
   it.each([
@@ -111,7 +114,9 @@ describe("commands sent to the bank connector", () => {
     ["C:\\art\\coin.png", "coin"],
     ["/tmp/.hidden", ".hidden"],
   ])("names the image stored from %s after its file", (file, name) => {
-    expect(storeCall(address, "enderbot/casino", file).params).toMatchObject({ name });
+    expect(storeArgv(address, "enderbot/casino", file)).toEqual(
+      expect.arrayContaining([`--name=${name}`]),
+    );
   });
 });
 
@@ -272,17 +277,17 @@ describe("the view a plugin declares", () => {
   const bind = { verb: ["pictures", "list"] };
 
   it("is a gallery of the bound family with its declared writes", () => {
-    const root = parseBlock({ type: "gallery", bind, writes: ["annotate"] });
+    const root = blockOf({ type: "gallery", bind, writes: ["annotate"] });
     expect(gallerySourceOf(root)).toEqual({ family: "pictures", writes: ["annotate"] });
-    expect(gallerySourceOf(parseBlock({ type: "gallery", bind }))).toEqual({
+    expect(gallerySourceOf(blockOf({ type: "gallery", bind }))).toEqual({
       family: "pictures",
       writes: [],
     });
   });
 
   it("is no gallery without a family or with another block", () => {
-    expect(gallerySourceOf(parseBlock({ type: "gallery" }))).toBeNull();
-    expect(gallerySourceOf(parseBlock({ type: "list", bind }))).toBeNull();
+    expect(gallerySourceOf(blockOf({ type: "gallery" }))).toBeNull();
+    expect(gallerySourceOf(blockOf({ type: "list", bind }))).toBeNull();
     expect(gallerySourceOf(null)).toBeNull();
   });
 });

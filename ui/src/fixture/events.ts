@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION } from "../model/eventFrame";
+import { PROTOCOL_VERSION } from "../protocol/constants";
 
 export type FixtureFrame = { t: string } & Record<string, unknown>;
 

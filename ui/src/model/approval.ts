@@ -1,6 +1,7 @@
 import type { CommandOutcome } from "../daemon";
 import { callOf, type VerbCall } from "../verbs/call";
-import { approveAllow, approveDeny, approveGranted } from "../verbs/catalog";
+import { approveAllow, approveDeny } from "../verbs/catalog";
+import { family, verbatim } from "../verbs/declare";
 import type { ApprovalRisk } from "./eventFrame";
 import type { Approval } from "./overview";
 import { decodeJson, isRow } from "./wire";
@@ -82,6 +83,8 @@ export function oldestWaitStart(approvals: readonly Approval[], readAt: number):
   }, null);
 }
 
+const approveGrantedVerb = family("approve").read("granted", verbatim, { json: true });
+
 export function approvalAnswerCall(id: string, scope: ApprovalScope, reason: string): VerbCall {
   switch (scope) {
     case "once":
@@ -96,7 +99,7 @@ export function approvalAnswerCall(id: string, scope: ApprovalScope, reason: str
 }
 
 export function grantedCall(): VerbCall {
-  return callOf(approveGranted, {});
+  return callOf(approveGrantedVerb, {});
 }
 
 export function parseGrantedToday(json: string): number | null {

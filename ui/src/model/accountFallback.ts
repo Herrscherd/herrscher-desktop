@@ -1,7 +1,8 @@
 import type { CommandOutcome, Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, reply } from "../verbs/call";
-import { configGet, configSet } from "../verbs/catalog";
+import { configSet } from "../verbs/catalog";
+import { family, text, verbatim } from "../verbs/declare";
 import { type Reading, readingOutcome } from "./listing";
 
 export const accountFallbackKey = "accounts.fallback";
@@ -30,8 +31,12 @@ function unsetReadsAsOff(outcome: CommandOutcome): CommandOutcome {
   return outcome;
 }
 
+const configGetVerb = family("config").read("get", verbatim, { params: { key: text() } });
+
 export async function loadAccountFallback(language: Language): Promise<Reading<boolean>> {
-  const outcome = unsetReadsAsOff(await reply(configGet, { key: accountFallbackKey }, language));
+  const outcome = unsetReadsAsOff(
+    await reply(configGetVerb, { key: accountFallbackKey }, language),
+  );
   return readingOutcome(outcome, parseAccountFallback, accountFallbackKey);
 }
 

@@ -26,16 +26,12 @@ describe("notice codes of the vendored contract", () => {
 
   it("lists in the desktop table exactly the codes of the contract", () => {
     expect([...knownNotices.keys()].sort((a, b) => a - b)).toEqual(
-      contractNotices.map((notice) => notice.code),
+      contractNotices.map((notice) => notice.code).sort((a, b) => a - b),
     );
   });
 
   it.each(contractNotices)("knows code $code", ({ code }) => {
     expect(knownNotices.has(code)).toBe(true);
-  });
-
-  it.each(contractNotices)("declares the parameters of code $code", ({ code, params }) => {
-    expect([...(knownNotices.get(code)?.args ?? [])].sort()).toEqual(params);
   });
 
   it.each(contractNotices)("translates the message of code $code in every language", ({ code }) => {

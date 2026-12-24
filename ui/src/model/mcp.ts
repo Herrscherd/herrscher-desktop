@@ -1,6 +1,6 @@
 import type { Language, MessageKey } from "../i18n";
 import { list } from "../verbs/call";
-import { mcpList } from "../verbs/catalog";
+import { family, text as textParam } from "../verbs/declare";
 import type { Notice, StateTone } from "./health";
 import type { Listing, Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
@@ -243,8 +243,10 @@ export function parseMCPRegistry(json: string): MCPRegistryRow[] | null {
   return servers;
 }
 
+const mcpListVerb = family("mcp").read("list", parseMCPRegistry, { json: true });
+
 export function loadMCPRegistry(language: Language): Promise<Listing<MCPRegistryRow>> {
-  return list(mcpList, {}, language, parseMCPRegistry);
+  return list(mcpListVerb, {}, language);
 }
 
 export function isAttention(server: MCPRegistryRow): boolean {
@@ -441,3 +443,8 @@ export function needsConnection(server: MCPRegistryRow): boolean {
 export function formatCount(language: Language, value: number): string {
   return new Intl.NumberFormat(language).format(value);
 }
+
+export const mcpWeightVerb = family("mcp").read("weight", parseMCPServers, {
+  json: true,
+  params: { agent: textParam(true) },
+});

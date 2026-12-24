@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
+import { argvOfCall } from "../verbs/call";
 import {
   allowAllProjectsCall,
   allowProjectsCall,
@@ -670,5 +671,75 @@ describe("hostAddCall without projects", () => {
       ssh: "deploy@build1",
       workspace: "/srv/herrscher",
     });
+  });
+});
+
+describe("argv", () => {
+  const allowAllProjectsArgv = (...args: Parameters<typeof allowAllProjectsCall>) =>
+    argvOfCall(allowAllProjectsCall(...args));
+  const allowProjectsArgv = (...args: Parameters<typeof allowProjectsCall>) =>
+    argvOfCall(allowProjectsCall(...args));
+  const setWhenFullArgv = (...args: Parameters<typeof setWhenFullCall>) =>
+    argvOfCall(setWhenFullCall(...args));
+  const setMaxSessionsArgv = (...args: Parameters<typeof setMaxSessionsCall>) =>
+    argvOfCall(setMaxSessionsCall(...args));
+  const checkHostArgv = (...args: Parameters<typeof checkHostCall>) =>
+    argvOfCall(checkHostCall(...args));
+  const hostAddArgv = (...args: Parameters<typeof hostAddCall>) => argvOfCall(hostAddCall(...args));
+
+  it("builds the allow-all-projects argv as a bare flag", () => {
+    expect(allowAllProjectsArgv("build1")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--allow-all-projects",
+    ]);
+  });
+
+  it("builds the allow-project argv with the list as the daemon reads it", () => {
+    expect(allowProjectsArgv("build1", " api,web ")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--allow-project=api,web",
+    ]);
+  });
+
+  it("builds the host set argv", () => {
+    expect(setWhenFullArgv("build1", "wait")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--when-full=wait",
+    ]);
+  });
+
+  it("builds the max-sessions argv with the value typed, trimmed and not validated here", () => {
+    expect(setMaxSessionsArgv("build1", " 4 ")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--max-sessions=4",
+    ]);
+    expect(setMaxSessionsArgv("build1", "x")).toEqual([
+      "host",
+      "set",
+      "--name=build1",
+      "--max-sessions=x",
+    ]);
+  });
+
+  it("names the host to check with the --name flag", () => {
+    expect(checkHostArgv("build1")).toEqual(["host", "check", "--name=build1"]);
+  });
+
+  it("omits the allow-project flag when no project is typed", () => {
+    expect(hostAddArgv({ ...draft, projects: "  " }, null)).toEqual([
+      "host",
+      "add",
+      "--name=build1",
+      "--ssh=deploy@build1",
+      "--workspace=/srv/herrscher",
+    ]);
   });
 });

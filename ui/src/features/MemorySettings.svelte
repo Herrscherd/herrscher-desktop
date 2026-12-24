@@ -23,7 +23,7 @@ import { formatDateTime } from "../model/format";
 import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import { loadLearnSetting, setLearnSetting } from "../model/learn";
+import { learnWriteCall, readLearnSetting } from "../model/learn";
 import type { Listing, Reading } from "../model/listing";
 import { memoryBackends, staleMemoryKey } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
@@ -34,6 +34,7 @@ import {
   skillQualifiers,
 } from "../model/skills";
 import { clockOfDay } from "../model/time";
+import { callFailure } from "../verbs/call";
 
 interface Props {
   health: HealthSource;
@@ -112,7 +113,7 @@ async function load() {
 async function loadLearn() {
   await applyLatest(
     startLearnLoad,
-    () => loadLearnSetting(language),
+    () => readLearnSetting(language),
     (next) => {
       learn = next;
     },
@@ -120,7 +121,7 @@ async function loadLearn() {
 }
 
 async function setLearn(enabled: boolean) {
-  learnFailure = await setLearnSetting(enabled, language);
+  learnFailure = await callFailure(learnWriteCall(enabled), language);
   await loadLearn();
 }
 

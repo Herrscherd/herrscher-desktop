@@ -28,6 +28,16 @@ describe("parseCatalogs", () => {
     );
     expect(Object.keys(parsed?.[0]?.messages ?? {})).toEqual(["ok"]);
   });
+
+  it("discards a catalog holding a message of the wrong type and keeps the other catalogs", () => {
+    const parsed = parseCatalogs(
+      JSON.stringify([
+        { kind: "broken", messages: { wrong: { other: 3 } } },
+        { kind: "fine", messages: { ok: { other: "y" } } },
+      ]),
+    );
+    expect(parsed?.map((catalog) => catalog.kind)).toEqual(["fine"]);
+  });
 });
 
 describe("translatePlugin", () => {

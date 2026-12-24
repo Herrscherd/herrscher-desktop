@@ -1,7 +1,8 @@
 import type { Failure } from "../daemon";
 import { type Language, translator } from "../i18n";
 import { callOf, read, sendCall } from "../verbs/call";
-import { uiAppsDelete, uiAppsGet, uiAppsList, uiAppsSet } from "../verbs/catalog";
+import { uiAppsDelete, uiAppsSet } from "../verbs/catalog";
+import { family, text } from "../verbs/declare";
 import type { UIBundle } from "./contributions";
 import type { Reading } from "./listing";
 import { isRevision } from "./profileSync";
@@ -107,12 +108,19 @@ export function markUserBundles(bundles: UIBundle[], userKinds: string[]): UIBun
   );
 }
 
+const uiApps = family("ui apps");
+const uiAppsListVerb = uiApps.read("list", parseUserAppList, { json: true });
+const uiAppsGetVerb = uiApps.read("get", parseUserAppRead, {
+  json: true,
+  params: { id: text(true) },
+});
+
 export function listUserApps(language: Language): Promise<Reading<UserAppSummary[]>> {
-  return read(uiAppsList, {}, language, parseUserAppList);
+  return read(uiAppsListVerb, {}, language);
 }
 
 export function readUserApp(language: Language, id: string): Promise<Reading<UserAppRead>> {
-  return read(uiAppsGet, { id }, language, parseUserAppRead);
+  return read(uiAppsGetVerb, { id }, language);
 }
 
 export type UserAppWrite =

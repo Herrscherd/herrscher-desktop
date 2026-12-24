@@ -2,23 +2,13 @@ import { type EventFollow, type Failure, followEvents, startDaemon } from "../da
 import { type Language, type Translate, translator } from "../i18n";
 import { callOf, read, reply, sendCall, type VerbCall } from "../verbs/call";
 import {
-  approveList,
-  hostList,
-  prChecks,
-  projectList,
-  prShow,
-  prStatus,
-  scheduleList,
   sessionArchive,
-  sessionInfo,
   sessionInterrupt,
-  sessionList,
-  sessionOverview,
   sessionSend,
   sessionSetAccount,
   sessionSetBudget,
-  usageRangeJson,
 } from "../verbs/catalog";
+
 import {
   type ApprovalDetails,
   type ApprovalScope,
@@ -40,7 +30,6 @@ import {
   decodeEventLine,
   type EventFrame,
   isAppFeedLine,
-  newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
 import {
@@ -53,7 +42,7 @@ import {
 import { failureDetail } from "./failure";
 import type { GatewayCheck } from "./gateways";
 import { HealthSource } from "./health.svelte";
-import { type HostRow, parseHostRows } from "./hosts";
+import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
 import { type SessionDraft, sessionCreateCall, sessionNameFor } from "./newSession";
 import {
@@ -87,6 +76,8 @@ import {
   parseSessionInfo,
   parseUsageInstant,
   type SessionInfo,
+  sessionInfoVerb,
+  sessionOverviewVerb,
   sessionsAwaitingApproval,
 } from "./overview";
 import {
@@ -96,15 +87,25 @@ import {
   parseChecks,
   parsePullRequestDetails,
   parsePullRequestShow,
+  pullRequestDetailsVerb,
+  pullRequestShowVerb,
 } from "./pr";
-import { type ProjectRow, parseProjectList } from "./projects";
+import { approveListVerb } from "./privacy";
+import { type ProjectRow, parseProjectList, projectListVerb } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
-import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./reconnect";
-import { parseSchedules, type ScheduleRow } from "./schedules";
-import { parseSessionList, type Session, withTitles } from "./sessions";
+import {
+  followRetryDelay,
+  retriesAutomatically,
+  retryDelay,
+  startPollInterval,
+  startPolls,
+} from "./reconnect";
+import { checksVerb } from "./reviewActions";
+import { parseSchedules, type ScheduleRow, scheduleListVerb } from "./schedules";
+import { type Session, sessionListVerb, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
-import { type DailySpend, parseDailySpend, spendOfLocalDay } from "./spend";
+import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
 
 export type { QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -228,7 +229,6 @@ export class Workspace {
       ? this.#settledFaults
       : { ...this.#settledFaults, health: healthFault };
   }
-  newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
   readKeys = $state.raw<ReadonlySet<string>>(new Set());
@@ -287,6 +287,7 @@ export class Workspace {
   #announced = new Set<string>();
   #appFollowFailures = 0;
   #appFollowRetry: ReturnType<typeof setTimeout> | null = null;
+  appFollowRefused = $state(false);
   #appFollowSteady: ReturnType<typeof setTimeout> | null = null;
   #disposed = false;
   readonly #language: Language;
@@ -468,6 +469,7 @@ export class Workspace {
     if (current.state === "starting" || (current.state === "offline" && current.retrying)) {
       return;
     }
+    this.appFollowRefused = false;
     if (current.state === "offline") {
       this.#cancelRetry();
       this.connection = { ...current, retrying: true };
@@ -494,7 +496,14 @@ export class Workspace {
       return;
     }
     let fetched = await this.#loadSessions();
-    for (let poll = 1; poll < startPolls && fetched !== null && !fetched.ok; poll += 1) {
+    for (
+      let poll = 1;
+      poll < startPolls &&
+      fetched !== null &&
+      !fetched.ok &&
+      retriesAutomatically(fetched.failure.code);
+      poll += 1
+    ) {
       await pause(startPollInterval);
       if (this.#outlived(lifetime)) {
         return;
@@ -749,7 +758,7 @@ export class Workspace {
     };
     const now = Date.now();
     const projectCall = isDue(this.#projectsFetchedAt, projectListMilliseconds, now)
-      ? reply(projectList, {}, language)
+      ? reply(projectListVerb, {}, language)
       : null;
     const grantedFetch = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
       ? sendCall(grantedCall(), language)
@@ -766,13 +775,13 @@ export class Workspace {
       projectResult,
     ] = await Promise.all([
       this.health.refresh(language),
-      reply(sessionOverview, {}, language),
-      reply(approveList, {}, language),
+      reply(sessionOverviewVerb, {}, language),
+      reply(approveListVerb, {}, language),
       grantedFetch,
-      reply(sessionInfo, {}, language),
-      timed(callOf(usageRangeJson, { range: "24h" })),
-      reply(hostList, {}, language),
-      reply(scheduleList, {}, language),
+      reply(sessionInfoVerb, {}, language),
+      timed(callOf(dailySpendVerb, { range: "24h" })),
+      reply(hostRowsVerb, {}, language),
+      reply(scheduleListVerb, {}, language),
       projectCall,
     ]);
     const usage = usageCall.reply;
@@ -845,7 +854,8 @@ export class Workspace {
       !this.online ||
       this.#disposed ||
       this.#appFollow !== null ||
-      this.#appFollowRetry !== null
+      this.#appFollowRetry !== null ||
+      this.appFollowRefused
     ) {
       return;
     }
@@ -870,7 +880,11 @@ export class Workspace {
         if (held) {
           this.#recoverAppFollow();
         }
-        this.#failAppFollow();
+        if (retriesAutomatically(end.code)) {
+          this.#failAppFollow();
+        } else {
+          this.#refuseAppFollow();
+        }
       }
     });
   }
@@ -932,6 +946,12 @@ export class Workspace {
       this.#appFollowRetry = null;
       this.#startAppFollow();
     }, delay);
+  }
+
+  #refuseAppFollow() {
+    this.#cancelAppFollowRetry();
+    this.appFollowRefused = true;
+    this.appFollowLost = true;
   }
 
   #recoverAppFollow() {
@@ -1029,7 +1049,7 @@ export class Workspace {
   }
 
   async #fetchPullRequest(name: string, lifetime: number): Promise<PullRequestView | null> {
-    const show = await reply(prShow, { name }, this.#language);
+    const show = await reply(pullRequestShowVerb, { name }, this.#language);
     if (this.#outlived(lifetime)) {
       return null;
     }
@@ -1052,7 +1072,7 @@ export class Workspace {
     if (details === null) {
       return null;
     }
-    const checks = await reply(prChecks, { name }, this.#language);
+    const checks = await reply(checksVerb, { name }, this.#language);
     if (this.#outlived(lifetime)) {
       return null;
     }
@@ -1076,7 +1096,7 @@ export class Workspace {
     if (known?.number === number) {
       return { kind: "loaded", details: known.details };
     }
-    const status = await reply(prStatus, { name }, this.#language);
+    const status = await reply(pullRequestDetailsVerb, { name }, this.#language);
     if (this.#outlived(lifetime)) {
       return null;
     }
@@ -1105,7 +1125,7 @@ export class Workspace {
   }
 
   async #fetchSessions(): Promise<SessionFetch> {
-    const result = await read(sessionList, {}, this.#language, parseSessionList);
+    const result = await read(sessionListVerb, {}, this.#language);
     return result.ok
       ? { ok: true, sessions: result.value }
       : { ok: false, failure: result.failure };
@@ -1159,19 +1179,22 @@ export class Workspace {
     const now = Date.now();
     const since = previous === null ? now : previous.since;
     const attempt = previous === null ? 0 : previous.attempt + 1;
+    const automatic = retriesAutomatically(failure.code);
     const delay = retryDelay(attempt);
     this.connection = {
       state: "offline",
       failure,
       since,
       attempt,
-      retryAt: now + delay,
+      retryAt: automatic ? now + delay : now,
       retrying: false,
     };
     this.now = now;
     this.#cancelRetry();
     this.#stopSignalPolls();
-    this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
+    if (automatic) {
+      this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
+    }
     this.#startClock();
     this.#stopAppFollow();
   }
@@ -1326,7 +1349,7 @@ export class Workspace {
     if (frame.t === "approval_risk") {
       this.approvalDetails = withApprovalRisk(this.approvalDetails, frame.value, frame.risk);
     }
-    const answered = frame.t === "approval_answered" || frame.t === "approval_answer";
+    const answered = frame.t === "approval_answered";
     if (answered) {
       this.approvalDetails = withoutApproval(this.approvalDetails, frame.value);
     }
@@ -1353,10 +1376,6 @@ export class Workspace {
   }
 
   #noteDecoded(decoded: DecodedEvent) {
-    const newer = newerProtocolOf(decoded);
-    if (newer !== null) {
-      this.newerProtocol = newer;
-    }
     if (decoded.kind === "unknown") {
       this.unknownEventTypes = withUnknownType(this.unknownEventTypes, decoded.t);
     }

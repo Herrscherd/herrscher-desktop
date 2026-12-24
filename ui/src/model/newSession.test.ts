@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { VerbInput } from "../verbs/argv";
+import type { VerbCall } from "../verbs/call";
+import { argvOfCall } from "../verbs/call";
 import { accountLimits } from "./accountLimits.testing";
 import {
   accountDetailOf,
@@ -184,7 +185,7 @@ describe("accountDetailOf", () => {
   });
 });
 
-function inputOf(name: string, value: SessionDraft): VerbInput {
+function inputOf(name: string, value: SessionDraft): VerbCall["input"] {
   return sessionCreateCall(name, value).input;
 }
 
@@ -301,5 +302,52 @@ describe("account choice", () => {
         account: "Personnel",
       }),
     ).toMatchObject({ account: "Personnel" });
+  });
+});
+
+describe("argv", () => {
+  const sessionCreateArgv = (...args: Parameters<typeof sessionCreateCall>) =>
+    argvOfCall(sessionCreateCall(...args));
+
+  it("adds base, agent and cost cap when given", () => {
+    const argv = sessionCreateArgv("fix-login", {
+      ...draft,
+      project: " herrscher ",
+      base: "main",
+      agent: "reviewer",
+      approvals: "plan",
+      costCap: "4.5",
+    });
+    expect(argv).toEqual([
+      "session",
+      "create",
+      "--name=fix-login",
+      "--project=herrscher",
+      "--base=main",
+      "--agent=reviewer",
+      "--approvals=plan",
+      "--cost-cap=4.5",
+    ]);
+  });
+
+  it("passes --host only for a registered host and --gateways for the chosen kinds", () => {
+    expect(sessionCreateArgv("fix-login", { ...draft, host: "build1" })).toContain("--host=build1");
+    expect(sessionCreateArgv("fix-login", { ...draft, host: "local" })).not.toContain(
+      "--host=local",
+    );
+    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--host"))).toBe(
+      false,
+    );
+    expect(
+      sessionCreateArgv("fix-login", { ...draft, gateways: ["discord", "telegram"] }),
+    ).toContain("--gateways=discord,telegram");
+    expect(sessionCreateArgv("fix-login", draft).some((arg) => arg.startsWith("--gateways"))).toBe(
+      false,
+    );
+  });
+
+  it("passes --shared only when the draft works in the main copy", () => {
+    expect(sessionCreateArgv("fix-login", { ...draft, shared: true })).toContain("--shared");
+    expect(sessionCreateArgv("fix-login", draft)).not.toContain("--shared");
   });
 });

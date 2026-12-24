@@ -1,6 +1,6 @@
 import type { Language, Translate } from "../i18n";
 import { read } from "../verbs/call";
-import { sessionCommits } from "../verbs/catalog";
+import { session } from "../verbs/families";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, text } from "./wire";
 
@@ -47,8 +47,10 @@ export function parseCommits(json: string): SessionCommits | null {
   };
 }
 
+const sessionCommitsVerb = session.read("commits", parseCommits, { json: true });
+
 export function loadCommits(name: string, language: Language): Promise<Reading<SessionCommits>> {
-  return read(sessionCommits, { name }, language, parseCommits);
+  return read(sessionCommitsVerb, { name }, language);
 }
 
 export function truncationNotice(commits: SessionCommits, translate: Translate): string | null {

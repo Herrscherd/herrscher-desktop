@@ -6,8 +6,8 @@ import type { GallerySource } from "./galleryArgv";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
-vi.mock("../daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon")>()),
+vi.mock("../daemon", async (original) => ({
+  ...(await original<typeof import("../daemon")>()),
   ...daemon,
 }));
 
@@ -584,28 +584,26 @@ describe("annotating an image", () => {
   });
 
   it.each([
-    [[{ tag: "red" }, { tag: "red" }], ["--tag"]],
+    [[{ tag: "red" }, { tag: "red" }], ["--tag=red"]],
     [
       [{ tag: "red" }, { untag: "red" }, { tag: "red" }],
-      ["--tag", "--untag", "--tag"],
+      ["--tag=red", "--untag=red", "--tag=red"],
     ],
     [
       [{ tag: "red" }, { tag: "blue" }, { tag: "red" }],
-      ["--tag", "--tag"],
+      ["--tag=red", "--tag=blue"],
     ],
     [
       [{ rating: 3 }, { tag: "red" }],
-      ["--rating", "--tag"],
+      ["--rating=3", "--tag=red"],
     ],
   ])("sends %j as %j", async (changes, flags) => {
     const gallery = await started();
     const shown = firstOf(gallery);
     await Promise.all(changes.map((change) => gallery.annotate(shown, change)));
-    expect(
-      commandsOf("annotate").map((argv) =>
-        argv.map((part) => part.split("=")[0]).find((name) => flags.includes(name ?? "")),
-      ),
-    ).toEqual(flags);
+    expect(commandsOf("annotate").map((argv) => argv.slice(2))).toEqual(
+      flags.map((flag) => ["--bank=studio", "--lot=enderbot/casino", "--entry=1", flag, "--json"]),
+    );
   });
 
   it("answers a repeated tag with the result of the first one", async () => {

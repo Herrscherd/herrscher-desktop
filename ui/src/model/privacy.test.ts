@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n";
+import { argvOf } from "../verbs/argv";
 import { loadConnectionJournal } from "./creation";
 import type { Listing, Reading } from "./listing";
 import {
@@ -7,6 +8,7 @@ import {
   approvalAnswerCommands,
   type ConnectionShare,
   certificateLook,
+  connectionLogVerb,
   type DeviceListing,
   devicePairCommand,
   devicePairingAnswerCommands,
@@ -391,5 +393,20 @@ describe("journal des accès", () => {
       session: "",
     }));
     expect(mergeJournal([many])).toHaveLength(journalRowLimit);
+  });
+});
+
+describe("argv", () => {
+  const connectionLogArgs = (ref: string) =>
+    argvOf(connectionLogVerb, { ref, limit: journalRowLimit });
+
+  it("demande le journal d'une connexion en JSON et borné", () => {
+    expect(connectionLogArgs("claude-perso")).toEqual([
+      "connection",
+      "log",
+      "--ref=claude-perso",
+      "--limit=50",
+      "--json",
+    ]);
   });
 });

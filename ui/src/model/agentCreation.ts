@@ -1,6 +1,7 @@
 import type { Translate } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
 import { agentCreate } from "../verbs/catalog";
+import { family } from "../verbs/declare";
 import { copyEdits, editCall } from "./agentFields";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile } from "./agentProfile";
@@ -83,3 +84,5 @@ export function parseHostNames(json: string): string[] | null {
   }
   return names;
 }
+
+export const hostNamesVerb = family("host").read("list", parseHostNames, { json: true });

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Failure, outcomeFailure } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -18,7 +18,7 @@ import { duplicateAgentPlan } from "../model/agentCreation";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentProfile } from "../model/agentProfile";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { commandLine, sendCall } from "../verbs/call";
+import { callFailure, commandLine, sendCall } from "../verbs/call";
 
 interface Props {
   profile: AgentProfile;
@@ -84,7 +84,7 @@ async function create() {
   }
   createdName = created;
   for (const call of plan.followUps) {
-    const failure = outcomeFailure(await sendCall(call, language));
+    const failure = await callFailure(call, language);
     if (failure !== null) {
       creating = false;
       createFailure = failure;

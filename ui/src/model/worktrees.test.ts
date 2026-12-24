@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { argvOfCall } from "../verbs/call";
 import {
   branchOptions,
   cleanupKey,
@@ -308,5 +309,23 @@ describe("worktreeDeleteBranchCall", () => {
   it("offers nothing for an unmerged or checked-out branch", () => {
     expect(worktreeDeleteBranchCall(list, { ...merged, merged: false })).toBeNull();
     expect(worktreeDeleteBranchCall(list, { ...merged, checkedOut: true })).toBeNull();
+  });
+});
+
+describe("argv", () => {
+  const worktreeRemoveArgv = (...args: Parameters<typeof worktreeRemoveCall>) => {
+    const call = worktreeRemoveCall(...args);
+    return call && argvOfCall(call);
+  };
+
+  it("adds --force only when forced", () => {
+    expect(worktreeRemoveArgv(managed, true)).toEqual([
+      "worktree",
+      "remove",
+      "--repo=/repos/example",
+      "--name=s1",
+      "--instance=inst1",
+      "--force",
+    ]);
   });
 });

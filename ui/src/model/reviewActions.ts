@@ -1,12 +1,17 @@
 import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, read } from "../verbs/call";
-import { prChecks, prOpen, prReply, prResolve, sessionSend } from "../verbs/catalog";
+import { prOpen, prReply, prResolve, sessionSend } from "../verbs/catalog";
+import { sessionPr } from "../verbs/families";
 import type { Reading } from "./listing";
 import { type PullRequestCheck, parseChecks } from "./pr";
 
+export const checksVerb = sessionPr.read("checks", (json) => parseChecks(json) ?? null, {
+  json: true,
+});
+
 export function loadChecks(name: string, language: Language): Promise<Reading<PullRequestCheck[]>> {
-  return read(prChecks, { name }, language, (json) => parseChecks(json) ?? null);
+  return read(checksVerb, { name }, language);
 }
 
 export function replyToThread(

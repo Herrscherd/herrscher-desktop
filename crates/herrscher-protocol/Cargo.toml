@@ -1,0 +1,20 @@
+[package]
+name = "herrscher-protocol"
+version = "0.1.0"
+description = "Types of the herrscher daemon protocol, generated from its JSON schema"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+json-serde = "1.1"
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+protocol-codegen = { path = "../protocol-codegen", version = "0.1.0" }
+
+[lints]
+workspace = true

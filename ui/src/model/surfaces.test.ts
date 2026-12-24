@@ -10,7 +10,7 @@ const bundles = () =>
       {
         kind: "fixture",
         declaration: {
-          views: [{ id: "fixture.board", title: "fixture.title", params: [], root: null }],
+          views: [{ id: "fixture.board", title: "fixture.title", params: [] }],
           palette: [
             { id: "open.board", label: "fixture.open", opens: "fixture.board" },
             { id: "run.only", label: "fixture.run", run: ["fixture", "run"] },

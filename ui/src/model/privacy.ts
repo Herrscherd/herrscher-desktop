@@ -1,6 +1,6 @@
 import type { MessageKey, Translate } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
-import { connectionUnshare } from "../verbs/catalog";
+import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import type { Listing, Reading } from "./listing";
 import { type Elapsed, elapsedSince } from "./time";
@@ -289,11 +289,19 @@ export function distinctRecipients(shares: ConnectionShare[]): number {
 }
 
 export function shareRemoveCall(share: ConnectionShare): VerbCall {
-  return callOf(connectionUnshare, { operands: [share.connection, share.target] });
+  return callOf(connectionUnshareVerb, { operands: [share.connection, share.target] });
 }
 
 export const journalRowLimit = 50;
 
+const connectionFamily = family("connection");
+const connectionUnshareVerb = connectionFamily.act("unshare", {
+  operands: ["connection", "target"] as const,
+});
+export const connectionLogVerb = connectionFamily.read("log", parseConnectionCalls, {
+  json: true,
+  params: { ref: textParam(), limit: numberParam(), group: flag() },
+});
 export const journalReadWidth = 4;
 
 export interface ConnectionCall {
@@ -358,3 +366,16 @@ export function mergeJournal(groups: ConnectionCall[][]): ConnectionCall[] {
     .sort((earlier, later) => later.time - earlier.time)
     .slice(0, journalRowLimit);
 }
+
+export const connectionSharesVerb = connectionFamily.read("list", parseShares, {
+  json: true,
+  params: { shared: flag() },
+});
+
+export const connectionIdsVerb = connectionFamily.read("list", parseConnectionIds, { json: true });
+
+export const approveListVerb = family("approve").read("list", parseApprovalRequests, {
+  json: true,
+});
+
+export const deviceListVerb = family("device").read("list", parseDeviceListing, { json: true });

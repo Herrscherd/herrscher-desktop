@@ -1,3 +1,5 @@
+export type Decoder<T> = (text: string) => T | null;
+
 export interface TextParam<R extends boolean = boolean> {
   readonly kind: "text";
   readonly required: R;
@@ -23,6 +25,8 @@ export type AnyParam = TextParam | NumberParam | FlagParam | ListParam;
 export type ParamMap = Record<string, AnyParam>;
 
 export type NoParams = Record<never, AnyParam>;
+
+export type NamedParams = ParamMap & { readonly operands?: never };
 
 export function text(required: true): TextParam<true>;
 export function text(required?: false): TextParam<false>;
@@ -86,10 +90,12 @@ export interface VerbShape {
 export interface ReadVerb<
   P extends ParamMap = ParamMap,
   O extends readonly string[] = readonly string[],
+  T = unknown,
 > extends VerbShape {
   readonly kind: "read";
   readonly params: P;
   readonly operands: O;
+  readonly decode: Decoder<T>;
 }
 
 export interface ActVerb<
@@ -101,18 +107,21 @@ export interface ActVerb<
   readonly operands: O;
 }
 
-export type AnyVerb = ReadVerb<ParamMap, readonly string[]> | ActVerb<ParamMap, readonly string[]>;
+export type AnyVerb =
+  | ReadVerb<ParamMap, readonly string[], unknown>
+  | ActVerb<ParamMap, readonly string[]>;
 
-export interface VerbSpec<Q extends ParamMap, O extends readonly string[]> {
+export interface VerbSpec<Q extends NamedParams, O extends readonly string[]> {
   params?: Q;
   operands?: O;
 }
 
-export interface ReadSpec<Q extends ParamMap, O extends readonly string[]> extends VerbSpec<Q, O> {
+export interface ReadSpec<Q extends NamedParams, O extends readonly string[]>
+  extends VerbSpec<Q, O> {
   json?: boolean;
 }
 
-export interface FamilySpec<Q extends ParamMap> {
+export interface FamilySpec<Q extends NamedParams> {
   segment?: string;
   params?: Q;
   json?: boolean;
@@ -122,12 +131,13 @@ export interface Family<P extends ParamMap> {
   readonly path: readonly string[];
   readonly params: P;
   readonly json: boolean;
-  with<Q extends ParamMap = NoParams>(spec?: FamilySpec<Q>): Family<Merge<P, Q>>;
-  read<Q extends ParamMap = NoParams, const O extends readonly string[] = readonly []>(
+  with<Q extends NamedParams = NoParams>(spec?: FamilySpec<Q>): Family<Merge<P, Q>>;
+  read<T, Q extends NamedParams = NoParams, const O extends readonly string[] = readonly []>(
     name: string,
+    decode: Decoder<T>,
     spec?: ReadSpec<Q, O>,
-  ): ReadVerb<Merge<P, Q>, O>;
-  act<Q extends ParamMap = NoParams, const O extends readonly string[] = readonly []>(
+  ): ReadVerb<Merge<P, Q>, O, T>;
+  act<Q extends NamedParams = NoParams, const O extends readonly string[] = readonly []>(
     name: string,
     spec?: VerbSpec<Q, O>,
   ): ActVerb<Merge<P, Q>, O>;
@@ -156,27 +166,29 @@ function makeFamily<P extends ParamMap>(
     path,
     params,
     json,
-    with<Q extends ParamMap = NoParams>(spec: FamilySpec<Q> = {}): Family<Merge<P, Q>> {
+    with<Q extends NamedParams = NoParams>(spec: FamilySpec<Q> = {}): Family<Merge<P, Q>> {
       const childPath = spec.segment === undefined ? path : [...path, spec.segment];
       const childParams: Merge<P, Q> = { ...params, ...spec.params } as unknown as Merge<P, Q>;
       return makeFamily(childPath, childParams, spec.json ?? json);
     },
-    read<Q extends ParamMap = NoParams, const O extends readonly string[] = readonly []>(
+    read<T, Q extends NamedParams = NoParams, const O extends readonly string[] = readonly []>(
       name: string,
+      decode: Decoder<T>,
       spec: ReadSpec<Q, O> = {},
-    ): ReadVerb<Merge<P, Q>, O> {
-      const verb: ReadVerb<Merge<P, Q>, O> = {
+    ): ReadVerb<Merge<P, Q>, O, T> {
+      const verb: ReadVerb<Merge<P, Q>, O, T> = {
         kind: "read",
         path: pathOf(path, name),
         params: { ...params, ...spec.params } as unknown as Merge<P, Q>,
         operands: (spec.operands ?? []) as unknown as O,
         json: spec.json ?? json,
         open: false,
+        decode,
       };
       declared.push(verb);
       return verb;
     },
-    act<Q extends ParamMap = NoParams, const O extends readonly string[] = readonly []>(
+    act<Q extends NamedParams = NoParams, const O extends readonly string[] = readonly []>(
       name: string,
       spec: VerbSpec<Q, O> = {},
     ): ActVerb<Merge<P, Q>, O> {
@@ -196,4 +208,8 @@ function makeFamily<P extends ParamMap>(
 
 export function family(path: string, options: { json?: boolean } = {}): Family<NoParams> {
   return makeFamily(segmentsOf(path), {} as NoParams, options.json ?? false);
+}
+
+export function verbatim(text: string): string {
+  return text;
 }

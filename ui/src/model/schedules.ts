@@ -1,3 +1,4 @@
+import { family } from "../verbs/declare";
 import { decodeJson, isRow, text } from "./wire";
 
 export interface ScheduleRow {
@@ -66,3 +67,5 @@ export function linkSchedules(
     return { schedule, session: sessionNames.has(session) ? session : null };
   });
 }
+
+export const scheduleListVerb = family("schedule").read("list", parseSchedules, { json: true });

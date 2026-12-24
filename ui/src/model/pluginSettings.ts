@@ -1,7 +1,8 @@
 import type { CommandOutcome } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
 import { read, reply } from "../verbs/call";
-import { settingsDescribe, settingsGet, settingsSet, whoami } from "../verbs/catalog";
+import { settingsSet } from "../verbs/catalog";
+import { family, text } from "../verbs/declare";
 import { detailOrNoDetail, failureDetail } from "./failure";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, text as textOf } from "./wire";
@@ -204,17 +205,26 @@ export function shownValueOf(spec: SettingSpec, current: SettingCurrent[] | null
   return { state: "value", value: effectiveValue(spec, item) };
 }
 
+const settings = family("settings", { json: true });
+const settingsDescribeVerb = settings.read("describe", parseSettingsSpec, {
+  params: { plugin: text() },
+});
+const settingsGetVerb = settings.read("get", parseSettingsCurrent, {
+  params: { plugin: text() },
+});
+const whoamiVerb = family("whoami").read("", parseRole, { json: true });
+
 export async function loadPluginSettings(
   language: Language,
   plugin: string,
   keys: readonly string[],
 ): Promise<Reading<PluginSettingsPage>> {
-  const spec = await read(settingsDescribe, { plugin }, language, parseSettingsSpec);
+  const spec = await read(settingsDescribeVerb, { plugin }, language);
   if (!spec.ok) {
     return spec;
   }
-  const role = await read(whoami, {}, language, parseRole);
-  const values = await read(settingsGet, { plugin }, language, parseSettingsCurrent);
+  const role = await read(whoamiVerb, {}, language);
+  const values = await read(settingsGetVerb, { plugin }, language);
   const scoped = pageSettings(spec.value, keys);
   const roleName = role.ok ? role.value : null;
   if (!values.ok) {

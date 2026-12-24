@@ -1,6 +1,7 @@
 import type { MessageKey } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
 import { sessionResume, worktreeDeleteBranch, worktreeRemove } from "../verbs/catalog";
+import { family, text as textParam } from "../verbs/declare";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
@@ -214,3 +215,10 @@ export function cleanupKey(count: number): MessageKey {
 export function mergedWorktrees(rows: readonly WorktreeRow[]): WorktreeRow[] {
   return rows.filter((row) => row.merged === true && worktreeRemoveCall(row, false) !== null);
 }
+
+export const worktreeListVerb = family("worktree").read("list", parseWorktreeList, { json: true });
+
+export const worktreeBranchesVerb = family("worktree").read("branches", parseBranches, {
+  json: true,
+  params: { project: textParam(true), repo: textParam() },
+});

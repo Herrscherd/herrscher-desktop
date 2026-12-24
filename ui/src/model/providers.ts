@@ -1,5 +1,6 @@
 import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
+import { family } from "../verbs/declare";
 import { formatDateTime } from "./format";
 import { type HealthSnapshot, type HealthState, type Notice, oneOf } from "./health";
 import type { Listing, Reading } from "./listing";
@@ -262,3 +263,5 @@ export function providerLayout(card: ProviderCard): ProviderLayout {
   const settled = card.state === "ok" || card.state === "off";
   return implicit && settled ? "compact" : "card";
 }
+
+export const usageLimitsVerb = family("usage").read("", parseUsageLimits, { json: true });

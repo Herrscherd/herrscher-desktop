@@ -1,12 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import { argvOf } from "../verbs/argv";
+import { argvOfCall } from "../verbs/call";
 import {
+  addRemoteCall,
   addRemoteServer,
+  addStdioCall,
   addStdioServer,
+  agentUseCall,
+  connectCall,
   connectServer,
+  defaultUseCall,
+  importCall,
   importServers,
   refusalNoticeOf,
+  ruleCall,
   setAgentUse,
   setDefaultUse,
   setToolRule,
@@ -55,13 +63,13 @@ const sends: [string, Send, string[]][] = [
   ],
   [
     "imports a file without trusting it when it is tracked",
-    () => importServers("/home/shan/.mcp.json", false, "fr"),
-    ["mcp", "import", "--from=/home/shan/.mcp.json"],
+    () => importServers("/srv/mcp/servers.json", false, "fr"),
+    ["mcp", "import", "--from=/srv/mcp/servers.json"],
   ],
   [
     "imports a tracked file with the trust flag once the user confirms it",
-    () => importServers("/home/shan/.mcp.json", true, "fr"),
-    ["mcp", "import", "--from=/home/shan/.mcp.json", "--trust-tracked"],
+    () => importServers("/srv/mcp/servers.json", true, "fr"),
+    ["mcp", "import", "--from=/srv/mcp/servers.json", "--trust-tracked"],
   ],
   [
     "connects a remote server",
@@ -175,7 +183,7 @@ describe("importServers", () => {
       .mockResolvedValueOnce({ ok: true, items: ["filesystem"] })
       .mockResolvedValueOnce({ ok: true, items: ["filesystem", "linear", "sentry"] });
     daemon.runCommand.mockResolvedValue(imported);
-    await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
+    await expect(importServers("/srv/mcp/servers.json", false, "fr")).resolves.toEqual({
       failure: null,
       notice: null,
       count: 2,
@@ -217,7 +225,7 @@ describe("importServers", () => {
       .mockResolvedValueOnce({ ok: true, items: ["filesystem"] })
       .mockResolvedValueOnce({ ok: true, items: ["filesystem"] });
     daemon.runCommand.mockResolvedValue(imported);
-    await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
+    await expect(importServers("/srv/mcp/servers.json", false, "fr")).resolves.toEqual({
       failure: null,
       notice: null,
       count: 0,
@@ -229,10 +237,142 @@ describe("importServers", () => {
       .mockResolvedValueOnce({ ok: true, items: [] })
       .mockResolvedValueOnce({ ok: false, failure: { code: "daemon_unreachable", detail: "" } });
     daemon.runCommand.mockResolvedValue(imported);
-    await expect(importServers("/home/shan/.mcp.json", false, "fr")).resolves.toEqual({
+    await expect(importServers("/srv/mcp/servers.json", false, "fr")).resolves.toEqual({
       failure: null,
       notice: null,
       count: null,
     });
+  });
+});
+
+describe("argv", () => {
+  const everywhere = { agent: "", defaults: false };
+  const addStdioArgv = (...args: Parameters<typeof addStdioCall>) =>
+    argvOfCall(addStdioCall(...args));
+  const addRemoteArgv = (...args: Parameters<typeof addRemoteCall>) =>
+    argvOfCall(addRemoteCall(...args));
+  const importArgv = (...args: Parameters<typeof importCall>) => argvOfCall(importCall(...args));
+  const connectArgv = (...args: Parameters<typeof connectCall>) => argvOfCall(connectCall(...args));
+  const ruleArgv = (...args: Parameters<typeof ruleCall>) => argvOfCall(ruleCall(...args));
+  const toggleArgv = (...args: Parameters<typeof toggleCall>) => argvOfCall(toggleCall(...args));
+  const agentUseArgv = (...args: Parameters<typeof agentUseCall>) =>
+    argvOfCall(agentUseCall(...args));
+  const defaultUseArgv = (...args: Parameters<typeof defaultUseCall>) =>
+    argvOfCall(defaultUseCall(...args));
+
+  it("adds the trust flag when the user confirms a tracked file", () => {
+    expect(importArgv("/srv/mcp/servers.json", true)).toEqual([
+      "mcp",
+      "import",
+      "--from=/srv/mcp/servers.json",
+      "--trust-tracked",
+    ]);
+  });
+
+  it("builds the connect of a remote server", () => {
+    expect(connectArgv("docs")).toEqual(["mcp", "connect", "--name=docs"]);
+  });
+
+  it("builds the import from the chosen file without trusting a tracked file", () => {
+    expect(importArgv("/srv/mcp/servers.json", false)).toEqual([
+      "mcp",
+      "import",
+      "--from=/srv/mcp/servers.json",
+    ]);
+  });
+
+  it("builds the remote add from its url", () => {
+    expect(addRemoteArgv({ name: "docs", url: "https://docs.example/mcp" })).toEqual([
+      "mcp",
+      "add",
+      "--name=docs",
+      "--url=https://docs.example/mcp",
+    ]);
+  });
+
+  it("builds the stdio add with the command and its arguments", () => {
+    expect(addStdioArgv({ name: "fs", command: "npx", args: '["-y","fs"]' })).toEqual([
+      "mcp",
+      "add",
+      "--name=fs",
+      "--command=npx",
+      '--args=["-y","fs"]',
+    ]);
+  });
+
+  it("builds the tool rule with its three words", () => {
+    expect(ruleArgv("fs", "write", "ask")).toEqual([
+      "mcp",
+      "rule",
+      "--name=fs",
+      "--tool=write",
+      "--rule=ask",
+    ]);
+  });
+
+  it("disables a server everywhere when no scope is chosen", () => {
+    expect(toggleArgv("fs", true, everywhere)).toEqual(["mcp", "disable", "--name=fs"]);
+  });
+
+  it("disables a server for an agent when its switch goes off", () => {
+    expect(agentUseArgv("fs", false, "claude")).toEqual([
+      "mcp",
+      "disable",
+      "--name=fs",
+      "--agent=claude",
+    ]);
+  });
+
+  it("disables a server for sessions without agent when its switch goes off", () => {
+    expect(defaultUseArgv("fs", false)).toEqual(["mcp", "disable", "--name=fs", "--default"]);
+  });
+
+  it("enables a server for an agent when its switch goes on", () => {
+    expect(agentUseArgv("fs", true, "claude")).toEqual([
+      "mcp",
+      "enable",
+      "--name=fs",
+      "--agent=claude",
+    ]);
+  });
+
+  it("enables a server for one agent alone", () => {
+    expect(toggleArgv("fs", false, { agent: "claude", defaults: false })).toEqual([
+      "mcp",
+      "enable",
+      "--name=fs",
+      "--agent=claude",
+    ]);
+  });
+
+  it("enables a server for sessions without agent when its switch goes on", () => {
+    expect(defaultUseArgv("fs", true)).toEqual(["mcp", "enable", "--name=fs", "--default"]);
+  });
+
+  it("enables a server for the sessions without an agent with the default flag alone", () => {
+    expect(toggleArgv("fs", false, { agent: "", defaults: true })).toEqual([
+      "mcp",
+      "enable",
+      "--name=fs",
+      "--default",
+    ]);
+  });
+
+  it("leaves the arguments out when none are typed", () => {
+    expect(addStdioArgv({ name: "fs", command: "npx", args: "  " })).toEqual([
+      "mcp",
+      "add",
+      "--name=fs",
+      "--command=npx",
+    ]);
+  });
+
+  it("sends the agent alone when an agent and the default set are both chosen", () => {
+    expect(toggleArgv("fs", true, { agent: "claude", defaults: true })).toEqual([
+      "mcp",
+      "disable",
+      "--name=fs",
+      "--agent=claude",
+    ]);
   });
 });

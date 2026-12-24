@@ -3,6 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Column, EmptyState, Play, Preformatted, RotateCw, Unplug } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatSeconds } from "../model/format";
+import { retriesAutomatically } from "../model/reconnect";
 import type { Outage } from "../model/workspace.svelte";
 import { canStartDaemon } from "./startable";
 
@@ -17,6 +18,7 @@ let { outage, now, onretry, onstart }: Props = $props();
 
 const { language, t } = useLocale();
 let diagnosing = $state(false);
+const automatic = $derived(retriesAutomatically(outage.failure.code));
 const countdown = $derived(
   outage.retrying ? t("daemon.retrying") : t("daemon.retryIn", { delay: formatSeconds(language, outage.retryAt - now) }),
 );
@@ -26,7 +28,7 @@ const countdown = $derived(
   glyph={Unplug}
   tone="err"
   title={t("daemon.offline")}
-  description={`${failureLead(outage.failure, t)} ${countdown}`}
+  description={automatic ? `${failureLead(outage.failure, t)} ${countdown}` : failureLead(outage.failure, t)}
 >
   {#snippet actions()}
     {#if canStartDaemon(outage.failure.code)}

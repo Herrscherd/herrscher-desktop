@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import type { Failure } from "../daemon";
+import { type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -43,7 +43,7 @@ import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
 import { vendorProductLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
-import { callFailure } from "../verbs/call";
+import { sendCall } from "../verbs/call";
 import HostPicker from "./HostPicker.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import SessionGitBlock from "./SessionGitBlock.svelte";
@@ -129,7 +129,7 @@ function cancelHostChange(): void {
 
 async function confirmHostChange(): Promise<void> {
   const target = session.name;
-  const outcome = await runSessionAction(target, () => callFailure(sessionMoveCall(target, hostDraft), language));
+  const outcome = await runSessionAction(target, async () => outcomeFailure(await sendCall(sessionMoveCall(target, hostDraft), language)));
   if (outcome.status === "busy" || target !== session.name) {
     return;
   }
