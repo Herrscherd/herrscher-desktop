@@ -6,7 +6,6 @@ import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Lapto
 import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
-import { skippedNoticeOf } from "../model/sessions";
 import { failureDetail, failureLead } from "../model/failure";
 import {
   allowAllProjectsCall,
@@ -36,6 +35,7 @@ import {
   setWhenFullCall,
 } from "../model/hosts";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
+import { skippedNoticeOf } from "../model/sessions";
 import { sendCall, type VerbCall } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 
