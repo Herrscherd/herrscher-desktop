@@ -3,13 +3,11 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, GitBranch, Icon, Notice, Spacer, Stack, Text, TextField } from "../lib/ui";
 import { loadCommits, type SessionCommits } from "../model/commits";
+import { daemonResource, readAbandonMilliseconds, refreshEvery } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import { latestReads } from "../model/latestRequests";
 import { fileCountKey, fileStatusLetter, loadChangesSummary, type ReviewChanges } from "../model/review";
 import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch, type SessionGit } from "../model/sessionGit";
-
-const refreshMilliseconds = 30_000;
 
 interface PullRequestSummary {
   number: number;
@@ -24,47 +22,45 @@ interface Props {
 let { name, pr }: Props = $props();
 
 const { language, t } = useLocale();
-let git = $state<SessionGit | null>(null);
-let commits = $state<SessionCommits | null>(null);
-let changes = $state<ReviewChanges | null>(null);
 let composing = $state(false);
 let confirmingReady = $state(false);
 let message = $state("");
 let failure = $state<Failure | null>(null);
 
+const refreshMilliseconds = 30_000;
 const busy = $derived(isSessionBusy(name));
 const pushed = $derived(git?.pushed === true && git.ahead === 0);
 const nothingToCommit = $derived(changes === null || changes.totals.files === 0);
-const reads = latestReads();
-
-function refresh(target: string): Promise<void> {
-  return reads.apply(
-    () =>
-      Promise.all([
-        loadSessionGit(target, language),
-        loadCommits(target, language),
-        loadChangesSummary(target, language),
-      ]),
-    ([gitReading, commitsReading, changesReading]) => {
-      git = gitReading.ok ? gitReading.value : null;
-      commits = commitsReading.ok ? commitsReading.value : null;
-      changes = changesReading.ok ? changesReading.value : null;
-    },
-  );
-}
+const reads = daemonResource(
+  async () => {
+    const [gitReading, commitsReading, changesReading] = await Promise.all([
+      loadSessionGit(name, language),
+      loadCommits(name, language),
+      loadChangesSummary(name, language),
+    ]);
+    return {
+      ok: true,
+      value: {
+        git: gitReading.ok ? gitReading.value : null,
+        commits: commitsReading.ok ? commitsReading.value : null,
+        changes: changesReading.ok ? changesReading.value : null,
+      },
+    };
+  },
+  { online: () => true, key: () => name, abandonAfter: readAbandonMilliseconds },
+);
+const git = $derived<SessionGit | null>(reads.value?.git ?? null);
+const commits = $derived<SessionCommits | null>(reads.value?.commits ?? null);
+const changes = $derived<ReviewChanges | null>(reads.value?.changes ?? null);
 
 $effect(() => {
-  const target = name;
-  git = null;
-  commits = null;
-  changes = null;
+  void name;
   composing = false;
   confirmingReady = false;
   failure = null;
-  void refresh(target);
-  const timer = setInterval(() => reads.whenIdle(() => void refresh(target)), refreshMilliseconds);
-  return () => clearInterval(timer);
 });
+
+$effect(() => refreshEvery(reads, refreshMilliseconds));
 
 async function act(action: () => Promise<Failure | null>): Promise<boolean> {
   const target = name;
@@ -75,7 +71,7 @@ async function act(action: () => Promise<Failure | null>): Promise<boolean> {
   const showFailure = (next: Failure | null) => {
     failure = next;
   };
-  await settleSessionAction(target, () => name, outcome.failure, refresh, showFailure);
+  await settleSessionAction(target, () => name, outcome.failure, () => reads.reload(), showFailure);
   return outcome.failure === null;
 }
 
