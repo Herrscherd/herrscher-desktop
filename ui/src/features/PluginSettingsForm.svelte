@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Banner, Button, Notice, SectionToggle, Stack, Text } from "../lib/ui";
 import { pluginText } from "../model/blockText";
@@ -7,6 +8,7 @@ import {
   draftsOf,
   type FormDrafts,
   failedSaves,
+  followDrafts,
   forgetSecretDrafts,
   groupsOf,
   loadPluginSettings,
@@ -32,18 +34,35 @@ interface Props {
 let { kind, keys, daemonOnline }: Props = $props();
 
 const { language, t, tp } = useLocale();
+const formKey = $derived(JSON.stringify([kind, keys]));
 const page = daemonResource(() => loadPluginSettings(language, kind, keys), {
   online: () => daemonOnline,
-  key: () => JSON.stringify([kind, keys]),
+  key: () => formKey,
 });
 
 let drafts = $state<FormDrafts>({ values: {}, cleared: {} });
 let lastSave = $state<SaveResult[]>([]);
 let saving = $state(false);
+let shownPage: PluginSettingsPage | null = null;
+
+$effect(() => {
+  void formKey;
+  untrack(() => {
+    shownPage = null;
+    drafts = { values: {}, cleared: {} };
+    lastSave = [];
+  });
+});
 
 $effect(() => {
   const reading = page.reading;
-  drafts = reading?.ok ? draftsOf(reading.value) : { values: {}, cleared: {} };
+  if (reading === null || !reading.ok) {
+    return;
+  }
+  untrack(() => {
+    drafts = followDrafts(shownPage === null ? null : { page: shownPage, drafts }, reading.value);
+    shownPage = reading.value;
+  });
 });
 
 const loaded = $derived(page.value);
@@ -66,6 +85,7 @@ async function save() {
   drafts = forgetSecretDrafts(spec, drafts);
   saving = false;
   if (failures.length === 0) {
+    shownPage = null;
     await page.reload();
   }
 }

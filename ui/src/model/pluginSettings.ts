@@ -251,6 +251,38 @@ export function draftsOf(page: PluginSettingsPage): FormDrafts {
   return { values, cleared: {} };
 }
 
+export interface DraftBase {
+  page: PluginSettingsPage;
+  drafts: FormDrafts;
+}
+
+export function followDrafts(base: DraftBase | null, next: PluginSettingsPage): FormDrafts {
+  const fresh = draftsOf(next);
+  if (base === null) {
+    return fresh;
+  }
+  const shown = draftsOf(base.page);
+  const values = { ...fresh.values };
+  const cleared: Record<string, boolean> = {};
+  for (const setting of next.spec.settings) {
+    if (!isEditedSince(setting.key, base, shown)) {
+      continue;
+    }
+    values[setting.key] = base.drafts.values[setting.key] ?? "";
+    if (base.drafts.cleared[setting.key] === true) {
+      cleared[setting.key] = true;
+    }
+  }
+  return { values, cleared };
+}
+
+function isEditedSince(key: string, base: DraftBase, shown: FormDrafts): boolean {
+  return (
+    base.drafts.cleared[key] === true ||
+    (base.drafts.values[key] ?? "") !== (shown.values[key] ?? "")
+  );
+}
+
 export function settingError(spec: SettingSpec, value: string): SettingError | null {
   if (value === "") {
     return spec.required && spec.default === "" ? "required" : null;

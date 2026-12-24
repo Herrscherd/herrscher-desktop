@@ -2,12 +2,12 @@
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, GitBranch, Icon, Notice, Spacer, Stack, Text, TextField } from "../lib/ui";
-import { loadCommits, type SessionCommits } from "../model/commits";
-import { daemonResource, readAbandonMilliseconds, refreshEvery } from "../model/daemonResource.svelte";
+import { loadCommits } from "../model/commits";
+import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import { fileCountKey, fileStatusLetter, loadChangesSummary, type ReviewChanges } from "../model/review";
+import { fileCountKey, fileStatusLetter, loadChangesSummary } from "../model/review";
 import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
-import { commitAll, loadSessionGit, markPullRequestReady, pushBranch, type SessionGit } from "../model/sessionGit";
+import { commitAll, loadSessionGit, markPullRequestReady, pushBranch } from "../model/sessionGit";
 
 interface PullRequestSummary {
   number: number;
@@ -30,27 +30,21 @@ let failure = $state<Failure | null>(null);
 
 const refreshMilliseconds = 30_000;
 const busy = $derived(isSessionBusy(name));
-const reads = daemonResource(
-  async () => {
-    const [gitReading, commitsReading, changesReading] = await Promise.all([
-      loadSessionGit(name, language),
-      loadCommits(name, language),
-      loadChangesSummary(name, language),
-    ]);
-    return {
-      ok: true,
-      value: {
-        git: gitReading.ok ? gitReading.value : null,
-        commits: commitsReading.ok ? commitsReading.value : null,
-        changes: changesReading.ok ? changesReading.value : null,
-      },
-    };
-  },
-  { online: () => daemonOnline, key: () => name, abandonAfter: readAbandonMilliseconds },
-);
-const git = $derived<SessionGit | null>(reads.value?.git ?? null);
-const commits = $derived<SessionCommits | null>(reads.value?.commits ?? null);
-const changes = $derived<ReviewChanges | null>(reads.value?.changes ?? null);
+const readOptions = {
+  online: () => daemonOnline,
+  key: () => name,
+  abandonAfter: readAbandonMilliseconds,
+};
+const gitRead = daemonResource(() => loadSessionGit(name, language), readOptions);
+const commitsRead = daemonResource(() => loadCommits(name, language), readOptions);
+const changesRead = daemonResource(() => loadChangesSummary(name, language), readOptions);
+const reads = [gitRead, commitsRead, changesRead];
+const git = $derived(gitRead.value);
+const commits = $derived(commitsRead.value);
+const changes = $derived(changesRead.value);
+const readFailure = $derived(gitRead.failure ?? commitsRead.failure ?? changesRead.failure);
+const stale = $derived(reads.some((read) => read.stale));
+const shownFailure = $derived(failure ?? readFailure);
 const pushed = $derived(git?.pushed === true && git.ahead === 0);
 const nothingToCommit = $derived(changes === null || changes.totals.files === 0);
 
@@ -58,10 +52,22 @@ $effect(() => {
   void name;
   composing = false;
   confirmingReady = false;
+  message = "";
   failure = null;
 });
 
-$effect(() => refreshEvery(reads, refreshMilliseconds));
+$effect(() => {
+  const stops = reads.map((read) => read.refreshEvery(refreshMilliseconds));
+  return () => {
+    for (const stop of stops) {
+      stop();
+    }
+  };
+});
+
+function reloadAll(): Promise<void> {
+  return Promise.all(reads.map((read) => read.reload())).then(() => undefined);
+}
 
 async function act(action: () => Promise<Failure | null>): Promise<boolean> {
   const target = name;
@@ -72,7 +78,7 @@ async function act(action: () => Promise<Failure | null>): Promise<boolean> {
   const showFailure = (next: Failure | null) => {
     failure = next;
   };
-  await settleSessionAction(target, () => name, outcome.failure, () => reads.reload(), showFailure);
+  await settleSessionAction(target, () => name, outcome.failure, reloadAll, showFailure);
   return outcome.failure === null;
 }
 
@@ -104,9 +110,6 @@ async function confirmReady(): Promise<void> {
         <Text size="xs" tone="di">{t("review.git.base", { base: git.base })}</Text>
       {/if}
     </Stack>
-    {#if git === null}
-      <Text size="sm" tone="warn">{t("review.git.unavailable")}</Text>
-    {/if}
     <Stack direction="row" gap={2} align="center">
       {#if git !== null && git.ahead > 0}
         <Chip tone="warn">{t("panel.ahead", { count: git.ahead })}</Chip>
@@ -171,7 +174,10 @@ async function confirmReady(): Promise<void> {
       {t("review.git.commit")}
     </Button>
   {/if}
-  {#if failure !== null}
-    <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
+  {#if stale}
+    <Notice lead={t("review.stale")} />
+  {/if}
+  {#if shownFailure !== null}
+    <Notice lead={failureLead(shownFailure, t)} detail={failureDetail(shownFailure, t)} />
   {/if}
 </Stack>

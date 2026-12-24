@@ -62,7 +62,7 @@ export class DaemonResource<V> {
     return this.#online();
   }
 
-  get pending(): boolean {
+  #busy(): boolean {
     return this.#pending && !this.#abandoned();
   }
 
@@ -113,6 +113,15 @@ export class DaemonResource<V> {
     });
   }
 
+  refreshEvery(milliseconds: number): () => void {
+    const timer = setInterval(() => {
+      if (this.online && !this.#busy()) {
+        void this.reload();
+      }
+    }, milliseconds);
+    return () => clearInterval(timer);
+  }
+
   #readSafely = async (): Promise<Reading<V>> => {
     try {
       return await this.#load();
@@ -148,15 +157,6 @@ export class DaemonResource<V> {
     }
     return settled.last;
   }
-}
-
-export function refreshEvery<V>(resource: DaemonResource<V>, milliseconds: number): () => void {
-  const timer = setInterval(() => {
-    if (!resource.pending) {
-      void resource.reload();
-    }
-  }, milliseconds);
-  return () => clearInterval(timer);
 }
 
 export function daemonResource<V>(

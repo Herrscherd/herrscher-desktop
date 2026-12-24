@@ -1250,6 +1250,7 @@
   "review.discard.confirm": "Discard permanently",
   "review.discard.warning": "The file goes back to its last commit. Its uncommitted changes are lost for good.",
   "review.git.unavailable": "The session’s git state could not be read",
+  "review.stale": "The daemon is offline. What follows is from the last reading.",
   "review.discard.cancel": "Keep",
   "review.collapseAll": "Collapse",
   "review.view.label": "Diff view",

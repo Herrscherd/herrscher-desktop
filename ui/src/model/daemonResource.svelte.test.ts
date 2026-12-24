@@ -30,7 +30,6 @@ function mounted(initial: boolean): Mounted {
     );
     $effect(() => {
       void resource.value;
-      void resource.pending;
     });
   });
   const settle = async () => {
@@ -132,7 +131,6 @@ function keyed(
     $effect(() => {
       void resource.value;
       void resource.failure;
-      void resource.pending;
     });
   });
   const settle = async () => {
@@ -232,15 +230,19 @@ describe("keyed daemonResource", () => {
     expect(view.resource().readAt).toBeNull();
   });
 
-  it("clears the pending flag when the key changes while offline", async () => {
+  it("ignores a late answer of the previous key that arrives after a key change while offline", async () => {
     const late = gate<Reading<string>>();
-    const view = keyed("a", () => late.promise);
+    const view = keyed("a", (key) =>
+      key === "a" ? late.promise : Promise.resolve({ ok: true, value: "value b" }),
+    );
     await view.settle();
-    expect(view.resource().pending).toBe(true);
     await view.setOnline(false);
     await view.setKey("b");
-    expect(view.resource().pending).toBe(false);
+    late.open({ ok: true, value: "value a" });
+    await view.settle();
     expect(view.loads()).toEqual(["a"]);
+    expect(view.resource().value).toBeNull();
+    expect(view.resource().readAt).toBeNull();
   });
 
   it("reads the new key only when the daemon is back online", async () => {
