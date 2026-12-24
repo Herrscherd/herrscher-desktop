@@ -1,22 +1,18 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import { type Failure, outcomeFailure, runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { agentInitial } from "../model/agents";
 import { loadApprovalRequests, loadConnectionJournal, loadConnectionShares, loadDeviceListing } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing, Reading } from "../model/listing";
 import {
   type ApprovalRequest,
   approvalAnswerCommands,
   type ConnectionCall,
-  type ConnectionJournal,
   type ConnectionShare,
   certificateLook,
-  type DeviceListing,
   type DeviceRow,
   devicePairCommand,
   devicePairingAnswerCommands,
@@ -32,6 +28,7 @@ import {
   staleKey,
 } from "../model/privacy";
 import { clockOfDay, elapsedText } from "../model/time";
+import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -40,29 +37,28 @@ interface Props {
 let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
-let access = $state<Reading<DeviceListing> | null>(null);
-let requests = $state<Listing<ApprovalRequest> | null>(null);
-let shares = $state<Listing<ConnectionShare> | null>(null);
-let journal = $state<Reading<ConnectionJournal> | null>(null);
-let lastRead = $state<number | null>(null);
+const access = daemonResource(() => loadDeviceListing(language));
+const requests = daemonResource(() => loadApprovalRequests(language).then(readingOfListing));
+const shares = daemonResource(() => loadConnectionShares(language).then(readingOfListing));
+const journal = daemonResource(() => loadConnectionJournal(language));
 let pairing = $state(false);
 let removing = $state<string | null>(null);
 let removeFailure = $state<Failure | null>(null);
-const startLoad = latestRequests();
 
-const deviceRows = $derived(access?.ok ? access.value.devices : []);
-const requestRows = $derived(requests?.ok ? requests.items : []);
-const shareRows = $derived(shares?.ok ? shares.items : []);
-const journalRows = $derived(journal?.ok ? journal.value.calls : []);
-const journalDenied = $derived(journal?.ok ? journal.value.denied : 0);
-const journalUnreadable = $derived(journal?.ok ? journal.value.unreadable : 0);
+const pageReadAt = $derived(pageRead(access.reading, requests.reading, shares.reading) ? access.readAt : null);
+const deviceRows = $derived(access.value?.devices ?? []);
+const requestRows = $derived(requests.value ?? []);
+const shareRows = $derived(shares.value ?? []);
+const journalRows = $derived(journal.value?.calls ?? []);
+const journalDenied = $derived(journal.value?.denied ?? 0);
+const journalUnreadable = $derived(journal.value?.unreadable ?? 0);
 const journalColumns = $derived<DataColumn[]>([
   { key: "when", label: t("privacy.journal.col.when"), width: "16%" },
   { key: "event", label: t("privacy.journal.col.event"), width: "84%" },
 ]);
 const recipientCount = $derived(distinctRecipients(shareRows));
 const sharesCompactMaxWidth = 700;
-const stale = $derived(staleKey(daemonOnline, lastRead !== null));
+const stale = $derived(staleKey(daemonOnline, pageReadAt !== null));
 const deviceColumns = $derived<DataColumn[]>([
   { key: "device", label: t("privacy.col.device"), width: "34%" },
   { key: "role", label: t("privacy.col.role"), width: "16%" },
@@ -83,34 +79,8 @@ const requestColumns = $derived<DataColumn[]>([
   { key: "age", label: t("privacy.requests.col.age"), width: "16%" },
 ]);
 
-$effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void load();
-    });
-  }
-});
-
-async function load() {
-  await applyLatest(
-    startLoad,
-    () =>
-      Promise.all([
-        loadDeviceListing(language),
-        loadApprovalRequests(language),
-        loadConnectionShares(language),
-        loadConnectionJournal(language),
-      ]).then(([devices, approvals, sharing, calls]) => ({ devices, approvals, sharing, calls })),
-    ({ devices, approvals, sharing, calls }) => {
-      access = devices;
-      requests = approvals;
-      shares = sharing;
-      journal = calls;
-      if (pageRead(devices, approvals, sharing)) {
-        lastRead = Date.now();
-      }
-    },
-  );
+async function reloadAll() {
+  await Promise.all([access.reload(), requests.reload(), shares.reload(), journal.reload()]);
 }
 
 function journalEvent(call: ConnectionCall): string {
@@ -134,7 +104,7 @@ async function removeShare(share: ConnectionShare) {
   try {
     removeFailure = outcomeFailure(await runCommand(shareRemoveArgs(share), language));
     if (removeFailure === null) {
-      await load();
+      await shares.reload();
     }
   } catch (error) {
     removeFailure = { code: "request_invalid", detail: error instanceof Error ? error.message : String(error) };
@@ -235,10 +205,10 @@ async function removeShare(share: ConnectionShare) {
     <Notice lead={t(stale)} />
   {/if}
   <Stack direction="row" gap={3} align="center">
-    {#if lastRead !== null}
-      <Text size="xs" tone="di" numeric>{t("privacy.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
+    {#if pageReadAt !== null}
+      <Text size="xs" tone="di" numeric>{t("privacy.lastRead", { time: clockOfDay(pageReadAt, language) })}</Text>
     {/if}
-    <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={load}>{t("privacy.reload")}</Button>
+    <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={reloadAll}>{t("privacy.reload")}</Button>
   </Stack>
 
   <Stack direction="row" gap={3}>
@@ -258,31 +228,26 @@ async function removeShare(share: ConnectionShare) {
       <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.shares.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.shares.intro")}</Text>
     </Stack>
-    {#if shares === null}
-      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
-    {:else if !shares.ok}
-      <Notice
-        lead={failureLead(shares.failure, t)}
-        detail={failureDetail(shares.failure, t)}
-      />
-    {:else}
-      <DataTable
-        label={t("privacy.shares.tableLabel")}
-        wrap
-        compactWrap
-        compactMaxWidth={sharesCompactMaxWidth}
-        columns={shareColumns}
-        rows={shareRows}
-        rowKey={(share) => share.id}
-        cell={shareCell}
-      />
-      {#if removeFailure !== null}
-        <Notice lead={failureLead(removeFailure, t)} detail={failureDetail(removeFailure, t)} />
-      {/if}
-      {#if shareRows.length === 0}
-        <Text size="xs" tone="di">{t("privacy.shares.none")}</Text>
-      {/if}
-    {/if}
+    <DaemonSection resource={shares} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+      {#snippet content()}
+        <DataTable
+          label={t("privacy.shares.tableLabel")}
+          wrap
+          compactWrap
+          compactMaxWidth={sharesCompactMaxWidth}
+          columns={shareColumns}
+          rows={shareRows}
+          rowKey={(share) => share.id}
+          cell={shareCell}
+        />
+        {#if removeFailure !== null}
+          <Notice lead={failureLead(removeFailure, t)} detail={failureDetail(removeFailure, t)} />
+        {/if}
+        {#if shareRows.length === 0}
+          <Text size="xs" tone="di">{t("privacy.shares.none")}</Text>
+        {/if}
+      {/snippet}
+    </DaemonSection>
   </Stack>
 
   <Stack direction="column" gap={3}>
@@ -301,42 +266,37 @@ async function removeShare(share: ConnectionShare) {
         </Stack>
       </Card>
     {/if}
-    {#if access === null}
-      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
-    {:else if !access.ok}
-      <Notice
-        lead={failureLead(access.failure, t)}
-        detail={failureDetail(access.failure, t)}
-      />
-    {:else}
-      {#if access.value.pending !== null}
-        {@const pending = access.value.pending}
-        <Card>
-          <Stack direction="column" gap={2}>
-            <Text weight={600}>{t("privacy.pending.title")}</Text>
-            <Text size="sm" tone="mu">{t("privacy.pending.line", { name: pendingLabel(pending), role: pending.role })}</Text>
-            <Text size="xs" tone="di" mono truncate>{pending.fingerprint}</Text>
-            <Text size="xs" tone="di">{t("privacy.pending.hint")}</Text>
-            <Preformatted text={devicePairingAnswerCommands(t)} />
-          </Stack>
-        </Card>
-      {/if}
-      <DataTable
-        label={t("privacy.devices.tableLabel")}
-        columns={deviceColumns}
-        rows={deviceRows}
-        rowKey={(device) => device.id}
-        cell={deviceCell}
-        wrap
-        compactWrap
-      />
-      {#if access.value.devices.length === 0}
-        <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
-      {:else}
-        <Text size="xs" tone="di">{t("privacy.devices.revoke.hint")}</Text>
-        <Preformatted text={deviceRevokeCommand(t)} />
-      {/if}
-    {/if}
+    <DaemonSection resource={access} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+      {#snippet content(devices)}
+        {#if devices.pending !== null}
+          {@const pending = devices.pending}
+          <Card>
+            <Stack direction="column" gap={2}>
+              <Text weight={600}>{t("privacy.pending.title")}</Text>
+              <Text size="sm" tone="mu">{t("privacy.pending.line", { name: pendingLabel(pending), role: pending.role })}</Text>
+              <Text size="xs" tone="di" mono truncate>{pending.fingerprint}</Text>
+              <Text size="xs" tone="di">{t("privacy.pending.hint")}</Text>
+              <Preformatted text={devicePairingAnswerCommands(t)} />
+            </Stack>
+          </Card>
+        {/if}
+        <DataTable
+          label={t("privacy.devices.tableLabel")}
+          columns={deviceColumns}
+          rows={deviceRows}
+          rowKey={(device) => device.id}
+          cell={deviceCell}
+          wrap
+          compactWrap
+        />
+        {#if devices.devices.length === 0}
+          <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
+        {:else}
+          <Text size="xs" tone="di">{t("privacy.devices.revoke.hint")}</Text>
+          <Preformatted text={deviceRevokeCommand(t)} />
+        {/if}
+      {/snippet}
+    </DaemonSection>
   </Stack>
 
   <Stack direction="column" gap={3}>
@@ -344,41 +304,36 @@ async function removeShare(share: ConnectionShare) {
       <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.journal.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.journal.intro")}</Text>
     </Stack>
-    {#if journal === null}
-      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
-    {:else if !journal.ok}
-      <Notice
-        lead={failureLead(journal.failure, t)}
-        detail={failureDetail(journal.failure, t)}
-      />
-    {:else}
-      {#if journalDenied > 0}
-        <Text size="sm" tone="mu">
-          {journalDenied === 1
-            ? t("privacy.journal.denied.one", { count: journalDenied })
-            : t("privacy.journal.denied.many", { count: journalDenied })}
-        </Text>
-      {/if}
-      {#if journalUnreadable > 0}
-        <Text size="sm" tone="mu">
-          {journalUnreadable === 1
-            ? t("privacy.journal.unreadable.one", { count: journalUnreadable })
-            : t("privacy.journal.unreadable.many", { count: journalUnreadable })}
-        </Text>
-      {/if}
-      <DataTable
-        label={t("privacy.journal.tableLabel")}
-        wrap
-        compactWrap
-        columns={journalColumns}
-        rows={journalRows}
-        rowKey={(call) => `${call.time}|${call.connection}|${call.person}|${call.session}`}
-        cell={journalCell}
-      />
-      {#if journalRows.length === 0}
-        <Text size="xs" tone="di">{t("privacy.journal.none")}</Text>
-      {/if}
-    {/if}
+    <DaemonSection resource={journal} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+      {#snippet content()}
+        {#if journalDenied > 0}
+          <Text size="sm" tone="mu">
+            {journalDenied === 1
+              ? t("privacy.journal.denied.one", { count: journalDenied })
+              : t("privacy.journal.denied.many", { count: journalDenied })}
+          </Text>
+        {/if}
+        {#if journalUnreadable > 0}
+          <Text size="sm" tone="mu">
+            {journalUnreadable === 1
+              ? t("privacy.journal.unreadable.one", { count: journalUnreadable })
+              : t("privacy.journal.unreadable.many", { count: journalUnreadable })}
+          </Text>
+        {/if}
+        <DataTable
+          label={t("privacy.journal.tableLabel")}
+          wrap
+          compactWrap
+          columns={journalColumns}
+          rows={journalRows}
+          rowKey={(call) => `${call.time}|${call.connection}|${call.person}|${call.session}`}
+          cell={journalCell}
+        />
+        {#if journalRows.length === 0}
+          <Text size="xs" tone="di">{t("privacy.journal.none")}</Text>
+        {/if}
+      {/snippet}
+    </DaemonSection>
   </Stack>
 
   <Stack direction="column" gap={3}>
@@ -386,30 +341,25 @@ async function removeShare(share: ConnectionShare) {
       <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.requests.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.requests.intro")}</Text>
     </Stack>
-    {#if requests === null}
-      <Text tone="di">{daemonOnline ? t("privacy.loading") : t("privacy.offline")}</Text>
-    {:else if !requests.ok}
-      <Notice
-        lead={failureLead(requests.failure, t)}
-        detail={failureDetail(requests.failure, t)}
-      />
-    {:else}
-      <DataTable
-        label={t("privacy.requests.tableLabel")}
-        wrap
-        compactWrap
-        columns={requestColumns}
-        rows={requestRows}
-        rowKey={(request) => request.id}
-        cell={requestCell}
-      />
-      {#if requests.items.length === 0}
-        <Text size="xs" tone="di">{t("privacy.requests.none")}</Text>
-      {:else}
-        <Text size="xs" tone="di">{t("privacy.requests.hint")}</Text>
-        <Preformatted text={approvalAnswerCommands(t)} />
-      {/if}
-    {/if}
+    <DaemonSection resource={requests} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+      {#snippet content()}
+        <DataTable
+          label={t("privacy.requests.tableLabel")}
+          wrap
+          compactWrap
+          columns={requestColumns}
+          rows={requestRows}
+          rowKey={(request) => request.id}
+          cell={requestCell}
+        />
+        {#if requestRows.length === 0}
+          <Text size="xs" tone="di">{t("privacy.requests.none")}</Text>
+        {:else}
+          <Text size="xs" tone="di">{t("privacy.requests.hint")}</Text>
+          <Preformatted text={approvalAnswerCommands(t)} />
+        {/if}
+      {/snippet}
+    </DaemonSection>
   </Stack>
 
   <Text size="sm" tone="di">{t("privacy.footer")}</Text>

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -17,10 +16,8 @@ import {
 } from "../lib/ui";
 import { wordInitials } from "../model/agents";
 import { loadSkills } from "../model/creation";
-import { failureDetail, failureLead } from "../model/failure";
+import { daemonResource, isStale, readingOfListing } from "../model/daemonResource.svelte";
 import { formatDateTime } from "../model/format";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing } from "../model/listing";
 import {
   filterSkills,
   learnedSkillsAwaitingApproval,
@@ -31,6 +28,7 @@ import {
   skillTint,
 } from "../model/skills";
 import { clockOfDay } from "../model/time";
+import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -39,47 +37,24 @@ interface Props {
 let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
-let library = $state<Listing<SkillOption> | null>(null);
-let lastRead = $state<number | null>(null);
+const library = daemonResource(() => loadSkills(language).then(readingOfListing));
 let origin = $state<SkillFilter>("all");
 let query = $state("");
 let picked = $state<string | null>(null);
-const startLoad = latestRequests();
 
-const items = $derived(library?.ok ? library.items : []);
+const items = $derived(library.value ?? []);
 const learnedCount = $derived(items.filter((skill) => skill.origin === "learned").length);
 const installedCount = $derived(items.filter((skill) => skill.origin === "installed").length);
 const awaitingReview = $derived(learnedSkillsAwaitingApproval(items).length);
 const visible = $derived(filterSkills(items, origin, query));
 const qualifiers = $derived(skillQualifiers(items));
 const selected = $derived(visible.find((skill) => skill.name === picked) ?? visible[0] ?? null);
-const stale = $derived(!daemonOnline && lastRead !== null);
+const stale = $derived(isStale(daemonOnline, library.readAt));
 const filterOptions = $derived<{ value: SkillFilter; label: string }[]>([
   { value: "all", label: t("skills.filter.all") },
   { value: "learned", label: t("skills.filter.learned") },
   { value: "installed", label: t("skills.filter.installed") },
 ]);
-
-$effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void load();
-    });
-  }
-});
-
-async function load() {
-  await applyLatest(
-    startLoad,
-    () => loadSkills(language),
-    (skills) => {
-      library = skills;
-      if (skills.ok) {
-        lastRead = Date.now();
-      }
-    },
-  );
-}
 
 function originLabel(skill: SkillOption): string {
   if (skill.origin === "learned") {
@@ -120,20 +95,14 @@ function sharingLabel(approved: boolean): string {
     <Notice lead={t("skills.stale")} />
   {/if}
   <Stack direction="row" gap={3} align="center">
-    {#if lastRead !== null}
-      <Text size="xs" tone="di" numeric>{t("skills.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
+    {#if library.readAt !== null}
+      <Text size="xs" tone="di" numeric>{t("skills.lastRead", { time: clockOfDay(library.readAt, language) })}</Text>
     {/if}
-    <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={load}>{t("skills.reload")}</Button>
+    <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={() => void library.reload()}>{t("skills.reload")}</Button>
   </Stack>
 
-  {#if library === null}
-    <Text tone="di">{daemonOnline ? t("skills.loading") : t("skills.offline")}</Text>
-  {:else if !library.ok}
-    <Notice
-      lead={failureLead(library.failure, t)}
-      detail={failureDetail(library.failure, t)}
-    />
-  {:else}
+  <DaemonSection resource={library} {daemonOnline} loadingKey="skills.loading" offlineKey="skills.offline">
+  {#snippet content()}
     <Stack direction="row" gap={3}>
       <Kpi
         glyph={WandSparkles}
@@ -237,5 +206,6 @@ function sharingLabel(approved: boolean): string {
         </Stack>
       {/if}
     </Stack>
-  {/if}
+  {/snippet}
+  </DaemonSection>
 </Stack>

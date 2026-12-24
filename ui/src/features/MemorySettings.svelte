@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import { type Failure, runCommandFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -18,22 +17,17 @@ import {
   Text,
 } from "../lib/ui";
 import { loadSkills } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
-import { type HealthCheck, type HealthSnapshot, noticeLook, stateLook } from "../model/health";
+import { type HealthCheck, noticeLook, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
-import { applyLatest, latestRequests } from "../model/latestRequests";
 import { learnWriteArgv, readLearnSetting } from "../model/learn";
-import type { Listing, Reading } from "../model/listing";
-import { memoryBackends, staleMemoryKey } from "../model/memory";
+import type { Listing } from "../model/listing";
+import { memoryBackends } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
-import {
-  learnedSkills,
-  learnedSkillsAwaitingApproval,
-  type SkillOption,
-  skillQualifiers,
-} from "../model/skills";
-import { clockOfDay } from "../model/time";
+import { learnedSkills, learnedSkillsAwaitingApproval, skillQualifiers } from "../model/skills";
+import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
   health: HealthSource;
@@ -43,38 +37,21 @@ interface Props {
 let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
-let reading = $state<Reading<HealthSnapshot> | null>(null);
-let lastRead = $state<number | null>(null);
-let skills = $state<Listing<SkillOption> | null>(null);
-let learn = $state<Reading<boolean> | null>(null);
+const snapshot = daemonResource(() => health.readSnapshot(language));
+const skills = daemonResource(() => loadSkills(language).then(readingOfListing));
+const learn = daemonResource(() => readLearnSetting(language));
 let learnFailure = $state<Failure | null>(null);
-const learnValue = $derived(learn?.ok ? learn.value : false);
 let query = $state("");
 let found = $state<Listing<MemoryHit> | null>(null);
-const startLoad = latestRequests();
-const startSkillsLoad = latestRequests();
-const startLearnLoad = latestRequests();
-
-const backends = $derived(reading?.ok ? memoryBackends(reading.value) : []);
-const staleKey = $derived(staleMemoryKey(daemonOnline, reading));
-const learned = $derived(skills?.ok ? learnedSkills(skills.items).length : 0);
-const awaiting = $derived(skills?.ok ? learnedSkillsAwaitingApproval(skills.items) : []);
-const qualifiers = $derived(skillQualifiers(skills?.ok ? skills.items : []));
+const skillItems = $derived(skills.value ?? []);
+const learned = $derived(learnedSkills(skillItems).length);
+const awaiting = $derived(learnedSkillsAwaitingApproval(skillItems));
+const qualifiers = $derived(skillQualifiers(skillItems));
 const searched = $derived(query.trim());
 const memoryColumns: DataColumn[] = $derived([
   { key: "kind", label: t("memory.column.type"), width: "16%" },
   { key: "title", label: t("memory.column.memory"), width: "84%" },
 ]);
-
-$effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void load();
-      void loadLearnedSkills();
-      void loadLearn();
-    });
-  }
-});
 
 $effect(() => {
   const text = searched;
@@ -96,42 +73,9 @@ $effect(() => {
   };
 });
 
-async function load() {
-  await applyLatest(
-    startLoad,
-    () => health.readSnapshot(language),
-    (next) => {
-      reading = next;
-      if (next.ok) {
-        lastRead = Date.now();
-      }
-    },
-  );
-}
-
-async function loadLearn() {
-  await applyLatest(
-    startLearnLoad,
-    () => readLearnSetting(language),
-    (next) => {
-      learn = next;
-    },
-  );
-}
-
 async function setLearn(enabled: boolean) {
   learnFailure = await runCommandFailure(learnWriteArgv(enabled), language);
-  await loadLearn();
-}
-
-async function loadLearnedSkills() {
-  await applyLatest(
-    startSkillsLoad,
-    () => loadSkills(language),
-    (next) => {
-      skills = next;
-    },
-  );
+  await learn.reload();
 }
 </script>
 
@@ -158,39 +102,27 @@ async function loadLearnedSkills() {
     <Text as="h2" size="lg" weight={600}>{t("memory.title")}</Text>
     <Text size="md" tone="mu">{t("memory.intro")}</Text>
   </Stack>
-  {#if reading === null}
-    <Text tone="di">{daemonOnline ? t("memory.loading") : t("memory.offline")}</Text>
-  {:else}
-    {#if staleKey !== null}
-      <Notice lead={t(staleKey)} />
-    {/if}
-    {#if lastRead !== null}
-      <Text size="xs" tone="di" numeric>{t("memory.lastRead", { time: clockOfDay(lastRead, language) })}</Text>
-    {/if}
-    {#if !reading.ok}
-      <Notice
-        lead={failureLead(reading.failure, t)}
-        detail={failureDetail(reading.failure, t)}
-      />
-    {:else}
+  <DaemonSection
+    resource={snapshot}
+    {daemonOnline}
+    loadingKey="memory.loading"
+    offlineKey="memory.offline"
+    staleKey="memory.stale"
+    readKey="memory.lastRead"
+    emptyKey="memory.none"
+    isEmpty={(snap) => memoryBackends(snap).length === 0}
+  >
+    {#snippet content(snap)}
       <Text size="xs" tone="di">{t("memory.backends")}</Text>
       <Stack direction="column" gap={3}>
-        {#each backends as check (check.name)}
+        {#each memoryBackends(snap) as check (check.name)}
           {@render backendCard(check)}
         {/each}
       </Stack>
-      {#if backends.length === 0}
-        <Text tone="di">{t("memory.none")}</Text>
-      {/if}
-    {/if}
-  {/if}
-  {#if skills !== null}
-    {#if !skills.ok}
-      <Notice
-        lead={failureLead(skills.failure, t)}
-        detail={failureDetail(skills.failure, t)}
-      />
-    {:else}
+    {/snippet}
+  </DaemonSection>
+  <DaemonSection resource={skills} {daemonOnline}>
+    {#snippet content()}
       <Card grow>
         <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
           <Text size="xs" tone="di">{t("memory.kpi.skills")}</Text>
@@ -200,31 +132,26 @@ async function loadLearnedSkills() {
           </Stack>
         </Stack>
       </Card>
-    {/if}
-  {/if}
-  {#if learn !== null}
+    {/snippet}
+  </DaemonSection>
+  {#if learn.reading !== null}
     <Stack direction="column" gap={2}>
       <Text size="md" weight={500} tone="mu">{t("memory.recall.title")}</Text>
       <Card flush>
-        {#if learnFailure !== null}
-          <Stack paddingCss="var(--space-12) var(--space-14)">
-            <Notice lead={failureLead(learnFailure, t)} detail={failureDetail(learnFailure, t)} />
-          </Stack>
-        {/if}
-        {#if learn.ok}
-          <SettingRow title={t("memory.learn.title")} description={t("memory.learn.intro")}>
-            {#snippet control()}
-              <Switch checked={learnValue} label={t("memory.learn.title")} onchange={setLearn} />
-            {/snippet}
-          </SettingRow>
-        {:else}
-          <Stack paddingCss="var(--space-12) var(--space-14)">
-            <Notice
-              lead={failureLead(learn.failure, t)}
-              detail={failureDetail(learn.failure, t)}
-            />
-          </Stack>
-        {/if}
+        <DaemonSection resource={learn} {daemonOnline} inset>
+          {#snippet content(enabled)}
+            {#if learnFailure !== null}
+              <Stack paddingCss="var(--space-12) var(--space-14)">
+                <Notice lead={failureLead(learnFailure, t)} detail={failureDetail(learnFailure, t)} />
+              </Stack>
+            {/if}
+            <SettingRow title={t("memory.learn.title")} description={t("memory.learn.intro")}>
+              {#snippet control()}
+                <Switch checked={enabled} label={t("memory.learn.title")} onchange={setLearn} />
+              {/snippet}
+            </SettingRow>
+          {/snippet}
+        </DaemonSection>
       </Card>
     </Stack>
   {/if}
@@ -258,7 +185,7 @@ async function loadLearnedSkills() {
       </DataTable>
     {/if}
   </Card>
-  {#if skills?.ok}
+  {#if skills.reading?.ok === true}
     <Card flush>
       {#snippet header()}
         <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.skills.title")}</Text></Stack>
