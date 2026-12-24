@@ -19,8 +19,8 @@ import {
   deviceRevokeCommand,
   deviceStatusLook,
   distinctRecipients,
+  oldestRead,
   type PendingPairing,
-  pageRead,
   requestAge,
   shareKindKey,
   shareLevelKey,
@@ -37,15 +37,16 @@ interface Props {
 let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
-const access = daemonResource(() => loadDeviceListing(language));
-const requests = daemonResource(() => loadApprovalRequests(language).then(readingOfListing));
-const shares = daemonResource(() => loadConnectionShares(language).then(readingOfListing));
-const journal = daemonResource(() => loadConnectionJournal(language));
+const online = { online: () => daemonOnline };
+const access = daemonResource(() => loadDeviceListing(language), online);
+const requests = daemonResource(() => loadApprovalRequests(language).then(readingOfListing), online);
+const shares = daemonResource(() => loadConnectionShares(language).then(readingOfListing), online);
+const journal = daemonResource(() => loadConnectionJournal(language), online);
 let pairing = $state(false);
 let removing = $state<string | null>(null);
 let removeFailure = $state<Failure | null>(null);
 
-const pageReadAt = $derived(pageRead(access.reading, requests.reading, shares.reading) ? access.readAt : null);
+const pageReadAt = $derived(oldestRead([access.readAt, requests.readAt, shares.readAt, journal.readAt]));
 const deviceRows = $derived(access.value?.devices ?? []);
 const requestRows = $derived(requests.value ?? []);
 const shareRows = $derived(shares.value ?? []);
@@ -104,7 +105,7 @@ async function removeShare(share: ConnectionShare) {
   try {
     removeFailure = outcomeFailure(await runCommand(shareRemoveArgs(share), language));
     if (removeFailure === null) {
-      await shares.reload();
+      await reloadAll();
     }
   } catch (error) {
     removeFailure = { code: "request_invalid", detail: error instanceof Error ? error.message : String(error) };
@@ -228,7 +229,7 @@ async function removeShare(share: ConnectionShare) {
       <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.shares.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.shares.intro")}</Text>
     </Stack>
-    <DaemonSection resource={shares} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+    <DaemonSection resource={shares} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
         <DataTable
           label={t("privacy.shares.tableLabel")}
@@ -266,7 +267,7 @@ async function removeShare(share: ConnectionShare) {
         </Stack>
       </Card>
     {/if}
-    <DaemonSection resource={access} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+    <DaemonSection resource={access} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content(devices)}
         {#if devices.pending !== null}
           {@const pending = devices.pending}
@@ -304,7 +305,7 @@ async function removeShare(share: ConnectionShare) {
       <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.journal.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.journal.intro")}</Text>
     </Stack>
-    <DaemonSection resource={journal} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+    <DaemonSection resource={journal} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
         {#if journalDenied > 0}
           <Text size="sm" tone="mu">
@@ -341,7 +342,7 @@ async function removeShare(share: ConnectionShare) {
       <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.requests.title")}</Text>
       <Text size="sm" tone="di">{t("privacy.requests.intro")}</Text>
     </Stack>
-    <DaemonSection resource={requests} {daemonOnline} loadingKey="privacy.loading" offlineKey="privacy.offline">
+    <DaemonSection resource={requests} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
         <DataTable
           label={t("privacy.requests.tableLabel")}

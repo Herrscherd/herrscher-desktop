@@ -1,40 +1,41 @@
+import { untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { applyLatest, latestRequests } from "./latestRequests";
 import type { Listing, Reading } from "./listing";
-import { maxRevisionAttempts } from "./profileSync";
 
 export type Settled<V> =
   | { kind: "none" }
   | { kind: "value"; value: V; readAt: number }
   | { kind: "failure"; failure: Failure; last: { value: V; readAt: number } | null };
 
-export type RevisionWrite =
-  | { kind: "saved" }
-  | { kind: "refused"; reason: string }
-  | { kind: "failed"; failure: Failure };
-
-export type WriteSettlement =
-  | { kind: "saved" }
-  | { kind: "refused"; reason: string }
-  | { kind: "conflict" }
-  | { kind: "failed"; failure: Failure };
-
-export interface DaemonResourceOptions<V> {
-  revisionOf?: (value: V) => string | null;
+export interface DaemonResourceOptions {
+  online: () => boolean;
   now?: () => number;
 }
 
 export class DaemonResource<V> {
   #load: () => Promise<Reading<V>>;
-  #options: DaemonResourceOptions<V>;
+  #online: () => boolean;
+  #now: () => number;
   #start = latestRequests();
   #settled = $state.raw<Settled<V>>({ kind: "none" });
   #pending = $state(false);
-  #queue: Promise<unknown> = Promise.resolve();
 
-  constructor(load: () => Promise<Reading<V>>, options: DaemonResourceOptions<V> = {}) {
+  constructor(load: () => Promise<Reading<V>>, options: DaemonResourceOptions) {
     this.#load = load;
-    this.#options = options;
+    this.#online = options.online;
+    this.#now = options.now ?? Date.now;
+    $effect(() => {
+      if (this.#online()) {
+        untrack(() => {
+          void this.reload();
+        });
+      }
+    });
+  }
+
+  get online(): boolean {
+    return this.#online();
   }
 
   get pending(): boolean {
@@ -61,6 +62,10 @@ export class DaemonResource<V> {
     return settled.kind === "failure" ? (settled.last?.readAt ?? null) : null;
   }
 
+  get stale(): boolean {
+    return isStale(this.#online(), this.readAt);
+  }
+
   get reading(): Reading<V> | null {
     const settled = this.#settled;
     if (settled.kind === "value") {
@@ -77,42 +82,6 @@ export class DaemonResource<V> {
     });
   }
 
-  write(attempt: (revision: string) => Promise<RevisionWrite>): Promise<WriteSettlement> {
-    const run = this.#queue.then(() => this.#writeRevisioned(attempt));
-    this.#queue = run.catch(() => undefined);
-    return run;
-  }
-
-  async #writeRevisioned(
-    attempt: (revision: string) => Promise<RevisionWrite>,
-  ): Promise<WriteSettlement> {
-    for (let round = 1; round <= maxRevisionAttempts; round += 1) {
-      const known = this.#revision();
-      if (known === null) {
-        return { kind: "failed", failure: { code: "reply_unreadable", detail: "revision" } };
-      }
-      const result = await attempt(known);
-      if (result.kind === "failed") {
-        return result;
-      }
-      await this.reload();
-      if (result.kind === "saved") {
-        return { kind: "saved" };
-      }
-      if (this.#revision() === known) {
-        return { kind: "refused", reason: result.reason };
-      }
-    }
-    return { kind: "conflict" };
-  }
-
-  #revision(): string | null {
-    const value = this.value;
-    return value === null || this.#options.revisionOf === undefined
-      ? null
-      : this.#options.revisionOf(value);
-  }
-
   #readSafely = async (): Promise<Reading<V>> => {
     try {
       return await this.#load();
@@ -122,13 +91,12 @@ export class DaemonResource<V> {
   };
 
   #settle(reading: Reading<V>): void {
-    const readAt = (this.#options.now ?? Date.now)();
+    const readAt = this.#now();
     if (reading.ok) {
       this.#settled = { kind: "value", value: reading.value, readAt };
       return;
     }
-    const last = this.#settledValue();
-    this.#settled = { kind: "failure", failure: reading.failure, last };
+    this.#settled = { kind: "failure", failure: reading.failure, last: this.#settledValue() };
   }
 
   #settledValue(): { value: V; readAt: number } | null {
@@ -142,7 +110,7 @@ export class DaemonResource<V> {
 
 export function daemonResource<V>(
   load: () => Promise<Reading<V>>,
-  options: DaemonResourceOptions<V> = {},
+  options: DaemonResourceOptions,
 ): DaemonResource<V> {
   return new DaemonResource(load, options);
 }

@@ -1,15 +1,14 @@
 <script lang="ts" generics="V">
-import { type Snippet, untrack } from "svelte";
+import type { Snippet } from "svelte";
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { Notice, Stack, Text } from "../lib/ui";
-import { type DaemonResource, isStale, sectionState } from "../model/daemonResource.svelte";
+import { type DaemonResource, sectionState } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { clockOfDay } from "../model/time";
 
 interface Props {
   resource: DaemonResource<V>;
-  daemonOnline: boolean;
   loadingKey?: MessageKey;
   loading?: Snippet;
   offlineKey?: MessageKey;
@@ -23,7 +22,6 @@ interface Props {
 
 let {
   resource,
-  daemonOnline,
   loadingKey,
   loading,
   offlineKey,
@@ -39,16 +37,8 @@ const { language, t } = useLocale();
 const value = $derived(resource.value);
 const failure = $derived(resource.failure);
 const readAt = $derived(resource.readAt);
-const view = $derived(sectionState(daemonOnline, value, failure));
-const stale = $derived(isStale(daemonOnline, readAt));
-
-$effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void resource.reload();
-    });
-  }
-});
+const view = $derived(sectionState(resource.online, value, failure));
+const stale = $derived(resource.stale);
 </script>
 
 {#snippet padded(children: Snippet)}

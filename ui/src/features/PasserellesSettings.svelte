@@ -19,7 +19,7 @@ interface Props {
 let { registry, daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
-const gateways = daemonResource(() => health.readGatewayChecks(language));
+const gateways = daemonResource(() => health.readGatewayChecks(language), { online: () => daemonOnline });
 </script>
 
 <Stack direction="column" gap={4}>
@@ -29,7 +29,6 @@ const gateways = daemonResource(() => health.readGatewayChecks(language));
   </Stack>
   <DaemonSection
     resource={gateways}
-    {daemonOnline}
     loadingKey="gateways.loading"
     offlineKey="gateways.offline"
     staleKey="gateways.stale"

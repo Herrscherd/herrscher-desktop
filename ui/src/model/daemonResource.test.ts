@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daemonResource, isStale, readingOfListing, sectionState } from "./daemonResource.svelte";
 import type { Listing, Reading } from "./listing";
-import { maxRevisionAttempts } from "./profileSync";
-
-interface Doc {
-  rev: string;
-  body: string;
-}
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;
@@ -38,10 +32,12 @@ function readsOf<T>(...readings: Reading<T>[]): () => Promise<Reading<T>> {
 }
 
 const down = { code: "daemon_unreachable" as const, detail: "socket" };
+const live = { online: () => true };
+const offline = { online: () => false };
 
 describe("daemonResource reads", () => {
   it("starts with no value, no failure and no read instant", () => {
-    const resource = daemonResource(async () => ({ ok: true, value: 1 }));
+    const resource = daemonResource(async () => ({ ok: true, value: 1 }), live);
     expect(resource.value).toBeNull();
     expect(resource.failure).toBeNull();
     expect(resource.readAt).toBeNull();
@@ -50,7 +46,7 @@ describe("daemonResource reads", () => {
 
   it("keeps the value and the instant of the last successful read", async () => {
     const time = clock(100);
-    const resource = daemonResource(readsOf<number>({ ok: true, value: 7 }), { now: time.now });
+    const resource = daemonResource(readsOf<number>({ ok: true, value: 7 }), { ...live, now: time.now });
     await resource.reload();
     expect(resource.value).toBe(7);
     expect(resource.readAt).toBe(100);
@@ -67,7 +63,7 @@ describe("daemonResource reads", () => {
         throw new Error("no answer left");
       }
       return next;
-    });
+    }, live);
     const older = resource.reload();
     const newer = resource.reload();
     second.resolve({ ok: true, value: 2 });
@@ -81,7 +77,7 @@ describe("daemonResource reads", () => {
     const time = clock(100);
     const resource = daemonResource(
       readsOf<string>({ ok: true, value: "kept" }, { ok: false, failure: down }),
-      { now: time.now },
+      { ...live, now: time.now },
     );
     await resource.reload();
     time.set(200);
@@ -95,7 +91,7 @@ describe("daemonResource reads", () => {
   it("turns an exception from the load into a pipe_broken failure", async () => {
     const resource = daemonResource<number>(async () => {
       throw new Error("boom");
-    });
+    }, live);
     await resource.reload();
     expect(resource.value).toBeNull();
     expect(resource.failure?.code).toBe("pipe_broken");
@@ -105,6 +101,7 @@ describe("daemonResource reads", () => {
   it("clears the failure once the daemon answers again", async () => {
     const resource = daemonResource(
       readsOf<number>({ ok: false, failure: down }, { ok: true, value: 3 }),
+      live,
     );
     await resource.reload();
     expect(resource.failure).toEqual(down);
@@ -115,7 +112,7 @@ describe("daemonResource reads", () => {
 
   it("is pending from the reload until the latest read settles", async () => {
     const answer = deferred<Reading<number>>();
-    const resource = daemonResource(() => answer.promise);
+    const resource = daemonResource(() => answer.promise, live);
     const done = resource.reload();
     expect(resource.pending).toBe(true);
     answer.resolve({ ok: true, value: 1 });
@@ -150,100 +147,29 @@ describe("daemonResource section state", () => {
     expect(sectionState(false, null, down)).toBe("failure");
   });
 
-  it("is stale only while offline and after a successful read", () => {
+  it("is stale while offline once a value was read, even if a later read failed", async () => {
+    const resource = daemonResource(
+      readsOf<number>({ ok: true, value: 1 }, { ok: false, failure: down }),
+      offline,
+    );
+    await resource.reload();
+    expect(resource.stale).toBe(true);
+    await resource.reload();
+    expect(resource.failure).toEqual(down);
+    expect(resource.stale).toBe(true);
+  });
+
+  it("is not stale while online, nor while offline before any value was read", async () => {
+    const online = daemonResource(readsOf<number>({ ok: true, value: 1 }), live);
+    await online.reload();
+    expect(online.stale).toBe(false);
+    const never = daemonResource(readsOf<number>(), offline);
+    expect(never.stale).toBe(false);
+  });
+
+  it("is stale only while offline with a read instant", () => {
     expect(isStale(false, 100)).toBe(true);
     expect(isStale(true, 100)).toBe(false);
     expect(isStale(false, null)).toBe(false);
-  });
-});
-
-describe("daemonResource writes", () => {
-  it("saves with the revision it read, then reloads the new state", async () => {
-    const docs: Doc[] = [
-      { rev: "r1", body: "old" },
-      { rev: "r2", body: "new" },
-    ];
-    const resource = daemonResource(async () => ({ ok: true, value: docs.shift() as Doc }), {
-      revisionOf: (doc) => doc.rev,
-    });
-    await resource.reload();
-    const seen: string[] = [];
-    const settled = await resource.write(async (revision) => {
-      seen.push(revision);
-      return { kind: "saved" };
-    });
-    expect(settled).toEqual({ kind: "saved" });
-    expect(seen).toEqual(["r1"]);
-    expect(resource.value?.body).toBe("new");
-  });
-
-  it("reports a refused write when the revision did not move", async () => {
-    const resource = daemonResource(async () => ({ ok: true, value: { rev: "r1" } }), {
-      revisionOf: (doc: { rev: string }) => doc.rev,
-    });
-    await resource.reload();
-    const settled = await resource.write(async () => ({ kind: "refused", reason: "locked" }));
-    expect(settled).toEqual({ kind: "refused", reason: "locked" });
-  });
-
-  it("retries with the fresh revision when the revision moved", async () => {
-    let revision = 0;
-    const resource = daemonResource(async () => ({ ok: true, value: { rev: `r${revision}` } }), {
-      revisionOf: (doc: { rev: string }) => doc.rev,
-    });
-    await resource.reload();
-    const seen: string[] = [];
-    const settled = await resource.write(async (known) => {
-      seen.push(known);
-      if (seen.length === 1) {
-        revision += 1;
-        return { kind: "refused", reason: "moved" };
-      }
-      return { kind: "saved" };
-    });
-    expect(settled).toEqual({ kind: "saved" });
-    expect(seen).toEqual(["r0", "r1"]);
-  });
-
-  it("gives a conflict after the maximum attempts when the revision keeps moving", async () => {
-    let revision = 0;
-    const resource = daemonResource(async () => ({ ok: true, value: { rev: `r${revision}` } }), {
-      revisionOf: (doc: { rev: string }) => doc.rev,
-    });
-    await resource.reload();
-    let attempts = 0;
-    const settled = await resource.write(async () => {
-      attempts += 1;
-      revision += 1;
-      return { kind: "refused", reason: "moved" };
-    });
-    expect(settled).toEqual({ kind: "conflict" });
-    expect(attempts).toBe(maxRevisionAttempts);
-  });
-
-  it("returns a failed write as is, without reloading", async () => {
-    let loads = 0;
-    const resource = daemonResource(
-      async () => {
-        loads += 1;
-        return { ok: true, value: { rev: "r1" } };
-      },
-      { revisionOf: (doc: { rev: string }) => doc.rev },
-    );
-    await resource.reload();
-    const before = loads;
-    const settled = await resource.write(async () => ({ kind: "failed", failure: down }));
-    expect(settled).toEqual({ kind: "failed", failure: down });
-    expect(loads).toBe(before);
-  });
-
-  it("refuses to write when no revision is known", async () => {
-    const resource = daemonResource(async () => ({ ok: true, value: { rev: "r1" } }));
-    await resource.reload();
-    const settled = await resource.write(async () => ({ kind: "saved" }));
-    expect(settled).toEqual({
-      kind: "failed",
-      failure: { code: "reply_unreadable", detail: "revision" },
-    });
   });
 });

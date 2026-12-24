@@ -209,8 +209,9 @@ export function staleKey(daemonOnline: boolean, read: boolean): MessageKey | nul
   return read && !daemonOnline ? "privacy.stale" : null;
 }
 
-export function pageRead(...reads: ({ ok: boolean } | null)[]): boolean {
-  return reads.every((read) => read?.ok === true);
+export function oldestRead(readAts: (number | null)[]): number | null {
+  const known = readAts.filter((readAt): readAt is number => readAt !== null);
+  return known.length === readAts.length ? Math.min(...known) : null;
 }
 
 export function devicePairCommand(t: Translate): string {

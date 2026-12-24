@@ -37,9 +37,10 @@ interface Props {
 let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
-const snapshot = daemonResource(() => health.readSnapshot(language));
-const skills = daemonResource(() => loadSkills(language).then(readingOfListing));
-const learn = daemonResource(() => readLearnSetting(language));
+const online = { online: () => daemonOnline };
+const snapshot = daemonResource(() => health.readSnapshot(language), online);
+const skills = daemonResource(() => loadSkills(language).then(readingOfListing), online);
+const learn = daemonResource(() => readLearnSetting(language), online);
 let learnFailure = $state<Failure | null>(null);
 let query = $state("");
 let found = $state<Listing<MemoryHit> | null>(null);
@@ -104,7 +105,6 @@ async function setLearn(enabled: boolean) {
   </Stack>
   <DaemonSection
     resource={snapshot}
-    {daemonOnline}
     loadingKey="memory.loading"
     offlineKey="memory.offline"
     staleKey="memory.stale"
@@ -121,7 +121,7 @@ async function setLearn(enabled: boolean) {
       </Stack>
     {/snippet}
   </DaemonSection>
-  <DaemonSection resource={skills} {daemonOnline}>
+  <DaemonSection resource={skills}>
     {#snippet content()}
       <Card grow>
         <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
@@ -138,7 +138,7 @@ async function setLearn(enabled: boolean) {
     <Stack direction="column" gap={2}>
       <Text size="md" weight={500} tone="mu">{t("memory.recall.title")}</Text>
       <Card flush>
-        <DaemonSection resource={learn} {daemonOnline} inset>
+        <DaemonSection resource={learn} inset>
           {#snippet content(enabled)}
             {#if learnFailure !== null}
               <Stack paddingCss="var(--space-12) var(--space-14)">

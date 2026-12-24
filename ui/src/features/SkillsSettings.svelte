@@ -16,7 +16,7 @@ import {
 } from "../lib/ui";
 import { wordInitials } from "../model/agents";
 import { loadSkills } from "../model/creation";
-import { daemonResource, isStale, readingOfListing } from "../model/daemonResource.svelte";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { formatDateTime } from "../model/format";
 import {
   filterSkills,
@@ -37,7 +37,7 @@ interface Props {
 let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
-const library = daemonResource(() => loadSkills(language).then(readingOfListing));
+const library = daemonResource(() => loadSkills(language).then(readingOfListing), { online: () => daemonOnline });
 let origin = $state<SkillFilter>("all");
 let query = $state("");
 let picked = $state<string | null>(null);
@@ -49,7 +49,6 @@ const awaitingReview = $derived(learnedSkillsAwaitingApproval(items).length);
 const visible = $derived(filterSkills(items, origin, query));
 const qualifiers = $derived(skillQualifiers(items));
 const selected = $derived(visible.find((skill) => skill.name === picked) ?? visible[0] ?? null);
-const stale = $derived(isStale(daemonOnline, library.readAt));
 const filterOptions = $derived<{ value: SkillFilter; label: string }[]>([
   { value: "all", label: t("skills.filter.all") },
   { value: "learned", label: t("skills.filter.learned") },
@@ -91,7 +90,7 @@ function sharingLabel(approved: boolean): string {
     <Text size="md" tone="mu" maxWidthCss="var(--size-640)">{t("skills.intro")}</Text>
   </Stack>
 
-  {#if stale}
+  {#if library.stale}
     <Notice lead={t("skills.stale")} />
   {/if}
   <Stack direction="row" gap={3} align="center">
@@ -101,7 +100,7 @@ function sharingLabel(approved: boolean): string {
     <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={() => void library.reload()}>{t("skills.reload")}</Button>
   </Stack>
 
-  <DaemonSection resource={library} {daemonOnline} loadingKey="skills.loading" offlineKey="skills.offline">
+  <DaemonSection resource={library} loadingKey="skills.loading" offlineKey="skills.offline">
   {#snippet content()}
     <Stack direction="row" gap={3}>
       <Kpi

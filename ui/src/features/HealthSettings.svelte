@@ -16,7 +16,7 @@ interface Props {
 let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
-const snapshot = daemonResource(() => health.readSnapshot(language));
+const snapshot = daemonResource(() => health.readSnapshot(language), { online: () => daemonOnline });
 const current = $derived(snapshot.value);
 
 const verdict = $derived(current === null ? null : verdictLook(snapshotVerdict(current)));
@@ -47,7 +47,6 @@ const verdict = $derived(current === null ? null : verdictLook(snapshotVerdict(c
 
   <DaemonSection
     resource={snapshot}
-    {daemonOnline}
     emptyKey="health.none"
     isEmpty={(read) => checksByGroup(read).length === 0}
   >

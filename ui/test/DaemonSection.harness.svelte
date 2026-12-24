@@ -1,24 +1,22 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import type { Language } from "../i18n";
-import { provideLocale } from "../i18n/context";
-import { Text } from "../lib/ui";
-import type { DaemonResource } from "../model/daemonResource.svelte";
-import DaemonSection from "./DaemonSection.svelte";
+import type { Language } from "../src/i18n";
+import { provideLocale } from "../src/i18n/context";
+import { Text } from "../src/lib/ui";
+import type { DaemonResource } from "../src/model/daemonResource.svelte";
+import DaemonSection from "../src/features/DaemonSection.svelte";
 
 interface Props {
   language: Language;
   resource: DaemonResource<string[]>;
-  daemonOnline: boolean;
 }
 
-const { language, resource, daemonOnline }: Props = $props();
+const { language, resource }: Props = $props();
 provideLocale(untrack(() => language));
 </script>
 
 <DaemonSection
   {resource}
-  {daemonOnline}
   loadingKey="memory.loading"
   offlineKey="memory.offline"
   staleKey="memory.stale"
