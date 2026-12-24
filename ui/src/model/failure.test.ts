@@ -16,6 +16,7 @@ const codes: FailureCode[] = [
   "service_silent",
   "command_silent",
   "protocol_unsupported",
+  "bridge_rejected",
 ];
 
 const fr = translator("fr");
@@ -53,6 +54,15 @@ describe("failureDetail", () => {
       fr("daemon.noDetail"),
     );
     expect(failureDetail({ code: "daemon_unreachable", detail: "" }, en)).toBe(
+      en("daemon.noDetail"),
+    );
+  });
+
+  it("never shows the raw source label of an unreadable reply", () => {
+    expect(failureDetail({ code: "reply_unreadable", detail: "health" }, fr)).toBe(
+      fr("daemon.noDetail"),
+    );
+    expect(failureDetail({ code: "reply_unreadable", detail: "health" }, en)).toBe(
       en("daemon.noDetail"),
     );
   });

@@ -9,6 +9,7 @@ use daemon_link::{
     ServiceControl, locate_herrscher,
 };
 use serde::Serialize;
+use specta::Type;
 use tauri::State;
 use tauri::ipc::Channel;
 use tokio::sync::oneshot;
@@ -40,7 +41,7 @@ impl Link {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Type)]
 pub(crate) struct Failure {
     code: FailureCode,
     detail: String,
@@ -55,7 +56,7 @@ impl From<LinkError> for Failure {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum FollowEnd {
     Stopped,

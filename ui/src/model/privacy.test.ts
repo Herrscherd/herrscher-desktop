@@ -2,14 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n";
 import { argvOf } from "../verbs/argv";
 import { loadConnectionJournal } from "./creation";
-import type { Listing, Reading } from "./listing";
 import {
   type ApprovalRequest,
   approvalAnswerCommands,
   type ConnectionShare,
   certificateLook,
   connectionLogVerb,
-  type DeviceListing,
   devicePairCommand,
   devicePairingAnswerCommands,
   deviceRevokeCommand,
@@ -17,7 +15,7 @@ import {
   distinctRecipients,
   journalRowLimit,
   mergeJournal,
-  pageRead,
+  oldestRead,
   parseApprovalRequests,
   parseConnectionCalls,
   parseConnectionIds,
@@ -245,21 +243,13 @@ describe("staleKey", () => {
   });
 });
 
-describe("pageRead", () => {
-  const devices: Reading<DeviceListing> = { ok: true, value: { devices: [], pending: null } };
-  const requests: Listing<ApprovalRequest> = { ok: true, items: [] };
-  const shares: Listing<ConnectionShare> = { ok: true, items: [] };
-  const failed = {
-    ok: false as const,
-    failure: { code: "daemon_unreachable" as const, detail: "" },
-  };
+describe("oldestRead", () => {
+  it("dates the page by its oldest read once every section has been read", () => {
+    expect(oldestRead([300, 100, 200, 400])).toBe(100);
+  });
 
-  it("counts a read only when every listing loaded", () => {
-    expect(pageRead(devices, requests, shares)).toBe(true);
-    expect(pageRead(devices, failed, shares)).toBe(false);
-    expect(pageRead(failed, requests, shares)).toBe(false);
-    expect(pageRead(devices, requests, failed)).toBe(false);
-    expect(pageRead(null, requests, shares)).toBe(false);
+  it("dates nothing until every section has been read at least once", () => {
+    expect(oldestRead([300, null, 200, 400])).toBeNull();
   });
 });
 

@@ -2,6 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+use specta::Type;
 
 const EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
 const MOST_IMAGES: usize = 1000;
@@ -20,7 +21,7 @@ pub(crate) enum ImageFilesError {
     NotUnicode(String),
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum ImageFilesCode {
     NotAbsolute,
@@ -30,7 +31,7 @@ pub(crate) enum ImageFilesCode {
     NotUnicode,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Type)]
 pub(crate) struct ImageFilesFailure {
     code: ImageFilesCode,
     detail: String,

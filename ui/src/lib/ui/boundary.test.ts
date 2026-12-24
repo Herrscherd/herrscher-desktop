@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { parse } from "svelte/compiler";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -186,11 +186,15 @@ const storedValueExceptions: readonly StoredValueException[] = [
   },
 ];
 
-function filesUnder(directory: string, extensions: readonly string[]): string[] {
+function filesUnder(
+  directory: string,
+  extensions: readonly string[],
+  skippedDirectory: string | null = libraryRoot,
+): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      return path === libraryRoot ? [] : filesUnder(path, extensions);
+      return path === skippedDirectory ? [] : filesUnder(path, extensions, skippedDirectory);
     }
     return extensions.some((extension) => entry.name.endsWith(extension)) ? [path] : [];
   });
@@ -340,6 +344,20 @@ function unexcepted(relativePath: string, source: string): string[] {
 
 const svelteSources = filesUnder(sourceRoot, [".svelte"]);
 
+const bridgeRoot = join(sourceRoot, "bridge");
+
+const boundaryTest = join(libraryRoot, "boundary.test.ts");
+
+function tauriReferences(source: string): string[] {
+  return [...source.matchAll(/@tauri-apps\/api|__TAURI/g)].map((match) => match[0]);
+}
+
+function outsideBridgeSources(): string[] {
+  return filesUnder(sourceRoot, [".ts", ".svelte", ".js", ".json", ".html", ".css"], null).filter(
+    (file) => !file.startsWith(bridgeRoot + sep) && file !== boundaryTest,
+  );
+}
+
 describe("app code outside lib/ui", () => {
   it("has screens, scripts and style sheets to check", () => {
     expect(svelteSources.length).toBeGreaterThan(0);
@@ -353,6 +371,35 @@ describe("app code outside lib/ui", () => {
       expect(nativeTags(readFileSync(file, "utf8"))).toEqual([]);
     },
   );
+
+  it.each(outsideBridgeSources().map((file) => [relative(sourceRoot, file), file]))(
+    "%s reaches Tauri only through the bridge",
+    (_, file) => {
+      expect(tauriReferences(readFileSync(file, "utf8"))).toEqual([]);
+    },
+  );
+
+  it("finds every form of a Tauri reference, and nothing else", () => {
+    expect(tauriReferences('import { invoke } from "@tauri-apps/api/core";')).toEqual([
+      "@tauri-apps/api",
+    ]);
+    expect(tauriReferences('import * as core from "@tauri-apps/api/core";')).toEqual([
+      "@tauri-apps/api",
+    ]);
+    expect(tauriReferences('const core = await import("@tauri-apps/api/core");')).toEqual([
+      "@tauri-apps/api",
+    ]);
+    expect(
+      tauriReferences('const { invoke: call } = await import("@tauri-apps/api/webview");'),
+    ).toEqual(["@tauri-apps/api"]);
+    expect(tauriReferences('await window.__TAURI_INTERNALS__.invoke("daemon_start");')).toEqual([
+      "__TAURI",
+    ]);
+    expect(tauriReferences('await window["__TAURI_INTERNALS__"].invoke("daemon_start");')).toEqual([
+      "__TAURI",
+    ]);
+    expect(tauriReferences("await commands.daemonStart(); invoke('daemon_start');")).toEqual([]);
+  });
 
   it.each(
     [svelteSources, scriptFiles(), styleSheets()]

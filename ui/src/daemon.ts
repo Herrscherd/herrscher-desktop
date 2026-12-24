@@ -1,40 +1,57 @@
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "./bridge/channel";
+import type {
+  Failure as BridgeFailure,
+  FailureCode as BridgeFailureCode,
+  CommandReply,
+} from "./bridge/commands";
+import { commands } from "./bridge/commands";
 import { fixtureRequested, loadFixture } from "./fixture/gate";
 import type { Language } from "./i18n";
 import type { EventCursor } from "./protocol/types";
 
-export type FailureCode =
-  | "proxy_missing"
-  | "request_invalid"
-  | "pipe_broken"
-  | "daemon_unreachable"
-  | "reply_unreadable"
-  | "command_refused"
-  | "stream_ended"
-  | "listener_gone"
-  | "service_refused"
-  | "service_silent"
-  | "command_silent"
-  | "protocol_unsupported";
+export type { CommandReply };
 
-export interface Failure {
-  code: FailureCode;
-  detail: string;
-}
+const bridgeFailureCodes: Record<BridgeFailureCode, true> = {
+  proxy_missing: true,
+  request_invalid: true,
+  pipe_broken: true,
+  daemon_unreachable: true,
+  reply_unreadable: true,
+  stream_ended: true,
+  listener_gone: true,
+  service_refused: true,
+  service_silent: true,
+  command_silent: true,
+  protocol_unsupported: true,
+};
 
-export type CommandReply =
-  | { kind: "done"; text: string; notice: string | null; output: string | null }
-  | { kind: "refused"; reason: string; notice: string | null };
+type InterfaceFailureCode = "command_refused" | "bridge_rejected";
+
+export type FailureCode = BridgeFailureCode | InterfaceFailureCode;
+
+export type Failure = Omit<BridgeFailure, "code"> & { code: FailureCode };
 
 export type FollowEnd = { kind: "stopped" } | ({ kind: "failed" } & Failure);
 
 export type CommandOutcome = { ok: true; reply: CommandReply } | { ok: false; failure: Failure };
 
-function asFailure(error: unknown): Failure {
-  if (typeof error === "object" && error !== null && "code" in error && "detail" in error) {
-    return error as Failure;
+function isBridgeFailureCode(code: unknown): code is BridgeFailureCode {
+  return typeof code === "string" && Object.hasOwn(bridgeFailureCodes, code);
+}
+
+function isBridgeFailure(error: unknown): error is BridgeFailure {
+  if (typeof error !== "object" || error === null) {
+    return false;
   }
-  return { code: "pipe_broken", detail: String(error) };
+  const { code, detail } = error as { code?: unknown; detail?: unknown };
+  return isBridgeFailureCode(code) && typeof detail === "string";
+}
+
+function asFailure(error: unknown): Failure {
+  if (isBridgeFailure(error)) {
+    return error;
+  }
+  return { code: "bridge_rejected", detail: String(error) };
 }
 
 export async function runCommand(argv: string[], lang: Language): Promise<CommandOutcome> {
@@ -43,7 +60,7 @@ export async function runCommand(argv: string[], lang: Language): Promise<Comman
     return fixtureOutcome;
   }
   try {
-    const reply = await invoke<CommandReply>("daemon_command", { argv, lang });
+    const reply = await commands.daemonCommand(argv, lang);
     return { ok: true, reply };
   } catch (error) {
     return { ok: false, failure: asFailure(error) };
@@ -67,7 +84,7 @@ export async function startDaemon(): Promise<StartOutcome> {
     return { ok: true };
   }
   try {
-    await invoke<null>("daemon_start");
+    await commands.daemonStart();
     return { ok: true };
   } catch (error) {
     return { ok: false, failure: asFailure(error) };
@@ -102,9 +119,9 @@ export function followEvents(
     return { ended: new Promise<FollowEnd>(() => undefined), stop: () => Promise.resolve(true) };
   }
   const events = new Channel<string>(onEvent);
-  const ended = invoke<FollowEnd>("daemon_events", { cursor, events }).catch(
-    (error: unknown): FollowEnd => ({ kind: "failed", ...asFailure(error) }),
-  );
-  const stop = () => invoke<boolean>("daemon_events_stop", { followId: events.id });
+  const ended = commands
+    .daemonEvents(cursor, events)
+    .catch((error: unknown): FollowEnd => ({ kind: "failed", ...asFailure(error) }));
+  const stop = () => commands.daemonEventsStop(events.id);
   return { ended, stop };
 }

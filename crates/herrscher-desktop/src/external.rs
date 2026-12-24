@@ -1,6 +1,7 @@
 use std::io;
 
 use serde::Serialize;
+use specta::Type;
 use url::{ParseError, Url};
 
 #[derive(Debug, thiserror::Error)]
@@ -15,7 +16,7 @@ pub(crate) enum OpenError {
     Launch(#[source] io::Error),
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum OpenCode {
     Malformed,
@@ -24,7 +25,7 @@ pub(crate) enum OpenCode {
     Launch,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Type)]
 pub(crate) struct OpenFailure {
     code: OpenCode,
     detail: String,

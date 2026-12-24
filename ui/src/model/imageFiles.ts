@@ -1,19 +1,26 @@
-import { invoke } from "@tauri-apps/api/core";
+import { commands, type ImageFilesCode } from "../bridge/commands";
 
 export type ImageFiles =
   | { ok: true; files: string[] }
-  | { ok: false; code: RefusalCode; detail: string };
+  | { ok: false; code: ImageFilesCode; detail: string };
 
-const refusalCodes = ["not_absolute", "unreadable", "empty", "too_many", "not_unicode"] as const;
+const refusalCodes: Record<ImageFilesCode, true> = {
+  not_absolute: true,
+  unreadable: true,
+  empty: true,
+  too_many: true,
+  not_unicode: true,
+};
 
-type RefusalCode = (typeof refusalCodes)[number];
+function isRefusal(code: unknown): code is ImageFilesCode {
+  return typeof code === "string" && Object.hasOwn(refusalCodes, code);
+}
 
 function refusalOf(error: unknown): ImageFiles {
   if (typeof error === "object" && error !== null && "code" in error && "detail" in error) {
     const { code, detail } = error;
-    const known = refusalCodes.find((refusal) => refusal === code);
-    if (known !== undefined) {
-      return { ok: false, code: known, detail: String(detail) };
+    if (isRefusal(code)) {
+      return { ok: false, code, detail: String(detail) };
     }
   }
   return { ok: false, code: "unreadable", detail: String(error) };
@@ -21,7 +28,7 @@ function refusalOf(error: unknown): ImageFiles {
 
 export async function imageFiles(path: string): Promise<ImageFiles> {
   try {
-    return { ok: true, files: await invoke<string[]>("image_files", { path }) };
+    return { ok: true, files: await commands.imageFiles(path) };
   } catch (error) {
     return refusalOf(error);
   }
