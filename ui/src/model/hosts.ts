@@ -9,6 +9,7 @@ import {
   hostTrust,
   sessionMove,
 } from "../verbs/catalog";
+import { family } from "../verbs/declare";
 import { formatMemory } from "./format";
 import type { Listing } from "./listing";
 import { elapsedSince, elapsedText } from "./time";
@@ -348,3 +349,5 @@ export function hostRemoveCall(name: string): VerbCall {
 export function sessionMoveCall(name: string, host: string): VerbCall {
   return callOf(sessionMove, { name, host });
 }
+
+export const hostRowsVerb = family("host").read("list", parseHostRows, { json: true });

@@ -2,7 +2,8 @@ import type { Failure } from "../daemon";
 import type { Locale } from "../i18n/context";
 import { parseCatalogs } from "../i18n/plugin";
 import { callOf, list, read, sendCall } from "../verbs/call";
-import { uiCatalog, uiContributions, uiPrefsGet, uiPrefsReset, uiPrefsSet } from "../verbs/catalog";
+import { uiPrefsReset, uiPrefsSet } from "../verbs/catalog";
+import { family, flag } from "../verbs/declare";
 import { moveEntry, orderBy, visibleIn } from "./arrangement";
 import type { BlockNode } from "./blockTree";
 import { brandMarkOf } from "./brandMark";
@@ -86,6 +87,14 @@ export interface SaveNotice {
   lead: string;
   detail: string;
 }
+
+const ui = family("ui", { json: true });
+const uiContributionsVerb = ui.read("contributions", parseContributions);
+const uiCatalogVerb = ui.read("catalog", parseCatalogs);
+const uiPrefsGetVerb = family("ui prefs").read("get", parseRevisionRead, {
+  json: true,
+  params: { revision: flag() },
+});
 
 export class Registry {
   readonly #locale: Locale;
@@ -437,7 +446,7 @@ export class Registry {
   async #readBundles(): Promise<Listing<UIBundle>> {
     const language = this.#locale.language;
     const [contributions, apps] = await Promise.all([
-      list(uiContributions, {}, language, parseContributions),
+      list(uiContributionsVerb, {}, language),
       listUserApps(language),
     ]);
     if (!contributions.ok) {
@@ -448,12 +457,7 @@ export class Registry {
   }
 
   async #readState(): Promise<Snapshot | null> {
-    const revisioned = await read(
-      uiPrefsGet,
-      { revision: true },
-      this.#locale.language,
-      parseRevisionRead,
-    );
+    const revisioned = await read(uiPrefsGetVerb, { revision: true }, this.#locale.language);
     if (!revisioned.ok) {
       return null;
     }
@@ -539,7 +543,7 @@ export class Registry {
 
   async #loadCatalogs(): Promise<void> {
     const language = this.#locale.language;
-    const catalogs = await read(uiCatalog, {}, language, parseCatalogs);
+    const catalogs = await read(uiCatalogVerb, {}, language);
     if (catalogs.ok) {
       this.#locale.catalogs.replace(catalogs.value);
     }

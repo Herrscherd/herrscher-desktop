@@ -1,14 +1,16 @@
 import type { Language } from "../i18n";
+import { PullRequestStateValues, SessionPullRequestChecksValues } from "../protocol/constants";
+import type { PullRequestState as WirePullRequestState } from "../protocol/types";
 import { read } from "../verbs/call";
-import { prShow, prStatus } from "../verbs/catalog";
+import { sessionPr } from "../verbs/families";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
-export type PullRequestState = "open" | "closed" | "merged" | "unknown";
+export type PullRequestState = WirePullRequestState | "unknown";
 
 export type MergeState = "unknown" | "clean" | "conflicting" | "blocked" | "behind" | "draft";
 
-export type ChecksState = "unknown" | "none" | "pending" | "passed" | "failed" | "action_required";
+export type ChecksState = (typeof SessionPullRequestChecksValues)[number] | "unknown";
 
 export interface PullRequest {
   number: number;
@@ -36,16 +38,9 @@ export interface PullRequestCheck {
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
 
-const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged"];
+const pullRequestStates: readonly PullRequestState[] = PullRequestStateValues;
 const mergeStates: readonly MergeState[] = ["clean", "conflicting", "blocked", "behind", "draft"];
-const checksStates: readonly ChecksState[] = [
-  "unknown",
-  "none",
-  "pending",
-  "passed",
-  "failed",
-  "action_required",
-];
+const checksStates: readonly ChecksState[] = ["unknown", ...SessionPullRequestChecksValues];
 
 function oneOf<T extends string>(known: readonly T[], value: unknown, fallback: T): T {
   return known.find((candidate) => candidate === value) ?? fallback;
@@ -136,14 +131,14 @@ export function loadPullRequestShow(
   name: string,
   language: Language,
 ): Promise<Reading<PullRequestShow>> {
-  return read(prShow, { name }, language, parsePullRequestShow);
+  return read(pullRequestShowVerb, { name }, language);
 }
 
 export function loadPullRequestDetails(
   name: string,
   language: Language,
 ): Promise<Reading<PullRequestDetails>> {
-  return read(prStatus, { name }, language, parsePullRequestDetails);
+  return read(pullRequestDetailsVerb, { name }, language);
 }
 
 export function parsePullRequestDetails(json: string): PullRequestDetails | null {
@@ -192,3 +187,7 @@ export function pullRequestWatchTarget(
 ): string | null {
   return tab === "git" || (tab === "session" && hasPullRequest) ? name : null;
 }
+
+const pullRequestShowVerb = sessionPr.read("show", parsePullRequestShow, { json: true });
+
+const pullRequestDetailsVerb = sessionPr.read("status", parsePullRequestDetails, { json: true });

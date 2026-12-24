@@ -1,6 +1,6 @@
 import type { Language } from "../i18n";
-import { callOf, sendCall } from "../verbs/call";
-import { health } from "../verbs/catalog";
+import { reply } from "../verbs/call";
+import { family } from "../verbs/declare";
 import { type GatewayCheck, gatewayChecksOf } from "./gateways";
 import {
   type HealthGroup,
@@ -17,6 +17,8 @@ function snapshotOf(text: string): HealthSnapshot | null {
   const snapshot = parseHealth(text);
   return snapshot !== null && snapshot.daemon.version !== "" ? snapshot : null;
 }
+
+const healthVerb = family("health").read("", snapshotOf, { json: true });
 
 export class HealthSource {
   snapshot = $state.raw<HealthSnapshot | null>(null);
@@ -59,7 +61,7 @@ export class HealthSource {
   }
 
   async #request(language: Language): Promise<SignalReading<HealthSnapshot>> {
-    const outcome = await sendCall(callOf(health, {}), language);
+    const outcome = await reply(healthVerb, {}, language);
     const reading = readSignal(outcome, snapshotOf, "health");
     if (reading.ok) {
       this.snapshot = reading.value;

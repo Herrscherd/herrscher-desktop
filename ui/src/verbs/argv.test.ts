@@ -4,7 +4,7 @@ import { family, flag, list, number, text } from "./declare";
 
 const probe = family("probe", { json: true }).with({ params: { name: text(true) } });
 
-const search = probe.read("search", {
+const search = probe.read("search", () => null, {
   params: { limit: number(), tags: list(), raw: flag(), query: text() },
 });
 
@@ -50,9 +50,24 @@ describe("argvOf", () => {
 
   it("refuses an operand that begins with a double dash", () => {
     const withOperand = probe.act("ref", { operands: ["ref"] as const });
-    expect(() => argvOf(withOperand, { name: "rin", operands: ["--bad"] } as never)).toThrow(
-      /operand/,
-    );
+    expect(() => argvOf(withOperand, {}, ["--bad"])).toThrow(/operand/);
+  });
+
+  it("keeps a single-dash value as an operand and as a named value", () => {
+    const withOperand = probe.act("ref", { operands: ["ref"] as const });
+    expect(argvOf(withOperand, { name: "rin" }, ["-5"])).toEqual([
+      "probe",
+      "ref",
+      "-5",
+      "--name=rin",
+    ]);
+    expect(argvOf(search, { name: "rin", query: "-5" })).toEqual([
+      "probe",
+      "search",
+      "--name=rin",
+      "--query=-5",
+      "--json",
+    ]);
   });
 
   it("leaves --json out of a verb declared without it", () => {
@@ -67,6 +82,15 @@ describe("argvOf", () => {
 });
 
 describe("pluginArgv", () => {
+  it("sends a plugin parameter named operands as a named flag, never as an operand list", () => {
+    expect(pluginArgv(["plugin", "run"], { operands: "--rm", x: "1" }, false)).toEqual([
+      "plugin",
+      "run",
+      "--operands=--rm",
+      "--x=1",
+    ]);
+  });
+
   it("passes through every named value of a plugin verb in the given order", () => {
     expect(pluginArgv(["gallery", "list"], { status: "open", limit: "2" }, true)).toEqual([
       "gallery",

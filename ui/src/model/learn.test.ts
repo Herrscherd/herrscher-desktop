@@ -1,31 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { learnReadingOutcome, parseLearnSetting, setLearnSetting } from "./learn";
-
-const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
-
-vi.mock("../daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon")>()),
-  ...daemon,
-}));
-
-beforeEach(() => {
-  daemon.runCommand.mockReset();
-  daemon.runCommand.mockResolvedValue({
-    ok: true,
-    reply: { kind: "done", text: "", notice: null, output: null },
-  });
-});
-
-describe("argv émis par le réglage d'apprentissage", () => {
-  it.each([
-    [true, ["env", "set", "--key=TERMINAL_LEARN", "--value=true"]],
-    [false, ["env", "set", "--key=TERMINAL_LEARN", "--value=false"]],
-  ])("writes the setting %s through the environment verb", async (enabled, expected) => {
-    await setLearnSetting(enabled, "fr");
-    expect(daemon.runCommand).toHaveBeenCalledWith(expected, "fr");
-  });
-});
+import { learnReadingOutcome, learnWriteArgv, parseLearnSetting } from "./learn";
 
 const refused = (reason: string): CommandOutcome => ({
   ok: true,
@@ -119,5 +94,12 @@ describe("learnReadingOutcome", () => {
   it("passes a transport failure through", () => {
     const failure = { code: "daemon_unreachable", detail: "" } as const;
     expect(learnReadingOutcome({ ok: false, failure })).toEqual({ ok: false, failure });
+  });
+});
+
+describe("learn argv", () => {
+  it("writes the variable through the environment verb", () => {
+    expect(learnWriteArgv(false)).toEqual(["env", "set", "--key=TERMINAL_LEARN", "--value=false"]);
+    expect(learnWriteArgv(true)).toEqual(["env", "set", "--key=TERMINAL_LEARN", "--value=true"]);
   });
 });

@@ -1,6 +1,7 @@
 import type { Language } from "../i18n";
 import { callOf, read, type VerbCall } from "../verbs/call";
-import { approveDefaultsRead, approveDefaultsWrite } from "../verbs/catalog";
+import { approveDefaultsWrite } from "../verbs/catalog";
+import { family } from "../verbs/declare";
 import type { Reading } from "./listing";
 import { decodeJson, isRow } from "./wire";
 
@@ -89,8 +90,12 @@ export function parseExecutionDefaults(text: string): ExecutionDefaults | null {
   };
 }
 
+const approveDefaultsReadVerb = family("approve").read("defaults", parseExecutionDefaults, {
+  json: true,
+});
+
 export function loadExecutionDefaults(language: Language): Promise<Reading<ExecutionDefaults>> {
-  return read(approveDefaultsRead, {}, language, parseExecutionDefaults);
+  return read(approveDefaultsReadVerb, {}, language);
 }
 
 export function executionDefaultsWriteCall(change: ExecutionDefaultsChange): VerbCall {

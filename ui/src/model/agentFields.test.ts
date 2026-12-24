@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { argvOf } from "../verbs/argv";
+import { argvOfCall } from "../verbs/call";
 import {
   type AgentEdit,
   type AgentValues,
@@ -450,5 +451,55 @@ describe("clearsFallbackModel", () => {
     for (const word of ["claude-sonnet-5-5", "on", "1"]) {
       expect(clearsFallbackModel(word), word).toBe(false);
     }
+  });
+});
+
+describe("argv", () => {
+  const editArgv = (...args: Parameters<typeof editCall>) => argvOfCall(editCall(...args));
+
+  it("renames with the new name as its own flag", () => {
+    expect(editArgv("rin", { kind: "rename", to: "rin-2" })).toEqual([
+      "agent",
+      "rename",
+      "--name=rin",
+      "--new-name=rin-2",
+    ]);
+  });
+
+  it("sends a text field to the verb that owns it, with the value as a flag", () => {
+    expect(editArgv("rin", { kind: "field", field: "color", value: "#fca5a5" })).toEqual([
+      "agent",
+      "set-color",
+      "--name=rin",
+      "--value=#fca5a5",
+    ]);
+    expect(editArgv("rin", { kind: "field", field: "description", value: "" })).toEqual([
+      "agent",
+      "set-description",
+      "--name=rin",
+      "--value=",
+    ]);
+  });
+
+  it("sends the account fallback switch and the fallback model through set-fallback", () => {
+    expect(editArgv("rin", { kind: "field", field: "accountFallback", value: "off" })).toEqual([
+      "agent",
+      "set-fallback",
+      "--name=rin",
+      "--value=off",
+    ]);
+    expect(editArgv("rin", { kind: "field", field: "fallbackModel", value: "sonnet-5-5" })).toEqual(
+      ["agent", "set-fallback", "--name=rin", "--value=sonnet-5-5"],
+    );
+  });
+
+  it("sends the session budget as a dollar amount, zero clearing it", () => {
+    expect(editArgv("rin", { kind: "budget", sessionCost: 0 })).toEqual([
+      "agent",
+      "set-budget",
+      "--name=rin",
+      "--session-cost=0",
+    ]);
+    expect(editArgv("rin", { kind: "budget", sessionCost: 2.5 })).toContain("--session-cost=2.5");
   });
 });

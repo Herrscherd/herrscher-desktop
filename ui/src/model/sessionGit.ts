@@ -1,7 +1,8 @@
 import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, read } from "../verbs/call";
-import { prReady, sessionCommit, sessionGit, sessionPush, sessionRevert } from "../verbs/catalog";
+import { prReady, sessionCommit, sessionPush, sessionRevert } from "../verbs/catalog";
+import { session } from "../verbs/families";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
@@ -51,8 +52,10 @@ export function parseSessionGit(json: string): SessionGit | null {
   };
 }
 
+const sessionGitVerb = session.read("git", parseSessionGit, { json: true });
+
 export function loadSessionGit(name: string, language: Language): Promise<Reading<SessionGit>> {
-  return read(sessionGit, { name }, language, parseSessionGit);
+  return read(sessionGitVerb, { name }, language);
 }
 
 export function commitAll(

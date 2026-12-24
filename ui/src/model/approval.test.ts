@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { argvOf } from "../verbs/argv";
 import type { VerbCall } from "../verbs/call";
+import { argvOfCall } from "../verbs/call";
 import {
   approvalAnswerCall,
   approvalRemainingMs,
@@ -182,5 +183,14 @@ describe("grantedTodayOf", () => {
     expect(
       grantedTodayOf({ ok: false, failure: { code: "daemon_unreachable", detail: "" } }),
     ).toBeNull();
+  });
+});
+
+describe("argv", () => {
+  const approvalAnswerArgv = (...args: Parameters<typeof approvalAnswerCall>) =>
+    argvOfCall(approvalAnswerCall(...args));
+
+  it("allows the request once with no flag", () => {
+    expect(approvalAnswerArgv("ap1", "once", "")).toEqual(["approve", "allow", "--id=ap1"]);
   });
 });

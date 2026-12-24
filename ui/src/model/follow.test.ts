@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { argvOf } from "../verbs/argv";
+import { argvOfCall } from "../verbs/call";
 import {
   attachCommand,
   followCall,
@@ -195,5 +196,31 @@ describe("phoneNames", () => {
       "Pixel 9",
     ]);
     expect(phoneNames([])).toEqual([]);
+  });
+});
+
+describe("argv", () => {
+  const followArgv = (...args: Parameters<typeof followCall>) => argvOfCall(followCall(...args));
+  const unfollowArgv = (...args: Parameters<typeof unfollowCall>) =>
+    argvOfCall(unfollowCall(...args));
+
+  it("names the session and the gateway it stops", () => {
+    expect(unfollowArgv("hr-286", "discord")).toEqual([
+      "session",
+      "unfollow",
+      "--name=hr-286",
+      "--gateway=discord",
+    ]);
+  });
+
+  it("names the session, the gateway and the mode", () => {
+    expect(followArgv("hr-286", "discord", "transfer")).toEqual([
+      "session",
+      "follow",
+      "--name=hr-286",
+      "--gateway=discord",
+      "--mode=transfer",
+      "--level=all",
+    ]);
   });
 });

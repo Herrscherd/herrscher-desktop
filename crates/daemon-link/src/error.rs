@@ -50,6 +50,14 @@ pub enum LinkError {
         /// How long the app waited.
         seconds: u64,
     },
+    /// The daemon speaks another protocol version than this app, or declares none.
+    #[error("the herrscher daemon speaks protocol {daemon:?}, this app speaks {supported}")]
+    ProtocolUnsupported {
+        /// The version the daemon declared, if it declared an integer.
+        daemon: Option<i64>,
+        /// The version this app was built against.
+        supported: i64,
+    },
 }
 
 /// A stable code for each failure, which the interface translates.
@@ -76,6 +84,8 @@ pub enum FailureCode {
     ServiceSilent,
     /// See [`LinkError::CommandSilent`].
     CommandSilent,
+    /// See [`LinkError::ProtocolUnsupported`].
+    ProtocolUnsupported,
 }
 
 impl LinkError {
@@ -92,6 +102,7 @@ impl LinkError {
             Self::ServiceRefused { .. } => FailureCode::ServiceRefused,
             Self::ServiceSilent { .. } => FailureCode::ServiceSilent,
             Self::CommandSilent { .. } => FailureCode::CommandSilent,
+            Self::ProtocolUnsupported { .. } => FailureCode::ProtocolUnsupported,
         }
     }
 }

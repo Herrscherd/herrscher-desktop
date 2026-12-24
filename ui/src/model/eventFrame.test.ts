@@ -1,20 +1,12 @@
 import { describe, expect, it } from "vitest";
-import schema from "../../../schema/protocol.schema.json";
-import {
-  decodeEventFrame,
-  decodeEventLine,
-  EVENT_TYPES,
-  type EventType,
-  isAppFeedLine,
-  newerProtocolOf,
-  PROTOCOL_VERSION,
-  SCHEMA_EVENT_TYPES,
-} from "./eventFrame";
+import { EventTypeValues } from "../protocol/constants";
+import { decodeEventFrame, decodeEventLine, type EventType, isAppFeedLine } from "./eventFrame";
 
 const envelope = { protocol: 2, session: "fix-auth", seq: 1 };
 
 const examples: Record<EventType, Record<string, unknown>> = {
   chunk: { ...envelope, t: "chunk", text: "Bonjour" },
+  queue: { ...envelope, t: "queue", value: "Relire le plan", queue: { op: "added" } },
   thinking: { ...envelope, t: "thinking", text: "Je lis le fichier" },
   status: {
     ...envelope,
@@ -81,9 +73,7 @@ const examples: Record<EventType, Record<string, unknown>> = {
   approval: { ...envelope, t: "approval", value: "a1" },
   approval_risk: { ...envelope, t: "approval_risk", value: "high" },
   approval_subject: { ...envelope, t: "approval_subject", value: "rm -rf build" },
-  approval_ask: { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' },
   approval_answered: { ...envelope, t: "approval_answered", value: "a1", text: "allow" },
-  approval_answer: { ...envelope, t: "approval_answer", value: "a1", text: "allow" },
   compaction_started: { ...envelope, t: "compaction_started", value: "manual" },
   compaction_done: {
     ...envelope,
@@ -115,33 +105,6 @@ function decodedFrameOf(raw: unknown) {
   }
   return decoded.frame;
 }
-
-describe("alignment with the vendored schema", () => {
-  it("lists the same frame types as the schema", () => {
-    expect([...SCHEMA_EVENT_TYPES]).toEqual(schema.$defs.EventFrame.properties.t.enum);
-  });
-
-  it("adds to the schema only the names the daemon sends", () => {
-    expect([...EVENT_TYPES]).toEqual([
-      ...schema.$defs.EventFrame.properties.t.enum,
-      "approval_answer",
-      "approval_ask",
-    ]);
-  });
-
-  it("checks the protocol version against the vendored schema", () => {
-    expect(schema["x-protocol-version"]).toBe(PROTOCOL_VERSION);
-    expect(schema.$defs.EventFrame.properties.protocol.const).toBe(PROTOCOL_VERSION);
-  });
-
-  it.each(EVENT_TYPES)("decodes a real %s frame", (t) => {
-    const decoded = decodeEventLine(JSON.stringify(examples[t]));
-    expect(decoded).toMatchObject({
-      kind: "frame",
-      frame: { t, protocol: 2, session: "fix-auth" },
-    });
-  });
-});
 
 describe("typed payloads", () => {
   it("reads the tool call of a status frame with its label", () => {
@@ -320,22 +283,15 @@ describe("typed payloads", () => {
     });
   });
 
-  it("reads the answer the daemon sends under its own name, approval_answer", () => {
-    const raw = { ...envelope, t: "approval_answer", value: "a1", text: "deny" };
-    expect(decodedFrameOf(raw)).toMatchObject({
-      t: "approval_answer",
-      value: "a1",
-      answer: "deny",
-    });
-  });
-
-  it("decodes the approval_ask frame of the bridge as a known frame", () => {
-    const raw = { ...envelope, t: "approval_ask", value: '{"ID":"a1"}' };
-    expect(decodeEventFrame(raw)).toEqual({
-      kind: "frame",
-      frame: { ...envelope, atMs: null, t: "approval_ask", value: '{"ID":"a1"}' },
-    });
-  });
+  it.each(["approval_ask", "approval_answer"])(
+    "treats %s, which never reaches the events socket, as an unknown type",
+    (t) => {
+      expect(decodeEventFrame({ ...envelope, t, value: "a1", text: "deny" })).toMatchObject({
+        kind: "unknown",
+        t,
+      });
+    },
+  );
 
   it("reads the instant and the origin of a human frame", () => {
     const raw = {
@@ -402,7 +358,7 @@ describe("typed payloads", () => {
     });
   });
 
-  it.each(EVENT_TYPES)("never throws on a %s frame with wrong field types", (t) => {
+  it.each(EventTypeValues)("never throws on a %s frame with wrong field types", (t) => {
     const hostile = {
       t,
       protocol: 2,
@@ -422,7 +378,7 @@ describe("typed payloads", () => {
     expect(["frame", "malformed"]).toContain(decodeEventFrame(hostile).kind);
   });
 
-  it.each(EVENT_TYPES)("never throws on a %s frame with only its type", (t) => {
+  it.each(EventTypeValues)("never throws on a %s frame with only its type", (t) => {
     expect(decodeEventFrame({ t })).toMatchObject({ kind: "frame", frame: { t, session: "" } });
   });
 });
@@ -539,32 +495,6 @@ describe("unknown types", () => {
       protocol: 2,
       raw,
     });
-  });
-});
-
-describe("protocol version", () => {
-  it("flags a frame whose protocol is newer than the app", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk", protocol: 3, seq: 1 }))).toBe(3);
-  });
-
-  it("flags a newer protocol even on a type the app does not know", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "future_event", protocol: 4 }))).toBe(4);
-  });
-
-  it("accepts the protocol of the app", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk", protocol: 2 }))).toBeNull();
-  });
-
-  it("accepts an older protocol", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk", protocol: 1 }))).toBeNull();
-  });
-
-  it("accepts a frame without protocol", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk" }))).toBeNull();
-  });
-
-  it("does not flag a malformed line", () => {
-    expect(newerProtocolOf(decodeEventLine("[]"))).toBeNull();
   });
 });
 

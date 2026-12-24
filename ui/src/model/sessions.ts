@@ -1,3 +1,4 @@
+import { sessions } from "../verbs/families";
 import {
   type ChecksState,
   type ChecksTone,
@@ -337,3 +338,5 @@ export function listedChecksOf(session: Session): { number: number; checks: Chec
   }
   return { number: pullRequest.number, checks: pullRequest.checks ?? "unknown" };
 }
+
+export const sessionListVerb = sessions.read("list", parseSessionList);

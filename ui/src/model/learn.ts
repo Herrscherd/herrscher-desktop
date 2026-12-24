@@ -1,10 +1,17 @@
-import type { CommandOutcome, Failure } from "../daemon";
+import type { CommandOutcome } from "../daemon";
 import type { Language } from "../i18n";
-import { act, reply } from "../verbs/call";
-import { envGet, envSet } from "../verbs/catalog";
+import { argvOf } from "../verbs/argv";
+import { reply } from "../verbs/call";
+import { family, text } from "../verbs/declare";
 import { type Reading, readingOutcome } from "./listing";
 
 export const learnSetting = "TERMINAL_LEARN";
+
+const envFamily = family("env");
+export const learnReadVerb = envFamily.read("get", parseLearnSetting, {
+  params: { key: text() },
+});
+const learnWriteVerb = envFamily.act("set", { params: { key: text(true), value: text(true) } });
 
 const defaultEnabled = true;
 const trueWords: readonly string[] = ["1", "t", "T", "TRUE", "true", "True"];
@@ -15,6 +22,10 @@ const unsetReasons: readonly string[] = [
   "the settings file does not set this variable",
 ];
 
+export async function readLearnSetting(language: Language): Promise<Reading<boolean>> {
+  return learnReadingOutcome(await reply(learnReadVerb, { key: learnSetting }, language));
+}
+
 export function learnReadingOutcome(outcome: CommandOutcome): Reading<boolean> {
   if (
     outcome.ok &&
@@ -23,7 +34,7 @@ export function learnReadingOutcome(outcome: CommandOutcome): Reading<boolean> {
   ) {
     return { ok: true, value: defaultEnabled };
   }
-  return readingOutcome(outcome, parseLearnSetting, "env get");
+  return readingOutcome(outcome, learnReadVerb.decode, learnReadVerb.path.join(" "));
 }
 
 export function parseLearnSetting(text: string): boolean {
@@ -41,10 +52,6 @@ export function parseLearnSetting(text: string): boolean {
   return defaultEnabled;
 }
 
-export async function loadLearnSetting(language: Language): Promise<Reading<boolean>> {
-  return learnReadingOutcome(await reply(envGet, { key: learnSetting }, language));
-}
-
-export function setLearnSetting(enabled: boolean, language: Language): Promise<Failure | null> {
-  return act(envSet, { key: learnSetting, value: enabled ? "true" : "false" }, language);
+export function learnWriteArgv(enabled: boolean): string[] {
+  return argvOf(learnWriteVerb, { key: learnSetting, value: enabled ? "true" : "false" });
 }

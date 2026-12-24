@@ -1,4 +1,4 @@
-import { isRow, type Row, text } from "./wire";
+import type * as Wire from "../protocol/types";
 
 export const maxBlockDepth = 8;
 export const maxBlockCount = 1024;
@@ -86,75 +86,62 @@ export interface BlockNode {
   children: BlockNode[];
 }
 
-export function parseBlock(value: unknown): BlockNode | null {
-  if (!isRow(value)) {
-    return null;
-  }
-  const type = text(value, "type");
+export function blockOf(block: Partial<Wire.UIBlock>): BlockNode | null {
+  const type = block.type ?? "";
   if (type === "") {
     return null;
   }
   return {
     type,
-    title: text(value, "title"),
-    text: text(value, "text"),
-    empty: text(value, "empty"),
-    tone: oneOfTone(text(value, "tone")),
-    href: text(value, "href"),
-    bind: parseBinding(value.bind),
-    writes: stringsOf(value, "writes"),
-    fields: listOf(value, "fields").flatMap((item) => parseField(item) ?? []),
-    actions: listOf(value, "actions").flatMap((item) => parseAction(item) ?? []),
-    children: listOf(value, "children").flatMap((item) => parseBlock(item) ?? []),
+    title: block.title ?? "",
+    text: block.text ?? "",
+    empty: block.empty ?? "",
+    tone: oneOfTone(block.tone ?? ""),
+    href: block.href ?? "",
+    bind: block.bind === undefined ? null : bindingOf(block.bind),
+    writes: block.writes ?? [],
+    fields: (block.fields ?? []).map(fieldOf),
+    actions: (block.actions ?? []).flatMap((item) => actionOf(item) ?? []),
+    children: (block.children ?? []).flatMap((child) => blockOf(child) ?? []),
   };
 }
 
-function parseBinding(value: unknown): BindingNode | null {
-  if (!isRow(value)) {
-    return null;
-  }
-  const verb = stringsOf(value, "verb");
+export function bindingOf(bind: Partial<Wire.UIBinding>): BindingNode | null {
+  const verb = bind.verb ?? [];
   if (verb.length === 0) {
     return null;
   }
-  const refresh = isRow(value.refresh) ? value.refresh : {};
   return {
     verb,
-    params: stringMapOf(value.params),
-    select: text(value, "select"),
-    everySeconds: typeof refresh.everySeconds === "number" ? refresh.everySeconds : 0,
-    onEvents: stringsOf(refresh, "onEvents"),
+    params: bind.params ?? {},
+    select: bind.select ?? "",
+    everySeconds: bind.refresh?.everySeconds ?? 0,
+    onEvents: bind.refresh?.onEvents ?? [],
   };
 }
 
-function parseField(value: unknown): FieldNode | null {
-  if (!isRow(value)) {
-    return null;
-  }
+function fieldOf(field: Partial<Wire.UIField>): FieldNode {
   return {
-    label: text(value, "label"),
-    path: text(value, "path"),
-    format: oneOfFormat(text(value, "format")),
+    label: field.label ?? "",
+    path: field.path ?? "",
+    format: oneOfFormat(field.format ?? ""),
   };
 }
 
-export function parseAction(value: unknown): ActionNode | null {
-  if (!isRow(value)) {
-    return null;
-  }
-  const label = text(value, "label");
+export function actionOf(action: Partial<Wire.UIAction>): ActionNode | null {
+  const label = action.label ?? "";
   if (label === "") {
     return null;
   }
   return {
-    id: text(value, "id"),
+    id: action.id ?? "",
     label,
-    icon: text(value, "icon"),
-    run: stringsOf(value, "run"),
-    opens: text(value, "opens"),
-    params: stringMapOf(value.params),
-    confirm: text(value, "confirm"),
-    tone: oneOfTone(text(value, "tone")),
+    icon: action.icon ?? "",
+    run: action.run ?? [],
+    opens: action.opens ?? "",
+    params: action.params ?? {},
+    confirm: action.confirm ?? "",
+    tone: oneOfTone(action.tone ?? ""),
   };
 }
 
@@ -164,28 +151,6 @@ export function oneOfTone(value: string): BlockTone {
 
 function oneOfFormat(value: string): BlockFormat {
   return (blockFormats as readonly string[]).includes(value) ? (value as BlockFormat) : "";
-}
-
-function listOf(row: Row, key: string): unknown[] {
-  const value = row[key];
-  return Array.isArray(value) ? value : [];
-}
-
-function stringsOf(row: Row, key: string): string[] {
-  return listOf(row, key).filter((item): item is string => typeof item === "string");
-}
-
-function stringMapOf(value: unknown): Record<string, string> {
-  if (!isRow(value)) {
-    return {};
-  }
-  const map: Record<string, string> = {};
-  for (const [name, item] of Object.entries(value)) {
-    if (typeof item === "string") {
-      map[name] = item;
-    }
-  }
-  return map;
 }
 
 export function blockDepth(node: BlockNode): number {

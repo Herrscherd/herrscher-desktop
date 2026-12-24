@@ -65,7 +65,7 @@ export function refusalNoticeOf(outcome: CommandOutcome): Notice | null {
   return parseNotice(outcome.reply.notice ?? "");
 }
 
-function importCall(from: string, trustTracked: boolean): VerbCall {
+export function importCall(from: string, trustTracked: boolean): VerbCall {
   return callOf(mcpImport, { from, "trust-tracked": trustTracked || undefined });
 }
 
@@ -93,8 +93,16 @@ export async function importServers(
   };
 }
 
+export function connectCall(name: string): VerbCall {
+  return callOf(mcpConnect, { name });
+}
+
 export function connectServer(name: string, language: Language): Promise<Failure | null> {
-  return callFailure(callOf(mcpConnect, { name }), language);
+  return callFailure(connectCall(name), language);
+}
+
+export function ruleCall(name: string, tool: string, rule: MCPRuleWord): VerbCall {
+  return callOf(mcpRule, { name, tool, rule });
 }
 
 export function setToolRule(
@@ -103,7 +111,15 @@ export function setToolRule(
   rule: MCPRuleWord,
   language: Language,
 ): Promise<Failure | null> {
-  return callFailure(callOf(mcpRule, { name, tool, rule }), language);
+  return callFailure(ruleCall(name, tool, rule), language);
+}
+
+export function agentUseCall(name: string, available: boolean, agent: string): VerbCall {
+  return toggleCall(name, !available, { agent, defaults: false });
+}
+
+export function defaultUseCall(name: string, available: boolean): VerbCall {
+  return toggleCall(name, !available, { agent: "", defaults: true });
 }
 
 export function setAgentUse(
@@ -112,7 +128,7 @@ export function setAgentUse(
   available: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return callFailure(toggleCall(name, !available, { agent, defaults: false }), language);
+  return callFailure(agentUseCall(name, available, agent), language);
 }
 
 export function setDefaultUse(
@@ -120,5 +136,5 @@ export function setDefaultUse(
   available: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return callFailure(toggleCall(name, !available, { agent: "", defaults: true }), language);
+  return callFailure(defaultUseCall(name, available), language);
 }

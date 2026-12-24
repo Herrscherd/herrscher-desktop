@@ -1,6 +1,6 @@
 import type { Language } from "../i18n";
 import { list } from "../verbs/call";
-import { commandsList } from "../verbs/catalog";
+import { commands } from "../verbs/families";
 import { cachedListing, type Listing } from "./listing";
 import { decodeJson, isRow, type Row } from "./wire";
 
@@ -19,6 +19,8 @@ export interface DaemonVerb {
 }
 
 const readOnlyVerbPaths: string[][] = [["session", "overview"]];
+
+const commandsVerb = commands.read("", parseDaemonVerbs);
 
 export function parseDaemonVerbs(json: string): DaemonVerb[] | null {
   const decoded = decodeJson(json);
@@ -140,6 +142,5 @@ function samePath(left: string[], right: string[]): boolean {
 }
 
 export const loadDaemonVerbs = cachedListing(
-  (language: Language): Promise<Listing<DaemonVerb>> =>
-    list(commandsList, {}, language, parseDaemonVerbs),
+  (language: Language): Promise<Listing<DaemonVerb>> => list(commandsVerb, {}, language),
 );

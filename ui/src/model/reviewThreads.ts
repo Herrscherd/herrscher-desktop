@@ -1,6 +1,6 @@
 import type { Language } from "../i18n";
 import { read } from "../verbs/call";
-import { prComments } from "../verbs/catalog";
+import { sessionPr } from "../verbs/families";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -54,8 +54,10 @@ export function parseThreads(json: string): ReviewThread[] | null {
   });
 }
 
+const prCommentsVerb = sessionPr.read("comments", parseThreads, { json: true });
+
 export function loadThreads(name: string, language: Language): Promise<Reading<ReviewThread[]>> {
-  return read(prComments, { name }, language, parseThreads);
+  return read(prCommentsVerb, { name }, language);
 }
 
 export function threadPlace(thread: ReviewThread): string {

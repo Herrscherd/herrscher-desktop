@@ -1,6 +1,7 @@
 import type { MessageKey, MessageParams } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
 import { approveRule } from "../verbs/catalog";
+import { family, text as textParam } from "../verbs/declare";
 import { decodeJson, isRow, positiveNumber, textList } from "./wire";
 
 export type RuleDecision = "allow" | "ask" | "deny";
@@ -289,3 +290,18 @@ function liftToOnePoint(percents: number[], exact: number[]): void {
 function fraction(value: number): number {
   return value - Math.floor(value);
 }
+
+const usageFamily = family("usage");
+
+export const approveRulesVerb = family("approve").read("rules", parseApprovalRules, {
+  json: true,
+  params: { session: textParam() },
+});
+
+export const spendLastDayVerb = usageFamily.read("", parseSpendReport, {
+  params: { range: textParam(true) },
+});
+
+export const spendMonthVerb = usageFamily.read("", parseMonthSpend, {
+  params: { range: textParam(true) },
+});

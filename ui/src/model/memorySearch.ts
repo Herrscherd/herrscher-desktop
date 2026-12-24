@@ -1,6 +1,6 @@
 import type { Language } from "../i18n";
 import { list } from "../verbs/call";
-import { memorySearch } from "../verbs/catalog";
+import { family, text } from "../verbs/declare";
 import type { Listing } from "./listing";
 
 export interface MemoryHit {
@@ -30,6 +30,10 @@ export function scheduleMemorySearch(run: () => void, delayMs = memorySearchDela
   return () => clearTimeout(timer);
 }
 
+const memorySearchVerb = family("memory").read("search", parseMemorySearch, {
+  params: { text: text(true) },
+});
+
 export function loadMemorySearch(language: Language, query: string): Promise<Listing<MemoryHit>> {
-  return list(memorySearch, { text: query }, language, parseMemorySearch);
+  return list(memorySearchVerb, { text: query }, language);
 }
