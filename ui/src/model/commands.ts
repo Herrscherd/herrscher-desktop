@@ -1,4 +1,5 @@
 import type { Language } from "../i18n";
+import { paramUsage } from "../verbs/argv";
 import { list } from "../verbs/call";
 import { commands } from "../verbs/families";
 import { cachedListing, type Listing } from "./listing";
@@ -121,16 +122,6 @@ export function verbKey(verb: DaemonVerb): string {
 
 export function verbUsage(verb: DaemonVerb): string {
   return [verbKey(verb), ...verb.params.map(paramUsage)].join(" ");
-}
-
-function paramUsage(param: DaemonParam): string {
-  if (param.required) {
-    return `--${param.name} <${param.name}>`;
-  }
-  if (param.valueRequired) {
-    return `[--${param.name} <${param.name}>]`;
-  }
-  return `[--${param.name}]`;
 }
 
 export function isSafeReadVerb(verb: DaemonVerb): boolean {

@@ -60,10 +60,6 @@ export function outcomeFailure(outcome: CommandOutcome): Failure | null {
   return null;
 }
 
-export async function runCommandFailure(argv: string[], lang: Language): Promise<Failure | null> {
-  return outcomeFailure(await runCommand(argv, lang));
-}
-
 export type StartOutcome = { ok: true } | { ok: false; failure: Failure };
 
 export async function startDaemon(): Promise<StartOutcome> {
