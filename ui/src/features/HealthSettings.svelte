@@ -36,7 +36,7 @@ const verdict = $derived(current === null ? null : verdictLook(snapshotVerdict(c
       <Text size="xs" tone="di" numeric>{t("health.lastRead", { time: clockOfDay(snapshot.readAt, language) })}</Text>
     {/if}
     <Spacer />
-    <Button variant="ghost" size="sm" icon={RotateCw} disabled={!daemonOnline} onclick={() => void snapshot.reload()}>
+    <Button variant="ghost" size="sm" icon={RotateCw} disabled={snapshot.pending || !daemonOnline} onclick={() => void snapshot.reload()}>
       {t("health.refresh")}
     </Button>
   </Stack>
