@@ -63,11 +63,11 @@ async fn list_sessions(proxy: &ProxyProgram, out: &mut impl Write) -> Result<(),
         CommandReply::Refused { reason, .. } => return Err(reason.into()),
     };
     let sessions: SessionList = serde_json::from_str(&output)?;
-    for info in sessions.iter() {
+    for session in sessions.iter() {
         writeln!(
             out,
             "{} [{}, {}] {}",
-            info.name, info.backend, info.model, info.project
+            session.name, session.agent, session.status, session.project
         )?;
     }
     Ok(())

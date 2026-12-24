@@ -6,6 +6,7 @@ import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Lapto
 import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
+import { skippedNoticeOf } from "../model/sessions";
 import { failureDetail, failureLead } from "../model/failure";
 import {
   allowAllProjectsCall,
@@ -73,14 +74,15 @@ let actionFailure = $state<Failure | null>(null);
 let actionDone = $state<string | null>(null);
 let busy = $state(false);
 const hostListing = daemonResource(() => loadHostRows(language).then(readingOfListing), { online: () => daemonOnline });
-const sessionRead = daemonResource(() => loadSessionRows(language).then(readingOfListing), { online: () => daemonOnline });
+const sessionRead = daemonResource(() => loadSessionRows(language), { online: () => daemonOnline });
 
 const hosts = $derived(hostListing.value === null ? [] : hostTable(hostListing.value));
-const sessionHosts = $derived(sessionRead.value === null ? null : sessionHostsOf({ ok: true, items: sessionRead.value }));
+const sessionHosts = $derived(sessionRead.value === null ? null : sessionHostsOf({ ok: true, value: sessionRead.value }));
+const skippedNotice = $derived(skippedNoticeOf(sessionRead.value?.skipped ?? 0));
 const remoteHosts = $derived(remoteHostsOf(hosts));
 const selectedRemote = $derived(remoteHosts.find((host) => host.name === policyHost) ?? remoteHosts[0] ?? null);
 const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
-const moveSessions = $derived(sessionRead.value?.filter((session) => session.status !== "archived") ?? []);
+const moveSessions = $derived(sessionRead.value?.sessions.filter((session) => session.status !== "archived") ?? []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load"), width: "var(--size-162)", hideWhenCompact: true },
@@ -409,6 +411,9 @@ async function settleAction(call: VerbCall) {
         </Stack>
       </Stack>
     </Card>
+  {/if}
+  {#if skippedNotice !== null}
+    <Notice lead={t(skippedNotice.key, skippedNotice.params)} />
   {/if}
   <DaemonSection resource={hostListing} staleKey="hosts.stale" loadingKey="hosts.loading" offlineKey="hosts.offline">
     {#snippet content()}

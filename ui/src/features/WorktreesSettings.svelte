@@ -8,7 +8,7 @@ import { removeWorktrees } from "../model/cleanup";
 import { loadSessionRows, loadWorktrees } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import type { Session } from "../model/sessions";
+import { type Session, skippedNoticeOf } from "../model/sessions";
 import {
   cleanupKey,
   groupByRepo,
@@ -34,7 +34,8 @@ let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 const worktrees = daemonResource(() => loadWorktrees(language).then(readingOfListing), { online: () => daemonOnline });
-const sessions = daemonResource(() => loadSessionRows(language).then(readingOfListing), { online: () => daemonOnline });
+const sessions = daemonResource(() => loadSessionRows(language), { online: () => daemonOnline });
+const skippedNotice = $derived(skippedNoticeOf(sessions.value?.skipped ?? 0));
 let filters = $state<Record<string, WorktreeFilter>>({});
 let confirmRemove = $state<string | null>(null);
 let confirmCleanup = $state(false);
@@ -65,7 +66,7 @@ const usedCount = $derived(rows.filter((worktree) => worktree.session !== null).
 const merged = $derived(mergedWorktrees(rows));
 const sessionsByName = $derived.by(() => {
   const byName = new Map<string, Session>();
-  for (const session of sessions.value ?? []) {
+  for (const session of sessions.value?.sessions ?? []) {
     byName.set(session.name, session);
   }
   return byName;
@@ -209,6 +210,9 @@ async function reloadAll() {
   </Stack>
   {#if worktrees.stale}
     <Notice lead={t("worktrees.stale")} />
+  {/if}
+  {#if skippedNotice !== null}
+    <Notice lead={t(skippedNotice.key, skippedNotice.params)} />
   {/if}
   {#each actionFailures as entry (entry.key)}
     <Notice lead={failureLead(entry.failure, t)} detail={failureDetail(entry.failure, t)} />
