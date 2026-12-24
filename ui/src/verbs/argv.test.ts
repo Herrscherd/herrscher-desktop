@@ -84,4 +84,8 @@ describe("pluginArgv", () => {
       "--status=open",
     ]);
   });
+
+  it("keeps the bare verb when no json is asked and no param is set", () => {
+    expect(pluginArgv(["health"], {}, false)).toEqual(["health"]);
+  });
 });

@@ -1,7 +1,24 @@
-import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
+import { type EventFollow, type Failure, followEvents, startDaemon } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
-import { read, sendCall } from "../verbs/call";
-import { sessionList } from "../verbs/catalog";
+import { callOf, read, reply, sendCall, type VerbCall } from "../verbs/call";
+import {
+  approveList,
+  hostList,
+  prChecks,
+  projectList,
+  prShow,
+  prStatus,
+  scheduleList,
+  sessionArchive,
+  sessionInfo,
+  sessionInterrupt,
+  sessionList,
+  sessionOverview,
+  sessionSend,
+  sessionSetAccount,
+  sessionSetBudget,
+  usageRangeJson,
+} from "../verbs/catalog";
 import {
   type ApprovalDetails,
   type ApprovalScope,
@@ -537,7 +554,7 @@ export class Workspace {
     if (name === null || !this.online) {
       return;
     }
-    const outcome = await runCommand(["session", "interrupt", `--name=${name}`], this.#language);
+    const outcome = await reply(sessionInterrupt, { name }, this.#language);
     if (!outcome.ok) {
       this.#notify({ session: name, kind: "failed", failure: outcome.failure });
     } else if (outcome.reply.kind === "refused") {
@@ -549,10 +566,7 @@ export class Workspace {
     if (!this.online) {
       return;
     }
-    const outcome = await runCommand(
-      ["session", "set-account", `--name=${name}`, `--profile=${profile}`],
-      this.#language,
-    );
+    const outcome = await reply(sessionSetAccount, { name, profile }, this.#language);
     if (!outcome.ok) {
       this.#notify({ session: name, kind: "failed", failure: outcome.failure });
       return;
@@ -580,8 +594,9 @@ export class Workspace {
     const cap = raisedCostCap(session.usage.costCap);
     this.raising = true;
     try {
-      const outcome = await runCommand(
-        ["session", "set-budget", `--name=${session.name}`, `--cost_cap=${cap}`],
+      const outcome = await reply(
+        sessionSetBudget,
+        { name: session.name, "cost-cap": cap },
         this.#language,
       );
       if (!outcome.ok) {
@@ -612,10 +627,7 @@ export class Workspace {
     const lifetime = this.#lifetime;
     this.stopping = true;
     try {
-      const outcome = await runCommand(
-        ["session", "archive", `--name=${session.name}`],
-        this.#language,
-      );
+      const outcome = await reply(sessionArchive, { name: session.name }, this.#language);
       if (!outcome.ok) {
         this.#notify({ session: session.name, kind: "failed", failure: outcome.failure });
         return;
@@ -714,10 +726,7 @@ export class Workspace {
   async #deliver(name: string, text: string): Promise<boolean> {
     this.sending = true;
     this.#clearSendNotice(name);
-    const outcome = await runCommand(
-      ["session", "send", `--name=${name}`, `--text=${text}`],
-      this.#language,
-    );
+    const outcome = await reply(sessionSend, { name, text }, this.#language);
     this.sending = false;
     if (!outcome.ok) {
       this.#notify({ session: name, kind: "failed", failure: outcome.failure });
@@ -733,30 +742,39 @@ export class Workspace {
   async #refreshSignals() {
     const generation = ++this.#signalGeneration;
     const language = this.#language;
-    const timed = async (args: string[]) => {
+    const timed = async (call: VerbCall) => {
       const sentAt = Date.now();
-      const reply = await runCommand(args, language);
-      return { reply, sentAt, receivedAt: Date.now() };
+      const outcome = await sendCall(call, language);
+      return { reply: outcome, sentAt, receivedAt: Date.now() };
     };
     const now = Date.now();
     const projectCall = isDue(this.#projectsFetchedAt, projectListMilliseconds, now)
-      ? runCommand(["project", "list", "--json"], language)
+      ? reply(projectList, {}, language)
       : null;
     const grantedFetch = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
       ? sendCall(grantedCall(), language)
       : null;
-    const [health, overview, approvals, granted, infos, usageCall, hosts, schedules, projectList] =
-      await Promise.all([
-        this.health.refresh(language),
-        runCommand(["session", "overview"], language),
-        runCommand(["approve", "list", "--json"], language),
-        grantedFetch,
-        runCommand(["session", "info"], language),
-        timed(["usage", "--range", "24h", "--json"]),
-        runCommand(["host", "list", "--json"], language),
-        runCommand(["schedule", "list", "--json"], language),
-        projectCall,
-      ]);
+    const [
+      health,
+      overview,
+      approvals,
+      granted,
+      infos,
+      usageCall,
+      hosts,
+      schedules,
+      projectResult,
+    ] = await Promise.all([
+      this.health.refresh(language),
+      reply(sessionOverview, {}, language),
+      reply(approveList, {}, language),
+      grantedFetch,
+      reply(sessionInfo, {}, language),
+      timed(callOf(usageRangeJson, { range: "24h" })),
+      reply(hostList, {}, language),
+      reply(scheduleList, {}, language),
+      projectCall,
+    ]);
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
       return;
@@ -791,8 +809,8 @@ export class Workspace {
     this.#settle("schedules", readSignal(schedules, parseSchedules, "schedules"), (list) => {
       this.schedules = list;
     });
-    if (projectList !== null) {
-      this.#settle("projects", readSignal(projectList, parseProjectList, "projects"), (list) => {
+    if (projectResult !== null) {
+      this.#settle("projects", readSignal(projectResult, parseProjectList, "projects"), (list) => {
         this.projects = list;
         this.projectsReadAt = Date.now();
         this.#projectsFetchedAt = Date.now();
@@ -1011,10 +1029,7 @@ export class Workspace {
   }
 
   async #fetchPullRequest(name: string, lifetime: number): Promise<PullRequestView | null> {
-    const show = await runCommand(
-      ["session", "pr", "show", `--name=${name}`, "--json"],
-      this.#language,
-    );
+    const show = await reply(prShow, { name }, this.#language);
     if (this.#outlived(lifetime)) {
       return null;
     }
@@ -1037,10 +1052,7 @@ export class Workspace {
     if (details === null) {
       return null;
     }
-    const checks = await runCommand(
-      ["session", "pr", "checks", `--name=${name}`, "--json"],
-      this.#language,
-    );
+    const checks = await reply(prChecks, { name }, this.#language);
     if (this.#outlived(lifetime)) {
       return null;
     }
@@ -1064,10 +1076,7 @@ export class Workspace {
     if (known?.number === number) {
       return { kind: "loaded", details: known.details };
     }
-    const status = await runCommand(
-      ["session", "pr", "status", `--name=${name}`, "--json"],
-      this.#language,
-    );
+    const status = await reply(prStatus, { name }, this.#language);
     if (this.#outlived(lifetime)) {
       return null;
     }

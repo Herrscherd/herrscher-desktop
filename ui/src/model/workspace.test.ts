@@ -521,7 +521,7 @@ describe("Workspace during a running turn", () => {
     await openCappedSession();
     await workspace.raiseCostCap();
     expect(daemon.runCommand).toHaveBeenCalledWith(
-      ["session", "set-budget", `--name=${sessionName}`, "--cost_cap=10"],
+      ["session", "set-budget", `--name=${sessionName}`, "--cost-cap=10"],
       "fr",
     );
     expect(listCalls()).toBe(2);
@@ -1658,7 +1658,7 @@ describe("Workspace signals", () => {
     scriptedReplies.usage = replyWith(usageJson(12.5));
     await workspace.refresh();
     expect(workspace.spend24h).toBe(12.5);
-    expect(callsTo("usage")[0]?.[0]).toEqual(["usage", "--range", "24h", "--json"]);
+    expect(callsTo("usage")[0]?.[0]).toEqual(["usage", "--range=24h", "--json"]);
   });
 
   it("keeps a failed signal visible and clears it at the next readable reply", async () => {

@@ -1,11 +1,10 @@
 <script lang="ts">
-import { runCommand } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { nativeIcons, RailItem } from "../lib/ui";
-import { commandArgv } from "../model/blockArgv";
 import { Feed } from "../model/blockFeed";
 import { badgeCount, quietSignal, type RailSignal } from "../model/railSignals";
 import type { RailEntry } from "../model/registry";
+import { pluginCall, pluginReply } from "../verbs/call";
 
 interface Props {
   entry: RailEntry;
@@ -28,10 +27,10 @@ $effect(() => {
     return;
   }
   const feed = new Feed({
-    argv: commandArgv(binding.verb, binding.params, true),
+    call: pluginCall(binding.verb, binding.params, true),
     select: binding.select,
     everySeconds: binding.everySeconds,
-    read: (argv) => runCommand(argv, language),
+    read: (call) => pluginReply(call, language),
     publish: (state) => {
       badge = state.kind === "ready" ? badgeCount(state.value) : 0;
     },

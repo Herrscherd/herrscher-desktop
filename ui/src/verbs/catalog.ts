@@ -67,6 +67,10 @@ export const approveDefaultsWrite = approve.act("defaults", {
   },
 });
 
+const project = family("project");
+
+export const projectList = project.read("list", { json: true });
+
 const config = family("config");
 
 export const configGet = config.read("get", { params: { key: text() } });
@@ -157,11 +161,15 @@ export const modelsList = family("models").read("list", { json: true });
 
 export const skillList = family("skill").read("list", { json: true });
 
+export const scheduleList = family("schedule").read("list", { json: true });
+
 const sessions = family("session");
 const session = sessions.with({ params: { name: text(true) } });
 const sessionPr = session.with({ segment: "pr" });
 
 export const sessionList = sessions.read("list", { json: true });
+export const sessionOverview = sessions.read("overview");
+export const sessionInfo = sessions.read("info");
 export const sessionCreate = sessions.act("create", {
   params: {
     name: text(true),
@@ -189,6 +197,9 @@ export const sessionMove = session.act("move", { params: { host: text(true) } })
 export const sessionResume = session.act("resume");
 export const sessionArchive = session.act("archive");
 export const sessionInterrupt = session.act("interrupt");
+export const sessionSetAccount = session.act("set-account", {
+  params: { profile: text() },
+});
 export const sessionSetBudget = session.act("set-budget", {
   params: { "cost-cap": number() },
 });
@@ -248,6 +259,10 @@ export const uiPrefsReset = uiPrefs.act("reset", { params: { "if-revision": text
 
 export const usageLimits = family("usage").read("", { json: true });
 export const usageSpend = family("usage").read("", { params: { range: text() } });
+export const usageRangeJson = family("usage").read("", {
+  json: true,
+  params: { range: text() },
+});
 
 const worktree = family("worktree");
 

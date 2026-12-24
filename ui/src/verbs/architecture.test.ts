@@ -2,39 +2,40 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const modelDirectory = fileURLToPath(new URL("../model", import.meta.url));
-const exceptions: readonly string[] = ["workspace.svelte.ts"];
-const argvLiteral = /["'`]--[a-z]/;
-const directCall = /\brunCommand\s*\(/;
+const sourceDirectory = fileURLToPath(new URL("..", import.meta.url));
+const excludedPrefixes: readonly string[] = ["verbs/", "fixture/"];
+const excludedFiles: readonly string[] = ["daemon.ts"];
+const sourceFile = /\.(ts|svelte)$/;
+const testFile = /\.test\.ts$/;
+const argvLiteral = /\[[^\]]*["'`]--[a-z]|["'`]--[a-z][a-z_-]*=/;
+const directCall = /\brunCommand\b/;
+const argvBuilder = /\b(argvOf|pluginArgv|commandArgv)\b/;
 
-function productionModules(): string[] {
-  return readdirSync(modelDirectory, { recursive: true, encoding: "utf8" })
-    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-    .filter((name) => !exceptions.includes(name));
+function consumerModules(): string[] {
+  return readdirSync(sourceDirectory, { recursive: true, encoding: "utf8" })
+    .filter((name) => sourceFile.test(name) && !testFile.test(name))
+    .filter((name) => !excludedFiles.includes(name))
+    .filter((name) => !excludedPrefixes.some((prefix) => name.startsWith(prefix)));
 }
 
 function offendersIn(name: string): string[] {
-  const lines = readFileSync(`${modelDirectory}/${name}`, "utf8").split("\n");
+  const lines = readFileSync(`${sourceDirectory}/${name}`, "utf8").split("\n");
   return lines
     .map((line, index) => ({ line, number: index + 1 }))
-    .filter(({ line }) => argvLiteral.test(line) || directCall.test(line))
+    .filter(({ line }) => argvLiteral.test(line) || directCall.test(line) || argvBuilder.test(line))
     .map(({ number }) => `${name}:${number}`);
 }
 
-describe("model architecture", () => {
-  it("scans the model folder", () => {
-    expect(productionModules().length).toBeGreaterThan(10);
+describe("consumer architecture", () => {
+  it("scans the consumers of the daemon outside the verb layer", () => {
+    const modules = consumerModules();
+    expect(modules.length).toBeGreaterThan(50);
+    expect(modules.some((name) => name.startsWith("model/"))).toBe(true);
+    expect(modules.some((name) => name.startsWith("features/"))).toBe(true);
   });
 
-  it("keeps argv literals and direct runCommand calls out of the model", () => {
-    const offenders = productionModules().flatMap(offendersIn);
+  it("keeps argv literals, runCommand and argv builders out of every consumer", () => {
+    const offenders = consumerModules().flatMap(offendersIn);
     expect(offenders).toEqual([]);
-  });
-
-  it("only exempts the workspace store, and only while it still exists", () => {
-    const names = readdirSync(modelDirectory);
-    for (const exception of exceptions) {
-      expect(names).toContain(exception);
-    }
   });
 });
