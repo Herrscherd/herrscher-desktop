@@ -1,11 +1,13 @@
 import { type EventFollow, type Failure, followEvents, runCommand, startDaemon } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
+import { read, sendCall } from "../verbs/call";
+
 import {
   type ApprovalDetails,
   type ApprovalScope,
-  approvalAnswerArgv,
+  approvalAnswerCall,
   approvalRemainingMs,
-  grantedArgv,
+  grantedCall,
   grantedTodayOf,
   withApprovalDeadline,
   withApprovalRisk,
@@ -34,8 +36,8 @@ import { failureDetail } from "./failure";
 import type { GatewayCheck } from "./gateways";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, parseHostRows } from "./hosts";
-import { type Reading, reading, readingOutcome } from "./listing";
-import { type SessionDraft, sessionCreateArgv, sessionNameFor } from "./newSession";
+import { type Reading, readingOutcome } from "./listing";
+import { type SessionDraft, sessionCreateCall, sessionNameFor } from "./newSession";
 import {
   announcePending,
   appendFleetNotice,
@@ -88,7 +90,7 @@ import {
   startPolls,
 } from "./reconnect";
 import { parseSchedules, type ScheduleRow } from "./schedules";
-import { parseSessionList, type Session, withTitles } from "./sessions";
+import { type Session, sessionListVerb, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, parseDailySpend, spendOfLocalDay } from "./spend";
 
@@ -379,8 +381,8 @@ export class Workspace {
     this.approvalNotice = null;
     const lifetime = this.#lifetime;
     try {
-      const outcome = await runCommand(
-        approvalAnswerArgv(approval.id, scope, reason),
+      const outcome = await sendCall(
+        approvalAnswerCall(approval.id, scope, reason),
         this.#language,
       );
       if (!outcome.ok) {
@@ -657,7 +659,7 @@ export class Workspace {
       this.sessions.map((session) => session.name),
     );
     const lifetime = this.#lifetime;
-    const outcome = await runCommand(sessionCreateArgv(name, draft), this.#language);
+    const outcome = await sendCall(sessionCreateCall(name, draft), this.#language);
     if (!outcome.ok) {
       return { kind: "failed", failure: outcome.failure };
     }
@@ -753,15 +755,15 @@ export class Workspace {
     const projectCall = isDue(this.#projectsFetchedAt, projectListMilliseconds, now)
       ? runCommand(["project", "list", "--json"], language)
       : null;
-    const grantedCall = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
-      ? runCommand(grantedArgv(), language)
+    const grantedFetch = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
+      ? sendCall(grantedCall(), language)
       : null;
     const [health, overview, approvals, granted, infos, usageCall, hosts, schedules, projectList] =
       await Promise.all([
         this.health.refresh(language),
         runCommand(["session", "overview"], language),
         runCommand(["approve", "list", "--json"], language),
-        grantedCall,
+        grantedFetch,
         runCommand(["session", "info"], language),
         timed(["usage", "--range", "24h", "--json"]),
         runCommand(["host", "list", "--json"], language),
@@ -1118,13 +1120,10 @@ export class Workspace {
   }
 
   async #fetchSessions(): Promise<SessionFetch> {
-    const read = await reading(
-      ["session", "list", "--json"],
-      this.#language,
-      parseSessionList,
-      "session list",
-    );
-    return read.ok ? { ok: true, sessions: read.value } : { ok: false, failure: read.failure };
+    const result = await read(sessionListVerb, {}, this.#language);
+    return result.ok
+      ? { ok: true, sessions: result.value }
+      : { ok: false, failure: result.failure };
   }
 
   #apply(fetched: SessionFetch) {

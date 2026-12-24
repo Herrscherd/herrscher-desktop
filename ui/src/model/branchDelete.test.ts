@@ -1,15 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n";
+import { callOf, type VerbCall } from "../verbs/call";
+import { worktreeDeleteBranch } from "../verbs/catalog";
 import { removeBranch } from "./branchDelete";
 
-const argv = ["worktree", "delete-branch", "--project=herrscher", "--repo=r", "--branch=fix/x"];
+const call: VerbCall = callOf(worktreeDeleteBranch, {
+  project: "herrscher",
+  repo: "r",
+  branch: "fix/x",
+});
 
 describe("removeBranch", () => {
   it("runs the delete command and refreshes the list when the branch is deleted", async () => {
     const run = vi.fn(async () => null);
     const refresh = vi.fn();
-    const notice = await removeBranch(argv, run, refresh);
-    expect(run).toHaveBeenCalledWith(argv);
+    const notice = await removeBranch(call, run, refresh);
+    expect(run).toHaveBeenCalledWith(call);
     expect(refresh).toHaveBeenCalledOnce();
     expect(notice).toBeNull();
   });
@@ -17,7 +23,7 @@ describe("removeBranch", () => {
   it("refreshes the list and returns the failure when the deletion is refused", async () => {
     const refresh = vi.fn();
     const notice = await removeBranch(
-      argv,
+      call,
       async () => ({ code: "command_refused", detail: "non fusionnée" }),
       refresh,
     );
@@ -27,7 +33,7 @@ describe("removeBranch", () => {
 
   it("names the failure with a localized lead in each language", async () => {
     const notice = await removeBranch(
-      argv,
+      call,
       async () => ({ code: "command_silent", detail: "" }),
       () => {},
     );

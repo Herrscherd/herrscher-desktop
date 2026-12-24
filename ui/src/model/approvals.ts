@@ -1,6 +1,7 @@
 import type { MessageKey, MessageParams } from "../i18n";
-import { argvOf } from "../verbs/argv";
-import { family, text } from "../verbs/declare";
+import { callOf, type VerbCall } from "../verbs/call";
+import { approveRule } from "../verbs/catalog";
+import { family, text as textParam } from "../verbs/declare";
 import { decodeJson, isRow, positiveNumber, textList } from "./wire";
 
 export type RuleDecision = "allow" | "ask" | "deny";
@@ -116,12 +117,8 @@ export function orderRulesByDecision<T extends { rule: ApprovalRule }>(rules: re
   );
 }
 
-const ruleVerb = family("approve").act("rule", {
-  params: { rule: text(), rm: text(), session: text() },
-});
-
-export function ruleRemovalArgv({ rule, scope }: ScopedRule): string[] {
-  return argvOf(ruleVerb, {
+export function ruleRemovalCall({ rule, scope }: ScopedRule): VerbCall {
+  return callOf(approveRule, {
     rm: `${rule.decision} ${ruleTarget(rule)}`,
     session: scope.kind === "all" ? undefined : scope.name,
   });
@@ -293,3 +290,18 @@ function liftToOnePoint(percents: number[], exact: number[]): void {
 function fraction(value: number): number {
   return value - Math.floor(value);
 }
+
+const usageFamily = family("usage");
+
+export const approveRulesVerb = family("approve").read("rules", parseApprovalRules, {
+  json: true,
+  params: { session: textParam() },
+});
+
+export const spendLastDayVerb = usageFamily.read("", parseSpendReport, {
+  params: { range: textParam(true) },
+});
+
+export const spendMonthVerb = usageFamily.read("", parseMonthSpend, {
+  params: { range: textParam(true) },
+});

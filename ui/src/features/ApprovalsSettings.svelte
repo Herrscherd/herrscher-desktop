@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { type Failure, runCommandFailure } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Break,
@@ -28,7 +28,7 @@ import {
   projectShares,
   ruleDecisionLook,
   ruleOriginKey,
-  ruleRemovalArgv,
+  ruleRemovalCall,
   ruleTargetSegments,
   type ScopedRule,
   type SpendReport,
@@ -48,7 +48,7 @@ import {
   durationSeconds,
   type ExecutionDefaults,
   type ExecutionDefaultsChange,
-  executionDefaultsWriteArgv,
+  executionDefaultsWriteCall,
   loadExecutionDefaults,
   waitOptions,
 } from "../model/executionDefaults";
@@ -56,6 +56,7 @@ import { failureDetail, failureLead } from "../model/failure";
 import { formatDollars } from "../model/format";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Reading } from "../model/listing";
+import { callFailure } from "../verbs/call";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
 import SettingsPageHead from "./SettingsPageHead.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
@@ -148,7 +149,7 @@ async function loadExecution() {
 }
 
 async function changeExecution(change: ExecutionDefaultsChange) {
-  executionFailure = await runCommandFailure(executionDefaultsWriteArgv(change), language);
+  executionFailure = await callFailure(executionDefaultsWriteCall(change), language);
   await loadExecution();
 }
 
@@ -195,7 +196,7 @@ async function loadMonth() {
 }
 
 async function removeRule(scoped: ScopedRule) {
-  removal = await runCommandFailure(ruleRemovalArgv(scoped), language);
+  removal = await callFailure(ruleRemovalCall(scoped), language);
   await loadRules();
 }
 

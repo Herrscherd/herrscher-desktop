@@ -68,7 +68,7 @@ type Simplify<T> = { [K in keyof T]: T[K] } & {};
 
 export type Named<P extends ParamMap> = Simplify<
   { [K in RequiredNames<P>]: ValueOf<P[K]> } & {
-    [K in Exclude<keyof P, RequiredNames<P>>]?: ValueOf<P[K]>;
+    [K in Exclude<keyof P, RequiredNames<P>>]?: ValueOf<P[K]> | undefined;
   }
 >;
 
@@ -208,4 +208,8 @@ function makeFamily<P extends ParamMap>(
 
 export function family(path: string, options: { json?: boolean } = {}): Family<NoParams> {
   return makeFamily(segmentsOf(path), {} as NoParams, options.json ?? false);
+}
+
+export function verbatim(text: string): string {
+  return text;
 }

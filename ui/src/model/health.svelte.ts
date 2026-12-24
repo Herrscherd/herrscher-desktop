@@ -1,5 +1,6 @@
-import { runCommand } from "../daemon";
 import type { Language } from "../i18n";
+import { reply } from "../verbs/call";
+import { family } from "../verbs/declare";
 import { type GatewayCheck, gatewayChecksOf } from "./gateways";
 import {
   type HealthGroup,
@@ -12,12 +13,12 @@ import type { Reading } from "./listing";
 import type { SelfToolsCheck } from "./mcp";
 import { readingOfSignal, readSignal, type SignalFault, type SignalReading } from "./signals";
 
-const healthArgv = ["health", "--json"];
-
 function snapshotOf(text: string): HealthSnapshot | null {
   const snapshot = parseHealth(text);
   return snapshot !== null && snapshot.daemon.version !== "" ? snapshot : null;
 }
+
+const healthVerb = family("health").read("", snapshotOf, { json: true });
 
 export class HealthSource {
   snapshot = $state.raw<HealthSnapshot | null>(null);
@@ -60,7 +61,7 @@ export class HealthSource {
   }
 
   async #request(language: Language): Promise<SignalReading<HealthSnapshot>> {
-    const outcome = await runCommand(healthArgv, language);
+    const outcome = await reply(healthVerb, {}, language);
     const reading = readSignal(outcome, snapshotOf, "health");
     if (reading.ok) {
       this.snapshot = reading.value;

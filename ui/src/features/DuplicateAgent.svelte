@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Failure, outcomeFailure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -18,7 +18,7 @@ import { duplicateAgentPlan } from "../model/agentCreation";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentProfile } from "../model/agentProfile";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { shellQuote } from "../model/shellQuote";
+import { callFailure, commandLine, sendCall } from "../verbs/call";
 
 interface Props {
   profile: AgentProfile;
@@ -40,7 +40,7 @@ const problem = $derived(agentNameProblem(name, taken));
 const ready = $derived(problem === null && !creating && createdName === null);
 const plan = $derived(duplicateAgentPlan(profile, slug));
 const command = $derived(
-  [plan.create, ...plan.followUps].map((argv) => `herrscher ${argv.map(shellQuote).join(" ")}`).join(" && "),
+  [plan.create, ...plan.followUps].map(commandLine).join(" && "),
 );
 const problemText = $derived(
   problem === "invalid"
@@ -71,7 +71,7 @@ async function create() {
   creating = true;
   createFailure = null;
   refusal = null;
-  const outcome = await runCommand(plan.create, language);
+  const outcome = await sendCall(plan.create, language);
   if (!outcome.ok) {
     creating = false;
     createFailure = outcome.failure;
@@ -83,8 +83,8 @@ async function create() {
     return;
   }
   createdName = created;
-  for (const argv of plan.followUps) {
-    const failure = outcomeFailure(await runCommand(argv, language));
+  for (const call of plan.followUps) {
+    const failure = await callFailure(call, language);
     if (failure !== null) {
       creating = false;
       createFailure = failure;

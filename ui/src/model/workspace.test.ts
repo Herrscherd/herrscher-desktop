@@ -10,7 +10,10 @@ const daemon = vi.hoisted(() => ({
   followEvents: vi.fn(),
 }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  ...daemon,
+}));
 
 interface FakeFollow {
   cursor: EventCursor | null;

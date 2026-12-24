@@ -12,10 +12,16 @@ repository.workspace = true
 daemon-link.workspace = true
 open.workspace = true
 serde.workspace = true
+specta.workspace = true
 tauri.workspace = true
+tauri-specta.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 url.workspace = true
+
+[dev-dependencies]
+specta-typescript.workspace = true
+tauri-specta = { workspace = true, features = ["typescript"] }
 
 [build-dependencies]
 tauri-build.workspace = true

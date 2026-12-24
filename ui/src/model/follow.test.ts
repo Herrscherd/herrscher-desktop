@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { argvOf } from "../verbs/argv";
+import { argvOfCall } from "../verbs/call";
 import {
   attachCommand,
-  followArgv,
+  followCall,
   followReplyOf,
   followSubLine,
   gatewayRows,
   phoneNames,
   titleParts,
-  unfollowArgv,
+  unfollowCall,
 } from "./follow";
 import type { GatewayCheck } from "./gateways";
 import { readingOutcome } from "./listing";
@@ -20,9 +22,10 @@ const check = (name: string, state: GatewayCheck["state"]): GatewayCheck => ({
   detail: null,
 });
 
-describe("followArgv and unfollowArgv", () => {
-  it("names the session, the gateway and the mode", () => {
-    expect(followArgv("hr-286", "discord", "transfer")).toEqual([
+describe("argv émis par le suivi d'une session", () => {
+  it("follows the session on a gateway at the all level", () => {
+    const call = followCall("hr-286", "discord", "transfer");
+    expect(argvOf(call.verb, call.input)).toEqual([
       "session",
       "follow",
       "--name=hr-286",
@@ -32,8 +35,9 @@ describe("followArgv and unfollowArgv", () => {
     ]);
   });
 
-  it("names the session and the gateway it stops", () => {
-    expect(unfollowArgv("hr-286", "discord")).toEqual([
+  it("stops following the session on the gateway", () => {
+    const call = unfollowCall("hr-286", "discord");
+    expect(argvOf(call.verb, call.input)).toEqual([
       "session",
       "unfollow",
       "--name=hr-286",
@@ -192,5 +196,31 @@ describe("phoneNames", () => {
       "Pixel 9",
     ]);
     expect(phoneNames([])).toEqual([]);
+  });
+});
+
+describe("argv", () => {
+  const followArgv = (...args: Parameters<typeof followCall>) => argvOfCall(followCall(...args));
+  const unfollowArgv = (...args: Parameters<typeof unfollowCall>) =>
+    argvOfCall(unfollowCall(...args));
+
+  it("names the session and the gateway it stops", () => {
+    expect(unfollowArgv("hr-286", "discord")).toEqual([
+      "session",
+      "unfollow",
+      "--name=hr-286",
+      "--gateway=discord",
+    ]);
+  });
+
+  it("names the session, the gateway and the mode", () => {
+    expect(followArgv("hr-286", "discord", "transfer")).toEqual([
+      "session",
+      "follow",
+      "--name=hr-286",
+      "--gateway=discord",
+      "--mode=transfer",
+      "--level=all",
+    ]);
   });
 });

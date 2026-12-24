@@ -3,7 +3,7 @@ import {
   costFromDraft,
   durationSeconds,
   type ExecutionDefaults,
-  executionDefaultsWriteArgv,
+  executionDefaultsWriteCall,
   parseExecutionDefaults,
   waitOptions,
 } from "./executionDefaults";
@@ -56,44 +56,26 @@ describe("parseExecutionDefaults", () => {
   });
 });
 
-describe("executionDefaultsWriteArgv", () => {
+describe("executionDefaultsWriteCall", () => {
   it("writes only the field that changed", () => {
-    expect(executionDefaultsWriteArgv({ wait: "10m0s" })).toEqual([
-      "approve",
-      "defaults",
-      "--wait=10m0s",
-    ]);
-    expect(executionDefaultsWriteArgv({ sessionCost: 0 })).toEqual([
-      "approve",
-      "defaults",
-      "--session-cost=0",
-    ]);
+    expect(executionDefaultsWriteCall({ wait: "10m0s" }).input).toEqual({ wait: "10m0s" });
+    expect(executionDefaultsWriteCall({ sessionCost: 0 }).input).toEqual({
+      "session-cost": 0,
+    });
   });
 
   it("writes the daily cap and the two switches as on or off", () => {
-    expect(executionDefaultsWriteArgv({ dayCost: 30 })).toEqual([
-      "approve",
-      "defaults",
-      "--day-cost=30",
-    ]);
-    expect(executionDefaultsWriteArgv({ subagents: false })).toEqual([
-      "approve",
-      "defaults",
-      "--subagents=off",
-    ]);
-    expect(executionDefaultsWriteArgv({ subscriptions: true })).toEqual([
-      "approve",
-      "defaults",
-      "--subscriptions=on",
-    ]);
+    expect(executionDefaultsWriteCall({ dayCost: 30 }).input).toEqual({ "day-cost": 30 });
+    expect(executionDefaultsWriteCall({ subagents: false }).input).toEqual({ subagents: "off" });
+    expect(executionDefaultsWriteCall({ subscriptions: true }).input).toEqual({
+      subscriptions: "on",
+    });
   });
 
   it("writes the default mode", () => {
-    expect(executionDefaultsWriteArgv({ mode: "accept-edits" })).toEqual([
-      "approve",
-      "defaults",
-      "--mode=accept-edits",
-    ]);
+    expect(executionDefaultsWriteCall({ mode: "accept-edits" }).input).toEqual({
+      mode: "accept-edits",
+    });
   });
 });
 

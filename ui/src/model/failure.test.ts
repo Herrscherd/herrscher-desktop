@@ -16,6 +16,7 @@ const codes: FailureCode[] = [
   "service_silent",
   "command_silent",
   "protocol_unsupported",
+  "bridge_rejected",
 ];
 
 const fr = translator("fr");

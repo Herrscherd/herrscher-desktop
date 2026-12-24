@@ -723,6 +723,7 @@ pub struct CoordinationEvent {
     PartialEq,
     PartialOrd
 )]
+#[derive(specta::Type)]
 pub struct EventCursor {
     pub session: EventCursorSession,
     #[serde(
@@ -730,11 +731,13 @@ pub struct EventCursor {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
+    #[specta(type = f64, optional)]
     pub since: ::std::option::Option<i64>,
 }
 ///`EventCursorSession`
 #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
+#[derive(specta::Type)]
 pub struct EventCursorSession(::std::string::String);
 impl ::std::ops::Deref for EventCursorSession {
     type Target = ::std::string::String;

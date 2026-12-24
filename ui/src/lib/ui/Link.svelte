@@ -1,6 +1,6 @@
 <script lang="ts">
-import { invoke } from "@tauri-apps/api/core";
 import type { Snippet } from "svelte";
+import { commands } from "../../bridge/commands";
 import { useLocale } from "../../i18n/context";
 
 interface Props {
@@ -23,7 +23,7 @@ async function open(event: MouseEvent) {
   const attempt = latestAttempt;
   failedHref = null;
   try {
-    await invoke("open_external", { url: target });
+    await commands.openExternal(target);
   } catch {
     if (attempt === latestAttempt) {
       failedHref = target;

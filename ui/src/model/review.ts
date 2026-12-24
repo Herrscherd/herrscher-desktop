@@ -106,15 +106,20 @@ export function parseChanges(json: string): ReviewChanges | null {
   };
 }
 
+const sessionChangesVerb = session.read("changes", parseChanges, {
+  json: true,
+  params: { summary: flag() },
+});
+
 export function loadChanges(name: string, language: Language): Promise<Reading<ReviewChanges>> {
-  return read(changesVerb, { name }, language);
+  return read(sessionChangesVerb, { name }, language);
 }
 
 export function loadChangesSummary(
   name: string,
   language: Language,
 ): Promise<Reading<ReviewChanges>> {
-  return read(changesVerb, { name, summary: true }, language);
+  return read(sessionChangesVerb, { name, summary: true }, language);
 }
 
 const hunkHeader = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
@@ -337,8 +342,3 @@ export function fileStatusLetter(status: FileStatus): string {
       return "?";
   }
 }
-
-const changesVerb = session.read("changes", parseChanges, {
-  json: true,
-  params: { summary: flag() },
-});

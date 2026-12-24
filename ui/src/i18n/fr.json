@@ -131,6 +131,7 @@
   "failure.service_silent": "Le gestionnaire de services n’a pas répondu à temps. Vérifiez herrscher service status.",
   "failure.service_refused": "Le service herrscher n’a pas démarré. S’il n’est pas installé, lancez herrscher service install.",
   "failure.command_refused": "Le daemon a reçu la commande mais n’a pas pu l’exécuter.",
+  "failure.bridge_rejected": "La liaison avec le démon a échoué d’une manière non prévue.",
   "failure.command_silent": "Le daemon n’a pas répondu à temps à cette commande. Elle a peut-être été exécutée : vérifiez avant de la relancer.",
   "failure.protocol_unsupported": "Le démon parle une autre version du protocole que cette application. Mets à jour l’application ou le démon herrscher pour qu’ils parlent la même version.",
   "conversation.resumeLater": "La suite du tour s’affichera à la reconnexion. Rien n’est rejoué deux fois.",

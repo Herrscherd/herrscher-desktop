@@ -1,7 +1,6 @@
 import type { CommandOutcome } from "../daemon";
 import type { Language } from "../i18n";
-import { argvOf } from "../verbs/argv";
-import { reply } from "../verbs/call";
+import { callOf, reply, type VerbCall } from "../verbs/call";
 import { family, text } from "../verbs/declare";
 import { type Reading, readingOutcome } from "./listing";
 
@@ -52,6 +51,6 @@ export function parseLearnSetting(text: string): boolean {
   return defaultEnabled;
 }
 
-export function learnWriteArgv(enabled: boolean): string[] {
-  return argvOf(learnWriteVerb, { key: learnSetting, value: enabled ? "true" : "false" });
+export function learnWriteCall(enabled: boolean): VerbCall {
+  return callOf(learnWriteVerb, { key: learnSetting, value: enabled ? "true" : "false" });
 }

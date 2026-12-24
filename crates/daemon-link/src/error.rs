@@ -1,6 +1,7 @@
 use std::io;
 
 use serde::Serialize;
+use specta::Type;
 
 /// Every way an exchange with the daemon can fail.
 #[derive(Debug, thiserror::Error)]
@@ -61,7 +62,7 @@ pub enum LinkError {
 }
 
 /// A stable code for each failure, which the interface translates.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum FailureCode {
     /// See [`LinkError::Spawn`].

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Failure, runCommandFailure } from "../daemon";
+import { type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Card,
@@ -22,11 +22,12 @@ import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type HealthCheck, noticeLook, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
-import { learnWriteArgv, readLearnSetting } from "../model/learn";
+import { learnWriteCall, readLearnSetting } from "../model/learn";
 import type { Listing } from "../model/listing";
 import { memoryBackends } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
 import { learnedSkills, learnedSkillsAwaitingApproval, skillQualifiers } from "../model/skills";
+import { sendCall } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
@@ -75,7 +76,7 @@ $effect(() => {
 });
 
 async function setLearn(enabled: boolean) {
-  learnFailure = await runCommandFailure(learnWriteArgv(enabled), language);
+  learnFailure = outcomeFailure(await sendCall(learnWriteCall(enabled), language));
   await learn.reload();
 }
 </script>

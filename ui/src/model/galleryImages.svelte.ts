@@ -1,7 +1,7 @@
 import type { Language } from "../i18n";
+import { pluginRead } from "../verbs/call";
 import { parseContent } from "./gallery";
-import { type BankAddress, contentArgv } from "./galleryArgv";
-import { reading } from "./listing";
+import { type BankAddress, contentCall } from "./galleryArgv";
 
 const contentLanes = 6;
 
@@ -52,12 +52,7 @@ export class GalleryImages {
 
   async #drain(address: BankAddress): Promise<void> {
     for (let hash = this.#waiting.shift(); hash !== undefined; hash = this.#waiting.shift()) {
-      const read = await reading(
-        contentArgv(address, hash),
-        this.#language,
-        parseContent,
-        `${address.family} content`,
-      );
+      const read = await pluginRead(contentCall(address, hash), this.#language, parseContent);
       if (!read.ok) {
         this.#wanted.delete(hash);
       } else if (this.#wanted.has(hash)) {

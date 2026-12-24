@@ -1,5 +1,5 @@
 import type { MessageKey, Translate } from "../i18n";
-import { argvOf } from "../verbs/argv";
+import { callOf, type VerbCall } from "../verbs/call";
 import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import { type Elapsed, elapsedSince } from "./time";
@@ -284,8 +284,8 @@ export function distinctRecipients(shares: ConnectionShare[]): number {
   return new Set(shares.map((share) => share.target)).size;
 }
 
-export function shareRemoveArgs(share: ConnectionShare): string[] {
-  return argvOf(connectionUnshareVerb, {}, [share.connection, share.target]);
+export function shareRemoveCall(share: ConnectionShare): VerbCall {
+  return callOf(connectionUnshareVerb, { operands: [share.connection, share.target] });
 }
 
 export const journalRowLimit = 50;
@@ -294,7 +294,7 @@ const connectionFamily = family("connection");
 const connectionUnshareVerb = connectionFamily.act("unshare", {
   operands: ["connection", "target"] as const,
 });
-const connectionLogVerb = connectionFamily.read("log", parseConnectionCalls, {
+export const connectionLogVerb = connectionFamily.read("log", parseConnectionCalls, {
   json: true,
   params: { ref: textParam(), limit: numberParam(), group: flag() },
 });
@@ -356,13 +356,22 @@ export interface ConnectionJournal {
   unreadable: number;
 }
 
-export function connectionLogArgs(connection: string): string[] {
-  return argvOf(connectionLogVerb, { ref: connection, limit: journalRowLimit });
-}
-
 export function mergeJournal(groups: ConnectionCall[][]): ConnectionCall[] {
   return groups
     .flat()
     .sort((earlier, later) => later.time - earlier.time)
     .slice(0, journalRowLimit);
 }
+
+export const connectionSharesVerb = connectionFamily.read("list", parseShares, {
+  json: true,
+  params: { shared: flag() },
+});
+
+export const connectionIdsVerb = connectionFamily.read("list", parseConnectionIds, { json: true });
+
+export const approveListVerb = family("approve").read("list", parseApprovalRequests, {
+  json: true,
+});
+
+export const deviceListVerb = family("device").read("list", parseDeviceListing, { json: true });

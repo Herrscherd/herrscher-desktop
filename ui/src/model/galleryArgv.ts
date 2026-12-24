@@ -1,4 +1,4 @@
-import { commandArgv } from "./blockArgv";
+import { type PluginCall, pluginCall } from "../verbs/call";
 import type { BlockNode } from "./blockTree";
 import type { Verdict } from "./gallery";
 
@@ -50,45 +50,45 @@ export function gallerySourceOf(root: BlockNode | null): GallerySource | null {
   return root === null || family === undefined ? null : { family, writes: root.writes };
 }
 
-function operationArgv(
+function operationCall(
   address: BankAddress,
   operation: string,
   params: Record<string, string>,
-): string[] {
-  return commandArgv([address.family, operation], { bank: address.bank, ...params }, true);
+): PluginCall {
+  return pluginCall([address.family, operation], { bank: address.bank, ...params }, true);
 }
 
-function operatorArgv(
+function operatorCall(
   address: BankAddress,
   operation: string,
   params: Record<string, string>,
-): string[] {
-  return commandArgv([address.family, operation], { bank: address.bank, ...params }, false);
+): PluginCall {
+  return pluginCall([address.family, operation], { bank: address.bank, ...params }, false);
 }
 
 function withoutBlanks(params: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== ""));
 }
 
-export function instancesArgv(family: string): string[] {
-  return [family, "list", "--json"];
+export function instancesCall(family: string): PluginCall {
+  return pluginCall([family, "list"], {}, true);
 }
 
-export function overviewArgv(address: BankAddress): string[] {
-  return operationArgv(address, "overview", {});
+export function overviewCall(address: BankAddress): PluginCall {
+  return operationCall(address, "overview", {});
 }
 
 function generatorParams(generator: string): Record<string, string> {
   return generator === handMade ? { source: handMade } : { generator };
 }
 
-export function searchArgv(
+export function searchCall(
   address: BankAddress,
   scope: GalleryScope,
   limit: number,
   after: string,
-): string[] {
-  return operationArgv(
+): PluginCall {
+  return operationCall(
     address,
     "search",
     withoutBlanks({
@@ -106,12 +106,12 @@ export function searchArgv(
   );
 }
 
-export function showArgv(address: BankAddress, entry: number): string[] {
-  return operationArgv(address, "show", { entry: String(entry) });
+export function showCall(address: BankAddress, entry: number): PluginCall {
+  return operationCall(address, "show", { entry: String(entry) });
 }
 
-export function contentArgv(address: BankAddress, hash: string): string[] {
-  return operationArgv(address, "content", { hash });
+export function contentCall(address: BankAddress, hash: string): PluginCall {
+  return operationCall(address, "content", { hash });
 }
 
 export function lotOf(place: { project: string; collection: string }): string {
@@ -125,13 +125,13 @@ export interface EntryChange {
   untag?: string;
 }
 
-export function annotateArgv(
+export function annotateCall(
   address: BankAddress,
   lot: string,
   entry: number,
   change: EntryChange,
-): string[] {
-  return operationArgv(
+): PluginCall {
+  return operationCall(
     address,
     "annotate",
     withoutBlanks({
@@ -155,24 +155,24 @@ function imageNameOf(file: string): string {
   return dot > 0 ? base.slice(0, dot) : base;
 }
 
-export function storeArgv(address: BankAddress, lot: string, file: string): string[] {
-  return operationArgv(address, "store", withoutBlanks({ lot, file, name: imageNameOf(file) }));
+export function storeCall(address: BankAddress, lot: string, file: string): PluginCall {
+  return operationCall(address, "store", withoutBlanks({ lot, file, name: imageNameOf(file) }));
 }
 
-export function proposalsArgv(family: string): string[] {
-  return [family, "proposals", "--json"];
+export function proposalsCall(family: string): PluginCall {
+  return pluginCall([family, "proposals"], {}, true);
 }
 
-export function ignoreArgv(family: string, proposal: string): string[] {
-  return commandArgv([family, "ignore"], { proposal }, false);
+export function ignoreCall(family: string, proposal: string): PluginCall {
+  return pluginCall([family, "ignore"], { proposal }, false);
 }
 
-export function triageArgv(
+export function triageCall(
   address: BankAddress,
   lot: string,
   changes: string,
   summary: string,
   author: string,
-): string[] {
-  return operatorArgv(address, "triage", withoutBlanks({ lot, changes, summary, author }));
+): PluginCall {
+  return operatorCall(address, "triage", withoutBlanks({ lot, changes, summary, author }));
 }

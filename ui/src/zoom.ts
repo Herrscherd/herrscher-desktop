@@ -1,4 +1,4 @@
-import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWebview } from "./bridge/webview";
 import type { ZoomLevel } from "./model/zoom";
 
 export async function setWebviewZoom(level: ZoomLevel): Promise<boolean> {

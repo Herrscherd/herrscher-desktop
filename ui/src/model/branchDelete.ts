@@ -1,5 +1,6 @@
 import type { Failure } from "../daemon";
 import type { MessageKey } from "../i18n";
+import type { VerbCall } from "../verbs/call";
 
 export interface BranchDeleteNotice {
   lead: MessageKey;
@@ -7,11 +8,11 @@ export interface BranchDeleteNotice {
 }
 
 export async function removeBranch(
-  argv: readonly string[],
-  run: (argv: string[]) => Promise<Failure | null>,
+  call: VerbCall,
+  run: (call: VerbCall) => Promise<Failure | null>,
   refresh: () => void,
 ): Promise<BranchDeleteNotice | null> {
-  const failure = await run([...argv]);
+  const failure = await run(call);
   refresh();
   return failure === null
     ? null

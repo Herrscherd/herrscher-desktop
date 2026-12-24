@@ -1,43 +1,44 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type CommandOutcome, type Failure, outcomeFailure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
 import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
 import { failureDetail, failureLead } from "../model/failure";
 import {
-  allowAllProjectsArgv,
-  allowProjectsArgv,
-  checkHostArgv,
+  allowAllProjectsCall,
+  allowProjectsCall,
+  checkHostCall,
   cpuPercent,
   draftFingerprint,
   type FullPolicy,
   type HostDraft,
   type HostRow,
   type HostTone,
-  hostAddArgv,
+  hostAddCall,
   hostAddCommand,
   hostDraftReady,
-  hostProvisionArgv,
-  hostRemoveArgv,
+  hostProvisionCall,
+  hostRemoveCall,
   hostStateLook,
   hostTable,
   hostTrustCommands,
   localHostName,
   memoryText,
   remoteHostsOf,
-  sessionMoveArgv,
+  sessionMoveCall,
   sessionsLabel,
   sessionsOnHost,
-  setMaxSessionsArgv,
-  setWhenFullArgv,
+  setMaxSessionsCall,
+  setWhenFullCall,
   staleHostsKey,
 } from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
 import type { Listing } from "../model/listing";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
 import type { Session } from "../model/sessions";
+import { sendCall, type VerbCall } from "../verbs/call";
 
 interface Props {
   daemonOnline: boolean;
@@ -173,13 +174,13 @@ async function load() {
   ]);
 }
 
-function run(argv: string[]): Promise<CommandOutcome> {
+function run(call: VerbCall): Promise<CommandOutcome> {
   return whileBusy(
     (value) => {
       busy = value;
     },
     async () => {
-      const outcome = await runCommand(argv, language);
+      const outcome = await sendCall(call, language);
       await load();
       return outcome;
     },
@@ -194,35 +195,35 @@ async function savePolicy() {
   if (selectedRemote === null) {
     return;
   }
-  policyFailure = outcomeFailure(await run(setWhenFullArgv(selectedRemote.name, policyValue)));
+  policyFailure = outcomeFailure(await run(setWhenFullCall(selectedRemote.name, policyValue)));
 }
 
 async function saveCap() {
   if (selectedRemote === null) {
     return;
   }
-  capFailure = outcomeFailure(await run(setMaxSessionsArgv(selectedRemote.name, capDraft)));
+  capFailure = outcomeFailure(await run(setMaxSessionsCall(selectedRemote.name, capDraft)));
 }
 
 async function saveProjects() {
   if (selectedRemote === null) {
     return;
   }
-  projectsFailure = outcomeFailure(await run(allowProjectsArgv(selectedRemote.name, projectsDraft)));
+  projectsFailure = outcomeFailure(await run(allowProjectsCall(selectedRemote.name, projectsDraft)));
 }
 
 async function allowEveryProject() {
   if (selectedRemote === null) {
     return;
   }
-  projectsFailure = outcomeFailure(await run(allowAllProjectsArgv(selectedRemote.name)));
+  projectsFailure = outcomeFailure(await run(allowAllProjectsCall(selectedRemote.name)));
 }
 
 async function moveSession() {
   if (moveSessionName === "" || moveHostName === "") {
     return;
   }
-  const outcome = await run(sessionMoveArgv(moveSessionName, moveHostName));
+  const outcome = await run(sessionMoveCall(moveSessionName, moveHostName));
   moveFailure = outcomeFailure(outcome);
   actionDone = moveFailure === null ? replyText(outcome) : null;
 }
@@ -231,20 +232,20 @@ async function checkSelected() {
   if (selectedRemote === null) {
     return;
   }
-  hostFailure = outcomeFailure(await run(checkHostArgv(selectedRemote.name)));
+  hostFailure = outcomeFailure(await run(checkHostCall(selectedRemote.name)));
 }
 
 async function presentKey() {
   const fingerprint = draftFingerprint(draft);
   hostKey = "";
-  const outcome = await run(hostAddArgv(draft, null));
+  const outcome = await run(hostAddCall(draft, null));
   addFailure = outcomeFailure(outcome);
   presented = addFailure === null ? replyText(outcome) : null;
   presentedFor = fingerprint;
 }
 
 async function registerHost() {
-  const outcome = await run(hostAddArgv(draft, hostKey));
+  const outcome = await run(hostAddCall(draft, hostKey));
   addFailure = outcomeFailure(outcome);
   if (addFailure === null) {
     actionDone = replyText(outcome);
@@ -273,9 +274,9 @@ function closeMenu() {
   confirmProvision = null;
 }
 
-async function settleAction(argv: string[]) {
+async function settleAction(call: VerbCall) {
   closeMenu();
-  const outcome = await run(argv);
+  const outcome = await run(call);
   actionFailure = outcomeFailure(outcome);
   actionDone = actionFailure === null ? replyText(outcome) : null;
 }
@@ -296,16 +297,16 @@ async function settleAction(argv: string[]) {
         <IconButton glyph={Wrench} label={t("hosts.actions.label", { name: host.name })} size="sm" expanded={menuHost === host.name} onclick={() => toggleMenu(host.name)} />
       {/snippet}
       <Stack direction="column" gap={2}>
-        <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(checkHostArgv(host.name))}>{t("hosts.action.check")}</Button>
+        <Button variant="ghost" size="sm" disabled={busy} onclick={() => settleAction(checkHostCall(host.name))}>{t("hosts.action.check")}</Button>
         {#if confirmProvision === host.name}
           <Text size="xs" tone="di">{t("hosts.action.provisionHint")}</Text>
-          <Button variant="primary" size="sm" disabled={busy} onclick={() => settleAction(hostProvisionArgv(host.name))}>{t("hosts.action.provisionConfirm")}</Button>
+          <Button variant="primary" size="sm" disabled={busy} onclick={() => settleAction(hostProvisionCall(host.name))}>{t("hosts.action.provisionConfirm")}</Button>
         {:else}
           <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmProvision = host.name; }}>{t("hosts.action.provision")}</Button>
         {/if}
         {#if confirmRemove === host.name}
           <Text size="xs" tone="di">{t("hosts.action.removeHint")}</Text>
-          <Button variant="danger" size="sm" disabled={busy} onclick={() => settleAction(hostRemoveArgv(host.name))}>{t("hosts.action.removeConfirm")}</Button>
+          <Button variant="danger" size="sm" disabled={busy} onclick={() => settleAction(hostRemoveCall(host.name))}>{t("hosts.action.removeConfirm")}</Button>
         {:else}
           <Button variant="ghost" size="sm" disabled={busy} onclick={() => { confirmRemove = host.name; }}>{t("hosts.action.remove")}</Button>
         {/if}

@@ -1,25 +1,19 @@
 import type { Language, MessageKey, Translate } from "../i18n";
 import type { Hue } from "../lib/ui/hue";
+import { callOf, type VerbCall } from "../verbs/call";
+import {
+  agentFieldVerbs,
+  agentRename,
+  agentSetBudget,
+  agentSetDefault,
+  agentSetReply,
+} from "../verbs/catalog";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
-import { setReplyArgv } from "./agentReply";
 import { type AgentWrite, writeAgent } from "./agentWrite";
 import { detailOrNoDetail, failureLead } from "./failure";
 
-export const fieldVerbs = {
-  description: "set-description",
-  color: "set-color",
-  avatar: "set-avatar",
-  language: "set-language",
-  tags: "set-tags",
-  model: "set-model",
-  host: "set-host",
-  account: "set-account",
-  accountFallback: "set-fallback",
-  fallbackModel: "set-fallback",
-} as const;
-
-export type AgentField = keyof typeof fieldVerbs;
+export type AgentField = keyof typeof agentFieldVerbs;
 
 export type AgentEdit =
   | { kind: "rename"; to: string }
@@ -45,24 +39,9 @@ export interface AgentValues {
   reply: string;
 }
 
-const fieldKeys: readonly AgentField[] = Object.keys(fieldVerbs) as AgentField[];
+const fieldKeys: readonly AgentField[] = Object.keys(agentFieldVerbs) as AgentField[];
 const lineBreak = /[\r\n]/;
 const whitespace = /\s/;
-
-export function editArgv(name: string, edit: AgentEdit): string[] {
-  switch (edit.kind) {
-    case "rename":
-      return ["agent", "rename", `--name=${name}`, `--new-name=${edit.to}`];
-    case "field":
-      return ["agent", fieldVerbs[edit.field], `--name=${name}`, `--value=${edit.value}`];
-    case "reply":
-      return setReplyArgv(name, edit.rule);
-    case "budget":
-      return ["agent", "set-budget", `--name=${name}`, `--session-cost=${edit.sessionCost}`];
-    case "default":
-      return edit.on ? ["agent", "set-default", `--name=${name}`] : ["agent", "set-default"];
-  }
-}
 
 export function tagList(raw: string): string[] {
   return raw
@@ -286,10 +265,25 @@ export async function saveAgentEdits(
   language: Language,
 ): Promise<AgentWrite> {
   for (const edit of edits) {
-    const outcome = await writeAgent(editArgv(name, edit), language);
+    const outcome = await writeAgent(editCall(name, edit), language);
     if (!outcome.ok) {
       return outcome;
     }
   }
   return { ok: true };
+}
+
+export function editCall(name: string, edit: AgentEdit): VerbCall {
+  switch (edit.kind) {
+    case "rename":
+      return callOf(agentRename, { name, "new-name": edit.to });
+    case "field":
+      return callOf(agentFieldVerbs[edit.field], { name, value: edit.value });
+    case "reply":
+      return callOf(agentSetReply, { name, rule: edit.rule });
+    case "budget":
+      return callOf(agentSetBudget, { name, "session-cost": edit.sessionCost });
+    case "default":
+      return callOf(agentSetDefault, edit.on ? { name } : {});
+  }
 }
