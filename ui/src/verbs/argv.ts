@@ -57,3 +57,17 @@ function flagTokens(name: string, value: Scalar): string[] {
   const rendered = Array.isArray(value) ? value.join(",") : String(value);
   return [`--${name}=${rendered}`];
 }
+
+export function paramUsage(param: {
+  name: string;
+  required: boolean;
+  valueRequired: boolean;
+}): string {
+  if (param.required) {
+    return `--${param.name} <${param.name}>`;
+  }
+  if (param.valueRequired) {
+    return `[--${param.name} <${param.name}>]`;
+  }
+  return `[--${param.name}]`;
+}

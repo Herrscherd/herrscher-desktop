@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import { translator } from "../i18n";
+import { pluginCall } from "../verbs/call";
 import {
   Feed,
   type FeedState,
@@ -114,7 +115,7 @@ describe("Feed", () => {
     const read = vi.fn(async () => done('{"name":"alpha"}'));
     const feed = new Feed({
       translate,
-      argv: ["sessions", "list"],
+      call: pluginCall(["sessions", "list"], {}, false),
       select: "/name",
       everySeconds: 0,
       read,
@@ -122,7 +123,7 @@ describe("Feed", () => {
     });
     feed.start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(read).toHaveBeenCalledWith(["sessions", "list"]);
+    expect(read).toHaveBeenCalledWith(pluginCall(["sessions", "list"], {}, false));
     expect(read).toHaveBeenCalledTimes(1);
     expect(published).toEqual([{ kind: "ready", value: "alpha" }]);
     feed.stop();
@@ -132,7 +133,7 @@ describe("Feed", () => {
     const read = vi.fn(async () => done("{}"));
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 0,
       read,
@@ -148,7 +149,7 @@ describe("Feed", () => {
     const read = vi.fn(async () => done("{}"));
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 1,
       read,
@@ -166,7 +167,7 @@ describe("Feed", () => {
     const read = vi.fn(async () => done("{}"));
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 5,
       read,
@@ -183,7 +184,7 @@ describe("Feed", () => {
     const published: FeedState[] = [];
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 0,
       read: () => pending.promise,
@@ -200,7 +201,7 @@ describe("Feed", () => {
     const read = vi.fn(() => new Promise<CommandOutcome>(() => {}));
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 5,
       read,
@@ -217,7 +218,7 @@ describe("Feed", () => {
     const read = vi.fn(() => Promise.resolve(done("[1]")));
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 5,
       read,
@@ -238,7 +239,7 @@ describe("Feed", () => {
     const published: FeedState[] = [];
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 30,
       read,
@@ -263,7 +264,7 @@ describe("Feed", () => {
     const published: FeedState[] = [];
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 30,
       read,
@@ -292,7 +293,7 @@ describe("Feed", () => {
     const published: FeedState[] = [];
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 30,
       read,
@@ -318,7 +319,7 @@ describe("Feed", () => {
     });
     const feed = new Feed({
       translate,
-      argv: ["x"],
+      call: pluginCall(["x"], {}, false),
       select: "",
       everySeconds: 5,
       read,

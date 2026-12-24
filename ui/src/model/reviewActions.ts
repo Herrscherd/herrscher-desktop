@@ -6,7 +6,9 @@ import { sessionPr } from "../verbs/families";
 import type { Reading } from "./listing";
 import { type PullRequestCheck, parseChecks } from "./pr";
 
-const checksVerb = sessionPr.read("checks", (json) => parseChecks(json) ?? null, { json: true });
+export const checksVerb = sessionPr.read("checks", (json) => parseChecks(json) ?? null, {
+  json: true,
+});
 
 export function loadChecks(name: string, language: Language): Promise<Reading<PullRequestCheck[]>> {
   return read(checksVerb, { name }, language);

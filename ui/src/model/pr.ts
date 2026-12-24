@@ -190,6 +190,8 @@ export function pullRequestWatchTarget(
   return tab === "git" || (tab === "session" && hasPullRequest) ? name : null;
 }
 
-const pullRequestShowVerb = sessionPr.read("show", parsePullRequestShow, { json: true });
+export const pullRequestShowVerb = sessionPr.read("show", parsePullRequestShow, { json: true });
 
-const pullRequestDetailsVerb = sessionPr.read("status", parsePullRequestDetails, { json: true });
+export const pullRequestDetailsVerb = sessionPr.read("status", parsePullRequestDetails, {
+  json: true,
+});

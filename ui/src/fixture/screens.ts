@@ -1252,7 +1252,7 @@ function reviewSidebarReplies(
     "session list --json": JSON.stringify(rows),
     "session overview": JSON.stringify(overviews),
     "session info": JSON.stringify(fleetSessionInfos),
-    "usage --range=24h": JSON.stringify(fleetUsage),
+    "usage --range=24h --json": JSON.stringify(fleetUsage),
     "project list --json": JSON.stringify(fleetProjects),
   };
 }
@@ -1388,8 +1388,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
-      "usage --range=24h": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
-      "usage --range=month": JSON.stringify(executionMonthSpend),
+      "usage --range=24h --json": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
+      "usage --range=month --json": JSON.stringify(executionMonthSpend),
       "session list --json": JSON.stringify([
         { ...reviewedSessions[0], name: "herrscher", project: "herrscher", task: "" },
       ]),
@@ -1466,7 +1466,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "session list --json": JSON.stringify(fleetSessionRows),
       "session overview": JSON.stringify(fleetOverview),
       "session info": JSON.stringify(fleetSessionInfos),
-      "usage --range=24h": JSON.stringify(fleetUsage),
+      "usage --range=24h --json": JSON.stringify(fleetUsage),
       "host list --json": JSON.stringify(fleetHosts),
       "schedule list --json": "[]",
       "approve list --json": JSON.stringify(fleetApprovals),
