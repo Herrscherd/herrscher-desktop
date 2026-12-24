@@ -34,14 +34,13 @@ import {
   UsersGlyph,
 } from "../lib/ui";
 import { agentHue } from "../model/agentFields";
-import type { AgentOption } from "../model/agents";
 import { agentInitial, currentAgent } from "../model/agents";
 import { loadAgents, loadMCPServers } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { type Notice as CommandNotice, noticeLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing, Reading } from "../model/listing";
+import type { Reading } from "../model/listing";
 import {
   agentServerState,
   availabilityTally,
@@ -60,7 +59,6 @@ import {
   needsConnection,
   originOf,
   resolveSelection,
-  type SelfToolsCheck,
   selfKey,
   serverHost,
   serverNote,
@@ -77,6 +75,8 @@ import {
   setToolRule,
 } from "../model/mcpActions";
 import { availabilityView } from "../model/mcpAvailability";
+import { weightsByAgent } from "../model/mcpWeights";
+import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
   health: HealthSource;
@@ -91,13 +91,8 @@ type AddKind = "stdio" | "remote";
 type OpenDialog = "add" | "import";
 
 const { language, t } = useLocale();
-let selfTools = $state<Reading<SelfToolsCheck> | null>(null);
-let agents = $state<Listing<AgentOption> | null>(null);
 let picked = $state("");
-let registry = $state<Listing<MCPRegistryRow> | null>(null);
-let weightsByAgent = $state<Map<string, Reading<MCPServerRow[]>>>(new Map());
 let selectedKey = $state(selfKey);
-let lastRead = $state<number | null>(null);
 let query = $state("");
 let mode = $state<MCPFilterMode>("all");
 let dialog = $state<OpenDialog | null>(null);
@@ -113,26 +108,29 @@ let importedBanner = $state<{ count: number; from: string } | null>(null);
 let busy = $state(false);
 let writeFailure = $state<Failure | null>(null);
 let expandedAvailability = $state<string | null>(null);
-const startSelfTools = latestRequests();
-const startAgents = latestRequests();
-const startRegistry = latestRequests();
-const startWeights = latestRequests();
+const selfRead = daemonResource(() => health.readSelfTools(language), { online: () => daemonOnline });
+const agentsRead = daemonResource(() => loadAgents(language).then(readingOfListing), { online: () => daemonOnline });
+const registryRead = daemonResource(() => loadMCPRegistry(language).then(readingOfListing), { online: () => daemonOnline });
+
+const agents = $derived(agentsRead.value ?? []);
+const agentNames = $derived(agents.map((agent) => agent.name));
+const weights = daemonResource(() => weightsByAgent(agentNames, (name) => loadMCPServers(language, name)), { online: () => daemonOnline });
+const weightsOf = $derived(weights.value ?? new Map<string, Reading<MCPServerRow[]>>());
 
 const agentGroups = $derived<SelectGroup[]>([
   {
     label: null,
-    options: agents?.ok ? agents.items.map((agent) => ({ value: agent.name, label: agent.name })) : [],
+    options: agents.map((agent) => ({ value: agent.name, label: agent.name })),
   },
 ]);
 
-const agentNames = $derived(agents?.ok ? agents.items.map((agent) => agent.name) : []);
-const agentHues = $derived(new Map((agents?.ok ? agents.items : []).map((agent) => [agent.name, agentHue(agent.color)])));
-const registryRows = $derived(registry?.ok ? registry.items : []);
+const agentHues = $derived(new Map(agents.map((agent) => [agent.name, agentHue(agent.color)])));
+const registryRows = $derived(registryRead.value ?? []);
 const weightRows = $derived(weightRowsOf(picked));
-const pickedRead = $derived(weightsByAgent.get(picked));
+const pickedRead = $derived(weightsOf.get(picked));
 const weightByName = $derived(new Map(weightRows.map((server) => [server.name, server])));
 const visibleRows = $derived(filterMCPRows(registryRows, query, mode));
-const selfPresent = $derived(selfTools?.ok === true && selfTools.value.kind === "present");
+const selfPresent = $derived(selfRead.value?.kind === "present");
 const activeKey = $derived(resolveSelection(selectedKey, registryRows, selfPresent));
 const selectedServer = $derived(registryRows.find((server) => server.name === activeKey));
 const attentionCount = $derived(registryRows.filter(isAttention).length);
@@ -151,62 +149,20 @@ const filterOptions = $derived([
 const ruleOptions = $derived(RULE_WORDS.map((word) => ({ value: word, label: t(`mcp.rule.${word}`) })));
 
 $effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void loadSelfTools();
-      void loadAgentList();
-      void loadRegistry();
-    });
-  }
+  picked = currentAgent(agents, untrack(() => picked))?.name ?? "";
 });
 
-function markRead() {
-  lastRead = Date.now();
-}
-
-async function loadSelfTools() {
-  await applyLatest(
-    startSelfTools,
-    () => health.readSelfTools(language),
-    (next) => {
-      selfTools = next;
-      if (next.ok) {
-        markRead();
-      }
-    },
-  );
-}
-
-async function loadAgentList() {
-  await applyLatest(
-    startAgents,
-    () => loadAgents(language),
-    (next) => {
-      agents = next;
-      if (next.ok) {
-        picked = currentAgent(next.items, picked)?.name ?? "";
-        markRead();
-        void loadWeights();
-      }
-    },
-  );
-}
-
-async function loadRegistry() {
-  await applyLatest(
-    startRegistry,
-    () => loadMCPRegistry(language),
-    (next) => {
-      registry = next;
-      if (next.ok) {
-        markRead();
-      }
-    },
-  );
-}
+$effect(() => {
+  void agentNames;
+  untrack(() => {
+    if (daemonOnline && agentNames.length > 0) {
+      void weights.reload();
+    }
+  });
+});
 
 function weightRowsOf(agent: string): MCPServerRow[] {
-  const read = weightsByAgent.get(agent);
+  const read = weightsOf.get(agent);
   return read?.ok ? read.value : [];
 }
 
@@ -214,27 +170,8 @@ function isAvailable(server: MCPRegistryRow, agent: string): boolean {
   return weightRowsOf(agent).some((row) => row.name === server.name && !isWithheldCause(row.cause));
 }
 
-async function loadAllWeights(names: string[]): Promise<Map<string, Reading<MCPServerRow[]>>> {
-  const entries = await Promise.all(
-    names.map(async (name) => [name, await loadMCPServers(language, name)] as const),
-  );
-  return new Map(entries);
-}
-
-async function loadWeights() {
-  const names = agentNames;
-  await applyLatest(
-    startWeights,
-    () => loadAllWeights(names),
-    (next) => {
-      weightsByAgent = next;
-    },
-  );
-}
-
 async function refresh() {
-  await loadRegistry();
-  await loadWeights();
+  await Promise.all([registryRead.reload(), weights.reload()]);
 }
 
 async function write(action: () => Promise<Failure | null>): Promise<Failure | null> {
@@ -333,8 +270,8 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 </script>
 
 {#snippet selfRow()}
-  {#if selfTools?.ok && selfTools.value.kind === "present"}
-    {@const facts = selfTools.value.facts}
+  {#if selfRead.value?.kind === "present"}
+    {@const facts = selfRead.value.facts}
     <ListItem active={activeKey === selfKey} height="var(--size-52)" onclick={() => (selectedKey = selfKey)}>
       <Stack direction="row" gap={3} align="center" paddingCss="0 var(--space-4)">
         <Monogram glyph={Plug} size="lg" tone="skill" glyphSize={15} />
@@ -388,16 +325,11 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 {/snippet}
 
 {#snippet selfDetail()}
-  {#if selfTools === null}
-    <Text tone="di">{daemonOnline ? t("mcp.loading") : t("mcp.offline")}</Text>
-  {:else if !selfTools.ok}
-    <Notice
-      lead={failureLead(selfTools.failure, t)}
-      detail={failureDetail(selfTools.failure, t)}
-    />
-  {:else if selfTools.value.kind === "absent"}
-    <Text tone="di">{t("mcp.self.absent")}</Text>
-  {:else}
+  <DaemonSection resource={selfRead} loadingKey="mcp.loading" offlineKey="mcp.offline">
+    {#snippet content(check)}
+      {#if check.kind === "absent"}
+        <Text tone="di">{t("mcp.self.absent")}</Text>
+      {:else}
     <Card>
       <Stack direction="column" gap={2} paddingCss="var(--space-14)">
         <Stack direction="row" gap={3} align="center">
@@ -405,21 +337,23 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
           <Stack direction="column" gap={0} grow>
             <Stack direction="row" gap={2} align="center">
               <Text size="base" weight={600} tone="fg">herrscher</Text>
-              <Chip tone={selfTools.value.facts.enabled ? "ok" : "neutral"} size="xs">
-                {selfTools.value.facts.enabled ? t("mcp.self.on") : t("mcp.self.off")}
+              <Chip tone={check.facts.enabled ? "ok" : "neutral"} size="xs">
+                {check.facts.enabled ? t("mcp.self.on") : t("mcp.self.off")}
               </Chip>
             </Stack>
             <Text size="xs" tone="di">{t("mcp.self.builtin")}</Text>
           </Stack>
         </Stack>
-        {#if selfTools.value.facts.enabled}
-          <Text size="sm" tone="mu" numeric>{t("mcp.self.tools", { count: formatCount(language, selfTools.value.facts.tools) })}</Text>
-          <Text size="sm" tone="mu" numeric>{t("mcp.self.bytes", { bytes: formatCount(language, selfTools.value.facts.schemaBytes) })}</Text>
-          <Text size="xs" tone="di">{exposureText(selfTools.value.facts.exposure)}</Text>
+        {#if check.facts.enabled}
+          <Text size="sm" tone="mu" numeric>{t("mcp.self.tools", { count: formatCount(language, check.facts.tools) })}</Text>
+          <Text size="sm" tone="mu" numeric>{t("mcp.self.bytes", { bytes: formatCount(language, check.facts.schemaBytes) })}</Text>
+          <Text size="xs" tone="di">{exposureText(check.facts.exposure)}</Text>
         {/if}
       </Stack>
     </Card>
-  {/if}
+      {/if}
+    {/snippet}
+  </DaemonSection>
 {/snippet}
 
 {#snippet serverDetail(server: MCPRegistryRow)}
@@ -471,12 +405,12 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
           <Switch
             checked={server.defaultUse}
             label={t("mcp.available.forDefaults")}
-            disabled={busy || registry === null}
+            disabled={busy || registryRead.value === null}
             onchange={(checked) => toggleDefault(server, checked)}
           />
         </Stack>
         {#each availability.visible as agent (agent)}
-          {@const agentState = agentServerState(server, agent, weightsByAgent.get(agent), language)}
+          {@const agentState = agentServerState(server, agent, weightsOf.get(agent), language)}
           <Stack direction="row" gap={3} align="center" minHeight="var(--size-46)" paddingCss="var(--space-6) var(--space-14)">
             <Monogram letter={agentInitial(agent)} size="row" tone="avatar" hue={agentHues.get(agent)} tint="var(--on-fg)" ring={false} />
             <Stack direction="column" gap={0} grow>
@@ -486,7 +420,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             <Switch
               checked={isAvailable(server, agent)}
               label={t("mcp.available.for", { agent })}
-              disabled={busy || !isKnownReading(weightsByAgent.get(agent))}
+              disabled={busy || !isKnownReading(weightsOf.get(agent))}
               onchange={(checked) => toggleServer(server, agent, checked)}
             />
           </Stack>
@@ -538,14 +472,14 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
     <Button size="sm" variant="outline" icon={Download} iconSize={13} loose disabled={busy} onclick={() => openDialog("import")}>{t("mcp.open.import")}</Button>
     <Button size="sm" variant="primary" icon={Plus} iconSize={13} loose disabled={busy} onclick={() => openDialog("add")}>{t("mcp.dialog.add")}</Button>
   </Stack>
-  {#if !daemonOnline && lastRead !== null}
+  {#if selfRead.stale || agentsRead.stale || registryRead.stale}
     <Notice lead={t("mcp.stale")} />
   {/if}
   {#if writeFailure !== null}
     <Notice lead={failureLead(writeFailure, t)} detail={failureDetail(writeFailure, t)} />
   {/if}
 
-  {#if registry?.ok}
+  {#if registryRead.value !== null}
     <Stack direction="row" gap={3} wrap>
       <Kpi
         label={t("mcp.stats.servers")}
@@ -594,30 +528,22 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         </Stack>
         <Segmented label={t("mcp.filter.label")} options={filterOptions} value={mode} onselect={(next) => (mode = next as MCPFilterMode)} loose boxedLabels />
       </Stack>
-      {#if agents === null}
-        <Text tone="di">{daemonOnline ? t("mcp.loading") : t("mcp.offline")}</Text>
-      {:else if !agents.ok}
-        <Notice
-          lead={failureLead(agents.failure, t)}
-          detail={failureDetail(agents.failure, t)}
-        />
-      {:else if agents.items.length === 0}
-        <Text tone="di">{t("mcp.agents.none")}</Text>
-      {:else if registry === null}
-        <Text tone="di">{t("mcp.loading")}</Text>
-      {:else if !registry.ok}
-        <Notice
-          lead={failureLead(registry.failure, t)}
-          detail={failureDetail(registry.failure, t)}
-        />
-      {:else if registryRows.length === 0}
-        <Text tone="di">{t("mcp.servers.none")}</Text>
-      {:else if visibleRows.length === 0}
-        <Text tone="di">{t("mcp.servers.noMatch")}</Text>
-      {/if}
-      {#if pickedRead !== undefined && !pickedRead.ok}
-        <Notice lead={failureLead(pickedRead.failure, t)} detail={failureDetail(pickedRead.failure, t)} />
-      {/if}
+      <DaemonSection resource={agentsRead} loadingKey="mcp.loading" offlineKey="mcp.offline" emptyKey="mcp.agents.none" isEmpty={(items) => items.length === 0}>
+        {#snippet content()}
+          {#if agents.length > 0}
+            <DaemonSection resource={registryRead} loadingKey="mcp.loading" offlineKey="mcp.loading" emptyKey="mcp.servers.none" isEmpty={(rows) => rows.length === 0}>
+              {#snippet content()}
+                {#if registryRows.length > 0 && visibleRows.length === 0}
+                  <Text tone="di">{t("mcp.servers.noMatch")}</Text>
+                {/if}
+              {/snippet}
+            </DaemonSection>
+          {/if}
+        {/snippet}
+      </DaemonSection>
+      <DaemonSection resource={weights}>
+        {#snippet content()}{/snippet}
+      </DaemonSection>
       {@render selfRow()}
       {#each visibleRows as server (server.name)}
         {@render serverRow(server)}

@@ -11,7 +11,6 @@ import {
 } from "../verbs/catalog";
 import { family } from "../verbs/declare";
 import { formatMemory } from "./format";
-import type { Listing } from "./listing";
 import { elapsedSince, elapsedText } from "./time";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
@@ -188,13 +187,6 @@ const stateLooks: Record<HostState, HostStateLook> = {
 
 export function hostStateLook(host: HostRow, daemonOnline: boolean): HostStateLook {
   return stateLooks[hostState(host, daemonOnline)];
-}
-
-export function staleHostsKey(
-  daemonOnline: boolean,
-  listing: Listing<HostRow> | null,
-): MessageKey | null {
-  return listing?.ok === true && !daemonOnline ? "hosts.stale" : null;
 }
 
 export function loadText(host: HostRow, language: Language): string | null {

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Monogram, Notice, Stack, Text } from "../lib/ui";
@@ -7,12 +6,11 @@ import { type AgentProfile, replyLabel } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
 import { loadAgents, loadModels } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import type { HealthSource } from "../model/health.svelte";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing } from "../model/listing";
-import type { ModelOption } from "../model/models";
 import BotSettingsCard from "./BotSettingsCard.svelte";
+import DaemonSection from "./DaemonSection.svelte";
 import NewAgent from "./NewAgent.svelte";
 
 interface Props {
@@ -23,12 +21,10 @@ interface Props {
 let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
-let bots = $state<Listing<AgentProfile> | null>(null);
-let models = $state<ModelOption[]>([]);
-let lastRead = $state<number | null>(null);
+const bots = daemonResource(() => loadBots(language).then(readingOfListing), { online: () => daemonOnline });
+const models = daemonResource(() => loadModels(language).then(readingOfListing), { online: () => daemonOnline });
 let creation = $state<AgentOption[] | null>(null);
 let creationFailure = $state<Failure | null>(null);
-const startRead = latestRequests();
 
 const columns = $derived<DataColumn[]>([
   { key: "bot", label: t("bots.col.bot") },
@@ -36,49 +32,18 @@ const columns = $derived<DataColumn[]>([
   { key: "reply", label: t("bots.col.reply"), width: "var(--size-92)" },
 ]);
 
-$effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void load();
-      void loadModelOptions();
-    });
-  }
-});
-
-async function load() {
-  await applyLatest(
-    startRead,
-    () => loadBots(language),
-    (next) => {
-      bots = next;
-      if (next.ok) {
-        lastRead = Date.now();
-      }
-    },
-  );
-}
-
-async function loadModelOptions() {
-  const listed = await loadModels(language);
-  if (listed.ok) {
-    models = listed.items;
-  }
-}
-
 async function openCreation() {
-  const listed = await loadAgents(language);
+  const listed = readingOfListing(await loadAgents(language));
+  creationFailure = listed.ok ? null : listed.failure;
   if (listed.ok) {
-    creationFailure = null;
-    creation = listed.items;
-    return;
+    creation = listed.value;
   }
-  creationFailure = listed.failure;
 }
 
 function closeCreation(created: string | null) {
   creation = null;
   if (created !== null) {
-    void load();
+    void bots.reload();
   }
 }
 
@@ -124,40 +89,34 @@ function modelText(profile: AgentProfile): string {
     <Button variant="primary" size="sm" disabled={!daemonOnline} onclick={openCreation}>{t("bots.create")}</Button>
   </Stack>
   {#if creationFailure !== null}
-    <Notice
-      lead={failureLead(creationFailure, t)}
-      detail={failureDetail(creationFailure, t)}
-    />
+    <Notice lead={failureLead(creationFailure, t)} detail={failureDetail(creationFailure, t)} />
   {/if}
-  {#if !daemonOnline && lastRead !== null}
-    <Notice lead={t("bots.stale")} />
-  {/if}
-
-  {#if bots === null}
-    <Text tone="di">{daemonOnline ? t("bots.loading") : t("bots.offline")}</Text>
-  {:else if !bots.ok}
-    <Notice
-      lead={failureLead(bots.failure, t)}
-      detail={failureDetail(bots.failure, t)}
-    />
-  {:else if bots.items.length === 0}
-    <Text tone="di">{t("bots.none")}</Text>
-  {:else}
-    <Card label={t("bots.tableLabel")} bare>
-      <DataTable
-        label={t("bots.tableLabel")}
-        {columns}
-        rows={bots.items}
-        rowKey={(profile) => profile.name}
-        compactMaxWidth={640}
-        rowHeight={52}
-        {cell}
-      />
-    </Card>
-    {#each bots.items as profile (profile.name)}
-      <BotSettingsCard {profile} {models} onsaved={load} />
-    {/each}
-  {/if}
+  <DaemonSection
+    resource={bots}
+    loadingKey="bots.loading"
+    offlineKey="bots.offline"
+    staleKey="daemon.stale"
+    emptyKey="bots.none"
+    isEmpty={(items) => items.length === 0}
+    emptyReplacesContent
+  >
+    {#snippet content(items)}
+      <Card label={t("bots.tableLabel")} bare>
+        <DataTable
+          label={t("bots.tableLabel")}
+          {columns}
+          rows={items}
+          rowKey={(profile) => profile.name}
+          compactMaxWidth={640}
+          rowHeight={52}
+          {cell}
+        />
+      </Card>
+      {#each items as profile (profile.name)}
+        <BotSettingsCard {profile} models={models.value ?? []} onsaved={() => void bots.reload()} />
+      {/each}
+    {/snippet}
+  </DaemonSection>
 </Stack>
 
 {#if creation !== null}
