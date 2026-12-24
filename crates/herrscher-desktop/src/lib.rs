@@ -8,7 +8,7 @@ mod image_files;
 
 use std::process::ExitCode;
 
-pub use bindings::{BindingsError, bindings_file, export_bindings};
+pub use bindings::{BINDINGS_HEADER, bindings_file, builder};
 pub use tauri::Error as AppError;
 
 /// Opens the window and returns once it is closed.
@@ -20,7 +20,7 @@ pub fn run() -> Result<ExitCode, AppError> {
     if let Some(code) = graphics::relaunch_with_safe_renderer() {
         return Ok(code);
     }
-    let commands = bindings::builder();
+    let commands = builder();
     tauri::Builder::default()
         .manage(bridge::Link::default())
         .invoke_handler(commands.invoke_handler())

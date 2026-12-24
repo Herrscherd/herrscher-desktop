@@ -25,8 +25,7 @@
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct ApprovalAnswer {
     #[serde(rename = "Decision")]
@@ -42,22 +41,10 @@ pub struct ApprovalAnswer {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ApprovalRefusal, optional)]
     pub refusal: ::std::option::Option<ApprovalRefusal>,
 }
 ///`ApprovalAnswerProtocol`
-#[derive(
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
 pub struct ApprovalAnswerProtocol(i64);
 impl ::std::ops::Deref for ApprovalAnswerProtocol {
@@ -119,8 +106,7 @@ impl<'de> ::serde::Deserialize<'de> for ApprovalAnswerProtocol {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum ApprovalDecision {
     #[serde(rename = "allow")]
@@ -175,8 +161,7 @@ impl ::std::str::FromStr for ApprovalDecision {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum ApprovalRefusal {
     #[serde(rename = "invalid")]
@@ -258,8 +243,7 @@ impl ::std::str::FromStr for ApprovalRefusal {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct ApprovalRequest {
     #[serde(rename = "ID")]
@@ -271,18 +255,7 @@ pub struct ApprovalRequest {
     pub tool: ::std::string::String,
 }
 ///`ApprovalRequestProtocol`
-#[derive(
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
 pub struct ApprovalRequestProtocol(i64);
 impl ::std::ops::Deref for ApprovalRequestProtocol {
@@ -343,8 +316,7 @@ impl<'de> ::serde::Deserialize<'de> for ApprovalRequestProtocol {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct CommandRequest {
     pub argv: ::std::vec::Vec<::std::string::String>,
@@ -353,14 +325,12 @@ pub struct CommandRequest {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub lang: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub token: ::std::option::Option<::std::string::String>,
 }
 ///`CommandResponse`
@@ -373,8 +343,7 @@ pub struct CommandRequest {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct CommandResponse {
     #[serde(
@@ -382,35 +351,30 @@ pub struct CommandResponse {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = CommandResponseCode, optional)]
     pub code: ::std::option::Option<CommandResponseCode>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub err: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub notice: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub ok: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub output: ::std::option::Option<::std::string::String>,
     pub protocol: CommandResponseProtocol,
 }
@@ -425,8 +389,7 @@ pub struct CommandResponse {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum CommandResponseCode {
     #[serde(rename = "malformed_request")]
@@ -475,18 +438,7 @@ impl ::std::str::FromStr for CommandResponseCode {
     }
 }
 ///`CommandResponseProtocol`
-#[derive(
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
 pub struct CommandResponseProtocol(i64);
 impl ::std::ops::Deref for CommandResponseProtocol {
@@ -548,8 +500,7 @@ impl<'de> ::serde::Deserialize<'de> for CommandResponseProtocol {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum CompactTrigger {
     #[serde(rename = "manual")]
@@ -594,51 +545,30 @@ impl ::std::str::FromStr for CompactTrigger {
     }
 }
 ///`CompactionDone`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, PartialEq)]
 pub struct CompactionDone {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = Notice, optional)]
     pub notice: ::std::option::Option<Notice>,
     pub trigger: CompactTrigger,
 }
 ///`CompactionFailure`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, PartialEq)]
 pub struct CompactionFailure {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = Notice, optional)]
     pub notice: ::std::option::Option<Notice>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = CompactionFailureReason, optional)]
     pub reason: ::std::option::Option<CompactionFailureReason>,
     pub trigger: CompactTrigger,
 }
@@ -653,8 +583,7 @@ pub struct CompactionFailure {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum CompactionFailureReason {
     #[serde(rename = "bridge_gone")]
@@ -752,8 +681,7 @@ impl ::std::str::FromStr for CompactionFailureReason {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct CoordinationEvent {
     #[serde(
@@ -761,7 +689,6 @@ pub struct CoordinationEvent {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub agent: ::std::option::Option<::std::string::String>,
     pub kind: ::std::string::String,
     #[serde(
@@ -769,7 +696,6 @@ pub struct CoordinationEvent {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub parent_session: ::std::option::Option<::std::string::String>,
     pub source_session: ::std::string::String,
     #[serde(
@@ -777,14 +703,12 @@ pub struct CoordinationEvent {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub summary: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub target_session: ::std::option::Option<::std::string::String>,
 }
 ///`EventCursor`
@@ -797,9 +721,9 @@ pub struct CoordinationEvent {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
+#[derive(specta::Type)]
 pub struct EventCursor {
     pub session: EventCursorSession,
     #[serde(
@@ -811,18 +735,9 @@ pub struct EventCursor {
     pub since: ::std::option::Option<i64>,
 }
 ///`EventCursorSession`
-#[derive(
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
+#[derive(specta::Type)]
 pub struct EventCursorSession(::std::string::String);
 impl ::std::ops::Deref for EventCursorSession {
     type Target = ::std::string::String;
@@ -881,28 +796,19 @@ impl<'de> ::serde::Deserialize<'de> for EventCursorSession {
     }
 }
 ///`EventFrame`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct EventFrame {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub agent: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub at_ms: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub attachments: ::std::vec::Vec<::std::string::String>,
@@ -911,42 +817,36 @@ pub struct EventFrame {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub cache_create: ::std::option::Option<i64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub cache_read: ::std::option::Option<i64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = CoordinationEvent, optional)]
     pub coordination: ::std::option::Option<CoordinationEvent>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub cost: ::std::option::Option<f64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = bool, optional)]
     pub delegated: ::std::option::Option<bool>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = bool, optional)]
     pub done: ::std::option::Option<bool>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub injected: ::std::vec::Vec<InjectedPart>,
@@ -957,28 +857,24 @@ pub struct EventFrame {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = Notice, optional)]
     pub notice: ::std::option::Option<Notice>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub origin: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = TurnOutcome, optional)]
     pub outcome: ::std::option::Option<TurnOutcome>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub project: ::std::option::Option<::std::string::String>,
     pub protocol: EventFrameProtocol,
     #[serde(
@@ -986,21 +882,18 @@ pub struct EventFrame {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = QueueChange, optional)]
     pub queue: ::std::option::Option<QueueChange>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub resume: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub seq: ::std::option::Option<i64>,
     pub session: ::std::string::String,
     #[serde(
@@ -1008,14 +901,12 @@ pub struct EventFrame {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub session_incarnation: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = Subagent, optional)]
     pub subagent: ::std::option::Option<Subagent>,
     pub t: EventFrameT,
     #[serde(
@@ -1023,7 +914,6 @@ pub struct EventFrame {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub text: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub todos: ::std::vec::Vec<TodoItem>,
@@ -1032,64 +922,46 @@ pub struct EventFrame {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub tokens: ::std::option::Option<i64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub tokens_in: ::std::option::Option<i64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ToolCall, optional)]
     pub tool_call: ::std::option::Option<ToolCall>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = TurnContext, optional)]
     pub turn: ::std::option::Option<TurnContext>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub turn_id: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub value: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub who: ::std::option::Option<::std::string::String>,
 }
 ///`EventFrameProtocol`
-#[derive(
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
 pub struct EventFrameProtocol(i64);
 impl ::std::ops::Deref for EventFrameProtocol {
@@ -1151,8 +1023,7 @@ impl<'de> ::serde::Deserialize<'de> for EventFrameProtocol {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum EventFrameT {
     #[serde(rename = "chunk")]
@@ -1326,8 +1197,7 @@ impl ::std::str::FromStr for EventFrameT {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 #[serde(transparent)]
 pub struct HubApprovalAnswer(pub ApprovalAnswer);
@@ -1357,8 +1227,7 @@ impl ::std::convert::From<ApprovalAnswer> for HubApprovalAnswer {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 #[serde(transparent)]
 pub struct HubApprovalAsk(pub ApprovalRequest);
@@ -1388,8 +1257,7 @@ impl ::std::convert::From<ApprovalRequest> for HubApprovalAsk {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct InjectedPart {
     #[serde(
@@ -1397,7 +1265,6 @@ pub struct InjectedPart {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub items: ::std::option::Option<u64>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub keys: ::std::vec::Vec<::std::string::String>,
@@ -1414,8 +1281,7 @@ pub struct InjectedPart {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct MenuOption {
     pub label: ::std::string::String,
@@ -1431,44 +1297,32 @@ pub struct MenuOption {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct MenuPayload {
     pub options: ::std::vec::Vec<MenuOption>,
     pub prompt: ::std::string::String,
 }
 ///`ModelUsage`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq, PartialOrd)]
 pub struct ModelUsage {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub cache_create: ::std::option::Option<i64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub cache_read: ::std::option::Option<i64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub cost: ::std::option::Option<f64>,
     #[serde(
         rename = "in",
@@ -1476,7 +1330,6 @@ pub struct ModelUsage {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub in_: ::std::option::Option<i64>,
     pub model: ::std::string::String,
     #[serde(
@@ -1484,36 +1337,17 @@ pub struct ModelUsage {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub out: ::std::option::Option<i64>,
 }
 ///`Notice`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Notice {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub args: ::std::vec::Vec<NoticeArgsItem>,
     pub code: u16,
 }
 ///`NoticeArgsItem`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, PartialEq)]
 pub struct NoticeArgsItem {
     pub kind: ::std::num::NonZeroU64,
     ///At most 256 bytes of UTF-8. A JSON Schema validator counts characters, so only the Go code enforces the byte limit.
@@ -1521,17 +1355,7 @@ pub struct NoticeArgsItem {
     pub value: ::serde_json::Value,
 }
 ///At most 256 bytes of UTF-8. A JSON Schema validator counts characters, so only the Go code enforces the byte limit.
-#[derive(
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
 pub struct NoticeArgsItemName(::std::string::String);
 impl ::std::ops::Deref for NoticeArgsItemName {
@@ -1600,8 +1424,7 @@ impl<'de> ::serde::Deserialize<'de> for NoticeArgsItemName {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct OutboundFile {
     #[serde(
@@ -1609,7 +1432,6 @@ pub struct OutboundFile {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub content_type: ::std::option::Option<::std::string::String>,
     pub name: ::std::string::String,
 }
@@ -1624,8 +1446,7 @@ pub struct OutboundFile {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct OutboundFrame {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
@@ -1644,8 +1465,7 @@ pub struct OutboundFrame {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum PullRequestState {
     #[serde(rename = "open")]
@@ -1703,8 +1523,7 @@ impl ::std::str::FromStr for PullRequestState {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct QueueChange {
     pub op: ::std::string::String,
@@ -1719,8 +1538,7 @@ pub struct QueueChange {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct SessionInfo {
     #[serde(
@@ -1729,7 +1547,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub account: ::std::option::Option<::std::string::String>,
     #[serde(rename = "Archived")]
     pub archived: bool,
@@ -1743,7 +1560,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub base: ::std::option::Option<::std::string::String>,
     #[serde(
         rename = "Branch",
@@ -1751,7 +1567,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub branch: ::std::option::Option<::std::string::String>,
     ///Commits the session's branch holds beyond its base, capped by the host: the cap value means that many or more.
     #[serde(
@@ -1760,7 +1575,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub branch_commits: ::std::option::Option<i64>,
     #[serde(rename = "ChannelID")]
     pub channel_id: ::std::string::String,
@@ -1780,7 +1594,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub host: ::std::option::Option<::std::string::String>,
     #[serde(rename = "Incarnation")]
     pub incarnation: ::std::string::String,
@@ -1790,7 +1603,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = SessionIssue, optional)]
     pub issue: ::std::option::Option<SessionIssue>,
     #[serde(rename = "Language")]
     pub language: i64,
@@ -1800,7 +1612,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub last_ts: ::std::option::Option<::std::string::String>,
     #[serde(
         rename = "LaunchedAt",
@@ -1808,7 +1619,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub launched_at: ::std::option::Option<::std::string::String>,
     ///User and assistant messages in the session's transcript. Assistant turns with no text, such as those made only of tool calls, and notice or system entries are not counted.
     #[serde(
@@ -1817,7 +1627,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub message_count: ::std::option::Option<i64>,
     #[serde(rename = "Model")]
     pub model: ::std::string::String,
@@ -1831,7 +1640,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = SessionPullRequest, optional)]
     pub pull_request: ::std::option::Option<SessionPullRequest>,
     #[serde(
         rename = "Repo",
@@ -1839,7 +1647,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub repo: ::std::option::Option<::std::string::String>,
     #[serde(rename = "Resumable")]
     pub resumable: bool,
@@ -1849,7 +1656,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub title: ::std::option::Option<::std::string::String>,
     #[serde(
         rename = "ToolAccess",
@@ -1857,7 +1663,6 @@ pub struct SessionInfo {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ToolAccess, optional)]
     pub tool_access: ::std::option::Option<ToolAccess>,
     #[serde(rename = "Type")]
     pub type_: ::std::string::String,
@@ -1873,8 +1678,7 @@ pub struct SessionInfo {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct SessionIssue {
     #[serde(rename = "Checked")]
@@ -1895,8 +1699,7 @@ pub struct SessionIssue {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 #[serde(transparent)]
 pub struct SessionList(pub ::std::vec::Vec<SessionInfo>);
@@ -1926,8 +1729,7 @@ impl ::std::convert::From<::std::vec::Vec<SessionInfo>> for SessionList {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct SessionPullRequest {
     #[serde(
@@ -1936,7 +1738,6 @@ pub struct SessionPullRequest {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = SessionPullRequestChecks, optional)]
     pub checks: ::std::option::Option<SessionPullRequestChecks>,
     #[serde(rename = "Draft")]
     pub draft: bool,
@@ -1958,8 +1759,7 @@ pub struct SessionPullRequest {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum SessionPullRequestChecks {
     #[serde(rename = "none")]
@@ -2025,8 +1825,7 @@ impl ::std::str::FromStr for SessionPullRequestChecks {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct Subagent {
     pub id: ::std::string::String,
@@ -2035,14 +1834,12 @@ pub struct Subagent {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub kind: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub name: ::std::option::Option<::std::string::String>,
     pub state: ::std::string::String,
 }
@@ -2056,8 +1853,7 @@ pub struct Subagent {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct TodoItem {
     pub state: ::std::string::String,
@@ -2074,8 +1870,7 @@ pub struct TodoItem {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum ToolAccess {
     #[serde(rename = "read_only")]
@@ -2141,8 +1936,7 @@ impl ::std::str::FromStr for ToolAccess {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct ToolCall {
     #[serde(
@@ -2150,21 +1944,18 @@ pub struct ToolCall {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub at: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub detail: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub error: ::std::option::Option<::std::string::String>,
     pub id: ::std::string::String,
     #[serde(
@@ -2172,7 +1963,6 @@ pub struct ToolCall {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub output_bytes: ::std::option::Option<i64>,
     pub state: ToolCallState,
     pub tool: ::std::string::String,
@@ -2188,8 +1978,7 @@ pub struct ToolCall {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum ToolCallState {
     #[serde(rename = "started")]
@@ -2247,8 +2036,7 @@ impl ::std::str::FromStr for ToolCallState {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct TurnContext {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
@@ -2258,7 +2046,6 @@ pub struct TurnContext {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = bool, optional)]
     pub opening: ::std::option::Option<bool>,
     pub place: TurnPlace,
     #[serde(
@@ -2266,14 +2053,12 @@ pub struct TurnContext {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub playbook: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = TurnMessage, optional)]
     pub quoted: ::std::option::Option<TurnMessage>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub recent: ::std::vec::Vec<TurnMessage>,
@@ -2282,7 +2067,6 @@ pub struct TurnContext {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = bool, optional)]
     pub shared: ::std::option::Option<bool>,
     pub speaker: TurnSpeaker,
 }
@@ -2296,8 +2080,7 @@ pub struct TurnContext {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct TurnMessage {
     pub author: ::std::string::String,
@@ -2314,8 +2097,7 @@ pub struct TurnMessage {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum TurnOutcome {
     #[serde(rename = "failed")]
@@ -2370,8 +2152,7 @@ impl ::std::str::FromStr for TurnOutcome {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct TurnPlace {
     #[serde(
@@ -2379,35 +2160,30 @@ pub struct TurnPlace {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub platform: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub platform_kind: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub room: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub room_kind: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub server: ::std::option::Option<::std::string::String>,
 }
 ///`TurnSpeaker`
@@ -2421,8 +2197,7 @@ pub struct TurnPlace {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct TurnSpeaker {
     #[serde(
@@ -2430,47 +2205,34 @@ pub struct TurnSpeaker {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub id: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub name: ::std::option::Option<::std::string::String>,
 }
 ///`UiAction`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiAction {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub confirm: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub id: ::std::option::Option<::std::string::String>,
     pub label: ::std::string::String,
     #[serde(
@@ -2478,7 +2240,6 @@ pub struct UiAction {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub opens: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::collections::HashMap::is_empty")]
     pub params: ::std::collections::HashMap<
@@ -2492,19 +2253,10 @@ pub struct UiAction {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub tone: ::std::option::Option<::std::string::String>,
 }
 ///`UiBinding`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiBinding {
     #[serde(default, skip_serializing_if = "::std::collections::HashMap::is_empty")]
     pub params: ::std::collections::HashMap<
@@ -2516,27 +2268,17 @@ pub struct UiBinding {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = UiRefresh, optional)]
     pub refresh: ::std::option::Option<UiRefresh>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub select: ::std::option::Option<::std::string::String>,
     pub verb: ::std::vec::Vec<::std::string::String>,
 }
 ///`UiBlock`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiBlock {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub actions: ::std::vec::Vec<UiAction>,
@@ -2545,7 +2287,6 @@ pub struct UiBlock {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = UiBinding, optional)]
     pub bind: ::std::option::Option<UiBinding>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub children: ::std::vec::Vec<UiBlock>,
@@ -2554,7 +2295,6 @@ pub struct UiBlock {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub empty: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub fields: ::std::vec::Vec<UiField>,
@@ -2563,35 +2303,30 @@ pub struct UiBlock {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub href: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub text: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub title: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub tone: ::std::option::Option<::std::string::String>,
     #[serde(rename = "type")]
     pub type_: ::std::string::String,
@@ -2599,15 +2334,7 @@ pub struct UiBlock {
     pub writes: ::std::vec::Vec<::std::string::String>,
 }
 ///`UiBundle`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiBundle {
     pub declaration: UiDeclaration,
     #[serde(default, skip_serializing_if = "::std::collections::HashMap::is_empty")]
@@ -2615,16 +2342,7 @@ pub struct UiBundle {
     pub kind: ::std::string::String,
 }
 ///`UiCatalog`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Default,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, Eq, PartialEq)]
 #[serde(transparent)]
 pub struct UiCatalog(pub ::std::vec::Vec<UiCatalogBundle>);
 impl ::std::ops::Deref for UiCatalog {
@@ -2644,31 +2362,14 @@ impl ::std::convert::From<::std::vec::Vec<UiCatalogBundle>> for UiCatalog {
     }
 }
 ///`UiCatalogBundle`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiCatalogBundle {
     pub kind: ::std::string::String,
     pub language: ::std::string::String,
     pub messages: ::std::collections::HashMap<::std::string::String, UiMessage>,
 }
 ///`UiContributions`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Default,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, Eq, PartialEq)]
 #[serde(transparent)]
 pub struct UiContributions(pub ::std::vec::Vec<UiBundle>);
 impl ::std::ops::Deref for UiContributions {
@@ -2688,23 +2389,13 @@ impl ::std::convert::From<::std::vec::Vec<UiBundle>> for UiContributions {
     }
 }
 ///`UiDeclaration`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Default,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, Eq, PartialEq)]
 pub struct UiDeclaration {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub brand: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub editors: ::std::vec::Vec<UiEditor>,
@@ -2737,8 +2428,7 @@ pub struct UiDeclaration {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct UiEditor {
     #[serde(
@@ -2746,7 +2436,6 @@ pub struct UiEditor {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub description: ::std::option::Option<::std::string::String>,
     pub editor: UiEditorName,
     pub id: ::std::string::String,
@@ -2762,8 +2451,7 @@ pub struct UiEditor {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub enum UiEditorName {
     #[serde(rename = "code")]
@@ -2845,8 +2533,7 @@ impl ::std::str::FromStr for UiEditorName {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct UiField {
     #[serde(
@@ -2854,27 +2541,17 @@ pub struct UiField {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub format: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub label: ::std::option::Option<::std::string::String>,
     pub path: ::std::string::String,
 }
 ///`UiMenuItem`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiMenuItem {
     pub action: UiAction,
     pub object: ::std::string::String,
@@ -2889,8 +2566,7 @@ pub struct UiMenuItem {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct UiMessage {
     #[serde(
@@ -2898,21 +2574,18 @@ pub struct UiMessage {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub few: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub many: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub one: ::std::option::Option<::std::string::String>,
     pub other: UiMessageOther,
     #[serde(
@@ -2920,28 +2593,16 @@ pub struct UiMessage {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub two: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub zero: ::std::option::Option<::std::string::String>,
 }
 ///`UiMessageOther`
-#[derive(
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    specta::Type
-)]
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
 pub struct UiMessageOther(::std::string::String);
 impl ::std::ops::Deref for UiMessageOther {
@@ -3010,8 +2671,7 @@ impl<'de> ::serde::Deserialize<'de> for UiMessageOther {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct UiNoticeCategory {
     #[serde(
@@ -3019,7 +2679,6 @@ pub struct UiNoticeCategory {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     pub id: ::std::string::String,
     pub label: ::std::string::String,
@@ -3028,26 +2687,16 @@ pub struct UiNoticeCategory {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub tone: ::std::option::Option<::std::string::String>,
 }
 ///`UiPanel`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiPanel {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     pub id: ::std::string::String,
     pub object: ::std::string::String,
@@ -3055,36 +2704,25 @@ pub struct UiPanel {
     pub title: ::std::string::String,
 }
 ///`UiRailEntry`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiRailEntry {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = UiBinding, optional)]
     pub badge: ::std::option::Option<UiBinding>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub description: ::std::option::Option<::std::string::String>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     pub id: ::std::string::String,
     pub label: ::std::string::String,
@@ -3094,7 +2732,6 @@ pub struct UiRailEntry {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub order: ::std::option::Option<i64>,
 }
 ///`UiRefresh`
@@ -3108,8 +2745,7 @@ pub struct UiRailEntry {
     Hash,
     Ord,
     PartialEq,
-    PartialOrd,
-    specta::Type
+    PartialOrd
 )]
 pub struct UiRefresh {
     #[serde(
@@ -3118,7 +2754,6 @@ pub struct UiRefresh {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub every_seconds: ::std::option::Option<i64>,
     #[serde(
         rename = "onEvents",
@@ -3128,22 +2763,13 @@ pub struct UiRefresh {
     pub on_events: ::std::vec::Vec<::std::string::String>,
 }
 ///`UiSettingsPage`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiSettingsPage {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     pub id: ::std::string::String,
     #[serde(
@@ -3151,29 +2777,19 @@ pub struct UiSettingsPage {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = f64, optional)]
     pub order: ::std::option::Option<i64>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = UiBlock, optional)]
     pub root: ::std::option::Option<UiBlock>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub settings: ::std::vec::Vec<::std::string::String>,
     pub title: ::std::string::String,
 }
 ///`UiStatusItem`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiStatusItem {
     pub bind: UiBinding,
     #[serde(
@@ -3181,7 +2797,6 @@ pub struct UiStatusItem {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     pub id: ::std::string::String,
     pub label: ::std::string::String,
@@ -3190,19 +2805,10 @@ pub struct UiStatusItem {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub opens: ::std::option::Option<::std::string::String>,
 }
 ///`UiView`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiView {
     pub id: ::std::string::String,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
@@ -3211,22 +2817,13 @@ pub struct UiView {
     pub title: ::std::string::String,
 }
 ///`UiWidget`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    PartialEq,
-    specta::Type
-)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct UiWidget {
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    #[specta(type = ::std::string::String, optional)]
     pub icon: ::std::option::Option<::std::string::String>,
     pub id: ::std::string::String,
     pub root: UiBlock,

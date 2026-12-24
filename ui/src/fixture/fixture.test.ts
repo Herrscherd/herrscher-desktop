@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
@@ -15,10 +14,23 @@ import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
 import { fixtureScreens } from "./screens";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  Channel: class {},
-  invoke: vi.fn(async () => ({ kind: "done", text: "[]", notice: null, output: null })),
+const bridge = vi.hoisted(() => ({
+  commands: {
+    daemonCommand: vi.fn(async () => ({ kind: "done", text: "[]", notice: null, output: null })),
+    daemonStart: vi.fn(async () => null),
+    daemonEvents: vi.fn(),
+    daemonEventsStop: vi.fn(),
+    openExternal: vi.fn(),
+    imageFiles: vi.fn(),
+  },
 }));
+
+vi.mock("../bridge/commands", () => bridge);
+vi.mock("../bridge/channel", () => ({ Channel: class {} }));
+
+function daemonCalls(): unknown[][] {
+  return Object.values(bridge.commands).flatMap((command) => command.mock.calls);
+}
 
 const providers = fixtureScreens.ReglagesProviders;
 const fleet = fixtureScreens.Flotte;
@@ -34,7 +46,9 @@ function replyOf(key: string): string {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  vi.mocked(invoke).mockClear();
+  for (const command of Object.values(bridge.commands)) {
+    command.mockClear();
+  }
 });
 
 function enterFidelityFixture(): void {
@@ -155,7 +169,7 @@ describe("runCommand en mode fixture", () => {
       ok: true,
       reply: { kind: "done", text: replyOf("usage --json"), notice: null, output: null },
     });
-    expect(invoke).not.toHaveBeenCalled();
+    expect(daemonCalls()).toEqual([]);
   });
 
   it("refuse une commande absente de la fixture, en la nommant", async () => {
@@ -165,17 +179,13 @@ describe("runCommand en mode fixture", () => {
       ok: true,
       reply: { kind: "refused", reason: "fixture: daemon stop", notice: null },
     });
-    expect(invoke).not.toHaveBeenCalled();
+    expect(daemonCalls()).toEqual([]);
   });
 
   it("appelle le daemon hors fixture", async () => {
     vi.stubGlobal("location", { search: "" });
     await runCommand(["usage", "--json"], "fr");
-    expect(invoke).toHaveBeenCalledWith(
-      "daemon_command",
-      { argv: ["usage", "--json"], lang: "fr" },
-      undefined,
-    );
+    expect(bridge.commands.daemonCommand).toHaveBeenCalledWith(["usage", "--json"], "fr");
   });
 });
 
@@ -186,13 +196,13 @@ describe("startDaemon et followEvents en mode fixture", () => {
 
   it("startDaemon répond ok sans appeler le daemon", async () => {
     expect(await startDaemon()).toEqual({ ok: true });
-    expect(invoke).not.toHaveBeenCalled();
+    expect(daemonCalls()).toEqual([]);
   });
 
   it("followEvents n'appelle pas le daemon et stop() résout true", async () => {
     const follow = followEvents(null, () => undefined);
     await expect(follow.stop()).resolves.toBe(true);
-    expect(invoke).not.toHaveBeenCalled();
+    expect(daemonCalls()).toEqual([]);
   });
 });
 

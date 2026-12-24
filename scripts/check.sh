@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm protocol:generate
 git add -N ui/src/protocol
 git diff --exit-code -- ui/src/protocol
-pnpm bindings:generate
+capped pnpm bindings:generate
 git add -N ui/src/bridge
 git diff --exit-code -- ui/src/bridge
 pnpm biome ci .

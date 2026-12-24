@@ -43,6 +43,7 @@ describe("followRetryDelay", () => {
 describe("retriesAutomatically", () => {
   it("does not retry a daemon that speaks another protocol", () => {
     expect(retriesAutomatically("protocol_unsupported")).toBe(false);
+    expect(retriesAutomatically("bridge_rejected")).toBe(false);
   });
 
   it("retries every other failure", () => {

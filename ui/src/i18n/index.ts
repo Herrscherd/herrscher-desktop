@@ -1,7 +1,8 @@
+import type { Language } from "../bridge/commands";
 import en from "./en.json";
 import fr from "./fr.json";
 
-export type Language = "fr" | "en";
+export type { Language };
 export type MessageKey = keyof typeof fr;
 
 const catalogs: Record<Language, Record<MessageKey, string>> = { fr, en };

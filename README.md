@@ -35,7 +35,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-The Tauri commands are declared once, in `crates/herrscher-desktop/src/bindings.rs`: one tauri-specta builder registers them with the webview and writes their TypeScript bindings to `ui/src/bridge/commands.ts`. After changing a command or a type it carries, run `pnpm bindings:generate` and commit the regenerated file. The test `the_committed_bindings_are_the_output_of_the_commands` and `scripts/check.sh` fail while the committed file is stale, and the interface calls the daemon only through `commands`, never through a hand-written `invoke`.
+The Tauri commands are declared once, in `crates/herrscher-desktop/src/bindings.rs`: one tauri-specta builder registers them with the webview and is the source of their TypeScript bindings in `ui/src/bridge/commands.ts`. The generator is a dev-dependency, so the app binary does not carry it. After changing a command or a type it carries, run `pnpm bindings:generate` and commit the regenerated file. The test `the_committed_bindings_are_the_output_of_the_commands` and `scripts/check.sh` fail while the committed file is stale. Outside `ui/src/bridge`, no file names `@tauri-apps/api` or `__TAURI`, tests included: `ui/src/lib/ui/boundary.test.ts` enforces it, so the interface reaches Tauri only through the bridge modules.
 
 `scripts/check.sh` runs the whole chain that CI runs: Biome, svelte-check, Vitest, the Vite build, rustfmt, Clippy with warnings denied, the tests, rustdoc, cargo deny and cargo machete.
 

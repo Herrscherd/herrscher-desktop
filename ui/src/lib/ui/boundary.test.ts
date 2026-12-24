@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { parse } from "svelte/compiler";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -344,17 +344,17 @@ function unexcepted(relativePath: string, source: string): string[] {
 
 const svelteSources = filesUnder(sourceRoot, [".svelte"]);
 
-const generatedBindings = join("bridge", "commands.ts");
+const bridgeRoot = join(sourceRoot, "bridge");
 
-function handWrittenInvokes(source: string): string[] {
-  return [...source.matchAll(/\binvoke\s*[<(]|import\s*\{[^}]*\binvoke\b/g)].map(
-    (match) => match[0],
-  );
+const boundaryTest = join(libraryRoot, "boundary.test.ts");
+
+function tauriReferences(source: string): string[] {
+  return [...source.matchAll(/@tauri-apps\/api|__TAURI/g)].map((match) => match[0]);
 }
 
-function appSources(): string[] {
-  return filesUnder(sourceRoot, [".ts", ".svelte"], null).filter(
-    (file) => !file.endsWith(".test.ts") && relative(sourceRoot, file) !== generatedBindings,
+function outsideBridgeSources(): string[] {
+  return filesUnder(sourceRoot, [".ts", ".svelte", ".js", ".json", ".html", ".css"], null).filter(
+    (file) => !file.startsWith(bridgeRoot + sep) && file !== boundaryTest,
   );
 }
 
@@ -372,22 +372,33 @@ describe("app code outside lib/ui", () => {
     },
   );
 
-  it.each(appSources().map((file) => [relative(sourceRoot, file), file]))(
-    "%s reaches the daemon only through the generated bindings",
+  it.each(outsideBridgeSources().map((file) => [relative(sourceRoot, file), file]))(
+    "%s reaches Tauri only through the bridge",
     (_, file) => {
-      expect(handWrittenInvokes(readFileSync(file, "utf8"))).toEqual([]);
+      expect(tauriReferences(readFileSync(file, "utf8"))).toEqual([]);
     },
   );
 
-  it("finds a hand-written invoke call and its import, and nothing else", () => {
-    expect(handWrittenInvokes('await invoke("daemon_start");')).toEqual(["invoke("]);
-    expect(handWrittenInvokes('await invoke<null>("daemon_start");')).toEqual(["invoke<"]);
-    expect(handWrittenInvokes('import { invoke } from "@tauri-apps/api/core";')).toEqual([
-      "import { invoke",
+  it("finds every form of a Tauri reference, and nothing else", () => {
+    expect(tauriReferences('import { invoke } from "@tauri-apps/api/core";')).toEqual([
+      "@tauri-apps/api",
     ]);
-    expect(handWrittenInvokes("await commands.daemonStart(); const __TAURI_INVOKE = 1;")).toEqual(
-      [],
-    );
+    expect(tauriReferences('import * as core from "@tauri-apps/api/core";')).toEqual([
+      "@tauri-apps/api",
+    ]);
+    expect(tauriReferences('const core = await import("@tauri-apps/api/core");')).toEqual([
+      "@tauri-apps/api",
+    ]);
+    expect(
+      tauriReferences('const { invoke: call } = await import("@tauri-apps/api/webview");'),
+    ).toEqual(["@tauri-apps/api"]);
+    expect(tauriReferences('await window.__TAURI_INTERNALS__.invoke("daemon_start");')).toEqual([
+      "__TAURI",
+    ]);
+    expect(tauriReferences('await window["__TAURI_INTERNALS__"].invoke("daemon_start");')).toEqual([
+      "__TAURI",
+    ]);
+    expect(tauriReferences("await commands.daemonStart(); invoke('daemon_start');")).toEqual([]);
   });
 
   it.each(

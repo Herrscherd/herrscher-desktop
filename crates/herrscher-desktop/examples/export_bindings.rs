@@ -1,7 +1,14 @@
 //! Writes the committed TypeScript bindings of the Tauri commands.
 
-use herrscher_desktop::{BindingsError, bindings_file, export_bindings};
+use std::error::Error;
 
-fn main() -> Result<(), BindingsError> {
-    export_bindings(&bindings_file()?)
+use herrscher_desktop::{BINDINGS_HEADER, bindings_file, builder};
+use specta_typescript::Typescript;
+
+fn main() -> Result<(), Box<dyn Error>> {
+    builder().export(
+        Typescript::default().header(BINDINGS_HEADER),
+        &bindings_file()?,
+    )?;
+    Ok(())
 }
