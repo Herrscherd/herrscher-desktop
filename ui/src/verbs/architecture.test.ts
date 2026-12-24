@@ -7,8 +7,9 @@ const excludedPrefixes: readonly string[] = ["verbs/", "fixture/"];
 const excludedFiles: readonly string[] = ["daemon.ts"];
 const sourceFile = /\.(ts|svelte)$/;
 const testFile = /\.test\.ts$/;
-const argvLiteral = /\[[^\]]*["'`]--[a-z]|["'`]--[a-z][a-z_-]*=/;
-const directCall = /\brunCommand\b/;
+const cssCustomProperty = /cssPixels\(\s*(["'])--[a-z][a-z0-9-]*\1\s*\)/g;
+const dashLiteral = /["'`]--/;
+const directCall = /\brunCommand(Failure)?\b/;
 const argvBuilder = /\b(argvOf|pluginArgv|commandArgv)\b/;
 
 function consumerModules(): string[] {
@@ -18,13 +19,50 @@ function consumerModules(): string[] {
     .filter((name) => !excludedPrefixes.some((prefix) => name.startsWith(prefix)));
 }
 
+function offenceOf(line: string): string | null {
+  if (directCall.test(line)) {
+    return "direct daemon call";
+  }
+  if (argvBuilder.test(line)) {
+    return "argv builder";
+  }
+  if (dashLiteral.test(line.replace(cssCustomProperty, ""))) {
+    return "literal beginning with --";
+  }
+  return null;
+}
+
 function offendersIn(name: string): string[] {
   const lines = readFileSync(`${sourceDirectory}/${name}`, "utf8").split("\n");
-  return lines
-    .map((line, index) => ({ line, number: index + 1 }))
-    .filter(({ line }) => argvLiteral.test(line) || directCall.test(line) || argvBuilder.test(line))
-    .map(({ number }) => `${name}:${number}`);
+  return lines.flatMap((line, index) => {
+    const offence = offenceOf(line);
+    return offence === null ? [] : [`${name}:${index + 1} (${offence})`];
+  });
 }
+
+const faultyLines: readonly string[] = [
+  'const argv = ["session", "list", "--json"];',
+  'const flag = "--name=refonte";',
+  'const flag = "--" + "force";',
+  'const dash = "--";',
+  "const single = '--force';",
+  "const flag = `--\u0024{name}`;",
+  "const lift = cssPixels(`--popover-beside-lift`);",
+  'const lift = cssPixels("--popover-beside-lift") + "--force";',
+  "await runCommand(argv, language);",
+  "await runCommandFailure(argv, language);",
+  "const argv = argvOf(verb, input);",
+  "const argv = pluginArgv(path, params, true);",
+  "const argv = commandArgv(path, input, false);",
+];
+
+const allowedLines: readonly string[] = [
+  'const lift = cssPixels("--popover-beside-lift");',
+  'const label = "session list";',
+  "const hint = `\u0024{value} --`;",
+  'const path = "/srv/x";',
+  'throw new Error("a - b");',
+];
 
 describe("consumer architecture", () => {
   it("scans the consumers of the daemon outside the verb layer", () => {
@@ -37,5 +75,13 @@ describe("consumer architecture", () => {
   it("keeps argv literals, runCommand and argv builders out of every consumer", () => {
     const offenders = consumerModules().flatMap(offendersIn);
     expect(offenders).toEqual([]);
+  });
+
+  it.each(faultyLines)("flags %s", (line) => {
+    expect(offenceOf(line)).not.toBeNull();
+  });
+
+  it.each(allowedLines)("lets %s through", (line) => {
+    expect(offenceOf(line)).toBeNull();
   });
 });
