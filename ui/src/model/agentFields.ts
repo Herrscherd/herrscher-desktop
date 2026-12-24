@@ -77,6 +77,16 @@ export function budgetInput(profile: AgentProfile): string {
   return profile.sessionCostBudget === 0 ? "" : String(profile.sessionCostBudget);
 }
 
+export function mustReseedBot(seeded: AgentProfile | null, next: AgentProfile): boolean {
+  return (
+    seeded === null ||
+    seeded.name !== next.name ||
+    seeded.soul !== next.soul ||
+    seeded.account !== next.account ||
+    budgetInput(seeded) !== budgetInput(next)
+  );
+}
+
 export function engineValuesOf(profile: AgentProfile): Record<EngineField, string> {
   return {
     model: profile.model,

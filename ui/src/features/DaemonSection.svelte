@@ -17,6 +17,7 @@ interface Props {
   readKey?: MessageKey;
   emptyKey?: MessageKey;
   isEmpty?: (value: V) => boolean;
+  emptyReplacesContent?: boolean;
   paddingCss?: string;
   lineSize?: "base" | "xs" | "sm";
   content: Snippet<[V]>;
@@ -32,6 +33,7 @@ let {
   readKey,
   emptyKey,
   isEmpty,
+  emptyReplacesContent = false,
   paddingCss,
   lineSize = "base",
   content,
@@ -43,33 +45,56 @@ const failure = $derived(resource.failure);
 const readAt = $derived(resource.readAt);
 const view = $derived(sectionState(resource.online, value, failure));
 const stale = $derived(resource.stale);
+const staleLead = $derived(stale && staleKey !== undefined ? t(staleKey) : null);
+const readLine = $derived(readKey !== undefined && readAt !== null ? t(readKey, { time: clockOfDay(readAt, language) }) : null);
 </script>
 
-{#snippet line(key: MessageKey)}
+{#snippet framed(body: Snippet)}
   {#if paddingCss !== undefined}
-    <Stack {paddingCss}><Text tone="di" size={lineSize}>{t(key)}</Text></Stack>
+    <Stack {paddingCss}>{@render body()}</Stack>
   {:else}
-    <Text tone="di" size={lineSize}>{t(key)}</Text>
+    {@render body()}
   {/if}
 {/snippet}
 
-{#if stale && staleKey !== undefined}
-  <Notice lead={t(staleKey)} />
-{/if}
-{#if readKey !== undefined && readAt !== null}
-  <Text size="xs" tone="di" numeric>{t(readKey, { time: clockOfDay(readAt, language) })}</Text>
-{/if}
-{#if failure !== null}
-  {#if paddingCss !== undefined}
-    <Stack {paddingCss}>
-      <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
-    </Stack>
-  {:else}
+{#snippet line(key: MessageKey)}
+  {#snippet text()}
+    <Text tone="di" size={lineSize}>{t(key)}</Text>
+  {/snippet}
+  {@render framed(text)}
+{/snippet}
+
+{#snippet staleNotice()}
+  {#if staleLead !== null}
+    <Notice lead={staleLead} />
+  {/if}
+{/snippet}
+
+{#snippet readNotice()}
+  {#if readLine !== null}
+    <Text size="xs" tone="di" numeric>{readLine}</Text>
+  {/if}
+{/snippet}
+
+{#snippet failureNotice()}
+  {#if failure !== null}
     <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
   {/if}
+{/snippet}
+
+{#if staleLead !== null}
+  {@render framed(staleNotice)}
+{/if}
+{#if readLine !== null}
+  {@render framed(readNotice)}
+{/if}
+{#if failure !== null}
+  {@render framed(failureNotice)}
 {/if}
 {#if value !== null}
-  {@render content(value)}
+  {#if !(emptyReplacesContent && isEmpty?.(value))}
+    {@render content(value)}
+  {/if}
   {#if emptyKey !== undefined && isEmpty?.(value)}
     {@render line(emptyKey)}
   {/if}

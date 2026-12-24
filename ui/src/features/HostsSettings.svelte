@@ -412,10 +412,13 @@ async function settleAction(call: VerbCall) {
       </Stack>
     </Card>
   {/if}
+  {#if hostListing.stale}
+    <Notice lead={t("hosts.stale")} />
+  {/if}
   {#if skippedNotice !== null}
     <Notice lead={t(skippedNotice.key, skippedNotice.params)} />
   {/if}
-  <DaemonSection resource={hostListing} staleKey="hosts.stale" loadingKey="hosts.loading" offlineKey="hosts.offline">
+  <DaemonSection resource={hostListing} loadingKey="hosts.loading" offlineKey="hosts.offline">
     {#snippet content()}
     <DataTable
       label={t("hosts.tableLabel")}

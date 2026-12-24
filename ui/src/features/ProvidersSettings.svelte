@@ -285,7 +285,7 @@ function remedyFor(card: ProviderCard): string | null {
                   </MetaBelow>
                 {/each}
               </Stack>
-              {#if index === 0 && fallbackRead.reading !== null}
+              {#if index === 0 && fallbackRead.value !== null}
                 <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" minHeight="var(--size-51-8)" divided>
                   <Spacer />
                   <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>

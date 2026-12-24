@@ -209,7 +209,7 @@ async function reloadAll() {
     {/if}
   </Stack>
   {#if worktrees.stale}
-    <Notice lead={t("worktrees.stale")} />
+    <Notice lead={t("daemon.stale")} />
   {/if}
   {#if skippedNotice !== null}
     <Notice lead={t(skippedNotice.key, skippedNotice.params)} />

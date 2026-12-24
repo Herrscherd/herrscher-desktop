@@ -75,6 +75,7 @@ import {
   setToolRule,
 } from "../model/mcpActions";
 import { availabilityView } from "../model/mcpAvailability";
+import { weightsByAgent } from "../model/mcpWeights";
 import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
@@ -113,7 +114,7 @@ const registryRead = daemonResource(() => loadMCPRegistry(language).then(reading
 
 const agents = $derived(agentsRead.value ?? []);
 const agentNames = $derived(agents.map((agent) => agent.name));
-const weights = daemonResource(() => loadAgentWeights(agentNames, picked), { online: () => daemonOnline });
+const weights = daemonResource(() => weightsByAgent(agentNames, (name) => loadMCPServers(language, name)), { online: () => daemonOnline });
 const weightsOf = $derived(weights.value ?? new Map<string, Reading<MCPServerRow[]>>());
 
 const agentGroups = $derived<SelectGroup[]>([
@@ -152,7 +153,7 @@ $effect(() => {
 });
 
 $effect(() => {
-  void [picked, agentNames];
+  void agentNames;
   untrack(() => {
     if (daemonOnline && agentNames.length > 0) {
       void weights.reload();
@@ -167,18 +168,6 @@ function weightRowsOf(agent: string): MCPServerRow[] {
 
 function isAvailable(server: MCPRegistryRow, agent: string): boolean {
   return weightRowsOf(agent).some((row) => row.name === server.name && !isWithheldCause(row.cause));
-}
-
-async function loadAgentWeights(names: string[], agent: string): Promise<Reading<Map<string, Reading<MCPServerRow[]>>>> {
-  const entries = await Promise.all(
-    names.map(async (name) => [name, await loadMCPServers(language, name)] as const),
-  );
-  const byAgent = new Map(entries);
-  const agentRead = byAgent.get(agent);
-  if (agentRead !== undefined && !agentRead.ok) {
-    return { ok: false, failure: agentRead.failure };
-  }
-  return { ok: true, value: byAgent };
 }
 
 async function refresh() {

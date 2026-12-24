@@ -74,6 +74,7 @@ let adding = $state(false);
 let projectDetail = $state(false);
 
 const current = $derived(execution.value);
+const pageStale = $derived(execution.stale || rules.stale || month.stale || spend.stale);
 const sessionCostText = $derived(sessionCostEdit ?? current?.sessionCost.toFixed(2) ?? "");
 const dayCostText = $derived(dayCostEdit ?? current?.dayCost.toFixed(2) ?? "");
 const daySpent = $derived(spend.value?.cost ?? null);
@@ -125,9 +126,12 @@ const columns = $derived<DataColumn[]>([
   { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "auto" },
 ]);
 
-async function changeExecution(change: ExecutionDefaultsChange) {
+async function changeExecution(change: ExecutionDefaultsChange, settled: () => void = () => {}) {
   executionFailure = await callFailure(executionDefaultsWriteCall(change), language);
   await execution.reload();
+  if (executionFailure === null) {
+    settled();
+  }
 }
 
 function commitSessionCost() {
@@ -135,11 +139,13 @@ function commitSessionCost() {
     return;
   }
   const cost = costFromDraft(sessionCostText, current.sessionCostMax);
-  sessionCostEdit = null;
   if (cost === null || cost === current.sessionCost) {
+    sessionCostEdit = null;
     return;
   }
-  void changeExecution({ sessionCost: cost });
+  void changeExecution({ sessionCost: cost }, () => {
+    sessionCostEdit = null;
+  });
 }
 
 function commitDayCost() {
@@ -147,11 +153,13 @@ function commitDayCost() {
     return;
   }
   const cost = costFromDraft(dayCostText, current.dayCostMax);
-  dayCostEdit = null;
   if (cost === null || cost === current.dayCost) {
+    dayCostEdit = null;
     return;
   }
-  void changeExecution({ dayCost: cost });
+  void changeExecution({ dayCost: cost }, () => {
+    dayCostEdit = null;
+  });
 }
 
 async function removeRule(scoped: ScopedRule) {
@@ -312,6 +320,9 @@ const projectsDescription = $derived(
 
 <Stack direction="column">
   <SettingsPageHead title={t("approvals.title")} description={t("approvals.intro")} descriptionWidth="560px" />
+  {#if pageStale}
+    <Notice lead={t("daemon.stale")} />
+  {/if}
 
   <Stack direction="column">
     <Stack marginCss="var(--space-22) 0 var(--space-8)">
@@ -326,7 +337,7 @@ const projectsDescription = $derived(
           />
         </Stack>
       {/if}
-      <DaemonSection resource={execution} loadingKey="approvals.loading" offlineKey="approvals.loading" paddingCss="var(--space-12) 0">
+      <DaemonSection resource={execution} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) 0">
         {#snippet content()}
           <Stack marginCss="calc(var(--space-4) * -1) 0 0">
             <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
@@ -355,7 +366,7 @@ const projectsDescription = $derived(
             <Notice lead={failureLead(removal, t)} detail={failureDetail(removal, t)} />
           </Stack>
         {/if}
-        <DaemonSection resource={rules} loadingKey="approvals.loading" offlineKey="approvals.loading" paddingCss="var(--space-12) 0">
+        <DaemonSection resource={rules} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) 0">
           {#snippet content()}
             <Stack marginCss="calc(var(--space-4) * -1) calc(var(--space-14) * -1)">
               <DataTable
@@ -391,7 +402,7 @@ const projectsDescription = $derived(
           <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
         {/snippet}
         {#snippet offline()}
-          <SettingRow title={t("approvals.spend.projects")} description={t("approvals.loading")} divided={current !== null} />
+          <SettingRow title={t("approvals.spend.projects")} description={t("approvals.offline")} divided={current !== null} />
         {/snippet}
         {#snippet content()}
           <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />

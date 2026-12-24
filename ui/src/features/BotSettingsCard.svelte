@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Card, Chip, Select, type SelectOption, SettingRow, Stack, Text, TextField } from "../lib/ui";
-import { type AgentEdit, budgetInput, engineEdit, refusalMessage, saveAgentEdits } from "../model/agentFields";
+import { type AgentEdit, budgetInput, engineEdit, mustReseedBot, refusalMessage, saveAgentEdits } from "../model/agentFields";
 import { type AgentProfile, replyLabel, replyRules } from "../model/agentProfile";
 import { saveSoul } from "../model/agentSoul";
 import type { AgentWrite } from "../model/agentWrite";
@@ -22,7 +22,13 @@ let account = $state("");
 let budget = $state("");
 let refusal = $state<string | null>(null);
 
+let seeded: AgentProfile | null = null;
+
 $effect(() => {
+  if (!mustReseedBot(seeded, profile)) {
+    return;
+  }
+  seeded = profile;
   persona = profile.soul;
   account = profile.account;
   budget = budgetInput(profile);

@@ -78,7 +78,8 @@ function closeCreation(created: string | null) {
       <DaemonSection
         resource={directory}
         loadingKey="agents.loading"
-        offlineKey="agents.loading"
+        offlineKey="agents.offline"
+        staleKey="daemon.stale"
         emptyKey="agents.none"
         isEmpty={(items) => items.length === 0}
         lineSize="xs"

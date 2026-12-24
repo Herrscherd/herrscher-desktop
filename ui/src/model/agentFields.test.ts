@@ -17,6 +17,7 @@ import {
   engineEdit,
   engineValuesOf,
   modelEdits,
+  mustReseedBot,
   refusalMessage,
   saveAgentEdits,
   sessionCostOf,
@@ -409,6 +410,26 @@ describe("budgetInput", () => {
 
   it("shows the budget amount as text", () => {
     expect(budgetInput(profile)).toBe("3");
+  });
+});
+
+describe("mustReseedBot", () => {
+  it("reseeds the drafts when there is no seed yet", () => {
+    expect(mustReseedBot(null, profile)).toBe(true);
+  });
+
+  it("keeps a draft when a reload brings the same values in a new object", () => {
+    expect(mustReseedBot(profile, { ...profile })).toBe(false);
+  });
+
+  it("reseeds when the server value of a draft field really changes", () => {
+    expect(mustReseedBot(profile, { ...profile, soul: "autre" })).toBe(true);
+    expect(mustReseedBot(profile, { ...profile, account: "autre" })).toBe(true);
+    expect(mustReseedBot(profile, { ...profile, sessionCostBudget: 7 })).toBe(true);
+  });
+
+  it("reseeds when the bot changes", () => {
+    expect(mustReseedBot(profile, { ...profile, name: "autre" })).toBe(true);
   });
 });
 

@@ -1,11 +1,13 @@
 <script lang="ts">
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Monogram, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Monogram, Notice, Stack, Text } from "../lib/ui";
 import { type AgentProfile, replyLabel } from "../model/agentProfile";
 import { type AgentOption, agentInitial } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
 import { loadAgents, loadModels } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
+import { failureDetail, failureLead } from "../model/failure";
 import type { HealthSource } from "../model/health.svelte";
 import BotSettingsCard from "./BotSettingsCard.svelte";
 import DaemonSection from "./DaemonSection.svelte";
@@ -21,8 +23,8 @@ let { daemonOnline, health }: Props = $props();
 const { language, t } = useLocale();
 const bots = daemonResource(() => loadBots(language).then(readingOfListing), { online: () => daemonOnline });
 const models = daemonResource(() => loadModels(language).then(readingOfListing), { online: () => daemonOnline });
-const creatable = daemonResource(() => loadAgents(language).then(readingOfListing), { online: () => daemonOnline });
 let creation = $state<AgentOption[] | null>(null);
+let creationFailure = $state<Failure | null>(null);
 
 const columns = $derived<DataColumn[]>([
   { key: "bot", label: t("bots.col.bot") },
@@ -31,9 +33,9 @@ const columns = $derived<DataColumn[]>([
 ]);
 
 async function openCreation() {
-  await creatable.reload();
-  const listed = creatable.reading;
-  if (listed?.ok) {
+  const listed = readingOfListing(await loadAgents(language));
+  creationFailure = listed.ok ? null : listed.failure;
+  if (listed.ok) {
     creation = listed.value;
   }
 }
@@ -86,16 +88,17 @@ function modelText(profile: AgentProfile): string {
     </Stack>
     <Button variant="primary" size="sm" disabled={!daemonOnline} onclick={openCreation}>{t("bots.create")}</Button>
   </Stack>
-  <DaemonSection resource={creatable}>
-    {#snippet content()}{/snippet}
-  </DaemonSection>
+  {#if creationFailure !== null}
+    <Notice lead={failureLead(creationFailure, t)} detail={failureDetail(creationFailure, t)} />
+  {/if}
   <DaemonSection
     resource={bots}
     loadingKey="bots.loading"
     offlineKey="bots.offline"
-    staleKey="bots.stale"
+    staleKey="daemon.stale"
     emptyKey="bots.none"
     isEmpty={(items) => items.length === 0}
+    emptyReplacesContent
   >
     {#snippet content(items)}
       <Card label={t("bots.tableLabel")} bare>
