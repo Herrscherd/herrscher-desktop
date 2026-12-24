@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { argvOf } from "../verbs/argv";
 import type { VerbCall } from "../verbs/call";
 import {
   approvalAnswerCall,
   approvalRemainingMs,
+  grantedCall,
   grantedTodayOf,
   parseGrantedToday,
   withApprovalDeadline,
@@ -148,6 +150,11 @@ describe("withoutVanished", () => {
 });
 
 describe("approve granted", () => {
+  it("asks the daemon for the count as JSON", () => {
+    const call = grantedCall();
+    expect(argvOf(call.verb, call.input)).toEqual(["approve", "granted", "--json"]);
+  });
+
   it("reads the granted count of today", () => {
     expect(parseGrantedToday('{"granted":14}')).toBe(14);
     expect(parseGrantedToday('{"granted":0}')).toBe(0);

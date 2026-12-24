@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n";
+import { loadConnectionJournal } from "./creation";
 import type { Listing, Reading } from "./listing";
 import {
   type ApprovalRequest,
@@ -26,6 +27,32 @@ import {
   shareRemoveCall,
   staleKey,
 } from "./privacy";
+
+const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
+
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  ...daemon,
+}));
+
+describe("argv émis par le journal des connexions", () => {
+  it("asks the daemon for each connection's log as JSON and bounded", async () => {
+    daemon.runCommand.mockImplementation(async (argv: string[]) => ({
+      ok: true,
+      reply: {
+        kind: "done",
+        text: argv[1] === "list" ? '[{"id":"claude-perso"}]' : "[]",
+        notice: null,
+        output: null,
+      },
+    }));
+    await loadConnectionJournal("fr");
+    expect(daemon.runCommand).toHaveBeenCalledWith(
+      ["connection", "log", "--ref=claude-perso", "--limit=50", "--json"],
+      "fr",
+    );
+  });
+});
 
 describe("command templates", () => {
   it("fill their placeholders in the chosen language", () => {

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { followReplyOf, followSubLine, gatewayRows, phoneNames, titleParts } from "./follow";
+import { argvOf } from "../verbs/argv";
+import {
+  attachCommand,
+  followCall,
+  followReplyOf,
+  followSubLine,
+  gatewayRows,
+  phoneNames,
+  titleParts,
+  unfollowCall,
+} from "./follow";
 import type { GatewayCheck } from "./gateways";
 import { readingOutcome } from "./listing";
 
@@ -9,6 +19,40 @@ const check = (name: string, state: GatewayCheck["state"]): GatewayCheck => ({
   state,
   account: "",
   detail: null,
+});
+
+describe("argv émis par le suivi d'une session", () => {
+  it("follows the session on a gateway at the all level", () => {
+    const call = followCall("hr-286", "discord", "transfer");
+    expect(argvOf(call.verb, call.input)).toEqual([
+      "session",
+      "follow",
+      "--name=hr-286",
+      "--gateway=discord",
+      "--mode=transfer",
+      "--level=all",
+    ]);
+  });
+
+  it("stops following the session on the gateway", () => {
+    const call = unfollowCall("hr-286", "discord");
+    expect(argvOf(call.verb, call.input)).toEqual([
+      "session",
+      "unfollow",
+      "--name=hr-286",
+      "--gateway=discord",
+    ]);
+  });
+});
+
+describe("attachCommand", () => {
+  it("shows the terminal command that attaches the session", () => {
+    expect(attachCommand("hr-286")).toBe("herrscher attach hr-286");
+  });
+
+  it("quotes a session name that holds a space or an apostrophe", () => {
+    expect(attachCommand("l'équipe alpha")).toBe("herrscher attach 'l'\\''équipe alpha'");
+  });
 });
 
 describe("followReplyOf", () => {
