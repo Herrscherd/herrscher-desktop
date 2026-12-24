@@ -504,7 +504,7 @@ function onkeydown(event: KeyboardEvent) {
     {/if}
     {#if reviewRead.stale}
       <Stack padding={4}>
-        <Notice lead={t("review.stale")} />
+        <Notice lead={t("daemon.stale")} />
       </Stack>
     {/if}
     {#snippet threadCard(thread: ReviewThread, indent: string)}
