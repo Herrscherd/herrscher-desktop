@@ -22,6 +22,7 @@ const validatedDefinitions = [
   "NoticeArg",
   "UIBundle",
   "UICatalogBundle",
+  "SessionRow",
 ];
 
 type Schema = {

@@ -91,7 +91,7 @@ import type { Reading } from "../model/listing";
 import { sessionsAwaitingApproval } from "../model/overview";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
-import { pullRequestMarkOf } from "../model/sessions";
+import { pullRequestMarkOf, skippedNoticeOf } from "../model/sessions";
 import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
 import { vendorLabel } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
@@ -425,6 +425,10 @@ function gatewaysOf(session: string): readonly string[] {
         lead={failureLead(gatewayFailure, t)}
         detail={failureDetail(gatewayFailure, t)}
       />
+    {/if}
+    {@const skippedNotice = skippedNoticeOf(workspace.sessionsSkipped)}
+    {#if skippedNotice !== null}
+      <Notice lead={t(skippedNotice.key, skippedNotice.params)} />
     {/if}
     {#if gatewayIssues.length > 0}
       <Stack direction="row" gap={2} wrap>
