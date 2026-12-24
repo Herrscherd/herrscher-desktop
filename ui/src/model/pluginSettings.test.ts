@@ -4,11 +4,13 @@ import { translator } from "../i18n";
 import {
   type FormDrafts,
   failedSaves,
+  followDrafts,
   forgetSecretDrafts,
   groupsOf,
   loadPluginSettings,
   multiValues,
   needsRestart,
+  type PluginSettingsPage,
   pageSettings,
   parseRole,
   parseSettingsCurrent,
@@ -229,6 +231,100 @@ describe("settingError", () => {
   it("leaves text, path and secret values to the daemon", () => {
     expect(settingError(spec({ kind: "path" }), "/data/x")).toBeNull();
     expect(settingError(spec({ kind: "secret", secret: true }), "token")).toBeNull();
+  });
+});
+
+describe("followDrafts", () => {
+  const remote = spec({ key: "remote", default: "home" });
+  const interval = spec({ key: "interval", kind: "duration", default: "5m" });
+  const token = spec({ key: "token", kind: "secret", secret: true });
+  const before: PluginSettingsPage = {
+    spec: { plugin: "drive", settings: [remote, interval, token] },
+    current: [
+      { key: "remote", secret: false, set: true, value: "work" },
+      { key: "interval", secret: false, set: false, value: "" },
+      { key: "token", secret: true, set: true, value: "" },
+    ],
+    role: "owner",
+  };
+  const after: PluginSettingsPage = {
+    spec: before.spec,
+    current: [
+      { key: "remote", secret: false, set: true, value: "office" },
+      { key: "interval", secret: false, set: true, value: "1h" },
+      { key: "token", secret: true, set: true, value: "" },
+    ],
+    role: "owner",
+  };
+  const untouched: FormDrafts = {
+    values: { remote: "work", interval: "5m", token: "" },
+    cleared: {},
+  };
+
+  it("keeps a field the user typed when the daemon value changes", () => {
+    const drafts = followDrafts(
+      { page: before, drafts: { ...untouched, values: { ...untouched.values, remote: "mine" } } },
+      after,
+    );
+    expect(drafts.values.remote).toBe("mine");
+  });
+
+  it("moves an unmodified field to the new daemon value", () => {
+    const drafts = followDrafts({ page: before, drafts: untouched }, after);
+    expect(drafts.values).toEqual({ remote: "office", interval: "1h", token: "" });
+  });
+
+  it("keeps a typed secret, which the daemon never echoes", () => {
+    const drafts = followDrafts(
+      { page: before, drafts: { ...untouched, values: { ...untouched.values, token: "abc" } } },
+      after,
+    );
+    expect(drafts.values.token).toBe("abc");
+  });
+
+  it("keeps a field marked for clearing, with its cleared mark", () => {
+    const drafts = followDrafts(
+      {
+        page: before,
+        drafts: { values: { ...untouched.values, remote: "" }, cleared: { remote: true } },
+      },
+      after,
+    );
+    expect(drafts).toEqual({
+      values: { remote: "", interval: "1h", token: "" },
+      cleared: { remote: true },
+    });
+  });
+
+  it("drops a setting the new page no longer has", () => {
+    const shorter: PluginSettingsPage = {
+      ...after,
+      spec: { plugin: "drive", settings: [remote] },
+    };
+    const drafts = followDrafts({ page: before, drafts: untouched }, shorter);
+    expect(drafts).toEqual({ values: { remote: "office" }, cleared: {} });
+  });
+
+  it("starts from the daemon values when there is no earlier page", () => {
+    const drafts = followDrafts(null, after);
+    expect(drafts).toEqual({
+      values: { remote: "office", interval: "1h", token: "" },
+      cleared: {},
+    });
+  });
+
+  it("leaves no pending change once a save has been read back", () => {
+    const saved: PluginSettingsPage = {
+      spec: before.spec,
+      current: [
+        { key: "remote", secret: false, set: true, value: "mine" },
+        { key: "interval", secret: false, set: true, value: "1h" },
+        { key: "token", secret: true, set: true, value: "" },
+      ],
+      role: "owner",
+    };
+    const drafts = followDrafts(null, saved);
+    expect(pendingChanges(saved.spec, saved.current, drafts)).toEqual([]);
   });
 });
 
