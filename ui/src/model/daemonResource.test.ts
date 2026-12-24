@@ -46,7 +46,10 @@ describe("daemonResource reads", () => {
 
   it("keeps the value and the instant of the last successful read", async () => {
     const time = clock(100);
-    const resource = daemonResource(readsOf<number>({ ok: true, value: 7 }), { ...live, now: time.now });
+    const resource = daemonResource(readsOf<number>({ ok: true, value: 7 }), {
+      ...live,
+      now: time.now,
+    });
     await resource.reload();
     expect(resource.value).toBe(7);
     expect(resource.readAt).toBe(100);

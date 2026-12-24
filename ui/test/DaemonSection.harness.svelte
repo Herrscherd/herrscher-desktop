@@ -1,10 +1,10 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import DaemonSection from "../src/features/DaemonSection.svelte";
 import type { Language } from "../src/i18n";
 import { provideLocale } from "../src/i18n/context";
 import { Text } from "../src/lib/ui";
 import type { DaemonResource } from "../src/model/daemonResource.svelte";
-import DaemonSection from "../src/features/DaemonSection.svelte";
 
 interface Props {
   language: Language;
