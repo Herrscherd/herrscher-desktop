@@ -94,26 +94,6 @@ function reasonOf(call: VerbCall): unknown {
 }
 
 describe("approvalAnswerCall", () => {
-  it("allows the request once without a flag", () => {
-    expect(approvalAnswerCall("ap1", "once", "").input).toEqual({ id: "ap1" });
-  });
-
-  it("allows the request for the session", () => {
-    expect(approvalAnswerCall("ap1", "session", "").input).toEqual({ id: "ap1", session: true });
-  });
-
-  it("allows the request always", () => {
-    expect(approvalAnswerCall("ap1", "always", "").input).toEqual({ id: "ap1", always: true });
-  });
-
-  it("denies the request without a reason when none is given", () => {
-    expect(reasonOf(approvalAnswerCall("ap1", "deny", "   "))).toBeUndefined();
-  });
-
-  it("denies the request with the trimmed reason", () => {
-    expect(reasonOf(approvalAnswerCall("ap1", "deny", "  trop large  "))).toBe("trop large");
-  });
-
   it("cuts a reason longer than 200 runes down to 200 runes", () => {
     expect(reasonOf(approvalAnswerCall("ap1", "deny", "a".repeat(250)))).toBe("a".repeat(200));
   });
@@ -192,5 +172,36 @@ describe("argv", () => {
 
   it("allows the request once with no flag", () => {
     expect(approvalAnswerArgv("ap1", "once", "")).toEqual(["approve", "allow", "--id=ap1"]);
+  });
+
+  it("allows the request for the session", () => {
+    expect(approvalAnswerArgv("ap1", "session", "")).toEqual([
+      "approve",
+      "allow",
+      "--id=ap1",
+      "--session",
+    ]);
+  });
+
+  it("allows the request always", () => {
+    expect(approvalAnswerArgv("ap1", "always", "")).toEqual([
+      "approve",
+      "allow",
+      "--id=ap1",
+      "--always",
+    ]);
+  });
+
+  it("denies the request without a reason when none is given", () => {
+    expect(approvalAnswerArgv("ap1", "deny", "   ")).toEqual(["approve", "deny", "--id=ap1"]);
+  });
+
+  it("denies the request with the normalized reason", () => {
+    expect(approvalAnswerArgv("ap1", "deny", "  trop\n\n  large ")).toEqual([
+      "approve",
+      "deny",
+      "--id=ap1",
+      "--reason=trop large",
+    ]);
   });
 });
