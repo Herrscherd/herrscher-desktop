@@ -103,7 +103,7 @@ import {
 } from "./reconnect";
 import { checksVerb } from "./reviewActions";
 import { parseSchedules, type ScheduleRow, scheduleListVerb } from "./schedules";
-import { type Session, sessionListVerb, withTitles } from "./sessions";
+import { type Session, type SessionListing, sessionListVerb, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
 
@@ -139,7 +139,7 @@ export type SendNotice = { session: string } & (
   | { kind: "failed"; failure: Failure }
 );
 
-type SessionFetch = { ok: true; sessions: Session[] } | { ok: false; failure: Failure };
+type SessionFetch = { ok: true; listing: SessionListing } | { ok: false; failure: Failure };
 
 export type ChecksView =
   | { kind: "loaded"; checks: PullRequestCheck[] }
@@ -175,6 +175,7 @@ export class Workspace {
     return this.daemonClock.at(this.now);
   }
   sessions = $state<Session[]>([]);
+  sessionsSkipped = $state(0);
   selectedName = $state<string | null>(null);
   transcript = $state<Transcript>(emptyTranscript());
   followFailure = $state<Failure | null>(null);
@@ -1126,9 +1127,7 @@ export class Workspace {
 
   async #fetchSessions(): Promise<SessionFetch> {
     const result = await read(sessionListVerb, {}, this.#language);
-    return result.ok
-      ? { ok: true, sessions: result.value }
-      : { ok: false, failure: result.failure };
+    return result.ok ? { ok: true, listing: result.value } : { ok: false, failure: result.failure };
   }
 
   #apply(fetched: SessionFetch) {
@@ -1136,7 +1135,8 @@ export class Workspace {
       this.#goOffline(fetched.failure);
       return;
     }
-    this.sessions = withTitles(fetched.sessions, (name) => this.#titleOfName(name));
+    this.sessions = withTitles(fetched.listing.sessions, (name) => this.#titleOfName(name));
+    this.sessionsSkipped = fetched.listing.skipped;
     this.#forgetVanishedPullRequests();
     const wasOnline = this.online;
     this.#goOnline();

@@ -1454,65 +1454,6 @@ pub struct OutboundFrame {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub refused: ::std::vec::Vec<::std::string::String>,
 }
-///`PullRequestState`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-pub enum PullRequestState {
-    #[serde(rename = "open")]
-    Open,
-    #[serde(rename = "closed")]
-    Closed,
-    #[serde(rename = "merged")]
-    Merged,
-}
-impl ::std::convert::TryFrom<&str> for PullRequestState {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for PullRequestState {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::fmt::Display for PullRequestState {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::Open => f.write_str("open"),
-            Self::Closed => f.write_str("closed"),
-            Self::Merged => f.write_str("merged"),
-        }
-    }
-}
-impl ::std::str::FromStr for PullRequestState {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "open" => Ok(Self::Open),
-            "closed" => Ok(Self::Closed),
-            "merged" => Ok(Self::Merged),
-            _ => Err("invalid value".into()),
-        }
-    }
-}
 ///`QueueChange`
 #[derive(
     ::serde::Deserialize,
@@ -1528,7 +1469,7 @@ impl ::std::str::FromStr for PullRequestState {
 pub struct QueueChange {
     pub op: ::std::string::String,
 }
-///`SessionInfo`
+///`SessionCoordination`
 #[derive(
     ::serde::Deserialize,
     ::serde::Serialize,
@@ -1540,132 +1481,67 @@ pub struct QueueChange {
     PartialEq,
     PartialOrd
 )]
-pub struct SessionInfo {
-    #[serde(
-        rename = "Account",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub account: ::std::option::Option<::std::string::String>,
-    #[serde(rename = "Archived")]
-    pub archived: bool,
-    #[serde(rename = "AutoCompactPercent")]
-    pub auto_compact_percent: i64,
-    #[serde(rename = "Backend")]
-    pub backend: ::std::string::String,
-    #[serde(
-        rename = "Base",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub base: ::std::option::Option<::std::string::String>,
-    #[serde(
-        rename = "Branch",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub branch: ::std::option::Option<::std::string::String>,
-    ///Commits the session's branch holds beyond its base, capped by the host: the cap value means that many or more.
-    #[serde(
-        rename = "BranchCommits",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub branch_commits: ::std::option::Option<i64>,
-    #[serde(rename = "ChannelID")]
-    pub channel_id: ::std::string::String,
-    #[serde(rename = "ContextTokens")]
-    pub context_tokens: i64,
-    #[serde(rename = "ContextWindow")]
-    pub context_window: i64,
-    #[serde(rename = "Dir")]
-    pub dir: ::std::string::String,
-    #[serde(rename = "Effort")]
-    pub effort: ::std::string::String,
-    #[serde(rename = "Gateways")]
-    pub gateways: ::std::vec::Vec<::std::string::String>,
-    #[serde(
-        rename = "Host",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub host: ::std::option::Option<::std::string::String>,
-    #[serde(rename = "Incarnation")]
-    pub incarnation: ::std::string::String,
-    #[serde(
-        rename = "Issue",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub issue: ::std::option::Option<SessionIssue>,
-    #[serde(rename = "Language")]
-    pub language: i64,
-    #[serde(
-        rename = "LastTs",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub last_ts: ::std::option::Option<::std::string::String>,
-    #[serde(
-        rename = "LaunchedAt",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub launched_at: ::std::option::Option<::std::string::String>,
-    ///User and assistant messages in the session's transcript. Assistant turns with no text, such as those made only of tool calls, and notice or system entries are not counted.
-    #[serde(
-        rename = "MessageCount",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub message_count: ::std::option::Option<i64>,
-    #[serde(rename = "Model")]
-    pub model: ::std::string::String,
-    #[serde(rename = "Name")]
-    pub name: ::std::string::String,
-    #[serde(rename = "Project")]
-    pub project: ::std::string::String,
-    #[serde(
-        rename = "PullRequest",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub pull_request: ::std::option::Option<SessionPullRequest>,
-    #[serde(
-        rename = "Repo",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub repo: ::std::option::Option<::std::string::String>,
-    #[serde(rename = "Resumable")]
-    pub resumable: bool,
-    #[serde(
-        rename = "Title",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub title: ::std::option::Option<::std::string::String>,
-    #[serde(
-        rename = "ToolAccess",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub tool_access: ::std::option::Option<ToolAccess>,
-    #[serde(rename = "Type")]
-    pub type_: ::std::string::String,
+pub struct SessionCoordination {
+    pub complete: bool,
+    pub expected: i64,
+    pub lead: ::std::string::String,
+    pub reported: i64,
+    pub role: SessionCoordinationRole,
+}
+///`SessionCoordinationRole`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum SessionCoordinationRole {
+    #[serde(rename = "lead")]
+    Lead,
+    #[serde(rename = "worker")]
+    Worker,
+}
+impl ::std::convert::TryFrom<&str> for SessionCoordinationRole {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SessionCoordinationRole {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::fmt::Display for SessionCoordinationRole {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Lead => f.write_str("lead"),
+            Self::Worker => f.write_str("worker"),
+        }
+    }
+}
+impl ::std::str::FromStr for SessionCoordinationRole {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "lead" => Ok(Self::Lead),
+            "worker" => Ok(Self::Worker),
+            _ => Err("invalid value".into()),
+        }
+    }
 }
 ///`SessionIssue`
 #[derive(
@@ -1681,12 +1557,19 @@ pub struct SessionInfo {
     PartialOrd
 )]
 pub struct SessionIssue {
-    #[serde(rename = "Checked")]
-    pub checked: i64,
-    #[serde(rename = "Number")]
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub checked: ::std::option::Option<i64>,
     pub number: i64,
-    #[serde(rename = "Total")]
-    pub total: i64,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub total: ::std::option::Option<i64>,
 }
 ///`SessionList`
 #[derive(
@@ -1695,28 +1578,103 @@ pub struct SessionIssue {
     Clone,
     Debug,
     Default,
+    PartialEq,
+    PartialOrd
+)]
+#[serde(transparent)]
+pub struct SessionList(pub ::std::vec::Vec<SessionRow>);
+impl ::std::ops::Deref for SessionList {
+    type Target = ::std::vec::Vec<SessionRow>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl ::std::convert::From<SessionList> for ::std::vec::Vec<SessionRow> {
+    fn from(value: SessionList) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<::std::vec::Vec<SessionRow>> for SessionList {
+    fn from(value: ::std::vec::Vec<SessionRow>) -> Self {
+        Self(value)
+    }
+}
+///`SessionPreviousAgent`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq, PartialOrd)]
+pub struct SessionPreviousAgent {
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub cost: ::std::option::Option<f64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub duration_ms: ::std::option::Option<i64>,
+    pub ended_at: ::std::string::String,
+    pub name: ::std::string::String,
+    pub status: SessionPreviousAgentStatus,
+}
+///`SessionPreviousAgentStatus`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
     Eq,
     Hash,
     Ord,
     PartialEq,
     PartialOrd
 )]
-#[serde(transparent)]
-pub struct SessionList(pub ::std::vec::Vec<SessionInfo>);
-impl ::std::ops::Deref for SessionList {
-    type Target = ::std::vec::Vec<SessionInfo>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
+pub enum SessionPreviousAgentStatus {
+    #[serde(rename = "replied")]
+    Replied,
+    #[serde(rename = "interrupted")]
+    Interrupted,
+    #[serde(rename = "open")]
+    Open,
+}
+impl ::std::convert::TryFrom<&str> for SessionPreviousAgentStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
     }
 }
-impl ::std::convert::From<SessionList> for ::std::vec::Vec<SessionInfo> {
-    fn from(value: SessionList) -> Self {
-        value.0
+impl ::std::convert::TryFrom<::std::string::String> for SessionPreviousAgentStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
     }
 }
-impl ::std::convert::From<::std::vec::Vec<SessionInfo>> for SessionList {
-    fn from(value: ::std::vec::Vec<SessionInfo>) -> Self {
-        Self(value)
+impl ::std::fmt::Display for SessionPreviousAgentStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Replied => f.write_str("replied"),
+            Self::Interrupted => f.write_str("interrupted"),
+            Self::Open => f.write_str("open"),
+        }
+    }
+}
+impl ::std::str::FromStr for SessionPreviousAgentStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "replied" => Ok(Self::Replied),
+            "interrupted" => Ok(Self::Interrupted),
+            "open" => Ok(Self::Open),
+            _ => Err("invalid value".into()),
+        }
     }
 }
 ///`SessionPullRequest`
@@ -1733,20 +1691,20 @@ impl ::std::convert::From<::std::vec::Vec<SessionInfo>> for SessionList {
 )]
 pub struct SessionPullRequest {
     #[serde(
-        rename = "Checks",
         default,
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub checks: ::std::option::Option<SessionPullRequestChecks>,
-    #[serde(rename = "Draft")]
     pub draft: bool,
-    #[serde(rename = "Number")]
     pub number: i64,
-    #[serde(rename = "State")]
-    pub state: PullRequestState,
-    #[serde(rename = "URL")]
-    pub url: ::std::string::String,
+    pub state: SessionPullRequestState,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub url: ::std::option::Option<::std::string::String>,
 }
 ///`SessionPullRequestChecks`
 #[derive(
@@ -1811,6 +1769,406 @@ impl ::std::str::FromStr for SessionPullRequestChecks {
             "passed" => Ok(Self::Passed),
             "failed" => Ok(Self::Failed),
             "action_required" => Ok(Self::ActionRequired),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+///`SessionPullRequestState`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum SessionPullRequestState {
+    #[serde(rename = "open")]
+    Open,
+    #[serde(rename = "closed")]
+    Closed,
+    #[serde(rename = "merged")]
+    Merged,
+    #[serde(rename = "unknown")]
+    Unknown,
+}
+impl ::std::convert::TryFrom<&str> for SessionPullRequestState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SessionPullRequestState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::fmt::Display for SessionPullRequestState {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Open => f.write_str("open"),
+            Self::Closed => f.write_str("closed"),
+            Self::Merged => f.write_str("merged"),
+            Self::Unknown => f.write_str("unknown"),
+        }
+    }
+}
+impl ::std::str::FromStr for SessionPullRequestState {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "open" => Ok(Self::Open),
+            "closed" => Ok(Self::Closed),
+            "merged" => Ok(Self::Merged),
+            "unknown" => Ok(Self::Unknown),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+///`SessionRow`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq, PartialOrd)]
+pub struct SessionRow {
+    pub account: ::std::string::String,
+    pub agent: ::std::string::String,
+    pub branch: ::std::string::String,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub brief: ::std::option::Option<::std::string::String>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub coordination: ::std::option::Option<SessionCoordination>,
+    pub gateways: ::std::vec::Vec<::std::string::String>,
+    pub host: ::std::string::String,
+    pub id: ::std::string::String,
+    pub incarnation: ::std::string::String,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub issue: ::std::option::Option<SessionIssue>,
+    #[serde(
+        rename = "launchedAt",
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub launched_at: ::std::option::Option<::std::string::String>,
+    pub name: ::std::string::String,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub parent: ::std::option::Option<::std::string::String>,
+    #[serde(
+        rename = "previousAgents",
+        default,
+        skip_serializing_if = "::std::vec::Vec::is_empty"
+    )]
+    pub previous_agents: ::std::vec::Vec<SessionPreviousAgent>,
+    pub project: ::std::string::String,
+    #[serde(
+        rename = "pullRequest",
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub pull_request: ::std::option::Option<SessionPullRequest>,
+    pub repo: ::std::string::String,
+    pub resumable: bool,
+    pub status: SessionRowStatus,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub task: ::std::option::Option<::std::string::String>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub title: ::std::option::Option<::std::string::String>,
+    #[serde(
+        rename = "toolAccess",
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub tool_access: ::std::option::Option<ToolAccess>,
+    #[serde(
+        rename = "turnStartedAt",
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub turn_started_at: ::std::option::Option<::std::string::String>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub usage: ::std::option::Option<SessionUsage>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub usage_incomplete: ::std::option::Option<bool>,
+    pub worktree: ::std::string::String,
+}
+///`SessionRowStatus`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum SessionRowStatus {
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "paused")]
+    Paused,
+    #[serde(rename = "archived")]
+    Archived,
+}
+impl ::std::convert::TryFrom<&str> for SessionRowStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SessionRowStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::fmt::Display for SessionRowStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Running => f.write_str("running"),
+            Self::Paused => f.write_str("paused"),
+            Self::Archived => f.write_str("archived"),
+        }
+    }
+}
+impl ::std::str::FromStr for SessionRowStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "running" => Ok(Self::Running),
+            "paused" => Ok(Self::Paused),
+            "archived" => Ok(Self::Archived),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+///`SessionUsage`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Debug,
+    Default,
+    PartialEq,
+    PartialOrd
+)]
+pub struct SessionUsage {
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub cache_create: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub cache_read: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub cohort_cost_cap: ::std::option::Option<f64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub cohort_token_cap: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub cost: ::std::option::Option<f64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub cost_cap: ::std::option::Option<f64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub last_reply: ::std::option::Option<::std::string::String>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub last_turn_ms: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub messages: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub paused_reason: ::std::option::Option<SessionUsagePausedReason>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub started_at: ::std::option::Option<::std::string::String>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub token_cap: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub tokens_in: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub tokens_out: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub tool_calls: ::std::option::Option<i64>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub turns: ::std::option::Option<i64>,
+}
+///`SessionUsagePausedReason`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum SessionUsagePausedReason {
+    #[serde(rename = "cost")]
+    Cost,
+    #[serde(rename = "tokens")]
+    Tokens,
+    #[serde(rename = "cohort_cost")]
+    CohortCost,
+    #[serde(rename = "cohort_tokens")]
+    CohortTokens,
+    #[serde(rename = "workdir_missing")]
+    WorkdirMissing,
+    #[serde(rename = "day_cost")]
+    DayCost,
+}
+impl ::std::convert::TryFrom<&str> for SessionUsagePausedReason {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SessionUsagePausedReason {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::fmt::Display for SessionUsagePausedReason {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Cost => f.write_str("cost"),
+            Self::Tokens => f.write_str("tokens"),
+            Self::CohortCost => f.write_str("cohort_cost"),
+            Self::CohortTokens => f.write_str("cohort_tokens"),
+            Self::WorkdirMissing => f.write_str("workdir_missing"),
+            Self::DayCost => f.write_str("day_cost"),
+        }
+    }
+}
+impl ::std::str::FromStr for SessionUsagePausedReason {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "cost" => Ok(Self::Cost),
+            "tokens" => Ok(Self::Tokens),
+            "cohort_cost" => Ok(Self::CohortCost),
+            "cohort_tokens" => Ok(Self::CohortTokens),
+            "workdir_missing" => Ok(Self::WorkdirMissing),
+            "day_cost" => Ok(Self::DayCost),
             _ => Err("invalid value".into()),
         }
     }

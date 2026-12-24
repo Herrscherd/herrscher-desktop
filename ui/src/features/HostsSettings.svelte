@@ -35,9 +35,9 @@ import {
   staleHostsKey,
 } from "../model/hosts";
 import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing } from "../model/listing";
+import type { Listing, Reading } from "../model/listing";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
-import type { Session } from "../model/sessions";
+import { type SessionListing, skippedNoticeOf } from "../model/sessions";
 import { sendCall, type VerbCall } from "../verbs/call";
 
 interface Props {
@@ -67,7 +67,7 @@ let capDraft = $state("0");
 let capFailure = $state<Failure | null>(null);
 let projectsDraft = $state("");
 let projectsFailure = $state<Failure | null>(null);
-let sessionRows = $state<Listing<Session> | null>(null);
+let sessionRows = $state<Reading<SessionListing> | null>(null);
 let moveSessionName = $state("");
 let moveHostName = $state("");
 let moveFailure = $state<Failure | null>(null);
@@ -85,7 +85,8 @@ const remoteHosts = $derived(remoteHostsOf(hosts));
 const selectedRemote = $derived(remoteHosts.find((host) => host.name === policyHost) ?? remoteHosts[0] ?? null);
 const staleKey = $derived(staleHostsKey(daemonOnline, listing));
 const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
-const moveSessions = $derived(sessionRows?.ok ? sessionRows.items.filter((session) => session.status !== "archived") : []);
+const moveSessions = $derived(sessionRows?.ok ? sessionRows.value.sessions.filter((session) => session.status !== "archived") : []);
+const skippedNotice = $derived(skippedNoticeOf(sessionRows?.ok ? sessionRows.value.skipped : 0));
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load"), width: "var(--size-162)", hideWhenCompact: true },
@@ -432,6 +433,9 @@ async function settleAction(call: VerbCall) {
   {/if}
   {#if staleKey !== null}
     <Notice lead={t(staleKey)} />
+  {/if}
+  {#if skippedNotice !== null}
+    <Notice lead={t(skippedNotice.key, skippedNotice.params)} />
   {/if}
   {#if listing === null}
     <Text tone="di">{daemonOnline ? t("hosts.loading") : t("hosts.offline")}</Text>

@@ -29,6 +29,7 @@ const row = {
   name: sessionName,
   agent: "claude",
   project: "herrscher",
+  repo: "herrscher",
   status: "running",
   worktree: "/w/fix-auth",
   gateways: [],
@@ -155,7 +156,7 @@ const pausedOnCost = {
 const raisedAndRunning = {
   ...row,
   status: "running",
-  usage: { ...row.usage, cost: 5, cost_cap: 10, paused_reason: "" },
+  usage: { ...row.usage, cost: 5, cost_cap: 10 },
 };
 
 const archivedRow = { ...pausedOnCost, status: "archived" };
@@ -2093,6 +2094,16 @@ describe("Workspace signals", () => {
       details: { kind: "loaded", details: { title: "Foo" } },
     });
     expect(pullRequestCalls("status")).toBe(2);
+  });
+
+  it("counts the session rows the list drops and clears the count once they are valid", async () => {
+    listed = [row, { name: "broken" }];
+    await workspace.refresh();
+    expect(workspace.sessions.map((session) => session.name)).toEqual([row.name]);
+    expect(workspace.sessionsSkipped).toBe(1);
+    listed = [row];
+    await workspace.refresh();
+    expect(workspace.sessionsSkipped).toBe(0);
   });
 
   it("asks the status again when a session is deleted and recreated under the same name", async () => {
