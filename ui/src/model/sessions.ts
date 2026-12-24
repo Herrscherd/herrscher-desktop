@@ -1,17 +1,18 @@
+import type {
+  SessionRow,
+  SessionPreviousAgent as WirePreviousAgent,
+  SessionIssue as WireSessionIssue,
+  SessionPullRequest as WireSessionPullRequest,
+  SessionUsage as WireSessionUsage,
+} from "../protocol/types";
+import { validateSessionRow } from "../protocol/validators";
 import { sessions } from "../verbs/families";
-import {
-  type ChecksState,
-  type ChecksTone,
-  checksStateOf,
-  checksTone,
-  type PullRequestState,
-  pullRequestNumber,
-} from "./pr";
-import { isRow, type Row, text } from "./wire";
+import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
+import { decodeJson } from "./wire";
 
-export type SessionStatus = "running" | "paused" | "archived";
+export type SessionStatus = SessionRow["status"];
 
-export type PreviousAgentStatus = "replied" | "interrupted" | "open";
+export type PreviousAgentStatus = WirePreviousAgent["status"];
 
 export const previousAgentsLimit = 20;
 
@@ -40,9 +41,9 @@ export interface SessionUsage {
 
 export interface SessionPullRequest {
   number: number;
-  state: PullRequestState | null;
-  draft: boolean | null;
-  checks: ChecksState | null;
+  state: PullRequestState;
+  draft: boolean;
+  checks: ChecksState;
 }
 
 export interface SessionIssue {
@@ -71,175 +72,101 @@ export interface Session {
   issue: SessionIssue | null;
 }
 
-function instant(row: Row, key: string): number | null {
-  const value = row[key];
-  if (typeof value !== "string") {
+function instant(value: string | undefined): number | null {
+  if (value === undefined) {
     return null;
   }
   const milliseconds = Date.parse(value);
   return Number.isNaN(milliseconds) ? null : milliseconds;
 }
 
-const statuses: readonly SessionStatus[] = ["running", "paused", "archived"];
-
-const previousStatuses: readonly PreviousAgentStatus[] = ["replied", "interrupted", "open"];
-
-const pullRequestStates: readonly PullRequestState[] = ["open", "closed", "merged", "unknown"];
-
-function count(row: Row, key: string): number {
-  const value = row[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
-function parseStatus(value: unknown): SessionStatus | null {
-  return statuses.find((status) => status === value) ?? null;
-}
-
-function parsePreviousStatus(value: unknown): PreviousAgentStatus | null {
-  return previousStatuses.find((status) => status === value) ?? null;
-}
-
-function parsePreviousAgent(value: unknown): PreviousAgent | null {
-  if (!isRow(value)) {
-    return null;
-  }
-  const name = text(value, "name");
-  const status = parsePreviousStatus(value.status);
-  if (name === "" || status === null) {
-    return null;
-  }
+function previousAgentOf(agent: WirePreviousAgent): PreviousAgent {
   return {
-    name,
-    status,
-    endedAt: instant(value, "ended_at"),
-    durationMilliseconds: count(value, "duration_ms"),
-    cost: count(value, "cost"),
+    name: agent.name,
+    status: agent.status,
+    endedAt: instant(agent.ended_at),
+    durationMilliseconds: agent.duration_ms ?? 0,
+    cost: agent.cost ?? 0,
   };
 }
 
-function parsePullRequestState(value: unknown): PullRequestState | null {
-  return pullRequestStates.find((state) => state === value) ?? null;
-}
-
-function parseSessionPullRequest(value: unknown): SessionPullRequest | null {
-  if (!isRow(value)) {
-    return null;
-  }
-  const number = pullRequestNumber(value);
-  if (number === null) {
-    return null;
-  }
+function usageOf(usage: WireSessionUsage): SessionUsage {
   return {
-    number,
-    state: parsePullRequestState(value.state),
-    draft: typeof value.draft === "boolean" ? value.draft : null,
-    checks: checksStateOf(value.checks),
+    cost: usage.cost ?? 0,
+    tokensIn: usage.tokens_in ?? 0,
+    tokensOut: usage.tokens_out ?? 0,
+    turns: usage.turns ?? 0,
+    costCap: usage.cost_cap ?? 0,
+    tokenCap: usage.token_cap ?? 0,
+    startedAt: instant(usage.started_at),
+    pausedReason: usage.paused_reason ?? "",
+    toolCalls: usage.tool_calls ?? 0,
+    messages: usage.messages ?? 0,
+    lastTurnMs: usage.last_turn_ms ?? 0,
+    lastReply: usage.last_reply ?? "",
   };
 }
 
-function wholeCount(row: Row, key: string): number | null {
-  const value = row[key];
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+function pullRequestOf(pullRequest: WireSessionPullRequest): SessionPullRequest {
+  return {
+    number: pullRequest.number,
+    state: pullRequest.state,
+    draft: pullRequest.draft,
+    checks: pullRequest.checks ?? "unknown",
+  };
 }
 
-export function parseSessionIssue(value: unknown): SessionIssue | null {
-  if (!isRow(value)) {
-    return null;
-  }
-  const number = pullRequestNumber(value);
-  if (number === null) {
-    return null;
-  }
-  const checked = wholeCount(value, "checked");
-  const total = wholeCount(value, "total");
-  if (checked === null || total === null) {
+function issueOf(issue: WireSessionIssue): SessionIssue {
+  const { number, checked, total } = issue;
+  if (checked === undefined || total === undefined || checked > total) {
     return { number, checked: null, total: null };
-  }
-  if (checked > total) {
-    return null;
   }
   return { number, checked, total };
 }
 
-function parsePreviousAgents(value: unknown): PreviousAgent[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.map(parsePreviousAgent).filter((agent): agent is PreviousAgent => agent !== null);
-}
-
-function parseUsage(value: unknown): SessionUsage | null {
-  if (!isRow(value)) {
-    return null;
-  }
+function sessionOf(row: SessionRow): Session {
   return {
-    cost: count(value, "cost"),
-    tokensIn: count(value, "tokens_in"),
-    tokensOut: count(value, "tokens_out"),
-    turns: count(value, "turns"),
-    costCap: count(value, "cost_cap"),
-    tokenCap: count(value, "token_cap"),
-    startedAt: instant(value, "started_at"),
-    pausedReason: text(value, "paused_reason"),
-    toolCalls: count(value, "tool_calls"),
-    messages: count(value, "messages"),
-    lastTurnMs: count(value, "last_turn_ms"),
-    lastReply: text(value, "last_reply"),
-  };
-}
-
-function parseSession(value: unknown): Session | null {
-  if (!isRow(value)) {
-    return null;
-  }
-  const name = text(value, "name");
-  const status = parseStatus(value.status);
-  if (name === "" || status === null) {
-    return null;
-  }
-  const gateways = Array.isArray(value.gateways)
-    ? value.gateways.filter((gateway): gateway is string => typeof gateway === "string")
-    : [];
-  return {
-    name,
-    agent: text(value, "agent"),
-    project: text(value, "project"),
-    status,
-    worktree: text(value, "worktree"),
-    host: text(value, "host"),
-    branch: text(value, "branch"),
-    account: text(value, "account"),
-    gateways,
-    task: text(value, "task"),
+    name: row.name,
+    agent: row.agent,
+    project: row.project,
+    status: row.status,
+    worktree: row.worktree,
+    host: row.host,
+    branch: row.branch,
+    account: row.account,
+    gateways: row.gateways,
+    task: row.task ?? "",
     title: "",
-    brief: text(value, "brief"),
-    parent: text(value, "parent"),
-    usage: parseUsage(value.usage),
-    previousAgents: parsePreviousAgents(value.previousAgents),
-    pullRequest: parseSessionPullRequest(value.pullRequest),
-    issue: parseSessionIssue(value.issue),
+    brief: row.brief ?? "",
+    parent: row.parent ?? "",
+    usage: row.usage === undefined ? null : usageOf(row.usage),
+    previousAgents: (row.previousAgents ?? []).map(previousAgentOf),
+    pullRequest: row.pullRequest === undefined ? null : pullRequestOf(row.pullRequest),
+    issue: row.issue === undefined ? null : issueOf(row.issue),
   };
 }
 
-export function parseSessionList(json: string): Session[] | null {
-  let decoded: unknown;
-  try {
-    decoded = JSON.parse(json);
-  } catch {
-    return null;
-  }
+export interface SessionListing {
+  sessions: Session[];
+  skipped: number;
+}
+
+export function parseSessionListing(json: string): SessionListing | null {
+  const decoded = decodeJson(json);
   if (!Array.isArray(decoded)) {
     return null;
   }
-  const sessions: Session[] = [];
-  for (const row of decoded) {
-    const session = parseSession(row);
-    if (session === null) {
-      return null;
-    }
-    sessions.push(session);
+  const rows = decoded.filter((row): row is SessionRow => validateSessionRow(row));
+  return { sessions: rows.map(sessionOf), skipped: decoded.length - rows.length };
+}
+
+export function skippedNoticeOf(
+  count: number,
+): { key: "sessions.skipped.one" | "sessions.skipped.many"; params: { count: number } } | null {
+  if (count === 0) {
+    return null;
   }
-  return sessions;
+  return { key: count === 1 ? "sessions.skipped.one" : "sessions.skipped.many", params: { count } };
 }
 
 export function isOpen(session: Session): boolean {
@@ -311,7 +238,7 @@ function markToneOf(pullRequest: SessionPullRequest): ChecksTone {
   if (pullRequest.checks === "none") {
     return "sage";
   }
-  return checksTone(pullRequest.checks ?? "unknown");
+  return checksTone(pullRequest.checks);
 }
 
 export function pullRequestMarkOf(
@@ -336,7 +263,7 @@ export function listedChecksOf(session: Session): { number: number; checks: Chec
   if (pullRequest === null) {
     return null;
   }
-  return { number: pullRequest.number, checks: pullRequest.checks ?? "unknown" };
+  return { number: pullRequest.number, checks: pullRequest.checks };
 }
 
-export const sessionListVerb = sessions.read("list", parseSessionList);
+export const sessionListVerb = sessions.read("list", parseSessionListing);

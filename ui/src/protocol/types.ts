@@ -15,9 +15,8 @@ export type CompactTrigger = "manual" | "automatic";
 export type EventFrame = {
   [k: string]: unknown;
 };
-export type PullRequestState = "open" | "closed" | "merged";
 export type ToolAccess = "read_only" | "ask" | "accept_edits" | "allowlist" | "unrestricted";
-export type SessionList = SessionInfo[];
+export type SessionList = SessionRow[];
 export type ToolCallState = "started" | "succeeded" | "failed";
 export type TurnOutcome = "failed" | "interrupted";
 export type UIEditorName = "code" | "codium" | "cursor" | "zed" | "subl" | "idea" | "goland" | "webstorm" | "pycharm";
@@ -233,48 +232,77 @@ export interface OutboundFrame {
 export interface QueueChange {
   op: string;
 }
-export interface SessionInfo {
-  Name: string;
-  Incarnation: string;
-  ChannelID: string;
-  Type: string;
-  Gateways: string[];
-  Backend: string;
-  Model: string;
-  Effort: string;
-  Project: string;
-  Repo?: string;
-  Dir: string;
-  Base?: string;
-  Host?: string;
-  Branch?: string;
-  Account?: string;
-  Title?: string;
-    BranchCommits?: number;
-    MessageCount?: number;
-  Archived: boolean;
-  Resumable: boolean;
-  LastTs?: string;
-  LaunchedAt?: string;
-  ToolAccess?: ToolAccess;
-  ContextTokens: number;
-  AutoCompactPercent: number;
-  ContextWindow: number;
-  Language: number;
-  PullRequest?: SessionPullRequest;
-  Issue?: SessionIssue;
-}
-export interface SessionPullRequest {
-  Number: number;
-  State: PullRequestState;
-  Draft: boolean;
-  URL: string;
-  Checks?: "none" | "pending" | "passed" | "failed" | "action_required";
+export interface SessionCoordination {
+  role: "lead" | "worker";
+  lead: string;
+  reported: number;
+  expected: number;
+  complete: boolean;
 }
 export interface SessionIssue {
-  Number: number;
-  Checked: number;
-  Total: number;
+  number: number;
+  checked?: number;
+  total?: number;
+}
+export interface SessionRow {
+  id: string;
+  incarnation: string;
+  name: string;
+  agent: string;
+  host: string;
+  branch: string;
+  account: string;
+  project: string;
+  repo: string;
+  status: "running" | "paused" | "archived";
+  worktree: string;
+  gateways: string[];
+  parent?: string;
+  launchedAt?: string;
+  toolAccess?: ToolAccess;
+  coordination?: SessionCoordination;
+  resumable: boolean;
+  usage?: SessionUsage;
+  usage_incomplete?: boolean;
+  title?: string;
+  task?: string;
+  brief?: string;
+  previousAgents?: SessionPreviousAgent[];
+  pullRequest?: SessionPullRequest;
+  issue?: SessionIssue;
+  turnStartedAt?: string;
+}
+export interface SessionUsage {
+  cost?: number;
+  tokens_in?: number;
+  tokens_out?: number;
+  cache_read?: number;
+  cache_create?: number;
+  turns?: number;
+  started_at?: string;
+  cost_cap?: number;
+  token_cap?: number;
+  cohort_cost_cap?: number;
+  cohort_token_cap?: number;
+  paused_reason?: "cost" | "tokens" | "cohort_cost" | "cohort_tokens" | "workdir_missing" | "day_cost";
+  tool_calls?: number;
+  messages?: number;
+  last_turn_ms?: number;
+  last_reply?: string;
+}
+export interface SessionPreviousAgent {
+  name: string;
+  status: "replied" | "interrupted" | "open";
+  ended_at: string;
+  duration_ms?: number;
+  cost?: number;
+}
+export interface SessionPullRequest {
+  number: number;
+  state: "open" | "closed" | "merged" | "unknown";
+  draft: boolean;
+  url?: string;
+  checks?: "none" | "pending" | "passed" | "failed" | "action_required";
 }
 export interface Subagent {
   id: string;

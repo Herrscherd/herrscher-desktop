@@ -10,6 +10,8 @@ import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
+import type { SessionRow } from "../protocol/types";
+import { validateSessionRow } from "../protocol/validators";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
 import { fixtureScreens } from "./screens";
@@ -207,14 +209,6 @@ describe("startDaemon et followEvents en mode fixture", () => {
 });
 
 describe("sidebar de la revue Revue.dc.html en fixture", () => {
-  type SessionRow = {
-    name: string;
-    agent: string;
-    branch: string;
-    gateways: string[];
-    pullRequest: { number: number } | null;
-  };
-
   function sessionListOf(reply: string | undefined): SessionRow[] {
     if (reply === undefined) {
       throw new Error("pas de session list pour cet écran");
@@ -281,11 +275,20 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     for (const screen of [fixtureScreens.ReviewOpen, fixtureScreens.ReviewFooter]) {
       const rows = rowsOf(screen?.replies["session list --json"]);
       for (const [name, row] of fleetRows) {
-        expect(rows.get(name), name).toMatchObject({
-          agent: row.agent,
-          gateways: row.gateways,
-          pullRequest: row.pullRequest,
-        });
+        expect(rows.get(name), name).toMatchObject({ agent: row.agent, gateways: row.gateways });
+        expect(rows.get(name)?.pullRequest ?? null, name).toEqual(row.pullRequest ?? null);
+      }
+    }
+  });
+
+  it("sert des sessions que le validateur généré accepte", () => {
+    for (const [screen, fixture] of Object.entries(fixtureScreens)) {
+      const reply = fixture.replies["session list --json"];
+      if (reply === undefined) {
+        continue;
+      }
+      for (const row of sessionListOf(reply)) {
+        expect(validateSessionRow(row), `${screen}: ${row.name}`).toBe(true);
       }
     }
   });

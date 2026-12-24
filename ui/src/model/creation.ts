@@ -36,7 +36,7 @@ import {
   mergeJournal,
 } from "./privacy";
 import { type AccountLimits, usageLimitsVerb } from "./providers";
-import { isOpen, type Session, sessionListVerb } from "./sessions";
+import { isOpen, type SessionListing, sessionListVerb } from "./sessions";
 import { type SkillOption, skillListVerb } from "./skills";
 import {
   type BranchList,
@@ -73,17 +73,17 @@ export function loadHostRows(language: Language): Promise<Listing<HostRow>> {
   return list(hostRowsVerb, {}, language);
 }
 
-export function loadSessionRows(language: Language): Promise<Listing<Session>> {
-  return list(sessionListVerb, {}, language);
+export function loadSessionRows(language: Language): Promise<Reading<SessionListing>> {
+  return read(sessionListVerb, {}, language);
 }
 
-export function sessionHostsOf(sessions: Listing<Session>): Listing<string> {
+export function sessionHostsOf(sessions: Reading<SessionListing>): Listing<string> {
   if (!sessions.ok) {
     return sessions;
   }
   return {
     ok: true,
-    items: sessions.items
+    items: sessions.value.sessions
       .filter((session) => session.status !== "archived")
       .map((session) => session.host),
   };
@@ -138,22 +138,25 @@ async function settleInBatches<T, R>(
 export async function loadScopedApprovalRules(
   language: Language,
 ): Promise<Reading<ScopedApprovalRules>> {
-  const [global, sessions] = await Promise.all([
+  const [global, listing] = await Promise.all([
     loadApprovalRules(language),
-    list(sessionListVerb, {}, language),
+    loadSessionRows(language),
   ]);
   if (!global.ok) {
     return global;
   }
-  if (!sessions.ok) {
-    return sessions;
+  if (!listing.ok) {
+    return listing;
   }
-  const open = sessions.items.filter(isOpen);
+  const open = listing.value.sessions.filter(isOpen);
   const settled = await settleInBatches(open, sessionRulesConcurrency, (session) =>
     loadSessionRules(language, session.name),
   );
   const rules: ScopedRule[] = scopeGlobalRules(global.items);
-  const unreadable: UnreadableSession[] = [];
+  const unreadable: UnreadableSession[] = Array.from({ length: listing.value.skipped }, () => ({
+    session: "",
+    failure: { code: "session_row_dropped", detail: "" },
+  }));
   settled.forEach((outcome, index) => {
     const session = open[index]?.name ?? "";
     if (outcome.status === "rejected") {
