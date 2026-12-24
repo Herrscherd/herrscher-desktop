@@ -1,22 +1,11 @@
 import type { CommandOutcome } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
 import { read, reply } from "../verbs/call";
-import { family, text as textParam } from "../verbs/declare";
+import { settingsSet } from "../verbs/catalog";
+import { family, text } from "../verbs/declare";
 import { detailOrNoDetail, failureDetail } from "./failure";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, text as textOf } from "./wire";
-
-const settingsFamily = family("settings", { json: true });
-const settingsDescribeVerb = settingsFamily.read("describe", parseSettingsSpec, {
-  params: { plugin: textParam() },
-});
-const settingsGetVerb = settingsFamily.read("get", parseSettingsCurrent, {
-  params: { plugin: textParam() },
-});
-const settingsSetVerb = settingsFamily.act("set", {
-  params: { plugin: textParam(true), key: textParam(true), value: textParam() },
-});
-const whoamiVerb = family("whoami").read("", parseRole, { json: true });
 
 export const settingKinds = [
   "text",
@@ -216,6 +205,15 @@ export function shownValueOf(spec: SettingSpec, current: SettingCurrent[] | null
   return { state: "value", value: effectiveValue(spec, item) };
 }
 
+const settings = family("settings", { json: true });
+const settingsDescribeVerb = settings.read("describe", parseSettingsSpec, {
+  params: { plugin: text() },
+});
+const settingsGetVerb = settings.read("get", parseSettingsCurrent, {
+  params: { plugin: text() },
+});
+const whoamiVerb = family("whoami").read("", parseRole, { json: true });
+
 export async function loadPluginSettings(
   language: Language,
   plugin: string,
@@ -376,7 +374,7 @@ export async function saveSettings(
     const result = saveOutcome(
       change.key,
       change.restart,
-      await reply(settingsSetVerb, { plugin, key: change.key, value: change.value }, language),
+      await reply(settingsSet, { plugin, key: change.key, value: change.value }, language),
       translator(language),
     );
     results.push(result);

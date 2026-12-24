@@ -14,8 +14,13 @@ const fixtureReplies = Object.values(fixtureScreens).flatMap((screen) =>
 );
 
 function verbOf(tokens: readonly string[]): VerbShape | undefined {
+  const flags = flagNamesOf(tokens);
   return declaredVerbs()
+    .filter((verb) => verb.kind === "read")
     .filter((verb) => verb.path.every((segment, index) => tokens[index] === segment))
+    .filter((verb) =>
+      Object.entries(verb.params).every(([name, param]) => !param.required || flags.includes(name)),
+    )
     .sort((left, right) => right.path.length - left.path.length)[0];
 }
 

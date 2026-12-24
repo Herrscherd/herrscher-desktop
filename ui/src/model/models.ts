@@ -1,3 +1,4 @@
+import { family } from "../verbs/declare";
 import { decodeJson, isRow, positiveNumber, text, textList } from "./wire";
 
 const gatewayRoute = "gateway";
@@ -91,3 +92,5 @@ export function contextLabel(tokens: number): string {
 function roundOneDecimal(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
+
+export const modelListVerb = family("models").read("list", parseModelList, { json: true });

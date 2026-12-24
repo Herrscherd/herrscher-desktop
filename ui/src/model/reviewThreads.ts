@@ -54,8 +54,10 @@ export function parseThreads(json: string): ReviewThread[] | null {
   });
 }
 
+const prCommentsVerb = sessionPr.read("comments", parseThreads, { json: true });
+
 export function loadThreads(name: string, language: Language): Promise<Reading<ReviewThread[]>> {
-  return read(threadsVerb, { name }, language);
+  return read(prCommentsVerb, { name }, language);
 }
 
 export function threadPlace(thread: ReviewThread): string {
@@ -94,5 +96,3 @@ export function fileLevelThreads(
     (thread) => thread.path === path && (thread.line === null || !diffNewLines.has(thread.line)),
   );
 }
-
-const threadsVerb = sessionPr.read("comments", parseThreads, { json: true });

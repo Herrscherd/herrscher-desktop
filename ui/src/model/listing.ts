@@ -1,18 +1,8 @@
-import { type CommandOutcome, type Failure, runCommand } from "../daemon";
-import type { Language } from "../i18n";
+import type { CommandOutcome, Failure } from "../daemon";
 
 export type Listing<T> = { ok: true; items: T[] } | { ok: false; failure: Failure };
 
 export type Reading<T> = { ok: true; value: T } | { ok: false; failure: Failure };
-
-export async function reading<T>(
-  argv: string[],
-  language: Language,
-  parse: (text: string) => T | null,
-  source: string,
-): Promise<Reading<T>> {
-  return readingOutcome(await runCommand(argv, language), parse, source);
-}
 
 export function readingOutcome<T>(
   outcome: CommandOutcome,
@@ -29,16 +19,6 @@ export function readingOutcome<T>(
   return value === null
     ? { ok: false, failure: { code: "reply_unreadable", detail: source } }
     : { ok: true, value };
-}
-
-export async function listing<T>(
-  argv: string[],
-  language: Language,
-  parse: (text: string) => T[] | null,
-  source: string,
-): Promise<Listing<T>> {
-  const read = await reading(argv, language, parse, source);
-  return read.ok ? { ok: true, items: read.value } : read;
 }
 
 export function cachedListing<K, T>(

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount, type Snippet, untrack } from "svelte";
-import { type Failure, runCommandFailure } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUp,
@@ -53,6 +53,7 @@ import { projectMarkOf } from "../model/projects";
 import { offeredSkills, type SkillOption } from "../model/skills";
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
+import { callFailure, type VerbCall } from "../verbs/call";
 import AgentPicker from "./AgentPicker.svelte";
 import BranchPicker from "./BranchPicker.svelte";
 import ChoicePicker from "./ChoicePicker.svelte";
@@ -153,10 +154,10 @@ onMount(() => {
   void loadChoices();
 });
 
-async function deleteBranch(argv: string[]) {
+async function deleteBranch(call: VerbCall) {
   branchDeleteFailure = await removeBranch(
-    argv,
-    (command) => runCommandFailure(command, language),
+    call,
+    (command) => callFailure(command, language),
     () => void branchLoader.request(branchProject),
   );
 }
@@ -275,7 +276,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           branches={branchList}
           status={branchStatus}
           now={fixtureNow ?? workspace.now}
-          ondelete={(argv) => void deleteBranch(argv)}
+          ondelete={(call) => void deleteBranch(call)}
           onreopen={() => {
             branchDeleteFailure = null;
           }}

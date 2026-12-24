@@ -1,5 +1,6 @@
-import { type Failure, outcomeFailure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
+import { type PluginCall, pluginAct, pluginRead } from "../verbs/call";
 import { loadAgents } from "./creation";
 import {
   agentsWithAccess,
@@ -18,24 +19,24 @@ import {
   type Verdict,
 } from "./gallery";
 import {
-  annotateArgv,
+  annotateCall,
   type BankAddress,
   type EntryChange,
   type GalleryScope,
   type GallerySource,
   type GalleryWrite,
-  ignoreArgv,
-  instancesArgv,
+  ignoreCall,
+  instancesCall,
   lotOf,
   lotSize,
-  overviewArgv,
+  overviewCall,
   pageSize,
-  proposalsArgv,
+  proposalsCall,
   type RatingFloor,
-  searchArgv,
-  showArgv,
-  storeArgv,
-  triageArgv,
+  searchCall,
+  showCall,
+  storeCall,
+  triageCall,
   wholeBank,
 } from "./galleryArgv";
 import { GalleryImages } from "./galleryImages.svelte";
@@ -47,7 +48,7 @@ import {
   revisedChanges,
   type TriageProposal,
 } from "./galleryTriage";
-import { type Reading, reading } from "./listing";
+import type { Reading } from "./listing";
 
 export interface StoreRefusal {
   file: string;
@@ -216,7 +217,7 @@ export class Gallery {
   }
 
   async start(): Promise<void> {
-    const listed = await this.#read(instancesArgv(this.family), parseInstances, "list");
+    const listed = await this.#read(instancesCall(this.family), parseInstances);
     if (!listed.ok) {
       this.failure = listed.failure;
       this.loading = false;
@@ -267,11 +268,7 @@ export class Gallery {
     this.#next = null;
     const attempt = this.#searches;
     const scope = this.scope;
-    const read = await this.#read(
-      searchArgv(this.address, scope, pageSize, ""),
-      parsePage,
-      "search",
-    );
+    const read = await this.#read(searchCall(this.address, scope, pageSize, ""), parsePage);
     if (attempt !== this.#searches) {
       return;
     }
@@ -297,9 +294,8 @@ export class Gallery {
     }
     this.#pagedSearch = attempt;
     const read = await this.#read(
-      searchArgv(this.address, this.scope, pageSize, this.#next),
+      searchCall(this.address, this.scope, pageSize, this.#next),
       parsePage,
-      "search",
     );
     if (attempt !== this.#searches) {
       return;
@@ -331,7 +327,7 @@ export class Gallery {
     this.selectedId = id;
     this.#shows += 1;
     const attempt = this.#shows;
-    const read = await this.#read(showArgv(this.address, id), parseDetail, "show");
+    const read = await this.#read(showCall(this.address, id), parseDetail);
     if (attempt !== this.#shows) {
       return;
     }
@@ -415,11 +411,10 @@ export class Gallery {
   }
 
   async #write({ entry, change }: PendingChange): Promise<boolean> {
-    const read = await reading(
-      annotateArgv(this.address, lotOf(entry), entry.id, change),
+    const read = await pluginRead(
+      annotateCall(this.address, lotOf(entry), entry.id, change),
       this.#language,
       parseDetail,
-      `${this.family} annotate`,
     );
     this.#writes += 1;
     if (!read.ok) {
@@ -448,7 +443,7 @@ export class Gallery {
     this.actionFailure = null;
     const refused: StoreRefusal[] = [];
     for (const file of files) {
-      const failure = await this.#perform(storeArgv(this.address, lot, file));
+      const failure = await this.#perform(storeCall(this.address, lot, file));
       if (failure !== null) {
         refused.push({ file, failure });
       }
@@ -502,14 +497,14 @@ export class Gallery {
     }
     const written =
       (await this.#decide(
-        triageArgv(
+        triageCall(
           this.address,
           proposal.lot,
           changesJson(revisedChanges(proposal.changes, this.edits)),
           proposal.summary,
           proposal.session,
         ),
-      )) && (await this.#decide(ignoreArgv(this.family, proposal.id)));
+      )) && (await this.#decide(ignoreCall(this.family, proposal.id)));
     if (written && this.proposal?.id === proposal.id) {
       this.leaveTriage();
     }
@@ -522,7 +517,7 @@ export class Gallery {
       return;
     }
     this.#departures += 1;
-    if (await this.#decide(ignoreArgv(this.family, proposal.id))) {
+    if (await this.#decide(ignoreCall(this.family, proposal.id))) {
       if (this.proposal?.id === proposal.id) {
         this.leaveTriage();
       }
@@ -530,26 +525,22 @@ export class Gallery {
     }
   }
 
-  async #decide(argv: string[]): Promise<boolean> {
+  async #decide(call: PluginCall): Promise<boolean> {
     this.deciding = true;
-    this.actionFailure = await this.#perform(argv);
+    this.actionFailure = await this.#perform(call);
     this.#writes += 1;
     this.deciding = false;
     return this.actionFailure === null;
   }
 
-  async #perform(argv: string[]): Promise<Failure | null> {
-    return outcomeFailure(await runCommand(argv, this.#language));
+  async #perform(call: PluginCall): Promise<Failure | null> {
+    return pluginAct(call, this.#language);
   }
 
-  async #read<T>(
-    argv: string[],
-    parse: (text: string) => T | null,
-    operation: string,
-  ): Promise<Reading<T>> {
+  async #read<T>(call: PluginCall, parse: (text: string) => T | null): Promise<Reading<T>> {
     for (;;) {
       const writes = this.#writes;
-      const read = await reading(argv, this.#language, parse, `${this.family} ${operation}`);
+      const read = await pluginRead(call, this.#language, parse);
       if (writes === this.#writes) {
         return read;
       }
@@ -557,7 +548,7 @@ export class Gallery {
   }
 
   async #loadOverview(): Promise<void> {
-    const read = await this.#read(overviewArgv(this.address), parseOverview, "overview");
+    const read = await this.#read(overviewCall(this.address), parseOverview);
     this.overviewFailed = !read.ok;
     if (!read.ok) {
       this.actionFailure = read.failure;
@@ -570,7 +561,7 @@ export class Gallery {
     if (!this.offers("triage")) {
       return;
     }
-    const read = await this.#read(proposalsArgv(this.family), parseProposals, "proposals");
+    const read = await this.#read(proposalsCall(this.family), parseProposals);
     if (!read.ok) {
       this.actionFailure = read.failure;
       return;
@@ -600,9 +591,8 @@ export class Gallery {
     let after: string | null = "";
     while (after !== null) {
       const read: Reading<EntryPage> = await this.#read(
-        searchArgv(this.address, lot, lotSize, after),
+        searchCall(this.address, lot, lotSize, after),
         parsePage,
-        "search",
       );
       if (attempt !== this.#lots) {
         return;

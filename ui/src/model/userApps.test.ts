@@ -16,7 +16,10 @@ import {
   starterUserAppDocument,
 } from "./userApps";
 
-vi.mock("../daemon", () => ({ runCommand: vi.fn() }));
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  runCommand: vi.fn(),
+}));
 
 const revision = "a".repeat(64);
 const otherRevision = "b".repeat(64);
@@ -207,7 +210,7 @@ describe("saveUserApp", () => {
     const result = await saveUserApp("en", "chess", '{\n  "declaration": {}\n}', null, ["go"]);
     expect(result).toEqual({ kind: "saved", revision });
     expect(runCommand).toHaveBeenCalledWith(
-      ["ui", "apps", "set", "--id", "chess", "--app", '{"declaration":{}}'],
+      ["ui", "apps", "set", "--id=chess", '--app={"declaration":{}}'],
       "en",
     );
   });
@@ -216,7 +219,7 @@ describe("saveUserApp", () => {
     vi.mocked(runCommand).mockResolvedValue(done(revision));
     await saveUserApp("fr", "chess", "{}", otherRevision, ["chess"]);
     expect(runCommand).toHaveBeenCalledWith(
-      ["ui", "apps", "set", "--id", "chess", "--app", "{}", "--if-revision", otherRevision],
+      ["ui", "apps", "set", "--id=chess", "--app={}", `--if-revision=${otherRevision}`],
       "fr",
     );
   });
@@ -249,7 +252,7 @@ describe("deleteUserApp", () => {
     vi.mocked(runCommand).mockResolvedValue(done(""));
     expect(await deleteUserApp("fr", "chess", revision)).toEqual({ kind: "deleted" });
     expect(runCommand).toHaveBeenCalledWith(
-      ["ui", "apps", "delete", "--id", "chess", "--if-revision", revision],
+      ["ui", "apps", "delete", "--id=chess", `--if-revision=${revision}`],
       "fr",
     );
   });

@@ -1,13 +1,14 @@
-import { type Failure, runCommand } from "../daemon";
+import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
+import { sendCall, type VerbCall } from "../verbs/call";
 
 export type AgentWrite =
   | { ok: true }
   | { ok: false; failure: Failure }
   | { ok: false; refused: string };
 
-export async function writeAgent(argv: string[], language: Language): Promise<AgentWrite> {
-  const outcome = await runCommand(argv, language);
+export async function writeAgent(call: VerbCall, language: Language): Promise<AgentWrite> {
+  const outcome = await sendCall(call, language);
   if (!outcome.ok) {
     return { ok: false, failure: outcome.failure };
   }

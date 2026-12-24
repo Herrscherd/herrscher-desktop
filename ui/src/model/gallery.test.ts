@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { pluginArgv } from "../verbs/argv";
+import type { PluginCall } from "../verbs/call";
 import { blockOf } from "./blockTree";
 import {
   agentsWithAccess,
@@ -12,12 +14,12 @@ import {
   toggledVerdict,
 } from "./gallery";
 import {
-  annotateArgv,
+  annotateCall,
   gallerySourceOf,
   handMade,
-  searchArgv,
-  storeArgv,
-  triageArgv,
+  searchCall,
+  storeCall,
+  triageCall,
   wholeBank,
 } from "./galleryArgv";
 import {
@@ -58,6 +60,13 @@ function wireProposal(values: Record<string, string>, operation = "triage") {
     },
   ]);
 }
+
+const pluginArgvOf = (call: PluginCall): string[] => pluginArgv(call.path, call.params, call.json);
+const searchArgv = (...args: Parameters<typeof searchCall>) => pluginArgvOf(searchCall(...args));
+const annotateArgv = (...args: Parameters<typeof annotateCall>) =>
+  pluginArgvOf(annotateCall(...args));
+const storeArgv = (...args: Parameters<typeof storeCall>) => pluginArgvOf(storeCall(...args));
+const triageArgv = (...args: Parameters<typeof triageCall>) => pluginArgvOf(triageCall(...args));
 
 describe("commands sent to the bank connector", () => {
   it("leaves every default filter out of a search", () => {

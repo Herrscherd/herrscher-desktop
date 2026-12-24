@@ -1,4 +1,6 @@
 import type { Translate } from "../i18n";
+import { callOf, type VerbCall } from "../verbs/call";
+import { sessionFollow, sessionUnfollow } from "../verbs/catalog";
 import type { GatewayCheck } from "./gateways";
 import { checkReady, oneOf } from "./health";
 import type { DeviceRow } from "./privacy";
@@ -17,19 +19,12 @@ export interface GatewayRow {
   bound: boolean;
 }
 
-export function followArgv(name: string, gateway: string, mode: FollowMode): string[] {
-  return [
-    "session",
-    "follow",
-    `--name=${name}`,
-    `--gateway=${gateway}`,
-    `--mode=${mode}`,
-    "--level=all",
-  ];
+export function followCall(name: string, gateway: string, mode: FollowMode): VerbCall {
+  return callOf(sessionFollow, { name, gateway, mode, level: "all" });
 }
 
-export function unfollowArgv(name: string, gateway: string): string[] {
-  return ["session", "unfollow", `--name=${name}`, `--gateway=${gateway}`];
+export function unfollowCall(name: string, gateway: string): VerbCall {
+  return callOf(sessionUnfollow, { name, gateway });
 }
 
 export function attachCommand(name: string): string {

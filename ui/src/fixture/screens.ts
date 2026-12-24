@@ -1249,7 +1249,7 @@ function reviewSidebarReplies(
     "session list --json": JSON.stringify(rows),
     "session overview": JSON.stringify(overviews),
     "session info": JSON.stringify(fleetSessionInfos),
-    "usage --range 24h --json": JSON.stringify(fleetUsage),
+    "usage --range=24h": JSON.stringify(fleetUsage),
     "project list --json": JSON.stringify(fleetProjects),
   };
 }
@@ -1463,7 +1463,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "session list --json": JSON.stringify(fleetSessionRows),
       "session overview": JSON.stringify(fleetOverview),
       "session info": JSON.stringify(fleetSessionInfos),
-      "usage --range 24h --json": JSON.stringify(fleetUsage),
+      "usage --range=24h": JSON.stringify(fleetUsage),
       "host list --json": JSON.stringify(fleetHosts),
       "schedule list --json": "[]",
       "approve list --json": JSON.stringify(fleetApprovals),

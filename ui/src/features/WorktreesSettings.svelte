@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { type CommandOutcome, type Failure, outcomeFailure, runCommand } from "../daemon";
+import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
 import { wordInitials } from "../model/agents";
@@ -21,10 +21,11 @@ import {
   type WorktreeState,
   worktreeKey,
   worktreeMatches,
-  worktreeRemoveArgv,
-  worktreeResumeArgv,
+  worktreeRemoveCall,
+  worktreeResumeCall,
   worktreeState,
 } from "../model/worktrees";
+import { sendCall, type VerbCall } from "../verbs/call";
 
 interface Props {
   daemonOnline: boolean;
@@ -93,39 +94,39 @@ $effect(() => {
   }
 });
 
-function run(argv: string[]): Promise<CommandOutcome> {
+function run(call: VerbCall): Promise<CommandOutcome> {
   return whileBusy(
     (value) => {
       busy = value;
     },
-    () => runCommand(argv, language),
+    () => sendCall(call, language),
   );
 }
 
 async function removeOne(worktree: WorktreeRow) {
-  const argv = worktreeRemoveArgv(worktree, false);
-  if (argv === null) {
+  const call = worktreeRemoveCall(worktree, false);
+  if (call === null) {
     return;
   }
   confirmRemove = null;
-  const failure = outcomeFailure(await run(argv));
+  const failure = outcomeFailure(await run(call));
   actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
   await loadList();
 }
 
 async function resumeOne(worktree: WorktreeRow) {
-  const argv = worktreeResumeArgv(worktree);
-  if (argv === null) {
+  const call = worktreeResumeCall(worktree);
+  if (call === null) {
     return;
   }
-  const failure = outcomeFailure(await run(argv));
+  const failure = outcomeFailure(await run(call));
   actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
   await loadList();
 }
 
 async function cleanMerged() {
   confirmCleanup = false;
-  const failures = await removeWorktrees(merged, cleanupLock, async (argv) => outcomeFailure(await runCommand(argv, language)));
+  const failures = await removeWorktrees(merged, cleanupLock, async (call) => outcomeFailure(await sendCall(call, language)));
   if (failures === null) {
     return;
   }
@@ -186,7 +187,7 @@ async function loadList() {
       {#if worktree.session !== null}
         <IconButton glyph={Play} label={t("worktrees.resume")} size="sm" disabled={working} onclick={() => resumeOne(worktree)} />
       {/if}
-      <IconButton glyph={X} label={t("worktrees.remove")} size="sm" disabled={working || worktreeRemoveArgv(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }} />
+      <IconButton glyph={X} label={t("worktrees.remove")} size="sm" disabled={working || worktreeRemoveCall(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }} />
     {/if}
   </Stack>
 {/snippet}

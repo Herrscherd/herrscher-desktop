@@ -70,6 +70,11 @@ describe("argvOf", () => {
     ]);
   });
 
+  it("leaves --json out of a verb declared without it", () => {
+    const removal = probe.act("rm", { params: { name: text(true) } });
+    expect(argvOf(removal, { name: "rin" })).toEqual(["probe", "rm", "--name=rin"]);
+  });
+
   it("refuses a closed verb that was built outside the declaration registry", () => {
     const rogue = { path: ["probe", "rogue"], params: {}, operands: [], json: false, open: false };
     expect(() => argvOf(rogue as never, {})).toThrow(/not declared/);
@@ -93,6 +98,14 @@ describe("pluginArgv", () => {
       "--status=open",
       "--limit=2",
       "--json",
+    ]);
+  });
+
+  it("leaves --json out of a plugin verb that does not ask for it", () => {
+    expect(pluginArgv(["gallery", "list"], { status: "open" }, false)).toEqual([
+      "gallery",
+      "list",
+      "--status=open",
     ]);
   });
 });

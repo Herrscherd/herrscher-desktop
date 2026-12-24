@@ -6,7 +6,10 @@ const daemon = vi.hoisted(() => ({
   runCommand: vi.fn(),
 }));
 
-vi.mock("../daemon", () => daemon);
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  ...daemon,
+}));
 
 const healthyCheck = {
   group: "backends",
