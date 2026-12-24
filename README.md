@@ -12,6 +12,8 @@ The webview cannot open the daemon's unix socket, so the Rust shell runs `herrsc
 | `daemon_events(cursor, events)` | `events`      | how the stream ended; each NDJSON line goes to the `events` channel |
 | `daemon_events_stop(followId)`  |               | whether a follow was stopped                                        |
 
+To see that exchange outside the app, run the demo in `crates/daemon-link/examples/follow_session.rs` against a running `herrscher serve`: `cargo run -p daemon-link --example follow_session -- <session>`. It finds `herrscher` on the `PATH` (or takes its path as a second argument), lists the sessions with `session list --json`, decodes the list with the types generated from the protocol schema, then follows the event stream of the session and prints each event with its typed payload. The integration test in `crates/daemon-link/tests` replays the same demo against a fake proxy that answers with schema-conformant lines, so it runs without a daemon.
+
 Every failure reaches the interface as `{ code, detail }`. The interface shows the code through its message catalog and keeps the detail for diagnosis.
 
 ## Layout

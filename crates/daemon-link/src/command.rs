@@ -2,6 +2,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use herrscher_protocol::{CommandRequest as WireRequest, CommandResponse};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as AsyncMutex;
 use tokio::sync::MutexGuard as AsyncMutexGuard;
@@ -9,6 +10,7 @@ use tokio::time;
 
 use crate::error::LinkError;
 use crate::language::Language;
+use crate::protocol;
 use crate::proxy::{Channel, ProxyProgram};
 
 const VERB_WORDS: usize = 2;
@@ -22,7 +24,7 @@ const TRANSPORT_MARGIN: Duration = Duration::from_secs(5);
 const LISTING_WORDS: &[&str] = &["commands", "--json"];
 
 /// One operator command for the daemon: its arguments and the language of the answer.
-#[derive(Clone, PartialEq, Eq, Serialize)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct CommandRequest {
     argv: Vec<String>,
     lang: Language,
@@ -54,6 +56,14 @@ impl CommandRequest {
     pub fn new(argv: Vec<String>, lang: Language) -> Self {
         Self { argv, lang }
     }
+
+    fn to_wire(&self) -> WireRequest {
+        WireRequest {
+            argv: self.argv.clone(),
+            lang: Some(self.lang.tag().to_owned()),
+            token: None,
+        }
+    }
 }
 
 /// What the daemon answered to a command.
@@ -76,16 +86,6 @@ pub enum CommandReply {
         /// A notice the daemon attached, if any.
         notice: Option<String>,
     },
-}
-
-#[derive(Deserialize)]
-struct WireReply {
-    ok: Option<String>,
-    err: Option<String>,
-    #[serde(default)]
-    notice: String,
-    #[serde(default)]
-    output: String,
 }
 
 #[derive(Deserialize)]
@@ -211,23 +211,23 @@ fn starts_with_path(argv: &[String], path: &[String]) -> bool {
     argv.len() >= path.len() && argv.iter().zip(path).all(|(arg, word)| arg == word)
 }
 
-fn present(text: String) -> Option<String> {
-    (!text.is_empty()).then_some(text)
+fn present(text: Option<String>) -> Option<String> {
+    text.filter(|text| !text.is_empty())
 }
 
-impl TryFrom<WireReply> for CommandReply {
+impl TryFrom<CommandResponse> for CommandReply {
     type Error = LinkError;
 
-    fn try_from(wire: WireReply) -> Result<Self, LinkError> {
-        match (wire.err, wire.ok) {
+    fn try_from(response: CommandResponse) -> Result<Self, LinkError> {
+        match (response.err, response.ok) {
             (Some(reason), _) => Ok(Self::Refused {
                 reason,
-                notice: present(wire.notice),
+                notice: present(response.notice),
             }),
             (None, Some(text)) => Ok(Self::Done {
                 text,
-                notice: present(wire.notice),
-                output: present(wire.output),
+                notice: present(response.notice),
+                output: present(response.output),
             }),
             (None, None) => Err(LinkError::EmptyReply),
         }
@@ -242,7 +242,7 @@ impl ProxyProgram {
     /// Fails when the proxy cannot start, the daemon does not answer in time, or the reply cannot be read.
     pub async fn run_command(&self, request: &CommandRequest) -> Result<CommandReply, LinkError> {
         let started = time::Instant::now();
-        let patience = self.verb_bounds(started).await.patience_for(&request.argv);
+        let patience = self.verb_bounds(started).await?.patience_for(&request.argv);
         let outcome = match time::timeout(
             patience.saturating_sub(started.elapsed()),
             self.exchange(request),
@@ -265,22 +265,22 @@ impl ProxyProgram {
         self.bounds.clear();
     }
 
-    async fn verb_bounds(&self, started: time::Instant) -> Arc<VerbBounds> {
+    async fn verb_bounds(&self, started: time::Instant) -> Result<Arc<VerbBounds>, LinkError> {
         if let Some(table) = self.bounds.known() {
-            return table;
+            return Ok(table);
         }
         let _turn = self.bounds.turn().await;
         if let Some(table) = self.bounds.known() {
-            return table;
+            return Ok(table);
         }
         let generation = self.bounds.generation();
         let budget = default_patience().saturating_sub(started.elapsed());
-        let table = self.read_verb_bounds(budget).await.map(Arc::new);
+        let table = self.read_verb_bounds(budget).await?.map(Arc::new);
         self.bounds.store(generation, table.clone());
-        table.unwrap_or_default()
+        Ok(table.unwrap_or_default())
     }
 
-    async fn read_verb_bounds(&self, budget: Duration) -> Option<VerbBounds> {
+    async fn read_verb_bounds(&self, budget: Duration) -> Result<Option<VerbBounds>, LinkError> {
         let request = CommandRequest::new(
             LISTING_WORDS
                 .iter()
@@ -288,27 +288,30 @@ impl ProxyProgram {
                 .collect(),
             Language::En,
         );
-        let reply = time::timeout(budget, self.exchange(&request))
-            .await
-            .ok()?
-            .ok()?;
-        match reply {
+        let reply = match time::timeout(budget, self.exchange(&request)).await {
+            Ok(Ok(reply)) => reply,
+            Ok(Err(error @ LinkError::ProtocolUnsupported { .. })) => return Err(error),
+            Ok(Err(_)) | Err(_) => return Ok(None),
+        };
+        Ok(match reply {
             CommandReply::Done { text, .. } => VerbBounds::from_listing(&text).ok(),
             CommandReply::Refused { .. } => None,
-        }
+        })
     }
 
     async fn exchange(&self, request: &CommandRequest) -> Result<CommandReply, LinkError> {
         let mut session = self.open(Channel::Command)?;
-        if let Err(error) = session.send_line(request).await {
+        if let Err(error) = session.send_line(&request.to_wire()).await {
             return Err(session.explain(error).await);
         }
         session.close_input();
         let Some(line) = session.next_line().await? else {
             return Err(session.failure().await);
         };
-        let wire: WireReply = serde_json::from_str(&line).map_err(LinkError::Malformed)?;
-        CommandReply::try_from(wire)
+        protocol::check_reply(&line)?;
+        let response: CommandResponse =
+            serde_json::from_str(&line).map_err(LinkError::Malformed)?;
+        CommandReply::try_from(response)
     }
 }
 
@@ -546,7 +549,7 @@ mod tests {
     #[tokio::test]
     async fn sends_the_request_on_the_command_channel_and_reads_the_result() {
         let proxy = ProxyProgram::shell(
-            r#"read line; if [ "$1" = command ] && [ "$line" = '{"argv":["session","list"],"lang":"fr"}' ]; then printf '{"ok":"2 sessions","output":"a\\nb"}\n'; else printf '{"err":"unexpected"}\n'; fi"#,
+            r#"read line; if [ "$1" = command ] && [ "$line" = '{"argv":["session","list"],"lang":"fr"}' ]; then printf '{"protocol":2,"ok":"2 sessions","output":"a\\nb"}\n'; else printf '{"protocol":2,"err":"unexpected"}\n'; fi"#,
         );
         let reply = proxy.run_command(&session_list()).await.unwrap();
         assert_eq!(
@@ -582,7 +585,7 @@ mod tests {
     #[tokio::test]
     async fn a_daemon_error_is_a_refusal() {
         let proxy = ProxyProgram::shell(
-            r#"read line; printf '{"err":"session inconnue","notice":"voir session list"}\n'"#,
+            r#"read line; printf '{"protocol":2,"err":"session inconnue","notice":"voir session list"}\n'"#,
         );
         let reply = proxy.run_command(&session_list()).await.unwrap();
         assert_eq!(
@@ -630,9 +633,57 @@ mod tests {
 
     #[tokio::test]
     async fn a_reply_with_neither_result_nor_error_is_unreadable() {
-        let proxy = ProxyProgram::shell(r#"read line; printf '{"notice":"rien"}\n'"#);
+        let proxy = ProxyProgram::shell(r#"read line; printf '{"protocol":2,"notice":"rien"}\n'"#);
         let error = proxy.run_command(&session_list()).await.unwrap_err();
         assert_eq!(error.code(), FailureCode::ReplyUnreadable);
+    }
+
+    #[tokio::test]
+    async fn a_command_reply_of_another_version_is_refused() {
+        let proxy = ProxyProgram::shell(r#"read line; printf '{"protocol":3,"ok":"fait"}\n'"#)
+            .with_verb_bounds(VerbBounds::single(
+                &["session", "list"],
+                Duration::from_secs(2),
+            ));
+        let error = proxy.run_command(&session_list()).await.unwrap_err();
+        assert!(
+            matches!(
+                error,
+                LinkError::ProtocolUnsupported {
+                    daemon: Some(3),
+                    supported: 2
+                }
+            ),
+            "{error:?}"
+        );
+        assert_eq!(error.code(), FailureCode::ProtocolUnsupported);
+    }
+
+    #[tokio::test]
+    async fn a_command_reply_without_a_protocol_is_refused() {
+        let proxy = ProxyProgram::shell(r#"read line; printf '{"ok":"fait"}\n'"#).with_verb_bounds(
+            VerbBounds::single(&["session", "list"], Duration::from_secs(2)),
+        );
+        let error = proxy.run_command(&session_list()).await.unwrap_err();
+        assert!(
+            matches!(
+                error,
+                LinkError::ProtocolUnsupported {
+                    daemon: None,
+                    supported: 2
+                }
+            ),
+            "{error:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_refused_version_on_the_verb_table_reaches_the_caller() {
+        let proxy = ProxyProgram::shell(
+            r#"read line; case "$line" in *'"commands"'*) printf '{"protocol":3,"err":"commandes absentes"}\n';; *) printf '{"protocol":2,"ok":"[]"}\n';; esac"#,
+        );
+        let error = proxy.run_command(&session_list()).await.unwrap_err();
+        assert_eq!(error.code(), FailureCode::ProtocolUnsupported);
     }
 
     #[tokio::test]

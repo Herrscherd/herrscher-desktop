@@ -6,7 +6,6 @@ import {
   ErrorValueValues,
   EventTypeValues,
   GapValueValues,
-  PROTOCOL_VERSION,
   QueueOpValues,
   ToolCallStateValues,
   TurnOutcomeValues,
@@ -481,20 +480,4 @@ export function decodeEventLine(line: string): DecodedEvent {
     return { kind: "malformed", reason: "invalid_json" };
   }
   return decodeEventFrame(parsed);
-}
-
-export function protocolOf(decoded: DecodedEvent): number | null {
-  switch (decoded.kind) {
-    case "frame":
-      return decoded.frame.protocol;
-    case "unknown":
-      return decoded.protocol;
-    case "malformed":
-      return null;
-  }
-}
-
-export function newerProtocolOf(decoded: DecodedEvent): number | null {
-  const protocol = protocolOf(decoded);
-  return protocol !== null && protocol > PROTOCOL_VERSION ? protocol : null;
 }

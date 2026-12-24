@@ -21,7 +21,6 @@ import {
   decodeEventLine,
   type EventFrame,
   isAppFeedLine,
-  newerProtocolOf,
   sessionOf,
 } from "./eventFrame";
 import {
@@ -81,7 +80,13 @@ import {
 import { type ProjectRow, parseProjectList } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type QueuedMessage, settleQueued } from "./queue";
-import { followRetryDelay, retryDelay, startPollInterval, startPolls } from "./reconnect";
+import {
+  followRetryDelay,
+  retriesAutomatically,
+  retryDelay,
+  startPollInterval,
+  startPolls,
+} from "./reconnect";
 import { parseSchedules, type ScheduleRow } from "./schedules";
 import { parseSessionList, type Session, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
@@ -209,7 +214,6 @@ export class Workspace {
       ? this.#settledFaults
       : { ...this.#settledFaults, health: healthFault };
   }
-  newerProtocol = $state<number | null>(null);
   unknownEventTypes = $state<string[]>([]);
   malformedEvent = $state(false);
   readKeys = $state.raw<ReadonlySet<string>>(new Set());
@@ -268,6 +272,7 @@ export class Workspace {
   #announced = new Set<string>();
   #appFollowFailures = 0;
   #appFollowRetry: ReturnType<typeof setTimeout> | null = null;
+  appFollowRefused = $state(false);
   #appFollowSteady: ReturnType<typeof setTimeout> | null = null;
   #disposed = false;
   readonly #language: Language;
@@ -449,6 +454,7 @@ export class Workspace {
     if (current.state === "starting" || (current.state === "offline" && current.retrying)) {
       return;
     }
+    this.appFollowRefused = false;
     if (current.state === "offline") {
       this.#cancelRetry();
       this.connection = { ...current, retrying: true };
@@ -475,7 +481,14 @@ export class Workspace {
       return;
     }
     let fetched = await this.#loadSessions();
-    for (let poll = 1; poll < startPolls && fetched !== null && !fetched.ok; poll += 1) {
+    for (
+      let poll = 1;
+      poll < startPolls &&
+      fetched !== null &&
+      !fetched.ok &&
+      retriesAutomatically(fetched.failure.code);
+      poll += 1
+    ) {
       await pause(startPollInterval);
       if (this.#outlived(lifetime)) {
         return;
@@ -825,7 +838,8 @@ export class Workspace {
       !this.online ||
       this.#disposed ||
       this.#appFollow !== null ||
-      this.#appFollowRetry !== null
+      this.#appFollowRetry !== null ||
+      this.appFollowRefused
     ) {
       return;
     }
@@ -850,7 +864,11 @@ export class Workspace {
         if (held) {
           this.#recoverAppFollow();
         }
-        this.#failAppFollow();
+        if (retriesAutomatically(end.code)) {
+          this.#failAppFollow();
+        } else {
+          this.#refuseAppFollow();
+        }
       }
     });
   }
@@ -912,6 +930,12 @@ export class Workspace {
       this.#appFollowRetry = null;
       this.#startAppFollow();
     }, delay);
+  }
+
+  #refuseAppFollow() {
+    this.#cancelAppFollowRetry();
+    this.appFollowRefused = true;
+    this.appFollowLost = true;
   }
 
   #recoverAppFollow() {
@@ -1151,19 +1175,22 @@ export class Workspace {
     const now = Date.now();
     const since = previous === null ? now : previous.since;
     const attempt = previous === null ? 0 : previous.attempt + 1;
+    const automatic = retriesAutomatically(failure.code);
     const delay = retryDelay(attempt);
     this.connection = {
       state: "offline",
       failure,
       since,
       attempt,
-      retryAt: now + delay,
+      retryAt: automatic ? now + delay : now,
       retrying: false,
     };
     this.now = now;
     this.#cancelRetry();
     this.#stopSignalPolls();
-    this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
+    if (automatic) {
+      this.#retryTimer = setTimeout(() => void this.reconnect(), delay);
+    }
     this.#startClock();
     this.#stopAppFollow();
   }
@@ -1345,10 +1372,6 @@ export class Workspace {
   }
 
   #noteDecoded(decoded: DecodedEvent) {
-    const newer = newerProtocolOf(decoded);
-    if (newer !== null) {
-      this.newerProtocol = newer;
-    }
     if (decoded.kind === "unknown") {
       this.unknownEventTypes = withUnknownType(this.unknownEventTypes, decoded.t);
     }

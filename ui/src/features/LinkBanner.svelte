@@ -3,6 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Banner, Button, Card, Column, Preformatted, Text } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatSeconds } from "../model/format";
+import { retriesAutomatically } from "../model/reconnect";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -23,11 +24,13 @@ const connection = $derived(workspace.connection);
     wrap
     announcement={failureLead(connection.failure, t)}
     lead={t("daemon.lostFor", { elapsed: formatSeconds(language, workspace.now - connection.since) })}
-    detail={`${t("daemon.lostHint")} ${
-      connection.retrying
-        ? t("daemon.retrying")
-        : t("daemon.retryIn", { delay: formatSeconds(language, connection.retryAt - workspace.now) })
-    }`}
+    detail={retriesAutomatically(connection.failure.code)
+      ? `${t("daemon.lostHint")} ${
+          connection.retrying
+            ? t("daemon.retrying")
+            : t("daemon.retryIn", { delay: formatSeconds(language, connection.retryAt - workspace.now) })
+        }`
+      : t("daemon.lostHint")}
   >
     {#snippet actions()}
       <Button

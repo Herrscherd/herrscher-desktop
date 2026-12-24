@@ -1,24 +1,10 @@
 use std::ops::ControlFlow;
 
-use serde::{Deserialize, Serialize};
+use herrscher_protocol::EventCursor;
 
 use crate::error::LinkError;
+use crate::protocol;
 use crate::proxy::{Channel, ProxyProgram};
-
-/// Where to resume a session's events: the session, and the last sequence number already seen.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct EventCursor {
-    session: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    since: Option<u64>,
-}
-
-impl EventCursor {
-    /// Resume `session` after `since`, or from the turn in progress when `since` is `None`.
-    pub fn new(session: String, since: Option<u64>) -> Self {
-        Self { session, since }
-    }
-}
 
 struct VerbTableScope<'proxy>(&'proxy ProxyProgram);
 
@@ -57,6 +43,9 @@ impl ProxyProgram {
             match session.next_line().await {
                 Ok(Some(line)) => {
                     started = true;
+                    if let Err(error) = protocol::check_event(&line) {
+                        return error;
+                    }
                     if on_line(line).is_break() {
                         return LinkError::ListenerGone;
                     }
@@ -73,6 +62,8 @@ impl ProxyProgram {
 mod tests {
     use std::fs;
 
+    use herrscher_protocol::EventCursorSession;
+
     use super::*;
     use crate::FailureCode;
     use crate::fixtures::{
@@ -80,47 +71,119 @@ mod tests {
     };
     use crate::scratch::Scratch;
 
+    const CHUNK: &str = r#"{"protocol":2,"t":"chunk","session":"api"}"#;
+
+    fn cursor(session: &str, since: Option<i64>) -> EventCursor {
+        EventCursor {
+            session: EventCursorSession::try_from(session.to_owned()).expect("a session name"),
+            since,
+        }
+    }
+
     #[tokio::test]
     async fn sends_the_cursor_then_relays_every_line() {
-        let proxy = ProxyProgram::shell(
-            r#"read cursor; printf '%s\n' "$1" "$cursor"; printf '{"t":"text","session":"api"}\n'"#,
-        );
-        let cursor = EventCursor::new("api".to_owned(), Some(41));
+        let scratch = Scratch::new("events-cursor");
+        let sent = scratch.path().join("cursor");
+        let proxy = ProxyProgram::shell(&format!(
+            r#"read cursor; printf '%s' "$cursor" > '{}'; printf '{}\n'"#,
+            sent.display(),
+            CHUNK
+        ));
         let mut lines = Vec::new();
         let stop = proxy
-            .follow_events(Some(&cursor), |line| {
+            .follow_events(Some(&cursor("api", Some(41))), |line| {
                 lines.push(line);
                 ControlFlow::Continue(())
             })
             .await;
         assert_eq!(stop.code(), FailureCode::StreamEnded);
         assert_eq!(
-            lines,
-            [
-                "events",
-                r#"{"session":"api","since":41}"#,
-                r#"{"t":"text","session":"api"}"#,
-            ]
+            fs::read_to_string(&sent).unwrap(),
+            r#"{"session":"api","since":41}"#
         );
+        assert_eq!(lines, [CHUNK]);
     }
 
     #[tokio::test]
     async fn a_cursor_without_sequence_leaves_since_out() {
-        let proxy = ProxyProgram::shell(r#"read cursor; printf '%s\n' "$cursor""#);
-        let cursor = EventCursor::new("api".to_owned(), None);
-        let mut lines = Vec::new();
+        let scratch = Scratch::new("events-cursor-bare");
+        let sent = scratch.path().join("cursor");
+        let proxy = ProxyProgram::shell(&format!(
+            r#"read cursor; printf '%s' "$cursor" > '{}'"#,
+            sent.display()
+        ));
         proxy
-            .follow_events(Some(&cursor), |line| {
+            .follow_events(Some(&cursor("api", None)), |_| ControlFlow::Continue(()))
+            .await;
+        assert_eq!(fs::read_to_string(&sent).unwrap(), r#"{"session":"api"}"#);
+    }
+
+    #[tokio::test]
+    async fn an_event_of_another_version_stops_the_stream_before_the_listener() {
+        let proxy = ProxyProgram::shell(
+            r#"printf '{"protocol":3,"t":"chunk","session":"api"}\n'; printf '{"protocol":2,"t":"chunk","session":"api"}\n'"#,
+        );
+        let mut lines = Vec::new();
+        let stop = proxy
+            .follow_events(None, |line| {
                 lines.push(line);
                 ControlFlow::Continue(())
             })
             .await;
-        assert_eq!(lines, [r#"{"session":"api"}"#]);
+        assert!(
+            matches!(
+                stop,
+                LinkError::ProtocolUnsupported {
+                    daemon: Some(3),
+                    supported: 2
+                }
+            ),
+            "{stop:?}"
+        );
+        assert_eq!(stop.code(), FailureCode::ProtocolUnsupported);
+        assert!(lines.is_empty(), "{lines:?}");
+    }
+
+    #[tokio::test]
+    async fn an_event_without_a_protocol_stops_the_stream() {
+        let proxy = ProxyProgram::shell(r#"printf '{"t":"chunk","session":"api"}\n'"#);
+        let mut lines = Vec::new();
+        let stop = proxy
+            .follow_events(None, |line| {
+                lines.push(line);
+                ControlFlow::Continue(())
+            })
+            .await;
+        assert!(
+            matches!(
+                stop,
+                LinkError::ProtocolUnsupported {
+                    daemon: None,
+                    supported: 2
+                }
+            ),
+            "{stop:?}"
+        );
+        assert!(lines.is_empty(), "{lines:?}");
+    }
+
+    #[tokio::test]
+    async fn a_line_that_is_not_an_object_stops_the_stream_before_the_listener() {
+        let proxy = ProxyProgram::shell(r"printf 'pas du json\n'");
+        let mut lines = Vec::new();
+        let stop = proxy
+            .follow_events(None, |line| {
+                lines.push(line);
+                ControlFlow::Continue(())
+            })
+            .await;
+        assert_eq!(stop.code(), FailureCode::ProtocolUnsupported);
+        assert_eq!(lines, Vec::<String>::new());
     }
 
     #[tokio::test]
     async fn a_listener_that_leaves_stops_the_stream() {
-        let proxy = ProxyProgram::shell(r#"while true; do printf '{"t":"text"}\n'; done"#);
+        let proxy = ProxyProgram::shell(&format!("while true; do printf '{CHUNK}\\n'; done"));
         let mut seen = 0_u8;
         let stop = proxy
             .follow_events(None, |_| {
@@ -143,9 +206,10 @@ mod tests {
         let opened = scratch.path().join("opened");
         let release = scratch.path().join("release");
         let events = format!(
-            "echo up > '{}'; while [ ! -f '{}' ]; do sleep 0.05; done; echo '{{\"t\":\"text\"}}'; exit 0",
+            "echo up > '{}'; while [ ! -f '{}' ]; do sleep 0.05; done; echo '{}'; exit 0",
             opened.display(),
-            release.display()
+            release.display(),
+            CHUNK
         );
         let proxy = counting_daemon(&log, SESSION_LIST_TWO_SECONDS, &events);
         let follow = tokio::spawn({

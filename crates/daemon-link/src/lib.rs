@@ -7,6 +7,7 @@ mod events;
 mod fixtures;
 mod language;
 mod locate;
+mod protocol;
 mod proxy;
 #[cfg(test)]
 mod scratch;
@@ -14,7 +15,7 @@ mod service;
 
 pub use command::{CommandReply, CommandRequest};
 pub use error::{FailureCode, LinkError};
-pub use events::EventCursor;
+pub use herrscher_protocol::EventCursor;
 pub use language::Language;
 pub use locate::locate_herrscher;
 pub use proxy::ProxyProgram;
