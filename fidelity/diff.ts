@@ -30,6 +30,8 @@ export interface GateOutcome {
 
 export const boxTolerancePx = 0.5;
 
+export const channelTolerance = 8;
+
 export const boxFields: readonly (keyof Box)[] = ["x", "y", "width", "height"];
 
 export const styleProperties: readonly string[] = [
