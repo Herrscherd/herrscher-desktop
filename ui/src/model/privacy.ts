@@ -2,7 +2,6 @@ import type { MessageKey, Translate } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
 import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
-import type { Listing, Reading } from "./listing";
 import { type Elapsed, elapsedSince } from "./time";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -210,12 +209,9 @@ export function staleKey(daemonOnline: boolean, read: boolean): MessageKey | nul
   return read && !daemonOnline ? "privacy.stale" : null;
 }
 
-export function pageRead(
-  access: Reading<DeviceListing> | null,
-  requests: Listing<ApprovalRequest> | null,
-  shares: Listing<ConnectionShare> | null,
-): boolean {
-  return access?.ok === true && requests?.ok === true && shares?.ok === true;
+export function oldestRead(readAts: (number | null)[]): number | null {
+  const known = readAts.filter((readAt): readAt is number => readAt !== null);
+  return known.length === readAts.length ? Math.min(...known) : null;
 }
 
 export function devicePairCommand(t: Translate): string {

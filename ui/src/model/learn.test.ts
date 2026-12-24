@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { learnReadingOutcome, learnWriteArgv, parseLearnSetting } from "./learn";
+import { argvOfCall } from "../verbs/call";
+import { learnReadingOutcome, learnWriteCall, parseLearnSetting } from "./learn";
 
 const refused = (reason: string): CommandOutcome => ({
   ok: true,
@@ -99,7 +100,17 @@ describe("learnReadingOutcome", () => {
 
 describe("learn argv", () => {
   it("writes the variable through the environment verb", () => {
-    expect(learnWriteArgv(false)).toEqual(["env", "set", "--key=TERMINAL_LEARN", "--value=false"]);
-    expect(learnWriteArgv(true)).toEqual(["env", "set", "--key=TERMINAL_LEARN", "--value=true"]);
+    expect(argvOfCall(learnWriteCall(false))).toEqual([
+      "env",
+      "set",
+      "--key=TERMINAL_LEARN",
+      "--value=false",
+    ]);
+    expect(argvOfCall(learnWriteCall(true))).toEqual([
+      "env",
+      "set",
+      "--key=TERMINAL_LEARN",
+      "--value=true",
+    ]);
   });
 });
