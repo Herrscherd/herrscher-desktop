@@ -251,6 +251,33 @@ export function draftsOf(page: PluginSettingsPage): FormDrafts {
   return { values, cleared: {} };
 }
 
+export function followDrafts(
+  drafts: FormDrafts,
+  reference: FormDrafts,
+  next: PluginSettingsPage,
+): FormDrafts {
+  const fresh = draftsOf(next);
+  const values = { ...fresh.values };
+  const cleared: Record<string, boolean> = {};
+  for (const setting of next.spec.settings) {
+    if (sameDraft(setting.key, drafts, reference)) {
+      continue;
+    }
+    values[setting.key] = drafts.values[setting.key] ?? "";
+    if (drafts.cleared[setting.key] === true) {
+      cleared[setting.key] = true;
+    }
+  }
+  return { values, cleared };
+}
+
+function sameDraft(key: string, left: FormDrafts, right: FormDrafts): boolean {
+  return (
+    (left.values[key] ?? "") === (right.values[key] ?? "") &&
+    (left.cleared[key] === true) === (right.cleared[key] === true)
+  );
+}
+
 export function settingError(spec: SettingSpec, value: string): SettingError | null {
   if (value === "") {
     return spec.required && spec.default === "" ? "required" : null;
@@ -385,11 +412,15 @@ export async function saveSettings(
   return results;
 }
 
-export function forgetSecretDrafts(spec: SettingsSpec, drafts: FormDrafts): FormDrafts {
+export function forgetSentSecrets(
+  spec: SettingsSpec,
+  drafts: FormDrafts,
+  sent: FormDrafts,
+): FormDrafts {
   const values = { ...drafts.values };
   const cleared = { ...drafts.cleared };
   for (const setting of spec.settings) {
-    if (setting.secret) {
+    if (setting.secret && sameDraft(setting.key, drafts, sent)) {
       values[setting.key] = "";
       delete cleared[setting.key];
     }

@@ -3,12 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const featuresDirectory = fileURLToPath(new URL(".", import.meta.url));
-const retiringViews: readonly string[] = [
-  "FleetView.svelte",
-  "PluginSettingsForm.svelte",
-  "ReviewView.svelte",
-  "SessionGitBlock.svelte",
-];
+const retiringViews: readonly string[] = ["FleetView.svelte", "ReviewView.svelte"];
 const oldReadPattern = /\b(applyLatest|latestRequests)\b/;
 
 function featureViews(): string[] {

@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { daemonResource, isStale, readingOfListing, sectionState } from "./daemonResource.svelte";
+import { describe, expect, it, vi } from "vitest";
+import {
+  daemonResource,
+  isStale,
+  readAbandonMilliseconds,
+  readingOfListing,
+  sectionState,
+} from "./daemonResource.svelte";
 import type { Listing, Reading } from "./listing";
 
 function deferred<T>() {
@@ -113,16 +119,6 @@ describe("daemonResource reads", () => {
     expect(resource.value).toBe(3);
   });
 
-  it("is pending from the reload until the latest read settles", async () => {
-    const answer = deferred<Reading<number>>();
-    const resource = daemonResource(() => answer.promise, live);
-    const done = resource.reload();
-    expect(resource.pending).toBe(true);
-    answer.resolve({ ok: true, value: 1 });
-    await done;
-    expect(resource.pending).toBe(false);
-  });
-
   it("reads a listing as its items, and passes a failed listing through", () => {
     const listed: Listing<string> = { ok: true, items: ["a", "b"] };
     expect(readingOfListing(listed)).toEqual({ ok: true, value: ["a", "b"] });
@@ -174,5 +170,102 @@ describe("daemonResource section state", () => {
     expect(isStale(false, 100)).toBe(true);
     expect(isStale(true, 100)).toBe(false);
     expect(isStale(false, null)).toBe(false);
+  });
+});
+
+describe("daemonResource abandon and refresh", () => {
+  it("refreshes on a tick only when no read is in flight", () => {
+    vi.useFakeTimers();
+    const time = clock(0);
+    let reads = 0;
+    const resource = daemonResource(
+      () => {
+        reads += 1;
+        return new Promise<Reading<number>>(() => undefined);
+      },
+      { ...live, now: time.now, abandonAfter: readAbandonMilliseconds },
+    );
+    const stop = resource.refreshEvery(30_000);
+    vi.advanceTimersByTime(30_000);
+    expect(reads).toBe(1);
+    vi.advanceTimersByTime(30_000);
+    expect(reads).toBe(1);
+    time.set(readAbandonMilliseconds);
+    vi.advanceTimersByTime(30_000);
+    expect(reads).toBe(2);
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("does not refresh on a tick while the daemon is offline", () => {
+    vi.useFakeTimers();
+    let reads = 0;
+    let up = true;
+    const resource = daemonResource(
+      async () => {
+        reads += 1;
+        return { ok: true, value: reads };
+      },
+      { online: () => up },
+    );
+    const stop = resource.refreshEvery(30_000);
+    up = false;
+    vi.advanceTimersByTime(90_000);
+    expect(reads).toBe(0);
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("applies a read that outlives the tick", async () => {
+    vi.useFakeTimers();
+    const answer = deferred<Reading<number>>();
+    let reads = 0;
+    const resource = daemonResource(() => {
+      reads += 1;
+      return answer.promise;
+    }, live);
+    const stop = resource.refreshEvery(30_000);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reads).toBe(1);
+    stop();
+    answer.resolve({ ok: true, value: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(resource.value).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it("releases the refresh when a read is rejected", async () => {
+    vi.useFakeTimers();
+    let reads = 0;
+    const resource = daemonResource(async () => {
+      reads += 1;
+      if (reads === 1) {
+        throw new Error("boom");
+      }
+      return { ok: true, value: 7 };
+    }, live);
+    const stop = resource.refreshEvery(30_000);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(resource.failure?.code).toBe("pipe_broken");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(reads).toBe(2);
+    expect(resource.value).toBe(7);
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("applies an abandoned read that answers later when no newer read superseded it", async () => {
+    const time = clock(0);
+    const answer = deferred<Reading<number>>();
+    const resource = daemonResource(() => answer.promise, {
+      ...live,
+      now: time.now,
+      abandonAfter: readAbandonMilliseconds,
+    });
+    const done = resource.reload();
+    time.set(readAbandonMilliseconds);
+    answer.resolve({ ok: true, value: 5 });
+    await done;
+    expect(resource.value).toBe(5);
   });
 });

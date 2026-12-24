@@ -64,7 +64,7 @@ const gateways = daemonResource(() => health.readGatewayChecks(language), { onli
               {#if screen !== null}
                 <Card label={t("gateways.settingsOf", { name: identityLabel(gateway, t) })} bare>
                   <BlockScreen kind={screen.kind} root={screen.root} params={{}} {registry} />
-                  <PluginSettingsForm kind={screen.kind} keys={screen.settings} />
+                  <PluginSettingsForm kind={screen.kind} keys={screen.settings} {daemonOnline} />
                 </Card>
               {/if}
             </Stack>

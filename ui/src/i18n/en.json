@@ -1298,6 +1298,7 @@
   "blocks.close": "Close",
   "blocks.toastsLabel": "Action results",
   "pluginSettings.loading": "Loading the settings",
+  "pluginSettings.offline": "The daemon is offline. The settings load when it is back.",
   "pluginSettings.empty": "This plugin declares no setting.",
   "pluginSettings.advanced": "Advanced",
   "pluginSettings.readonly.none": "Not shown",
