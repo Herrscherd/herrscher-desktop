@@ -12,11 +12,14 @@ interface Props {
   loadingKey?: MessageKey;
   loading?: Snippet;
   offlineKey?: MessageKey;
+  offline?: Snippet;
   staleKey?: MessageKey;
   readKey?: MessageKey;
   emptyKey?: MessageKey;
   isEmpty?: (value: V) => boolean;
-  inset?: boolean;
+  emptyReplacesContent?: boolean;
+  paddingCss?: string;
+  lineSize?: "base" | "xs" | "sm";
   content: Snippet<[V]>;
 }
 
@@ -25,11 +28,14 @@ let {
   loadingKey,
   loading,
   offlineKey,
+  offline,
   staleKey,
   readKey,
   emptyKey,
   isEmpty,
-  inset = false,
+  emptyReplacesContent = false,
+  paddingCss,
+  lineSize = "base",
   content,
 }: Props = $props();
 
@@ -39,52 +45,69 @@ const failure = $derived(resource.failure);
 const readAt = $derived(resource.readAt);
 const view = $derived(sectionState(resource.online, value, failure));
 const stale = $derived(resource.stale);
+const staleLead = $derived(stale && staleKey !== undefined ? t(staleKey) : null);
+const readLine = $derived(readKey !== undefined && readAt !== null ? t(readKey, { time: clockOfDay(readAt, language) }) : null);
 </script>
 
-{#snippet padded(children: Snippet)}
-  {#if inset}
-    <Stack paddingCss="var(--space-12) var(--space-14)">{@render children()}</Stack>
+{#snippet framed(body: Snippet)}
+  {#if paddingCss !== undefined}
+    <Stack {paddingCss}>{@render body()}</Stack>
   {:else}
-    {@render children()}
+    {@render body()}
   {/if}
 {/snippet}
 
 {#snippet line(key: MessageKey)}
-  {#if inset}
-    <Stack paddingCss="var(--space-12) var(--space-14)"><Text tone="di">{t(key)}</Text></Stack>
-  {:else}
-    <Text tone="di">{t(key)}</Text>
+  {#snippet text()}
+    <Text tone="di" size={lineSize}>{t(key)}</Text>
+  {/snippet}
+  {@render framed(text)}
+{/snippet}
+
+{#snippet staleNotice()}
+  {#if staleLead !== null}
+    <Notice lead={staleLead} />
   {/if}
 {/snippet}
 
-{#if stale && staleKey !== undefined}
-  <Notice lead={t(staleKey)} />
-{/if}
-{#if readKey !== undefined && readAt !== null}
-  <Text size="xs" tone="di" numeric>{t(readKey, { time: clockOfDay(readAt, language) })}</Text>
-{/if}
-{#if failure !== null}
-  {#if inset}
-    <Stack paddingCss="var(--space-12) var(--space-14)">
-      <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
-    </Stack>
-  {:else}
+{#snippet readNotice()}
+  {#if readLine !== null}
+    <Text size="xs" tone="di" numeric>{readLine}</Text>
+  {/if}
+{/snippet}
+
+{#snippet failureNotice()}
+  {#if failure !== null}
     <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
   {/if}
+{/snippet}
+
+{#if staleLead !== null}
+  {@render framed(staleNotice)}
+{/if}
+{#if readLine !== null}
+  {@render framed(readNotice)}
+{/if}
+{#if failure !== null}
+  {@render framed(failureNotice)}
 {/if}
 {#if value !== null}
-  {@render content(value)}
+  {#if !(emptyReplacesContent && isEmpty?.(value))}
+    {@render content(value)}
+  {/if}
   {#if emptyKey !== undefined && isEmpty?.(value)}
     {@render line(emptyKey)}
   {/if}
 {:else if view === "loading"}
   {#if loading !== undefined}
-    {@render padded(loading)}
+    {@render loading()}
   {:else if loadingKey !== undefined}
     {@render line(loadingKey)}
   {/if}
 {:else if view === "offline"}
-  {#if offlineKey !== undefined}
+  {#if offline !== undefined}
+    {@render offline()}
+  {:else if offlineKey !== undefined}
     {@render line(offlineKey)}
   {/if}
 {/if}

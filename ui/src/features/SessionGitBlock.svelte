@@ -175,7 +175,7 @@ async function confirmReady(): Promise<void> {
     </Button>
   {/if}
   {#if stale}
-    <Notice lead={t("review.stale")} />
+    <Notice lead={t("daemon.stale")} />
   {/if}
   {#if shownFailure !== null}
     <Notice lead={failureLead(shownFailure, t)} detail={failureDetail(shownFailure, t)} />

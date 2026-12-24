@@ -16,6 +16,7 @@ import {
   editCall,
   engineEdit,
   engineValuesOf,
+  followBotDrafts,
   modelEdits,
   refusalMessage,
   saveAgentEdits,
@@ -409,6 +410,46 @@ describe("budgetInput", () => {
 
   it("shows the budget amount as text", () => {
     expect(budgetInput(profile)).toBe("3");
+  });
+});
+
+describe("followBotDrafts", () => {
+  const empty = { persona: "", account: "", budget: "" };
+  const shown = followBotDrafts(empty, null, profile);
+
+  it("starts from the daemon values when no profile was followed", () => {
+    expect(shown).toEqual({
+      persona: profile.soul,
+      account: profile.account,
+      budget: budgetInput(profile),
+    });
+  });
+
+  it("keeps the field being typed when saving another field reloads the profile", () => {
+    const typing = { ...shown, persona: "en cours de saisie" };
+    const saved = { ...profile, account: "autre", sessionCostBudget: 7 };
+    expect(followBotDrafts(typing, profile, saved)).toEqual({
+      persona: "en cours de saisie",
+      account: "autre",
+      budget: "7",
+    });
+  });
+
+  it("keeps a draft when a reload brings the same values in a new object", () => {
+    const typing = { ...shown, budget: "12" };
+    expect(followBotDrafts(typing, profile, { ...profile })).toEqual(typing);
+  });
+
+  it("follows the daemon again once the typed value has been saved", () => {
+    const saved = { ...profile, account: "autre" };
+    const drafts = followBotDrafts({ ...shown, account: "autre" }, profile, saved);
+    expect(followBotDrafts(drafts, saved, { ...saved, account: "encore" }).account).toBe("encore");
+  });
+
+  it("drops the drafts when the bot changes", () => {
+    const typing = { ...shown, persona: "en cours de saisie" };
+    const other = { ...profile, name: "autre", soul: "calme" };
+    expect(followBotDrafts(typing, profile, other).persona).toBe("calme");
   });
 });
 

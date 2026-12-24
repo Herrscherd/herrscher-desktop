@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Failure, outcomeFailure } from "../daemon";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { agentInitial } from "../model/agents";
@@ -28,7 +28,7 @@ import {
   staleKey,
 } from "../model/privacy";
 import { clockOfDay, elapsedText } from "../model/time";
-import { sendCall } from "../verbs/call";
+import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
@@ -104,7 +104,7 @@ async function removeShare(share: ConnectionShare) {
   removing = share.id;
   removeFailure = null;
   try {
-    removeFailure = outcomeFailure(await sendCall(shareRemoveCall(share), language));
+    removeFailure = await callFailure(shareRemoveCall(share), language);
     if (removeFailure === null) {
       await reloadAll();
     }
