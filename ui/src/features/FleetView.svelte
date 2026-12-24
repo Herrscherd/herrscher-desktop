@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
@@ -46,6 +45,7 @@ import {
   type Tone,
 } from "../lib/ui";
 import { wordInitials } from "../model/agents";
+import { daemonResource } from "../model/daemonResource.svelte";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import {
   activityText,
@@ -73,7 +73,7 @@ import {
   usageQuotaOf,
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
-import { type GatewayCheck, gatewayTitle } from "../model/gateways";
+import { gatewayTitle } from "../model/gateways";
 import type { BadgeKind } from "../model/groups";
 import { checkReady, identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
 import {
@@ -86,8 +86,6 @@ import {
   reachLookOf,
   sessionsOnHost,
 } from "../model/hosts";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Reading } from "../model/listing";
 import { sessionsAwaitingApproval } from "../model/overview";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
@@ -117,8 +115,7 @@ let { workspace, onopen, onnew, onrules }: Props = $props();
 const { language, t } = useLocale();
 let filter = $state<FleetFilter>("all");
 let surface = $state<FleetSurface>({ kind: "all" });
-let gateways = $state<Reading<GatewayCheck[]> | null>(null);
-const startGatewayRead = latestRequests();
+const gateways = daemonResource(() => workspace.health.readGatewayChecks(language), { online: () => workspace.online });
 let query = $state("");
 let sort = $state<FleetSort>({ key: "kind", direction: "ascending" });
 
@@ -129,12 +126,12 @@ const rows = $derived(
     awaiting: sessionsAwaitingApproval(workspace.approvals),
   }),
 );
-const gatewayChecks = $derived(gateways?.ok ? gateways.value : []);
+const gatewayChecks = $derived(gateways.value ?? []);
 const gatewayIssues = $derived(gatewayChecks.filter((gateway) => !checkReady(gateway.state)));
-const gatewayFailure = $derived(gateways !== null && !gateways.ok ? gateways.failure : null);
+const gatewayFailure = $derived(gateways.failure);
 const surfaces = $derived(fleetSurfacesOf(rows, gatewayChecks.map((gateway) => gateway.name)));
 const surfaceGone = $derived(
-  gateways?.ok === true && !surfaces.some((option) => surfaceKey(option) === surfaceKey(surface)),
+  gateways.value !== null && !surfaces.some((option) => surfaceKey(option) === surfaceKey(surface)),
 );
 const visibleSurfaces = $derived(surfaceGone ? [...surfaces, surface] : surfaces);
 const totals = $derived(fleetTotals(rows));
@@ -219,24 +216,6 @@ function surfaceText(option: FleetSurface): string {
 
 function chooseSurface(key: string) {
   surface = visibleSurfaces.find((option) => surfaceKey(option) === key) ?? surface;
-}
-
-$effect(() => {
-  if (workspace.online) {
-    untrack(() => {
-      void loadGateways();
-    });
-  }
-});
-
-async function loadGateways() {
-  await applyLatest(
-    startGatewayRead,
-    () => workspace.health.readGatewayChecks(language),
-    (next) => {
-      gateways = next;
-    },
-  );
 }
 
 const filterOptions = $derived(

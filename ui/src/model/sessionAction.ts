@@ -29,18 +29,6 @@ export async function settleSessionAction(
   }
 }
 
-export async function applyIfOnScreen<T>(
-  target: string,
-  current: () => string,
-  load: () => Promise<T>,
-  apply: (value: T) => void,
-): Promise<void> {
-  const value = await load();
-  if (target === current()) {
-    apply(value);
-  }
-}
-
 export async function runSessionAction(
   name: string,
   action: () => Promise<Failure | null>,

@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Failure } from "../daemon";
 import { applyLatest, latestRequests } from "./latestRequests";
-import {
-  applyIfOnScreen,
-  isSessionBusy,
-  runSessionAction,
-  settleSessionAction,
-} from "./sessionAction";
+import { isSessionBusy, runSessionAction, settleSessionAction } from "./sessionAction";
 
 const refused: Failure = { code: "command_refused", detail: "x" };
 
@@ -205,38 +200,5 @@ describe("settleSessionAction", () => {
       },
     );
     expect(shown).toEqual([refused]);
-  });
-});
-
-describe("applyIfOnScreen", () => {
-  it("applies the value when the session on screen is still the one that was loaded", async () => {
-    const applied: string[] = [];
-    await applyIfOnScreen(
-      "B",
-      () => "B",
-      async () => "data-B",
-      (value) => {
-        applied.push(value);
-      },
-    );
-    expect(applied).toEqual(["data-B"]);
-  });
-
-  it("drops the value when another session came on screen while loading", async () => {
-    const applied: string[] = [];
-    let onScreen = "B";
-    const loading = controlled();
-    const applying = applyIfOnScreen(
-      "B",
-      () => onScreen,
-      () => loading.gate.then(() => "data-B"),
-      (value) => {
-        applied.push(value);
-      },
-    );
-    onScreen = "C";
-    loading.finish();
-    await applying;
-    expect(applied).toEqual([]);
   });
 });

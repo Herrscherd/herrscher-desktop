@@ -1090,6 +1090,8 @@
   "review.title": "Review",
   "review.noSession": "Pick a session to review its changes.",
   "review.loading": "Loading the changes…",
+  "review.offline": "The daemon is offline. The review loads when it is back.",
+  "review.stale": "The daemon is offline. What follows is from the last reading.",
   "review.none": "No changes against the base branch.",
   "review.fileOne": "1 file",
   "review.fileCount": "{files} files",
