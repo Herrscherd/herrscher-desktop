@@ -171,10 +171,11 @@ describe("runCommand en mode fixture", () => {
   it("appelle le daemon hors fixture", async () => {
     vi.stubGlobal("location", { search: "" });
     await runCommand(["usage", "--json"], "fr");
-    expect(invoke).toHaveBeenCalledWith("daemon_command", {
-      argv: ["usage", "--json"],
-      lang: "fr",
-    });
+    expect(invoke).toHaveBeenCalledWith(
+      "daemon_command",
+      { argv: ["usage", "--json"], lang: "fr" },
+      undefined,
+    );
   });
 });
 

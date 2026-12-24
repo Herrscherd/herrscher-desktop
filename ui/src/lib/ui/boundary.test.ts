@@ -186,11 +186,15 @@ const storedValueExceptions: readonly StoredValueException[] = [
   },
 ];
 
-function filesUnder(directory: string, extensions: readonly string[]): string[] {
+function filesUnder(
+  directory: string,
+  extensions: readonly string[],
+  skippedDirectory: string | null = libraryRoot,
+): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      return path === libraryRoot ? [] : filesUnder(path, extensions);
+      return path === skippedDirectory ? [] : filesUnder(path, extensions, skippedDirectory);
     }
     return extensions.some((extension) => entry.name.endsWith(extension)) ? [path] : [];
   });
@@ -340,6 +344,20 @@ function unexcepted(relativePath: string, source: string): string[] {
 
 const svelteSources = filesUnder(sourceRoot, [".svelte"]);
 
+const generatedBindings = join("bridge", "commands.ts");
+
+function handWrittenInvokes(source: string): string[] {
+  return [...source.matchAll(/\binvoke\s*[<(]|import\s*\{[^}]*\binvoke\b/g)].map(
+    (match) => match[0],
+  );
+}
+
+function appSources(): string[] {
+  return filesUnder(sourceRoot, [".ts", ".svelte"], null).filter(
+    (file) => !file.endsWith(".test.ts") && relative(sourceRoot, file) !== generatedBindings,
+  );
+}
+
 describe("app code outside lib/ui", () => {
   it("has screens, scripts and style sheets to check", () => {
     expect(svelteSources.length).toBeGreaterThan(0);
@@ -353,6 +371,24 @@ describe("app code outside lib/ui", () => {
       expect(nativeTags(readFileSync(file, "utf8"))).toEqual([]);
     },
   );
+
+  it.each(appSources().map((file) => [relative(sourceRoot, file), file]))(
+    "%s reaches the daemon only through the generated bindings",
+    (_, file) => {
+      expect(handWrittenInvokes(readFileSync(file, "utf8"))).toEqual([]);
+    },
+  );
+
+  it("finds a hand-written invoke call and its import, and nothing else", () => {
+    expect(handWrittenInvokes('await invoke("daemon_start");')).toEqual(["invoke("]);
+    expect(handWrittenInvokes('await invoke<null>("daemon_start");')).toEqual(["invoke<"]);
+    expect(handWrittenInvokes('import { invoke } from "@tauri-apps/api/core";')).toEqual([
+      "import { invoke",
+    ]);
+    expect(handWrittenInvokes("await commands.daemonStart(); const __TAURI_INVOKE = 1;")).toEqual(
+      [],
+    );
+  });
 
   it.each(
     [svelteSources, scriptFiles(), styleSheets()]

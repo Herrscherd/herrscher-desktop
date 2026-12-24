@@ -1,30 +1,19 @@
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import type {
+  Failure as BridgeFailure,
+  FailureCode as BridgeFailureCode,
+  CommandReply,
+} from "./bridge/commands";
+import { commands } from "./bridge/commands";
 import { fixtureRequested, loadFixture } from "./fixture/gate";
 import type { Language } from "./i18n";
 import type { EventCursor } from "./protocol/types";
 
-export type FailureCode =
-  | "proxy_missing"
-  | "request_invalid"
-  | "pipe_broken"
-  | "daemon_unreachable"
-  | "reply_unreadable"
-  | "command_refused"
-  | "stream_ended"
-  | "listener_gone"
-  | "service_refused"
-  | "service_silent"
-  | "command_silent"
-  | "protocol_unsupported";
+export type { CommandReply };
 
-export interface Failure {
-  code: FailureCode;
-  detail: string;
-}
+export type FailureCode = BridgeFailureCode | "command_refused";
 
-export type CommandReply =
-  | { kind: "done"; text: string; notice: string | null; output: string | null }
-  | { kind: "refused"; reason: string; notice: string | null };
+export type Failure = Omit<BridgeFailure, "code"> & { code: FailureCode };
 
 export type FollowEnd = { kind: "stopped" } | ({ kind: "failed" } & Failure);
 
@@ -43,7 +32,7 @@ export async function runCommand(argv: string[], lang: Language): Promise<Comman
     return fixtureOutcome;
   }
   try {
-    const reply = await invoke<CommandReply>("daemon_command", { argv, lang });
+    const reply = await commands.daemonCommand(argv, lang);
     return { ok: true, reply };
   } catch (error) {
     return { ok: false, failure: asFailure(error) };
@@ -71,7 +60,7 @@ export async function startDaemon(): Promise<StartOutcome> {
     return { ok: true };
   }
   try {
-    await invoke<null>("daemon_start");
+    await commands.daemonStart();
     return { ok: true };
   } catch (error) {
     return { ok: false, failure: asFailure(error) };
@@ -106,9 +95,9 @@ export function followEvents(
     return { ended: new Promise<FollowEnd>(() => undefined), stop: () => Promise.resolve(true) };
   }
   const events = new Channel<string>(onEvent);
-  const ended = invoke<FollowEnd>("daemon_events", { cursor, events }).catch(
-    (error: unknown): FollowEnd => ({ kind: "failed", ...asFailure(error) }),
-  );
-  const stop = () => invoke<boolean>("daemon_events_stop", { followId: events.id });
+  const ended = commands
+    .daemonEvents(cursor, events)
+    .catch((error: unknown): FollowEnd => ({ kind: "failed", ...asFailure(error) }));
+  const stop = () => commands.daemonEventsStop(events.id);
   return { ended, stop };
 }
