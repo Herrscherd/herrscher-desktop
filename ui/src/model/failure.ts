@@ -6,7 +6,7 @@ export function failureLead(failure: Failure, translate: Translate): string {
 }
 
 export function failureDetail(failure: Failure, translate: Translate): string {
-  return detailOrNoDetail(failure.detail, translate);
+  return detailOrNoDetail(failure.code === "reply_unreadable" ? "" : failure.detail, translate);
 }
 
 export function detailOrNoDetail(detail: string, translate: Translate): string {

@@ -57,6 +57,15 @@ describe("failureDetail", () => {
     );
   });
 
+  it("never shows the raw source label of an unreadable reply", () => {
+    expect(failureDetail({ code: "reply_unreadable", detail: "health" }, fr)).toBe(
+      fr("daemon.noDetail"),
+    );
+    expect(failureDetail({ code: "reply_unreadable", detail: "health" }, en)).toBe(
+      en("daemon.noDetail"),
+    );
+  });
+
   it("falls back the same way whatever the code", () => {
     for (const code of codes) {
       expect(failureDetail({ code, detail: "" }, fr)).toBe(fr("daemon.noDetail"));
