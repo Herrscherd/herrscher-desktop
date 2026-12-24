@@ -9,9 +9,11 @@ import type { DaemonResource } from "../src/model/daemonResource.svelte";
 interface Props {
   language: Language;
   resource: DaemonResource<string[]>;
+  emptyReplacesContent?: boolean;
+  paddingCss?: string;
 }
 
-const { language, resource }: Props = $props();
+const { language, resource, emptyReplacesContent = false, paddingCss }: Props = $props();
 provideLocale(untrack(() => language));
 </script>
 
@@ -23,8 +25,10 @@ provideLocale(untrack(() => language));
   readKey="memory.lastRead"
   emptyKey="memory.none"
   isEmpty={(items) => items.length === 0}
+  {emptyReplacesContent}
+  {...(paddingCss === undefined ? {} : { paddingCss })}
 >
   {#snippet content(items)}
-    <Text>{items.join(", ")}</Text>
+    <Text>[content]{items.join(", ")}</Text>
   {/snippet}
 </DaemonSection>

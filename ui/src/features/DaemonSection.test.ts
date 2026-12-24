@@ -26,9 +26,19 @@ async function failed(online = true) {
   return resource;
 }
 
-function page(language: Language, resource: DaemonResource<string[]>): string {
-  return render(DaemonSectionHarness, { props: { language, resource } }).body;
+function page(
+  language: Language,
+  resource: DaemonResource<string[]>,
+  options: { emptyReplacesContent?: boolean; paddingCss?: string } = {},
+): string {
+  return render(DaemonSectionHarness, { props: { language, resource, ...options } }).body;
 }
+
+function paddedCount(body: string): number {
+  return body.split(padded).length - 1;
+}
+
+const padded = "7px 9px";
 
 describe.each(["fr", "en"] as const)("DaemonSection (%s)", (language) => {
   const t = translator(language);
@@ -76,11 +86,44 @@ describe.each(["fr", "en"] as const)("DaemonSection (%s)", (language) => {
     expect(body).toContain(t("memory.none"));
   });
 
+  it("keeps the content of an empty list next to the empty line by default", async () => {
+    const body = page(language, await loaded([]));
+    expect(body).toContain("[content]");
+    expect(body).toContain(t("memory.none"));
+  });
+
+  it("replaces the content of an empty list by the empty line when asked", async () => {
+    const body = page(language, await loaded([]), { emptyReplacesContent: true });
+    expect(body).not.toContain("[content]");
+    expect(body).toContain(t("memory.none"));
+  });
+
+  it("keeps the content of a filled list when the empty line is replaced", async () => {
+    const body = page(language, await loaded(["obsidian"]), { emptyReplacesContent: true });
+    expect(body).toContain("[content]");
+    expect(body).toContain("obsidian");
+    expect(body).not.toContain(t("memory.none"));
+  });
+
   it("shows the failure alone when nothing was read before it", async () => {
     const body = page(language, await failed());
     expect(body).toContain(failureLead(down, t));
     expect(body).toContain(failureDetail(down, t));
     expect(body).not.toContain(t("memory.loading"));
+  });
+
+  it("pads every text state, the stale and date lines included", async () => {
+    const options = { paddingCss: padded };
+    expect(
+      paddedCount(page(language, resourceReading({ ok: true, value: [] }, true), options)),
+    ).toBe(1);
+    expect(
+      paddedCount(page(language, resourceReading({ ok: true, value: [] }, false), options)),
+    ).toBe(1);
+    expect(paddedCount(page(language, await loaded([]), options))).toBe(2);
+    expect(paddedCount(page(language, await failed(), options))).toBe(1);
+    expect(paddedCount(page(language, await loaded(["obsidian"], false), options))).toBe(2);
+    expect(paddedCount(page(language, await loaded(["obsidian"]), options))).toBe(1);
   });
 
   it("keeps the last content under the failure notice", async () => {

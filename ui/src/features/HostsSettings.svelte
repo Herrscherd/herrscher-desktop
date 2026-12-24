@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
 import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import {
   allowAllProjectsCall,
@@ -32,13 +33,11 @@ import {
   sessionsOnHost,
   setMaxSessionsCall,
   setWhenFullCall,
-  staleHostsKey,
 } from "../model/hosts";
-import { applyLatest, latestRequests } from "../model/latestRequests";
-import type { Listing, Reading } from "../model/listing";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
-import { type SessionListing, skippedNoticeOf } from "../model/sessions";
+import { skippedNoticeOf } from "../model/sessions";
 import { sendCall, type VerbCall } from "../verbs/call";
+import DaemonSection from "./DaemonSection.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -49,7 +48,6 @@ let { daemonOnline }: Props = $props();
 const emptyDraft: HostDraft = { name: "", ssh: "", workspace: "", projects: "" };
 
 const { language, t } = useLocale();
-let listing = $state<Listing<HostRow> | null>(null);
 let showTerminal = $state(false);
 let adding = $state(false);
 let draft = $state<HostDraft>({ ...emptyDraft });
@@ -67,7 +65,6 @@ let capDraft = $state("0");
 let capFailure = $state<Failure | null>(null);
 let projectsDraft = $state("");
 let projectsFailure = $state<Failure | null>(null);
-let sessionRows = $state<Reading<SessionListing> | null>(null);
 let moveSessionName = $state("");
 let moveHostName = $state("");
 let moveFailure = $state<Failure | null>(null);
@@ -76,17 +73,16 @@ let hostFailure = $state<Failure | null>(null);
 let actionFailure = $state<Failure | null>(null);
 let actionDone = $state<string | null>(null);
 let busy = $state(false);
-const startLoad = latestRequests();
-const startSessionRows = latestRequests();
+const hostListing = daemonResource(() => loadHostRows(language).then(readingOfListing), { online: () => daemonOnline });
+const sessionRead = daemonResource(() => loadSessionRows(language), { online: () => daemonOnline });
 
-const hosts = $derived(listing?.ok ? hostTable(listing.items) : []);
-const sessionHosts = $derived(sessionRows === null ? null : sessionHostsOf(sessionRows));
+const hosts = $derived(hostListing.value === null ? [] : hostTable(hostListing.value));
+const sessionHosts = $derived(sessionRead.value === null ? null : sessionHostsOf({ ok: true, value: sessionRead.value }));
+const skippedNotice = $derived(skippedNoticeOf(sessionRead.value?.skipped ?? 0));
 const remoteHosts = $derived(remoteHostsOf(hosts));
 const selectedRemote = $derived(remoteHosts.find((host) => host.name === policyHost) ?? remoteHosts[0] ?? null);
-const staleKey = $derived(staleHostsKey(daemonOnline, listing));
 const shownKey = $derived(presented !== null && presentedFor === draftFingerprint(draft) ? presented : null);
-const moveSessions = $derived(sessionRows?.ok ? sessionRows.value.sessions.filter((session) => session.status !== "archived") : []);
-const skippedNotice = $derived(skippedNoticeOf(sessionRows?.ok ? sessionRows.value.skipped : 0));
+const moveSessions = $derived(sessionRead.value?.sessions.filter((session) => session.status !== "archived") ?? []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
   { key: "load", label: t("hosts.col.load"), width: "var(--size-162)", hideWhenCompact: true },
@@ -126,14 +122,6 @@ function sessionCount(host: HostRow): number | null {
 const capOptions = $derived(remoteHosts.map((host) => ({ value: host.name, label: host.name })));
 
 $effect(() => {
-  if (daemonOnline) {
-    untrack(() => {
-      void load();
-    });
-  }
-});
-
-$effect(() => {
   if (!remoteHosts.some((host) => host.name === policyHost)) {
     policyHost = remoteHosts[0]?.name ?? "";
   }
@@ -164,15 +152,8 @@ $effect(() => {
   });
 });
 
-async function load() {
-  await Promise.all([
-    applyLatest(startLoad, () => loadHostRows(language), (next) => {
-      listing = next;
-    }),
-    applyLatest(startSessionRows, () => loadSessionRows(language), (next) => {
-      sessionRows = next;
-    }),
-  ]);
+async function refresh() {
+  await Promise.all([hostListing.reload(), sessionRead.reload()]);
 }
 
 function run(call: VerbCall): Promise<CommandOutcome> {
@@ -182,7 +163,7 @@ function run(call: VerbCall): Promise<CommandOutcome> {
     },
     async () => {
       const outcome = await sendCall(call, language);
-      await load();
+      await refresh();
       return outcome;
     },
   );
@@ -431,20 +412,14 @@ async function settleAction(call: VerbCall) {
       </Stack>
     </Card>
   {/if}
-  {#if staleKey !== null}
-    <Notice lead={t(staleKey)} />
+  {#if hostListing.stale}
+    <Notice lead={t("hosts.stale")} />
   {/if}
   {#if skippedNotice !== null}
     <Notice lead={t(skippedNotice.key, skippedNotice.params)} />
   {/if}
-  {#if listing === null}
-    <Text tone="di">{daemonOnline ? t("hosts.loading") : t("hosts.offline")}</Text>
-  {:else if !listing.ok}
-    <Notice
-      lead={failureLead(listing.failure, t)}
-      detail={failureDetail(listing.failure, t)}
-    />
-  {:else}
+  <DaemonSection resource={hostListing} loadingKey="hosts.loading" offlineKey="hosts.offline">
+    {#snippet content()}
     <DataTable
       label={t("hosts.tableLabel")}
       {columns}
@@ -553,8 +528,9 @@ async function settleAction(call: VerbCall) {
     {#if actionDone !== null}
       <Preformatted text={actionDone} />
     {/if}
-    {#if listing.items.length === 0}
+    {#if hosts.length === 0}
       <Text size="xs" tone="di">{t("hosts.none")}</Text>
     {/if}
-  {/if}
+    {/snippet}
+  </DaemonSection>
 </Stack>
