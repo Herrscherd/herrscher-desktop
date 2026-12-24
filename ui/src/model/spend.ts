@@ -1,4 +1,4 @@
-import { family, text as textParam } from "../verbs/declare";
+import { usageRange } from "../verbs/families";
 import { parseSpendReport, type SpendGap, spendGaps } from "./approvals";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -124,7 +124,4 @@ export function barHeight(cost: number, buckets: readonly SpendBucket[]): number
   return peak === 0 ? 0 : cost / peak;
 }
 
-export const dailySpendVerb = family("usage").read("", parseDailySpend, {
-  json: true,
-  params: { range: textParam(true) },
-});
+export const dailySpendVerb = usageRange.read("", parseDailySpend);
