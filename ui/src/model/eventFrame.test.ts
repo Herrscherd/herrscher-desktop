@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EventTypeValues } from "../protocol/constants";
-import {
-  decodeEventFrame,
-  decodeEventLine,
-  type EventType,
-  isAppFeedLine,
-  newerProtocolOf,
-} from "./eventFrame";
+import { decodeEventFrame, decodeEventLine, type EventType, isAppFeedLine } from "./eventFrame";
 
 const envelope = { protocol: 2, session: "fix-auth", seq: 1 };
 
@@ -501,32 +495,6 @@ describe("unknown types", () => {
       protocol: 2,
       raw,
     });
-  });
-});
-
-describe("protocol version", () => {
-  it("flags a frame whose protocol is newer than the app", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk", protocol: 3, seq: 1 }))).toBe(3);
-  });
-
-  it("flags a newer protocol even on a type the app does not know", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "future_event", protocol: 4 }))).toBe(4);
-  });
-
-  it("accepts the protocol of the app", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk", protocol: 2 }))).toBeNull();
-  });
-
-  it("accepts an older protocol", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk", protocol: 1 }))).toBeNull();
-  });
-
-  it("accepts a frame without protocol", () => {
-    expect(newerProtocolOf(decodeEventFrame({ t: "chunk" }))).toBeNull();
-  });
-
-  it("does not flag a malformed line", () => {
-    expect(newerProtocolOf(decodeEventLine("[]"))).toBeNull();
   });
 });
 

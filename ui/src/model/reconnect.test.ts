@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followRetryDelay, retryDelay } from "./reconnect";
+import { followRetryDelay, retriesAutomatically, retryDelay } from "./reconnect";
 
 describe("retryDelay", () => {
   it("doubles after each failed attempt", () => {
@@ -37,5 +37,16 @@ describe("followRetryDelay", () => {
 
   it("treats a nonsense failure count as the first one", () => {
     expect(followRetryDelay(-3, withoutJitter)).toBe(2000);
+  });
+});
+
+describe("retriesAutomatically", () => {
+  it("does not retry a daemon that speaks another protocol", () => {
+    expect(retriesAutomatically("protocol_unsupported")).toBe(false);
+  });
+
+  it("retries every other failure", () => {
+    expect(retriesAutomatically("daemon_unreachable")).toBe(true);
+    expect(retriesAutomatically("stream_ended")).toBe(true);
   });
 });

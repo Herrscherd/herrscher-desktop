@@ -9,3 +9,12 @@ pub enum Language {
     /// French, tag `fr`.
     Fr,
 }
+
+impl Language {
+    pub(crate) const fn tag(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Fr => "fr",
+        }
+    }
+}

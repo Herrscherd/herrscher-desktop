@@ -354,24 +354,25 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
     {#if workspace.followFailure && !offline}
       <Column>
         <Card tone="warn">
-          <Step glyph={Unplug} tone="warn">{t("conversation.followLost")}</Step>
+          <Step glyph={Unplug} tone="warn"
+            >{workspace.followFailure.code === "protocol_unsupported"
+              ? failureLead(workspace.followFailure, t)
+              : t("conversation.followLost")}</Step
+          >
         </Card>
       </Column>
     {/if}
     {#if workspace.appFollowLost && !offline}
       <Column>
         <Card tone="warn">
-          <Step glyph={Unplug} tone="warn">{t("conversation.appFollowLost")}</Step>
+          <Step glyph={Unplug} tone="warn"
+            >{workspace.appFollowRefused ? t("failure.protocol_unsupported") : t("conversation.appFollowLost")}</Step
+          >
         </Card>
       </Column>
     {/if}
-    {#if workspace.newerProtocol !== null || workspace.unknownEventTypes.length > 0 || workspace.malformedEvent}
+    {#if workspace.unknownEventTypes.length > 0 || workspace.malformedEvent}
       <Column>
-        {#if workspace.newerProtocol !== null}
-          <Card tone="warn">
-            <Step glyph={CircleAlert} tone="warn">{t("events.protocolNewer", { version: workspace.newerProtocol })}</Step>
-          </Card>
-        {/if}
         {#if workspace.unknownEventTypes.length > 0}
           <Card tone="warn">
             <Step glyph={CircleAlert} tone="warn">{t("events.unknownTypes", { types: workspace.unknownEventTypes.join(", ") })}</Step>
