@@ -1091,6 +1091,7 @@
   "review.title": "Revue",
   "review.noSession": "Choisis une session pour revoir ses changements.",
   "review.loading": "Chargement des changements…",
+  "review.offline": "Le démon est hors ligne. La revue se charge à son retour.",
   "review.none": "Aucun changement par rapport à la branche de base.",
   "review.fileOne": "1 fichier",
   "review.fileCount": "{files} fichiers",

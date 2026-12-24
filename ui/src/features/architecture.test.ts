@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const featuresDirectory = fileURLToPath(new URL(".", import.meta.url));
-const retiringViews: readonly string[] = ["FleetView.svelte", "ReviewView.svelte"];
 const oldReadPattern = /\b(applyLatest|latestRequests)\b/;
 
 function featureViews(): string[] {
@@ -17,13 +16,7 @@ function usesOldReadPattern(name: string): boolean {
 }
 
 describe("features architecture", () => {
-  const users = featureViews().filter(usesOldReadPattern);
-
-  it("keeps applyLatest and latestRequests out of every view except the ones waiting to be retired", () => {
-    expect(users.filter((name) => !retiringViews.includes(name))).toEqual([]);
-  });
-
-  it("fails once a view listed as waiting to be retired no longer uses the old pattern", () => {
-    expect(retiringViews.filter((name) => !users.includes(name))).toEqual([]);
+  it("keeps applyLatest and latestRequests out of every view", () => {
+    expect(featureViews().filter(usesOldReadPattern)).toEqual([]);
   });
 });

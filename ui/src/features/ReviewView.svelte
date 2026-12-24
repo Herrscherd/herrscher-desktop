@@ -49,12 +49,13 @@ import { agentInitial } from "../model/agents";
 import { checkLabel } from "../model/checkLabel";
 import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShortcuts";
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
+import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { formatDateTime } from "../model/format";
-import { latestReads } from "../model/latestRequests";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { type ListboxMoveAction, moveActive, reviewKeyAction } from "../model/listbox";
+import type { Reading } from "../model/listing";
 import {
   type ChecksState,
   loadPullRequestDetails,
@@ -82,6 +83,7 @@ import {
 } from "../model/review";
 import { loadChecks, openPullRequest, replyToThread, resolveThread, sendToAgent } from "../model/reviewActions";
 import { ageOf, reviewersOf } from "../model/reviewers";
+import { reviewLoadOf } from "../model/reviewLoad";
 import {
   fileLevelThreads,
   loadThreads,
@@ -114,11 +116,6 @@ interface Review {
   commitsFailure: Failure | null;
 }
 
-type Load =
-  | { state: "loading" }
-  | { state: "ready"; review: Review }
-  | { state: "failed"; failure: Failure };
-
 type Tab = "files" | "conversation" | "checks" | "commits";
 type View = "unified" | "split";
 
@@ -134,8 +131,14 @@ const name = $derived(workspace.selectedName);
 const session = $derived(workspace.selected);
 const sessionProject = $derived(session === null ? "" : session.project === "" ? t("session.noProject") : session.project);
 const sessionTaskTitle = $derived(session === null ? "" : titleOf(session));
-let load = $state<Load>({ state: "loading" });
-const reviewReads = latestReads();
+const reviewRead = daemonResource(() => readReview(name ?? ""), {
+  online: () => workspace.online && name !== null,
+  key: () => name ?? "",
+  abandonAfter: readAbandonMilliseconds,
+});
+const load = $derived(
+  reviewLoadOf({ named: name !== null, online: workspace.online, value: reviewRead.value, failure: reviewRead.failure }),
+);
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const openThreads = $derived(load.state === "ready" ? openThreadCount(load.review.threads) : 0);
 const commentedPaths = $derived(
@@ -195,7 +198,6 @@ $effect(() => {
   if (target === null) {
     return;
   }
-  load = { state: "loading" };
   picked = null;
   query = "";
   tab = untrack(() => initialTab);
@@ -204,26 +206,11 @@ $effect(() => {
   commitMessage = "";
   discarding = null;
   actionFailure = null;
-  let stale = false;
-  const fetchReview = () => {
-    void reviewReads.apply(
-      () => readReview(target),
-      (outcome) => {
-        if (!stale) {
-          load = outcome;
-        }
-      },
-    );
-  };
-  fetchReview();
-  const timer = setInterval(() => reviewReads.whenIdle(fetchReview), reviewRefreshMilliseconds);
-  return () => {
-    stale = true;
-    clearInterval(timer);
-  };
 });
 
-async function readReview(target: string): Promise<Load> {
+$effect(() => reviewRead.refreshEvery(reviewRefreshMilliseconds));
+
+async function readReview(target: string): Promise<Reading<Review>> {
   const [changes, threads, show, git, commits] = await Promise.all([
     loadChanges(target, language),
     loadThreads(target, language),
@@ -232,26 +219,26 @@ async function readReview(target: string): Promise<Load> {
     loadCommits(target, language),
   ]);
   if (!changes.ok) {
-    return { state: "failed", failure: changes.failure };
+    return { ok: false, failure: changes.failure };
   }
   if (!threads.ok) {
-    return { state: "failed", failure: threads.failure };
+    return { ok: false, failure: threads.failure };
   }
   if (!show.ok) {
-    return { state: "failed", failure: show.failure };
+    return { ok: false, failure: show.failure };
   }
   const pullRequest = show.value.recorded ? show.value.pullRequest : null;
   const checks = pullRequest === null ? { ok: true as const, value: [] } : await loadChecks(target, language);
   if (!checks.ok) {
-    return { state: "failed", failure: checks.failure };
+    return { ok: false, failure: checks.failure };
   }
   const details = pullRequest === null ? { ok: true as const, value: null } : await loadPullRequestDetails(target, language);
   if (!details.ok) {
-    return { state: "failed", failure: details.failure };
+    return { ok: false, failure: details.failure };
   }
   return {
-    state: "ready",
-    review: {
+    ok: true,
+    value: {
       changes: changes.value,
       threads: threads.value,
       pullRequest,
@@ -265,17 +252,6 @@ async function readReview(target: string): Promise<Load> {
   };
 }
 
-async function refresh(target: string) {
-  await reviewReads.applyOnScreen(
-    target,
-    () => name ?? "",
-    () => readReview(target),
-    (next) => {
-      load = next;
-    },
-  );
-}
-
 async function runAction(action: () => Promise<Failure | null>, target: string, after: () => void = () => {}) {
   const outcome = await runSessionAction(target, action);
   if (outcome.status === "busy") {
@@ -285,7 +261,7 @@ async function runAction(action: () => Promise<Failure | null>, target: string, 
     target,
     () => name ?? "",
     outcome.failure,
-    refresh,
+    () => reviewRead.reload(),
     (failure) => {
       actionFailure = failure;
     },
@@ -509,6 +485,10 @@ function onkeydown(event: KeyboardEvent) {
     <Stack padding={4}>
       <Text size="md" tone="di">{t("review.loading")}</Text>
     </Stack>
+  {:else if load.state === "offline"}
+    <Stack padding={4}>
+      <Text size="md" tone="di">{t("review.offline")}</Text>
+    </Stack>
   {:else if load.state === "failed"}
     <Stack padding={4}>
       <Notice
@@ -517,6 +497,16 @@ function onkeydown(event: KeyboardEvent) {
       />
     </Stack>
   {:else}
+    {#if load.failure !== null}
+      <Stack padding={4}>
+        <Notice lead={failureLead(load.failure, t)} detail={failureDetail(load.failure, t)} />
+      </Stack>
+    {/if}
+    {#if reviewRead.stale}
+      <Stack padding={4}>
+        <Notice lead={t("daemon.stale")} />
+      </Stack>
+    {/if}
     {#snippet threadCard(thread: ReviewThread, indent: string)}
       <Stack paddingCss={indent}>
         <Card dense surface="raised" fid="review-thread-card">
