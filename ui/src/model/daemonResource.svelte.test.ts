@@ -169,6 +169,19 @@ describe("keyed daemonResource", () => {
     expect(view.resource().value).toBe("value b");
   });
 
+  it("keeps no value of the previous key when the new key fails", async () => {
+    const view = keyed("a", async (key) =>
+      key === "a"
+        ? { ok: true, value: "value a" }
+        : { ok: false, failure: { code: "daemon_unreachable", detail: "socket" } },
+    );
+    await view.settle();
+    await view.setKey("b");
+    expect(view.resource().failure).not.toBeNull();
+    expect(view.resource().value).toBeNull();
+    expect(view.resource().readAt).toBeNull();
+  });
+
   it("never shows the previous key's value, even before the effects run", async () => {
     const view = keyed("a");
     await view.settle();
