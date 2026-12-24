@@ -163,7 +163,7 @@ function dateTimeText(instant: number): string {
   {/snippet}
   {#if tab === "session"}
     <Stack direction="column" gapCss="var(--space-14)">
-      <SessionGitBlock name={session.name} pr={pullRequestSummary} />
+      <SessionGitBlock name={session.name} pr={pullRequestSummary} daemonOnline={workspace.online} />
       <Stack direction="column" paddingCss="var(--space-4) 0">
         <Separator />
       </Stack>

@@ -17,9 +17,10 @@ interface PullRequestSummary {
 interface Props {
   name: string;
   pr: PullRequestSummary | null;
+  daemonOnline: boolean;
 }
 
-let { name, pr }: Props = $props();
+let { name, pr, daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 let composing = $state(false);
@@ -29,8 +30,6 @@ let failure = $state<Failure | null>(null);
 
 const refreshMilliseconds = 30_000;
 const busy = $derived(isSessionBusy(name));
-const pushed = $derived(git?.pushed === true && git.ahead === 0);
-const nothingToCommit = $derived(changes === null || changes.totals.files === 0);
 const reads = daemonResource(
   async () => {
     const [gitReading, commitsReading, changesReading] = await Promise.all([
@@ -47,11 +46,13 @@ const reads = daemonResource(
       },
     };
   },
-  { online: () => true, key: () => name, abandonAfter: readAbandonMilliseconds },
+  { online: () => daemonOnline, key: () => name, abandonAfter: readAbandonMilliseconds },
 );
 const git = $derived<SessionGit | null>(reads.value?.git ?? null);
 const commits = $derived<SessionCommits | null>(reads.value?.commits ?? null);
 const changes = $derived<ReviewChanges | null>(reads.value?.changes ?? null);
+const pushed = $derived(git?.pushed === true && git.ahead === 0);
+const nothingToCommit = $derived(changes === null || changes.totals.files === 0);
 
 $effect(() => {
   void name;

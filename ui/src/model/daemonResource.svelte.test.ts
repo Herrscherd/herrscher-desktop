@@ -111,7 +111,10 @@ interface Keyed {
 
 function keyed(
   initialKey: string,
-  answer: (key: string) => Promise<Reading<string>> = async (key) => ({ ok: true, value: `value ${key}` }),
+  answer: (key: string) => Promise<Reading<string>> = async (key) => ({
+    ok: true,
+    value: `value ${key}`,
+  }),
   initialOnline = true,
 ): Keyed {
   let online = $state(initialOnline);
@@ -194,7 +197,9 @@ describe("keyed daemonResource", () => {
 
   it("ignores a late answer of the previous key", async () => {
     const late = gate<Reading<string>>();
-    const view = keyed("a", (key) => (key === "a" ? late.promise : Promise.resolve({ ok: true, value: "value b" })));
+    const view = keyed("a", (key) =>
+      key === "a" ? late.promise : Promise.resolve({ ok: true, value: "value b" }),
+    );
     await view.setKey("b");
     late.open({ ok: true, value: "value a" });
     await view.settle();
@@ -209,7 +214,10 @@ describe("keyed daemonResource", () => {
         ? late.promise
         : Promise.resolve(
             failA
-              ? { ok: false as const, failure: { code: "daemon_unreachable" as const, detail: "socket" } }
+              ? {
+                  ok: false as const,
+                  failure: { code: "daemon_unreachable" as const, detail: "socket" },
+                }
               : { ok: true as const, value: "value a" },
           ),
     );
