@@ -25,7 +25,7 @@ import { loadChangesSummary, type ReviewChanges } from "../model/review";
 import { loadSessionGit, type SessionGit } from "../model/sessionGit";
 import { type Session, titleOf } from "../model/sessions";
 import type { SideTab } from "../model/subagents";
-import { isLive, type ThreadRow, type ThreadState } from "../model/threads";
+import { canBeStopped, isLive, type ThreadRow, type ThreadState } from "../model/threads";
 import LineDelta from "./LineDelta.svelte";
 import { lineageRowText, runningText } from "./lineageRowText";
 import PreviousAgents from "./PreviousAgents.svelte";
@@ -42,6 +42,7 @@ interface Props {
   rows: ThreadRow[];
   session: Session;
   state: ThreadState;
+  stopping: boolean;
   launcher: string;
   info: SessionInfo | null;
   models: ReadonlyMap<string, string>;
@@ -60,6 +61,7 @@ let {
   rows,
   session,
   state: sessionState,
+  stopping,
   launcher,
   info,
   models,
@@ -196,8 +198,8 @@ const cost = $derived(session.usage === null ? null : formatDollars(session.usag
     </Fields>
     <Stack direction="row" gap={2} fid="lignee-actions">
       <Button variant="outline" size="sm" grow icon={CornerUpLeft} iconSize={13} onclick={onroot}>{t("lineage.bringBack")}</Button>
-      {#if sessionState === "working"}
-        <Button variant="outline" size="sm" icon={Square} iconSize={12} label={t("lineage.stopLabel")} onclick={onstop}>{t("lineage.stop")}</Button>
+      {#if canBeStopped(sessionState)}
+        <Button variant="outline" size="sm" icon={Square} iconSize={12} label={t("lineage.stopLabel")} disabled={stopping} onclick={onstop}>{t("lineage.stop")}</Button>
       {/if}
     </Stack>
   {:else if tab === "context"}

@@ -125,6 +125,7 @@
   "composer.attachment.no_private_folder": "Aucun dossier privé pour préparer les fichiers sur cette machine.",
   "composer.attachment.not_copied": "{detail} n’a pas pu être copié. Vérifie la place libre sur le disque.",
   "composer.refused": "Envoi refusé",
+  "composer.interruptRefused": "Arrêt refusé",
   "panel.label": "Détails de la session",
   "panel.show": "Afficher les détails",
   "panel.hide": "Masquer les détails",

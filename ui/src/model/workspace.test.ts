@@ -928,9 +928,36 @@ describe("Workspace during a running turn", () => {
     await workspace.interrupt();
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
+      interrupt: true,
       kind: "refused",
       reason: "no turn",
     });
+  });
+
+  it("shows a refused interrupt even when refused messages are muted", async () => {
+    await openRunningTurn();
+    outcomes = { interrupt: refusedWith("no turn") };
+    workspace.mutedNotices = ["send.refused"];
+    await workspace.interrupt();
+    expect(workspace.sendNoticeFor(sessionName)?.interrupt).toBe(true);
+  });
+
+  it("interrupts a session once however fast it is asked, and again once answered", async () => {
+    await openRunningTurn();
+    let answer: (outcome: CommandOutcome) => void = () => {};
+    scriptedReplies.interrupt = new Promise((resolve) => (answer = resolve));
+    const first = workspace.interrupt();
+    await workspace.interrupt();
+    expect(workspace.isInterrupting(sessionName)).toBe(true);
+    expect(workspace.isInterrupting("other")).toBe(false);
+    answer(refusedWith("no turn"));
+    await first;
+    expect(commandCalls("interrupt")).toHaveLength(1);
+    expect(workspace.isInterrupting(sessionName)).toBe(false);
+    scriptedReplies = {};
+    await workspace.interrupt();
+    expect(commandCalls("interrupt")).toHaveLength(2);
+    expect(workspace.sendNoticeFor(sessionName)).toBeNull();
   });
 
   it("keeps a send failure on the session it was sent to", async () => {

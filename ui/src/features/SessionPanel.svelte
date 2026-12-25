@@ -370,7 +370,7 @@ function dateTimeText(instant: number): string {
           <Button variant="secondary" size="sm" onclick={() => workspace.select(lineage.parent.name)}>
             {t("lineage.bringBack")}
           </Button>
-          <Button variant="ghost" size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(session.name)}>
+          <Button variant="ghost" size="sm" label={t("lineage.stopLabel")} disabled={workspace.isInterrupting(session.name)} onclick={() => void workspace.interrupt(session.name)}>
             {t("lineage.stop")}
           </Button>
         </Stack>

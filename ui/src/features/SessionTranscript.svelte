@@ -25,7 +25,7 @@ import { capKindOf, spendOf } from "../model/cap";
 import { agentPaints } from "../model/channel";
 import { Dictation, speechRecognizerOf, withHeard } from "../model/dictation.svelte";
 import { isTurnRunning } from "../model/events";
-import { detailOrNoDetail, failureLead } from "../model/failure";
+import { failureLead } from "../model/failure";
 import { launcherNameOf } from "../model/launcher";
 import { inlineRuns } from "../model/markdown";
 import { contextRatio } from "../model/overview";
@@ -45,6 +45,7 @@ import GatewayMark from "./GatewayMark.svelte";
 import HostPicker from "./HostPicker.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import RichRuns from "./RichRuns.svelte";
+import SendNoticeCard from "./SendNoticeCard.svelte";
 import SessionApprovals from "./SessionApprovals.svelte";
 import SessionModel from "./SessionModel.svelte";
 import { capComposerLabel } from "./status";
@@ -245,16 +246,7 @@ $effect(() => {
 {/if}
 {@render notices?.()}
 {#if workspace.visibleSendNotice}
-  <Column>
-    <Card tone="err">
-      <Text size="md" weight={500} tone="fg">{t("composer.refused")}</Text>
-      <Text size="md" tone="mu">
-        {workspace.visibleSendNotice.kind === "refused"
-          ? detailOrNoDetail(workspace.visibleSendNotice.reason, t)
-          : failureLead(workspace.visibleSendNotice.failure, t)}
-      </Text>
-    </Card>
-  </Column>
+  <Column><SendNoticeCard notice={workspace.visibleSendNotice} /></Column>
 {/if}
 {#if dictation.failure !== null}
   <Column>

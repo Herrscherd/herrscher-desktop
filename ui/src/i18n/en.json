@@ -125,6 +125,7 @@
   "composer.attachment.no_private_folder": "No private folder to prepare the files on this machine.",
   "composer.attachment.not_copied": "{detail} could not be copied. Check the free disk space.",
   "composer.refused": "Send refused",
+  "composer.interruptRefused": "Stop refused",
   "panel.label": "Session details",
   "panel.show": "Show details",
   "panel.hide": "Hide details",

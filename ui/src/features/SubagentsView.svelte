@@ -47,7 +47,7 @@ import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
 import { parentChain, type SideTab, subagentIn, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
-import { threadRows, threadState } from "../model/threads";
+import { canBeStopped, threadRows, threadState } from "../model/threads";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
@@ -57,6 +57,7 @@ import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import SalonMembers from "./SalonMembers.svelte";
 import SalonsColumn from "./SalonsColumn.svelte";
+import SendNoticeCard from "./SendNoticeCard.svelte";
 import SessionActions from "./SessionActions.svelte";
 import SessionTranscript from "./SessionTranscript.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
@@ -151,6 +152,7 @@ const focusBanner = $derived.by(() => {
     .join(", ");
 });
 const focusState = $derived(threads.find((row) => row.session.name === focus)?.state ?? "unknown");
+const stopNotice = $derived(threadShown ? workspace.sendNoticeFor(focus) : null);
 const focusFacts = $derived.by(() => {
   const percent = contextPercent(focus);
   const cost = focusSession?.usage?.cost ?? 0;
@@ -268,13 +270,16 @@ onDestroy(() => salon.close());
 {/snippet}
 
 {#snippet notices()}
+  {#if stopNotice !== null}
+    <Stack paddingCss="0 var(--space-14)"><SendNoticeCard notice={stopNotice} /></Stack>
+  {/if}
   {#if actionFailure !== ""}
-    <Card tone="err"><Text size="md" tone="fg">{actionFailure}</Text></Card>
+    <Stack paddingCss="0 var(--space-14)"><Card tone="err"><Text size="md" tone="fg">{actionFailure}</Text></Card></Stack>
   {/if}
   {#if linkStates.includes("lost")}
-    <Card tone="warn"><Step glyph={Unplug} tone="warn">{t("salon.lost")}</Step></Card>
+    <Stack paddingCss="0 var(--space-14)"><Card tone="warn"><Step glyph={Unplug} tone="warn">{t("salon.lost")}</Step></Card></Stack>
   {:else if linkStates.includes("reconnecting")}
-    <Text size="xs" tone="warn">{t("salon.reconnecting")}</Text>
+    <Stack paddingCss="0 var(--space-14)"><Text size="xs" tone="warn">{t("salon.reconnecting")}</Text></Stack>
   {/if}
 {/snippet}
 
@@ -364,6 +369,7 @@ onDestroy(() => salon.close());
               rows={threads}
               session={focusSession}
               state={focusState}
+              stopping={workspace.isInterrupting(focus)}
               launcher={focusLauncher}
               info={workspace.infoOf(focus)}
               models={modelNames}
@@ -414,8 +420,8 @@ onDestroy(() => salon.close());
                   active={focusFollowed}
                   onclick={() => workspace.toggleFollowedThread(focus)}
                 />
-                {#if focusState === "working"}
-                  <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
+                {#if canBeStopped(focusState)}
+                  <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} disabled={workspace.isInterrupting(focus)} onclick={() => void workspace.interrupt(focus)} />
                 {/if}
                 <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
               {/snippet}

@@ -48,6 +48,20 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "un sous-agent qui attend un accord peut être arrêté, et le refus du démon se voit",
+    async (page) => {
+      await open(page, "SubagentsFil");
+      await sidebar(page)
+        .getByRole("button", { name: /^schema-draft/ })
+        .click();
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "visible" });
+      await button(page, "schema-draft, voir la lignée").click();
+      await button(page, "Arrêter le sous-agent").first().click();
+      await seen(page, "Arrêt refusé");
+      await seen(page, "fixture: session interrupt --name=schema-draft");
+    },
+  ],
+  [
     "la recherche déplie la session dont un sous-agent porte le nom cherché",
     async (page) => {
       await open(page, "SubagentsSalon");
