@@ -192,7 +192,7 @@ onDestroy(() => salon.close());
       title={titleOf(parentSession)}
     />
     {#if !threadShown}
-      <Stack direction="row" marginCss="0 0 0 var(--space-8)"><Segmented
+      <Stack direction="row" marginCss="0 0 0 var(--space-8)" minWidthCss="max-content"><Segmented
         label={t("conversation.label")}
         options={[
           { value: "conversation", label: t("conversation.tab") },
@@ -207,7 +207,7 @@ onDestroy(() => salon.close());
       /></Stack>
     {/if}
     {#if workspace.awaitingApproval(parent)}
-      <Stack direction="row" marginCss="0 0 0 var(--space-4)"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
+      <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
     {/if}
     <Spacer />
     <SessionActions
