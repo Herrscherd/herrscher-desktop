@@ -80,6 +80,10 @@ export function subagentTree(sessions: Session[], root: string): SubagentRow[] {
   return treeBelow(sessions, indexByName(sessions), root);
 }
 
+export function subagentIn(sessions: Session[], root: string, name: string): Session | null {
+  return subagentTree(sessions, root).find((row) => row.session.name === name)?.session ?? null;
+}
+
 export function rootOf(sessions: Session[], name: string): string {
   return parentChain(sessions, name).at(0)?.name ?? name;
 }

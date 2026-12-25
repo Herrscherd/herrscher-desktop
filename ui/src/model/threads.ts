@@ -34,7 +34,7 @@ export function threadRows(
   sessions: Session[],
   root: string,
   signalsOf: (name: string) => SessionSignals,
-  shown: (state: ThreadState) => boolean = () => true,
+  shown: (state: ThreadState, name: string) => boolean = () => true,
 ): ThreadRow[] {
   const paints = agentPaints(sessions, root);
   const rows = subagentTree(sessions, root)
@@ -44,7 +44,11 @@ export function threadRows(
       state: threadState(session, signalsOf(session.name)),
       paint: paints.get(session.name) ?? null,
     }))
-    .filter((row) => shown(row.state));
+    .filter((row) => shown(row.state, row.session.name));
   const lasts = lastFlags(rows);
   return rows.map((row, index) => ({ ...row, last: lasts[index] ?? true }));
+}
+
+export function listedState({ session, state }: Pick<ThreadRow, "session" | "state">): ThreadState {
+  return session.taskDone === true && !isLive(state) ? "done" : state;
 }

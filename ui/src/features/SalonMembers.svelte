@@ -49,22 +49,24 @@ const dotTones: Record<ThreadState, "info" | "warn" | "idle"> = {
 const { language, t } = useLocale();
 const principalLive = $derived(isLive(principalState));
 const live = $derived(rows.filter((row) => isLive(row.state)));
-const resting = $derived(rows.filter((row) => !isLive(row.state) && row.state !== "archived"));
+const quiet = $derived(rows.filter((row) => !isLive(row.state) && row.state !== "archived"));
+const reviewers = $derived(quiet.filter((row) => row.session.role === "review"));
+const resting = $derived(quiet.filter((row) => row.session.role !== "review"));
 const activeCount = $derived(live.length + (principalLive ? 1 : 0));
-const count = $derived(1 + live.length + resting.length + humans.length);
+const count = $derived(1 + live.length + quiet.length + humans.length);
 
 function joined(parts: string[]): string {
   return parts.filter((part) => part !== "").join(", ");
 }
 
 function rowDetail(row: ThreadRow): string {
-  const word = t(threadWords[row.state]);
+  const word = row.state === "ready" ? t("salon.notStarted") : t(threadWords[row.state]);
   if (row.state === "awaiting") {
     return word;
   }
   const percent = contextPercent(row.session.name);
   if (row.state === "working" && percent !== null) {
-    return joined([word, t("salon.contextUse", { percent })]);
+    return joined([row.session.activity ?? word, t("salon.contextUse", { percent })]);
   }
   return joined([models.get(row.session.name) ?? "", word]);
 }
@@ -73,10 +75,15 @@ function surfaceOf(origin: string): { surface: string; channel: string } {
   return titleParts(gatewayTitle(gatewayChecks, origin, gatewayLabel(origin)));
 }
 
+function perAgentThreads(kind: string): boolean {
+  return gatewayChecks.some((check) => check.name === kind && check.threadPerAgent === true);
+}
+
 function presenceText(human: HumanPresence): string {
-  const places = human.origins.map((origin) =>
-    origin === null ? t("salon.onApp") : t("salon.onGateway", { gateway: surfaceOf(origin).surface }),
-  );
+  const places = [
+    ...(human.onApp ? [t("salon.onApp")] : []),
+    ...human.gateways.map((origin) => t("salon.onGateway", { gateway: surfaceOf(origin).surface })),
+  ];
   return new Intl.ListFormat(language, { type: "conjunction" }).format(places);
 }
 </script>
@@ -113,6 +120,11 @@ function presenceText(human: HumanPresence): string {
       {#each live as row (row.session.name)}{@render agentRow(row)}{/each}
     </LabelGroup>
   {/if}
+  {#if reviewers.length > 0}
+    <LabelGroup label={t("salon.review", { count: reviewers.length })}>
+      {#each reviewers as row (row.session.name)}{@render agentRow(row)}{/each}
+    </LabelGroup>
+  {/if}
   {#if resting.length > 0 || !principalLive}
     <LabelGroup label={t("salon.idle", { count: resting.length + (principalLive ? 0 : 1) })}>
       {#if !principalLive}{@render principalRow()}{/if}
@@ -128,6 +140,7 @@ function presenceText(human: HumanPresence): string {
           letter={voiceLetter(voice, t)}
           fill={humanPaint.color}
           ink={humanPaint.ink}
+          tone={human.onApp ? "sage" : undefined}
           detail={presenceText(human)}
         />
       {/each}
@@ -147,7 +160,7 @@ function presenceText(human: HumanPresence): string {
             {place.surface}
           {:else}
             {place.channel.startsWith("#") ? t("salon.gatewayChannel", { gateway: place.surface }) : `${place.surface},`}
-            <Code>{place.channel}</Code>
+            <Code>{place.channel}</Code>{#if perAgentThreads(gateway)}, {t("salon.threadPerAgent")}{/if}
           {/if}
         </Text>
       {/each}

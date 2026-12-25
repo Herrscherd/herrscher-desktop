@@ -10,6 +10,7 @@ node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts 
 pnpm vite build --mode fidelity
 pnpm vite preview --port 4173 --strictPort
 node fidelity/replies.ts
+node fidelity/journeys.ts
 node fidelity/compare.ts
 ```
 
@@ -23,6 +24,11 @@ Le rapport est écrit dans `fidelity/report/` (`summary.md`, captures, écarts p
 reste vide, lève une erreur, envoie une commande sans réponse ou montre l'anneau de focus sur l'entrée
 courante sans que le clavier ait servi. Une commande que l'écran doit voir
 refusée se déclare dans `refused`, une commande qui ne doit jamais répondre dans `unanswered`.
+
+## Parcours
+
+`fidelity/journeys.ts` clique dans les écrans de démonstration comme une personne : chaque parcours
+passe d'un écran à l'autre et échoue si un bouton manque ou ne mène pas où il doit.
 
 ## Écrans
 

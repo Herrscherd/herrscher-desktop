@@ -19,6 +19,13 @@ export function activityReading(
   return { kind: "elapsed", elapsed: elapsedSince(activityAt, daemonNow) };
 }
 
+export function isWithinTheHour(reading: ActivityReading): boolean {
+  return (
+    reading.kind === "elapsed" &&
+    (reading.elapsed.unit === "seconds" || reading.elapsed.unit === "minutes")
+  );
+}
+
 export function activityLabel(reading: ActivityReading, language: Language, t: Translate): string {
   switch (reading.kind) {
     case "none":

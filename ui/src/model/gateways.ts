@@ -6,6 +6,7 @@ export interface GatewayCheck {
   state: HealthState;
   account: string;
   detail: Notice | null;
+  threadPerAgent?: boolean;
 }
 
 export function gatewayChecksOf(snapshot: HealthSnapshot): GatewayCheck[] {
@@ -19,6 +20,7 @@ function gatewayOf(check: HealthCheck): GatewayCheck {
     state: check.state,
     account: check.account,
     detail: check.detail,
+    ...(check.threadPerAgent === undefined ? {} : { threadPerAgent: check.threadPerAgent }),
   };
 }
 

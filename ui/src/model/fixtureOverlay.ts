@@ -1,5 +1,6 @@
 import { getContext, setContext } from "svelte";
 import type { AgentTab } from "./agentTabs";
+import type { Place } from "./navigation.svelte";
 
 export interface FixtureOverlay {
   newSession?: boolean;
@@ -10,6 +11,7 @@ export interface FixtureOverlay {
   agent?: string;
   agentTab?: AgentTab;
   agentMemoryQuery?: string;
+  visited?: readonly Place[];
 }
 
 const overlayKey = Symbol();

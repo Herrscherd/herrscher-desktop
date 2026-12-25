@@ -517,3 +517,26 @@ describe("skippedNoticeOf", () => {
     expect(skippedNoticeOf(3)).toEqual({ key: "sessions.skipped.many", params: { count: 3 } });
   });
 });
+
+describe("the optional facts of a row", () => {
+  function factsOf(fields: Record<string, unknown>) {
+    return listingOf(JSON.stringify([{ ...row, ...fields }]))?.[0];
+  }
+
+  it("are read when the daemon announces them", () => {
+    const facts = { openPullRequests: 3, role: "review", activity: "lit web/", taskDone: true };
+    expect(factsOf(facts)).toMatchObject(facts);
+  });
+
+  it("stay absent when missing or unusable", () => {
+    for (const fields of [
+      {},
+      { openPullRequests: 0, role: "autre", activity: "", taskDone: false },
+    ]) {
+      const session = factsOf(fields);
+      for (const key of ["openPullRequests", "role", "activity", "taskDone"]) {
+        expect(session).not.toHaveProperty(key);
+      }
+    }
+  });
+});

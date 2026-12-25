@@ -15,7 +15,8 @@ export interface Cast {
   parent: string;
   principal: string;
   vendor: string;
-  agents: ReadonlySet<string>;
+  operator: string;
+  launchers: ReadonlyMap<string, string>;
 }
 
 export interface Quote extends Voice {
@@ -41,9 +42,14 @@ export type ChannelItem = ChannelMessage | ChannelTools;
 
 type UserEntry = Extract<Entry, { kind: "user" }>;
 
+interface Prompt {
+  voice: Voice;
+  text: string;
+}
+
 interface Turn {
   briefed: boolean;
-  quotable: UserEntry | null;
+  quotable: Prompt | null;
 }
 
 type RowFilter = (row: ChannelRow, brief: boolean) => boolean;
@@ -52,38 +58,66 @@ function sameName(left: string, right: string): boolean {
   return left.toLocaleLowerCase() === right.toLocaleLowerCase();
 }
 
-export function voiceOf(name: string, cast: Cast): Voice {
-  if (
-    name === cast.parent ||
-    sameName(name, cast.principal) ||
-    (cast.vendor !== "" && sameName(name, cast.vendor))
-  ) {
-    return { name: cast.principal, speaker: "principal" };
+export function sessionVoice(name: string, cast: Cast): Voice {
+  return name === cast.parent
+    ? { name: cast.principal, speaker: "principal" }
+    : { name, speaker: "agent" };
+}
+
+export function mentionVoice(name: string, cast: Cast): Voice {
+  if (name === cast.parent || cast.launchers.has(name)) {
+    return sessionVoice(name, cast);
   }
-  return { name, speaker: cast.agents.has(name) ? "agent" : "human" };
+  if (sameName(name, cast.principal) || (cast.vendor !== "" && sameName(name, cast.vendor))) {
+    return sessionVoice(cast.parent, cast);
+  }
+  return { name, speaker: "human" };
+}
+
+export const localAuthor = "you";
+
+const orchestratedAuthors: ReadonlySet<string> = new Set(["handoff", "seed"]);
+
+function operatorName(cast: Cast): string {
+  return cast.operator === "" ? localAuthor : cast.operator;
+}
+
+function authorVoice(session: string, entry: UserEntry, cast: Cast): Voice | null {
+  const { author, origin, delegated } = entry;
+  if (origin !== null) {
+    return { name: author, speaker: "human" };
+  }
+  if (author === cast.parent || cast.launchers.has(author)) {
+    return sessionVoice(author, cast);
+  }
+  if (!orchestratedAuthors.has(author)) {
+    return { name: author === localAuthor ? operatorName(cast) : author, speaker: "human" };
+  }
+  const launcher = delegated ? cast.launchers.get(session) : undefined;
+  return launcher === undefined ? null : sessionVoice(launcher, cast);
 }
 
 function mentionedVoices(text: string, cast: Cast): Voice[] {
   return messageParts(text).flatMap((part) =>
-    part.kind === "mention" ? [voiceOf(part.name, cast)] : [],
+    part.kind === "mention" ? [mentionVoice(part.name, cast)] : [],
   );
 }
 
 function withoutAddress(text: string, addressee: Voice, cast: Cast): string {
   const [first] = messageParts(text);
-  return first?.kind === "mention" && voiceOf(first.name, cast).name === addressee.name
+  return first?.kind === "mention" && mentionVoice(first.name, cast).name === addressee.name
     ? text.slice(first.text.length).trimStart()
     : text;
 }
 
-function quoteOf(prompt: UserEntry | null, replier: Voice, cast: Cast): Quote | null {
+function quoteOf(prompt: Prompt | null, replier: Voice, cast: Cast): Quote | null {
   if (
     prompt === null ||
     !mentionedVoices(prompt.text, cast).some((voice) => voice.name === replier.name)
   ) {
     return null;
   }
-  return { ...voiceOf(prompt.author, cast), text: withoutAddress(prompt.text, replier, cast) };
+  return { ...prompt.voice, text: withoutAddress(prompt.text, replier, cast) };
 }
 
 function pushTool(items: ChannelItem[], key: string, name: string, tool: ToolEntry) {
@@ -97,15 +131,31 @@ function pushTool(items: ChannelItem[], key: string, name: string, tool: ToolEnt
 
 const sameSendingMs = 5_000;
 
-function isSameSending(last: ChannelItem | undefined, voice: Voice, entry: UserEntry): boolean {
-  return (
-    last?.kind === "message" &&
-    last.name === voice.name &&
-    last.text === entry.text &&
-    last.at !== null &&
-    entry.at !== null &&
-    Math.abs(entry.at - last.at) < sameSendingMs
-  );
+interface Sending {
+  at: number;
+  recipients: Set<string>;
+}
+
+class Sendings {
+  readonly #sent = new Map<string, Sending[]>();
+
+  joins(recipient: string, voice: Voice, entry: UserEntry): boolean {
+    const at = entry.at;
+    if (at === null) {
+      return false;
+    }
+    const words = [voice.speaker, voice.name, entry.origin ?? "", entry.text].join("\n");
+    const known = this.#sent.get(words) ?? [];
+    const same = known.find(
+      (sending) => Math.abs(at - sending.at) < sameSendingMs && !sending.recipients.has(recipient),
+    );
+    if (same === undefined) {
+      this.#sent.set(words, [...known, { at, recipients: new Set([recipient]) }]);
+      return false;
+    }
+    same.recipients.add(recipient);
+    return true;
+  }
 }
 
 export function channelItems(
@@ -115,6 +165,7 @@ export function channelItems(
 ): ChannelItem[] {
   const items: ChannelItem[] = [];
   const turns = new Map<string, Turn>();
+  const sendings = new Sendings();
   for (const row of rows) {
     const { name, entry } = row;
     const turn = turns.get(name) ?? { briefed: false, quotable: null };
@@ -127,16 +178,18 @@ export function channelItems(
       }
       continue;
     }
-    if (entry.kind === "user") {
-      turns.set(name, { briefed: true, quotable: shown && !brief ? entry : null });
-    } else {
-      turns.set(name, { ...turn, quotable: null });
-    }
-    if (!shown || entry.text.trim() === "") {
+    const voice = entry.kind === "user" ? authorVoice(name, entry, cast) : sessionVoice(name, cast);
+    turns.set(name, {
+      briefed: turn.briefed || brief,
+      quotable:
+        entry.kind === "user" && shown && !brief && voice !== null
+          ? { voice, text: entry.text }
+          : null,
+    });
+    if (!shown || voice === null || entry.text.trim() === "") {
       continue;
     }
-    const voice = voiceOf(entry.kind === "user" ? entry.author : name, cast);
-    if (entry.kind === "user" && isSameSending(items.at(-1), voice, entry)) {
+    if (entry.kind === "user" && sendings.joins(name, voice, entry)) {
       continue;
     }
     items.push({
@@ -164,8 +217,8 @@ function openToolRows(rows: readonly ChannelRow[]): ReadonlySet<ChannelRow> {
   return new Set([...open.values()].flat());
 }
 
-function isHumanMessage({ entry }: ChannelRow, cast: Cast): boolean {
-  return entry.kind === "user" && voiceOf(entry.author, cast).speaker === "human";
+function isHumanMessage({ name, entry }: ChannelRow, cast: Cast): boolean {
+  return entry.kind === "user" && authorVoice(name, entry, cast)?.speaker === "human";
 }
 
 export function backstageItems(rows: readonly ChannelRow[], cast: Cast): ChannelItem[] {
@@ -194,20 +247,18 @@ export function writingNames(
     .sort((left, right) => (latestPrompt.get(right) ?? -1) - (latestPrompt.get(left) ?? -1));
 }
 
-export function isFirstOfDay(items: readonly ChannelItem[], index: number): boolean {
-  const item = items[index];
-  if (item?.kind !== "message" || item.at === null) {
-    return false;
+export function firstOfDayKeys(items: readonly ChannelItem[]): ReadonlySet<string> {
+  const firsts = new Map<number, string>();
+  for (const item of items) {
+    if (item.kind !== "message" || item.at === null) {
+      continue;
+    }
+    const day = startOfDay(new Date(item.at));
+    if (!firsts.has(day)) {
+      firsts.set(day, item.key);
+    }
   }
-  const day = startOfDay(new Date(item.at));
-  return !items
-    .slice(0, index)
-    .some(
-      (earlier) =>
-        earlier.kind === "message" &&
-        earlier.at !== null &&
-        startOfDay(new Date(earlier.at)) === day,
-    );
+  return new Set(firsts.values());
 }
 
 export function recipientsOf(text: string, cast: Cast, fallback: string): string[] {
@@ -219,16 +270,28 @@ export function recipientsOf(text: string, cast: Cast, fallback: string): string
 
 export interface HumanPresence {
   name: string;
-  origins: (string | null)[];
+  onApp: boolean;
+  gateways: string[];
 }
 
 export function humansOf(rows: readonly ChannelRow[], cast: Cast): HumanPresence[] {
-  const origins = new Map<string, Set<string | null>>();
-  for (const row of rows) {
-    if (row.entry.kind === "user" && isHumanMessage(row, cast)) {
-      const known = origins.get(row.entry.author) ?? new Set();
-      origins.set(row.entry.author, known.add(row.entry.origin));
+  const humans = new Map<string, HumanPresence>();
+  for (const { name: session, entry } of rows) {
+    if (entry.kind !== "user") {
+      continue;
+    }
+    const voice = authorVoice(session, entry, cast);
+    if (voice?.speaker !== "human") {
+      continue;
+    }
+    const { name } = voice;
+    const human = humans.get(name) ?? { name, onApp: name === operatorName(cast), gateways: [] };
+    humans.set(name, human);
+    if (entry.origin === null) {
+      human.onApp = true;
+    } else if (!human.gateways.includes(entry.origin)) {
+      human.gateways.push(entry.origin);
     }
   }
-  return [...origins].map(([name, seen]) => ({ name, origins: [...seen] }));
+  return [...humans.values()];
 }

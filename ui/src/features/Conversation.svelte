@@ -297,6 +297,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
               <ApprovalCard
                 {registry}
                 approval={pendingApproval}
+                session={session.name}
                 risk={workspace.approvalRisk(pendingApproval)}
                 remaining={workspace.approvalRemaining(pendingApproval)}
                 busy={workspace.answeringApproval !== null}
