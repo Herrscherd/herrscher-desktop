@@ -12,13 +12,29 @@ function channelsOf(hex: string): number[] {
   return (digits ?? []).map((pair) => Number.parseInt(pair, 16));
 }
 
-function isGrey(hex: string): boolean {
-  const channels = channelsOf(hex);
-  return Math.max(...channels) - Math.min(...channels) <= greySpread;
+export interface Ink {
+  onLight: string;
+  onDark: string;
 }
 
-export function isInkMark(svg: string): boolean {
+const themeInk = "var(--fg)";
+const darkestOnDark = 0xc0;
+const lightestOnLight = 0x40;
+
+export function inkOf(svg: string): Ink | null {
   const colours = new Set([...svg.matchAll(paintColour)].map(([, hex = ""]) => hex.toLowerCase()));
   const [only] = colours;
-  return colours.size === 1 && only !== undefined && isGrey(only);
+  if (colours.size !== 1 || only === undefined) {
+    return null;
+  }
+  const channels = channelsOf(only);
+  const lightest = Math.max(...channels);
+  const darkest = Math.min(...channels);
+  if (lightest - darkest > greySpread) {
+    return null;
+  }
+  return {
+    onLight: lightest <= lightestOnLight ? `#${only}` : themeInk,
+    onDark: darkest >= darkestOnDark ? `#${only}` : themeInk,
+  };
 }

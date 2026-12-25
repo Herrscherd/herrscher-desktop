@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Ellipsis, IconButton, PanelRight, PanelRightOpen, Separator, SquareTerminal, Stack } from "../lib/ui";
+import { CodeGlyph, Ellipsis, IconButton, PanelRight, PanelRightOpen, Separator, SquareTerminal, Stack } from "../lib/ui";
+import { editableFolder, openInEditor } from "../model/editor";
 import { terminalCommand } from "../model/follow";
 import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -16,7 +17,7 @@ interface Props {
   registry: Registry;
   surfaces: SurfacePickerState;
   panelOpen: boolean;
-  copyFailed: boolean;
+  failure: string;
   ontogglepanel: () => void;
   onopenpalette: () => void;
   children?: Snippet | undefined;
@@ -28,21 +29,27 @@ let {
   registry,
   surfaces,
   panelOpen,
-  copyFailed = $bindable(),
+  failure = $bindable(),
   ontogglepanel,
   onopenpalette,
   children = undefined,
 }: Props = $props();
 
 const { t } = useLocale();
+const folder = $derived(editableFolder(session));
 
 async function copyTerminal() {
   try {
     await navigator.clipboard.writeText(terminalCommand);
-    copyFailed = false;
+    failure = "";
   } catch {
-    copyFailed = true;
+    failure = t("follow.copyFailed");
   }
+}
+
+async function edit(path: string) {
+  const refusal = await openInEditor(path);
+  failure = refusal === null ? "" : t(`follow.editor.${refusal.code}`, { detail: refusal.detail });
 }
 </script>
 
@@ -61,6 +68,9 @@ async function copyTerminal() {
   controls="surface-picker"
   onclick={() => surfaces.toggle()}
 />
+{#if folder !== null}
+  <IconButton glyph={CodeGlyph} label={t("follow.editor")} onclick={() => edit(folder)} />
+{/if}
 <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
 <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
 <Stack direction="row" align="center" marginCss="0 var(--space-2)"><Separator orientation="vertical" length={18} /></Stack>

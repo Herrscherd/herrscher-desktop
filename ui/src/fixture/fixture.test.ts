@@ -27,6 +27,8 @@ const bridge = vi.hoisted(() => ({
     daemonEvents: vi.fn(),
     daemonEventsStop: vi.fn(),
     openExternal: vi.fn(),
+    openInEditor: vi.fn(),
+    attachFiles: vi.fn(),
     imageFiles: vi.fn(),
   },
 }));

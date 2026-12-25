@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import AttachGlyph from "./AttachGlyph.svelte";
 import IconButton from "./IconButton.svelte";
 import { ArrowUp } from "./icons";
 
@@ -8,12 +9,14 @@ interface Props {
   label: string;
   hint: Snippet;
   sendLabel: string;
+  attachLabel: string;
+  onattach: () => void;
   disabled?: boolean;
   busy?: boolean;
   onsubmit: (text: string) => void;
 }
 
-let { value = $bindable(""), label, hint, sendLabel, disabled = false, busy = false, onsubmit }: Props = $props();
+let { value = $bindable(""), label, hint, sendLabel, attachLabel, onattach, disabled = false, busy = false, onsubmit }: Props = $props();
 
 let field = $state<HTMLInputElement | undefined>(undefined);
 const blocked = $derived(disabled || busy);
@@ -37,6 +40,7 @@ function submit(event: SubmitEvent) {
       {/if}
       <input class="field" type="text" autocomplete="off" aria-label={label} {disabled} bind:value bind:this={field} />
     </div>
+    <IconButton size="sm" glyph={AttachGlyph} glyphSize={14} label={attachLabel} disabled={blocked} onclick={onattach} />
     <IconButton type="submit" variant="send" glyph={ArrowUp} glyphSize={14} strokeWidth={2.25} label={sendLabel} disabled={blocked} />
   </div>
 </form>

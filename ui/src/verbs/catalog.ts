@@ -165,7 +165,9 @@ export const sessionPush = session.act("push");
 export const sessionRevert = session.act("revert", {
   params: { path: text(true), hash: text(true) },
 });
-export const sessionSend = session.act("send", { params: { text: text(true) } });
+export const sessionSend = session.act("send", {
+  params: { text: text(true), attachments: text() },
+});
 
 export const prReply = sessionPr.act("reply", {
   params: { thread: text(true), body: text(true) },

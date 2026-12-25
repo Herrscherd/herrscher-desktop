@@ -40,6 +40,8 @@ const row = {
   usage: { cost: 0, tokens_in: 0, tokens_out: 0, turns: 0, cost_cap: 0 },
 };
 
+const journal = { name: "journal.log", path: "/staged/a/journal.log" };
+
 const unreachable: CommandOutcome = {
   ok: false,
   failure: { code: "daemon_unreachable", detail: "" },
@@ -180,6 +182,12 @@ function sentTexts(): string[] {
   return daemon.runCommand.mock.calls
     .filter(([argv]) => argv[1] === "send")
     .map(([argv]) => String(argv[3]));
+}
+
+function sentAttachments(): string[] {
+  return commandCalls("send").flatMap(([argv]) =>
+    (argv as string[]).filter((argument) => argument.startsWith("--attachments=")),
+  );
 }
 
 async function advanceTo(milliseconds: number) {
@@ -406,7 +414,7 @@ describe("Workspace while the daemon is away", () => {
   it("sends a message written while offline once the daemon is back", async () => {
     await openSessionThenLoseDaemon();
     await workspace.send("hello");
-    expect(workspace.queued).toEqual({ session: sessionName, text: "hello" });
+    expect(workspace.queued).toEqual({ session: sessionName, text: "hello", attached: [] });
     expect(sentTexts()).toEqual([]);
     up = true;
     await advanceTo(2000);
@@ -428,6 +436,52 @@ describe("Workspace while the daemon is away", () => {
       kind: "refused",
       reason: "turn running",
     });
+  });
+
+  it("sends the attached files with the message written offline", async () => {
+    await openSessionThenLoseDaemon();
+    workspace.attachments.add([journal]);
+    await workspace.send("read this");
+    expect(workspace.attachments.files).toEqual([]);
+    up = true;
+    await advanceTo(2000);
+    expect(sentAttachments()).toEqual([`--attachments=["${journal.path}"]`]);
+  });
+
+  it("puts the files back with a queued message the daemon refuses or the writer takes back", async () => {
+    await openSessionThenLoseDaemon();
+    workspace.attachments.add([journal]);
+    await workspace.send("read this");
+    workspace.unqueue();
+    expect(workspace.attachments.files).toEqual([journal]);
+    await workspace.send("read this");
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
+    up = true;
+    await advanceTo(2000);
+    expect(workspace.draft).toBe("read this");
+    expect(workspace.attachments.files).toEqual([journal]);
+  });
+
+  it("keeps the files until the daemon has taken the message", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.attachments.add([journal]);
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
+    await workspace.send("read this");
+    expect(workspace.attachments.files).toEqual([journal]);
+    sendOutcome = accepted;
+    await workspace.send("read this");
+    expect(sentAttachments()).toHaveLength(2);
+    expect(workspace.attachments.files).toEqual([]);
+  });
+
+  it("leaves the files of one session behind when another opens", async () => {
+    listed = [row, { ...row, id: "other", name: "other" }];
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.attachments.add([journal]);
+    workspace.select("other");
+    expect(workspace.attachments.files).toEqual([]);
   });
 
   it("keeps what was typed since when a queued message comes back", async () => {
