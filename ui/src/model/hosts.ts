@@ -10,7 +10,7 @@ import {
   sessionMove,
 } from "../verbs/catalog";
 import { family } from "../verbs/declare";
-import { formatMemory } from "./format";
+import { formatMemory, formatMemoryFigure } from "./format";
 import { elapsedSince, elapsedText } from "./time";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
@@ -211,6 +211,13 @@ export function sessionsLabel(host: HostRow, count: number): string {
 
 export function memoryText(host: HostRow, language: Language): string | null {
   return host.memoryBytes === null ? null : formatMemory(language, host.memoryBytes);
+}
+
+export function memoryUsageText(host: HostRow, language: Language): string | null {
+  if (host.memoryBytes === null || host.memoryUsedBytes === null) {
+    return null;
+  }
+  return `${formatMemoryFigure(language, host.memoryUsedBytes)} / ${formatMemory(language, host.memoryBytes)}`;
 }
 
 export function memoryUsedPercent(host: HostRow): number | null {

@@ -439,6 +439,18 @@ describe("agentServerState", () => {
     });
   });
 
+  it.each([
+    ["not listed for the agent", { ok: true as const, value: [] }],
+    ["not read yet for the agent", undefined],
+  ])("says a server that failed to start has failed even when it is %s", (_, read) => {
+    const failed = { ...registryServer, status: "failed" as const };
+    expect(agentServerState(failed, "claude", read, "en")).toEqual({
+      tone: "err",
+      label: "mcp.state.failed",
+      params: {},
+    });
+  });
+
   it("reads the state of a server the agent uses from its measured weight", () => {
     expect(
       agentServerState(registryServer, "claude", { ok: true, value: [measuredOnClaude] }, "en"),

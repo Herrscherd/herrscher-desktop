@@ -1,5 +1,8 @@
 {
-  "viewport": { "width": 1440, "height": 900 },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
   "screens": [
     {
       "name": "ReglagesProviders",
@@ -14,7 +17,10 @@
       "maquette": "design/maquettes/ReglagesProviders.dc.html",
       "route": "/?fixture=ReglagesProviders",
       "ready": "provider-claude",
-      "viewport": { "width": 360, "height": 900 },
+      "viewport": {
+        "width": 360,
+        "height": 900
+      },
       "note": "Écarts attendus : aucune maquette étroite n'existe encore, la référence est la maquette 1440 px.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
@@ -154,8 +160,72 @@
       "name": "ModeRevueAgeLong",
       "route": "/?fixture=ModeRevueAgeLong",
       "ready": "review-footer",
-      "inside": [{ "inner": "review-thread-resolve", "outer": "review-thread-card" }],
-      "untruncated": ["review-thread-resolve"]
+      "inside": [
+        {
+          "inner": "review-thread-resolve",
+          "outer": "review-thread-card"
+        }
+      ],
+      "untruncated": ["review-thread-resolve"],
+      "oneLine": ["review-thread-resolve"]
+    },
+    {
+      "name": "ReglagesWorktrees",
+      "route": "/?fixture=ReglagesWorktrees",
+      "ready": "worktrees-table",
+      "inside": [],
+      "untruncated": ["worktrees-table"],
+      "oneLine": ["worktrees-table"]
+    },
+    {
+      "name": "ReglagesHotes",
+      "route": "/?fixture=ReglagesHotes",
+      "ready": "hosts-table",
+      "inside": [{ "inner": "host-load-build1", "outer": "host-row-build1", "margin": 4 }],
+      "untruncated": ["hosts-table"],
+      "oneLine": ["hosts-table"]
+    },
+    {
+      "name": "ReglagesSkills",
+      "route": "/?fixture=ReglagesSkills",
+      "ready": "skill-meta",
+      "inside": [
+        {
+          "inner": "skill-date",
+          "outer": "skill-meta"
+        }
+      ],
+      "untruncated": ["skill-date"],
+      "oneLine": ["skill-date"]
+    },
+    {
+      "name": "ReglagesMcp",
+      "route": "/?fixture=ReglagesMcp",
+      "ready": "mcp-meta",
+      "inside": [
+        {
+          "inner": "mcp-tokens",
+          "outer": "mcp-meta"
+        }
+      ],
+      "untruncated": ["mcp-tokens"],
+      "oneLine": ["mcp-tokens"]
+    },
+    {
+      "name": "ReglagesBots",
+      "route": "/?fixture=ReglagesBots",
+      "ready": "bot-reply",
+      "inside": [],
+      "untruncated": ["bot-reply"],
+      "oneLine": []
+    },
+    {
+      "name": "ReglagesConfidentialite",
+      "route": "/?fixture=ReglagesConfidentialite",
+      "ready": "privacy-devices",
+      "inside": [],
+      "untruncated": ["privacy-shares", "privacy-devices"],
+      "oneLine": ["privacy-shares", "privacy-devices"]
     }
   ]
 }

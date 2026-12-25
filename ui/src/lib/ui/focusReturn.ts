@@ -1,5 +1,5 @@
 export interface Focusable {
-  focus(): void;
+  focus(options?: FocusOptions): void;
 }
 
 export function firstConnected<T extends { readonly isConnected: boolean }>(

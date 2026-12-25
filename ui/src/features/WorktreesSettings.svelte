@@ -25,6 +25,8 @@ import {
 } from "../model/worktrees";
 import { callFailure, sendCall, type VerbCall } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -77,10 +79,10 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "merged", label: t("worktrees.filter.merged") },
 ]);
 const columns = $derived<DataColumn[]>([
-  { key: "branch", label: t("worktrees.col.branch"), width: "35%" },
-  { key: "session", label: t("worktrees.col.session"), width: "25%", hideWhenCompact: true },
-  { key: "state", label: t("worktrees.col.state"), width: "15%", hideWhenCompact: true },
-  { key: "actions", label: "", width: "25%", align: "end", hideWhenCompact: true },
+  { key: "branch", label: t("worktrees.col.branch") },
+  { key: "session", label: t("worktrees.col.session"), width: "27%", hideWhenCompact: true },
+  { key: "state", label: t("worktrees.col.state"), width: "var(--size-210)", hideWhenCompact: true },
+  { key: "actions", label: "", width: "var(--size-84)", align: "end", hideWhenCompact: true },
 ]);
 
 function run(call: VerbCall): Promise<CommandOutcome> {
@@ -136,11 +138,8 @@ async function reloadAll() {
   {#if worktree.session === null}
     <Text size="sm" tone="mu" truncate>{t("worktrees.noSession")}</Text>
   {:else}
-    {@const session = sessionsByName.get(worktree.session)}
-    <Stack direction="column" gap={1}>
-      <Text size="sm" tone="mu" truncate>{session?.task || worktree.session}</Text>
-      <Text size="xs" tone="di" truncate>{t("worktrees.session", { session: worktree.session })}</Text>
-    </Stack>
+    {@const task = sessionsByName.get(worktree.session)?.task ?? ""}
+    <Text size="sm" tone="mu" truncate title={worktree.session}>{task === "" ? worktree.session : task}</Text>
   {/if}
 {/snippet}
 
@@ -194,12 +193,8 @@ async function reloadAll() {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4}>
-  <Stack direction="row" gap={3} align="start">
-    <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("worktrees.title")}</Text>
-      <Text size="md" tone="mu" width="min(560px, 100%)">{t("worktrees.intro")}</Text>
-    </Stack>
+<SettingsPage title={t("worktrees.title")} description={t("worktrees.intro")}>
+  {#snippet actions()}
     {#if merged.length > 0}
       {#if confirmCleanup}
         <Button variant="danger" size="sm" disabled={working} onclick={cleanMerged}>{t("worktrees.cleanupConfirm")}</Button>
@@ -207,7 +202,7 @@ async function reloadAll() {
         <Button variant="outline" size="sm" disabled={working} onclick={() => { confirmCleanup = true; }}>{t(cleanupKey(merged.length), { count: merged.length })}</Button>
       {/if}
     {/if}
-  </Stack>
+  {/snippet}
   {#if worktrees.stale}
     <Notice lead={t("daemon.stale")} />
   {/if}
@@ -226,21 +221,8 @@ async function reloadAll() {
     isEmpty={(items) => items.length === 0}
   >
     {#snippet content()}
-    <Stack direction="column" gap={3}>
-      <Stack direction="row" gap={3}>
-        <Stack basisCss="calc((100% - var(--space-24)) / 3)">
-          <Card bare>
-            <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
-              <Text size="xs" tone="di" weight={500}>{t("worktrees.stat.count")}</Text>
-              <Stack direction="row" gap={2} align="center">
-                <Text size="sm" tone="di" numeric>{rows.length}</Text>
-                <Text size="sm" tone="di" numeric>{t("worktrees.stat.used", { count: usedCount })}</Text>
-              </Stack>
-            </Stack>
-          </Card>
-        </Stack>
-      </Stack>
-      <Stack direction="column" gap={3}>
+    <SettingsSection title={t("worktrees.list")} hint={t("worktrees.stat", { total: rows.length, used: usedCount })}>
+      <Stack direction="column" gapCss="var(--space-12)">
         {#each repos as repo (repo.repo)}
           {@const filter = filters[repo.repo] ?? "all"}
           {@const visible = repo.rows.filter((worktree) => worktreeMatches(worktree, filter))}
@@ -263,22 +245,25 @@ async function reloadAll() {
               </Stack>
             {/snippet}
             {#if visible.length === 0}
-              <Text size="sm" tone="di">{t("worktrees.filter.none")}</Text>
+              <Stack paddingCss="var(--space-10) var(--space-14)">
+                <Text size="sm" tone="di">{t("worktrees.filter.none")}</Text>
+              </Stack>
             {:else}
               <DataTable
+                fid="worktrees-table"
                 label={t("worktrees.tableLabel", { repo: repo.repo })}
                 {columns}
                 rows={visible}
                 rowKey={worktreeKey}
                 compactMaxWidth={640}
-                rowHeight={38}
+                rowHeight={52}
                 {cell}
               />
             {/if}
           </Card>
         {/each}
       </Stack>
-    </Stack>
+    </SettingsSection>
     {/snippet}
   </DaemonSection>
-</Stack>
+</SettingsPage>

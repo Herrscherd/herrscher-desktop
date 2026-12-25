@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Button,
+  Card,
   Frozen,
   IconButton,
   Minus,
@@ -28,6 +29,8 @@ import type { Registry } from "../model/registry.svelte";
 import { type ThemeChoice, themeChoices } from "../model/theme";
 import ProfileSettings from "./ProfileSettings.svelte";
 import RailIconPicker from "./RailIconPicker.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   registry: Registry;
@@ -52,10 +55,11 @@ const accentLabels: Record<Accent, MessageKey> = {
   amber: "appearance.accent.amber",
 };
 const densityOptions = densities.map((choice) => ({ value: choice, label: t(densityLabels[choice]) }));
+const hideableEntries = $derived(registry.rail.filter((entry) => entry.hideable));
 const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentLabels[choice]) }));
 </script>
 
-<Stack direction="column" gap={4}>
+<SettingsPage title={t("settings.nav.appearance")} description={t("appearance.description")}>
   {#if registry.profileConflict}
     <Notice lead={t("profile.conflict")} />
   {/if}
@@ -63,77 +67,79 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
     <Notice lead={t("appearance.notPersistent")} />
   {:else if registry.profileStatus === "unreadable"}
     <Notice lead={t("appearance.unreadable")} />
-    <Button variant="secondary" size="sm" onclick={() => void registry.load()}>{t("appearance.retry")}</Button>
+    <Button variant="outline" size="sm" onclick={() => void registry.load()}>{t("appearance.retry")}</Button>
   {/if}
   <Frozen frozen={!registry.persistent}>
-  <SettingRow title={t("theme.label")}>
-    {#snippet control()}
-      <Segmented
-        label={t("theme.label")}
-        options={themeOptions}
-        value={registry.theme}
-        onselect={(choice) => void registry.setTheme(choice)}
-      />
-    {/snippet}
-  </SettingRow>
-  <Stack direction="column" gap={2}>
-    <Text as="h3" size="sm" weight={600}>{t("appearance.railTitle")}</Text>
-    <Text size="xs" tone="mu">{t("appearance.railDescription")}</Text>
-  </Stack>
-  {#each registry.rail.filter((entry) => entry.hideable) as entry (entry.id)}
-    <SettingRow title={label(entry.text)}>
-      {#snippet control()}
-        <Stack direction="row" gap={2} align="center">
-          <IconButton glyph={ArrowUp} label={t("arrange.up")} onclick={() => void registry.moveRail(entry.id, -1)} />
-          <IconButton glyph={ArrowDown} label={t("arrange.down")} onclick={() => void registry.moveRail(entry.id, 1)} />
-          <Switch
-            checked={!entry.hidden}
-            label={label(entry.text)}
-            onchange={(shown) => void registry.setHidden(entry.id, !shown)}
-          />
-        </Stack>
-      {/snippet}
-    </SettingRow>
-    <RailIconPicker {registry} id={entry.id} label={label(entry.text)} />
-  {/each}
-  <SettingRow title={t("appearance.density")}>
-    {#snippet control()}
-      <Segmented
-        label={t("appearance.density")}
-        options={densityOptions}
-        value={registry.profile.appearance.density}
-        onselect={(choice) => {
-          if (isDensity(choice)) {
-            void registry.setDensity(choice);
-          }
-        }}
-      />
-    {/snippet}
-  </SettingRow>
-  <SettingRow title={t("appearance.accent")}>
-    {#snippet control()}
-      <Segmented
-        label={t("appearance.accent")}
-        options={accentOptions}
-        value={registry.profile.appearance.accent}
-        onselect={(choice) => {
-          if (isAccent(choice)) {
-            void registry.setAccent(choice);
-          }
-        }}
-      />
-    {/snippet}
-  </SettingRow>
-  <SettingRow title={t("appearance.zoom")} description={t("appearance.zoomDescription")}>
-    {#snippet control()}
-      <Stack direction="row" gap={2} align="center">
-        <IconButton glyph={Minus} label={t("appearance.zoomOut")} onclick={() => void registry.changeZoom("out")} />
-        <Text size="sm" tone="fg" weight={500}>{t("appearance.zoomLevel", { level: registry.zoom })}</Text>
-        <IconButton glyph={Plus} label={t("appearance.zoomIn")} onclick={() => void registry.changeZoom("in")} />
-        <Button variant="secondary" size="sm" onclick={() => void registry.changeZoom("reset")}>{t("appearance.zoomReset")}</Button>
-      </Stack>
-    {/snippet}
-  </SettingRow>
+    <SettingsSection title={t("appearance.display")}>
+      <Card bare>
+        <SettingRow title={t("theme.label")}>
+          {#snippet control()}
+            <Segmented
+              label={t("theme.label")}
+              options={themeOptions}
+              value={registry.theme}
+              onselect={(choice) => void registry.setTheme(choice)}
+            />
+          {/snippet}
+        </SettingRow>
+        <SettingRow title={t("appearance.density")} divided>
+          {#snippet control()}
+            <Segmented
+              label={t("appearance.density")}
+              options={densityOptions}
+              value={registry.profile.appearance.density}
+              onselect={(choice) => {
+                if (isDensity(choice)) {
+                  void registry.setDensity(choice);
+                }
+              }}
+            />
+          {/snippet}
+        </SettingRow>
+        <SettingRow title={t("appearance.accent")} divided>
+          {#snippet control()}
+            <Segmented
+              label={t("appearance.accent")}
+              options={accentOptions}
+              value={registry.profile.appearance.accent}
+              onselect={(choice) => {
+                if (isAccent(choice)) {
+                  void registry.setAccent(choice);
+                }
+              }}
+            />
+          {/snippet}
+        </SettingRow>
+        <SettingRow title={t("appearance.zoom")} description={t("appearance.zoomDescription")} divided>
+          {#snippet control()}
+            <Stack direction="row" gap={2} align="center">
+              <IconButton glyph={Minus} label={t("appearance.zoomOut")} onclick={() => void registry.changeZoom("out")} />
+              <Text size="sm" tone="fg" weight={500}>{t("appearance.zoomLevel", { level: registry.zoom })}</Text>
+              <IconButton glyph={Plus} label={t("appearance.zoomIn")} onclick={() => void registry.changeZoom("in")} />
+              <Button variant="secondary" size="sm" onclick={() => void registry.changeZoom("reset")}>{t("appearance.zoomReset")}</Button>
+            </Stack>
+          {/snippet}
+        </SettingRow>
+      </Card>
+    </SettingsSection>
+    <SettingsSection title={t("appearance.railTitle")} description={t("appearance.railDescription")}>
+      <Card bare>
+        {#each hideableEntries as entry, index (entry.id)}
+          <SettingRow title={label(entry.text)} divided={index > 0}>
+            {#snippet control()}
+              <RailIconPicker {registry} id={entry.id} label={t("icons.of", { name: label(entry.text) })} />
+              <IconButton glyph={ArrowUp} label={t("arrange.up")} disabled={!registry.canMoveRail(entry.id, -1)} onclick={() => void registry.moveRail(entry.id, -1)} />
+              <IconButton glyph={ArrowDown} label={t("arrange.down")} disabled={!registry.canMoveRail(entry.id, 1)} onclick={() => void registry.moveRail(entry.id, 1)} />
+              <Switch
+                checked={!entry.hidden}
+                label={label(entry.text)}
+                onchange={(shown) => void registry.setHidden(entry.id, !shown)}
+              />
+            {/snippet}
+          </SettingRow>
+        {/each}
+      </Card>
+    </SettingsSection>
   </Frozen>
   <ProfileSettings {registry} />
-</Stack>
+</SettingsPage>

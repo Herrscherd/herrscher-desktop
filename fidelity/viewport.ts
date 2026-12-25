@@ -18,6 +18,7 @@ export interface Screen extends ScreenGate {
 export interface BoxPair {
   inner: string;
   outer: string;
+  margin?: number;
 }
 
 export interface BoxCheck {
@@ -26,6 +27,7 @@ export interface BoxCheck {
   ready: string;
   inside: BoxPair[];
   untruncated: string[];
+  oneLine: string[];
 }
 
 export interface Config {
@@ -99,7 +101,11 @@ function isBoxPairs(value: unknown): value is BoxPair[] {
   return (
     Array.isArray(value) &&
     value.every(
-      (pair) => isRecord(pair) && isNonEmptyText(pair.inner) && isNonEmptyText(pair.outer),
+      (pair) =>
+        isRecord(pair) &&
+        isNonEmptyText(pair.inner) &&
+        isNonEmptyText(pair.outer) &&
+        (pair.margin === undefined || (typeof pair.margin === "number" && pair.margin > 0)),
     )
   );
 }
@@ -115,7 +121,13 @@ function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck 
     name: fieldOf(check, owner, "name", isNonEmptyText, "doit être une chaîne non vide"),
     route: fieldOf(check, owner, "route", isNonEmptyText, "doit être une chaîne non vide"),
     ready: fieldOf(check, owner, "ready", isNonEmptyText, "doit être une chaîne non vide"),
-    inside: fieldOf(check, owner, "inside", isBoxPairs, "doit être une liste de { inner, outer }"),
+    inside: fieldOf(
+      check,
+      owner,
+      "inside",
+      isBoxPairs,
+      "doit être une liste de { inner, outer, margin? }",
+    ),
     untruncated: fieldOf(
       check,
       owner,
@@ -123,6 +135,7 @@ function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck 
       isTextList,
       "doit être une liste de data-fid",
     ),
+    oneLine: fieldOf(check, owner, "oneLine", isTextList, "doit être une liste de data-fid"),
   };
 }
 

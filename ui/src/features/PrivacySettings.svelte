@@ -17,6 +17,7 @@ import {
   devicePairCommand,
   devicePairingAnswerCommands,
   deviceRevokeCommand,
+  deviceRoleKey,
   deviceStatusLook,
   distinctRecipients,
   oldestRead,
@@ -30,6 +31,9 @@ import {
 import { clockOfDay, elapsedText } from "../model/time";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsReload from "./SettingsReload.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -59,19 +63,24 @@ const journalColumns = $derived<DataColumn[]>([
   { key: "event", label: t("privacy.journal.col.event"), width: "84%" },
 ]);
 const recipientCount = $derived(distinctRecipients(shareRows));
-const sharesCompactMaxWidth = 700;
+const recipientsHint = $derived(
+  recipientCount === 0
+    ? undefined
+    : t(recipientCount === 1 ? "privacy.shares.recipients.one" : "privacy.shares.recipients.many", { count: recipientCount }),
+);
+const sharesCompactMaxWidth = 560;
 const stale = $derived(staleKey(daemonOnline, pageReadAt !== null));
 const deviceColumns = $derived<DataColumn[]>([
   { key: "device", label: t("privacy.col.device"), width: "34%" },
-  { key: "role", label: t("privacy.col.role"), width: "16%" },
-  { key: "state", label: t("privacy.col.state"), width: "22%" },
-  { key: "connection", label: t("privacy.col.connection"), width: "28%" },
+  { key: "role", label: t("privacy.col.role"), width: "14%" },
+  { key: "state", label: t("privacy.col.state"), width: "30%" },
+  { key: "connection", label: t("privacy.col.connection"), width: "30%" },
 ]);
 const shareColumns = $derived<DataColumn[]>([
-  { key: "shared", label: t("privacy.shares.col.shared"), width: "44%", compactWidth: "60%" },
-  { key: "target", label: t("privacy.shares.col.target"), width: "26%", compactWidth: "40%" },
-  { key: "since", label: t("privacy.shares.col.since"), width: "16%", hideWhenCompact: true },
-  { key: "action", label: "", width: "14%", hideWhenCompact: true },
+  { key: "shared", label: t("privacy.shares.col.shared"), width: "38%", compactWidth: "44%" },
+  { key: "target", label: t("privacy.shares.col.target"), width: "22%", compactWidth: "30%" },
+  { key: "since", label: t("privacy.shares.col.since"), width: "26%", hideWhenCompact: true },
+  { key: "action", label: "", width: "14%", compactWidth: "26%", align: "end" },
 ]);
 const requestColumns = $derived<DataColumn[]>([
   { key: "id", label: t("privacy.col.identifier"), width: "14%" },
@@ -90,6 +99,11 @@ function journalEvent(call: ConnectionCall): string {
   return call.session === ""
     ? t("privacy.journal.eventNoSession", { person, connection: call.connection })
     : t("privacy.journal.event", { person, connection: call.connection, session: call.session });
+}
+
+function roleLabel(role: string): string {
+  const key = deviceRoleKey(role);
+  return key === null ? role : t(key);
 }
 
 function deviceLabel(device: DeviceRow): string {
@@ -123,7 +137,7 @@ async function removeShare(share: ConnectionShare) {
       <Text size="xs" tone="di" mono truncate>{device.id}</Text>
     </Stack>
   {:else if key === "role"}
-    <Text size="sm" tone="mu" mono>{device.role}</Text>
+    <Text size="sm" tone="mu">{roleLabel(device.role)}</Text>
   {:else if key === "state"}
     {@const status = deviceStatusLook(device.status)}
     {@const certificate = certificateLook(device.certificate)}
@@ -150,29 +164,22 @@ async function removeShare(share: ConnectionShare) {
 {#snippet shareCell(share: ConnectionShare, key: string, compact: boolean)}
   {#if key === "shared"}
     <Stack direction="column" gap={1}>
-      <Text size="md" tone="fg">{share.connection}</Text>
-      <Text size="caption" tone="di">{t(shareKindKey(share.kind))}, {t(shareLevelKey(share.level))}</Text>
+      <Text size="md" tone="fg" truncate>{share.connection}</Text>
+      <Text size="caption" tone="di" truncate>{t(shareKindKey(share.kind))}, {t(shareLevelKey(share.level))}</Text>
       {#if compact}
-        <Text size="caption" tone="di" numeric>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
-        <Stack direction="row">
-          {@render removeButton(share)}
-        </Stack>
+        <Text size="caption" tone="di" numeric truncate>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
       {/if}
     </Stack>
   {:else if key === "target"}
     <Stack direction="row" gap={2} align="center">
       <Monogram letter={agentInitial(share.target)} size="xxs" tone="avatar" tint="var(--title)" ring={false} />
-      <Text size="md" tone="fg">{share.target}</Text>
+      <Text size="md" tone="fg" truncate>{share.target}</Text>
     </Stack>
   {:else if key === "since"}
     <Text size="md" tone="di" numeric truncate>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
   {:else}
-    {@render removeButton(share)}
+    <Button variant="ghost" size="sm" label={t("privacy.shares.removeNamed", { connection: share.connection, person: share.target })} disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
   {/if}
-{/snippet}
-
-{#snippet removeButton(share: ConnectionShare)}
-  <Button variant="ghost" size="sm" disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
 {/snippet}
 
 {#snippet journalCell(call: ConnectionCall, key: string)}
@@ -197,51 +204,32 @@ async function removeShare(share: ConnectionShare) {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={6} paddingCss="var(--space-28) clamp(var(--space-16), 4vw, var(--space-40)) 0" maxWidthCss="var(--size-840)">
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600} tone="fg">{t("privacy.title")}</Text>
-    <Text size="md" tone="mu">{t("privacy.intro")}</Text>
-  </Stack>
-
+<SettingsPage title={t("privacy.title")} description={t("privacy.intro")}>
+  {#snippet actions()}
+    <SettingsReload
+      readAt={pageReadAt === null ? null : t("privacy.lastRead", { time: clockOfDay(pageReadAt, language) })}
+      disabled={!daemonOnline}
+      onreload={reloadAll}
+    />
+  {/snippet}
   {#if stale !== null}
     <Notice lead={t(stale)} />
   {/if}
-  <Stack direction="row" gap={3} align="center">
-    {#if pageReadAt !== null}
-      <Text size="xs" tone="di" numeric>{t("privacy.lastRead", { time: clockOfDay(pageReadAt, language) })}</Text>
-    {/if}
-    <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={reloadAll}>{t("privacy.reload")}</Button>
-  </Stack>
-
-  <Stack direction="row" gap={3}>
-    <Card>
-      <Stack direction="column" gap={1}>
-        <Text size="xs" tone="di" weight={500}>{t("privacy.shares.stat")}</Text>
-        <Stack direction="row" gap={2} align="center">
-          <Text size="kpi" weight={600} tone="fg" numeric>{shareRows.length}</Text>
-          <Text size="sm" tone="di">{t("privacy.shares.statRecipients", { count: recipientCount })}</Text>
-        </Stack>
-      </Stack>
-    </Card>
-  </Stack>
-
-  <Stack direction="column" gap={3}>
-    <Stack direction="column" gap={1}>
-      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.shares.title")}</Text>
-      <Text size="sm" tone="di">{t("privacy.shares.intro")}</Text>
-    </Stack>
+  <SettingsSection title={t("privacy.shares.title")} hint={recipientsHint} description={t("privacy.shares.intro")}>
     <DaemonSection resource={shares} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
-        <DataTable
-          label={t("privacy.shares.tableLabel")}
-          wrap
-          compactWrap
-          compactMaxWidth={sharesCompactMaxWidth}
-          columns={shareColumns}
-          rows={shareRows}
-          rowKey={(share) => share.id}
-          cell={shareCell}
-        />
+        <Card bare>
+          <DataTable
+            fid="privacy-shares"
+            rowHeight={52}
+            label={t("privacy.shares.tableLabel")}
+            compactMaxWidth={sharesCompactMaxWidth}
+            columns={shareColumns}
+            rows={shareRows}
+            rowKey={(share) => share.id}
+            cell={shareCell}
+          />
+        </Card>
         {#if removeFailure !== null}
           <Notice lead={failureLead(removeFailure, t)} detail={failureDetail(removeFailure, t)} />
         {/if}
@@ -250,16 +238,12 @@ async function removeShare(share: ConnectionShare) {
         {/if}
       {/snippet}
     </DaemonSection>
-  </Stack>
+  </SettingsSection>
 
-  <Stack direction="column" gap={3}>
-    <Stack direction="row" gap={3} align="start">
-      <Stack direction="column" gap={1} grow>
-        <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.devices.title")}</Text>
-        <Text size="sm" tone="di">{t("privacy.devices.intro")}</Text>
-      </Stack>
-      <Button variant="primary" size="sm" pressed={pairing} onclick={() => { pairing = !pairing; }}>{t("privacy.pair.open")}</Button>
-    </Stack>
+  <SettingsSection title={t("privacy.devices.title")} description={t("privacy.devices.intro")}>
+    {#snippet actions()}
+      <Button variant="outline" size="sm" pressed={pairing} onclick={() => { pairing = !pairing; }}>{t("privacy.pair.open")}</Button>
+    {/snippet}
     {#if pairing}
       <Card>
         <Stack direction="column" gap={2}>
@@ -275,22 +259,26 @@ async function removeShare(share: ConnectionShare) {
           <Card>
             <Stack direction="column" gap={2}>
               <Text weight={600}>{t("privacy.pending.title")}</Text>
-              <Text size="sm" tone="mu">{t("privacy.pending.line", { name: pendingLabel(pending), role: pending.role })}</Text>
+              <Text size="sm" tone="mu">{t("privacy.pending.line", { name: pendingLabel(pending), role: roleLabel(pending.role) })}</Text>
               <Text size="xs" tone="di" mono truncate>{pending.fingerprint}</Text>
               <Text size="xs" tone="di">{t("privacy.pending.hint")}</Text>
               <Preformatted text={devicePairingAnswerCommands(t)} />
             </Stack>
           </Card>
         {/if}
-        <DataTable
-          label={t("privacy.devices.tableLabel")}
-          columns={deviceColumns}
-          rows={deviceRows}
-          rowKey={(device) => device.id}
-          cell={deviceCell}
-          wrap
-          compactWrap
-        />
+        <Card bare>
+          <DataTable
+            fid="privacy-devices"
+            rowHeight={72}
+            label={t("privacy.devices.tableLabel")}
+            columns={deviceColumns}
+            rows={deviceRows}
+            rowKey={(device) => device.id}
+            cell={deviceCell}
+            wrap
+            compactWrap
+          />
+        </Card>
         {#if devices.devices.length === 0}
           <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
         {:else}
@@ -299,13 +287,9 @@ async function removeShare(share: ConnectionShare) {
         {/if}
       {/snippet}
     </DaemonSection>
-  </Stack>
+  </SettingsSection>
 
-  <Stack direction="column" gap={3}>
-    <Stack direction="column" gap={1}>
-      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.journal.title")}</Text>
-      <Text size="sm" tone="di">{t("privacy.journal.intro")}</Text>
-    </Stack>
+  <SettingsSection title={t("privacy.journal.title")} description={t("privacy.journal.intro")}>
     <DaemonSection resource={journal} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
         {#if journalDenied > 0}
@@ -322,38 +306,38 @@ async function removeShare(share: ConnectionShare) {
               : t("privacy.journal.unreadable.many", { count: journalUnreadable })}
           </Text>
         {/if}
-        <DataTable
-          label={t("privacy.journal.tableLabel")}
-          wrap
-          compactWrap
-          columns={journalColumns}
-          rows={journalRows}
-          rowKey={(call) => `${call.time}|${call.connection}|${call.person}|${call.session}`}
-          cell={journalCell}
-        />
+        <Card bare>
+          <DataTable
+            label={t("privacy.journal.tableLabel")}
+            wrap
+            compactWrap
+            columns={journalColumns}
+            rows={journalRows}
+            rowKey={(call) => `${call.time}|${call.connection}|${call.person}|${call.session}`}
+            cell={journalCell}
+          />
+        </Card>
         {#if journalRows.length === 0}
           <Text size="xs" tone="di">{t("privacy.journal.none")}</Text>
         {/if}
       {/snippet}
     </DaemonSection>
-  </Stack>
+  </SettingsSection>
 
-  <Stack direction="column" gap={3}>
-    <Stack direction="column" gap={1}>
-      <Text as="h3" size="md" weight={500} tone="mu">{t("privacy.requests.title")}</Text>
-      <Text size="sm" tone="di">{t("privacy.requests.intro")}</Text>
-    </Stack>
+  <SettingsSection title={t("privacy.requests.title")} description={t("privacy.requests.intro")}>
     <DaemonSection resource={requests} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
-        <DataTable
-          label={t("privacy.requests.tableLabel")}
-          wrap
-          compactWrap
-          columns={requestColumns}
-          rows={requestRows}
-          rowKey={(request) => request.id}
-          cell={requestCell}
-        />
+        <Card bare>
+          <DataTable
+            label={t("privacy.requests.tableLabel")}
+            wrap
+            compactWrap
+            columns={requestColumns}
+            rows={requestRows}
+            rowKey={(request) => request.id}
+            cell={requestCell}
+          />
+        </Card>
         {#if requestRows.length === 0}
           <Text size="xs" tone="di">{t("privacy.requests.none")}</Text>
         {:else}
@@ -362,7 +346,7 @@ async function removeShare(share: ConnectionShare) {
         {/if}
       {/snippet}
     </DaemonSection>
-  </Stack>
+  </SettingsSection>
 
   <Text size="sm" tone="di">{t("privacy.footer")}</Text>
-</Stack>
+</SettingsPage>

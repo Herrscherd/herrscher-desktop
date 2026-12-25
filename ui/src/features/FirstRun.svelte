@@ -33,11 +33,12 @@ import {
   searchChecks,
   stateCounts,
 } from "../model/firstRun";
-import type { HealthSnapshot } from "../model/health";
+import { type HealthSnapshot, healthGroupLooks } from "../model/health";
 import { projectMonogram } from "../model/projects";
 import { faultDetail, faultReason } from "../model/signals";
 import type { Workspace } from "../model/workspace.svelte";
-import HealthCheckRow from "./HealthCheckRow.svelte";
+import DaemonFacts from "./DaemonFacts.svelte";
+import HealthCheckList from "./HealthCheckList.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -153,23 +154,16 @@ onMount(() => {
       {#if daemon === null}
         <Text tone="mu">{t("firstRun.daemon.missing")}</Text>
       {:else}
-        <Card>
-          <HealthCheckRow check={daemon} />
-        </Card>
+        <HealthCheckList checks={[daemon]} />
       {/if}
       {#if leftOutInterfaces.length > 0}
         <Stack gap={2}>
-          <Text size="sm" tone="di">{t("firstRun.interfaces.title")}</Text>
-          <Card>
-            {#each leftOutInterfaces as check (check.name)}
-              <HealthCheckRow {check} />
-            {/each}
-          </Card>
+          <Text size="sm" tone="di">{t(healthGroupLooks.interfaces)}</Text>
+          <HealthCheckList checks={leftOutInterfaces} />
         </Stack>
       {/if}
-      <Stack gap={1}>
-        <Text size="sm" tone="di">{t("health.field", { label: t("firstRun.daemon.version") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.version}</Text></Text>
-        <Text size="sm" tone="di">{t("health.field", { label: t("firstRun.daemon.local") })} <Text size="sm" tone="tx" mono>{snapshot.daemon.socket}</Text></Text>
+      <Stack direction="row" gap={4} align="center" wrap>
+        <DaemonFacts daemon={snapshot.daemon} />
       </Stack>
     {:else if step === "providers"}
       <Stack direction="row" align="center">
@@ -182,7 +176,7 @@ onMount(() => {
       {#if stepChecks.length === 0}
         <Text tone="mu">{t("firstRun.none.providers")}</Text>
       {:else}
-        <Card>
+        <HealthCheckList checks={shownChecks}>
           {#snippet header()}
             <Text size="sm" tone="di" numeric>
               {t("firstRun.summary", { detected: counts.detected, pending: counts.pending, off: counts.off })}
@@ -195,15 +189,10 @@ onMount(() => {
               disabled={load.kind === "loading"}
               onclick={() => void refresh()}>{t("firstRun.scan")}</Button>
           {/snippet}
-          {#if shownChecks.length === 0}
-            <Stack padding={2} paddingX={3}>
-              <Text tone="mu">{t("firstRun.none.search")}</Text>
-            </Stack>
-          {/if}
-          {#each shownChecks as check (`${check.name}:${check.account}`)}
-            <HealthCheckRow {check} />
-          {/each}
-        </Card>
+        </HealthCheckList>
+        {#if shownChecks.length === 0}
+          <Text tone="mu">{t("firstRun.none.search")}</Text>
+        {/if}
       {/if}
     {:else}
       {#if projectFault !== undefined}
@@ -237,7 +226,7 @@ onMount(() => {
     {/if}
 
     <Stack direction="row" gap={2} align="center">
-      <Button variant="ghost" size="sm" disabled={stepNumber === 1} onclick={back}>{t("firstRun.back")}</Button>
+      <Button variant="outline" size="sm" disabled={stepNumber === 1} onclick={back}>{t("firstRun.back")}</Button>
       <Spacer />
       <Button variant="ghost" size="sm" onclick={onclose}>{t("firstRun.later")}</Button>
       <Button variant="primary" size="sm" onclick={advance}>{t("firstRun.continue")}</Button>

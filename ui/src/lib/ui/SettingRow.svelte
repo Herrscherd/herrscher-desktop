@@ -21,7 +21,7 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
     align="center"
     {wrap}
     gapCss={wrap ? "var(--space-8) var(--space-24)" : "var(--space-24)"}
-    paddingCss={wrap ? "var(--space-10) 0" : "var(--space-10) var(--space-14)"}
+    paddingCss="var(--space-10) var(--space-14)"
     minHeight="var(--size-50)"
     {divided}
   >

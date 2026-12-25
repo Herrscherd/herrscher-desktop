@@ -147,7 +147,7 @@ function revealFocused(event: FocusEvent) {
   }
 
   .grow {
-    flex: 1 1 auto;
+    flex: 1 1 var(--stack-basis);
     min-height: 0;
   }
 

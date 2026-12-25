@@ -45,6 +45,7 @@ import type { Registry } from "../model/registry.svelte";
 import BrandMark from "./BrandMark.svelte";
 import DaemonSection from "./DaemonSection.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
+import SettingsPage from "./SettingsPage.svelte";
 
 type ReadyPage = Extract<ProviderPage, { ok: true }>;
 
@@ -168,17 +169,12 @@ function remedyFor(card: ProviderCard): string | null {
 }
 </script>
 
-<Stack direction="column" gapCss="0" maxWidthCss="var(--size-840)" marginCss="0 auto" paddingCss="var(--space-28) var(--space-40) 0">
-  <Stack direction="row" align="start" gapCss="var(--space-16)" marginCss="0 0 var(--space-4)" fid="header">
-    <Stack direction="column" grow gapCss="var(--space-4)">
-      <Text as="h1" fontSize="var(--fs-16)" weight={600} tone="fg">{t("providers.title")}</Text>
-      <Text as="p" size="md" tone="mu" maxWidthCss="var(--size-492-890625)" fid="provider-intro">{t("providers.intro")}</Text>
-    </Stack>
+<SettingsPage title={t("providers.title")} description={t("providers.intro")} introFid="provider-intro">
+  {#snippet actions()}
     <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void reloadAll()}>{t("providers.detect")}</Button>
     <Spacer width={addProviderSlotPx} />
-  </Stack>
-
-  <Stack direction="column" gapCss="0" marginCss="var(--space-16) 0 0">
+  {/snippet}
+  <Stack direction="column" gapCss="0">
     <DaemonSection
       resource={pageRead}
       loadingKey="providers.loading"
@@ -362,4 +358,4 @@ function remedyFor(card: ProviderCard): string | null {
       {/snippet}
     </DaemonSection>
   </Stack>
-</Stack>
+</SettingsPage>

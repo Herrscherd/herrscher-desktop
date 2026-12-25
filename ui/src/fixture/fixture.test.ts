@@ -8,10 +8,12 @@ import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
+import { buildSettings } from "../model/registry";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import type { SessionRow } from "../protocol/types";
 import { validateSessionRow } from "../protocol/validators";
+import { clockStoppedAt } from "./clock";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
 import { fixtureScreens } from "./screens";
@@ -100,6 +102,46 @@ describe("fixtures de la Revue", () => {
   });
 });
 
+describe("écrans de démonstration des pages", () => {
+  const shown = new Set(
+    Object.values(fixtureScreens).flatMap((screen) =>
+      screen.kind === "section" ? [screen.section] : [],
+    ),
+  );
+  const sections = buildSettings([]).flatMap((group) => group.sections.map(({ id }) => id));
+
+  it.each(sections)("montre la page de réglages %s", (section) => {
+    expect(shown).toContain(section);
+  });
+
+  it("n'ouvre que des pages de réglages qui existent", () => {
+    const opened = Object.values(fixtureScreens).flatMap((screen) =>
+      screen.kind === "section" ? [screen.section] : [],
+    );
+    expect(opened.filter((section) => !sections.includes(section))).toEqual([]);
+  });
+
+  it("montre le premier lancement et la palette", () => {
+    expect(fixtureScreens.PremierLancement).toMatchObject({ kind: "view", view: "firstRun" });
+    expect(fixtureScreens.Palette?.overlay?.palette).toBe(true);
+  });
+});
+
+describe("horloge de la fixture", () => {
+  const now = Date.parse("2026-12-16T10:00:00Z");
+  const StoppedDate = clockStoppedAt(now, Date);
+
+  it("fige l'heure courante", () => {
+    expect(StoppedDate.now()).toBe(now);
+    expect(new StoppedDate().getTime()).toBe(now);
+  });
+
+  it("garde les dates données", () => {
+    expect(new StoppedDate("2026-01-02T03:04:05Z").toISOString()).toBe("2026-01-02T03:04:05.000Z");
+    expect(StoppedDate.parse("1970-01-01T00:00:01Z")).toBe(1000);
+  });
+});
+
 describe("zoom de la fixture", () => {
   it("accepte un niveau de zoom valide", async () => {
     expect(await acceptZoom(100)).toBe(true);
@@ -174,14 +216,30 @@ describe("runCommand en mode fixture", () => {
     expect(daemonCalls()).toEqual([]);
   });
 
-  it("refuse une commande absente de la fixture, en la nommant", async () => {
+  it("refuse une commande absente de la fixture, en la nommant et en la signalant", async () => {
     enterFidelityFixture();
+    const signalled = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const outcome = await runCommand(["daemon", "stop"], "fr");
     expect(outcome).toEqual({
       ok: true,
       reply: { kind: "refused", reason: "fixture: daemon stop", notice: null },
     });
+    expect(signalled).toHaveBeenCalledWith("fixture: daemon stop");
     expect(daemonCalls()).toEqual([]);
+    signalled.mockRestore();
+  });
+
+  it("refuse sans signaler la commande que l'écran déclare refusée", async () => {
+    vi.stubEnv("MODE", "fidelity");
+    vi.stubGlobal("location", { search: "?fixture=ReviewGitUnavailable" });
+    const signalled = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const outcome = await runCommand(
+      ["session", "git", "--name=inventaire-protocole", "--json"],
+      "fr",
+    );
+    expect(outcome).toMatchObject({ reply: { kind: "refused" } });
+    expect(signalled).not.toHaveBeenCalled();
+    signalled.mockRestore();
   });
 
   it("appelle le daemon hors fixture", async () => {

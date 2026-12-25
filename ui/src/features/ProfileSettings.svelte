@@ -5,13 +5,13 @@ import {
   ArrowDown,
   ArrowUp,
   Button,
+  Card,
+  DashedNote,
   Frozen,
   IconButton,
   Notice,
   SettingRow,
-  Stack,
   Switch,
-  Text,
   TextField,
 } from "../lib/ui";
 import { shortcutLabelOf } from "../model/actions";
@@ -23,6 +23,7 @@ import {
 import { maxLayouts, type ProfileIssue } from "../model/profile";
 import type { Registry } from "../model/registry.svelte";
 import { canonicalShortcut, shortcutConflicts } from "../model/shortcuts";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   registry: Registry;
@@ -81,90 +82,86 @@ function saveLayout() {
 }
 </script>
 
-<Stack direction="column" gap={4}>
-  {#if registry.profileIssue !== null}
-    <Notice lead={t(issueLabels[registry.profileIssue])} />
-    {#if registry.profileIssue !== "future"}
-      <Button variant="secondary" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
+{#if registry.profileIssue !== null}
+  <Notice lead={t(issueLabels[registry.profileIssue])} />
+  {#if registry.profileIssue !== "future"}
+    <Button variant="outline" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
+  {/if}
+{/if}
+{#if registry.ignoredShortcuts.length > 0}
+  <Notice lead={t("profile.shortcutsIgnored", { ids: registry.ignoredShortcuts.join(", ") })} />
+{/if}
+{#if registry.profileRefused}
+  <Notice lead={t("profile.refused")} />
+{/if}
+<Frozen frozen={!registry.persistent}>
+  <SettingsSection title={t("shortcuts.title")} description={t("shortcuts.description")}>
+    <Card bare>
+      {#each builtinShortcutIds as id, index (id)}
+        <SettingRow title={t(shortcutLabelOf(id))} divided={index > 0}>
+          {#snippet control()}
+            <TextField
+              bind:value={drafts[id]}
+              label={t(shortcutLabelOf(id))}
+              placeholder={shortcutOf(id) ?? t("shortcuts.none")}
+              compact
+            />
+            <Button variant="outline" size="sm" onclick={() => saveShortcut(id)}>{t("shortcuts.save")}</Button>
+          {/snippet}
+        </SettingRow>
+      {/each}
+    </Card>
+    {#if problem !== null}
+      <Notice lead={problem.kind === "invalid" ? t("shortcuts.invalid") : t("shortcuts.conflict")} />
     {/if}
-  {/if}
-  {#if registry.ignoredShortcuts.length > 0}
-    <Notice lead={t("profile.shortcutsIgnored", { ids: registry.ignoredShortcuts.join(", ") })} />
-  {/if}
-  {#if registry.profileRefused}
-    <Notice lead={t("profile.refused")} />
-  {/if}
-  <Frozen frozen={!registry.persistent}>
-  <Stack direction="column" gap={2}>
-    <Text as="h3" size="sm" weight={600}>{t("shortcuts.title")}</Text>
-    <Text size="xs" tone="mu">{t("shortcuts.description")}</Text>
-  </Stack>
-  {#each builtinShortcutIds as id (id)}
-    <SettingRow title={t(shortcutLabelOf(id))}>
-      {#snippet control()}
-        <Stack direction="row" gap={2} align="center">
-          <TextField
-            bind:value={drafts[id]}
-            label={t(shortcutLabelOf(id))}
-            placeholder={shortcutOf(id) ?? t("shortcuts.none")}
-            compact
-          />
-          <Button variant="secondary" size="sm" onclick={() => saveShortcut(id)}>{t("shortcuts.save")}</Button>
-        </Stack>
-      {/snippet}
-    </SettingRow>
-  {/each}
-  {#if problem !== null}
-    <Notice lead={problem.kind === "invalid" ? t("shortcuts.invalid") : t("shortcuts.conflict")} />
-  {/if}
-  {#if conflicting.length > 0 && problem === null}
-    <Notice lead={t("shortcuts.conflict")} />
-  {/if}
+    {#if conflicting.length > 0 && problem === null}
+      <Notice lead={t("shortcuts.conflict")} />
+    {/if}
+  </SettingsSection>
 
-  <Stack direction="column" gap={2}>
-    <Text as="h3" size="sm" weight={600}>{t("widgets.title")}</Text>
-    <Text size="xs" tone="mu">{t("widgets.description")}</Text>
-  </Stack>
-  {#each registry.orderedWidgets as widget (widget.key)}
-    <SettingRow title={widget.title}>
-      {#snippet control()}
-        <Stack direction="row" gap={2} align="center">
-          <IconButton glyph={ArrowUp} label={t("arrange.up")} onclick={() => void registry.moveWidget(widget.key, -1)} />
-          <IconButton glyph={ArrowDown} label={t("arrange.down")} onclick={() => void registry.moveWidget(widget.key, 1)} />
-          <Switch
-            checked={!registry.profile.widgets.hidden.includes(widget.key)}
-            label={widget.title}
-            onchange={(shown) => void registry.setWidgetHidden(widget.key, !shown)}
-          />
-        </Stack>
-      {/snippet}
-    </SettingRow>
-  {:else}
-    <Text size="xs" tone="di">{t("widgets.empty")}</Text>
-  {/each}
+  <SettingsSection title={t("widgets.title")} description={t("widgets.description")}>
+    {#if registry.orderedWidgets.length === 0}
+      <DashedNote>{t("widgets.empty")}</DashedNote>
+    {:else}
+      <Card bare>
+        {#each registry.orderedWidgets as widget, index (widget.key)}
+          <SettingRow title={widget.title} divided={index > 0}>
+            {#snippet control()}
+              <IconButton glyph={ArrowUp} label={t("arrange.up")} onclick={() => void registry.moveWidget(widget.key, -1)} />
+              <IconButton glyph={ArrowDown} label={t("arrange.down")} onclick={() => void registry.moveWidget(widget.key, 1)} />
+              <Switch
+                checked={!registry.profile.widgets.hidden.includes(widget.key)}
+                label={widget.title}
+                onchange={(shown) => void registry.setWidgetHidden(widget.key, !shown)}
+              />
+            {/snippet}
+          </SettingRow>
+        {/each}
+      </Card>
+    {/if}
+  </SettingsSection>
 
-  <Stack direction="column" gap={2}>
-    <Text as="h3" size="sm" weight={600}>{t("layouts.title")}</Text>
-    <Text size="xs" tone="mu">{t("layouts.description")}</Text>
-  </Stack>
-  <Stack direction="row" gap={2} align="center">
-    <TextField bind:value={layoutName} label={t("layouts.name")} placeholder={t("layouts.name")} compact />
-    <Button variant="secondary" size="sm" disabled={!registry.canSaveLayout(layoutName)} onclick={saveLayout}>{t("layouts.save")}</Button>
-  </Stack>
-  {#if layoutFull}
-    <Notice lead={t("layouts.full")} />
-  {/if}
-  {#each registry.layouts as layout (layout.name)}
-    <SettingRow title={layout.name}>
-      {#snippet control()}
-        <Stack direction="row" gap={2} align="center">
-          <Button variant="ghost" size="sm" onclick={() => void registry.recallLayout(layout.name)}>{t("layouts.recall")}</Button>
-          <Button variant="ghost" size="sm" onclick={() => void registry.deleteLayout(layout.name)}>{t("layouts.delete")}</Button>
-        </Stack>
-      {/snippet}
-    </SettingRow>
-  {:else}
-    <Text size="xs" tone="di">{t("layouts.empty")}</Text>
-  {/each}
-  </Frozen>
-</Stack>
+  <SettingsSection title={t("layouts.title")} description={t("layouts.description")}>
+    {#snippet actions()}
+      <TextField bind:value={layoutName} label={t("layouts.name")} placeholder={t("layouts.name")} compact />
+      <Button variant="outline" size="sm" disabled={!registry.canSaveLayout(layoutName)} onclick={saveLayout}>{t("layouts.save")}</Button>
+    {/snippet}
+    {#if layoutFull}
+      <Notice lead={t("layouts.full")} />
+    {/if}
+    {#if registry.layouts.length === 0}
+      <DashedNote>{t("layouts.empty")}</DashedNote>
+    {:else}
+      <Card bare>
+        {#each registry.layouts as layout, index (layout.name)}
+          <SettingRow title={layout.name} divided={index > 0}>
+            {#snippet control()}
+              <Button variant="ghost" size="sm" onclick={() => void registry.recallLayout(layout.name)}>{t("layouts.recall")}</Button>
+              <Button variant="ghost" size="sm" onclick={() => void registry.deleteLayout(layout.name)}>{t("layouts.delete")}</Button>
+            {/snippet}
+          </SettingRow>
+        {/each}
+      </Card>
+    {/if}
+  </SettingsSection>
+</Frozen>

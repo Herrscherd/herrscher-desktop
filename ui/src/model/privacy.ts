@@ -180,6 +180,17 @@ const certificateLooks: Record<CertificateState, Look> = {
   unknown: { key: "privacy.certificate.unknown", tone: "di" },
 };
 
+const deviceRoleKeys = new Map<string, MessageKey>([
+  ["owner", "privacy.role.owner"],
+  ["operator", "privacy.role.operator"],
+  ["member", "privacy.role.member"],
+  ["viewer", "privacy.role.viewer"],
+]);
+
+export function deviceRoleKey(role: string): MessageKey | null {
+  return deviceRoleKeys.get(role) ?? null;
+}
+
 const shareKindKeys = new Map<string, MessageKey>([["person", "privacy.shares.kind.person"]]);
 
 const shareLevelKeys = new Map<string, MessageKey>([

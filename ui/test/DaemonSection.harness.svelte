@@ -22,7 +22,6 @@ provideLocale(untrack(() => language));
   loadingKey="memory.loading"
   offlineKey="memory.offline"
   staleKey="memory.stale"
-  readKey="memory.lastRead"
   emptyKey="memory.none"
   isEmpty={(items) => items.length === 0}
   {emptyReplacesContent}
