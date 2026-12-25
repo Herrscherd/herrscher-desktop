@@ -1,5 +1,5 @@
 import type { MessageKey } from "../i18n";
-import { Bot, FilePen, FileText, type IconGlyph, Search, Terminal, Wrench } from "../lib/ui";
+import { Bot, FileText, type IconGlyph, Pencil, Search, Terminal, Wrench } from "../lib/ui";
 import type { Tone } from "../lib/ui/tone";
 
 export interface ToolLook {
@@ -14,9 +14,9 @@ const looks = new Map<string, ToolLook>([
   ["Glob", { glyph: Search, verb: "tool.search" }],
   ["Read", { glyph: FileText, verb: "tool.read" }],
   ["Agent", { glyph: Bot, verb: "tool.agent" }],
-  ["Write", { glyph: FilePen, verb: "tool.write", doneTone: "sage" }],
-  ["Edit", { glyph: FilePen, verb: "tool.edit", doneTone: "sage" }],
-  ["MultiEdit", { glyph: FilePen, verb: "tool.edit", doneTone: "sage" }],
+  ["Write", { glyph: Pencil, verb: "tool.write", doneTone: "sage" }],
+  ["Edit", { glyph: Pencil, verb: "tool.edit", doneTone: "sage" }],
+  ["MultiEdit", { glyph: Pencil, verb: "tool.edit", doneTone: "sage" }],
   ["Bash", { glyph: Terminal, verb: "tool.bash", runningVerb: "tool.bashRunning" }],
 ]);
 

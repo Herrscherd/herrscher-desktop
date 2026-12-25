@@ -18,6 +18,8 @@ const user: Entry = {
   at: null,
   origin: null,
   delegated: false,
+  from: null,
+  authorId: null,
 };
 
 function tool(key: string, state: ToolState = "succeeded"): Entry {
@@ -39,6 +41,7 @@ const reply: Entry = {
   kind: "assistant",
   key: "a1",
   text: "Fait",
+  at: null,
   done: true,
   cost: 0.02,
   outcome: "completed",

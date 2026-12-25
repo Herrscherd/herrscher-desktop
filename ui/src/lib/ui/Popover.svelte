@@ -18,6 +18,8 @@ interface Props {
   padded?: boolean | undefined;
   compactHead?: boolean | undefined;
   hugging?: boolean | undefined;
+  above?: boolean | undefined;
+  filling?: boolean | undefined;
   headFid?: string | undefined;
   footFid?: string | undefined;
   inset?: { top: number; right: number } | undefined;
@@ -42,6 +44,8 @@ let {
   padded = false,
   compactHead = false,
   hugging = false,
+  above = false,
+  filling = false,
   headFid = undefined,
   footFid = undefined,
   inset = undefined,
@@ -176,7 +180,7 @@ $effect(() => {
 });
 </script>
 
-<div class="anchor" class:hugging bind:this={wrapper}>
+<div class="anchor" class:hugging class:filling bind:this={wrapper}>
   {@render trigger()}
   {#if open}
     <div
@@ -186,6 +190,7 @@ $effect(() => {
       class="pop"
       class:start={align === "start"}
       class:fixed
+      class:above
       class:beside
       class:padded
       class:placed={inset !== undefined}
@@ -224,6 +229,11 @@ $effect(() => {
     display: flex;
   }
 
+  .anchor.filling {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .pop {
     position: absolute;
     top: calc(100% + 6px);
@@ -241,6 +251,12 @@ $effect(() => {
     right: auto;
     left: 0;
     transform-origin: top left;
+  }
+
+  .pop.above {
+    top: auto;
+    bottom: calc(100% + 6px);
+    transform-origin: bottom left;
   }
 
   .pop.fixed {

@@ -30,6 +30,7 @@ function sessionWith(
     brief: "",
     parent: "",
     previousAgents: [],
+    toolAccess: null,
     pullRequest: null,
     issue: null,
     usage:

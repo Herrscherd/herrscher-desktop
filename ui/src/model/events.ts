@@ -1,4 +1,4 @@
-import type { EventFrame, InjectedBlock, TodoItem, ToolCall } from "./eventFrame";
+import type { EventFrame, InjectedBlock, LineCounts, TodoItem, ToolCall } from "./eventFrame";
 
 export type { ToolState } from "./eventFrame";
 
@@ -13,8 +13,10 @@ export type Entry =
       at: number | null;
       origin: string | null;
       delegated: boolean;
+      from: string | null;
+      authorId: string | null;
     }
-  | {
+  | ({
       kind: "tool";
       key: string;
       id: string;
@@ -25,11 +27,12 @@ export type Entry =
       error: string;
       since: number | null;
       endedAt: number | null;
-    }
+    } & LineCounts)
   | {
       kind: "assistant";
       key: string;
       text: string;
+      at: number | null;
       done: boolean;
       cost: number;
       outcome: TurnOutcome;
@@ -60,6 +63,13 @@ function keyOf(seq: number, transcript: Transcript): string {
   return `${seq}:${transcript.entries.length}`;
 }
 
+function countsOf({ added, removed }: ToolCall): LineCounts {
+  return {
+    ...(added === undefined ? {} : { added }),
+    ...(removed === undefined ? {} : { removed }),
+  };
+}
+
 function recordTool(
   transcript: Transcript,
   seq: number,
@@ -77,6 +87,7 @@ function recordTool(
   if (known) {
     known.state = call.state;
     known.error = call.error;
+    Object.assign(known, countsOf(call));
     if (call.label !== "") {
       known.tool = call.tool;
       known.detail = call.detail;
@@ -98,6 +109,7 @@ function recordTool(
     error: call.error,
     since: call.state === "started" ? instant : null,
     endedAt: call.state === "started" ? null : instant,
+    ...countsOf(call),
   });
 }
 
@@ -108,7 +120,7 @@ export function daemonInstantOf(frame: EventFrame): number | null {
   return frame.toolCall.at;
 }
 
-function appendChunk(transcript: Transcript, seq: number, text: string) {
+function appendChunk(transcript: Transcript, seq: number, text: string, at: number | null) {
   const answer = openAnswer(transcript);
   if (answer) {
     answer.text += text;
@@ -118,6 +130,7 @@ function appendChunk(transcript: Transcript, seq: number, text: string) {
     kind: "assistant",
     key: keyOf(seq, transcript),
     text,
+    at,
     done: false,
     cost: 0,
     outcome: "completed",
@@ -128,6 +141,7 @@ function closeTurn(
   transcript: Transcript,
   seq: number,
   reply: { text: string; cost: number; outcome: TurnOutcome },
+  at: number | null,
 ) {
   const answer = openAnswer(transcript);
   const text = reply.text !== "" ? reply.text : (answer?.text ?? "");
@@ -138,6 +152,7 @@ function closeTurn(
     kind: "assistant",
     key: answer?.key ?? keyOf(seq, transcript),
     text,
+    at: answer?.at ?? at,
     done: true,
     cost: reply.cost,
     outcome: reply.outcome,
@@ -175,6 +190,8 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
         at: frame.atMs,
         origin: frame.origin,
         delegated: frame.delegated,
+        from: frame.from,
+        authorId: frame.authorId,
       });
       break;
     case "status":
@@ -188,18 +205,23 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
       transcript.activity = frame.text;
       break;
     case "chunk":
-      appendChunk(transcript, frame.seq, frame.text);
+      appendChunk(transcript, frame.seq, frame.text, frame.atMs);
       break;
     case "reset":
       dropOpenAnswer(transcript);
       break;
     case "reply":
       if (frame.done) {
-        closeTurn(transcript, frame.seq, {
-          text: frame.text,
-          cost: frame.cost,
-          outcome: frame.outcome ?? "completed",
-        });
+        closeTurn(
+          transcript,
+          frame.seq,
+          {
+            text: frame.text,
+            cost: frame.cost,
+            outcome: frame.outcome ?? "completed",
+          },
+          frame.atMs,
+        );
         transcript.memoryItems = memoryItemsOf(frame.injected);
       }
       break;

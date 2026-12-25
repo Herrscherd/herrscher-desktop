@@ -1,7 +1,8 @@
 import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
+import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
-import { reviewRoute } from "../model/registry";
+import { reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow } from "../protocol/types";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
@@ -21,6 +22,7 @@ import {
   triageParams,
   triageReplies,
   triageUnanswered,
+  unreadMailReply,
 } from "./gallery";
 
 import { pageScreens } from "./pages";
@@ -31,6 +33,7 @@ interface FixtureScreenBase {
   refused?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
+  pinned?: readonly string[];
 }
 
 export type FixtureNavigation =
@@ -63,6 +66,8 @@ interface CheckRow {
   name: string;
   account: string;
   display_name?: string;
+  short_name?: string;
+  thread_per_agent?: boolean;
   default: boolean;
   state: "ok" | "degraded" | "down" | "off";
   detail: string;
@@ -80,6 +85,8 @@ const backendNames: Record<string, string> = {
   openrouter: "OpenRouter",
 };
 
+const backendShortNames: Record<string, string> = { claude: "Claude" };
+
 function backend(
   name: string,
   account: string,
@@ -92,6 +99,7 @@ function backend(
     group: "backends",
     name,
     display_name: backendNames[name] ?? "",
+    short_name: backendShortNames[name] ?? "",
     account,
     default: isDefault,
     state,
@@ -211,7 +219,7 @@ const maquetteProfile = {
   version: 1,
   theme: "dark",
   appearance: defaultAppearance,
-  rail: { order: [], hidden: [], icons: {} },
+  rail: { order: [] as string[], hidden: [], icons: {} as Record<string, string> },
 };
 
 const sessionStartedAt = "2026-12-15T08:00:00Z";
@@ -311,76 +319,6 @@ const memorySessionRows: SessionRow[] = sessionRows.map((row) =>
     : row,
 );
 
-const protocolRows = [
-  {
-    ...sessionRow(
-      "protocole-client",
-      "",
-      "running",
-      1.42,
-      "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
-    ),
-    account: "Personnel",
-  },
-  usageRow(
-    sessionRow("inventaire-tui", "protocole-client", "running", 0.31, "lit les clients TUI et web"),
-    { tool_calls: 3 },
-  ),
-  sessionRow(
-    "schema-draft",
-    "protocole-client",
-    "running",
-    0.31,
-    "Propose le schéma JSON neutre à partir de l'inventaire, sans écrire de code tant que la liste n'est pas validée.",
-  ),
-  sessionRow(
-    "revue-schema",
-    "protocole-client",
-    "paused",
-    0.12,
-    "Relis le schéma proposé et signale les champs ambigus.",
-  ),
-];
-
-const protocolInfos = [
-  {
-    Name: "protocole-client",
-    Model: "claude-opus-5-5",
-    Effort: "high",
-    Project: "herrscher",
-    Dir: "/w/protocole-client",
-    ContextTokens: 0,
-    ContextWindow: 0,
-  },
-  {
-    Name: "inventaire-tui",
-    Model: "claude-sonnet-5-5",
-    Effort: "medium",
-    Project: "herrscher",
-    Dir: "/w/inventaire-tui",
-    ContextTokens: 46000,
-    ContextWindow: 200000,
-  },
-  {
-    Name: "schema-draft",
-    Model: "claude-sonnet-5-5",
-    Effort: "",
-    Project: "herrscher",
-    Dir: "/w/schema-draft",
-    ContextTokens: 0,
-    ContextWindow: 0,
-  },
-  {
-    Name: "revue-schema",
-    Model: "claude-haiku-5-5",
-    Effort: "",
-    Project: "herrscher",
-    Dir: "/w/revue-schema",
-    ContextTokens: 0,
-    ContextWindow: 0,
-  },
-];
-
 function brandBundle(kind: string, svg: string) {
   return {
     kind,
@@ -449,7 +387,18 @@ const agentChoices = [
   { name: "Veille", tags: [], backend: "claude", color: rose },
 ];
 
+const localPerson = {
+  name: "Shan",
+  email: "",
+  handle: "",
+  person: "local",
+  personName: "Shan",
+  role: "owner",
+  organisations: [],
+};
+
 const quietDaemon = {
+  "whoami --json": JSON.stringify(localPerson),
   "config get --key=accounts.fallback": "true",
   "health --json": JSON.stringify(health),
   "usage --json": JSON.stringify(usageLimits),
@@ -467,31 +416,6 @@ const quietDaemon = {
   "ui catalog --json": "[]",
   "ui apps list --json": "[]",
 };
-
-function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
-  return {
-    ...sessionReplies(profile, protocolRows),
-    "session info": JSON.stringify(protocolInfos),
-    "session changes --name=inventaire-tui --json": JSON.stringify({
-      base: "master",
-      head: "inventaire-tui",
-      files: [],
-      totals: { files: 7, added: 312, removed: 48 },
-      truncated: false,
-    }),
-    "session git --name=inventaire-tui --json": JSON.stringify({
-      branch: "session/inventaire-tui",
-      base: "master",
-      pushed: false,
-      ahead: 2,
-      unpushed: [
-        { sha: "4f1c9a2e7b10", subject: "feat(protocole): inventaire des clients TUI" },
-        { sha: "9d03be6a51c4", subject: "test(protocole): cas des clients web" },
-      ],
-    }),
-    "ui contributions --json": JSON.stringify([subagentProvider]),
-  };
-}
 
 function sessionListReplies(rows: readonly SessionRow[]): Record<string, string> {
   return {
@@ -1058,6 +982,21 @@ interface FleetSession {
   gateways?: string[];
   parent?: string;
   agent?: string;
+  task?: string;
+  turns?: number;
+  toolCalls?: number;
+  contextTokens?: number;
+  effort?: string;
+  account?: string;
+  previousAgents?: SessionPreviousAgent[];
+  announced?: AnnouncedRow;
+}
+
+interface AnnouncedRow {
+  taskDone?: boolean;
+  role?: "review";
+  openPullRequests?: number;
+  activity?: string;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -1207,13 +1146,16 @@ function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "i
   };
 }
 
-const fleetSessionRows: SessionRow[] = fleetSessions.map((session) => {
+type SecondsAgo = (seconds: number) => string;
+
+function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
   const row = sessionRow(
     session.name,
     session.parent ?? "",
     "running",
     session.cost,
     session.brief,
+    session.previousAgents,
   );
   return {
     ...row,
@@ -1223,28 +1165,48 @@ const fleetSessionRows: SessionRow[] = fleetSessions.map((session) => {
     branch: session.branch,
     gateways: session.gateways ?? [],
     agent: session.agent ?? row.agent,
+    account: session.account ?? row.account,
+    ...(session.task === undefined ? {} : { task: session.task }),
     ...fleetExtras(session),
-    usage: { ...row.usage, started_at: secondsAgo(session.activeSeconds) },
+    ...session.announced,
+    usage: {
+      ...row.usage,
+      ...(session.turns === undefined ? {} : { turns: session.turns }),
+      ...(session.toolCalls === undefined ? {} : { tool_calls: session.toolCalls }),
+      started_at: ago(session.activeSeconds),
+    },
   };
-});
+}
 
-const fleetOverview = fleetSessions.map((session) => ({
-  name: session.name,
-  state: session.state,
-  cost: session.cost,
-  last_ts: secondsAgo(session.activeSeconds),
-  vendor: session.agent ?? "claude",
-}));
+function fleetReading(session: FleetSession, ago: SecondsAgo) {
+  return {
+    name: session.name,
+    state: session.state,
+    cost: session.cost,
+    last_ts: ago(session.activeSeconds),
+    vendor: session.agent ?? "claude",
+  };
+}
 
-const fleetSessionInfos = fleetSessions.map((session) => ({
-  Name: session.name,
-  Model: session.model,
-  Effort: "",
-  Project: session.project,
-  Dir: `/w/${session.name}`,
-  ContextTokens: 0,
-  ContextWindow: 0,
-}));
+const contextWindow = 200_000;
+
+function fleetInfo(session: FleetSession) {
+  return {
+    Name: session.name,
+    Model: session.model,
+    Effort: session.effort ?? "",
+    Project: session.project,
+    Dir: `/w/${session.name}`,
+    ContextTokens: session.contextTokens ?? 0,
+    ContextWindow: session.contextTokens === undefined ? 0 : contextWindow,
+  };
+}
+
+const fleetSessionRows = fleetSessions.map((session) => fleetRow(session, secondsAgo));
+
+const fleetOverview = fleetSessions.map((session) => fleetReading(session, secondsAgo));
+
+const fleetSessionInfos = fleetSessions.map(fleetInfo);
 
 const fleetApprovals = [
   {
@@ -1312,6 +1274,283 @@ const reviewQueueOverview = reviewQueue.map((session) => ({
   title: reviewedPullRequestTitle,
 }));
 
+const galleryRailProfile = {
+  ...maquetteProfile,
+  rail: {
+    order: ["native.sessions", "native.review", "editor", "native.fleet", "native.agents"],
+    hidden: [],
+    icons: { "native.firstRun": "blocks" },
+  },
+};
+
+const protocolNowMs = Date.parse("2026-12-16T14:08:40Z");
+
+function protocolSecondsAgo(seconds: number): string {
+  return new Date(protocolNowMs - seconds * 1000).toISOString();
+}
+
+const hourSeconds = 3600;
+
+const protocolSessions: FleetSession[] = [
+  {
+    name: "protocole-client",
+    brief:
+      "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
+    task: "Inventaire du protocole client",
+    project: "herrscher",
+    host: "",
+    branch: "feat/protocol-schema",
+    model: "claude-opus-5-5",
+    effort: "high",
+    account: "Personnel",
+    cost: 1.42,
+    state: "working",
+    activeSeconds: 40,
+    pullRequest: 286,
+    checks: "passed",
+    issue: { number: 276, checked: 3, total: 8 },
+    gateways: ["discord"],
+    previousAgents: [
+      {
+        name: "lecture-gateways",
+        status: "replied",
+        ended_at: protocolSecondsAgo(20 * hourSeconds),
+        duration_ms: 161_000,
+        cost: 0.12,
+      },
+    ],
+  },
+  {
+    name: "inventaire-tui",
+    brief: "lit les clients TUI et web",
+    project: "herrscher",
+    host: "",
+    branch: "",
+    model: "claude-sonnet-5-5",
+    effort: "medium",
+    cost: 0.31,
+    state: "working",
+    activeSeconds: 330,
+    toolCalls: 3,
+    contextTokens: 46_000,
+    parent: "protocole-client",
+    announced: { activity: "lit web/" },
+  },
+  {
+    name: "schema-draft",
+    brief:
+      "Propose le schéma JSON neutre à partir de l’inventaire, sans écrire de code tant que la liste n’est pas validée.",
+    project: "herrscher",
+    host: "",
+    branch: "",
+    model: "claude-opus-5-5",
+    cost: 0.31,
+    state: "waiting",
+    activeSeconds: 150,
+    parent: "protocole-client",
+  },
+  {
+    name: "revue-schema",
+    brief: "Relis le schéma proposé et signale les champs ambigus.",
+    project: "herrscher",
+    host: "",
+    branch: "",
+    model: "claude-haiku-5-5",
+    cost: 0,
+    state: "idle",
+    activeSeconds: 10,
+    turns: 0,
+    parent: "protocole-client",
+    announced: { role: "review", taskDone: true },
+  },
+  {
+    name: "migration-etat-daemon",
+    brief: "Migrer l’état legacy du daemon",
+    task: "Migrer l’état legacy du daemon",
+    agent: "codex",
+    project: "herrscher",
+    host: "build1",
+    branch: "feat/state-format-v2",
+    model: "gpt-5.5",
+    cost: 2.1,
+    state: "working",
+    activeSeconds: 720,
+    pullRequest: 279,
+    checks: "passed",
+    issue: { number: 277, checked: 1, total: 5 },
+  },
+  {
+    name: "synchro-studio-roblox",
+    brief: "Synchro du studio Roblox",
+    task: "Synchro du studio Roblox",
+    project: "neublox",
+    host: "",
+    branch: "feat/studio-sync",
+    model: "claude-opus-5-5",
+    cost: 0.62,
+    state: "working",
+    activeSeconds: 360,
+    gateways: ["telegram"],
+  },
+  {
+    name: "lecture-studio",
+    brief: "Lis le code du plugin Studio",
+    project: "neublox",
+    host: "",
+    branch: "",
+    model: "claude-sonnet-5-5",
+    cost: 0.08,
+    state: "working",
+    activeSeconds: 300,
+    parent: "synchro-studio-roblox",
+  },
+  {
+    name: "mesure-jetons-contexte",
+    brief: "Mesure des jetons de contexte",
+    task: "Mesure des jetons de contexte",
+    agent: "grok",
+    project: "herrscher",
+    host: "",
+    branch: "feat/context-budget",
+    model: "grok-4",
+    cost: 0.31,
+    state: "idle",
+    activeSeconds: 3180,
+    issue: { number: 209, checked: 2, total: 4 },
+    announced: { openPullRequests: 3 },
+  },
+  {
+    name: "clippy-vogt-interface",
+    brief: "Clippy sur vogt-interface",
+    task: "Clippy sur vogt-interface",
+    agent: "codex",
+    project: "vogt",
+    host: "build1",
+    branch: "fix/clippy-generated",
+    model: "gpt-5.5",
+    cost: 0.95,
+    state: "idle",
+    activeSeconds: 3400,
+    pullRequest: 284,
+    checks: "failed",
+    gateways: ["discord"],
+  },
+  {
+    name: "premier-run-banc-memoire",
+    brief: "Premier run du banc mémoire",
+    task: "Premier run du banc mémoire",
+    agent: "antigravity",
+    project: "herrscher",
+    host: "",
+    branch: "feat/membench",
+    model: "gemini-3-pro",
+    cost: 0.2,
+    state: "idle",
+    activeSeconds: hourSeconds,
+    pullRequest: 275,
+    checks: "passed",
+  },
+  {
+    name: "modeles-3d-chapeaux",
+    brief: "Modèles 3D des chapeaux",
+    task: "Modèles 3D des chapeaux",
+    agent: "cursor",
+    project: "karamon",
+    host: "",
+    branch: "main",
+    model: "composer-2",
+    cost: 0.08,
+    state: "idle",
+    activeSeconds: 18 * hourSeconds,
+    announced: { openPullRequests: 2 },
+  },
+  {
+    name: "historique-conversations",
+    brief: "Historique des conversations",
+    task: "Historique des conversations",
+    project: "neublox",
+    host: "",
+    branch: "feat/history",
+    model: "claude-opus-5-5",
+    cost: 0.32,
+    state: "idle",
+    activeSeconds: 22 * hourSeconds,
+    issue: { number: 41, checked: 0, total: 3 },
+    gateways: ["discord"],
+  },
+];
+
+const protocolProjects = [
+  { name: "herrscher", abbrev: "HR", repos: [] },
+  { name: "neublox", abbrev: "NB", repos: [] },
+  { name: "vogt", abbrev: "VG", repos: [] },
+  { name: "karamon", abbrev: "KM", repos: [] },
+];
+
+const conversationPlace: Place = { route: sessionsRoute, session: "protocole-client" };
+const protocolPins = ["protocole-client", "migration-etat-daemon"];
+
+const protocolSpendBuckets = [
+  { start: "2026-12-16T09:00:00Z", cost: 1.12 },
+  { start: "2026-12-16T10:00:00Z", cost: 0.94 },
+  { start: "2026-12-16T13:00:00Z", cost: 1.98 },
+  { start: "2026-12-16T14:00:00Z", cost: 2.38 },
+];
+
+const protocolReplies: Record<string, string> = {
+  ...sessionReplies(
+    galleryRailProfile,
+    protocolSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
+  ),
+  "session overview": JSON.stringify(
+    protocolSessions.map((session) => fleetReading(session, protocolSecondsAgo)),
+  ),
+  "session info": JSON.stringify(protocolSessions.map(fleetInfo)),
+  "usage --range=24h --json": JSON.stringify({
+    ...fleetUsage,
+    at: new Date(protocolNowMs).toISOString(),
+    spend: { ...fleetUsage.spend, buckets: protocolSpendBuckets },
+  }),
+  "project list --json": JSON.stringify(protocolProjects),
+  "host list --json": JSON.stringify(fleetHosts),
+  "schedule list --json": "[]",
+  "health --json": JSON.stringify({
+    ...health,
+    checks: [
+      ...healthChecks,
+      { ...gateway("discord", "Discord #protocole", "ok"), thread_per_agent: true },
+    ],
+  }),
+  "approve list --json": JSON.stringify([
+    {
+      id: "approbation-schema",
+      session: "schema-draft",
+      tool: "Bash",
+      subject: "go test ./core/contracts/...",
+      age: 40_000_000_000,
+    },
+  ]),
+  "session changes --name=inventaire-tui --json": JSON.stringify({
+    base: "master",
+    head: "inventaire-tui",
+    files: [],
+    totals: { files: 7, added: 312, removed: 48 },
+    truncated: false,
+  }),
+  "session git --name=inventaire-tui --json": JSON.stringify({
+    branch: "session/inventaire-tui",
+    base: "master",
+    pushed: false,
+    ahead: 2,
+    unpushed: [
+      { sha: "4f1c9a2e7b10", subject: "feat(protocole): inventaire des clients TUI" },
+      { sha: "9d03be6a51c4", subject: "test(protocole): cas des clients web" },
+    ],
+  }),
+  "ui contributions --json": JSON.stringify([...fleetBrands, ...galleryBundles]),
+  ...unreadMailReply,
+};
+
 function reviewSidebarReplies(
   rows: readonly unknown[],
   overviews: readonly unknown[],
@@ -1351,15 +1590,6 @@ function reviewedRow(name: string, number: number): SessionRow {
     pullRequest: { number, state: "open", draft: false, checks: "passed" },
   };
 }
-
-const galleryRailProfile = {
-  ...maquetteProfile,
-  rail: {
-    order: ["native.sessions", "native.review", "editor", "native.fleet", "native.agents"],
-    hidden: [],
-    icons: { "native.firstRun": "blocks" },
-  },
-};
 
 const galleryShellReplies = {
   ...shellReplies,
@@ -1563,35 +1793,30 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "",
     mode: "salon",
+    overlay: { visited: [conversationPlace] },
     events: salonTurns,
-    replies: subagentReplies(maquetteProfile),
+    pinned: protocolPins,
+    replies: protocolReplies,
   },
   SubagentsFil: {
     kind: "subagents",
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "fil",
+    overlay: { visited: [conversationPlace] },
     events: salonTurns,
-    replies: {
-      ...subagentReplies(maquetteProfile),
-      "approve list --json": JSON.stringify([
-        {
-          id: "approbation-schema",
-          session: "protocole-client",
-          tool: "Bash",
-          subject: "go test ./core/contracts/... -run Schema",
-          age: 40_000_000_000,
-        },
-      ]),
-    },
+    pinned: protocolPins,
+    replies: protocolReplies,
   },
   SubagentsLignee: {
     kind: "subagents",
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "lignee",
+    overlay: { visited: [conversationPlace] },
     events: salonTurns,
-    replies: subagentReplies(maquetteProfile),
+    pinned: protocolPins,
+    replies: protocolReplies,
   },
   SessionMemoire: {
     kind: "session",

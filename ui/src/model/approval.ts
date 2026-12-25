@@ -4,6 +4,8 @@ import { approveAllow, approveDeny } from "../verbs/catalog";
 import { family, verbatim } from "../verbs/declare";
 import type { ApprovalRisk } from "./eventFrame";
 import type { Approval } from "./overview";
+import type { Session } from "./sessions";
+import { subagentTree } from "./subagents";
 import { decodeJson, isRow } from "./wire";
 
 export const approvalWaitMs = 5 * 60_000;
@@ -17,6 +19,19 @@ export interface ApprovalDetail {
 }
 
 export type ApprovalDetails = Readonly<Record<string, ApprovalDetail>>;
+
+export function approvalFrom(
+  approvals: readonly Approval[],
+  sessions: Session[],
+  name: string,
+): Approval | null {
+  const own = approvals.find((approval) => approval.session === name);
+  if (own !== undefined || approvals.length === 0) {
+    return own ?? null;
+  }
+  const below = new Set(subagentTree(sessions, name).map((row) => row.session.name));
+  return approvals.find((approval) => below.has(approval.session)) ?? null;
+}
 
 export function withApprovalDeadline(
   details: ApprovalDetails,

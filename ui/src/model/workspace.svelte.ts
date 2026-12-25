@@ -8,11 +8,11 @@ import {
   sessionSetAccount,
   sessionSetBudget,
 } from "../verbs/catalog";
-
 import {
   type ApprovalDetails,
   type ApprovalScope,
   approvalAnswerCall,
+  approvalFrom,
   approvalRemainingMs,
   grantedCall,
   grantedTodayOf,
@@ -23,7 +23,7 @@ import {
 } from "./approval";
 import { isDue } from "./cadence";
 import { raisedCostCap } from "./cap";
-import { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock.svelte";
 import {
   type ApprovalRisk,
   type DecodedEvent,
@@ -41,6 +41,7 @@ import {
 } from "./events";
 import { failureDetail } from "./failure";
 import type { GatewayCheck } from "./gateways";
+import type { SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
@@ -78,8 +79,8 @@ import {
   type SessionInfo,
   sessionInfoVerb,
   sessionOverviewVerb,
-  sessionsAwaitingApproval,
 } from "./overview";
+import { type Person, whoamiVerb } from "./person";
 import {
   type PullRequest,
   type PullRequestCheck,
@@ -158,6 +159,7 @@ export type PullRequestView =
 const signalPollMilliseconds = 5000;
 const projectListMilliseconds = 60000;
 const grantedMilliseconds = 60000;
+const personMilliseconds = 60000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
@@ -222,6 +224,7 @@ export class Workspace {
   }
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
+  person = $state.raw<Person | null>(null);
   grantedToday = $state<number | null>(null);
   #settledFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   get signalFaults(): Partial<Record<SignalName, SignalFault>> {
@@ -275,6 +278,7 @@ export class Workspace {
   #sessionGeneration = 0;
   #signalGeneration = 0;
   #projectsFetchedAt: number | null = null;
+  #personFetchedAt: number | null = null;
   #grantedFetchedAt: number | null = null;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
@@ -347,11 +351,11 @@ export class Workspace {
   }
 
   awaitingApproval(name: string): boolean {
-    return sessionsAwaitingApproval(this.approvals).has(name);
+    return this.approvalFor(name) !== null;
   }
 
   approvalFor(name: string): Approval | null {
-    return this.approvals.find((approval) => approval.session === name) ?? null;
+    return approvalFrom(this.approvals, this.sessions, name);
   }
 
   approvalWaitMs(name: string): number | null {
@@ -445,6 +449,13 @@ export class Workspace {
 
   overviewOf(name: string): Overview | null {
     return this.overviews.get(name) ?? null;
+  }
+
+  signalsOf(name: string): SessionSignals {
+    return {
+      overview: this.overviewOf(name)?.state ?? null,
+      awaiting: this.awaitingApproval(name),
+    };
   }
 
   infoOf(name: string): SessionInfo | null {
@@ -761,6 +772,9 @@ export class Workspace {
     const projectCall = isDue(this.#projectsFetchedAt, projectListMilliseconds, now)
       ? reply(projectListVerb, {}, language)
       : null;
+    const personFetch = isDue(this.#personFetchedAt, personMilliseconds, now)
+      ? read(whoamiVerb, {}, language)
+      : null;
     const grantedFetch = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
       ? sendCall(grantedCall(), language)
       : null;
@@ -774,6 +788,7 @@ export class Workspace {
       hosts,
       schedules,
       projectResult,
+      person,
     ] = await Promise.all([
       this.health.refresh(language),
       reply(sessionOverviewVerb, {}, language),
@@ -784,6 +799,7 @@ export class Workspace {
       reply(hostRowsVerb, {}, language),
       reply(scheduleListVerb, {}, language),
       projectCall,
+      personFetch,
     ]);
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
@@ -819,6 +835,10 @@ export class Workspace {
     this.#settle("schedules", readSignal(schedules, parseSchedules, "schedules"), (list) => {
       this.schedules = list;
     });
+    if (person?.ok) {
+      this.person = person.value;
+      this.#personFetchedAt = Date.now();
+    }
     if (projectResult !== null) {
       this.#settle("projects", readSignal(projectResult, parseProjectList, "projects"), (list) => {
         this.projects = list;

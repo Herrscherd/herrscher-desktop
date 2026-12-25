@@ -48,10 +48,14 @@ function replyTo(call: PluginCall, value: unknown): Record<string, string> {
   return { [lineOf(call)]: JSON.stringify(value) };
 }
 
+export const unreadMailReply: Record<string, string> = {
+  "mail unread --json": JSON.stringify(bank.unread),
+};
+
 const bankReplies: Record<string, string> = {
   ...replyTo(instancesCall(address.family), bank.instances),
   ...replyTo(overviewCall(address), bank.overview),
-  "mail unread --json": JSON.stringify(bank.unread),
+  ...unreadMailReply,
   ...Object.fromEntries(
     Object.entries(bank.images).map(([hash, image]) => [
       lineOf(contentCall(address, hash)),

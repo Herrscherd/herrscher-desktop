@@ -13,7 +13,6 @@ import {
   needsRestart,
   type PluginSettingsPage,
   pageSettings,
-  parseRole,
   parseSettingsCurrent,
   parseSettingsSpec,
   pendingChanges,
@@ -540,12 +539,6 @@ describe("pageSettings", () => {
 });
 
 describe("read only access", () => {
-  it("parses the role from whoami", () => {
-    expect(parseRole(JSON.stringify({ role: "owner", organisations: [] }))).toBe("owner");
-    expect(parseRole(JSON.stringify({ role: "" }))).toBeNull();
-    expect(parseRole("not json")).toBeNull();
-  });
-
   it("has no cause to be read only for an owner with values in hand", () => {
     expect(readonlyCauseOf("owner", [])).toBeNull();
   });

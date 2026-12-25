@@ -18,7 +18,7 @@ function isFresh(sampledAt: number, now: number): boolean {
 }
 
 export class DaemonClock {
-  #offset: number | null = null;
+  #offset = $state<number | null>(null);
   #best: BestSample | null = null;
 
   observe(observedAt: number, daemonAt: number | null, live: boolean): void {

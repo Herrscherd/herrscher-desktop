@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock.svelte";
 import type { Session, SessionUsage } from "./sessions";
 import {
   lastFlags,
   launchedByText,
   lineageOf,
-  lineageRows,
   parentChain,
+  rootOf,
   runningCountOf,
-  subagentCounts,
+  subagentIn,
   subagentsOf,
   subagentThread,
   topLevel,
@@ -32,6 +32,7 @@ function session(name: string, parent: string, overrides: Partial<Session> = {})
     brief: "",
     parent,
     previousAgents: [],
+    toolAccess: null,
     pullRequest: null,
     issue: null,
     usage: {
@@ -192,68 +193,10 @@ describe("subagentThread", () => {
     const sessions = [session("lead", "a"), session("a", "lead")];
     expect(subagentThread(sessions, "lead", now)).toEqual([]);
   });
-});
 
-describe("lineageRows", () => {
-  it("nests each sub-agent under its parent, deeper for each generation", () => {
-    const sessions = [
-      session("lead", ""),
-      session("inventaire", "lead"),
-      session("sous-sous", "inventaire"),
-      session("schema", "lead"),
-    ];
-    expect(namesOf(lineageRows(sessions))).toEqual([
-      ["inventaire", 1],
-      ["sous-sous", 2],
-      ["schema", 1],
-    ]);
-  });
-
-  it("lists siblings oldest launch first, then by name", () => {
-    const sessions = [
-      session("lead", ""),
-      session("alpha", "lead", { usage: usageAt("2026-12-07T14:08:00Z") }),
-      session("gamma", "lead", { usage: usageAt("2026-12-07T14:03:00Z") }),
-      session("beta", "lead", { usage: usageAt("2026-12-07T14:03:00Z") }),
-    ];
-    expect(lineageRows(sessions).map((row) => row.session.name)).toEqual([
-      "beta",
-      "gamma",
-      "alpha",
-    ]);
-  });
-
-  it("lists the sub-agents of every top-level session, one root after the other", () => {
-    const sessions = [
-      session("premier", "", { usage: usageAt("2026-12-07T14:01:00Z") }),
-      session("second", "", { usage: usageAt("2026-12-07T14:02:00Z") }),
-      session("fils-premier", "premier"),
-      session("fils-second", "second"),
-    ];
-    expect(namesOf(lineageRows(sessions))).toEqual([
-      ["fils-premier", 1],
-      ["fils-second", 1],
-    ]);
-  });
-
-  it("never lists a top-level session as a row", () => {
-    const sessions = [session("lead", ""), session("solo", "")];
-    expect(lineageRows(sessions)).toEqual([]);
-  });
-
-  it("gives an orphan no row, since its parent is not in the list", () => {
-    const sessions = [session("orphan", "closed-lead")];
-    expect(lineageRows(sessions)).toEqual([]);
-  });
-
-  it("lists a sub-agent of a parent cycle once, and no member of the cycle", () => {
-    const sessions = [session("a", "b"), session("b", "a"), session("c", "a")];
-    expect(namesOf(lineageRows(sessions))).toEqual([["c", 1]]);
-  });
-
-  it("terminates on a session that names itself as parent", () => {
+  it("lists the child of a session that names itself as parent, and stops there", () => {
     const sessions = [session("moi", "moi"), session("enfant", "moi")];
-    expect(namesOf(lineageRows(sessions))).toEqual([["enfant", 1]]);
+    expect(subagentThread(sessions, "moi", now).map((entry) => entry.name)).toEqual(["enfant"]);
   });
 });
 
@@ -443,28 +386,21 @@ describe("lineage running count", () => {
   });
 });
 
-describe("subagentCounts", () => {
-  it("counts the subagents of every parent in one pass", () => {
-    const sessions = [
-      session("lead", ""),
-      session("inventaire-tui", "lead"),
-      session("schema-draft", "lead"),
-      session("sous-sous", "inventaire-tui"),
-      session("solo", ""),
-    ];
-    const counts = subagentCounts(sessions);
-    expect(counts.get("lead")).toBe(2);
-    expect(counts.get("inventaire-tui")).toBe(1);
-    expect(counts.has("solo")).toBe(false);
-    expect(counts.get("sous-sous")).toBeUndefined();
+describe("rootOf", () => {
+  const sessions = [
+    session("lead", ""),
+    session("inventaire", "lead"),
+    session("sous-sous", "inventaire"),
+    session("orphan", "closed-lead"),
+  ];
+
+  it("climbs from a nested sub-agent to the session that started it all", () => {
+    expect(rootOf(sessions, "sous-sous")).toBe("lead");
   });
 
-  it("agrees with subagentsOf for every session", () => {
-    const sessions = [session("lead", ""), session("a", "lead"), session("b", "a")];
-    const counts = subagentCounts(sessions);
-    for (const candidate of sessions) {
-      expect(counts.get(candidate.name) ?? 0).toBe(subagentsOf(sessions, candidate.name).length);
-    }
+  it("is the session itself when nothing in the list launched it", () => {
+    expect(rootOf(sessions, "lead")).toBe("lead");
+    expect(rootOf(sessions, "orphan")).toBe("orphan");
   });
 });
 
@@ -488,5 +424,23 @@ describe("lastFlags", () => {
 
   it("marks a lone row as last", () => {
     expect(lastFlags([{ depth: 1 }])).toEqual([true]);
+  });
+});
+
+describe("subagentIn", () => {
+  const sessions = [
+    session("lead", ""),
+    session("tui", "lead"),
+    session("relecture", "tui"),
+    session("voisine", ""),
+  ];
+
+  it("finds a sub-agent at any depth", () => {
+    expect(subagentIn(sessions, "lead", "tui")?.name).toBe("tui");
+    expect(subagentIn(sessions, "lead", "relecture")?.name).toBe("relecture");
+  });
+
+  it.each(["lead", "voisine", "inconnue", ""])("opens no thread for %j", (name) => {
+    expect(subagentIn(sessions, "lead", name)).toBeNull();
   });
 });

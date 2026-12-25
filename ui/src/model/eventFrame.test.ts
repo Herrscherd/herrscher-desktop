@@ -321,6 +321,18 @@ describe("typed payloads", () => {
     ).toMatchObject({ delegated: false });
   });
 
+  it("reads the session and the person behind a human frame", () => {
+    const frame = { ...envelope, t: "human", who: "handoff", text: "fini", attachments: [] };
+    expect(decodedFrameOf({ ...frame, from: "tui" })).toMatchObject({
+      from: "tui",
+      authorId: null,
+    });
+    expect(decodedFrameOf({ ...frame, author_id: "42" })).toMatchObject({
+      from: null,
+      authorId: "42",
+    });
+  });
+
   it("reads the trigger and the reason of a compaction", () => {
     expect(decodedFrameOf(examples.compaction_started)).toMatchObject({ trigger: "manual" });
     expect(decodedFrameOf(examples.compaction_done)).toMatchObject({ trigger: "automatic" });
@@ -537,5 +549,25 @@ describe("app feed prefilter", () => {
     ['{"t":"approval","session":"a"}', false],
   ])("keeps %s only when its type reaches the app feed: %s", (line, keep) => {
     expect(isAppFeedLine(line)).toBe(keep);
+  });
+});
+
+describe("the lines a tool changed", () => {
+  function toolOf(counts: object) {
+    const frame = decodedFrameOf({
+      ...envelope,
+      t: "tool_done",
+      tool_call: { id: "c1", tool: "Write", state: "succeeded", ...counts },
+    });
+    return frame.t === "tool_done" ? frame.toolCall : null;
+  }
+
+  it("are read from the frame", () => {
+    expect(toolOf({ added: 96, removed: 4 })).toMatchObject({ added: 96, removed: 4 });
+  });
+
+  it("stay absent when the daemon does not count them", () => {
+    expect(toolOf({})).not.toHaveProperty("added");
+    expect(toolOf({ added: "96" })).not.toHaveProperty("added");
   });
 });

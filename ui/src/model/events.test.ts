@@ -46,6 +46,22 @@ describe("foldEvent", () => {
     expect(isTurnRunning(transcript)).toBe(true);
   });
 
+  it("keeps the lines a tool changed, whether or not its start was seen", () => {
+    const done = {
+      t: "tool_done",
+      tool_call: { id: "c1", tool: "Write", detail: "a.go", state: "succeeded", added: 96 },
+      seq: 3,
+    };
+    const started = {
+      t: "status",
+      text: "Write a.go",
+      tool_call: { id: "c1", tool: "Write", detail: "a.go", state: "started" },
+      seq: 2,
+    };
+    expect(fold([started, done]).entries).toMatchObject([{ kind: "tool", added: 96 }]);
+    expect(fold([done]).entries).toMatchObject([{ kind: "tool", added: 96 }]);
+  });
+
   it("replaces the streamed text with the final reply", () => {
     const transcript = fold([
       { t: "human", text: "hi", seq: 1 },
@@ -345,6 +361,18 @@ describe("human turn origin and instant", () => {
       { t: "human", seq: 1, who: "Claude", text: "salut", attachments: [] },
     ]);
     expect(transcript.entries[0]).toMatchObject({ kind: "user", delegated: false });
+  });
+
+  it("keeps the session and the person behind a human turn", () => {
+    const human = { t: "human", who: "handoff", text: "fini", attachments: [] };
+    const transcript = fold([
+      { ...human, seq: 1, from: "tui" },
+      { ...human, seq: 2, author_id: "42" },
+    ]);
+    expect(transcript.entries).toMatchObject([
+      { from: "tui", authorId: null },
+      { from: null, authorId: "42" },
+    ]);
   });
 
   it("leaves the instant and the origin unknown when the daemon sends neither", () => {

@@ -11,7 +11,6 @@ import {
   Crumb,
   DashedNote,
   Dock,
-  Ellipsis,
   EmptyState,
   IconButton,
   Kbd,
@@ -19,15 +18,11 @@ import {
   MessageSquare,
   Pane,
   PanelLeft,
-  PanelRight,
-  PanelRightOpen,
   Pill,
   QueuedLine,
   ScrollArea,
   Segmented,
-  Separator,
   Spacer,
-  SquareTerminal,
   Step,
   Text,
   ToggleChip,
@@ -39,12 +34,11 @@ import { effortText } from "../model/efforts";
 import { isTurnRunning } from "../model/events";
 import { detailOrNoDetail, failureLead } from "../model/failure";
 import { focusSummary } from "../model/focus";
-import { terminalCommand } from "../model/follow";
 import { formatDollars } from "../model/format";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { queuedTexts } from "../model/queue";
-import { reviewRoute, settingsRoute, subagentsRoute } from "../model/registry";
+import { reviewRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { loadChangesSummary } from "../model/review";
 import { titleOf } from "../model/sessions";
@@ -55,10 +49,10 @@ import type { Workspace } from "../model/workspace.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
-import FollowMenu from "./FollowMenu.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import LinkBanner from "./LinkBanner.svelte";
+import SessionActions from "./SessionActions.svelte";
 import SubagentThread from "./SubagentThread.svelte";
 import { capComposerLabel, sessionLook } from "./status";
 import TranscriptBlocks from "./TranscriptBlocks.svelte";
@@ -95,15 +89,6 @@ let {
 
 let terminalCopyFailed = $state(false);
 
-async function copyTerminal() {
-  try {
-    await navigator.clipboard.writeText(terminalCommand);
-    terminalCopyFailed = false;
-  } catch {
-    terminalCopyFailed = true;
-  }
-}
-
 const { language, t } = useLocale();
 
 const gatewayChecks = $derived(workspace.gatewayChecks);
@@ -111,7 +96,7 @@ const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
 const focusShortcut = $derived(shortcutOf("focus", globalThis.navigator?.platform ?? "", registry.shortcuts));
-const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
+const costText = $derived(summary === null ? "" : formatDollars(summary.cost));
 const contextPercent = $derived.by(() => {
   const ratio = contextRatio(selectedInfo ?? null);
   return ratio === null ? null : Math.round(ratio * 100);
@@ -246,47 +231,35 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
           }}
         />
       {/if}
-      <FollowMenu
+      <SessionActions
         {session}
-        {gatewayChecks}
-        onchanged={() => workspace.refresh()}
-        onconfigure={() => registry.open(settingsRoute("passerelles"))}
+        {workspace}
         {registry}
-      />
-      <ToggleChip
-        label={t("focus.label")}
-        pressed={focused}
-        keys={shortcutKeysOf(focusShortcut, t)}
-        keyshortcuts={focusShortcut ?? undefined}
-        onclick={ontogglefocus}
+        {surfaces}
+        {panelOpen}
+        {ontogglepanel}
+        {onopenpalette}
+        bind:copyFailed={terminalCopyFailed}
       >
-        {t("focus.chip")}
-      </ToggleChip>
-      {#if focused && summary !== null}
-        <Pill label={t("focus.costLabel", { cost: costText })}>
-          {#if contextPercent !== null}
-            <Text size="xs" tone="mu" numeric>{t("focus.contextLabel", { percent: contextPercent })}</Text>
-            <Text size="xs" tone="di">·</Text>
-          {/if}
-          <Text size="xs" tone="mu" numeric>{costText}</Text>
-        </Pill>
-      {/if}
-      <IconButton
-        glyph={PanelRightOpen}
-        label={t("surfaces.open")}
-        expanded={surfaces.open}
-        controls="surface-picker"
-        onclick={() => surfaces.toggle()}
-      />
-      <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
-      <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
-      <Separator orientation="vertical" length={18} />
-      <IconButton
-        glyph={PanelRight}
-        label={panelOpen ? t("panel.hide") : t("panel.show")}
-        active={panelOpen}
-        onclick={ontogglepanel}
-      />
+        <ToggleChip
+          label={t("focus.label")}
+          pressed={focused}
+          keys={shortcutKeysOf(focusShortcut, t)}
+          keyshortcuts={focusShortcut ?? undefined}
+          onclick={ontogglefocus}
+        >
+          {t("focus.chip")}
+        </ToggleChip>
+        {#if focused && summary !== null}
+          <Pill label={t("focus.costLabel", { cost: costText })}>
+            {#if contextPercent !== null}
+              <Text size="xs" tone="mu" numeric>{t("focus.contextLabel", { percent: contextPercent })}</Text>
+              <Text size="xs" tone="di">·</Text>
+            {/if}
+            <Text size="xs" tone="mu" numeric>{costText}</Text>
+          </Pill>
+        {/if}
+      </SessionActions>
     {/if}
   {/snippet}
   <LinkBanner {workspace} />
@@ -324,6 +297,7 @@ const composerBusy = $derived(workspace.sending || workspace.raising || workspac
               <ApprovalCard
                 {registry}
                 approval={pendingApproval}
+                session={session.name}
                 risk={workspace.approvalRisk(pendingApproval)}
                 remaining={workspace.approvalRemaining(pendingApproval)}
                 busy={workspace.answeringApproval !== null}

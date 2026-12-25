@@ -30,7 +30,7 @@
       "maquette": "design/maquettes/SousAgentsSalon.dc.html",
       "route": "/?fixture=SubagentsSalon",
       "ready": "sous-agents-top",
-      "note": "En cours : le panneau « Dans la session », l'en-tête et le fil des messages sont rendus à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et du compositeur. Les heures ne viennent pas des trames (horodatage local de réception) : la maquette affiche l'heure de l'événement, non fournie par la fixture.",
+      "note": "En cours : textes, données, icônes et couleurs sont ceux de la maquette. Restent deux boutons absents de l'app, « Ouvrir dans l'éditeur » en haut et « Joindre » dans le compositeur : ils demandent chacun une commande de l'application. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -168,6 +168,21 @@
       ],
       "untruncated": ["review-thread-resolve"],
       "oneLine": ["review-thread-resolve"]
+    },
+    {
+      "name": "ReviewOpenMarqueurs",
+      "route": "/?fixture=ReviewOpen",
+      "ready": "review-counters",
+      "inside": [],
+      "untruncated": [],
+      "oneLine": [],
+      "apart": [
+        "session-row-inventaire-protocole-branch",
+        "session-row-inventaire-protocole-agents",
+        "session-row-inventaire-protocole-pr",
+        "session-row-inventaire-protocole-issue",
+        "session-row-inventaire-protocole-host"
+      ]
     },
     {
       "name": "ReglagesWorktrees",

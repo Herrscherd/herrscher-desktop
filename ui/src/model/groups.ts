@@ -26,10 +26,12 @@ export function groupSessions(
   };
 }
 
-export function sessionBadge(
-  session: Session,
-  signals: { overview: OverviewState | null; awaiting: boolean },
-): SessionBadge {
+export interface SessionSignals {
+  overview: OverviewState | null;
+  awaiting: boolean;
+}
+
+export function sessionBadge(session: Session, signals: SessionSignals): SessionBadge {
   if (session.status === "archived") {
     return { kind: "archived", pausedReason: "" };
   }

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Branch, Button, Card, FileText, GitBranch, Icon, LineageAvatar, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
-import { agentColorOf } from "../model/channel";
+import { type AgentPaints, principalPaint } from "../model/channel";
 import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
 import { type ModelOption, modelLabelOf } from "../model/models";
@@ -20,12 +20,13 @@ interface Props {
   models: ModelOption[];
   daemonNow: number | null;
   brand: string | null;
+  paints: AgentPaints;
   tab: SideTab;
   onbringback: (name: string) => void;
   onstop: (name: string) => void;
 }
 
-let { sessions, session, info, models, daemonNow, brand, tab, onbringback, onstop }: Props = $props();
+let { sessions, session, info, models, daemonNow, brand, paints, tab, onbringback, onstop }: Props = $props();
 const { language, t } = useLocale();
 
 let changes = $state<ReviewChanges | null>(null);
@@ -99,7 +100,7 @@ function rowElapsed(row: Session): string {
             <Stack direction="row" align="center" gap={2} height="var(--space-40)" paddingX={2} highlight={row.session.name === session.name}>
               <LineageAvatar
                 letter={row.session.name.charAt(0).toUpperCase()}
-                color={agentColorOf(row.session.name)}
+                color={(paints.get(row.session.name) ?? principalPaint).color}
                 mark={row.depth === 0 ? brand : null}
                 tone={statusTone(row.session.status)}
               />
@@ -156,7 +157,7 @@ function rowElapsed(row: Session): string {
       {#if session.usage !== null}
         <Stack direction="row" align="center" height="var(--size-22)">
           <Text size="sm" tone="di" width="92px">{t("subagents.detail.cost")}</Text>
-          <Text size="sm" tone="tx" numeric truncate>{`${formatDollars(language, session.usage.cost)}, ${t("subagents.detail.costHint")}`}</Text>
+          <Text size="sm" tone="tx" numeric truncate>{`${formatDollars(session.usage.cost)}, ${t("subagents.detail.costHint")}`}</Text>
         </Stack>
       {/if}
     </Stack>

@@ -17,7 +17,14 @@ import {
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { measureBoxElements } from "./measure.ts";
 import { settledAt } from "./settle.ts";
-import { type BoxCheck, loadConfig, type Screen, type Viewport, viewportOf } from "./viewport.ts";
+import {
+  type BoxCheck,
+  loadConfig,
+  type Screen,
+  screensNamed,
+  type Viewport,
+  viewportOf,
+} from "./viewport.ts";
 
 interface Measured {
   fid: string;
@@ -420,7 +427,8 @@ const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 const results: ScreenResult[] = [];
 const boxResults: BoxCheckResult[] = [];
 try {
-  for (const screen of config.screens) {
+  const screenFilter = process.env.FIDELITY_SCREENS ?? "";
+  for (const screen of screensNamed(config.screens, screenFilter)) {
     try {
       results.push(await runScreen(browser, screen));
     } catch (error) {
@@ -433,7 +441,7 @@ try {
       });
     }
   }
-  for (const check of config.boxChecks) {
+  for (const check of screenFilter === "" ? config.boxChecks : []) {
     boxResults.push(await runBoxCheck(browser, check));
   }
 } finally {

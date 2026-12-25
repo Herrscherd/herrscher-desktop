@@ -46,6 +46,37 @@ function overflowOf(inner: BoxRect, outer: BoxRect): string {
     .join(", ");
 }
 
+function overlapPixelsOf(first: BoxRect, second: BoxRect): { width: number; height: number } {
+  return {
+    width: Math.min(first.right, second.right) - Math.max(first.left, second.left),
+    height: Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top),
+  };
+}
+
+function apartFailuresOf(
+  fids: readonly string[],
+  measured: ReadonlyMap<string, BoxMeasure>,
+): string[] {
+  const missing = fids.flatMap((fid) =>
+    (measured.get(fid)?.rect ?? null) === null ? [`${fid} absent de la page`] : [],
+  );
+  const overlaps = fids.flatMap((first, index) =>
+    fids.slice(index + 1).flatMap((second) => {
+      const firstRect = measured.get(first)?.rect ?? null;
+      const secondRect = measured.get(second)?.rect ?? null;
+      if (firstRect === null || secondRect === null) {
+        return [];
+      }
+      const { width, height } = overlapPixelsOf(firstRect, secondRect);
+      if (width <= tolerance || height <= tolerance) {
+        return [];
+      }
+      return [`${first} chevauche ${second} de ${Math.round(width)} px`];
+    }),
+  );
+  return [...missing, ...overlaps];
+}
+
 export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMeasure>): string[] {
   const containment = check.inside.flatMap(({ inner, outer, margin = 0, toBottom = false }) => {
     const innerRect = measured.get(inner)?.rect ?? null;
@@ -74,6 +105,7 @@ export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMe
       ...(box.wrapped && check.oneLine.includes(fid) ? [`${fid} passe à la ligne`] : []),
     ];
   });
+  const apart = apartFailuresOf(check.apart ?? [], measured);
   const heights = (check.maxHeight ?? []).flatMap(({ fid, px }) => {
     const rect = measured.get(fid)?.rect ?? null;
     if (rect === null) {
@@ -84,5 +116,5 @@ export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMe
       ? [`${fid} fait ${Math.round(height)} px de haut, au plus ${px} attendus`]
       : [];
   });
-  return [...containment, ...labels, ...heights];
+  return [...containment, ...labels, ...heights, ...apart];
 }

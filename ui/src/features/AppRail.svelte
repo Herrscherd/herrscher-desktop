@@ -44,7 +44,7 @@ function hide(entry: RailEntry) {
 {#snippet button(entry: RailEntry)}
   <RailButton
     {entry}
-    active={registry.isRouteActive(entry.route)}
+    active={registry.isRailActive(entry.route)}
     signal={signals[entry.id]}
     disabled={entry.needsDaemon && !firstRunEnabled}
     onclick={() => open(entry)}

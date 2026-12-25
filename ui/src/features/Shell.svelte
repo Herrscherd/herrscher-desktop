@@ -25,6 +25,7 @@ import {
 import { gallerySourceOf } from "../model/galleryArgv";
 import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { NavigationHistory, type Place } from "../model/navigation.svelte";
 import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
@@ -49,7 +50,6 @@ import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
-import SubagentsSidebar from "./SubagentsSidebar.svelte";
 import SubagentsView from "./SubagentsView.svelte";
 import { afterEscape } from "./settingsNav";
 import ToastStack from "./ToastStack.svelte";
@@ -72,7 +72,7 @@ let newSessionAgent = $state("");
 let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(fixtureOverlay()?.palette ?? false);
-let subagentsSearch = $state<HTMLInputElement | null>(null);
+let sessionSearch = $state<HTMLInputElement | null>(null);
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
@@ -92,7 +92,30 @@ const subagentsScreen = $derived(
       }
     : null,
 );
+const listSelection = $derived.by(() => {
+  if (subagentsScreen === null) {
+    return { session: workspace.selectedName, thread: null };
+  }
+  const { parent, focus, mode } = subagentsScreen;
+  return mode === "lignee" ? { session: focus, thread: focus } : { session: parent, thread: focus === "" ? null : focus };
+});
+const history = new NavigationHistory(fixtureOverlay()?.visited);
 let settingsNavOpen = $state(false);
+
+$effect(() => {
+  const place = { route: registry.route, session: workspace.selectedName };
+  untrack(() => history.visit(place));
+});
+
+function goTo(place: Place | null) {
+  if (place === null) {
+    return;
+  }
+  registry.open(place.route);
+  if (place.session !== null) {
+    workspace.select(place.session);
+  }
+}
 
 $effect(() => {
   if (!settingsOpen) {
@@ -281,7 +304,7 @@ function togglePaletteOnShortcut(event: KeyboardEvent) {
   const step = paletteShortcutStep({
     action: shortcutAction(event),
     blocked: newSessionOpen || firstRunOpen,
-    searchAvailable: subagentsScreen !== null && subagentsSearch !== null,
+    searchAvailable: subagentsScreen !== null && sessionSearch !== null,
     paletteOpen,
   });
   if (step === "ignore") {
@@ -289,7 +312,7 @@ function togglePaletteOnShortcut(event: KeyboardEvent) {
   }
   event.preventDefault();
   if (step === "focus-search") {
-    subagentsSearch?.focus();
+    sessionSearch?.focus();
     return;
   }
   runAction("palette");
@@ -320,14 +343,28 @@ onMount(() => {
       {workspace}
       {registry}
       version={workspace.version}
-      selected={workspace.selectedName}
+      selected={listSelection.session}
+      thread={listSelection.thread}
+      bind:search={sessionSearch}
+      {history}
       turnRunning={workspace.turnRunning}
       onselect={(name) => {
         workspace.select(name);
+        if (subagentsScreen !== null) {
+          registry.open(sessionsRoute);
+        }
         if (sidebarOverlay) {
           hideSidebar();
         }
       }}
+      onthread={(root, name) => {
+        registry.open(subagentsRoute(root, name, "fil"));
+        if (sidebarOverlay) {
+          hideSidebar();
+        }
+      }}
+      onprevious={() => goTo(history.previous())}
+      onnext={() => goTo(history.next())}
       overlay={sidebarOverlay}
       onhide={hideSidebar}
       onnew={() => {
@@ -405,35 +442,26 @@ onMount(() => {
       }}
     />
   {:else if subagentsScreen !== null}
-    <SubagentsSidebar
-      bind:search={subagentsSearch}
-      {workspace}
-      shortcuts={registry.shortcuts}
-      parent={subagentsScreen.parent}
-      focus={subagentsScreen.focus}
-      mode={subagentsScreen.mode}
-      version={workspace.version}
-      overlay={sidebarOverlay}
-      onhide={hideSidebar}
-      onnew={() => {
-        newSessionOpen = true;
-      }}
-      onsalon={(parent) => registry.open(subagentsRoute(parent))}
-      onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
-      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
-    />
+    {@render sessionsPane()}
     <SubagentsView
       {workspace}
       {registry}
       parent={subagentsScreen.parent}
       focus={subagentsScreen.focus}
       mode={subagentsScreen.mode}
+      {surfaces}
+      sidebarOpen={panes.list}
+      {sidebarOverlay}
+      panelOpen={panes.panel}
+      onshowsidebar={() => apply(afterListRequest(layout))}
+      ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
+      onopenpalette={() => (paletteOpen = true)}
       onconversation={() => {
         workspace.select(subagentsScreen.parent);
         registry.open(sessionsRoute);
       }}
       onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
-      onsalon={(parent) => registry.open(subagentsRoute(parent))}
+      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
     />
   {:else if settingsOpen}
     <SettingsView
@@ -504,10 +532,7 @@ onMount(() => {
     <CommandPalette
       sessions={workspace.sessions}
       badgeOf={(session) =>
-        sessionBadge(session, {
-          overview: workspace.overviewOf(session.name)?.state ?? null,
-          awaiting: workspace.awaitingApproval(session.name),
-        })}
+        sessionBadge(session, workspace.signalsOf(session.name))}
       now={workspace.daemonNow ?? Date.now()}
       projects={workspace.projects}
       current={workspace.selected}

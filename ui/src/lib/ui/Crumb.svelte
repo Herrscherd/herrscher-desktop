@@ -8,21 +8,20 @@ interface Props {
   initials?: string | undefined;
   project: string;
   title: string;
-  quiet?: boolean;
 }
 
-let { initials, project, title, quiet = false }: Props = $props();
+let { initials, project, title }: Props = $props();
 </script>
 
 <div class="crumb">
   <span class="project" data-collapse-at="3">
     {#if initials !== undefined}
-      <Badge text={initials} />
+      <Badge text={initials} size={18} fontSize="var(--fs-8)" />
     {/if}
-    <Text tone={quiet ? "di" : "mu"} size={quiet ? "sm" : "base"} truncate title={project}>{project}</Text>
+    <Text tone="di" size="sm" truncate title={project}>{project}</Text>
   </span>
   <span class="chevron" data-collapse-at="3">
-    <Icon glyph={ChevronRight} size={quiet ? 12 : 14} tone="di" />
+    <Icon glyph={ChevronRight} size={12} />
   </span>
   <span class="task" data-fit-title>
     <Text tone="fg" weight={500} truncate title={title}>{title}</Text>
@@ -54,5 +53,6 @@ let { initials, project, title, quiet = false }: Props = $props();
 
   .chevron {
     display: inline-flex;
+    color: var(--rail-add);
   }
 </style>

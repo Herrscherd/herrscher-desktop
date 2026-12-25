@@ -113,4 +113,53 @@ describe("boxFailures", () => {
       "review-thread-resolve absent de la page",
     ]);
   });
+
+  it("accepte deux éléments qui ne se chevauchent pas", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-card", card],
+      ["review-thread-resolve", button(250, 340)],
+      ["review-thread-pr", button(340, 360)],
+    ]);
+    assert.deepEqual(
+      boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured),
+      [],
+    );
+  });
+
+  it("signale deux éléments qui se chevauchent, en pixels", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-card", card],
+      ["review-thread-resolve", button(250, 340)],
+      ["review-thread-pr", button(330, 360)],
+    ]);
+    assert.deepEqual(
+      boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured),
+      ["review-thread-resolve chevauche review-thread-pr de 10 px"],
+    );
+  });
+
+  it("ne signale pas deux éléments seulement bord à bord", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-resolve", button(250, 340)],
+      ["review-thread-pr", button(340, 360)],
+    ]);
+    assert.deepEqual(
+      boxFailures(
+        { ...check, inside: [], apart: ["review-thread-resolve", "review-thread-pr"] },
+        measured,
+      ),
+      [],
+    );
+  });
+
+  it("signale un élément sans rectangle dans la liste à séparer", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-card", card],
+      ["review-thread-resolve", button(250, 340)],
+    ]);
+    assert.deepEqual(
+      boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured),
+      ["review-thread-pr absent de la page"],
+    );
+  });
 });

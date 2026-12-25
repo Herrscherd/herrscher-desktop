@@ -3,7 +3,7 @@ import type { ColorToken } from "./token";
 
 interface Props {
   text: string;
-  size?: 14 | 16 | 20 | 22 | 28;
+  size?: 14 | 16 | 18 | 20 | 22 | 28;
   shape?: "square" | "round";
   fontSize?: string | undefined;
   fill?: ColorToken | undefined;

@@ -5,7 +5,6 @@ function fieldOver(amount: number, lands = true) {
   const cap = { amount, max: 1000 };
   const writes: number[] = [];
   const field = new CapField(
-    "fr",
     () => cap,
     async (next) => {
       writes.push(next);
@@ -29,11 +28,11 @@ describe("CapField", () => {
   );
 
   it.each([
-    [0.125, "0,125"],
-    [0.001, "0,001"],
-    [12.5, "12,50"],
+    [0.125, "0.125"],
+    [0.001, "0.001"],
+    [12.5, "12.50"],
     [0, ""],
-  ])("shows the stored cap %d as it is", (amount, shown) => {
+  ])("shows the stored cap %d with the decimal mark of the amounts beside it", (amount, shown) => {
     expect(fieldOver(amount).field.text).toBe(shown);
   });
 

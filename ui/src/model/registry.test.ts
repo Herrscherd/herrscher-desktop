@@ -8,12 +8,14 @@ import {
   buildSettings,
   gatewaySettingsOf,
   isNativeSettingId,
+  railRouteOf,
   sameScreen,
   sessionsRoute,
   settingsRoute,
   settingsScreenOf,
   shownRail,
   subagentsModeOf,
+  subagentsRoute,
   viewScreenOf,
   viewTextOf,
 } from "./registry";
@@ -194,6 +196,13 @@ describe("sameScreen", () => {
   it("matches a screen whatever section of settings is open", () => {
     expect(sameScreen(settingsRoute("hosts"), settingsRoute("privacy"))).toBe(true);
     expect(sameScreen(settingsRoute("hosts"), sessionsRoute)).toBe(false);
+  });
+});
+
+describe("railRouteOf", () => {
+  it("lights Sessions while a thread of a session is open, and nothing else changes", () => {
+    expect(railRouteOf(subagentsRoute("lead", "tui", "fil"))).toEqual(sessionsRoute);
+    expect(railRouteOf(settingsRoute("hosts"))).toEqual(settingsRoute("hosts"));
   });
 });
 

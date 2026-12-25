@@ -3,6 +3,7 @@ import { translator } from "../i18n";
 import {
   clockOfDay,
   clockReading,
+  datedClock,
   durationText,
   elapsedSince,
   elapsedText,
@@ -20,6 +21,18 @@ describe("clockOfDay", () => {
 
   it("pads the hour and minute of a morning launch", () => {
     expect(clockOfDay(new Date(2026, 11, 7, 9, 5).getTime(), "en")).toBe("09:05");
+  });
+});
+
+describe("datedClock", () => {
+  const t = translator("fr");
+
+  it.each([
+    [new Date(2026, 11, 6, 0, 5), "aujourd’hui à 00:05"],
+    [new Date(2026, 11, 5, 23, 55), "hier à 23:55"],
+    [new Date(2026, 11, 4, 14, 3), "4 décembre à 14:03"],
+  ])("names the day of %s", (instant, shown) => {
+    expect(datedClock(instant.getTime(), now, "fr", t)).toBe(shown);
   });
 });
 

@@ -1,5 +1,5 @@
 import { type EventFollow, type FollowEnd, followEvents } from "../daemon";
-import { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock.svelte";
 import { decodeEventLine, sessionOf } from "./eventFrame";
 import {
   daemonInstantOf,

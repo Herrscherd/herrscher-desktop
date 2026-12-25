@@ -1,5 +1,5 @@
 import type { Approval } from "./overview";
-import { isPullRequestOpen, type Session } from "./sessions";
+import { isPullRequestReviewable, type Session } from "./sessions";
 
 export interface RailSignal {
   count: number;
@@ -13,13 +13,9 @@ export function railSignals(
   approvals: readonly Approval[],
 ): Record<string, RailSignal> {
   return {
-    "native.sessions": {
-      count: sessions.filter((session) => session.status === "running").length,
-      waiting: false,
-    },
     "native.review": {
       count: sessions.filter(
-        (session) => session.pullRequest !== null && isPullRequestOpen(session.pullRequest),
+        (session) => session.pullRequest !== null && isPullRequestReviewable(session.pullRequest),
       ).length,
       waiting: false,
     },
