@@ -442,8 +442,8 @@ mod tests {
     use tempfile::TempDir;
 
     use super::{
-        AttachmentCode, AttachmentError, MOST_BYTES, MOST_FILES, Staging, copy_into, open_run,
-        private_file,
+        AttachmentCode, AttachmentError, MOST_BYTES, MOST_FILES, RUN_PREFIX, Staging, copy_into,
+        open_run, private_file,
     };
 
     struct Desk {
