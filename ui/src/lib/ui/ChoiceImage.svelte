@@ -65,7 +65,7 @@ let { image, crisp, alt, number, chosen, onpick }: Props = $props();
     align-items: center;
     font-size: var(--fs-10);
     font-variant-numeric: tabular-nums;
-    line-height: 15px;
+    line-height: var(--lh-15);
     color: var(--on-image);
     background: var(--image-scrim);
   }

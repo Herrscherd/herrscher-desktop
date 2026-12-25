@@ -51,6 +51,18 @@ describe("avatarContentCall", () => {
     ]);
   });
 
+  it("asks for the whole image without a frame when nothing is cropped", () => {
+    const studio = studioOf([verb("agent avatar content")]);
+    const call = avatarContentCall(studio, "rin.png", { zoom: 100, turn: 0, x: 0, y: 0 });
+    expect(call && argvOfCall(call)).toEqual([
+      "agent",
+      "avatar",
+      "content",
+      "--value=rin.png",
+      "--json",
+    ]);
+  });
+
   it("falls back on the bank that holds the image", () => {
     const call = avatarContentCall(bareStudio, "imagebank:studio:c0ffee", null);
     expect(call && argvOfCall(call)).toEqual([

@@ -113,6 +113,7 @@
   --engine-label-size: 12px;
   --avatar-tile: light-dark(#ece8f3, #1a1320);
   --avatar-tile-size: 176px;
+  --avatar-source-width: 280px;
   --portrait-letter: 64px;
   --crop-veil: rgba(0, 0, 0, 0.55);
   --crop-edge: rgba(255, 255, 255, 0.55);

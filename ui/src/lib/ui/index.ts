@@ -54,7 +54,7 @@ export { default as Indent } from "./Indent.svelte";
 export { default as InitialGlyph } from "./InitialGlyph.svelte";
 export { default as Inset } from "./Inset.svelte";
 export * from "./icons";
-export { swatchInk } from "./ink";
+export { readableInk, swatchInk } from "./ink";
 export { default as Kbd } from "./Kbd.svelte";
 export { default as Kpi } from "./Kpi.svelte";
 export { default as LabelGroup } from "./LabelGroup.svelte";

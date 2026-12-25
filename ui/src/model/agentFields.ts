@@ -1,5 +1,4 @@
 import type { Language, MessageKey, Translate } from "../i18n";
-import type { Hue } from "../lib/ui/hue";
 import { callOf, type DaemonCall } from "../verbs/call";
 import {
   agentFieldVerbs,
@@ -208,18 +207,7 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   return problems;
 }
 
-const presetHues = new Map<string, Hue>([
-  ["#fca5a5", "rose"],
-  ["#fdba74", "amber"],
-  ["#5eead4", "teal"],
-  ["#f0abfc", "fuchsia"],
-]);
-
-export const colorPresets: readonly string[] = [...presetHues.keys()];
-
-export function agentHue(color: string): Hue | undefined {
-  return presetHues.get(color.toLowerCase());
-}
+export const colorPresets: readonly string[] = ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc"];
 
 export interface TakenColor {
   color: string;

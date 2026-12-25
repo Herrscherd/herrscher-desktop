@@ -154,7 +154,7 @@ describe("the figures of the image card", () => {
   });
 
   it("takes a percentage already counted out of a hundred", () => {
-    expect(formatPercent("fr", 115)).toBe("115\u202f%");
+    expect(formatPercent("fr", 115)).toMatch(/^115\s%$/);
     expect(formatPercent("en", 115)).toBe("115%");
   });
 

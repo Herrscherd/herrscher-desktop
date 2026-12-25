@@ -44,7 +44,7 @@ async function generate(from: string | null) {
   </Button>
 </Inset>
 {#if made !== null && tries.length > 0}
-  <Stack direction="row" align="center" gapCss="var(--space-12)">
+  <Stack direction="row" align="center" gapCss="var(--space-12)" wrap>
     <AvatarChoices avatars={tries} chosen={avatar} altKey="agents.image.try" {onpick} />
     <Stack direction="column" gapCss="var(--space-6)" align="start" marginCss="0 0 0 var(--space-4)">
       {#if chosen > 0}

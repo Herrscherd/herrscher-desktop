@@ -73,7 +73,7 @@ const languageGroups = $derived<SelectGroup[]>([
   {/snippet}
   <Stack direction="column" paddingCss="var(--space-4) var(--space-14)">
     <Field variant="row" tall term={t("agents.field.name")}>
-      <Stack direction="row" align="center" gapCss="var(--space-12)">
+      <Stack direction="row" align="center" gapCss="var(--space-12)" wrap>
         <TextField
           bind:value={() => values.name, (next) => onchange({ name: next })}
           width="200px"
@@ -82,8 +82,10 @@ const languageGroups = $derived<SelectGroup[]>([
           label={t("agents.field.name")}
           placeholder={t("agents.create.namePlaceholder")}
         />
-        <Text size="md" tone="mu">{t("agents.field.handle")}</Text>
-        <TextField value={slugAgentName(values.name)} width="150px" inset="9px" mono readonly prefix="@" label={t("agents.field.handle")} placeholder="" />
+        <Stack direction="row" align="center" gapCss="var(--space-12)">
+          <Text size="md" tone="mu" wrap="nowrap">{t("agents.field.handle")}</Text>
+          <TextField value={slugAgentName(values.name)} width="150px" inset="9px" mono readonly prefix="@" label={t("agents.field.handle")} placeholder="" />
+        </Stack>
         <Text size="xs" tone="di">{t("agents.field.handleHint")}</Text>
       </Stack>
     </Field>

@@ -6,7 +6,6 @@ import {
   type AgentEdit,
   type AgentValues,
   agentEdits,
-  agentHue,
   botDraftsOf,
   budgetInput,
   changedParts,
@@ -314,6 +313,11 @@ describe("changedParts", () => {
       "agents.change.description",
     ]);
   });
+
+  it("names the image when only its frame changes", () => {
+    const edits = agentEdits(profile, changed({ avatarFrame: { zoom: 115, turn: 0, x: 0, y: 0 } }));
+    expect([...changedParts(edits)]).toEqual(["agents.change.avatar"]);
+  });
 });
 
 describe("saveAgentEdits", () => {
@@ -386,25 +390,6 @@ describe("takenColors", () => {
   });
 });
 
-describe("agentHue", () => {
-  it.each([
-    ["#fca5a5", "rose"],
-    ["#fdba74", "amber"],
-    ["#5eead4", "teal"],
-    ["#f0abfc", "fuchsia"],
-  ])("names the hue of the preset %s as %s", (color, hue) => {
-    expect(agentHue(color)).toBe(hue);
-  });
-
-  it("names the hue whatever the letter case", () => {
-    expect(agentHue("#5EEAD4")).toBe("teal");
-  });
-
-  it("gives no hue to a colour outside the presets", () => {
-    expect(agentHue("#123456")).toBeUndefined();
-  });
-});
-
 describe("preset colours and theme tokens", () => {
   const themeCss = readFileSync(new URL("../theme.css", import.meta.url), "utf8");
   const darkBlock = themeCss.slice(
@@ -418,10 +403,8 @@ describe("preset colours and theme tokens", () => {
     ]),
   );
 
-  it("matches the dark theme token of the same hue for every preset", () => {
-    for (const color of colorPresets) {
-      expect(darkHues[`hue-${agentHue(color)}`], color).toBe(color);
-    }
+  it("offers only colours that are a hue of the dark theme", () => {
+    expect(Object.values(darkHues)).toEqual(expect.arrayContaining([...colorPresets]));
   });
 });
 

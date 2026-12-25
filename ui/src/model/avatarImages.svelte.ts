@@ -26,9 +26,8 @@ export class AvatarImages {
     if (!avatarIsImage(avatar)) {
       return;
     }
-    const framed = sameFrame(frame, null) ? null : frame;
-    const call = avatarContentCall(this.#studio(), avatar.trim(), framed);
-    const key = imageKey(avatar, framed);
+    const call = avatarContentCall(this.#studio(), avatar.trim(), frame);
+    const key = imageKey(avatar, frame);
     if (call !== null && !this.#wanted.has(key)) {
       this.#wanted.add(key);
       void this.#fetch(key, call);

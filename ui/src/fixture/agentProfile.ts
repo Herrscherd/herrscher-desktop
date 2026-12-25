@@ -31,6 +31,14 @@ export interface AgentProfileBasis {
   replies: Replies;
 }
 
+const storedColors = {
+  companion: "#e5e5e5",
+  rin: "#fca5a5",
+  neublox: "#86efac",
+  pixel: "#fcd34d",
+  veille: "#93c5fd",
+};
+
 const agent = "Rin";
 const savedImage = "rin-0.png";
 const draftImage = "rin.png";
@@ -78,7 +86,7 @@ const agents = [
   {
     name: "Companion",
     backend: "claude",
-    color: "#e5e5e5",
+    color: storedColors.companion,
     description: "l’âme par défaut de herrscher",
   },
   {
@@ -93,20 +101,20 @@ const agents = [
   {
     name: "Neublox",
     backend: "claude",
-    color: "#86efac",
+    color: storedColors.neublox,
     description: "studio Roblox, MCP neublox",
   },
   {
     name: "Pixel",
     backend: "claude",
-    color: "#fcd34d",
+    color: storedColors.pixel,
     description: "art génératif, banque d’images",
     tokens: { telegram: true },
   },
   {
     name: "Veille",
     backend: "codex",
-    color: "#93c5fd",
+    color: storedColors.veille,
     description: "tâches planifiées, résumé du matin",
   },
 ];
@@ -196,7 +204,7 @@ export function agentProfileScreen(basis: AgentProfileBasis): FixtureScreen {
   const profile = {
     ...basis.profile,
     description: savedDescription,
-    color: "#fca5a5",
+    color: storedColors.rin,
     avatar: savedImage,
     avatarFrame: savedFrame,
     backend: "grok",

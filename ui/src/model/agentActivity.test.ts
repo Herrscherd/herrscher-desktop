@@ -29,7 +29,7 @@ describe("what an agent is busy with", () => {
   it("puts its sessions before its bot, and its bot before its schedule", () => {
     expect(labelOf({ discord: true }, 3, [schedule()])).toBe("3 sessions");
     expect(labelOf({ discord: true }, 0, [schedule()])).toBe("bot Discord");
-    expect(labelOf({ discord: false }, 0, [schedule()])).toBe("chaque jour 8\u00a0h");
+    expect(labelOf({ discord: false }, 0, [schedule()])).toBe("chaque jour 8 h");
   });
 
   it("agrees the word with a single session", () => {
@@ -43,9 +43,7 @@ describe("what an agent is busy with", () => {
   });
 
   it("writes the minutes when there are some and leaves another cadence as it is", () => {
-    expect(labelOf({}, 0, [schedule({ cron: "5 18 * * *" })])).toBe(
-      "chaque jour 18\u00a0h\u00a005",
-    );
+    expect(labelOf({}, 0, [schedule({ cron: "5 18 * * *" })])).toBe("chaque jour 18 h 05");
     expect(labelOf({}, 0, [schedule({ cron: "0 8 * * 1" })])).toBe("0 8 * * 1");
     expect(labelOf({}, 0, [schedule({ cron: "", every: "2h" })])).toBe("2h");
   });

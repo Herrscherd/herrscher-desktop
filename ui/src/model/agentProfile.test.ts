@@ -68,6 +68,7 @@ describe("parseAgentProfile", () => {
         avatarFrame: frame,
         botIdentities: [
           { gateway: "discord", handle: "@Rin", push: true, renamesPerHour: 2 },
+          { gateway: "telegram", handle: "@RinBot" },
           { handle: "sans passerelle" },
         ],
       }),
@@ -79,7 +80,10 @@ describe("parseAgentProfile", () => {
       memoryCount: 41,
       visibility: "org:VSK Studio",
       avatarFrame: frame,
-      botIdentities: [{ gateway: "discord", handle: "@Rin", push: true, renamesPerHour: 2 }],
+      botIdentities: [
+        { gateway: "discord", handle: "@Rin", push: true, renamesPerHour: 2 },
+        { gateway: "telegram", handle: "@RinBot", push: false, renamesPerHour: null },
+      ],
     });
   });
 

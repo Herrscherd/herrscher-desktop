@@ -1,6 +1,6 @@
 import { callOf, displayLine, operandLine, type PluginCall, pluginCall } from "../verbs/call";
 import { agentFieldVerbs } from "../verbs/catalog";
-import { type AvatarFrame, frameParams } from "./avatarFrame";
+import { type AvatarFrame, frameParams, sameFrame } from "./avatarFrame";
 import { bankImageOf } from "./avatarSource";
 import { type DaemonVerb, verbAt } from "./commands";
 import { contentCall } from "./galleryArgv";
@@ -85,7 +85,7 @@ export function avatarContentCall(
   if (studio.announced.has("content")) {
     return pluginCall(
       paths.content,
-      { value: avatar, ...(frame === null ? {} : frameParams(frame)) },
+      { value: avatar, ...(frame === null || sameFrame(frame, null) ? {} : frameParams(frame)) },
       true,
     );
   }

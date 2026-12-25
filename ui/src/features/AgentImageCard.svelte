@@ -132,7 +132,7 @@ $effect(() => {
 });
 </script>
 
-<Card bare clip>
+<Card bare clip wrapHead>
   {#snippet header()}
     <Icon glyph={ImageGlyph} size={14} tone="mu" />
     {t("agents.field.avatar")}
@@ -142,7 +142,7 @@ $effect(() => {
       <AvatarVersions {name} color={values.color} {savedAvatar} {online} onpick={choose} />
     {/if}
   {/snippet}
-  <Stack direction="row" gapCss="var(--space-18)" paddingCss="var(--space-14)" align="start">
+  <Stack direction="row" gapCss="var(--space-18)" paddingCss="var(--space-14)" align="start" wrap>
     <AvatarCropper
       avatar={values.avatar}
       letter={agentGlyph(values.name, values.avatar)}
@@ -151,10 +151,10 @@ $effect(() => {
       croppable={studio.announced.has("frame")}
       onframe={(avatarFrame) => onchange({ avatarFrame })}
     />
-    <Stack direction="column" gapCss="var(--space-10)" grow>
+    <Stack direction="column" gapCss="var(--space-10)" basisCss="var(--avatar-source-width)" grow>
       {#if sources.length > 1}
         <Stack direction="row">
-          <Segmented label={t("agents.image.source")} options={sources} value={source} onselect={(next) => { picked = next; }} loose />
+          <Segmented label={t("agents.image.source")} options={sources} value={source} onselect={(next) => { picked = next; }} loose wrap />
         </Stack>
       {/if}
       {#if source === "generate"}

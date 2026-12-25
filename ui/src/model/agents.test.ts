@@ -18,7 +18,7 @@ describe("parseAgentList", () => {
       agentOption({ name: "builder", backend: "codex" }),
     ]);
     expect(parseAgentList(json)).toEqual([
-      { name: "reviewer", tags: ["review", "fast"], backend: "claude", color: "#5eead4" },
+      agentOption({ tags: ["review", "fast"], backend: "claude", color: "#5eead4" }),
       agentOption({ name: "builder", backend: "codex" }),
     ]);
   });
