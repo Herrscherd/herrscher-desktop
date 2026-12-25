@@ -29,6 +29,7 @@ export interface ReviewTotals {
 export interface ReviewChanges {
   base: string;
   head: string;
+  headSha: string;
   files: ChangedFile[];
   totals: ReviewTotals;
   truncated: boolean;
@@ -97,6 +98,7 @@ export function parseChanges(json: string): ReviewChanges | null {
   return {
     base: text(decoded, "base"),
     head: text(decoded, "head"),
+    headSha: text(decoded, "headSha"),
     files: decoded.files.flatMap((row) => {
       const file = isRow(row) ? changedFile(row) : null;
       return file === null ? [] : [file];

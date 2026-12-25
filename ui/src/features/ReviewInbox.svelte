@@ -143,8 +143,8 @@ function choose(entry: InboxEntry) {
 }
 </script>
 
-{#snippet reviewLine(review: AgentReview)}
-  {@const standing = standingOf(review, null)}
+{#snippet reviewLine(review: AgentReview, headSha: string)}
+  {@const standing = standingOf(review, headSha)}
   <Stack direction="row" gapCss="var(--space-4)" align="center">
     <AgentLogo agent={review.agent} {agents} size={11} />
     <Text size="xs" tone="di" truncate>{reviewText(review)}</Text>
@@ -188,7 +188,7 @@ function choose(entry: InboxEntry) {
     <Text tone={active ? "title-active" : "title"} weight={active ? 500 : 400} lineHeight="var(--lh-19)" truncate>{card.title}</Text>
     <Stack direction="row" gapCss="var(--space-7)" align="center" height="var(--size-17)">
       {#if reviewed && entry.review !== null}
-        {@render reviewLine(entry.review)}
+        {@render reviewLine(entry.review, entry.headSha)}
       {:else}
         {@render originLine(card)}
       {/if}

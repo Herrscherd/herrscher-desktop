@@ -14,6 +14,8 @@ import {
   parsePullRequestDetails,
   parsePullRequestShow,
   pullRequestWatchTarget,
+  type ReviewedHead,
+  reviewedHeadOf,
 } from "./pr";
 
 const status = {
@@ -112,16 +114,45 @@ describe("mergeLockOf", () => {
   });
 });
 
+describe("reviewedHeadOf", () => {
+  it("rend la tête du diff quand la pull request est au même commit", () => {
+    expect(reviewedHeadOf(ready.headSha, ready)).toEqual({ kind: "shown", sha: ready.headSha });
+  });
+
+  it("verrouille quand la pull request a avancé sans le diff", () => {
+    expect(reviewedHeadOf("9e9c77d", ready)).toEqual({ kind: "locked", lock: "headMoved" });
+  });
+
+  it("verrouille quand le démon ne nomme pas l'une des deux têtes", () => {
+    const unknown = { kind: "locked", lock: "headUnknown" };
+    expect(reviewedHeadOf("", ready)).toEqual(unknown);
+    expect(reviewedHeadOf(ready.headSha, { ...ready, headSha: "" })).toEqual(unknown);
+    expect(reviewedHeadOf("", { ...ready, headSha: "" })).toEqual(unknown);
+  });
+});
+
 describe("mergeStepOf", () => {
+  const shown: ReviewedHead = { kind: "shown", sha: ready.headSha };
+
   it("demande une confirmation, qui ne vaut que pour la tête confirmée", () => {
-    expect(mergeStepOf(ready, approved, null).kind).toBe("ask");
-    expect(mergeStepOf(ready, approved, ready.headSha).kind).toBe("confirm");
-    expect(mergeStepOf({ ...ready, headSha: "9e9c77d" }, approved, ready.headSha).kind).toBe("ask");
+    expect(mergeStepOf(ready, approved, shown, null)).toEqual({ kind: "ask", head: shown.sha });
+    expect(mergeStepOf(ready, approved, shown, shown.sha)).toEqual({
+      kind: "confirm",
+      head: shown.sha,
+    });
+    expect(mergeStepOf(ready, approved, { kind: "shown", sha: "9e9c77d" }, shown.sha).kind).toBe(
+      "ask",
+    );
+  });
+
+  it("reste fermée tant que le diff affiché n'est pas celui de la pull request", () => {
+    const locked: ReviewedHead = { kind: "locked", lock: "headMoved" };
+    expect(mergeStepOf(ready, approved, locked, ready.headSha)).toEqual(locked);
   });
 
   it("referme la fusion déjà confirmée dès qu'un verrou revient", () => {
     const pending: PullRequest = { ...ready, checks: "pending" };
-    expect(mergeStepOf(pending, approved, ready.headSha)).toEqual({
+    expect(mergeStepOf(pending, approved, shown, ready.headSha)).toEqual({
       kind: "locked",
       lock: "checks",
     });

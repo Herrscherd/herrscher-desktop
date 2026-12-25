@@ -74,7 +74,7 @@ export function agentReviewOf(value: unknown): AgentReview | null {
   };
 }
 
-export function standingOf(review: AgentReview, headSha: string | null): AgentReviewStanding {
-  const headKnown = headSha !== null && headSha !== "" && review.commit !== "";
+export function standingOf(review: AgentReview, headSha: string): AgentReviewStanding {
+  const headKnown = headSha !== "" && review.commit !== "";
   return review.stale || (headKnown && review.commit !== headSha) ? "stale" : review.state;
 }

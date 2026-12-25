@@ -32,6 +32,7 @@ const changes = {
   base: "origin/master",
   mergeBase: "3f2a",
   head: "9c1d2e3f4a5b",
+  headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
   files: [
     {
       path: "core/new.go",
@@ -62,6 +63,7 @@ describe("parseChanges", () => {
     expect(parseChanges(JSON.stringify(changes))).toEqual({
       base: "origin/master",
       head: "9c1d2e3f4a5b",
+      headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
       files: [
         {
           path: "core/new.go",

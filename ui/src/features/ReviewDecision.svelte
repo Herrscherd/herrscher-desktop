@@ -13,11 +13,12 @@ import {
   TextArea,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
+import type { ReviewedHead } from "../model/pr";
 import AgentLogo from "./AgentLogo.svelte";
 
 interface Props {
   agents: AgentOption[];
-  headSha: string;
+  head: ReviewedHead;
   approved: boolean;
   busy: boolean;
   onreview: (agent: string) => void;
@@ -25,13 +26,14 @@ interface Props {
   onapprove: (headSha: string) => void;
 }
 
-let { agents, headSha, approved, busy, onreview, onchanges, onapprove }: Props = $props();
+let { agents, head, approved, busy, onreview, onchanges, onapprove }: Props = $props();
 
 const { t } = useLocale();
 let choosing = $state(false);
 let requesting = $state(false);
 let requestedHead = $state("");
 let body = $state("");
+const lockReason = $derived(head.kind === "locked" ? t(`review.head.${head.lock}`) : undefined);
 const ordered = $derived(
   agents.toSorted((a, b) => Number(b.defaultReviewer === true) - Number(a.defaultReviewer === true)),
 );
@@ -41,8 +43,16 @@ function closeRequest() {
 }
 
 function openRequest() {
-  requestedHead = headSha;
-  requesting = true;
+  if (head.kind === "shown") {
+    requestedHead = head.sha;
+    requesting = true;
+  }
+}
+
+function approve() {
+  if (head.kind === "shown") {
+    onapprove(head.sha);
+  }
 }
 
 function sendRequest() {
@@ -98,10 +108,10 @@ function requestReview(agent: string) {
     {/each}
   </MenuList>
 </Popover>
-<Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={busy} onclick={openRequest}>
+<Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={busy} locked={head.kind === "locked"} title={lockReason} description={lockReason} onclick={openRequest}>
   {t("review.requestChanges")}
 </Button>
-<Button variant="accent" size="sm" icon={Check} iconSize={13} iconStrokeWidth={2} disabled={busy || approved} onclick={() => onapprove(headSha)}>
+<Button variant="accent" size="sm" icon={Check} iconSize={13} iconStrokeWidth={2} disabled={busy || approved} locked={head.kind === "locked"} title={lockReason} description={lockReason} onclick={approve}>
   {approved ? t("review.approved") : t("review.approve")}
 </Button>
 
@@ -110,7 +120,7 @@ function requestReview(agent: string) {
     <TextArea bind:value={body} label={t("review.requestChanges.label")} placeholder={t("review.requestChanges.placeholder")} />
     {#snippet footer()}
       <Button variant="ghost" onclick={closeRequest}>{t("review.requestChanges.cancel")}</Button>
-      <Button variant="primary" disabled={busy || body.trim() === ""} onclick={sendRequest}>{t("review.requestChanges.send")}</Button>
+      <Button variant="primary" disabled={busy || head.kind === "locked" || body.trim() === ""} onclick={sendRequest}>{t("review.requestChanges.send")}</Button>
     {/snippet}
   </Dialog>
 {/if}

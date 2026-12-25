@@ -24,7 +24,6 @@ describe("standingOf", () => {
 
   it("does not guess when the commit or the head is not known", () => {
     expect(standingOf(review({ commit: undefined }), head)).toBe("approved");
-    expect(standingOf(review({}), null)).toBe("approved");
     expect(standingOf(review({}), "")).toBe("approved");
   });
 });

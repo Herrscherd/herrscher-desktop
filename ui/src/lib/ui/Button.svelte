@@ -274,6 +274,11 @@ const descriptionId = `${uid}-description`;
     cursor: default;
   }
 
+  .button[data-variant="accent"][aria-disabled="true"],
+  .button[data-variant="accent"][aria-disabled="true"]:hover:enabled {
+    background: var(--secondary);
+  }
+
   .button[data-variant="danger"] {
     color: var(--err-soft);
     box-shadow: inset 0 0 0 1px var(--err-edge);

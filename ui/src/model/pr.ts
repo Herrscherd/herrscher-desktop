@@ -47,13 +47,29 @@ export interface PullRequestApproval {
   approvedBySelf: boolean;
 }
 
-export type MergeLock = "approvalUnknown" | "approval" | "checks" | "branch";
+export type HeadLock = "headUnknown" | "headMoved";
 
-export type MergeStep = { kind: "locked"; lock: MergeLock } | { kind: "ask" } | { kind: "confirm" };
+export type ReviewedHead = { kind: "locked"; lock: HeadLock } | { kind: "shown"; sha: string };
+
+export type MergeLock = HeadLock | "approvalUnknown" | "approval" | "checks" | "branch";
+
+export type MergeStep =
+  | { kind: "locked"; lock: MergeLock }
+  | { kind: "ask"; head: string }
+  | { kind: "confirm"; head: string };
 
 export interface OwnReview {
   standing: "approved" | "awaited" | null;
   effect: "approved" | "merges" | "unlocks" | null;
+}
+
+export function reviewedHeadOf(diffHead: string, pullRequest: PullRequest): ReviewedHead {
+  if (diffHead === "" || pullRequest.headSha === "") {
+    return { kind: "locked", lock: "headUnknown" };
+  }
+  return diffHead === pullRequest.headSha
+    ? { kind: "shown", sha: diffHead }
+    : { kind: "locked", lock: "headMoved" };
 }
 
 export function mergeLockOf(
@@ -75,13 +91,17 @@ export function mergeLockOf(
 export function mergeStepOf(
   pullRequest: PullRequest,
   approval: PullRequestApproval | null,
+  reviewed: ReviewedHead,
   confirmedHead: string | null,
 ): MergeStep {
+  if (reviewed.kind === "locked") {
+    return reviewed;
+  }
   const lock = mergeLockOf(pullRequest, approval);
   if (lock !== null) {
     return { kind: "locked", lock };
   }
-  return { kind: confirmedHead === pullRequest.headSha ? "confirm" : "ask" };
+  return { kind: confirmedHead === reviewed.sha ? "confirm" : "ask", head: reviewed.sha };
 }
 
 export function ownReviewOf(pullRequest: PullRequest, approval: PullRequestApproval): OwnReview {

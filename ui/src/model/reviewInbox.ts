@@ -15,6 +15,7 @@ export interface InboxEntry {
   added: number | null;
   removed: number | null;
   checks: ChecksState;
+  headSha: string;
   awaitsUser: boolean;
   review: AgentReview | null;
 }
@@ -48,6 +49,7 @@ function entryOf(row: Row): InboxEntry | null {
     added: wholeCount(row, "added"),
     removed: wholeCount(row, "removed"),
     checks,
+    headSha: text(row, "headSha"),
     awaitsUser: row.awaitsUser === true,
     review: agentReviewOf(row.review),
   };

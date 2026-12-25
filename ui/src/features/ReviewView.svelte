@@ -34,6 +34,7 @@ import {
   Pane,
   PanelRight,
   panelElementId,
+  RefreshCw,
   SearchField,
   Segmented,
   Separator,
@@ -51,24 +52,14 @@ import { isTextEntry, listboxPressOf } from "../lib/ui/listboxPress";
 import type { AgentOption } from "../model/agents";
 import { checkLabel } from "../model/checkLabel";
 import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShortcuts";
-import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
+import { truncationNotice } from "../model/commits";
 import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { type ListboxMoveAction, moveActive, reviewKeyAction } from "../model/listbox";
-import type { Reading } from "../model/listing";
-import {
-  type ChecksState,
-  loadApproval,
-  loadPullRequestDetails,
-  loadPullRequestShow,
-  type PullRequest,
-  type PullRequestApproval,
-  type PullRequestCheck,
-  type PullRequestDetails,
-} from "../model/pr";
+import type { ChecksState } from "../model/pr";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { ReviewTab } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -79,19 +70,17 @@ import {
   type FileRow,
   type FileStatus,
   fileCountKey,
-  loadChanges,
   patchLines,
-  type ReviewChanges,
   readoutBranch,
   renderedNewLines,
   selectedFile,
   visibleFolderRows,
 } from "../model/review";
-import { approvePullRequest, loadChecks, loadFilePlace, mergePullRequest, openPullRequest, replyToThread, requestAgentReview, requestChanges, resolveThread, sendToAgent } from "../model/reviewActions";
+import { approvePullRequest, loadFilePlace, mergePullRequest, openPullRequest, replyToThread, requestAgentReview, requestChanges, resolveThread, sendToAgent } from "../model/reviewActions";
 import { reviewLoadOf } from "../model/reviewLoad";
+import { readReview } from "../model/reviewReading";
 import {
   fileLevelThreads,
-  loadThreads,
   messageCount,
   openThreadCount,
   type ReviewThread,
@@ -100,7 +89,7 @@ import {
 } from "../model/reviewThreads";
 import type { ScreenActions } from "../model/screenActions.svelte";
 import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
-import { commitAll, discardFile, loadSessionGit, pushBranch, type SessionGit } from "../model/sessionGit";
+import { commitAll, discardFile, pushBranch } from "../model/sessionGit";
 import { titleOf } from "../model/sessions";
 import type { Workspace } from "../model/workspace.svelte";
 import ReviewDecision from "./ReviewDecision.svelte";
@@ -116,19 +105,6 @@ interface Props {
   initialTab: ReviewTab;
   onconversation: () => void;
   onchanged: () => void;
-}
-
-interface Review {
-  changes: ReviewChanges;
-  threads: ReviewThread[];
-  pullRequest: PullRequest | null;
-  details: PullRequestDetails | null;
-  approval: PullRequestApproval | null;
-  checks: PullRequestCheck[];
-  git: SessionGit | null;
-  gitFailure: Failure | null;
-  commits: SessionCommits | null;
-  commitsFailure: Failure | null;
 }
 
 type Tab = "files" | "conversation" | "checks" | "commits";
@@ -155,7 +131,7 @@ const name = $derived(workspace.selectedName);
 const session = $derived(workspace.selected);
 const sessionProject = $derived(session === null ? "" : session.project === "" ? t("session.noProject") : session.project);
 const sessionTaskTitle = $derived(session === null ? "" : titleOf(session));
-const reviewRead = daemonResource(() => readReview(name ?? ""), {
+const reviewRead = daemonResource(() => readReview(name ?? "", reviewersPanel, language), {
   online: () => workspace.online && name !== null,
   key: () => `${reviewersPanel ? "revue" : "changes"} ${name ?? ""}`,
   abandonAfter: readAbandonMilliseconds,
@@ -164,6 +140,10 @@ const load = $derived(
   reviewLoadOf({ named: name !== null, online: workspace.online, value: reviewRead.value, failure: reviewRead.failure }),
 );
 const pullRequest = $derived(load.state === "ready" ? load.review.pullRequest : null);
+const reviewedHead = $derived(load.state === "ready" ? load.review.reviewedHead : null);
+const headLock = $derived(
+  pullRequest?.state === "open" && reviewedHead?.kind === "locked" ? reviewedHead.lock : null,
+);
 const requestTitle = $derived(load.state === "ready" ? (load.review.details?.title ?? "") : "");
 const changedFiles = $derived(load.state === "ready" ? load.review.changes.totals.files : 0);
 const openThreads = $derived(load.state === "ready" ? openThreadCount(load.review.threads) : 0);
@@ -203,6 +183,8 @@ const fileList = new ListboxState();
 const visibleFolders = $derived(load.state === "ready" ? visibleFolderRows(load.review.changes.files, query) : []);
 const visibleFiles = $derived(visibleFolders.flatMap((group) => group.files.map((row) => row.file)));
 const activeFile = $derived(selectedFile(visibleFiles, picked));
+const activePatch = $derived(activeFile?.patch ?? "");
+const currentLines = $derived(patchLines(activePatch));
 const activeIndex = $derived(activeFile === null ? -1 : visibleFiles.indexOf(activeFile));
 
 $effect(() => {
@@ -266,56 +248,6 @@ $effect(() => {
 });
 
 $effect(() => reviewRead.refreshEvery(reviewRefreshMilliseconds));
-
-async function readReview(target: string): Promise<Reading<Review>> {
-  const [changes, threads, show, git, commits] = await Promise.all([
-    loadChanges(target, language),
-    loadThreads(target, language),
-    loadPullRequestShow(target, language),
-    loadSessionGit(target, language),
-    loadCommits(target, language),
-  ]);
-  if (!changes.ok) {
-    return { ok: false, failure: changes.failure };
-  }
-  if (!threads.ok) {
-    return { ok: false, failure: threads.failure };
-  }
-  if (!show.ok) {
-    return { ok: false, failure: show.failure };
-  }
-  const pullRequest = show.value.recorded ? show.value.pullRequest : null;
-  const checks = pullRequest === null ? { ok: true as const, value: [] } : await loadChecks(target, language);
-  if (!checks.ok) {
-    return { ok: false, failure: checks.failure };
-  }
-  const details = pullRequest === null ? { ok: true as const, value: null } : await loadPullRequestDetails(target, language);
-  if (!details.ok) {
-    return { ok: false, failure: details.failure };
-  }
-  const approval =
-    pullRequest === null || !reviewersPanel
-      ? { ok: true as const, value: null }
-      : await loadApproval(target, language);
-  if (!approval.ok) {
-    return { ok: false, failure: approval.failure };
-  }
-  return {
-    ok: true,
-    value: {
-      changes: changes.value,
-      threads: threads.value,
-      pullRequest,
-      details: details.value,
-      approval: approval.value,
-      checks: checks.value,
-      git: git.ok ? git.value : null,
-      gitFailure: git.ok ? null : git.failure,
-      commits: commits.ok ? commits.value : null,
-      commitsFailure: commits.ok ? null : commits.failure,
-    },
-  };
-}
 
 async function runAction(action: (target: string) => Promise<Failure | null>, after: () => void = () => {}) {
   const target = name;
@@ -578,11 +510,11 @@ function onkeydown(event: KeyboardEvent) {
     {#if reviewersPanel && pullRequest !== null}
       <Chip tone={chipTone(pullRequest.checks)} icon={checksGlyph(pullRequest.checks)} iconSize={11}>{t(`review.checksChip.${pullRequest.checks}`)}</Chip>
       <Spacer />
-      {#if pullRequest.state === "open"}
+      {#if pullRequest.state === "open" && reviewedHead !== null}
         {#key name}
           <ReviewDecision
             {agents}
-            headSha={pullRequest.headSha}
+            head={reviewedHead}
             approved={load.state === "ready" && load.review.approval?.approvedBySelf === true}
             busy={actionBusy || !workspace.online}
             onreview={askAgentReview}
@@ -639,6 +571,17 @@ function onkeydown(event: KeyboardEvent) {
         <Notice lead={t("daemon.stale")} />
       </Stack>
     {/if}
+    {#if reviewersPanel && headLock !== null}
+      <Stack direction="row" gap={3} align="center" paddingCss="var(--space-8) var(--space-8) var(--space-8) var(--space-16)" underlined fid="review-head-lock">
+        <Icon glyph={CircleAlert} size={14} tone="warn" />
+        <Stack grow minWidthCss="0">
+          <Text size="sm" tone="tx" wrap="words">{t(`review.head.${headLock}`)}</Text>
+        </Stack>
+        <Button variant="outline" size="sm" icon={RefreshCw} iconSize={12} disabled={reviewRead.pending || !workspace.online} onclick={() => void reviewRead.reload()}>
+          {t("review.head.reload")}
+        </Button>
+      </Stack>
+    {/if}
     {#snippet threadCard(thread: ReviewThread, indent: string, resolvable: boolean)}
       <Stack paddingCss={indent}>
         <ReviewThreadCard
@@ -658,7 +601,6 @@ function onkeydown(event: KeyboardEvent) {
     {@const branch = readoutBranch(review.git, changes.head)}
     {@const visible = visibleFiles}
     {@const current = selectedFile(visible, picked)}
-    {@const currentLines = current === null ? [] : patchLines(current.patch)}
     {@const renderedLines = renderedNewLines(currentLines, !expanded, view === "split")}
     {@const currentThreads = current === null ? [] : review.threads.filter((thread) => thread.path === current.path)}
     {@const fileThreads = current === null ? [] : fileLevelThreads(review.threads, current.path, renderedLines)}
@@ -1016,6 +958,7 @@ function onkeydown(event: KeyboardEvent) {
               threads={review.threads}
               pullRequest={review.pullRequest}
               approval={review.approval}
+              head={review.reviewedHead}
               {agents}
               {session}
               sessionState={session === null ? null : sessionBadge(session, workspace.signalsOf(session.name)).kind}

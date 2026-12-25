@@ -947,6 +947,7 @@ function reviewReplies(
     [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
       ...reviewedChanges,
       base,
+      headSha: pullRequestHead,
     }),
     ...(gitAvailable
       ? {
@@ -1695,6 +1696,43 @@ const reviewModeAxes = [
   { axis: "docs", remarks: 0 },
 ];
 
+const reviewModeVerdict = {
+  agent: inboxReviewer,
+  commit: pullRequestHead,
+  state: "changes",
+  remarks: 2,
+  at: minutesAgo(4),
+  axes: reviewModeAxes,
+};
+
+const advancedHead = "9e9c77d8f05393e469d0aa6d2e6122d15d5413a9";
+
+const advancedInboxSessions = inboxSessions.map((entry) => ({
+  ...entry,
+  row: {
+    ...entry.row,
+    headSha: advancedHead,
+    ...(entry.row.review === undefined
+      ? {}
+      : { review: { ...entry.row.review, commit: pullRequestHead } }),
+  },
+}));
+
+function inboxReply(sessions: readonly InboxSession[]): string {
+  return JSON.stringify(
+    sessions.map(({ name, row }) => ({
+      host: "",
+      session: name,
+      url: `https://github.com/Herrscherd/herrscher/pull/${row.number}`,
+      draft: false,
+      merge: "clean",
+      author: "",
+      latestReview: "",
+      ...row,
+    })),
+  );
+}
+
 function reviewModeReplies(
   threads: readonly unknown[] = reviewModeThreads,
 ): Record<string, string> {
@@ -1714,28 +1752,10 @@ function reviewModeReplies(
       ...agentChoices,
     ]),
     "approve list --json": JSON.stringify(fleetApprovals.slice(0, 1)),
-    "session pr inbox --json": JSON.stringify(
-      inboxSessions.map(({ name, row }) => ({
-        host: "",
-        session: name,
-        url: `https://github.com/Herrscherd/herrscher/pull/${row.number}`,
-        draft: false,
-        merge: "clean",
-        author: "",
-        latestReview: "",
-        ...row,
-      })),
-    ),
+    "session pr inbox --json": inboxReply(inboxSessions),
     [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("passed", {
       approvalMerges: true,
-      review: {
-        agent: inboxReviewer,
-        commit: pullRequestHead,
-        state: "changes",
-        remarks: 2,
-        at: minutesAgo(4),
-        axes: reviewModeAxes,
-      },
+      review: reviewModeVerdict,
     }),
     [`session pr reviewers --name=${reviewedSession} --json`]: JSON.stringify({
       known: true,
@@ -1744,6 +1764,7 @@ function reviewModeReplies(
     [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
       ...reviewedChanges,
       base: footerBase,
+      headSha: pullRequestHead,
       files: reviewedChanges.files.map((file) => ({
         ...file,
         patch: reviewedFilePatch(file.path, [...validateHunk, ...loadHunk]),
@@ -1922,6 +1943,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     params: reviewRoute("revue").params,
     session: reviewedSession,
     replies: reviewModeReplies([longAgeThread]),
+  },
+  ModeRevueTeteAvancee: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: reviewedSession,
+    replies: {
+      ...reviewModeReplies(),
+      [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("passed", {
+        approvalMerges: true,
+        headSha: advancedHead,
+        review: reviewModeVerdict,
+      }),
+      "session pr inbox --json": inboxReply(advancedInboxSessions),
+    },
   },
   ReviewGitUnavailable: {
     kind: "session",

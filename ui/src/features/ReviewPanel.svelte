@@ -20,7 +20,13 @@ import {
 import { type AgentReview, type AxisReading, reviewAxes, standingOf } from "../model/agentReview";
 import { type AgentOption, agentInitial } from "../model/agents";
 import type { SessionBadge } from "../model/groups";
-import { mergeStepOf, ownReviewOf, type PullRequest, type PullRequestApproval } from "../model/pr";
+import {
+  mergeStepOf,
+  ownReviewOf,
+  type PullRequest,
+  type PullRequestApproval,
+  type ReviewedHead,
+} from "../model/pr";
 import { ageText, type Reviewer, reviewersOf } from "../model/reviewers";
 import type { ReviewThread } from "../model/reviewThreads";
 import { type Session, titleOf } from "../model/sessions";
@@ -31,6 +37,7 @@ interface Props {
   threads: ReviewThread[];
   pullRequest: PullRequest | null;
   approval: PullRequestApproval | null;
+  head: ReviewedHead | null;
   agents: AgentOption[];
   session: Session | null;
   sessionState: SessionBadge["kind"] | null;
@@ -45,6 +52,7 @@ let {
   threads,
   pullRequest,
   approval,
+  head,
   agents,
   session,
   sessionState,
@@ -65,9 +73,11 @@ const silentReview = $derived(
 );
 const open = $derived(pullRequest?.state === "open");
 const axes = $derived(review?.axes ?? []);
-const standing = $derived(review === null ? null : standingOf(review, pullRequest?.headSha ?? null));
+const standing = $derived(review === null ? null : standingOf(review, pullRequest?.headSha ?? ""));
 const own = $derived(open && pullRequest !== null && approval?.known ? ownReviewOf(pullRequest, approval) : null);
-const mergeStep = $derived(pullRequest === null ? null : mergeStepOf(pullRequest, approval, confirmedHead));
+const mergeStep = $derived(
+  pullRequest === null || head === null ? null : mergeStepOf(pullRequest, approval, head, confirmedHead),
+);
 
 function remarksText(count: number): string {
   return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
@@ -206,7 +216,7 @@ function merge(headSha: string) {
         {/each}
       </Stack>
     {/if}
-    {#if open && pullRequest !== null && mergeStep !== null}
+    {#if open && mergeStep !== null}
       <Card paddingCss="var(--space-12)" gapCss="0" fid="review-merge">
         <Stack direction="row" gap={2} align="center">
           <Icon glyph={GitMerge} size={14} tone="agent-soft" />
@@ -221,11 +231,11 @@ function merge(headSha: string) {
           <Button variant="secondary" size="sm" block locked icon={Lock} iconSize={12}>{t(`review.merge.lock.${mergeStep.lock}`)}</Button>
         {:else if mergeStep.kind === "confirm"}
           <Stack direction="row" gap={2}>
-            <Button variant="accent" size="sm" icon={GitMerge} iconSize={12} disabled={busy} onclick={() => merge(pullRequest.headSha)}>{t("review.merge.confirm")}</Button>
+            <Button variant="accent" size="sm" icon={GitMerge} iconSize={12} disabled={busy} onclick={() => merge(mergeStep.head)}>{t("review.merge.confirm")}</Button>
             <Button variant="ghost" size="sm" onclick={() => { confirmedHead = null; }}>{t("review.merge.cancel")}</Button>
           </Stack>
         {:else}
-          <Button variant="secondary" size="sm" block icon={GitMerge} iconSize={12} disabled={busy} onclick={() => { confirmedHead = pullRequest.headSha; }}>{t("review.merge.action")}</Button>
+          <Button variant="secondary" size="sm" block icon={GitMerge} iconSize={12} disabled={busy} onclick={() => { confirmedHead = mergeStep.head; }}>{t("review.merge.action")}</Button>
         {/if}
       </Card>
     {/if}

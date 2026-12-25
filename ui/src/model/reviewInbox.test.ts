@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { standingOf } from "./agentReview";
 import {
   type InboxEntry,
   type InboxTab,
@@ -42,6 +43,7 @@ describe("parseInbox", () => {
         number: 286,
         title: "",
         author: "lea",
+        headSha: "",
         mine: null,
         added: null,
         removed: null,
@@ -50,6 +52,14 @@ describe("parseInbox", () => {
         review: null,
       },
     ]);
+  });
+
+  it("dit périmée une relecture qui porte sur un ancien commit de sa pull request", () => {
+    const standings = inbox(
+      { number: 1, headSha: "43501bf", review: { ...review, commit: "9e9c77d" } },
+      { number: 2, headSha: "43501bf", review: { ...review, commit: "43501bf" } },
+    ).map((entry) => entry.review && standingOf(entry.review, entry.headSha));
+    expect(standings).toEqual(["stale", "changes"]);
   });
 
   it("drops a row that names no session or no pull request", () => {
