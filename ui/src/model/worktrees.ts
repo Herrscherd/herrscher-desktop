@@ -15,6 +15,8 @@ export interface WorktreeRow {
   head: string;
   dirty: boolean;
   merged: boolean | null;
+  size: number | null;
+  freeSince: number | null;
 }
 
 export type WorktreeState = "missing" | "broken" | "dirty" | "contained" | "clean";
@@ -35,6 +37,8 @@ export interface BranchList {
   default: string;
   checkedOut: string[];
   local: LocalBranch[];
+  acceptsBranchName?: true | undefined;
+  fetchedAt?: number | undefined;
 }
 
 export interface BranchOption {
@@ -69,6 +73,8 @@ export function parseWorktreeList(json: string): WorktreeRow[] | null {
       head: text(row, "head"),
       dirty: row.dirty === true,
       merged: typeof row.merged === "boolean" ? row.merged : null,
+      size: nullableCount(row.size),
+      freeSince: nullableCount(row.freeSince),
     });
   }
   return worktrees;
@@ -90,6 +96,8 @@ export function parseBranches(json: string): BranchList | null {
     default: text(decoded, "default"),
     checkedOut: textList(decoded, "checkedOut"),
     local: local.filter((branch): branch is LocalBranch => branch !== null),
+    acceptsBranchName: decoded.acceptsBranchName === true ? true : undefined,
+    fetchedAt: nullableCount(decoded.fetchedAt) ?? undefined,
   };
 }
 
@@ -173,6 +181,11 @@ export function worktreeMatches(row: WorktreeRow, filter: WorktreeFilter): boole
 
 export function worktreeKey(row: WorktreeRow): string {
   return JSON.stringify([row.path, row.session]);
+}
+
+export function withoutRemote(branch: string, list: BranchList): string {
+  const isLocal = list.local.some(({ name }) => name === branch);
+  return isLocal ? branch : branch.slice(branch.indexOf("/") + 1);
 }
 
 export function repoShortName(repo: string): string {

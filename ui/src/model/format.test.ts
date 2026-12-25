@@ -3,6 +3,7 @@ import {
   dollarAffix,
   formatAmountInput,
   formatDateTime,
+  formatDiskSize,
   formatDollars,
   formatMemory,
   formatSeconds,
@@ -18,6 +19,13 @@ describe("formatMemory", () => {
 
   it("follows the interface language", () => {
     expect(formatMemory("fr", 32 * 1024 ** 3)).toBe("32\u202fGo");
+  });
+});
+
+describe("formatDiskSize", () => {
+  it("prints gibibytes with one decimal and the spacing of the language", () => {
+    expect(formatDiskSize("fr", 1.2 * 1024 ** 3)).toBe("1,2\u00a0Go");
+    expect(formatDiskSize("en", 1.2 * 1024 ** 3)).toBe("1.2 GB");
   });
 });
 

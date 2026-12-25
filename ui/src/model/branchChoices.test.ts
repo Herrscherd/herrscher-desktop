@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   type BranchChoices,
-  branchChoicesLoader,
   branchListMessage,
   branchPickerStatus,
   branchProjectOf,
+  projectLoader,
 } from "./branchChoices";
 import type { Reading } from "./listing";
 import type { BranchList } from "./worktrees";
@@ -23,7 +23,7 @@ function harness() {
       calls.push(project);
       pending.push({ project, answer });
     });
-  const loader = branchChoicesLoader(load, (choices) => {
+  const loader = projectLoader(load, (choices) => {
     applied.push(choices);
   });
   const reply = async (project: string) => {
@@ -37,7 +37,7 @@ function harness() {
   return { calls, applied, loader, reply, last: () => applied.at(-1) };
 }
 
-describe("branchChoicesLoader", () => {
+describe("projectLoader", () => {
   it("drops a reply for a project whose field was cleared while the request was in flight", async () => {
     const run = harness();
     void run.loader.request("work");

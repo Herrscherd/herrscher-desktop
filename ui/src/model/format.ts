@@ -75,13 +75,23 @@ export function formatMemoryFigure(language: Language, bytes: number): string {
   );
 }
 
-export function formatMemory(language: Language, bytes: number): string {
+function gibibyteFormat(language: Language, decimals: number): Intl.NumberFormat {
   return cachedNumberFormat(language, {
     style: "unit",
     unit: "gigabyte",
     unitDisplay: "short",
-    maximumFractionDigits: 0,
-  }).format(bytes / bytesPerGibibyte);
+    maximumFractionDigits: decimals,
+  });
+}
+
+export function formatMemory(language: Language, bytes: number): string {
+  return gibibyteFormat(language, 0).format(bytes / bytesPerGibibyte);
+}
+
+export function formatDiskSize(language: Language, bytes: number): string {
+  return gibibyteFormat(language, 1)
+    .format(bytes / bytesPerGibibyte)
+    .replace("\u202f", "\u00a0");
 }
 
 export function formatSeconds(language: Language, milliseconds: number): string {

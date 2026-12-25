@@ -714,7 +714,10 @@ export class Workspace {
     }
   }
 
-  async createSession(draft: SessionDraft): Promise<CreateOutcome> {
+  async createSession(
+    draft: SessionDraft,
+    attached: readonly StagedFile[] = [],
+  ): Promise<CreateOutcome> {
     if (draft.project.trim() === "") {
       return { kind: "refused", reason: translator(this.#language)("newSession.projectRequired") };
     }
@@ -735,14 +738,15 @@ export class Workspace {
       return { kind: "refused", reason: outcome.reply.reason };
     }
     if (this.#outlived(lifetime)) {
-      await this.#deliver(name, prompt, []);
+      await this.#deliver(name, prompt, attached);
       return { kind: "created", name };
     }
     await this.refresh();
     this.select(name);
-    const delivered = await this.#deliver(name, prompt, []);
+    const delivered = await this.#deliver(name, prompt, attached);
     if (!delivered && this.selectedName === name) {
       this.draft = prompt;
+      this.attachments.add(attached);
     }
     return { kind: "created", name };
   }

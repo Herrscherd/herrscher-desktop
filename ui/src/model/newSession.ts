@@ -27,6 +27,7 @@ export interface SessionDraft {
   prompt: string;
   project: string;
   base: string;
+  branch: string;
   agent: string;
   model: ModelChoice | null;
   account: string;
@@ -94,6 +95,7 @@ export function appSessionDraft(
     prompt,
     project,
     base: "",
+    branch: "",
     agent: "",
     model: null,
     account: "",
@@ -114,7 +116,7 @@ export function withProject(draft: SessionDraft, project: string): SessionDraft 
   if (next === draft.project.trim()) {
     return { ...draft, project };
   }
-  return { ...draft, project, base: "" };
+  return { ...draft, project, base: "", branch: "" };
 }
 
 export function canLaunch(draft: SessionDraft): boolean {
@@ -154,9 +156,13 @@ export function shownAccountOf(
   return names.length === 1 && only !== undefined ? only : "";
 }
 
+function onNamedBranch(call: VerbCall, branch: string): VerbCall {
+  return { verb: { ...call.verb, open: true }, input: { ...call.input, branch } };
+}
+
 export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
   const host = draft.host.trim();
-  return callOf(sessionCreate, {
+  const call = callOf(sessionCreate, {
     name,
     project: draft.project.trim(),
     base: orAbsent(draft.base.trim()),
@@ -171,4 +177,5 @@ export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
     gateways: draft.gateways.length > 0 ? draft.gateways : undefined,
     "cost-cap": parseAmountInput(draft.costCap) ?? undefined,
   });
+  return draft.branch === "" || draft.shared ? call : onNamedBranch(call, draft.branch);
 }

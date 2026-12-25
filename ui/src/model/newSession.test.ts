@@ -23,6 +23,7 @@ const draft: SessionDraft = {
   prompt: "Fix the login bug",
   project: "herrscher",
   base: "",
+  branch: "",
   agent: "",
   model: null,
   account: "",
@@ -127,12 +128,13 @@ describe("isCostCap", () => {
 });
 
 describe("withProject", () => {
-  const withBase = { ...draft, base: "main" };
+  const withBase = { ...draft, base: "main", branch: "fix/st" };
 
-  it("clears the base when another project is chosen", () => {
+  it("clears the base and the new branch when another project is chosen", () => {
     const next = withProject(withBase, "other");
     expect(next.project).toBe("other");
     expect(next.base).toBe("");
+    expect(next.branch).toBe("");
   });
 
   it("keeps the base when the same project is chosen again", () => {
@@ -216,6 +218,17 @@ describe("sessionCreateCall", () => {
     expect(inputOf("fix-login", draft).base).toBeUndefined();
     expect(inputOf("fix-login", draft).agent).toBeUndefined();
     expect(inputOf("fix-login", draft)["cost-cap"]).toBeUndefined();
+  });
+
+  it("starts on the named branch, except in the main copy", () => {
+    const named = { ...draft, base: "origin/master", branch: "fix/st" };
+    expect(argvOfCall(sessionCreateCall("n", named))).toEqual(
+      expect.arrayContaining(["--base=origin/master", "--branch=fix/st"]),
+    );
+    expect(argvOfCall(sessionCreateCall("n", { ...named, shared: true }))).not.toContain(
+      "--branch=fix/st",
+    );
+    expect(argvOfCall(sessionCreateCall("n", draft)).join(" ")).not.toContain("--branch");
   });
 
   it("trims the project it sends", () => {

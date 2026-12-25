@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { parseProjectList, projectMarkOf, projectMonogram } from "./projects";
 
 describe("parseProjectList", () => {
-  it("reads each project with its abbreviation and repository count", () => {
+  it("reads each project with its abbreviation and repositories", () => {
     expect(
       parseProjectList(
         '[{"name":"alpha","abbrev":"AL","repos":["/r/a","/r/b"]},{"name":"beta","repos":[]}]',
       ),
     ).toEqual([
-      { name: "alpha", abbrev: "AL", repos: 2 },
-      { name: "beta", abbrev: "", repos: 0 },
+      { name: "alpha", abbrev: "AL", repos: ["/r/a", "/r/b"] },
+      { name: "beta", abbrev: "", repos: [] },
     ]);
   });
 
@@ -19,13 +19,13 @@ describe("parseProjectList", () => {
 
   it("drops a row without a name and a row that is not an object", () => {
     expect(parseProjectList('[{"repos":[]},"x",{"name":"gamma"}]')).toEqual([
-      { name: "gamma", abbrev: "", repos: 0 },
+      { name: "gamma", abbrev: "", repos: [] },
     ]);
   });
 
   it("drops null, list and number entries before reading names", () => {
     expect(parseProjectList('[null,[],1,{"name":"gamma"}]')).toEqual([
-      { name: "gamma", abbrev: "", repos: 0 },
+      { name: "gamma", abbrev: "", repos: [] },
     ]);
   });
 

@@ -13,7 +13,7 @@ const statusMessages: Record<Exclude<BranchPickerStatus, "ready">, MessageKey> =
   failed: "newSession.branchUnavailable",
 };
 
-export interface BranchChoicesLoader {
+export interface ProjectLoader {
   request: (project: string) => Promise<void>;
   clear: () => void;
 }
@@ -46,10 +46,10 @@ export function branchListMessage(
   return typed.trim() === "" ? "newSession.branchNone" : "newSession.branchNoMatch";
 }
 
-export function branchChoicesLoader(
-  load: (project: string) => Promise<Reading<BranchList>>,
-  apply: (choices: BranchChoices) => void,
-): BranchChoicesLoader {
+export function projectLoader<Choices>(
+  load: (project: string) => Promise<Choices>,
+  apply: (choices: Choices | null) => void,
+): ProjectLoader {
   const start = latestRequests();
   return {
     request: (project) => {

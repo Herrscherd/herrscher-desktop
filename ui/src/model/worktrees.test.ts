@@ -28,6 +28,8 @@ const row: WorktreeRow = {
   head: "abc",
   dirty: false,
   merged: false,
+  size: null,
+  freeSince: null,
 };
 
 describe("parseWorktreeList", () => {
@@ -57,12 +59,20 @@ describe("parseWorktreeList", () => {
           head: "",
           dirty: false,
           merged: true,
+          size: 1288490189,
+          freeSince: 1797000000,
         },
       ],
     });
     const parsed = parseWorktreeList(json);
-    expect(parsed?.[0]).toMatchObject({ session: "s1", dirty: true, merged: null });
-    expect(parsed?.[1]).toMatchObject({ session: null, missing: true, merged: true });
+    expect(parsed?.[0]).toMatchObject({ session: "s1", dirty: true, merged: null, size: null });
+    expect(parsed?.[1]).toMatchObject({
+      session: null,
+      missing: true,
+      merged: true,
+      size: 1288490189,
+      freeSince: 1797000000,
+    });
   });
 
   it("returns null when the payload has no worktrees array or a row has no path", () => {

@@ -42,7 +42,7 @@ export function parseModelList(json: string): ModelOption[] | null {
   return models;
 }
 
-export function modelKey(model: ModelOption): string {
+export function modelKey(model: Pick<ModelOption, "vendor" | "id">): string {
   return JSON.stringify([model.vendor, model.id]);
 }
 

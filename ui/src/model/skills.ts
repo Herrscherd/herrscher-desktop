@@ -20,6 +20,7 @@ export interface SkillOption {
   approved: boolean | null;
   lastSeen: string | null;
   path: string;
+  scope: string;
   offered: boolean;
 }
 
@@ -62,6 +63,7 @@ export function parseSkillList(json: string): SkillOption[] | null {
       approved: origin === learnedOrigin ? row.approved === true : null,
       lastSeen: lastSeen === "" ? null : lastSeen,
       path: text(row, "path"),
+      scope: text(row, "scope"),
       offered: row.offered !== false,
     });
   }

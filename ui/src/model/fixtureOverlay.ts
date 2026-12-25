@@ -1,12 +1,18 @@
 import { getContext, setContext } from "svelte";
 import type { AgentTab } from "./agentTabs";
 import type { Place } from "./navigation.svelte";
+import type { ModelChoice, SessionDraft } from "./newSession";
+
+export type SessionFormSeed = Partial<
+  Pick<SessionDraft, "prompt" | "account" | "approvals" | "costCap" | "host" | "gateways">
+> & { model?: ModelChoice; branchQuery?: string };
 
 export interface FixtureOverlay {
   newSession?: boolean;
   palette?: boolean;
   branch?: boolean;
   project?: string;
+  form?: SessionFormSeed;
   follow?: boolean;
   surfaces?: boolean;
   agent?: string;
