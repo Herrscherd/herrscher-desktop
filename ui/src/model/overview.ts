@@ -18,6 +18,7 @@ export interface Approval {
   session: string;
   tool: string;
   subject: string;
+  rule: string;
   ageMs: number;
 }
 
@@ -107,6 +108,7 @@ function parseApprovalRow(row: Record<string, unknown>): Approval | null {
     session,
     tool: text(row, "tool"),
     subject: text(row, "subject"),
+    rule: text(row, "rule"),
     ageMs: numberOf(row, "age") / nanosecondsPerMillisecond,
   };
 }

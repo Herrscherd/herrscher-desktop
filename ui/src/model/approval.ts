@@ -147,3 +147,16 @@ function collapseWhitespace(text: string): string {
 function capRunes(text: string, maxRunes: number): string {
   return [...text].slice(0, maxRunes).join("");
 }
+
+const actingElements =
+  "a, button, input, textarea, select, summary, dialog, [contenteditable], [tabindex='0']";
+
+export function isPlainEnter(event: KeyboardEvent): boolean {
+  const { target } = event;
+  return (
+    event.key === "Enter" &&
+    !(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) &&
+    !(event.repeat || event.isComposing || event.defaultPrevented) &&
+    !(target instanceof Element && target.closest(actingElements) !== null)
+  );
+}

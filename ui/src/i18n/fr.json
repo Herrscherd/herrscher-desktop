@@ -108,7 +108,6 @@
   "outcome.failed": "Tour échoué",
   "outcome.interrupted": "Tour interrompu",
   "composer.label": "Message à la session",
-  "composer.placeholder": "Écrire à la session…",
   "composer.archived": "Session archivée, lecture seule",
   "composer.send": "Envoyer",
   "composer.attach": "Joindre",
@@ -269,7 +268,7 @@
   "approval.fromSubagent": "Demandée par le sous-agent {name}",
   "approval.subject": "Action demandée",
   "approval.allow": "Autoriser",
-  "approval.allowSession": "Cette session",
+  "approval.allowSession": "Autoriser pour la session",
   "approval.deny": "Refuser",
   "approval.denyReason": "Motif (facultatif)",
   "approval.denyReasonPlaceholder": "Pourquoi, 200 caractères au plus",
@@ -1911,5 +1910,15 @@
   "tool.matches": "{count} résultats",
   "tool.within": "dans",
   "turn.tableOpen": "Ouvrir en grand",
-  "turn.tableClose": "Fermer le tableau"
+  "turn.tableClose": "Fermer le tableau",
+  "approvals.rules.actions": "Actions sur la règle",
+  "approval.allowAlways.rule": "Toujours pour",
+  "composer.guide": "Réponds ou donne une consigne, `/` skills, `@` fichiers, `#` issues et PR",
+  "session.hostLocal": "local",
+  "panel.changeHostOf": "Changer d’hôte, actuel : {host}",
+  "composer.modelFixed": "Le modèle et l’effort se choisissent à la création de la session.",
+  "composer.dictate": "Dicter",
+  "composer.dictateStop": "Arrêter la dictée",
+  "composer.dictateRefused": "Dictée refusée, réessayer",
+  "panel.hostWorktree": "{host}, worktree"
 }

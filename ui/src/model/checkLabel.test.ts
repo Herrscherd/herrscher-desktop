@@ -60,7 +60,7 @@ describe("checkDurationText", () => {
 
 describe("checkShownText, the text shown for a check in the session panel", () => {
   const fr = translator("fr");
-  const shownText = (target: PullRequestCheck) => checkShownText(target, fr);
+  const shownText = (target: PullRequestCheck) => checkShownText(target, fr, "fr");
 
   it("replaces the label by the duration only for a successful completed check", () => {
     expect(
@@ -71,24 +71,24 @@ describe("checkShownText, the text shown for a check in the session panel", () =
   it("keeps the failure label on a failed check, even with a duration", () => {
     expect(
       shownText(check({ status: "completed", conclusion: "failure", durationSeconds: 62 })),
-    ).toBe("Échec");
+    ).toBe("échec");
   });
 
   it("keeps the skipped label on a skipped check, even with a duration", () => {
     expect(
       shownText(check({ status: "completed", conclusion: "skipped", durationSeconds: 62 })),
-    ).toBe("Ignoré");
+    ).toBe("ignoré");
   });
 
   it("keeps the status label on a check with an unknown conclusion, even with a duration", () => {
     expect(
       shownText(check({ status: "completed", conclusion: "exploded", durationSeconds: 62 })),
-    ).toBe("Terminé");
+    ).toBe("terminé");
   });
 
   it("keeps the status label on a completed check with an empty conclusion, even with a duration", () => {
     expect(shownText(check({ status: "completed", conclusion: "", durationSeconds: 62 }))).toBe(
-      "Terminé",
+      "terminé",
     );
   });
 });

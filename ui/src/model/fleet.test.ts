@@ -642,7 +642,7 @@ describe("cell and summary texts", () => {
 
   it("writes how long the oldest approval of a session has waited, from local instants only", () => {
     const approvals: Approval[] = [
-      { id: "a", session: "recent", tool: "Bash", subject: "", ageMs: 40_000 },
+      { id: "a", session: "recent", tool: "Bash", subject: "", rule: "", ageMs: 40_000 },
     ];
     expect(awaitingAgeText("recent", approvals, now, now, english)).toBe("40 s");
     expect(awaitingAgeText("other", approvals, now, now, english)).toBe("");
@@ -656,8 +656,8 @@ describe("cell and summary texts", () => {
   it("names the wait of the oldest approval from its age at the last read", () => {
     const readAt = now;
     const approvals: Approval[] = [
-      { id: "fresh", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
-      { id: "stale", session: "b", tool: "bash", subject: "", ageMs: 4 * 60_000 },
+      { id: "fresh", session: "a", tool: "bash", subject: "", rule: "", ageMs: 60_000 },
+      { id: "stale", session: "b", tool: "bash", subject: "", rule: "", ageMs: 4 * 60_000 },
     ];
     const rows = fleetRows(
       [session("a"), session("b")],
@@ -670,8 +670,8 @@ describe("cell and summary texts", () => {
   it("leaves out the approvals of sessions the fleet does not count as awaiting", () => {
     const readAt = now;
     const approvals: Approval[] = [
-      { id: "top", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
-      { id: "child", session: "a/sub", tool: "bash", subject: "", ageMs: 9 * 60_000 },
+      { id: "top", session: "a", tool: "bash", subject: "", rule: "", ageMs: 60_000 },
+      { id: "child", session: "a/sub", tool: "bash", subject: "", rule: "", ageMs: 9 * 60_000 },
     ];
     const rows = fleetRows(
       [session("a"), session("a/sub", { parent: "a" })],
