@@ -67,7 +67,7 @@ onMount(() => {
   />
 {:else}
   <span class="text-field-group" class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
-    <span class="text-field-affix" aria-hidden="true">{prefix}</span>
+    <span class="text-field-affix" aria-hidden="true">{`${prefix} `}</span>
     <input
       bind:this={input}
       class="text-field-bare"
@@ -110,11 +110,10 @@ onMount(() => {
     display: inline-flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: var(--space-4);
     box-sizing: border-box;
     height: 28px;
     min-width: 0;
-    padding: 0 var(--field-inset, var(--space-8));
+    padding: 0 var(--field-inset, var(--space-9));
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     box-shadow: inset 0 0 0 1px var(--input);
@@ -145,7 +144,7 @@ onMount(() => {
 
   .text-field-affix {
     flex: 0 0 auto;
-    color: var(--mu);
+    white-space: pre;
     font-variant-numeric: tabular-nums;
   }
 

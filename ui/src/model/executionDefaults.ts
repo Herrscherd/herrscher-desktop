@@ -4,17 +4,23 @@ import { approveDefaultsWrite } from "../verbs/catalog";
 import { family } from "../verbs/declare";
 import { parseCapInput } from "./format";
 import type { Reading } from "./listing";
+import { type SessionMode, sessionModeOf } from "./sessionMode";
 import { decodeJson, isRow } from "./wire";
 
-export const approvalModeChoices = [
-  "ask",
-  "accept-edits",
-  "plan",
-  "auto",
-  "bypass",
-  "strict",
-  "smart",
-] as const;
+export const quickModes = ["plan", "accept-edits", "auto"] as const;
+export type QuickMode = (typeof quickModes)[number];
+
+export type DefaultModeChoice =
+  | { kind: "quick"; mode: QuickMode }
+  | { kind: "stored"; mode: string; known: SessionMode | null };
+
+export function defaultModeChoices(stored: string): DefaultModeChoice[] {
+  const quick = quickModes.map((mode): DefaultModeChoice => ({ kind: "quick", mode }));
+  if (stored === "" || quickModes.some((mode) => mode === stored)) {
+    return quick;
+  }
+  return [...quick, { kind: "stored", mode: stored, known: sessionModeOf(stored) }];
+}
 
 const approvalWaitPresets = ["1m0s", "2m0s", "5m0s", "10m0s", "15m0s", "30m0s", "1h0m0s"] as const;
 

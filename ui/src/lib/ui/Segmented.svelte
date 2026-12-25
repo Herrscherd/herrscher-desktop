@@ -1,4 +1,6 @@
 <script lang="ts" generics="Value extends string">
+import Icon from "./Icon.svelte";
+import type { IconGlyph } from "./icons";
 import { keyedSelection, nextTabIndex, selectsOnKey, tabStopIndex } from "./tabsKeys";
 import type { VerdictTone } from "./tone";
 import VerdictDot from "./VerdictDot.svelte";
@@ -7,6 +9,7 @@ interface Option {
   value: Value;
   label: string;
   verdict?: VerdictTone;
+  icon?: IconGlyph;
 }
 
 interface Props {
@@ -69,6 +72,9 @@ function handleKey(event: KeyboardEvent, index: number) {
       />
       {#if option.verdict !== undefined}
         <VerdictDot verdict={option.verdict} />
+      {/if}
+      {#if option.icon !== undefined}
+        <Icon glyph={option.icon} size={12} />
       {/if}
       <span>{option.label}</span>
     </label>

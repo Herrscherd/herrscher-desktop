@@ -9,7 +9,11 @@ import {
   Chip,
   type DataColumn,
   DataTable,
+  Eye,
+  type IconGlyph,
   Notice,
+  Pencil,
+  Plus,
   Preformatted,
   Progress,
   Segmented,
@@ -21,6 +25,7 @@ import {
   Switch,
   Text,
   TextField,
+  Zap,
 } from "../lib/ui";
 import {
   approvalRuleCommand,
@@ -42,11 +47,13 @@ import {
 import { daemonResource } from "../model/daemonResource.svelte";
 import { formatDuration } from "../model/duration";
 import {
-  approvalModeChoices,
+  type DefaultModeChoice,
+  defaultModeChoices,
   durationSeconds,
   type ExecutionDefaultsChange,
   executionDefaultsWriteCall,
   loadExecutionDefaults,
+  type QuickMode,
   waitOptions,
 } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
@@ -99,9 +106,8 @@ const shareToneAt = (index: number): "share-1" | "share-2" | "share-3" | "share-
 const projectSegments = $derived(
   monthShares.map((share, index) => ({ percent: share.percent, tone: shareToneAt(index) })),
 );
-const modeOptions = $derived(
-  approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
-);
+const quickModeIcons: Record<QuickMode, IconGlyph> = { plan: Eye, "accept-edits": Pencil, auto: Zap };
+const modeOptions = $derived(defaultModeChoices(current?.mode ?? "").map(modeOption));
 const waitChoices = $derived<SelectOption[]>(
   current === null
     ? []
@@ -136,6 +142,20 @@ async function changeExecution(change: ExecutionDefaultsChange): Promise<boolean
   executionFailure = failure;
   await execution.reload();
   return failure === null;
+}
+
+function modeOption(choice: DefaultModeChoice) {
+  if (choice.kind === "quick") {
+    return {
+      value: choice.mode as string,
+      label: t(`approvals.execution.mode.${choice.mode}`),
+      icon: quickModeIcons[choice.mode],
+    };
+  }
+  return {
+    value: choice.mode,
+    label: choice.known === null ? choice.mode : t(`newSession.approval.${choice.known}`),
+  };
 }
 
 function capProblem(field: CapField, max: number): string | undefined {
@@ -332,7 +352,7 @@ const projectsDescription = $derived(
     <Card bare>
       {#snippet header()}
         <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
-        <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
+        <Button variant="ghost" size="sm" icon={Plus} iconSize={12} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
       {/snippet}
       {#if adding}
         <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
