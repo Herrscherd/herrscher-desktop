@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type Arrivals, agentPaints, channelRows } from "./channel";
+import {
+  type Arrivals,
+  agentPaints,
+  channelRows,
+  humanPaint,
+  paintFor,
+  principalPaint,
+} from "./channel";
 import { emptyTranscript, type Transcript } from "./events";
 import { parseSessionListing, type Session } from "./sessions";
 
@@ -142,5 +149,12 @@ describe("agentPaints", () => {
     ]);
     const paints = agentPaints(crowd, "lead");
     expect(paints.get("agent-5")).toEqual(paints.get("agent-0"));
+  });
+
+  it("keeps the colour of an agent for the agent, never for the lead or a person", () => {
+    const paints = agentPaints(sessions, "lead");
+    expect(paintFor(paints, { name: "schema", speaker: "agent" })).toEqual(paints.get("schema"));
+    expect(paintFor(paints, { name: "schema", speaker: "principal" })).toEqual(principalPaint);
+    expect(paintFor(paints, { name: "Shan", speaker: "human" })).toEqual(humanPaint);
   });
 });
