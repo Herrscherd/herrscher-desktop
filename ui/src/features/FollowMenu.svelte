@@ -204,6 +204,7 @@ async function copyCommand() {
   headFid="follow-head"
   compactHead
   inset={{ top: 40, right: 160 }}
+  hugging
   onclose={hide}
 >
   {#snippet trigger()}

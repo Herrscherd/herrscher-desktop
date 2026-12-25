@@ -53,7 +53,6 @@ function choose(row: Row, close: () => void) {
 </script>
 
 <Picker
-  chevronSize={12}
   label={t("newSession.agent")}
   triggerLabel={triggerLabel}
   bind:open

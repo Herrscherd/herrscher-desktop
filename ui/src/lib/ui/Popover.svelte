@@ -2,6 +2,7 @@
 import { type Snippet, untrack } from "svelte";
 import { cssPixels } from "./cssProperty";
 import { trapTab } from "./dialogKeys";
+import { popoverEdgeGap as edgeGap, popoverTop } from "./popoverTop";
 import Text from "./Text.svelte";
 import { useLayer } from "./useLayer.svelte";
 
@@ -57,8 +58,6 @@ let {
   children,
 }: Props = $props();
 
-const edgeGap = 8;
-const anchorGap = 6;
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
 const dismissible = $derived(onclose !== undefined);
@@ -113,7 +112,7 @@ function place() {
     }
     return;
   }
-  const top = anchor.bottom + anchorGap;
+  const top = popoverTop(anchor, pop?.offsetHeight ?? 0, window.innerHeight);
   const left = leftWithin(columnOf(wrapper).getBoundingClientRect(), anchor);
   if (top !== current.top || left !== current.left) {
     placement = { top, left };

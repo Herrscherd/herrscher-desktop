@@ -4,7 +4,10 @@ use std::path::{Path, PathBuf};
 use tauri::Wry;
 use tauri_specta::{Builder, collect_commands};
 
+use crate::attachments::{self, AttachmentFailure};
+use crate::avatar_file::{self, AvatarFileFailure};
 use crate::bridge::{self, Failure};
+use crate::editor::{self, EditorFailure};
 use crate::external;
 use crate::image_files::{self, ImageFilesFailure};
 
@@ -23,10 +26,17 @@ pub fn builder() -> Builder<Wry> {
             bridge::daemon_events_stop,
             external::open_external,
             image_files::image_files,
-            image_files::pick_avatar_file
+            avatar_file::pick_avatar_file,
+            editor::open_in_editor,
+            attachments::attach_files,
+            attachments::hand_over_files,
+            attachments::discard_files
         ])
         .typ::<Failure>()
         .typ::<ImageFilesFailure>()
+        .typ::<AvatarFileFailure>()
+        .typ::<EditorFailure>()
+        .typ::<AttachmentFailure>()
 }
 
 /// Where the committed TypeScript bindings live, read from the manifest directory at run time.

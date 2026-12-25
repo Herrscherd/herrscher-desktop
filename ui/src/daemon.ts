@@ -1,5 +1,6 @@
 import { Channel } from "./bridge/channel";
 import type {
+  AvatarFileCode,
   Failure as BridgeFailure,
   FailureCode as BridgeFailureCode,
   CommandReply,
@@ -29,7 +30,7 @@ type InterfaceFailureCode =
   | "command_refused"
   | "bridge_rejected"
   | "session_row_dropped"
-  | "file_name_unreadable";
+  | AvatarFileCode;
 
 export type FailureCode = BridgeFailureCode | InterfaceFailureCode;
 

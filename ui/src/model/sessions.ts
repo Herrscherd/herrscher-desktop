@@ -9,13 +9,22 @@ import type {
 import { validateSessionRow } from "../protocol/validators";
 import { sessions } from "../verbs/families";
 import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
-import { decodeJson, positiveNumber, type Row, text } from "./wire";
+import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
 export type SessionStatus = SessionRow["status"];
 
 export type PreviousAgentStatus = WirePreviousAgent["status"];
 
-export const previousAgentsLimit = 20;
+const previousAgentsLimit = 20;
+
+export function previousAgentsCount(
+  session: Pick<Session, "previousAgents" | "previousAgentsTotal">,
+): { total: number; capped: boolean } {
+  const listed = session.previousAgents.length;
+  return session.previousAgentsTotal === undefined
+    ? { total: listed, capped: listed >= previousAgentsLimit }
+    : { total: Math.max(listed, session.previousAgentsTotal), capped: false };
+}
 
 export interface PreviousAgent {
   name: string;
@@ -38,6 +47,7 @@ export interface SessionUsage {
   messages: number;
   lastTurnMs: number;
   lastReply: string;
+  lastReplyAt?: number;
 }
 
 export interface SessionPullRequest {
@@ -78,9 +88,13 @@ export interface Session {
   role?: SessionRole;
   activity?: string;
   taskDone?: boolean;
+  previousAgentsTotal?: number;
 }
 
-type AnnouncedFields = Pick<Session, "openPullRequests" | "role" | "activity" | "taskDone">;
+type AnnouncedFields = Pick<
+  Session,
+  "openPullRequests" | "role" | "activity" | "taskDone" | "previousAgentsTotal"
+>;
 
 function instant(value: string | undefined): number | null {
   if (value === undefined) {
@@ -88,6 +102,18 @@ function instant(value: string | undefined): number | null {
   }
   const milliseconds = Date.parse(value);
   return Number.isNaN(milliseconds) ? null : milliseconds;
+}
+
+export function keyedPreviousAgents(
+  agents: readonly PreviousAgent[],
+): { key: string; agent: PreviousAgent }[] {
+  const seen = new Map<string, number>();
+  return agents.map((agent) => {
+    const identity = `${agent.name}\n${agent.endedAt ?? ""}`;
+    const rank = seen.get(identity) ?? 0;
+    seen.set(identity, rank + 1);
+    return { key: `${identity}\n${rank}`, agent };
+  });
 }
 
 function previousAgentOf(agent: WirePreviousAgent): PreviousAgent {
@@ -101,6 +127,7 @@ function previousAgentOf(agent: WirePreviousAgent): PreviousAgent {
 }
 
 function usageOf(usage: WireSessionUsage): SessionUsage {
+  const lastReplyAt = isRow(usage) ? instant(text(usage, "last_reply_at")) : null;
   return {
     cost: usage.cost ?? 0,
     tokensIn: usage.tokens_in ?? 0,
@@ -114,6 +141,7 @@ function usageOf(usage: WireSessionUsage): SessionUsage {
     messages: usage.messages ?? 0,
     lastTurnMs: usage.last_turn_ms ?? 0,
     lastReply: usage.last_reply ?? "",
+    ...(lastReplyAt === null ? {} : { lastReplyAt }),
   };
 }
 
@@ -137,11 +165,13 @@ function issueOf(issue: WireSessionIssue): SessionIssue {
 function announcedOf(row: Row): AnnouncedFields {
   const openPullRequests = positiveNumber(row, "openPullRequests");
   const activity = text(row, "activity");
+  const previousAgentsTotal = positiveNumber(row, "previousAgentsTotal");
   return {
     ...(openPullRequests === 0 ? {} : { openPullRequests }),
     ...(row.role === "review" ? { role: "review" } : {}),
     ...(activity === "" ? {} : { activity }),
     ...(row.taskDone === true ? { taskDone: true } : {}),
+    ...(previousAgentsTotal === 0 ? {} : { previousAgentsTotal }),
   };
 }
 

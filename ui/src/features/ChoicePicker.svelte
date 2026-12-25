@@ -1,4 +1,5 @@
 <script lang="ts">
+import { useLocale } from "../i18n/context";
 import { Icon, Listbox, ListboxOption, Picker, Text } from "../lib/ui";
 import type { IconGlyph } from "../lib/ui/icons";
 
@@ -18,11 +19,12 @@ interface Props {
 
 let { value = $bindable(""), label, options, icon, showLabel = false }: Props = $props();
 
+const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
 const chosen = $derived(options.find((option) => option.value === value)?.short ?? "");
-const triggerLabel = $derived(`${label}: ${chosen}`);
+const triggerLabel = $derived(t("value.labelled", { label, value: chosen }));
 
 function optionId(index: number): string {
   return `${uid}-option-${index}`;
@@ -35,13 +37,12 @@ function choose(option: Option, close: () => void) {
 </script>
 
 <Picker
-  chevronSize={12}
   variant="ghost"
   label={label}
   triggerLabel={triggerLabel}
   bind:open
   chevron={false}
-  triggerGap={showLabel ? 5 : undefined}
+  triggerGap={showLabel ? 5 : 4}
   align="start"
 >
   {#snippet content()}

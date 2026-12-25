@@ -1,4 +1,6 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
 import { useLocale } from "../i18n/context";
 import {
   Bot,
@@ -9,8 +11,6 @@ import {
   CircleAlert,
   CircleX,
   Code,
-  type DataColumn,
-  DataTable,
   Icon,
   LoaderCircle,
   Spacer,
@@ -18,22 +18,31 @@ import {
   Step,
   StepGroup,
   StreamCursor,
+  SvgMark,
   Text,
 } from "../lib/ui";
+import { brandRegistry } from "../model/brandRegistry";
 import { formatDollars } from "../model/format";
-import { type InlineRun, inlineRuns, type MarkdownBlock, markdownBlocks, type TableBlock } from "../model/markdown";
+import { inlineRuns, markdownBlocks } from "../model/markdown";
+import { type ReplyBlock, replyBlocks } from "../model/replyTable";
 import { durationText, stepClock } from "../model/time";
 import {
   activeStep,
   finishedSpanMs,
   runningSpanMs,
+  type StepsItem,
   stepCount,
+  stepRuns,
   stepsSpan,
   type ToolEntry,
   type TurnItem,
 } from "../model/transcript";
-import { vendorNames } from "../model/vendors";
-import { toolDoneTone, toolLook, toolVerb } from "./toolLook";
+import { shortVendorNames } from "../model/vendors";
+import ReplyTable from "./ReplyTable.svelte";
+import RichRuns from "./RichRuns.svelte";
+import ToolOutcome from "./ToolOutcome.svelte";
+import ToolSentence from "./ToolSentence.svelte";
+import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds } from "./toolLook";
 
 interface Props {
   agent: string;
@@ -43,38 +52,63 @@ interface Props {
   items: TurnItem[];
   live: string | null;
   daemonNow: number | null;
+  afterSteps?: Snippet<[string]> | undefined;
+  threadCountAfter?: (stepsKey: string) => number;
 }
 
-let { agent, account, model, effort, items, live, daemonNow }: Props = $props();
+let {
+  agent,
+  account,
+  model,
+  effort,
+  items,
+  live,
+  daemonNow,
+  afterSteps = undefined,
+  threadCountAfter = () => 0,
+}: Props = $props();
 
-const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
+interface ParsedReply {
+  text: string;
+  tables: number;
+  blocks: ReplyBlock[];
+}
 
-function blocksOf(key: string, text: string): MarkdownBlock[] {
+const parsedReplies = new Map<string, ParsedReply>();
+
+function blocksOf({ key, entry }: Extract<TurnItem, { kind: "reply" }>): ReplyBlock[] {
   const cached = parsedReplies.get(key);
-  if (cached !== undefined && cached.text === text) {
+  if (cached?.text === entry.text && cached.tables === entry.tables.length) {
     return cached.blocks;
   }
-  const blocks = markdownBlocks(text);
-  parsedReplies.set(key, { text, blocks });
+  const blocks = replyBlocks(entry.text, entry.tables, markdownBlocks);
+  parsedReplies.set(key, { text: entry.text, tables: entry.tables.length, blocks });
   return blocks;
 }
 
-const replyBlocks = $derived(
-  new Map<string, MarkdownBlock[]>(
-    items.flatMap((item) => (item.kind === "reply" ? [[item.key, blocksOf(item.key, item.entry.text)]] : [])),
+const blocksByReply = $derived(
+  new Map<string, ReplyBlock[]>(
+    items.flatMap((item) => (item.kind === "reply" ? [[item.key, blocksOf(item)]] : [])),
   ),
 );
 
-interface TableRow {
-  key: string;
-  cells: string[];
-}
-
 const { t } = useLocale();
-const vendorName = vendorNames();
+const vendorName = shortVendorNames();
 const steps = $derived(stepCount(items));
 const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
+const brands = brandRegistry();
+const brand = $derived(brands?.brandMark(agent) ?? null);
+const firstItem = $derived(items[0]);
+const leadingSteps = $derived(firstItem?.kind === "steps" ? firstItem : null);
+const followingItems = $derived(leadingSteps === null ? items : items.slice(1));
+const openRuns = new SvelteSet<string>();
 let stepsOpen = $state(true);
+
+function toggleRun(key: string) {
+  if (!openRuns.delete(key)) {
+    openRuns.add(key);
+  }
+}
 
 function elapsedOf(entry: ToolEntry): string {
   const span = runningSpanMs(entry, daemonNow);
@@ -102,130 +136,149 @@ function stepsLabel(): string {
 
 const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
 
-function tableRows(block: TableBlock): TableRow[] {
-  return block.rows.map((cells, index) => ({ key: `${index}`, cells }));
+function isMeasured({ added, removed, results, lines }: ToolEntry): boolean {
+  return Boolean(added) || Boolean(removed) || results !== undefined || lines !== undefined;
 }
 
-function tableColumns(block: TableBlock): DataColumn[] {
-  return block.header.map((label, index) => ({ key: `${index}`, label }));
-}
-
-function isLastText(blocks: MarkdownBlock[], index: number): boolean {
+function isLastText(blocks: ReplyBlock[], index: number): boolean {
   return blocks.slice(index + 1).every((block) => block.kind !== "text");
 }
 </script>
 
-{#snippet toolLabel(entry: ToolEntry, running: boolean)}
-  {t(toolVerb(entry.tool, running))}
-  {#if entry.detail !== ""}
-    <Code>{entry.detail}</Code>
-  {/if}
-{/snippet}
-
-{#snippet runs(parts: InlineRun[])}
-  {#each parts as part, index (index)}
-    {#if part.kind === "code"}
-      <Code>{part.text}</Code>
-    {:else if part.kind === "strong"}
-      <Text as="strong" weight={600} tone="fg">{part.text}</Text>
-    {:else}
-      {part.text}
-    {/if}
-  {/each}
-{/snippet}
-
 {#snippet replyBody(item: Extract<TurnItem, { kind: "reply" }>)}
+  {@const footed = item.entry.done && (item.entry.outcome !== "completed" || item.entry.cost > 0)}
   <Stack gap={2}>
-    {#each replyBlocks.get(item.key) ?? [] as block, blockIndex (blockIndex)}
-      {#if block.kind === "table"}
-        <DataTable
-          label={t("turn.tableLabel")}
-          columns={tableColumns(block)}
-          rows={tableRows(block)}
-          rowKey={(row) => row.key}
-          wrap
-        >
-          {#snippet cell(row: TableRow, key: string)}
-            <Text size="md" tone="tx">{@render runs(inlineRuns(row.cells[Number(key)] ?? ""))}</Text>
-          {/snippet}
-        </DataTable>
-      {:else}
-        <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
-      {/if}
-    {/each}
-    {#if item.entry.done}
-      <Stack direction="row" gap={2} align="center">
-        {#if item.entry.outcome !== "completed"}
-          <Chip tone={item.entry.outcome === "failed" ? "err" : "warn"} icon={CircleAlert}>
-            {t(`outcome.${item.entry.outcome}`)}
-          </Chip>
+    <Stack gapCss="var(--space-14)">
+      {#each blocksByReply.get(item.key) ?? [] as block, blockIndex (blockIndex)}
+        {#if block.kind === "table"}
+          <ReplyTable table={block} />
+        {:else}
+          <Text size="reply" wrap="pre" tone="tx"><RichRuns parts={inlineRuns(block.text)} />{#if live !== null && !item.entry.done && isLastText(blocksByReply.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
         {/if}
-        {#if item.entry.cost > 0}
-          <Text size="xs" tone="di" numeric>{formatDollars(item.entry.cost)}</Text>
-        {/if}
-      </Stack>
+      {/each}
+    </Stack>
+    {#if footed}
+      {@render replyFooter(item.entry)}
     {/if}
   </Stack>
 {/snippet}
 
-{#snippet turnItems()}
-  {#each items as item (item.key)}
-    {#if item.kind === "steps"}
-      {#if stepsOpen}
-        <StepGroup>
-          {#each item.entries as entry (entry.key)}
-            {#if entry.key === activeKey}
-              <Step glyph={LoaderCircle} tone="info" spin>
-                {@render toolLabel(entry, true)}
-                {#snippet aside()}{elapsedOf(entry)}{/snippet}
-              </Step>
-            {:else if entry.state === "failed"}
-              <Step glyph={CircleX} tone="err">
-                {@render toolLabel(entry, false)}
-                {#snippet aside()}{entry.error}{/snippet}
-              </Step>
-            {:else}
-              <Step glyph={toolLook(entry.tool).glyph} tone={toolDoneTone(entry.tool)}>
-                {@render toolLabel(entry, false)}
-                {#snippet aside()}{durationOf(entry)}{/snippet}
-              </Step>
+{#snippet replyFooter(entry: Extract<TurnItem, { kind: "reply" }>["entry"])}
+  <Stack direction="row" gap={2} align="center">
+    {#if entry.outcome !== "completed"}
+      <Chip tone={entry.outcome === "failed" ? "err" : "warn"} icon={CircleAlert}>{t(`outcome.${entry.outcome}`)}</Chip>
+    {/if}
+    {#if entry.cost > 0}
+      <Text size="xs" tone="di" numeric>{formatDollars(entry.cost)}</Text>
+    {/if}
+  </Stack>
+{/snippet}
+
+{#snippet oneStep(entry: ToolEntry)}
+  {#if entry.key === activeKey}
+    <Step glyph={LoaderCircle} tone="info" spin>
+      <ToolSentence tool={entry} running />
+      {#snippet aside()}{elapsedOf(entry)}{/snippet}
+    </Step>
+  {:else if entry.state === "failed"}
+    <Step glyph={CircleX} tone="err">
+      <ToolSentence tool={entry} running={false} />
+      {#snippet aside()}{entry.error}{/snippet}
+    </Step>
+  {:else}
+    <Step glyph={stepGlyph(entry.tool)} tone={toolDoneTone(entry.tool)}>
+      <ToolSentence tool={entry} running={false} />
+      {#snippet aside()}
+        {#if isMeasured(entry)}<ToolOutcome measures={entry} />{:else}{durationOf(entry)}{/if}
+      {/snippet}
+    </Step>
+  {/if}
+{/snippet}
+
+{#snippet stepsOf(item: StepsItem)}
+  {#if stepsOpen}
+    <StepGroup>
+      {#each stepRuns(item.entries, toolFolds) as run (run.key)}
+        {@const folded = foldedCount(run)}
+        {@const [first] = run.entries}
+        {#if folded !== null && first !== undefined}
+          {@const open = openRuns.has(run.key)}
+          <Step
+            glyph={stepGlyph(first.tool)}
+            tone={toolDoneTone(first.tool)}
+            expanded={open}
+            onclick={() => toggleRun(run.key)}
+          >
+            {t(foldedKey(folded, threadCountAfter(item.key)), { count: folded.count })}
+            {#if folded.look.names}
+              <Code>{run.subjects.at(-1)}</Code>
             {/if}
+          </Step>
+          {#if open}
+            <StepGroup>
+              {#each run.entries as entry (entry.key)}
+                {@render oneStep(entry)}
+              {/each}
+            </StepGroup>
+          {/if}
+        {:else}
+          {#each run.entries as entry (entry.key)}
+            {@render oneStep(entry)}
           {/each}
-        </StepGroup>
+        {/if}
+      {/each}
+    </StepGroup>
+  {/if}
+{/snippet}
+
+<Stack gapCss="var(--space-14)">
+  <Stack gapCss="var(--space-2)">
+    <Stack direction="row" align="center" gap={2} marginCss="0 0 var(--space-4)">
+      {#if brand === null}
+        <Icon glyph={Bot} size={14} tone="agent" />
+      {:else}
+        <SvgMark svg={brand} size={14} />
       {/if}
+      <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : vendorName(agent)}</Text>
+      {#if meta !== ""}
+        <Text size="xs" tone="di">{meta}</Text>
+      {/if}
+      {#if meta !== "" && account !== ""}
+        <Text size="xs" tone="di">·</Text>
+      {/if}
+      {#if account !== ""}
+        <Text size="xs" tone="di">{account}</Text>
+      {/if}
+      {#if live !== null}
+        <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
+      {/if}
+      <Spacer />
+      {#if steps > 0}
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={stepsOpen ? ChevronDown : ChevronRight}
+          iconSize={12}
+          expanded={stepsOpen}
+          onclick={() => (stepsOpen = !stepsOpen)}
+        >
+          {stepsLabel()}
+        </Button>
+      {/if}
+    </Stack>
+    {#if leadingSteps !== null}
+      {@render stepsOf(leadingSteps)}
+    {/if}
+  </Stack>
+  {#if leadingSteps !== null}
+    {@render afterSteps?.(leadingSteps.key)}
+  {/if}
+  {#each followingItems as item (item.key)}
+    {#if item.kind === "steps"}
+      {@render stepsOf(item)}
+      {@render afterSteps?.(item.key)}
     {:else}
       {@render replyBody(item)}
     {/if}
   {/each}
-{/snippet}
-
-<Stack gap={2}>
-  <Stack direction="row" align="center" gap={2}>
-    <Icon glyph={Bot} size={14} tone="agent" />
-    <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : vendorName(agent)}</Text>
-    {#if meta !== ""}
-      <Text size="xs" tone="di">{meta}</Text>
-    {/if}
-    {#if meta !== "" && account !== ""}
-      <Text size="xs" tone="di">·</Text>
-    {/if}
-    {#if account !== ""}
-      <Text size="xs" tone="di">{account}</Text>
-    {/if}
-    {#if live !== null}
-      <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
-    {/if}
-    <Spacer />
-    {#if steps > 0}
-      <Button
-        variant="ghost"
-        size="sm"
-        icon={stepsOpen ? ChevronDown : ChevronRight}
-        onclick={() => (stepsOpen = !stepsOpen)}
-      >
-        {stepsLabel()}
-      </Button>
-    {/if}
-  </Stack>
-  {@render turnItems()}
 </Stack>

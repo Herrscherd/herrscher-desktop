@@ -5,6 +5,7 @@ import { prOpen, prReply, prResolve, sessionSend } from "../verbs/catalog";
 import { sessionPr } from "../verbs/families";
 import type { Reading } from "./listing";
 import { type PullRequestCheck, parseChecks } from "./pr";
+import { attachmentsParam, type StagedFile } from "./stagedCopies";
 
 export const checksVerb = sessionPr.read("checks", (json) => parseChecks(json) ?? null, {
   json: true,
@@ -43,6 +44,7 @@ export function sendToAgent(
   name: string,
   text: string,
   language: Language,
+  attached: readonly StagedFile[] = [],
 ): Promise<Failure | null> {
-  return act(sessionSend, { name, text }, language);
+  return act(sessionSend, { name, text, attachments: attachmentsParam(attached) }, language);
 }

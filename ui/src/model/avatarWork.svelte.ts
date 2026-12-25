@@ -2,8 +2,8 @@ import type { Failure } from "../daemon";
 import { type Language, translator } from "../i18n";
 import { pluginRead } from "../verbs/call";
 import { avatarGenerateCall, avatarStoreCall, parseStoredAvatar, parseTries } from "./agentStudio";
+import { pickAvatarFile } from "./avatarFile";
 import { whileBusy } from "./busy";
-import { pickAvatarFile } from "./imageFiles";
 
 export interface AvatarTarget {
   name: string;

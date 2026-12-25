@@ -4,9 +4,13 @@ export type ToolEntry = Extract<Entry, { kind: "tool" }>;
 export type ReplyEntry = Extract<Entry, { kind: "assistant" }>;
 export type UserEntry = Extract<Entry, { kind: "user" }>;
 
-export type TurnItem =
-  | { kind: "steps"; key: string; entries: ToolEntry[] }
-  | { kind: "reply"; key: string; entry: ReplyEntry };
+export interface StepsItem {
+  kind: "steps";
+  key: string;
+  entries: ToolEntry[];
+}
+
+export type TurnItem = StepsItem | { kind: "reply"; key: string; entry: ReplyEntry };
 
 export type Block =
   | { kind: "user"; key: string; entry: UserEntry }
@@ -59,6 +63,39 @@ export function activeStep(items: TurnItem[], running: boolean): ToolEntry | nul
   return started.at(-1) ?? null;
 }
 
+export interface StepRun {
+  key: string;
+  entries: ToolEntry[];
+  subjects: string[];
+}
+
+function foldsInto(run: StepRun, entry: ToolEntry, folds: (tool: string) => boolean): boolean {
+  return (
+    folds(entry.tool) &&
+    entry.state === "succeeded" &&
+    run.entries.every((known) => known.tool === entry.tool && known.state === "succeeded")
+  );
+}
+
+export function stepRuns(
+  entries: readonly ToolEntry[],
+  folds: (tool: string) => boolean,
+): StepRun[] {
+  const runs: StepRun[] = [];
+  for (const entry of entries) {
+    const current = runs.at(-1);
+    if (current !== undefined && foldsInto(current, entry, folds)) {
+      current.entries.push(entry);
+      if (!current.subjects.includes(entry.detail)) {
+        current.subjects.push(entry.detail);
+      }
+    } else {
+      runs.push({ key: entry.key, entries: [entry], subjects: [entry.detail] });
+    }
+  }
+  return runs;
+}
+
 export function stepCount(items: TurnItem[]): number {
   return items.reduce(
     (total, item) => total + (item.kind === "steps" ? item.entries.length : 0),
@@ -80,17 +117,33 @@ export interface StepsSpan {
 
 export function stepsSpan(items: TurnItem[]): StepsSpan | null {
   const entries = items.flatMap((item) => (item.kind === "steps" ? item.entries : []));
-  const spans = entries.map(finishedSpanMs).filter((span): span is number => span !== null);
-  const running = entries.some((entry) => entry.since !== null && entry.endedAt === null);
-  if (spans.length === 0 && !running) {
+  const begun = entries.filter((entry) => entry.since !== null);
+  const running = begun.some((entry) => entry.endedAt === null);
+  const starts = begun.map((entry) => entry.since ?? 0);
+  const ends = begun.map((entry) => entry.endedAt ?? entry.since ?? 0);
+  if (begun.length === 0) {
     return null;
   }
   return {
-    milliseconds: spans.reduce((total, span) => total + span, 0),
+    milliseconds: Math.max(0, Math.max(...ends) - Math.min(...starts)),
     running,
   };
 }
 
 export function runningSpanMs(entry: ToolEntry, now: number | null): number | null {
   return entry.since === null || now === null ? null : Math.max(0, now - entry.since);
+}
+
+export function withoutAwaitedTool(
+  entries: Entry[],
+  awaited: { tool: string; subject: string } | null,
+): Entry[] {
+  const last = entries.at(-1);
+  const awaitedLast =
+    awaited !== null &&
+    last?.kind === "tool" &&
+    last.state === "started" &&
+    last.tool === awaited.tool &&
+    last.detail === awaited.subject;
+  return awaitedLast ? entries.slice(0, -1) : entries;
 }

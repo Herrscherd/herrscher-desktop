@@ -18,7 +18,7 @@ const listId = `${uid}-list`;
 let open = $state(false);
 
 const valueLabel = $derived(value.length === 0 ? t("newSession.gatewayDefault") : value.join(", "));
-const triggerLabel = $derived(`${t("newSession.followOn")}: ${valueLabel}`);
+const triggerLabel = $derived(t("value.labelled", { label: t("newSession.followOn"), value: valueLabel }));
 
 function toggle(kind: string) {
   value = value.includes(kind) ? value.filter((chosen) => chosen !== kind) : [...value, kind];
@@ -26,7 +26,6 @@ function toggle(kind: string) {
 </script>
 
 <Picker
-  chevronSize={12}
   variant="ghost"
   label={t("newSession.followOn")}
   triggerLabel={triggerLabel}

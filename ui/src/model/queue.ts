@@ -1,6 +1,12 @@
+import type { Written } from "./draft.svelte";
+
 export interface QueuedMessage {
   session: string;
   text: string;
+}
+
+export interface HeldMessage extends Written {
+  session: string;
 }
 
 export function queuedTexts(messages: QueuedMessage[], session: string): string[] {

@@ -87,7 +87,8 @@ describe("choisir une image", () => {
   });
 
   it.each([
-    [{ code: "not_unicode", detail: "d\ufffde.png" }, "file_name_unreadable", "d\ufffde.png"],
+    [{ code: "not_unicode", detail: "d\ufffde.png" }, "not_unicode", "d\ufffde.png"],
+    [{ code: "picker_gone", detail: "closed" }, "picker_gone", "closed"],
     ["pas de fenêtre", "bridge_rejected", "pas de fenêtre"],
   ])("dit pourquoi le sélecteur a échoué : %j", async (error, code, detail) => {
     mocks.pickAvatarFile.mockRejectedValue(error);

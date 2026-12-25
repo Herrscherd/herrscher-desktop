@@ -1,13 +1,15 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   label: string;
   stickToEnd?: boolean;
+  topInset?: boolean;
   children: Snippet;
 }
 
-let { label, stickToEnd = false, children }: Props = $props();
+let { label, stickToEnd = false, topInset = false, fid = undefined, children }: Props = $props();
 
 let viewport = $state<HTMLDivElement>();
 let content = $state<HTMLDivElement>();
@@ -36,7 +38,7 @@ $effect(() => {
 });
 </script>
 
-<div class="viewport" bind:this={viewport} onscroll={track} role="log" aria-label={label} tabindex="-1">
+<div class="viewport" class:inset={topInset} data-fid={fid} bind:this={viewport} onscroll={track} role="log" aria-label={label} tabindex="-1">
   <div class="content" bind:this={content}>{@render children()}</div>
 </div>
 
@@ -46,6 +48,10 @@ $effect(() => {
     min-height: 0;
     overflow-y: auto;
     outline: none;
+  }
+
+  .inset {
+    padding-top: var(--space-20);
   }
 
   .content {

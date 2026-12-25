@@ -3,6 +3,7 @@ import type { Language, MessageKey } from "../i18n";
 import { read } from "../verbs/call";
 import { family, text as textParam } from "../verbs/declare";
 import { type AvatarFrame, parseFrame } from "./avatarFrame";
+import { capitalized } from "./format";
 import type { Session } from "./sessions";
 import {
   decodeJson,
@@ -146,7 +147,7 @@ export function gatewaysOf(profile: AgentProfile, kinds: readonly string[] = [])
 }
 
 export function gatewayLabel(kind: string): string {
-  return kind.charAt(0).toUpperCase() + kind.slice(1);
+  return capitalized(kind);
 }
 
 function conversationOf(channel: string, kind: string): string[] {

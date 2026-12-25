@@ -20,6 +20,7 @@ import {
   validateOutboundFrame,
 } from "../protocol/validators";
 import { type Notice, noticeOfRow } from "./health";
+import { type ReplyTable, replyTableOf } from "./replyTable";
 
 export type EventType = (typeof EventTypeValues)[number];
 export type ToolState = (typeof ToolCallStateValues)[number];
@@ -31,7 +32,21 @@ const APPROVAL_RISKS = ["low", "medium", "high"] as const;
 
 export type ApprovalRisk = (typeof APPROVAL_RISKS)[number];
 
-export interface ToolCall {
+export interface QuotedReply {
+  who: string;
+  text: string;
+}
+
+export interface ToolMeasures {
+  added?: number;
+  removed?: number;
+  paths?: string[];
+  results?: number;
+  files?: number;
+  lines?: number;
+}
+
+export interface ToolCall extends ToolMeasures {
   id: string;
   tool: string;
   detail: string;
@@ -39,11 +54,7 @@ export interface ToolCall {
   state: ToolState;
   error: string;
   at: number | null;
-  added?: number;
-  removed?: number;
 }
-
-export type LineCounts = Pick<ToolCall, "added" | "removed">;
 
 export interface Subagent {
   id: string;
@@ -77,7 +88,7 @@ type Frame<T extends EventType, Payload extends object = object> = Envelope & {
 } & Payload;
 
 export type EventFrame =
-  | Frame<"chunk", { text: string }>
+  | Frame<"chunk", { text: string; table: ReplyTable | null; quote: QuotedReply | null }>
   | Frame<"thinking", { text: string }>
   | Frame<"status", { text: string; toolCall: ToolCall | null }>
   | Frame<"tool_done", { toolCall: ToolCall | null }>
@@ -218,13 +229,18 @@ function instantOf(value: unknown): number | null {
   return Number.isNaN(milliseconds) ? null : milliseconds;
 }
 
-function lineCountsOf(fields: Fields): LineCounts {
-  const added = integerOf(fields.added);
-  const removed = integerOf(fields.removed);
-  return {
-    ...(added === null ? {} : { added }),
-    ...(removed === null ? {} : { removed }),
-  };
+const countedMeasures = ["added", "removed", "results", "files", "lines"] as const;
+
+function measuresOf(fields: Fields): ToolMeasures {
+  const measures: ToolMeasures = {};
+  for (const name of countedMeasures) {
+    const count = integerOf(fields[name]);
+    if (count !== null) {
+      measures[name] = count;
+    }
+  }
+  const paths = listOf(fields.paths, nullableText);
+  return paths.length === 0 ? measures : { ...measures, paths };
 }
 
 function toolCallOf(value: unknown): ToolCall | null {
@@ -246,8 +262,17 @@ function toolCallOf(value: unknown): ToolCall | null {
     state,
     error: textOf(value.error),
     at: instantOf(value.at),
-    ...lineCountsOf(value),
+    ...measuresOf(value),
   };
+}
+
+function quotedReplyOf(value: unknown): QuotedReply | null {
+  if (!isFields(value)) {
+    return null;
+  }
+  const who = textOf(value.who);
+  const text = textOf(value.text);
+  return who === "" || text === "" ? null : { who, text };
 }
 
 function subagentOf(value: unknown): Subagent | null {
@@ -302,6 +327,13 @@ function menuOf(value: unknown): MenuPayload | null {
 function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFrame {
   switch (t) {
     case "chunk":
+      return {
+        ...envelope,
+        t,
+        text: textOf(fields.text),
+        table: replyTableOf(fields.block),
+        quote: quotedReplyOf(fields.quote),
+      };
     case "thinking":
       return { ...envelope, t, text: textOf(fields.text) };
     case "status":

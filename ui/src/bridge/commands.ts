@@ -16,6 +16,10 @@ export const commands = {
 	openExternal: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_external", { url }, options),
 	imageFiles: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("image_files", { path }, options),
 	pickAvatarFile: (title: string, kinds: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_avatar_file", { title, kinds }, options),
+	openInEditor: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_in_editor", { folder }, options),
+	attachFiles: (attached: number, options?: InvokeOptions) => __TAURI_INVOKE<PickedFiles>("attach_files", { attached }, options),
+	handOverFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("hand_over_files", { paths }, options),
+	discardFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("discard_files", { paths }, options),
 };
 
 /** Built-in Tauri events */
@@ -55,6 +59,20 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type AttachmentCode = "unreadable" | "unsupported" | "too_large" | "not_unicode" | "not_copied" | "too_many" | "no_private_folder" | "picker_gone";
+
+export type AttachmentFailure = {
+	code: AttachmentCode,
+	detail: string,
+};
+
+export type AvatarFileCode = "not_unicode" | "picker_gone";
+
+export type AvatarFileFailure = {
+	code: AvatarFileCode,
+	detail: string,
+};
+
 /**  What the daemon answered to a command. */
 export type CommandReply = CommandReply_Serialize | CommandReply_Deserialize;
 
@@ -91,6 +109,13 @@ output: string | null } |
 reason: string; 
 /**  A notice the daemon attached, if any. */
 notice: string | null };
+
+export type EditorCode = "not_absolute" | "not_a_folder" | "none_installed" | "launch";
+
+export type EditorFailure = {
+	code: EditorCode,
+	detail: string,
+};
 
 /** `EventCursor` */
 export type EventCursor = EventCursor_Serialize | EventCursor_Deserialize;
@@ -163,6 +188,16 @@ export type OpenCode = "malformed" | "not_https" | "credentials" | "launch";
 export type OpenFailure = {
 	code: OpenCode,
 	detail: string,
+};
+
+export type PickedFiles = {
+	files: StagedFile[],
+	refusals: AttachmentFailure[],
+};
+
+export type StagedFile = {
+	name: string,
+	path: string,
 };
 
 /* Tauri Specta runtime */

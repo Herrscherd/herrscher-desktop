@@ -71,13 +71,26 @@ const focus = $derived(focusable ? { tabindex: -1 } : {});
     flex-direction: column;
   }
 
-  .top.fluid {
+  .top.fluid,
+  :global(header.top[data-wrapped]) {
     height: auto;
     min-height: 44px;
     padding: var(--space-7) var(--space-8) var(--space-8) var(--space-16);
     border-bottom: 0;
     box-shadow: inset 0 -1px 0 var(--line);
     flex-wrap: wrap;
+  }
+
+  :global(header.top[data-wrapped]) {
+    row-gap: var(--space-4);
+  }
+
+  :global(header.top[data-wrapped] > .spacer) {
+    flex-basis: 100%;
+  }
+
+  :global(header.top[data-wrapped] > .spacer + *) {
+    margin-left: auto;
   }
 
   :global(header.top [data-collapsed]) {

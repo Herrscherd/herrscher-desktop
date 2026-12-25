@@ -1,6 +1,7 @@
 import { firstFittingLevel } from "./collapseLevel";
 
 const collapsedAttribute = "data-collapsed";
+const wrappedAttribute = "data-wrapped";
 const priorityAttribute = "data-collapse-at";
 const titleAttribute = "data-fit-title";
 const deepestLevel = 3;
@@ -22,12 +23,14 @@ function collapseUpTo(header: HTMLElement, level: number): void {
 
 export function fitHeader(header: HTMLElement) {
   const layout = () => {
+    header.removeAttribute(wrappedAttribute);
     const title = header.querySelector<HTMLElement>(`[${titleAttribute}]`);
     const level = firstFittingLevel(deepestLevel, (candidate) => {
       collapseUpTo(header, candidate);
       return title === null || !titleClipped(title);
     });
     collapseUpTo(header, level);
+    header.toggleAttribute(wrappedAttribute, clips(header));
   };
   const resizeObserver = new ResizeObserver(layout);
   const mutationObserver = new MutationObserver(layout);

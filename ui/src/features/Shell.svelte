@@ -25,11 +25,11 @@ import {
 import { gallerySourceOf } from "../model/galleryArgv";
 import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { nameSetStorage, pinnedStorageKey, readNames } from "../model/nameSets";
 import { NavigationHistory, type Place } from "../model/navigation.svelte";
 import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
-import { pinStorage, readPinned } from "../model/pins";
 import { railSignals } from "../model/railSignals";
 import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -74,7 +74,7 @@ let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(fixtureOverlay()?.palette ?? false);
 let sessionSearch = $state<HTMLInputElement | null>(null);
-let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
+let pinned = $state<ReadonlySet<string>>(readNames(nameSetStorage(), pinnedStorageKey));
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
@@ -463,6 +463,7 @@ onMount(() => {
       sidebarOpen={panes.list}
       {sidebarOverlay}
       panelOpen={panes.panel}
+      {panelOverlay}
       onshowsidebar={() => apply(afterListRequest(layout))}
       ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
       onopenpalette={() => (paletteOpen = true)}
@@ -471,7 +472,10 @@ onMount(() => {
         registry.open(sessionsRoute);
       }}
       onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
-      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
+      onlignee={(parent, focus) => {
+        layout.panelOpen = true;
+        registry.open(subagentsRoute(parent, focus, "lignee"));
+      }}
     />
   {:else if settingsOpen}
     <SettingsView

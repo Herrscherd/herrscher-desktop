@@ -1,4 +1,5 @@
 import type { Language, Translate } from "../i18n";
+import { capitalized } from "./format";
 import type { BankEntry, JournalRow, Verdict } from "./gallery";
 import { clockOfDay } from "./time";
 
@@ -11,10 +12,6 @@ export function plainCount(count: number, language: Language): string {
 export function imageCount(count: number, language: Language, t: Translate): string {
   const amount = plainCount(count, language);
   return t(count === 1 ? "gallery.images.one" : "gallery.images.many", { count: amount });
-}
-
-function capitalized(name: string): string {
-  return name.charAt(0).toLocaleUpperCase() + name.slice(1);
 }
 
 export function isAgentActor(actor: string): boolean {

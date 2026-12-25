@@ -4,7 +4,7 @@ import { readPointer, resolveParams, resolveValue, type Scope, scopeOf } from ".
 const row = { name: "alpha", size: 4, tags: ["x", "y"], nested: { "a/b": 1, "c~d": 2 } };
 
 const inRow: Scope = { view: { id: "42" }, row, object: undefined };
-const inObject: Scope = { view: {}, row: undefined, object: { owner: "shan" } };
+const inObject: Scope = { view: {}, row: undefined, object: { owner: "alice" } };
 
 describe("resolveValue", () => {
   it("keeps a literal as it is", () => {
@@ -30,7 +30,7 @@ describe("resolveValue", () => {
   });
 
   it("reads a field of the object of a panel", () => {
-    expect(resolveValue("$object/owner", inObject)).toBe("shan");
+    expect(resolveValue("$object/owner", inObject)).toBe("alice");
   });
 
   it("gives no value for an object reference outside a panel", () => {

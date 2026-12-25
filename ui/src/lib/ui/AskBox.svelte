@@ -39,7 +39,7 @@ function submit(event: SubmitEvent) {
     <div class="tools">
       {@render tools()}
       <span class="push"></span>
-      <IconButton variant="send" glyph={ArrowUp} glyphSize={14} strokeWidth={2.25} label={sendLabel} type="submit" disabled={busy} />
+      <IconButton variant="send" glyph={ArrowUp} glyphSize={14} label={sendLabel} type="submit" disabled={busy} />
     </div>
   </form>
 </div>
