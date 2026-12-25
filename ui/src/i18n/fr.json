@@ -782,6 +782,7 @@
   "row.openPullRequests.many": "{count} PR ouvertes",
   "row.lastActivity": "dernière activité il y a {elapsed}",
   "row.lastActivityYesterday": "dernière activité hier",
+  "row.subagentWaiting": "le sous-agent {name} attend ton accord",
   "rail.fleet": "Flotte",
   "rail.agents": "Agents",
   "agents.label": "Agents",

@@ -10,6 +10,7 @@ import {
   grantedTodayOf,
   isWaitingForApproval,
   parseGrantedToday,
+  unshownRequesterOf,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -76,6 +77,14 @@ describe("approvalFrom and isWaitingForApproval", () => {
     expect(isWaitingForApproval(nested, sessions, "lead", "working")).toBe(false);
     expect(isWaitingForApproval(nested, sessions, "lead", "idle")).toBe(true);
     expect(isWaitingForApproval([], sessions, "lead", "idle")).toBe(false);
+  });
+
+  it("names the sub-agent that waits while the state shown says something else", () => {
+    const nested = [waiting("relecture")];
+    expect(unshownRequesterOf(nested, sessions, "lead", "working")).toBe("relecture");
+    expect(unshownRequesterOf(nested, sessions, "lead", "awaiting")).toBeNull();
+    expect(unshownRequesterOf(nested, sessions, "relecture", "working")).toBeNull();
+    expect(unshownRequesterOf(nested, sessions, "voisine", "working")).toBeNull();
   });
 });
 

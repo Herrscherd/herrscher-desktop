@@ -3,6 +3,7 @@ import { callOf, type VerbCall } from "../verbs/call";
 import { approveAllow, approveDeny } from "../verbs/catalog";
 import { family, verbatim } from "../verbs/declare";
 import type { ApprovalRisk } from "./eventFrame";
+import type { BadgeKind } from "./groups";
 import type { Approval, OverviewState } from "./overview";
 import type { Session } from "./sessions";
 import { subagentTree } from "./subagents";
@@ -41,6 +42,16 @@ export function isWaitingForApproval(
 ): boolean {
   const approval = approvalFrom(approvals, sessions, name);
   return approval !== null && (approval.session === name || overview !== "working");
+}
+
+export function unshownRequesterOf(
+  approvals: readonly Approval[],
+  sessions: Session[],
+  name: string,
+  shown: BadgeKind,
+): string | null {
+  const requester = approvalFrom(approvals, sessions, name)?.session ?? name;
+  return shown === "awaiting" || requester === name ? null : requester;
 }
 
 export function withApprovalDeadline(

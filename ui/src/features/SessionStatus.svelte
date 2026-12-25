@@ -46,6 +46,13 @@ const elapsedTitle = $derived.by(() => {
     ? t("row.lastActivityYesterday")
     : t("row.lastActivity", { elapsed: elapsedText });
 });
+const unshownRequester = $derived(workspace.unshownRequester(session.name, badge.kind));
+const requesterText = $derived(
+  unshownRequester === null ? undefined : t("row.subagentWaiting", { name: unshownRequester }),
+);
+const statusTitle = $derived(
+  [elapsedTitle, requesterText].filter((part) => part !== undefined).join(", ") || undefined,
+);
 const restingText = $derived(restedRecently ? elapsedText : (restingLabel ?? elapsedText));
 const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWaitMs(session.name) : null);
 const ciFailed = $derived(pullRequestMarkOf(session, badge.kind === "awaiting")?.showsCiFailed ?? false);
@@ -69,24 +76,24 @@ const tone = $derived.by(() => {
 
 <Stack direction="row" gapCss="var(--space-4)" align="center" {tone} {fid}>
   {#if ciFailed}
-    <Icon glyph={CircleAlert} size={12} strokeWidth={2} />
-    <Text {size} {tone} truncate>{t("row.ciFailed")}</Text>
+    <Icon glyph={CircleAlert} size={12} strokeWidth={2} label={requesterText} title={requesterText} />
+    <Text {size} {tone} truncate title={requesterText}>{t("row.ciFailed")}</Text>
   {:else if badge.kind === "awaiting"}
     <Icon glyph={Shield} size={12} strokeWidth={2} />
     <Text {size} {tone} truncate>
       {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
     </Text>
   {:else if working}
-    <Icon glyph={CircleDashed} size={12} strokeWidth={2} />
+    <Icon glyph={CircleDashed} size={12} strokeWidth={2} label={requesterText} title={statusTitle} />
     {#if elapsedText !== ""}
-      <Text {size} {tone} truncate title={elapsedTitle}>{elapsedText}</Text>
+      <Text {size} {tone} truncate title={statusTitle}>{elapsedText}</Text>
     {/if}
   {:else if badge.kind === "paused"}
-    <Icon glyph={CirclePause} size={12} />
+    <Icon glyph={CirclePause} size={12} label={requesterText} title={statusTitle} />
     {#if isCapPause(session)}
       <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
     {:else if elapsedText !== ""}
-      <Text {size} {tone} truncate title={elapsedTitle}>{elapsedText}</Text>
+      <Text {size} {tone} truncate title={statusTitle}>{elapsedText}</Text>
     {/if}
   {:else if badge.kind === "unknown"}
     <StatusMark glyph={CircleQuestionMark} {tone} textTone={tone} label={t("status.unknown")} compact />

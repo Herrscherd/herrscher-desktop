@@ -18,6 +18,7 @@ import {
   grantedCall,
   grantedTodayOf,
   isWaitingForApproval,
+  unshownRequesterOf,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -43,7 +44,7 @@ import {
 } from "./events";
 import { failureDetail } from "./failure";
 import type { GatewayCheck } from "./gateways";
-import type { SessionSignals } from "./groups";
+import type { BadgeKind, SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
@@ -358,6 +359,10 @@ export class Workspace {
 
   approvalFor(name: string): Approval | null {
     return approvalFrom(this.approvals, this.sessions, name);
+  }
+
+  unshownRequester(name: string, shown: BadgeKind): string | null {
+    return unshownRequesterOf(this.approvals, this.sessions, name, shown);
   }
 
   approvalWaitMs(name: string): number | null {

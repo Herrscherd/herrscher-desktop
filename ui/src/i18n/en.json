@@ -782,6 +782,7 @@
   "row.openPullRequests.many": "{count} open PRs",
   "row.lastActivity": "last activity {elapsed} ago",
   "row.lastActivityYesterday": "last activity yesterday",
+  "row.subagentWaiting": "subagent {name} is waiting for your approval",
   "rail.fleet": "Fleet",
   "rail.agents": "Agents",
   "agents.label": "Agents",
