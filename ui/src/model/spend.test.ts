@@ -27,6 +27,15 @@ describe("isSpendless", () => {
     expect(isSpendless({ ...spendless, cost: 6.42 })).toBe(false);
   });
 
+  it("does not hold while a session has no known price", () => {
+    expect(
+      isSpendless({
+        ...spendless,
+        gaps: [{ key: "approvals.spend.gap.pricesMissing", params: {} }],
+      }),
+    ).toBe(false);
+  });
+
   it("does not hold while hours are there to draw", () => {
     expect(isSpendless({ ...spendless, buckets: [{ startsAt: 0, cost: 0, vendor: null }] })).toBe(
       false,

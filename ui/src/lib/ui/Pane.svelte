@@ -24,7 +24,7 @@ const focus = $derived(focusable ? { tabindex: -1 } : {});
   {/if}
   {#if side}
     <div class="body">
-      <div class="content">{@render children()}</div>
+      <div class="content" data-popover-column>{@render children()}</div>
       {@render side()}
     </div>
   {:else}

@@ -66,7 +66,7 @@ function lineText(line: SpendLine): string {
   {/snippet}
   <Stack direction="column" paddingCss="var(--space-12)">
     <Stack direction="row" gap={2} align="center">
-      <Text fontSize="var(--fs-20)" weight={600} tone="fg" numeric title={t("fleet.spend.window")}>{formatDollars(language, spend.cost)}</Text>
+      <Text fontSize="var(--fs-20)" weight={600} tone="fg" numeric title={t("fleet.spend.window")}>{formatDollars(spend.cost)}</Text>
       <Text size="sm" tone="di" truncate>{t("fleet.spend.allVendors")}</Text>
       <Spacer />
       {#if trend !== null}
@@ -86,7 +86,7 @@ function lineText(line: SpendLine): string {
           height="var(--size-72)"
           bars={buckets.map((bucket) => ({
             height: barHeight(bucket.cost, buckets),
-            title: formatDollars(language, bucket.cost),
+            title: formatDollars(bucket.cost),
             colour: bucket === peak ? peakColour(bucket.vendor) : undefined,
           }))}
         />
@@ -103,7 +103,7 @@ function lineText(line: SpendLine): string {
           <BrandMark name={line.vendors[0] ?? ""} size="logo" />
           <Text size="sm" tone="mu" truncate title={lineText(line)}>{lineText(line)}</Text>
           <Spacer />
-          <Text size="sm" tone="tx" numeric>{formatDollars(language, line.cost)}</Text>
+          <Text size="sm" tone="tx" numeric>{formatDollars(line.cost)}</Text>
         </Stack>
       {/each}
     </Stack>

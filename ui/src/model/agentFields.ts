@@ -12,7 +12,7 @@ import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
 import { type AgentWrite, writeAgent } from "./agentWrite";
 import { detailOrNoDetail, failureLead } from "./failure";
-import { parseAmountInput } from "./format";
+import { parseCapInput } from "./format";
 
 export type AgentField = keyof typeof agentFieldVerbs;
 
@@ -132,14 +132,6 @@ export function refusalMessage(failure: AgentWriteFailure, translate: Translate)
     : failureLead(failure.failure, translate);
 }
 
-export function sessionCostOf(raw: string): number | null {
-  if (raw.trim() === "") {
-    return 0;
-  }
-  const dollars = parseAmountInput(raw);
-  return dollars !== null && dollars >= 0 ? dollars : null;
-}
-
 export function agentEdits(profile: AgentProfile, values: AgentValues): AgentEdit[] {
   const saved = valuesOf(profile);
   const edits: AgentEdit[] = [];
@@ -149,7 +141,7 @@ export function agentEdits(profile: AgentProfile, values: AgentValues): AgentEdi
       edits.push({ kind: "field", field, value });
     }
   }
-  const sessionCost = sessionCostOf(values.sessionCost);
+  const sessionCost = parseCapInput(values.sessionCost);
   if (sessionCost !== null && sessionCost !== profile.sessionCostBudget) {
     edits.push({ kind: "budget", sessionCost });
   }
@@ -193,7 +185,7 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   if (whitespace.test(values.avatar.trim())) {
     problems.push("agents.problem.avatar");
   }
-  if (sessionCostOf(values.sessionCost) === null) {
+  if (parseCapInput(values.sessionCost) === null) {
     problems.push("agents.problem.budget");
   }
   return problems;
@@ -253,7 +245,7 @@ export function engineEdit(
   raw: string,
 ): AgentEdit | null {
   if (field === "budget") {
-    const sessionCost = sessionCostOf(raw);
+    const sessionCost = parseCapInput(raw);
     return sessionCost === null || sessionCost === profile.sessionCostBudget
       ? null
       : { kind: "budget", sessionCost };

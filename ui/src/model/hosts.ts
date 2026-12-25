@@ -309,7 +309,7 @@ export function hostPriceText(host: HostRow, language: Language): string | null 
   }
   const { amount, currency } = host.hourlyPrice;
   return currency === "USD"
-    ? formatDollars(language, amount)
+    ? formatDollars(amount)
     : new Intl.NumberFormat(language, { style: "currency", currency }).format(amount);
 }
 

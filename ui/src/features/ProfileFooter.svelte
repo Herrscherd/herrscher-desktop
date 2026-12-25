@@ -15,7 +15,7 @@ interface Props {
 
 let { workspace, registry }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const id = $props.id();
 let open = $state(false);
 const name = $derived(workspace.person?.name ?? "");
@@ -26,7 +26,7 @@ const hosts = $derived.by(() => {
 const spend = $derived(
   workspace.spendToday === null
     ? null
-    : t("profile.spend", { amount: formatDollars(language, workspace.spendToday) }),
+    : t("profile.spend", { amount: formatDollars(workspace.spendToday) }),
 );
 const places = [
   { glyph: Server, label: "settings.nav.hosts", route: settingsRoute("hosts") },

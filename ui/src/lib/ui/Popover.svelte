@@ -12,7 +12,6 @@ interface Props {
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
-  centerOffset?: number | undefined;
   fixed?: boolean | undefined;
   beside?: boolean | undefined;
   flush?: boolean | undefined;
@@ -22,6 +21,7 @@ interface Props {
   above?: boolean | undefined;
   filling?: boolean | undefined;
   headFid?: string | undefined;
+  footFid?: string | undefined;
   inset?: { top: number; right: number } | undefined;
   onclose?: (() => void) | undefined;
   trigger: Snippet;
@@ -38,7 +38,6 @@ let {
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
-  centerOffset = undefined,
   fixed = false,
   beside = false,
   flush = false,
@@ -48,6 +47,7 @@ let {
   above = false,
   filling = false,
   headFid = undefined,
+  footFid = undefined,
   inset = undefined,
   onclose,
   trigger,
@@ -69,17 +69,14 @@ function dismissOnEscape(): boolean {
 
 const isTopLayer = useLayer(() => open && dismissible, { dismiss: dismissOnEscape });
 
-function centerX(host: HTMLDivElement, anchor: DOMRect): number {
-  const container = host.offsetParent;
-  const box = container instanceof HTMLElement ? container.getBoundingClientRect() : anchor;
-  return box.left + box.width / 2;
+function columnOf(host: HTMLDivElement): HTMLElement {
+  return host.closest<HTMLElement>("[data-popover-column]") ?? document.documentElement;
 }
 
-function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
-  if (centerOffset !== undefined) {
-    return centerX(host, anchor) - centerOffset;
-  }
-  return align === "start" ? anchor.left : anchor.right - width;
+function leftWithin(column: DOMRect, anchor: DOMRect): number {
+  const aligned = align === "start" ? anchor.left : anchor.right - width;
+  const maxLeft = column.right - width - edgeGap;
+  return Math.max(column.left + edgeGap, Math.min(aligned, maxLeft));
 }
 
 function cssPixels(name: string): number {
@@ -119,10 +116,8 @@ function place() {
     }
     return;
   }
-  const aligned = alignedLeft(wrapper, anchor);
-  const maxLeft = window.innerWidth - width - edgeGap;
   const top = anchor.bottom + anchorGap;
-  const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
+  const left = leftWithin(columnOf(wrapper).getBoundingClientRect(), anchor);
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
   }
@@ -155,6 +150,9 @@ $effect(() => {
   const resizes = new ResizeObserver(place);
   if (pop !== undefined) {
     resizes.observe(pop);
+  }
+  if (wrapper !== undefined) {
+    resizes.observe(columnOf(wrapper));
   }
   window.addEventListener("resize", place);
   window.addEventListener("scroll", place, true);
@@ -215,7 +213,7 @@ $effect(() => {
         {@render children()}
       </div>
       {#if footer}
-        <div class="foot">{@render footer()}</div>
+        <div class="foot" data-fid={footFid}>{@render footer()}</div>
       {/if}
     </div>
   {/if}

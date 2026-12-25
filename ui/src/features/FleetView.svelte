@@ -270,7 +270,7 @@ function focusSearch(event: KeyboardEvent) {
   {:else if key === "branch"}
     <Text size="caption" fontSize="var(--fs-11-5)" tone="mu" mono truncate title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
-    <Text size="md" tone="tx" numeric>{costText(row, language, t)}</Text>
+    <Text size="md" tone="tx" numeric>{costText(row, t)}</Text>
   {:else}
     {@const strip = gatewayStrip(row.gateways)}
     <IconGroup label={t("fleet.surfaces.list", { names: joinedNames([...row.gateways.map(gatewayName), t("fleet.surface.app")], language) })}>
@@ -344,8 +344,8 @@ function focusSearch(event: KeyboardEvent) {
       <Kpi
         dense
         label={t("fleet.kpi.spend")}
-        value={spendText(workspace.spendToday, language, t)}
-        hint={dayCap === null ? undefined : t("fleet.kpi.dayCap", { amount: formatDollars(language, dayCap) })}
+        value={spendText(workspace.spendToday, t)}
+        hint={dayCap === null ? undefined : t("fleet.kpi.dayCap", { amount: formatDollars(dayCap) })}
       >
         {#snippet trail()}
           {#if capRatio !== null}

@@ -1,4 +1,4 @@
-import type { Language, Translate } from "../i18n";
+import type { Translate } from "../i18n";
 import { type GrantedToday, oldestWaitStart } from "./approval";
 import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, groupSessions, sessionBadge } from "./groups";
@@ -285,9 +285,9 @@ export function toggleSort(sort: FleetSort | null, key: FleetSortKey): FleetSort
   return sort.direction === "ascending" ? { key, direction: "descending" } : null;
 }
 
-export function costText(row: FleetRow, language: Language, t: Translate): string {
+export function costText(row: FleetRow, t: Translate): string {
   if (row.cost !== null) {
-    return formatDollars(language, row.cost);
+    return formatDollars(row.cost);
   }
   return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
 }
@@ -309,8 +309,8 @@ export function quotaHintOf(quota: UsageQuota, t: Translate): string {
     .join(", ");
 }
 
-export function spendText(spend: number | null, language: Language, t: Translate): string {
-  return spend === null ? t("fleet.kpi.spendUnknown") : formatDollars(language, spend);
+export function spendText(spend: number | null, t: Translate): string {
+  return spend === null ? t("fleet.kpi.spendUnknown") : formatDollars(spend);
 }
 
 export function oldestWaitText(

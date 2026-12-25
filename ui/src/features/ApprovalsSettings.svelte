@@ -31,6 +31,7 @@ import {
   type ScopedRule,
   spendGaps,
 } from "../model/approvals";
+import { CapField } from "../model/capField.svelte";
 import {
   loadScopedApprovalRules,
   loadSpendLastDay,
@@ -41,7 +42,6 @@ import { daemonResource } from "../model/daemonResource.svelte";
 import { formatDuration } from "../model/duration";
 import {
   approvalModeChoices,
-  costFromDraft,
   durationSeconds,
   type ExecutionDefaultsChange,
   executionDefaultsWriteCall,
@@ -49,7 +49,7 @@ import {
   waitOptions,
 } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
-import { dollarAffix, formatAmountInput, formatDollars } from "../model/format";
+import { dollarSign, formatDollars } from "../model/format";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
@@ -68,18 +68,20 @@ const spend = daemonResource(() => loadSpendLastDay(language), { online: () => d
 const month = daemonResource(() => loadSpendMonth(language), { online: () => daemonOnline });
 const execution = daemonResource(() => loadExecutionDefaults(language), { online: () => daemonOnline });
 let executionFailure = $state<Failure | null>(null);
-let sessionCostEdit = $state<string | null>(null);
-let dayCostEdit = $state<string | null>(null);
 let removal = $state<Failure | null>(null);
 let adding = $state(false);
 let projectDetail = $state(false);
 
 const current = $derived(execution.value);
 const pageStale = $derived(execution.stale || rules.stale || month.stale || spend.stale);
-const amountTextOf = (amount: number | undefined): string =>
-  amount === undefined ? "" : formatAmountInput(language, amount);
-const sessionCostText = $derived(sessionCostEdit ?? amountTextOf(current?.sessionCost));
-const dayCostText = $derived(dayCostEdit ?? amountTextOf(current?.dayCost));
+const sessionCap = new CapField(
+  () => (current === null ? null : { amount: current.sessionCost, max: current.sessionCostMax }),
+  (sessionCost) => changeExecution({ sessionCost }),
+);
+const dayCap = new CapField(
+  () => (current === null ? null : { amount: current.dayCost, max: current.dayCostMax }),
+  (dayCost) => changeExecution({ dayCost }),
+);
 const daySpent = $derived(spend.value?.cost ?? null);
 const monthShares = $derived(month.value === null ? [] : projectShares(month.value));
 const shareToneAt = (index: number): "share-1" | "share-2" | "share-3" | "share-4" => {
@@ -129,40 +131,15 @@ const columns = $derived<DataColumn[]>([
   { key: "actions", label: "", width: "6%", compactWidth: "auto" },
 ]);
 
-async function changeExecution(change: ExecutionDefaultsChange, settled: () => void = () => {}) {
-  executionFailure = await callFailure(executionDefaultsWriteCall(change), language);
+async function changeExecution(change: ExecutionDefaultsChange): Promise<boolean> {
+  const failure = await callFailure(executionDefaultsWriteCall(change), language);
+  executionFailure = failure;
   await execution.reload();
-  if (executionFailure === null) {
-    settled();
-  }
+  return failure === null;
 }
 
-function commitSessionCost() {
-  if (current === null) {
-    return;
-  }
-  const cost = costFromDraft(sessionCostText, current.sessionCostMax);
-  if (cost === null || cost === current.sessionCost) {
-    sessionCostEdit = null;
-    return;
-  }
-  void changeExecution({ sessionCost: cost }, () => {
-    sessionCostEdit = null;
-  });
-}
-
-function commitDayCost() {
-  if (current === null) {
-    return;
-  }
-  const cost = costFromDraft(dayCostText, current.dayCostMax);
-  if (cost === null || cost === current.dayCost) {
-    dayCostEdit = null;
-    return;
-  }
-  void changeExecution({ dayCost: cost }, () => {
-    dayCostEdit = null;
-  });
+function capProblem(field: CapField, max: number): string | undefined {
+  return field.refused ? t("approvals.execution.costInvalid", { max: formatDollars(max) }) : undefined;
 }
 
 async function removeRule(scoped: ScopedRule) {
@@ -191,8 +168,8 @@ function projectLabel(project: string): string {
 
 function dayProgressText(spent: number, cap: number): string {
   return t("approvals.execution.dayProgress", {
-    spent: formatDollars(language, spent),
-    cap: formatDollars(language, cap),
+    spent: formatDollars(spent),
+    cap: formatDollars(cap),
   });
 }
 
@@ -244,13 +221,15 @@ const projectsDescription = $derived(
 
 {#snippet costControl()}
   <TextField
-    bind:value={() => sessionCostText, (next) => { sessionCostEdit = next; }}
+    bind:value={sessionCap.text}
     width="90px"
-    {...dollarAffix(language)}
+    prefix={dollarSign}
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
-    onblur={commitSessionCost}
+    invalid={sessionCap.refused}
+    describedby={sessionCap.refused ? "approvals-session-cost-problem" : undefined}
+    onblur={() => void sessionCap.commit()}
   />
 {/snippet}
 
@@ -260,13 +239,15 @@ const projectsDescription = $derived(
       <Progress decorative width={120} fill="mu" value={daySpent / current.dayCost} label={dayProgressText(daySpent, current.dayCost)} />
     {/if}
     <TextField
-      bind:value={() => dayCostText, (next) => { dayCostEdit = next; }}
+      bind:value={dayCap.text}
       width="90px"
-      {...dollarAffix(language)}
+      prefix={dollarSign}
       inputmode="decimal"
       label={t("approvals.execution.dayCost")}
       placeholder={t("approvals.execution.noCap")}
-      onblur={commitDayCost}
+      invalid={dayCap.refused}
+      describedby={dayCap.refused ? "approvals-day-cost-problem" : undefined}
+      onblur={() => void dayCap.commit()}
     />
   </Stack>
 {/snippet}
@@ -385,8 +366,8 @@ const projectsDescription = $derived(
     {/snippet}
     <Card bare>
       {#if current !== null}
-        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
-        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} control={dayCostControl} divided />
+        <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} problem={capProblem(sessionCap, current.sessionCostMax)} problemId="approvals-session-cost-problem" control={costControl} />
+        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} problem={capProblem(dayCap, current.dayCostMax)} problemId="approvals-day-cost-problem" control={dayCostControl} divided />
       {/if}
       <DaemonSection resource={month} paddingCss="var(--space-12) var(--space-14)">
         {#snippet loading()}
@@ -402,7 +383,7 @@ const projectsDescription = $derived(
               {#each monthShares as share (share.project)}
                 <Stack direction="row" gap={3} align="center">
                   <Stack grow><Text size="sm" tone="tx">{projectLabel(share.project)}</Text></Stack>
-                  <Text size="xs" tone="mu" numeric>{formatDollars(language, share.cost)}</Text>
+                  <Text size="xs" tone="mu" numeric>{formatDollars(share.cost)}</Text>
                 </Stack>
               {/each}
             </Stack>

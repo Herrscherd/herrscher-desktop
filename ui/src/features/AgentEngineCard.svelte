@@ -10,10 +10,9 @@ import {
   engineVendorOf,
   refusalMessage,
   saveAgentEdits,
-  sessionCostOf,
 } from "../model/agentFields";
 import type { AgentProfile } from "../model/agentProfile";
-import { formatDollars } from "../model/format";
+import { formatDollars, parseCapInput } from "../model/format";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
@@ -40,9 +39,9 @@ $effect(() => {
   values = engineValuesOf(profile);
 });
 
-const budget = $derived(sessionCostOf(values.budget));
+const budget = $derived(parseCapInput(values.budget));
 const budgetHint = $derived(
-  budget === null || budget === 0 ? null : t("agents.engine.budgetHint", { amount: formatDollars(language, budget) }),
+  budget === null || budget === 0 ? null : t("agents.engine.budgetHint", { amount: formatDollars(budget) }),
 );
 const fallbackHint = $derived(
   values.fallbackModel.trim() === "" || values.model.trim() === ""
@@ -79,11 +78,16 @@ async function commit(field: EngineField) {
           label={t(row.label)}
           placeholder={t("agents.notSet")}
           inputmode={row.field === "budget" ? "decimal" : "text"}
+          invalid={row.field === "budget" && budget === null}
+          describedby={row.field === "budget" && budget === null ? "agent-budget-problem" : undefined}
           onblur={() => commit(row.field)}
         />
       </Stack>
     </Field>
   {/each}
+  {#if budget === null}
+    <Text size="xs" tone="err" id="agent-budget-problem" role="alert">{t("agents.problem.budget")}</Text>
+  {/if}
   {#if budgetHint !== null}
     <Text size="xs" tone="di">{budgetHint}</Text>
   {/if}

@@ -23,7 +23,6 @@ import {
   personaToSave,
   refusalMessage,
   saveAgentEdits,
-  sessionCostOf,
   tagList,
   takenColors,
   valueProblems,
@@ -176,23 +175,13 @@ describe("agentEdits", () => {
     expect(agentEdits(companion, valuesOf(companion))).toEqual([]);
   });
 
+  it("does not rename when only the case of the typed name differs", () => {
+    const reviewer: AgentProfile = { ...profile, name: "reviewer" };
+    expect(agentEdits(reviewer, { ...valuesOf(reviewer), name: "Reviewer" })).toEqual([]);
+  });
+
   it("does not rename to an empty slug", () => {
     expect(agentEdits(profile, changed({ name: "!!!" }))).toEqual([]);
-  });
-});
-
-describe("sessionCostOf", () => {
-  it("reads a non-negative finite amount, blank as zero", () => {
-    expect(sessionCostOf(" 3.5 ")).toBe(3.5);
-    expect(sessionCostOf("3,5")).toBe(3.5);
-    expect(sessionCostOf("")).toBe(0);
-    expect(sessionCostOf("0")).toBe(0);
-  });
-
-  it("refuses negative, infinite and unreadable amounts", () => {
-    expect(sessionCostOf("-1")).toBeNull();
-    expect(sessionCostOf("Infinity")).toBeNull();
-    expect(sessionCostOf("trois")).toBeNull();
   });
 });
 

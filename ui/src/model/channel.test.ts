@@ -43,6 +43,8 @@ function transcriptOf(keys: string[]): Transcript {
     at: null,
     origin: null,
     delegated: false,
+    from: null,
+    authorId: null,
   }));
   return transcript;
 }
@@ -159,5 +161,6 @@ describe("agentPaints", () => {
     expect(paintFor(paints, { name: "schema", speaker: "agent" })).toEqual(paints.get("schema"));
     expect(paintFor(paints, { name: "schema", speaker: "principal" })).toEqual(principalPaint);
     expect(paintFor(paints, { name: "Shan", speaker: "human" })).toEqual(humanPaint);
+    expect(paintFor(paints, { name: "schema", speaker: "human" })).toEqual(humanPaint);
   });
 });

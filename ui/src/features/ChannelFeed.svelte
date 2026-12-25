@@ -26,7 +26,10 @@ let { items, cast, paints, models, approvals, brand, now, dated = false }: Props
 const { language, t } = useLocale();
 
 function badgeOf(voice: Voice): string {
-  return voice.speaker === "principal" ? t("salon.principal") : (models.get(voice.name) ?? "");
+  if (voice.speaker === "principal") {
+    return t("salon.principal");
+  }
+  return voice.speaker === "agent" ? (models.get(voice.name) ?? "") : "";
 }
 
 const datedKeys = $derived(dated ? firstOfDayKeys(items) : new Set<string>());

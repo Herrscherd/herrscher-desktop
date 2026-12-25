@@ -79,13 +79,13 @@ export function skillStateKey(state: string): MessageKey {
   return skillStateKeys.get(state) ?? "skills.state.unknown";
 }
 
-const skillTints = [
-  "var(--hue-amber)",
-  "var(--info)",
-  "var(--ok)",
-  "var(--agent)",
-  "var(--skill-neutral)",
-  "var(--hue-fuchsia)",
+export const skillTints = [
+  "var(--hue-amber-soft)",
+  "var(--info-soft)",
+  "var(--ok-soft)",
+  "var(--agent-soft)",
+  "var(--title)",
+  "var(--hue-fuchsia-soft)",
 ] as const;
 
 export function skillTint(name: string): ColorToken {
