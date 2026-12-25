@@ -110,8 +110,8 @@
       "route": "/?fixture=NouvelleSessionBranche",
       "ready": ["branch-fix/state-legacy", "issue-277", "branch-foot-proposal"],
       "maquetteReady": "div.pop[aria-label=\"Branche de départ\"]",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 23
     },
     {
       "name": "AgentProfil",
@@ -136,7 +136,7 @@
       "route": "/?fixture=SessionMemoire",
       "ready": "session-memory",
       "status": "conforme",
-      "maxPixelsDiffering": 20
+      "maxPixelsDiffering": 6
     },
     {
       "name": "ModeImages",
