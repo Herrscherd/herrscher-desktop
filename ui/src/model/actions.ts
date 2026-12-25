@@ -69,6 +69,12 @@ export const actionDeclarations = {
     palette: true,
     guard: "offered",
   },
+  reviewCommits: {
+    label: "palette.action.reviewCommits",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
   reviewDiscard: {
     label: "palette.action.reviewDiscard",
     scope: "review",

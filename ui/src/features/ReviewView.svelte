@@ -243,6 +243,11 @@ $effect(() => {
         filesShown = !filesShown;
       },
     }),
+    ...(tab !== "commits" && {
+      reviewCommits: () => {
+        tab = "commits";
+      },
+    }),
     ...(file !== null && {
       reviewExpand: () => {
         expanded = !expanded;
@@ -385,12 +390,12 @@ function askAgent(threads: ReviewThread[]) {
   void runAction((target) => sendToAgent(target, text, language));
 }
 
-function approve() {
-  void runAction((target) => approvePullRequest(target, language));
+function approve(headSha: string) {
+  void runAction((target) => approvePullRequest(target, headSha, language));
 }
 
-function askChanges(body: string) {
-  void runAction((target) => requestChanges(target, body, language));
+function askChanges(headSha: string, body: string, after: () => void) {
+  void runAction((target) => requestChanges(target, headSha, body, language), after);
 }
 
 function askAgentReview(agent: string) {
@@ -428,6 +433,13 @@ function fileLabel(file: ChangedFile): string {
 
 function statusLabel(status: FileStatus): string {
   return t(`review.status.${status}`);
+}
+
+function sessionViewOf(shown: Tab): "changes" | "checks" | undefined {
+  if (shown === "commits") {
+    return undefined;
+  }
+  return shown === "checks" ? "checks" : "changes";
 }
 
 function checksTone(checks: ChecksState): "ok" | "err" | "warn" | "di" {
@@ -567,14 +579,17 @@ function onkeydown(event: KeyboardEvent) {
       <Chip tone={chipTone(pullRequest.checks)} icon={checksGlyph(pullRequest.checks)} iconSize={11}>{t(`review.checksChip.${pullRequest.checks}`)}</Chip>
       <Spacer />
       {#if pullRequest.state === "open"}
-        <ReviewDecision
-          {agents}
-          approved={load.state === "ready" && load.review.approval?.approved === true}
-          busy={actionBusy || !workspace.online}
-          onreview={askAgentReview}
-          onchanges={askChanges}
-          onapprove={approve}
-        />
+        {#key name}
+          <ReviewDecision
+            {agents}
+            headSha={pullRequest.headSha}
+            approved={load.state === "ready" && load.review.approval?.approvedBySelf === true}
+            busy={actionBusy || !workspace.online}
+            onreview={askAgentReview}
+            onchanges={askChanges}
+            onapprove={approve}
+          />
+        {/key}
       {/if}
     {:else if reviewersPanel && load.state === "ready" && name !== null}
       <Spacer />
@@ -583,7 +598,7 @@ function onkeydown(event: KeyboardEvent) {
       <Segmented
         label={t("conversation.views")}
         options={sessionViews}
-        value={tab === "checks" ? "checks" : "changes"}
+        value={sessionViewOf(tab)}
         onselect={(next) => {
           if (next === "conversation") {
             onconversation();
@@ -716,8 +731,10 @@ function onkeydown(event: KeyboardEvent) {
                       <Icon glyph={MessageSquare} size={11} tone="warn" />
                     {/if}
                     <Text size="sm" tone="tx" mono truncate title={fileLabel(file)}>{baseNameOf(file.path)}</Text>
-                    {#if viewed.has(file.path) || file.status !== "modified"}
-                      <Text size="xs" tone="di" wrap="nowrap">{viewed.has(file.path) ? "✓" : statusLabel(file.status)}</Text>
+                    {#if viewed.has(file.path)}
+                      <Icon glyph={Check} size={11} tone="di" label={t("review.viewed")} />
+                    {:else if file.status !== "modified"}
+                      <Text size="xs" tone="di" wrap="nowrap">{statusLabel(file.status)}</Text>
                     {/if}
                     {#if file.added > 0}
                       <Text size="xs" tone="sage" numeric>+{file.added}</Text>

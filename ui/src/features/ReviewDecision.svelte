@@ -17,18 +17,20 @@ import AgentLogo from "./AgentLogo.svelte";
 
 interface Props {
   agents: AgentOption[];
+  headSha: string;
   approved: boolean;
   busy: boolean;
   onreview: (agent: string) => void;
-  onchanges: (body: string) => void;
-  onapprove: () => void;
+  onchanges: (headSha: string, body: string, after: () => void) => void;
+  onapprove: (headSha: string) => void;
 }
 
-let { agents, approved, busy, onreview, onchanges, onapprove }: Props = $props();
+let { agents, headSha, approved, busy, onreview, onchanges, onapprove }: Props = $props();
 
 const { t } = useLocale();
 let choosing = $state(false);
 let requesting = $state(false);
+let requestedHead = $state("");
 let body = $state("");
 const ordered = $derived(
   agents.toSorted((a, b) => Number(b.defaultReviewer === true) - Number(a.defaultReviewer === true)),
@@ -38,10 +40,16 @@ function closeRequest() {
   requesting = false;
 }
 
+function openRequest() {
+  requestedHead = headSha;
+  requesting = true;
+}
+
 function sendRequest() {
-  onchanges(body.trim());
   requesting = false;
-  body = "";
+  onchanges(requestedHead, body.trim(), () => {
+    body = "";
+  });
 }
 
 function requestReview(agent: string) {
@@ -90,10 +98,10 @@ function requestReview(agent: string) {
     {/each}
   </MenuList>
 </Popover>
-<Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={busy} onclick={() => { requesting = true; }}>
+<Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={busy} onclick={openRequest}>
   {t("review.requestChanges")}
 </Button>
-<Button variant="accent" size="sm" icon={Check} iconSize={13} iconStrokeWidth={2} disabled={busy || approved} onclick={onapprove}>
+<Button variant="accent" size="sm" icon={Check} iconSize={13} iconStrokeWidth={2} disabled={busy || approved} onclick={() => onapprove(headSha)}>
   {approved ? t("review.approved") : t("review.approve")}
 </Button>
 

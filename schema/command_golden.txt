@@ -172,7 +172,7 @@ node	session move	read_only=false	access=session/administrer	reach=all=false own
 node	session open-project	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,project*,repo,base
 node	session overview	read_only=true	access=-	reach=all=true own=true other=true	params=
 node	session pick	read_only=false	access=session/administrer	reach=all=false own=true other=false	params=name*,value*
-node	session pr approve	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*,body
+node	session pr approve	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*,confirm*,body
 node	session pr checks	read_only=true	access=-	reach=all=false own=true other=false	params=name*
 node	session pr comment-line	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*,path*,line*,side,body*
 node	session pr comments	read_only=true	access=-	reach=all=false own=true other=false	params=name*
@@ -183,7 +183,7 @@ node	session pr merge	read_only=false	access=session/administrer	reach=all=true 
 node	session pr open	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=name*,title*,body,base,draft
 node	session pr ready	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*
 node	session pr reply	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=name*,thread*,body*
-node	session pr request-changes	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*,body*
+node	session pr request-changes	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*,confirm*,body*
 node	session pr resolve	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*,thread*
 node	session pr review	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*,agent*
 node	session pr reviewers	read_only=true	access=-	reach=all=false own=true other=false	params=name*

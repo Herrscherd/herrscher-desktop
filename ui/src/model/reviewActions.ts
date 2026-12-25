@@ -58,16 +58,21 @@ export function sendToAgent(
   return act(sessionSend, { name, text }, language);
 }
 
-export function approvePullRequest(name: string, language: Language): Promise<Failure | null> {
-  return act(prApprove, { name }, language);
+export function approvePullRequest(
+  name: string,
+  headSha: string,
+  language: Language,
+): Promise<Failure | null> {
+  return act(prApprove, { name, confirm: headSha }, language);
 }
 
 export function requestChanges(
   name: string,
+  headSha: string,
   body: string,
   language: Language,
 ): Promise<Failure | null> {
-  return act(prRequestChanges, { name, body }, language);
+  return act(prRequestChanges, { name, confirm: headSha, body }, language);
 }
 
 export function requestAgentReview(
