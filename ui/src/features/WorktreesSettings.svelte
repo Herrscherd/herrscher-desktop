@@ -178,7 +178,7 @@ async function reloadAll() {
 {#snippet actionCell(worktree: WorktreeRow)}
   <Stack direction="row" gap={1} align="center" justify="end">
     {#if confirmRemove === worktreeKey(worktree)}
-      <IconButton bind:element={confirmElement} glyph={Check} label={t("worktrees.removeConfirm", { target: worktreeTarget(worktree) })} variant="send" size="sm" glyphSize={14} strokeWidth={2.25} disabled={working} onclick={() => removeOne(worktree)} />
+      <IconButton bind:element={confirmElement} glyph={Check} label={t("worktrees.removeConfirm", { target: worktreeTarget(worktree) })} variant="send" size="sm" glyphSize={14} disabled={working} onclick={() => removeOne(worktree)} />
     {:else}
       {#if worktree.session !== null}
         <IconButton glyph={Play} label={t("worktrees.resume")} size="sm" disabled={working} onclick={() => resumeOne(worktree)} />
