@@ -57,23 +57,18 @@ function place(anchored: HTMLElement, floating: HTMLElement) {
   };
 }
 
-function dismissOnScroll(event: Event) {
-  if (!(event.target instanceof Node && bubble?.contains(event.target))) {
-    dismiss();
-  }
-}
-
 $effect(() => {
   if (anchor === undefined || bubble === undefined) {
     return;
   }
+  const follow = place.bind(null, anchor, bubble);
   bubble.showPopover();
-  place(anchor, bubble);
-  window.addEventListener("scroll", dismissOnScroll, true);
-  window.addEventListener("resize", dismiss);
+  follow();
+  window.addEventListener("scroll", follow, true);
+  window.addEventListener("resize", follow);
   return () => {
-    window.removeEventListener("scroll", dismissOnScroll, true);
-    window.removeEventListener("resize", dismiss);
+    window.removeEventListener("scroll", follow, true);
+    window.removeEventListener("resize", follow);
   };
 });
 

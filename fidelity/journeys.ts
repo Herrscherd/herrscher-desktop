@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page } from "playwright";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
+const scrollSettleMs = 300;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
 
@@ -67,16 +68,18 @@ const journeys: Journey[] = [
   [
     "le clavier fait lire l'outil et la commande entière avant de répondre à une demande",
     async (page) => {
-      const command = "git push origin feat/studio-sync";
+      const command = "go test ./core/contracts/... -run Schema";
       const tooltip = page.getByRole("tooltip");
+      await page.setViewportSize({ width: 1440, height: 240 });
       await open(page, "Flotte");
-      await button(page, "Règles").focus();
-      await page.keyboard.press("Shift+Tab");
-      await button(page, `Refuser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.locator('[data-fid="fleet-new"]').focus();
+      await page.keyboard.press("Tab");
+      await button(page, `Autoriser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.waitForTimeout(scrollSettleMs);
       await tooltip.getByText("Bash", { exact: true }).waitFor({ state: "visible" });
       await tooltip.getByText(command, { exact: true }).waitFor({ state: "visible" });
-      await page.keyboard.press("Shift+Tab");
-      await button(page, `Autoriser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.keyboard.press("Tab");
+      await button(page, `Refuser Bash : ${command}`).and(page.locator(":focus")).waitFor();
       await page.keyboard.press("Escape");
       await tooltip.waitFor({ state: "detached" });
     },
