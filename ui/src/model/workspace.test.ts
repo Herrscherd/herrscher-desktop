@@ -960,6 +960,15 @@ describe("Workspace during a running turn", () => {
     expect(workspace.sendNoticeFor(sessionName)).toBeNull();
   });
 
+  it("can interrupt a session again after the call threw", async () => {
+    await openRunningTurn();
+    daemon.runCommand.mockRejectedValueOnce(new Error("bridge gone"));
+    await expect(workspace.interrupt()).rejects.toThrow("bridge gone");
+    expect(workspace.isInterrupting(sessionName)).toBe(false);
+    await workspace.interrupt();
+    expect(commandCalls("interrupt")).toHaveLength(2);
+  });
+
   it("keeps a send failure on the session it was sent to", async () => {
     const other = {
       ...row,

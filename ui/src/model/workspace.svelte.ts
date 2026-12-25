@@ -631,9 +631,12 @@ export class Workspace {
     }
     this.#interrupting = toggleName(this.#interrupting, name);
     this.#clearSendNotice(name);
-    const outcome = await reply(sessionInterrupt, { name }, this.#language);
-    this.#interrupting = toggleName(this.#interrupting, name);
-    this.#applied(name, outcome, { interrupt: true });
+    try {
+      const outcome = await reply(sessionInterrupt, { name }, this.#language);
+      this.#applied(name, outcome, { interrupt: true });
+    } finally {
+      this.#interrupting = toggleName(this.#interrupting, name);
+    }
   }
 
   async setAccount(name: string, profile: string) {
