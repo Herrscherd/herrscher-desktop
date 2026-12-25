@@ -21,6 +21,16 @@ async function seen(page: Page, text: string) {
   await page.getByText(text, { exact: true }).first().waitFor({ state: "visible" });
 }
 
+async function sending(page: Page, verb: string, label: string) {
+  const naming = "--confirm=43501bf516c56bea4fbdc1f4a85d19e855fe9e08";
+  await Promise.all([
+    page.waitForEvent("console", {
+      predicate: (message) => message.text().includes(verb) && message.text().includes(naming),
+    }),
+    button(page, label).click(),
+  ]);
+}
+
 const journeys: Journey[] = [
   [
     "le fil d'un sous-agent mène à sa lignée, qui ramène dans la session",
@@ -77,6 +87,45 @@ const journeys: Journey[] = [
       await inbox
         .getByText("Clippy sur vogt-interface", { exact: true })
         .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "approuver envoie la tête affichée et montre le refus du démon",
+    async (page) => {
+      await open(page, "ModeRevue");
+      await sending(page, "session pr approve", "Approuver");
+      await page.getByText(/session pr approve/).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "une demande de changements refusée garde son texte pour un nouvel envoi",
+    async (page) => {
+      const request = "Renommer Kind avant la fusion";
+      await open(page, "ModeRevue");
+      const field = page.getByRole("textbox", { name: "Changements demandés", exact: true });
+      await button(page, "Demander des changements").click();
+      await field.fill(request);
+      await sending(page, "session pr request-changes", "Envoyer la demande");
+      await field.waitFor({ state: "detached" });
+      await button(page, "Demander des changements").click();
+      const kept = await field.inputValue();
+      if (kept !== request) {
+        throw new Error(`le texte gardé est « ${kept} »`);
+      }
+    },
+  ],
+  [
+    "la palette ouvre les commits d'une revue de session, qui n'a pas d'onglet pour eux",
+    async (page) => {
+      await open(page, "ReviewOpen");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
+      await page.keyboard.press("Control+k");
+      await page.keyboard.type("voir les commits");
+      await page.keyboard.press("Enter");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "detached" });
+      await seen(page, "docs(protocole): décrire les champs obligatoires");
+      await page.getByRole("radio", { name: /^Changements/ }).check({ force: true });
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
     },
   ],
   [
