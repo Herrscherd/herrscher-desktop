@@ -469,7 +469,7 @@ const verbs = [
   verb(["session", "list"], "lister les sessions actives"),
   verb(
     ["session", "rename"],
-    "renommer une session : la ligne, sa transcription et son journal suivent, le pont redémarre sous le nouveau nom",
+    "renommer une session : la ligne, sa transcription et son journal suivent, le pont repart sous le nouveau nom",
     [
       verbParam("name", "nom de la session", true),
       verbParam("to", "nom de la nouvelle session (converti en identifiant)", true),

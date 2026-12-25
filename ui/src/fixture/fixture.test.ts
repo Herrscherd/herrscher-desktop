@@ -114,6 +114,13 @@ describe("écrans de démonstration des pages", () => {
     expect(shown).toContain(section);
   });
 
+  it("n'ouvre que des pages de réglages qui existent", () => {
+    const opened = Object.values(fixtureScreens).flatMap((screen) =>
+      screen.kind === "section" ? [screen.section] : [],
+    );
+    expect(opened.filter((section) => !sections.includes(section))).toEqual([]);
+  });
+
   it("montre le premier lancement et la palette", () => {
     expect(fixtureScreens.PremierLancement).toMatchObject({ kind: "view", view: "firstRun" });
     expect(fixtureScreens.Palette?.overlay?.palette).toBe(true);

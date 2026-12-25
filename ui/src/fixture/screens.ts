@@ -1436,11 +1436,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ),
     },
   },
-  ReviewDiscard: {
-    kind: "section",
-    section: "sessions",
-    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch),
-  },
   ReviewLongBranch: {
     kind: "session",
     session: reviewedSession,

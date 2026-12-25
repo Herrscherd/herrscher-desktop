@@ -80,7 +80,7 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
 ]);
 const columns = $derived<DataColumn[]>([
   { key: "branch", label: t("worktrees.col.branch") },
-  { key: "session", label: t("worktrees.col.session"), width: "22%", hideWhenCompact: true },
+  { key: "session", label: t("worktrees.col.session"), width: "27%", hideWhenCompact: true },
   { key: "state", label: t("worktrees.col.state"), width: "var(--size-210)", hideWhenCompact: true },
   { key: "actions", label: "", width: "var(--size-84)", align: "end", hideWhenCompact: true },
 ]);
