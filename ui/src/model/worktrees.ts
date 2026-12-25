@@ -1,7 +1,8 @@
 import type { MessageKey } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
-import { sessionResume, worktreeDeleteBranch, worktreeRemove } from "../verbs/catalog";
+import { sessionResume, worktreeDelete, worktreeDeleteBranch } from "../verbs/catalog";
 import { family, text as textParam } from "../verbs/declare";
+import type { Session } from "./sessions";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
@@ -192,16 +193,18 @@ function nullableText(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-const sessionsDirectory = ".herrscher-sessions";
+export function worktreeDeleteCall(row: WorktreeRow): VerbCall {
+  return callOf(worktreeDelete, { path: row.path });
+}
 
-export function worktreeRemoveCall(row: WorktreeRow, force: boolean): VerbCall | null {
-  const segments = row.path.split("/");
-  const name = segments.at(-1) ?? "";
-  const instance = segments.at(-2) ?? "";
-  if (name === "" || instance === "" || segments.at(-3) !== sessionsDirectory) {
-    return null;
+export function worktreeDeletable(
+  row: WorktreeRow,
+  sessions: ReadonlyMap<string, Pick<Session, "status">>,
+): boolean {
+  if (row.session === null) {
+    return true;
   }
-  return callOf(worktreeRemove, { repo: row.repo, name, instance, force: force || undefined });
+  return sessions.get(row.session)?.status === "archived";
 }
 
 export function worktreeResumeCall(row: WorktreeRow): VerbCall | null {
@@ -212,8 +215,11 @@ export function cleanupKey(count: number): MessageKey {
   return count === 1 ? "worktrees.cleanup.one" : "worktrees.cleanup.many";
 }
 
-export function mergedWorktrees(rows: readonly WorktreeRow[]): WorktreeRow[] {
-  return rows.filter((row) => row.merged === true && worktreeRemoveCall(row, false) !== null);
+export function mergedWorktrees(
+  rows: readonly WorktreeRow[],
+  sessions: ReadonlyMap<string, Pick<Session, "status">>,
+): WorktreeRow[] {
+  return rows.filter((row) => row.merged === true && worktreeDeletable(row, sessions));
 }
 
 export const worktreeListVerb = family("worktree").read("list", parseWorktreeList, { json: true });

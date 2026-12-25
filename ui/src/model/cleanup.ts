@@ -1,6 +1,6 @@
 import type { VerbCall } from "../verbs/call";
 import { type Exclusive, exclusively } from "./exclusive";
-import { type WorktreeRow, worktreeKey, worktreeRemoveCall } from "./worktrees";
+import { type WorktreeRow, worktreeDeleteCall, worktreeKey } from "./worktrees";
 
 export interface CleanupFailure<F> {
   key: string;
@@ -16,11 +16,7 @@ export async function removeWorktrees<F>(
   const ran = await exclusively(lock, async () => {
     failures = [];
     for (const row of rows) {
-      const call = worktreeRemoveCall(row, false);
-      if (call === null) {
-        continue;
-      }
-      const failure = await remove(call);
+      const failure = await remove(worktreeDeleteCall(row));
       if (failure !== null) {
         failures.push({ key: worktreeKey(row), failure });
       }

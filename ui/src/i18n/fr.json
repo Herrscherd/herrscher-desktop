@@ -1074,6 +1074,8 @@
   "worktrees.remove": "Supprimer",
   "worktrees.resume": "Reprendre",
   "worktrees.removeConfirm": "Confirmer",
+  "worktrees.removeWhat": "Le dossier part avec ses fichiers ignorés par git (.env, dépendances installées). La branche reste.",
+  "worktrees.cleanupWhat": "Chaque dossier fusionné part avec ses fichiers ignorés par git (.env, dépendances installées). Sa branche reste.",
   "worktrees.tableLabel": "Worktrees du dépôt {repo}",
   "newSession.branchSuggestions": "Branches connues",
   "newSession.branchCurrent": "actuelle",

@@ -1074,6 +1074,8 @@
   "worktrees.remove": "Delete",
   "worktrees.resume": "Resume",
   "worktrees.removeConfirm": "Confirm",
+  "worktrees.removeWhat": "The folder goes with its git-ignored files (.env, installed dependencies). The branch stays.",
+  "worktrees.cleanupWhat": "Each merged folder goes with its git-ignored files (.env, installed dependencies). Its branch stays.",
   "worktrees.tableLabel": "Worktrees of the repository {repo}",
   "newSession.branchSuggestions": "Known branches",
   "newSession.branchCurrent": "current",
