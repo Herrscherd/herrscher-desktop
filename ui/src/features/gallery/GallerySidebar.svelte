@@ -130,7 +130,7 @@ function focusSearch(event: KeyboardEvent) {
   {/snippet}
   {#snippet children()}
     <Stack paddingCss="0 var(--space-8) var(--space-6)">
-      <SearchField raised bind:value={gallery.query} bind:ref={search} label={t("gallery.search")} placeholder={t("gallery.search")}>
+      <SearchField bind:value={gallery.query} bind:ref={search} label={t("gallery.search")} placeholder={t("gallery.search")}>
         {#snippet hint()}<Kbd decorative>/</Kbd>{/snippet}
       </SearchField>
     </Stack>

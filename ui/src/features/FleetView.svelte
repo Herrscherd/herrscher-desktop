@@ -309,7 +309,6 @@ function focusSearch(event: KeyboardEvent) {
         placeholder={t("fleet.search")}
         width={220}
         iconSize={13}
-        raised
       >
         {#snippet hint()}<Kbd decorative>{searchKey}</Kbd>{/snippet}
       </SearchField>

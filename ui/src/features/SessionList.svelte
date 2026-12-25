@@ -148,7 +148,6 @@ let liveOnly = $state(false);
   {/snippet}
   <Stack direction="row" align="center" gapCss="var(--space-2)" paddingCss="0 var(--space-8) var(--space-4)">
     <SearchField
-      raised
       bind:value={query}
       bind:ref={search}
       label={t("sessions.searchLabel")}
