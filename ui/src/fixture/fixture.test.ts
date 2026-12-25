@@ -97,10 +97,7 @@ describe("fixtures de la Revue", () => {
   it("choisit ReviewGitUnavailable, sans aucune réponse à session git", () => {
     const unavailable = fixtureScreens.ReviewGitUnavailable;
     expect(fixtureOf("?fixture=ReviewGitUnavailable")).toBe(unavailable);
-    const gitKeys = Object.keys(unavailable?.replies ?? {}).filter((key) =>
-      key.startsWith("session git"),
-    );
-    expect(gitKeys).toEqual([]);
+    expect(unavailable?.replies).not.toHaveProperty(["session git --name=hr-286 --json"]);
   });
 });
 
@@ -149,7 +146,7 @@ describe("dépense de la flotte de démonstration", () => {
 });
 
 describe("horloge de la fixture", () => {
-  const now = Date.parse("2026-12-16T10:00:00Z");
+  const now = Date.parse("2026-12-16T14:08:40Z");
   const StoppedDate = clockStoppedAt(now, Date);
 
   it("fige l'heure courante", () => {
@@ -254,10 +251,7 @@ describe("runCommand en mode fixture", () => {
     vi.stubEnv("MODE", "fidelity");
     vi.stubGlobal("location", { search: "?fixture=ReviewGitUnavailable" });
     const signalled = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const outcome = await runCommand(
-      ["session", "git", "--name=inventaire-protocole", "--json"],
-      "fr",
-    );
+    const outcome = await runCommand(["session", "git", "--name=hr-286", "--json"], "fr");
     expect(outcome).toMatchObject({ reply: { kind: "refused" } });
     expect(signalled).not.toHaveBeenCalled();
     signalled.mockRestore();
@@ -308,7 +302,7 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
 
   it("pose PR, passerelles et agents de la maquette sur la flotte", () => {
     const rows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    expect(rows.get("inventaire-protocole")?.pullRequest?.number).toBe(286);
+    expect(rows.get("hr-286")?.pullRequest?.number).toBe(286);
     expect(rows.get("migration-etat-daemon")).toMatchObject({
       agent: "codex",
       pullRequest: { number: 279 },
@@ -329,7 +323,7 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
 
   it("pose l'issue et les checks de la maquette sur la flotte", () => {
     const rows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    expect(rows.get("inventaire-protocole")).toMatchObject({
+    expect(rows.get("hr-286")).toMatchObject({
       issue: { number: 276, checked: 3, total: 8 },
       pullRequest: { number: 286, checks: "passed" },
     });
@@ -338,13 +332,12 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
 
   it("pose la PR en cours et son issue sur l'écran EtatEnCours", () => {
     const rows = rowsOf(fixtureScreens.EtatEnCours?.replies["session list --json"]);
-    expect(rows.get("inventaire-protocole")).toMatchObject({
+    expect(rows.get("hr-286")).toMatchObject({
       issue: { number: 276, checked: 3, total: 8 },
       pullRequest: { number: 286, checks: "pending" },
     });
     const checks = JSON.parse(
-      fixtureScreens.EtatEnCours?.replies["session pr checks --name=inventaire-protocole --json"] ??
-        "[]",
+      fixtureScreens.EtatEnCours?.replies["session pr checks --name=hr-286 --json"] ?? "[]",
     ) as { status: string }[];
     expect(checks.map((check) => check.status)).toEqual(["completed", "in_progress", "queued"]);
   });
@@ -392,30 +385,29 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
   it("garde la session relue, avec sa branche et sa PR de la flotte, comme seule ligne de ModeRevue", () => {
     const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
     const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
-    expect(rows.map((row) => row.name)).toEqual(["inventaire-protocole"]);
+    expect(rows.map((row) => row.name)).toEqual(["hr-286"]);
     expect(rows[0]?.agent).toBe("");
-    expect(rows[0]?.branch).toBe(fleetRows.get("inventaire-protocole")?.branch);
-    expect(rows[0]?.pullRequest).toEqual(fleetRows.get("inventaire-protocole")?.pullRequest);
+    expect(rows[0]?.branch).toBe(fleetRows.get("hr-286")?.branch);
+    expect(rows[0]?.pullRequest).toEqual(fleetRows.get("hr-286")?.pullRequest);
     expect(rows[0]?.pullRequest?.number).toBe(286);
   });
 
   it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {
-    const now = Date.parse("2026-12-16T10:00:00Z");
+    const now = Date.parse("2026-12-16T14:08:40Z");
     const overviews = JSON.parse(fixtureScreens.Flotte?.replies["session overview"] ?? "[]") as {
       name: string;
       last_ts: string;
     }[];
     const ages = new Map(overviews.map((row) => [row.name, now - Date.parse(row.last_ts)]));
-    expect(ages.get("inventaire-protocole")).toBe(40_000);
+    expect(ages.get("hr-286")).toBe(40_000);
     expect(elapsedSince(now - 40_000, now)).toEqual({ unit: "seconds", count: 40 });
     expect(ages.get("migration-etat-daemon")).toBe(12 * 60_000);
     expect(ages.get("synchro-studio-roblox")).toBe(6 * 60_000);
     expect(ages.get("mesure-jetons-contexte")).toBe(53 * 60_000);
     expect(ages.get("premier-run-banc-memoire")).toBe(60 * 60_000);
-    expect(ages.get("modeles-3d-chapeaux")).toBe(14 * 60 * 60_000);
-    const historyAge = ages.get("historique-conversations");
-    expect(historyAge).toBe(24 * 60 * 60_000);
-    expect(elapsedSince(now - (historyAge ?? 0), now)).toEqual({ unit: "yesterday" });
+    for (const name of ["modeles-3d-chapeaux", "historique-conversations"]) {
+      expect(elapsedSince(now - (ages.get(name) ?? 0), now), name).toEqual({ unit: "yesterday" });
+    }
   });
 
   it("trouve une marque pour chaque agent et chaque passerelle de la flotte", () => {

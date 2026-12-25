@@ -10,9 +10,8 @@ import discordMark from "./brands/discord.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
-import { fixtureNowMs, minutesAgo, secondsAgo } from "./clock";
-import gatewayContributions from "./contributions.json";
-import { type FixtureFrame, salonTurns, threadTurns } from "./events";
+import { fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
+import { type FixtureFrame, mainSession, salonTurns, threadTurns } from "./events";
 import {
   browseParams,
   browseReplies,
@@ -296,23 +295,6 @@ const sessionRows: SessionRow[] = [
   ),
 ];
 
-function usageRow(row: SessionRow, usage: Partial<SessionRow["usage"] & object>): SessionRow {
-  return { ...row, usage: { ...row.usage, ...usage } };
-}
-
-const memorySessionRows: SessionRow[] = sessionRows.map((row) =>
-  row.name === "refonte-api"
-    ? {
-        ...usageRow(row, { cost: 1.84, cost_cap: 5 }),
-        branch: "feat/protocol-schema",
-        host: "local",
-        account: "Personnel",
-        pullRequest: { number: 286, state: "open", draft: true, checks: "pending" },
-        issue: { number: 276, checked: 3, total: 8 },
-      }
-    : row,
-);
-
 function brandBundle(kind: string, svg: string) {
   return {
     kind,
@@ -338,6 +320,7 @@ const hourlyCents = [34, 41, 31, 48, 55, 45, 65, 61, 52, 69, 78, 63];
 
 const fleetUsage = {
   ...usageLimits,
+  at: new Date(fixtureNowMs).toISOString(),
   spend: {
     cost: 6.42,
     unpriced: [],
@@ -355,11 +338,12 @@ const fleetUsage = {
   },
 };
 
-const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => ({
-  name,
-  abbrev: "",
-  repos: [],
-}));
+const protocolProjects = [
+  { name: "herrscher", abbrev: "HR", repos: [] },
+  { name: "neublox", abbrev: "NB", repos: [] },
+  { name: "vogt", abbrev: "VG", repos: [] },
+  { name: "karamon", abbrev: "KM", repos: [] },
+];
 
 const fleetBrands = [
   subagentProvider,
@@ -398,7 +382,7 @@ const quietDaemon = {
   "usage --json": JSON.stringify(usageLimits),
   "usage --range=24h --json": JSON.stringify(fleetUsage),
   "models list --json": JSON.stringify(modelList),
-  "project list --json": JSON.stringify(fleetProjects),
+  "project list --json": JSON.stringify(protocolProjects),
   "agent list --json": JSON.stringify(agentChoices),
   "skill list --json": "[]",
   "mcp list --json": "[]",
@@ -484,6 +468,8 @@ const executionRules = [
   { rule: "deny rm -rf ~ /", origin: "locked", date: "" },
 ];
 
+const executionSession = sessionRow("herrscher", "", "running", 0, "");
+
 const herrscherRules = [
   { rule: "allow scripts/check.sh", origin: "manual", date: "2026-11-20T18:02:00Z" },
 ];
@@ -501,28 +487,7 @@ const executionMonthSpend = {
   },
 };
 
-const reviewedSession = "inventaire-protocole";
 const reviewedPullRequestTitle = "Schéma neutre du protocole client";
-
-const reviewedSessions: SessionRow[] = [
-  {
-    id: reviewedSession,
-    incarnation: "i1",
-    name: reviewedSession,
-    agent: "claude",
-    project: "herrscher",
-    repo: "herrscher",
-    status: "running",
-    worktree: "",
-    host: "",
-    branch: "session/revue-desk",
-    account: "Personnel",
-    gateways: [],
-    resumable: true,
-    task: "Inventaire du protocole client",
-    parent: "",
-  },
-];
 
 const schemaHunks = [
   "@@ -41,18 +41,27 @@ func (s *Schema) Validate(msg Message) error {",
@@ -601,11 +566,6 @@ const reviewedGit = {
   pushed: false,
   ahead: 0,
   unpushed: [],
-};
-
-const followedSession = {
-  ...sessionRow("inventaire-protocole", "", "running", 0.38, "Inventaire du protocole client"),
-  gateways: ["discord"],
 };
 
 const branchChoices = {
@@ -698,13 +658,13 @@ const footerThreadAgeLong = {
   comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
 };
 
-function recordedPullRequestShow(checks: string): string {
+function recordedPullRequestShow(checks: string, draft: boolean): string {
   return JSON.stringify({
     recorded: true,
     number: 286,
     url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
     state: "open",
-    draft: false,
+    draft,
     merge: "clean",
     checks,
     headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
@@ -718,9 +678,9 @@ const pullRequestStatus = JSON.stringify({
 });
 
 const recordedPullRequestReplies: Record<string, string> = {
-  [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("passed"),
-  [`session pr status --name=${reviewedSession} --json`]: pullRequestStatus,
-  [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
+  [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", false),
+  [`session pr status --name=${mainSession} --json`]: pullRequestStatus,
+  [`session pr checks --name=${mainSession} --json`]: JSON.stringify([
     {
       name: "ui",
       status: "completed",
@@ -743,9 +703,9 @@ const recordedPullRequestReplies: Record<string, string> = {
 };
 
 const pendingPullRequestReplies: Record<string, string> = {
-  [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("pending"),
-  [`session pr status --name=${reviewedSession} --json`]: pullRequestStatus,
-  [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
+  [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("pending", true),
+  [`session pr status --name=${mainSession} --json`]: pullRequestStatus,
+  [`session pr checks --name=${mainSession} --json`]: JSON.stringify([
     {
       name: "lint et vet",
       status: "completed",
@@ -767,13 +727,6 @@ const pendingPullRequestReplies: Record<string, string> = {
     },
   ]),
 };
-
-const memoryPullRequestReplies = Object.fromEntries(
-  Object.entries(pendingPullRequestReplies).map(([key, reply]) => [
-    key.replace(`--name=${reviewedSession}`, "--name=refonte-api"),
-    reply,
-  ]),
-);
 
 const reviewedCommits = {
   commits: [
@@ -896,70 +849,6 @@ function protocolGitReplies(name: string): Record<string, string> {
   };
 }
 
-const followedSessionReplies = {
-  ...sessionReplies(maquetteProfile),
-  ...sessionListReplies([followedSession]),
-  ...protocolGitReplies(followedSession.name),
-};
-
-const followedMainSession = {
-  ...sessionRow(
-    "hr-286",
-    "",
-    "running",
-    0.48,
-    "Suivi sur le protocole : schéma des messages et tests de contrat.",
-  ),
-  gateways: ["discord"],
-};
-
-const followedMainReplies = {
-  ...sessionReplies(maquetteProfile),
-  ...sessionListReplies([followedMainSession]),
-  ...protocolGitReplies(followedMainSession.name),
-  "health --json": JSON.stringify(followHealth),
-  "device list --json": JSON.stringify({ devices: pairedDevices }),
-  "ui contributions --json": JSON.stringify(gatewayContributions),
-};
-
-function reviewReplies(
-  base: string,
-  branch: string,
-  gitAvailable = true,
-  threads: readonly unknown[] = [],
-): Record<string, string> {
-  return {
-    ...shellReplies,
-    ...sessionListReplies(reviewedSessions),
-    [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
-      ...reviewedChanges,
-      base,
-    }),
-    ...(gitAvailable
-      ? {
-          [`session git --name=${reviewedSession} --json`]: JSON.stringify({
-            ...reviewedGit,
-            base,
-            branch,
-          }),
-        }
-      : {}),
-    [`session changes --name=${reviewedSession} --json --summary`]: JSON.stringify({
-      base,
-      head: reviewedChanges.head,
-      files: [],
-      totals: reviewedChanges.totals,
-      truncated: false,
-    }),
-    [`session commits --name=${reviewedSession} --json`]: JSON.stringify(reviewedCommits),
-    [`session pr show --name=${reviewedSession} --json`]: JSON.stringify({ recorded: false }),
-    [`session pr comments --name=${reviewedSession} --json`]: JSON.stringify(threads),
-    "approve list --json": "[]",
-    "host list --json": "[]",
-    "schedule list --json": "[]",
-  };
-}
-
 interface FleetSession {
   name: string;
   brief: string;
@@ -968,9 +857,11 @@ interface FleetSession {
   branch: string;
   model: string;
   cost: number;
+  costCap?: number;
   state: "waiting" | "working" | "idle";
   activeSeconds: number;
   pullRequest?: number;
+  draft?: boolean;
   checks?: "none" | "pending" | "passed" | "failed" | "action_required";
   issue?: { number: number; checked: number; total: number };
   gateways?: string[];
@@ -988,137 +879,6 @@ interface FleetSession {
   toolAccess?: ToolAccess;
 }
 
-const fleetSessions: FleetSession[] = [
-  {
-    name: "inventaire-protocole",
-    brief: "Inventaire du protocole client",
-    project: "herrscher",
-    host: "local",
-    branch: "feat/protocol-schema",
-    model: "claude-opus-5-5",
-    cost: 1.84,
-    state: "waiting",
-    activeSeconds: 40,
-    pullRequest: 286,
-    checks: "passed",
-    issue: { number: 276, checked: 3, total: 8 },
-    gateways: ["discord"],
-  },
-  {
-    name: "schema-draft",
-    brief: "Brouillon du schéma",
-    project: "herrscher",
-    host: "local",
-    branch: "",
-    model: "claude-opus-5-5",
-    cost: 0.21,
-    state: "waiting",
-    activeSeconds: 180,
-    parent: "inventaire-protocole",
-  },
-  {
-    name: "inventaire-tui",
-    brief: "Inventaire de la TUI",
-    project: "herrscher",
-    host: "local",
-    branch: "",
-    model: "claude-opus-5-5",
-    cost: 0.17,
-    state: "working",
-    activeSeconds: 540,
-    parent: "inventaire-protocole",
-  },
-  {
-    name: "migration-etat-daemon",
-    agent: "codex",
-    pullRequest: 279,
-    brief: "Migrer l’état legacy du daemon",
-    project: "herrscher",
-    host: "build1",
-    branch: "feat/state-format-v2",
-    model: "gpt-5.5",
-    cost: 2.1,
-    state: "working",
-    activeSeconds: 720,
-  },
-  {
-    name: "synchro-studio-roblox",
-    gateways: ["telegram"],
-    brief: "Synchro du studio Roblox",
-    project: "neublox",
-    host: "local",
-    branch: "feat/studio-sync",
-    model: "claude-opus-5-5",
-    cost: 0.62,
-    state: "waiting",
-    activeSeconds: 360,
-  },
-  {
-    name: "mesure-jetons-contexte",
-    agent: "grok",
-    brief: "Mesure des jetons de contexte",
-    project: "herrscher",
-    host: "local",
-    branch: "feat/context-budget",
-    model: "grok-4",
-    cost: 0.31,
-    state: "idle",
-    activeSeconds: 3180,
-  },
-  {
-    name: "clippy-vogt-interface",
-    agent: "codex",
-    pullRequest: 284,
-    checks: "failed",
-    gateways: ["discord"],
-    brief: "Clippy sur vogt-interface",
-    project: "vogt",
-    host: "build1",
-    branch: "fix/clippy-generated",
-    model: "gpt-5.5",
-    cost: 0.95,
-    state: "idle",
-    activeSeconds: 0,
-  },
-  {
-    name: "premier-run-banc-memoire",
-    agent: "antigravity",
-    pullRequest: 275,
-    brief: "Premier run du banc mémoire",
-    project: "herrscher",
-    host: "local",
-    branch: "feat/membench",
-    model: "gemini-3-pro",
-    cost: 0.2,
-    state: "idle",
-    activeSeconds: 3600,
-  },
-  {
-    name: "modeles-3d-chapeaux",
-    agent: "cursor",
-    brief: "Modèles 3D des chapeaux",
-    project: "karamon",
-    host: "local",
-    branch: "main",
-    model: "composer-2",
-    cost: 0.08,
-    state: "idle",
-    activeSeconds: 50400,
-  },
-  {
-    name: "historique-conversations",
-    gateways: ["discord"],
-    brief: "Historique des conversations",
-    project: "neublox",
-    host: "local",
-    branch: "feat/history",
-    model: "claude-opus-5-5",
-    cost: 0.32,
-    state: "idle",
-    activeSeconds: 86_400,
-  },
-];
-
 function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "issue"> {
   return {
     ...(session.pullRequest === undefined
@@ -1127,7 +887,7 @@ function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "i
           pullRequest: {
             number: session.pullRequest,
             state: "open",
-            draft: false,
+            draft: session.draft ?? false,
             ...(session.checks === undefined ? {} : { checks: session.checks }),
           },
         }),
@@ -1135,9 +895,7 @@ function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "i
   };
 }
 
-type SecondsAgo = (seconds: number) => string;
-
-function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
+function fleetRow(session: FleetSession): SessionRow {
   const row = sessionRow(
     session.name,
     session.parent ?? "",
@@ -1160,21 +918,22 @@ function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
     ...fleetExtras(session),
     usage: {
       ...row.usage,
+      ...(session.costCap === undefined ? {} : { cost_cap: session.costCap }),
       ...(session.turns === undefined ? {} : { turns: session.turns }),
       ...(session.toolCalls === undefined ? {} : { tool_calls: session.toolCalls }),
       ...(session.messages === undefined ? {} : { messages: session.messages }),
       ...(session.lastReply === undefined ? {} : { last_reply: session.lastReply }),
-      started_at: ago(session.activeSeconds),
+      started_at: secondsAgo(session.activeSeconds),
     },
   };
 }
 
-function fleetReading(session: FleetSession, ago: SecondsAgo) {
+function fleetReading(session: FleetSession) {
   return {
     name: session.name,
     state: session.state,
     cost: session.cost,
-    last_ts: ago(session.activeSeconds),
+    last_ts: secondsAgo(session.activeSeconds),
     vendor: session.agent ?? "claude",
   };
 }
@@ -1193,16 +952,10 @@ function fleetInfo(session: FleetSession) {
   };
 }
 
-const fleetSessionRows = fleetSessions.map((session) => fleetRow(session, secondsAgo));
-
-const fleetOverview = fleetSessions.map((session) => fleetReading(session, secondsAgo));
-
-const fleetSessionInfos = fleetSessions.map(fleetInfo);
-
 const fleetApprovals = [
   {
     id: "approbation-protocole",
-    session: "inventaire-protocole",
+    session: mainSession,
     tool: "Bash",
     subject: "go test ./core/contracts/... -run Schema",
     age: 40_000_000_000,
@@ -1215,6 +968,11 @@ const fleetApprovals = [
     age: 240_000_000_000,
   },
 ];
+
+const fleetDetails: Record<string, Partial<FleetSession>> = {
+  [mainSession]: { state: "waiting" },
+  "synchro-studio-roblox": { state: "waiting" },
+};
 
 const fleetHosts = [
   {
@@ -1233,38 +991,6 @@ const fleetHosts = [
   },
 ];
 
-const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
-
-function fleetSessionOf(name: string): FleetSession {
-  const session = fleetSessions.find((item) => item.name === name);
-  if (session === undefined) {
-    throw new Error(`session absente de la flotte : ${name}`);
-  }
-  return session;
-}
-
-const reviewedFleetSession = fleetSessionOf(reviewedSession);
-
-const reviewQueue = [reviewedFleetSession];
-
-const reviewQueueRows: SessionRow[] = reviewQueue.map((session) => {
-  const row = sessionRow(session.name, "", "running", 0, session.brief);
-  return {
-    ...row,
-    agent: "",
-    project: session.project,
-    branch: session.branch,
-    ...fleetExtras(session),
-    task: session.brief,
-    usage: { ...row.usage, started_at: "" },
-  };
-});
-
-const reviewQueueOverview = reviewQueue.map((session) => ({
-  name: session.name,
-  title: reviewedPullRequestTitle,
-}));
-
 const galleryRailProfile = {
   ...maquetteProfile,
   rail: {
@@ -1274,17 +1000,11 @@ const galleryRailProfile = {
   },
 };
 
-const protocolNowMs = Date.parse("2026-12-16T14:08:40Z");
-
-function protocolSecondsAgo(seconds: number): string {
-  return new Date(protocolNowMs - seconds * 1000).toISOString();
-}
-
-const hourSeconds = 3600;
+const hourSeconds = hourMs / 1000;
 
 const protocolSessions: FleetSession[] = [
   {
-    name: "protocole-client",
+    name: mainSession,
     brief:
       "Inventaire du protocole client : lister ce que chaque client lit, puis proposer le schéma JSON neutre.",
     task: "Inventaire du protocole client",
@@ -1294,7 +1014,7 @@ const protocolSessions: FleetSession[] = [
     model: "claude-opus-5-5",
     effort: "high",
     account: "Personnel",
-    cost: 1.42,
+    cost: 1.84,
     state: "working",
     activeSeconds: 40,
     pullRequest: 286,
@@ -1305,7 +1025,7 @@ const protocolSessions: FleetSession[] = [
       {
         name: "lecture-gateways",
         status: "replied",
-        ended_at: protocolSecondsAgo(20 * hourSeconds),
+        ended_at: secondsAgo(20 * hourSeconds),
         duration_ms: 161_000,
         cost: 0.12,
       },
@@ -1325,7 +1045,7 @@ const protocolSessions: FleetSession[] = [
     toolCalls: 3,
     contextTokens: 46_000,
     toolAccess: "read_only",
-    parent: "protocole-client",
+    parent: mainSession,
   },
   {
     name: "schema-draft",
@@ -1338,7 +1058,7 @@ const protocolSessions: FleetSession[] = [
     cost: 0.31,
     state: "waiting",
     activeSeconds: 150,
-    parent: "protocole-client",
+    parent: mainSession,
   },
   {
     name: "revue-schema",
@@ -1351,7 +1071,7 @@ const protocolSessions: FleetSession[] = [
     state: "idle",
     activeSeconds: 10,
     turns: 0,
-    parent: "protocole-client",
+    parent: mainSession,
   },
   {
     name: "migration-etat-daemon",
@@ -1468,39 +1188,24 @@ const protocolSessions: FleetSession[] = [
   },
 ];
 
-const protocolProjects = [
-  { name: "herrscher", abbrev: "HR", repos: [] },
-  { name: "neublox", abbrev: "NB", repos: [] },
-  { name: "vogt", abbrev: "VG", repos: [] },
-  { name: "karamon", abbrev: "KM", repos: [] },
-];
+const protocolPins = [mainSession, "migration-etat-daemon"];
 
-const protocolPins = ["protocole-client", "migration-etat-daemon"];
+function fleetReplies(sessions: readonly FleetSession[]): Record<string, string> {
+  return {
+    "session list --json": JSON.stringify(sessions.map(fleetRow)),
+    "session overview": JSON.stringify(sessions.map(fleetReading)),
+    "session info": JSON.stringify(sessions.map(fleetInfo)),
+  };
+}
 
-const protocolSpendBuckets = [
-  { start: "2026-12-16T09:00:00Z", cost: 1.12 },
-  { start: "2026-12-16T10:00:00Z", cost: 0.94 },
-  { start: "2026-12-16T13:00:00Z", cost: 1.98 },
-  { start: "2026-12-16T14:00:00Z", cost: 2.38 },
-];
+function withDetails(details: Record<string, Partial<FleetSession>>): FleetSession[] {
+  return protocolSessions.map((session) => ({ ...session, ...details[session.name] }));
+}
 
 const protocolReplies: Record<string, string> = {
-  ...sessionReplies(
-    galleryRailProfile,
-    protocolSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
-  ),
-  "session overview": JSON.stringify(
-    protocolSessions.map((session) => fleetReading(session, protocolSecondsAgo)),
-  ),
-  "session info": JSON.stringify(protocolSessions.map(fleetInfo)),
-  "usage --range=24h --json": JSON.stringify({
-    ...fleetUsage,
-    at: new Date(protocolNowMs).toISOString(),
-    spend: { ...fleetUsage.spend, buckets: protocolSpendBuckets },
-  }),
-  "project list --json": JSON.stringify(protocolProjects),
+  ...sessionReplies(galleryRailProfile),
+  ...fleetReplies(protocolSessions),
   "host list --json": JSON.stringify(fleetHosts),
-  "schedule list --json": "[]",
   "health --json": JSON.stringify({
     ...health,
     checks: [...healthChecks, gateway("discord", "Discord #protocole", "ok")],
@@ -1536,7 +1241,7 @@ const protocolReplies: Record<string, string> = {
 };
 
 const threadDetails: Record<string, Partial<FleetSession>> = {
-  "protocole-client": { state: "waiting", contextTokens: 82_000 },
+  [mainSession]: { state: "waiting", contextTokens: 82_000 },
   "inventaire-tui": { messages: 14, lastReply: "6 messages dans le TUI, 8 dans le web." },
   "schema-draft": {
     activeSeconds: 300,
@@ -1545,24 +1250,13 @@ const threadDetails: Record<string, Partial<FleetSession>> = {
   },
 };
 
-const threadSessions = protocolSessions.map((session) => ({
-  ...session,
-  ...threadDetails[session.name],
-}));
-
 const threadReplies: Record<string, string> = {
   ...protocolReplies,
-  "session list --json": JSON.stringify(
-    threadSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
-  ),
-  "session overview": JSON.stringify(
-    threadSessions.map((session) => fleetReading(session, protocolSecondsAgo)),
-  ),
-  "session info": JSON.stringify(threadSessions.map(fleetInfo)),
+  ...fleetReplies(withDetails(threadDetails)),
   "approve list --json": JSON.stringify([
     {
       id: "approbation-essais",
-      session: "protocole-client",
+      session: mainSession,
       tool: "Bash",
       subject: "go test ./core/contracts/... -run Schema",
       age: 40_000_000_000,
@@ -1577,36 +1271,64 @@ const threadReplies: Record<string, string> = {
   ]),
 };
 
-function reviewSidebarReplies(
-  rows: readonly unknown[],
-  overviews: readonly unknown[],
+function reviewReplies(
+  base: string,
+  branch: string,
+  threads: readonly unknown[] = [],
 ): Record<string, string> {
   return {
-    "session list --json": JSON.stringify(rows),
-    "session overview": JSON.stringify(overviews),
-    "session info": JSON.stringify(fleetSessionInfos),
-    "usage --range=24h --json": JSON.stringify(fleetUsage),
-    "project list --json": JSON.stringify(fleetProjects),
+    ...protocolReplies,
+    [`session changes --name=${mainSession} --json`]: JSON.stringify({ ...reviewedChanges, base }),
+    [`session git --name=${mainSession} --json`]: JSON.stringify({ ...reviewedGit, base, branch }),
+    [`session changes --name=${mainSession} --json --summary`]: JSON.stringify({
+      base,
+      head: reviewedChanges.head,
+      files: [],
+      totals: reviewedChanges.totals,
+      truncated: false,
+    }),
+    [`session commits --name=${mainSession} --json`]: JSON.stringify(reviewedCommits),
+    [`session pr show --name=${mainSession} --json`]: JSON.stringify({ recorded: false }),
+    [`session pr comments --name=${mainSession} --json`]: JSON.stringify(threads),
   };
 }
 
-const memoryTurns: Record<string, FixtureFrame[]> = {
-  "refonte-api": [
-    { t: "human", who: "Shan", text: "Résume le protocole client.", attachments: [] },
-    { t: "chunk", text: "Je lis le protocole et je reviens avec le résumé." },
-    {
-      t: "reply",
-      text: "",
-      done: true,
-      outcome: "",
-      cost: 1.84,
-      injected: [
-        { part: "skills", tokens: 40, items: 5 },
-        { part: "memory", tokens: 2100, items: 12 },
-      ],
-    },
-  ],
+function withoutReply(replies: Record<string, string>, command: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(replies).filter(([key]) => key !== command));
+}
+
+const reviewQueue = protocolSessions.filter(({ name }) => name === mainSession);
+
+const reviewQueueRows: SessionRow[] = reviewQueue.map((session) => {
+  const row = fleetRow(session);
+  return { ...row, agent: "", usage: { ...row.usage, cost: 0, started_at: "" } };
+});
+
+const reviewQueueOverview = reviewQueue.map(({ name }) => ({
+  name,
+  title: reviewedPullRequestTitle,
+}));
+
+const reviewModeReplies = {
+  ...reviewReplies(footerBase, footerBranch, [footerThread]),
+  ...recordedPullRequestReplies,
+  "session list --json": JSON.stringify(reviewQueueRows),
+  "session overview": JSON.stringify(reviewQueueOverview),
 };
+
+const mainDetails: Record<string, Partial<FleetSession>> = {
+  ...threadDetails,
+  [mainSession]: { ...threadDetails[mainSession], costCap: 5, draft: true, checks: "pending" },
+};
+
+const mainReplies: Record<string, string> = {
+  ...threadReplies,
+  ...fleetReplies(withDetails(mainDetails)),
+  ...pendingPullRequestReplies,
+  ...protocolGitReplies(mainSession),
+};
+
+const unavailableGit = `session git --name=${mainSession} --json`;
 
 const triageSession = "pixel";
 
@@ -1652,37 +1374,39 @@ const galleryShellReplies = {
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
-    session: reviewedSession,
-    replies: {
-      ...followedSessionReplies,
-      ...sessionListReplies([
-        {
-          ...followedSession,
-          pullRequest: { number: 286, state: "open", draft: false, checks: "pending" },
-          issue: { number: 276, checked: 3, total: 8 },
-        },
-      ]),
-      ...pendingPullRequestReplies,
-    },
+    session: mainSession,
+    pinned: protocolPins,
+    events: threadTurns,
+    replies: mainReplies,
   },
   SessionSuivre: {
     kind: "session",
-    session: followedMainSession.name,
+    session: mainSession,
+    pinned: protocolPins,
     overlay: { follow: true },
-    replies: followedMainReplies,
+    events: threadTurns,
+    replies: {
+      ...mainReplies,
+      "health --json": JSON.stringify(followHealth),
+      "device list --json": JSON.stringify({ devices: pairedDevices }),
+    },
   },
   SurfacePicker: {
     kind: "session",
-    session: "inventaire-protocole",
+    session: mainSession,
+    pinned: protocolPins,
     overlay: { surfaces: true },
-    replies: followedSessionReplies,
+    events: threadTurns,
+    replies: mainReplies,
   },
   NouvelleSessionBranche: {
     kind: "session",
-    session: "inventaire-protocole",
+    session: mainSession,
+    pinned: protocolPins,
     overlay: { newSession: true, branch: true },
+    events: threadTurns,
     replies: {
-      ...followedSessionReplies,
+      ...mainReplies,
       "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
     },
   },
@@ -1712,82 +1436,64 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
-      ...sessionListReplies(
-        reviewedSessions
-          .slice(0, 1)
-          .map((row) => ({ ...row, name: "herrscher", project: "herrscher", task: "" })),
-      ),
+      ...sessionListReplies([executionSession]),
     },
   },
   ReviewLongBranch: {
     kind: "session",
-    session: reviewedSession,
+    session: mainSession,
     replies: reviewReplies(longReviewedBase, longReviewedBranch),
   },
   ReviewFooter: {
     kind: "view",
     view: "review",
     params: reviewRoute("changes").params,
-    session: reviewedSession,
-    replies: {
-      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
-      "ui contributions --json": JSON.stringify(fleetBrands),
-    },
+    session: mainSession,
+    pinned: protocolPins,
+    replies: reviewReplies(footerBase, footerBranch, [footerThread]),
   },
   ModeRevue: {
     kind: "view",
     view: "review",
     params: reviewRoute("revue").params,
-    session: reviewedSession,
-    replies: {
-      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
-      ...recordedPullRequestReplies,
-    },
+    session: mainSession,
+    pinned: protocolPins,
+    replies: reviewModeReplies,
   },
   ModeRevueAgeLong: {
     kind: "view",
     view: "review",
     params: reviewRoute("revue").params,
-    session: reviewedSession,
+    session: mainSession,
+    pinned: protocolPins,
     replies: {
-      ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
-      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
-      ...recordedPullRequestReplies,
+      ...reviewModeReplies,
+      [`session pr comments --name=${mainSession} --json`]: JSON.stringify([footerThreadAgeLong]),
     },
   },
   ReviewGitUnavailable: {
     kind: "session",
-    session: reviewedSession,
-    refused: [`session git --name=${reviewedSession} --json`],
-    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
+    session: mainSession,
+    refused: [unavailableGit],
+    replies: withoutReply(reviewReplies(reviewedChanges.base, reviewedGit.branch), unavailableGit),
   },
   ReviewOpen: {
     kind: "view",
     view: "review",
     params: reviewRoute("changes").params,
-    session: reviewedSession,
-    replies: {
-      ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
-      "ui contributions --json": JSON.stringify(fleetBrands),
-    },
+    session: mainSession,
+    pinned: protocolPins,
+    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, [footerThread]),
   },
   Flotte: {
     kind: "view",
     view: "fleet",
+    pinned: protocolPins,
     replies: {
-      ...shellReplies,
-      "session list --json": JSON.stringify(fleetSessionRows),
-      "session overview": JSON.stringify(fleetOverview),
-      "session info": JSON.stringify(fleetSessionInfos),
-      "usage --range=24h --json": JSON.stringify(fleetUsage),
-      "host list --json": JSON.stringify(fleetHosts),
-      "schedule list --json": "[]",
+      ...protocolReplies,
+      ...fleetReplies(withDetails(fleetDetails)),
       "approve list --json": JSON.stringify(fleetApprovals),
       "approve granted --json": JSON.stringify({ granted: 14 }),
-      "ui contributions --json": JSON.stringify(fleetBrands),
     },
   },
   SessionSousAgents: {
@@ -1810,7 +1516,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   SubagentsSalon: {
     kind: "subagents",
-    parent: "protocole-client",
+    parent: mainSession,
     focus: "",
     mode: "salon",
     events: salonTurns,
@@ -1819,7 +1525,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   SubagentsFil: {
     kind: "subagents",
-    parent: "protocole-client",
+    parent: mainSession,
     focus: "inventaire-tui",
     mode: "fil",
     events: threadTurns,
@@ -1828,7 +1534,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   SubagentsLignee: {
     kind: "subagents",
-    parent: "protocole-client",
+    parent: mainSession,
     focus: "inventaire-tui",
     mode: "lignee",
     events: salonTurns,
@@ -1837,24 +1543,10 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   SessionMemoire: {
     kind: "session",
-    session: "refonte-api",
-    events: memoryTurns,
-    replies: {
-      ...sessionReplies(maquetteProfile, memorySessionRows),
-      ...memoryPullRequestReplies,
-      ...protocolGitReplies("refonte-api"),
-      "session info": JSON.stringify([
-        {
-          Name: "refonte-api",
-          Model: "claude-opus-5-5",
-          Effort: "high",
-          Project: "herrscher",
-          Dir: "/w/refonte-api",
-          ContextTokens: 0,
-          ContextWindow: 0,
-        },
-      ]),
-    },
+    session: mainSession,
+    pinned: protocolPins,
+    events: threadTurns,
+    replies: mainReplies,
   },
   ModeImages: {
     kind: "contributed",
@@ -1870,7 +1562,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     unanswered: triageUnanswered,
   },
   ...pageScreens({
-    replies: { ...shellReplies, ...sessionListReplies(reviewedSessions) },
+    replies: { ...shellReplies, ...fleetReplies(protocolSessions) },
     health,
     agents: agentChoices,
     agentProfile: rinProfile,

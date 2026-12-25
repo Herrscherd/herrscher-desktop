@@ -135,7 +135,6 @@
       "maquette": "design/maquettes/Main.dc.html",
       "route": "/?fixture=SessionMemoire",
       "ready": "session-memory",
-      "note": "En cours : les lignes « Coût » (data-fid session-cost) et « Mémoire » (data-fid session-memory), les titres Checks et Session (session-checks, session-title) et le bloc Git (session-git) servent de points de mesure, posés dans la maquette et dans l’app. Le bloc Git (branche, pastilles, carte Modifiés, boutons Commit, Pousser, Prête), le séparateur, les Checks de la PR #286 (fixture refonte-api) puis Session suivent l’ordre et les espacements de la maquette (gaps en tokens, pastilles md, carte à 4 px de padding). Les mesures sont relevées par la CI sur le commit de tête. Le banc compte en plus un décalage de 44 px : la maquette pose le panneau sous une barre supérieure de 44 px qui couvre toute la zone principale, l’app non. C’est un écart de shell, hors du panneau, qui reste ouvert. La carte Modifiés affiche ses lignes à partir de session changes --json --summary, qui renvoie files. En cours, une erreur de mesure fait échouer le job ; seuls les écarts mesurés ne le font pas échouer.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -178,11 +177,11 @@
       "untruncated": [],
       "oneLine": [],
       "apart": [
-        "session-row-inventaire-protocole-branch",
-        "session-row-inventaire-protocole-agents",
-        "session-row-inventaire-protocole-pr",
-        "session-row-inventaire-protocole-issue",
-        "session-row-inventaire-protocole-host"
+        "session-row-hr-286-branch",
+        "session-row-hr-286-agents",
+        "session-row-hr-286-pr",
+        "session-row-hr-286-issue",
+        "session-row-hr-286-host"
       ]
     },
     {

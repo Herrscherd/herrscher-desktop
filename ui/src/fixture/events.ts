@@ -3,6 +3,8 @@ import type { ToolCallState } from "../protocol/types";
 
 export type FixtureFrame = { t: string } & Record<string, unknown>;
 
+export const mainSession = "hr-286";
+
 function at(hour: number, minute: number, second = 0): number {
   return Date.UTC(2026, 11, 16, hour, minute, second);
 }
@@ -56,7 +58,7 @@ const inventoryRequest = human(
 );
 
 export const salonTurns: Record<string, FixtureFrame[]> = {
-  "protocole-client": [
+  [mainSession]: [
     inventoryRequest,
     chunk(
       "Je découpe : @inventaire-tui lit les clients, @schema-draft prépare le schéma dès que la liste est figée. @revue-schema relira à la fin.",
@@ -139,7 +141,7 @@ function toolRuns(id: string, tools: readonly FixtureTool[]): FixtureFrame[] {
 }
 
 export const threadTurns: Record<string, FixtureFrame[]> = {
-  "protocole-client": [
+  [mainSession]: [
     inventoryRequest,
     ...toolRuns("inventaire", [
       { tool: "Grep", detail: "wire.", from: at(14, 2, 10), to: at(14, 2, 14) },
