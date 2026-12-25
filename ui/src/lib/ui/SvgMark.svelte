@@ -15,7 +15,7 @@ const named = $derived(label === "" ? { "aria-hidden": true } : { role: "img", "
 </script>
 
 {#if ink !== null}
-  <span class="ink" style:--on-light={ink.onLight} style:--on-dark={ink.onDark} style:width="{size}px" style:height="{size}px" style:--mark={`url("${source}")`} {...named}></span>
+  <span class="ink" style:width="{size}px" style:height="{size}px" style:--mark={`url("${source}")`} style:background={ink} {...named}></span>
 {:else}
   <img class="mark" src={source} width={size} height={size} alt={label} />
 {/if}
@@ -28,7 +28,6 @@ const named = $derived(label === "" ? { "aria-hidden": true } : { role: "img", "
   }
 
   .ink {
-    background: light-dark(var(--on-light), var(--on-dark));
     mask: var(--mark) center / 100% 100% no-repeat;
     -webkit-mask: var(--mark) center / 100% 100% no-repeat;
   }

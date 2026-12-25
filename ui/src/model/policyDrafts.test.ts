@@ -20,6 +20,11 @@ const host: HostRow = {
   whenFull: "wait",
   projects: ["api", "web"],
   allProjects: false,
+  sessions: null,
+  ephemeral: false,
+  hourlyPrice: null,
+  startAt: null,
+  startable: false,
 };
 
 describe("draftsFor", () => {

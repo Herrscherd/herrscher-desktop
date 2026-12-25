@@ -50,7 +50,7 @@ import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
 import { type SideTab, subagentIn, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
-import { threadRows, threadState } from "../model/threads";
+import { leadState, threadRows, threadState } from "../model/threads";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
@@ -177,10 +177,13 @@ const linkStates = $derived(followed.map((name) => salon.links[name]));
 const principalState = $derived(
   parentSession === null
     ? "unknown"
-    : threadState(parentSession, {
-        overview: workspace.overviewOf(parent)?.state ?? null,
-        awaiting: workspace.approvals.some((approval) => approval.session === parent),
-      }),
+    : leadState(
+        threadState(parentSession, {
+          overview: workspace.overviewOf(parent)?.state ?? null,
+          awaiting: workspace.approvals.some((approval) => approval.session === parent),
+        }),
+        threads,
+      ),
 );
 
 $effect(() => {

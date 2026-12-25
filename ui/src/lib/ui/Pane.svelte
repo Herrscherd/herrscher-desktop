@@ -75,7 +75,7 @@ const focus = $derived(focusable ? { tabindex: -1 } : {});
   :global(header.top[data-wrapped]) {
     height: auto;
     min-height: 44px;
-    padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+    padding: var(--space-7) var(--space-8) var(--space-8) var(--space-16);
     border-bottom: 0;
     box-shadow: inset 0 -1px 0 var(--line);
     flex-wrap: wrap;

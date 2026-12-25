@@ -744,6 +744,7 @@ mod tests {
         let left = dead.stage(&source).map_err(|error| told(&error))?;
         dead.hand_over(slice::from_ref(&left.path));
         drop(dead);
+        fs::create_dir(desk.staging.root.join(format!("{RUN_PREFIX}unlocked")))?;
         let living = Staging::under(desk.staging.root.clone());
         let read = living.stage(&source).map_err(|error| told(&error))?;
         desk.staging.sweep();

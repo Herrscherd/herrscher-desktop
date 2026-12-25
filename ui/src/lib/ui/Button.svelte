@@ -4,6 +4,7 @@ import DisclosureChevron from "./DisclosureChevron.svelte";
 import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import type { Tone } from "./tone";
 
 interface Props extends Fidable {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
@@ -12,6 +13,7 @@ interface Props extends Fidable {
   iconSize?: 12 | 13 | 14 | 16;
   iconStrokeWidth?: 1.75 | 2;
   iconEndSize?: 11 | 12 | undefined;
+  iconEndTone?: Tone | undefined;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
@@ -43,6 +45,7 @@ let {
   iconSize,
   iconStrokeWidth = 1.75,
   iconEndSize = undefined,
+  iconEndTone = undefined,
   loose = false,
   iconBleed = false,
   insetStart = false,
@@ -105,7 +108,7 @@ const descriptionId = `${uid}-description`;
   {#if disclosureOpen !== undefined}
     <DisclosureChevron open={disclosureOpen} size={glyphSize} />
   {:else if iconEnd}
-    <Icon glyph={iconEnd} size={iconEndSize ?? glyphSize} tone={iconEndSize === undefined ? undefined : "di"} />
+    <Icon glyph={iconEnd} size={iconEndSize ?? glyphSize} tone={iconEndTone} />
   {/if}
   {#if description !== undefined}
     <span id={descriptionId} hidden>{description}</span>

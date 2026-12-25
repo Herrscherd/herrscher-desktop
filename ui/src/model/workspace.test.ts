@@ -2078,6 +2078,24 @@ describe("Workspace signals", () => {
     expect(callsTo("usage")[0]?.[0]).toEqual(["usage", "--range=24h", "--json"]);
   });
 
+  it("keeps counting today's spend of a session archived since", async () => {
+    const now = Date.now();
+    listed = [{ ...row, status: "archived" }];
+    scriptedReplies.usage = replyWith(
+      JSON.stringify({
+        at: "x",
+        range: "24h",
+        spend: { cost: 4, buckets: [{ start: new Date(now).toISOString(), cost: 4 }] },
+        limits: {},
+      }),
+    );
+    await workspace.refresh();
+    workspace.now = now;
+    workspace.daemonClock.observe(now, now, true);
+    expect(workspace.sessions.map((session) => session.status)).toEqual(["archived"]);
+    expect(workspace.spendToday).toBe(4);
+  });
+
   it("keeps a failed signal visible and clears it at the next readable reply", async () => {
     scriptedReplies.usage = unreachable;
     await workspace.refresh();
@@ -2864,6 +2882,13 @@ describe("Workspace approval details and answers", () => {
     expect(workspace.answeringApproval).toBeNull();
   });
 
+  it("frees the answers when sending one throws", async () => {
+    const approval = await listingApproval(approvalJson);
+    daemon.runCommand.mockRejectedValueOnce(new Error("pont coupé"));
+    await workspace.answerApproval(approval, "once").catch(() => undefined);
+    expect(workspace.answeringApproval).toBeNull();
+  });
+
   it("forgets the details of an approval the list no longer shows", async () => {
     await listingApproval(approvalJson);
     follows[0]?.emit({ t: "approval_risk", value: "a1", text: "low", seq: 1 });
@@ -2904,7 +2929,7 @@ describe("Workspace granted approvals today", () => {
   it("reads the number of approvals granted today", async () => {
     scriptedReplies["approve granted"] = replyWith('{"granted":14}');
     await workspace.refresh();
-    expect(workspace.grantedToday).toBe(14);
+    expect(workspace.grantedToday?.total).toBe(14);
   });
 
   it("keeps the count unknown when the daemon refuses the read", async () => {
@@ -2924,7 +2949,7 @@ describe("Workspace granted approvals today", () => {
     await workspace.refresh();
     await vi.advanceTimersByTimeAsync(5000);
     expect(grantedCalls()).toBe(1);
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
     await vi.advanceTimersByTimeAsync(55000);
     expect(grantedCalls()).toBe(2);
   });
@@ -2940,7 +2965,7 @@ describe("Workspace granted approvals today", () => {
     await newer;
     releaseOlder(replyWith('{"granted":1}'));
     await older;
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
   });
 
   it("reads the count again right after an answer", async () => {
@@ -2954,7 +2979,7 @@ describe("Workspace granted approvals today", () => {
     scriptedReplies.approve = replyWith("[]");
     scriptedReplies["approve granted"] = replyWith('{"granted":2}');
     await workspace.answerApproval(approval, "session");
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
   });
 });
 

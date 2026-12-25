@@ -11,7 +11,7 @@ import type { Registry } from "../model/registry.svelte";
 import { clockReading } from "../model/time";
 import type { SendNotice } from "../model/workspace.svelte";
 import GatewayMark from "./GatewayMark.svelte";
-import { gatewayPlace } from "./gatewayPlace";
+import { gatewayPlace, gatewayPlaceName } from "./gatewayPlace";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import { toolLook } from "./toolLook";
 
@@ -127,10 +127,10 @@ function onkeydown(event: KeyboardEvent) {
       <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
       <Spacer />
       {#each gateways as gateway (gateway)}
-        {@const { surface, channel } = gatewayPlace(gatewayChecks, gateway)}
+        {@const { surface } = gatewayPlace(gatewayChecks, gateway)}
         <Stack direction="row" align="center" gapCss="var(--space-4)">
           <GatewayMark svg={registry.brandMark(gateway)} size={11} label={surface} />
-          <Text size="xs" tone="di">{t("approval.alsoOn", { gateway: channel === "" ? surface : channel })}</Text>
+          <Text size="xs" tone="di">{t("approval.alsoOn", { place: gatewayPlaceName(gatewayChecks, gateway) })}</Text>
         </Stack>
       {/each}
     {/if}

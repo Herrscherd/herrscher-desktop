@@ -21,12 +21,13 @@ let {
 
 const clamped = $derived(Math.min(1, Math.max(0, value)));
 const autoTone = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : "pri");
+const percent = $derived(Math.round(clamped * 100));
 const tone = $derived(fill === "auto" ? autoTone : fill);
 </script>
 
 {#if decorative}
   <span class="progress" class:grow class:fluid aria-hidden="true" style:width={grow ? undefined : `${width}px`}>
-    <span class="fill" data-variant={tone} style:width="{clamped * 100}%"></span>
+    <span class="fill" data-variant={tone} style:width="{percent}%"></span>
   </span>
 {:else}
   <span
@@ -37,10 +38,10 @@ const tone = $derived(fill === "auto" ? autoTone : fill);
     aria-label={label}
     aria-valuemin={0}
     aria-valuemax={100}
-    aria-valuenow={Math.round(clamped * 100)}
+    aria-valuenow={percent}
     style:width={grow ? undefined : `${width}px`}
   >
-    <span class="fill" data-variant={tone} style:width="{clamped * 100}%"></span>
+    <span class="fill" data-variant={tone} style:width="{percent}%"></span>
   </span>
 {/if}
 

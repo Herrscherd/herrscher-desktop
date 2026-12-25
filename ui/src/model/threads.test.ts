@@ -6,6 +6,7 @@ import {
   isLive,
   lastSpokeSince,
   launchPoints,
+  leadState,
   listedState,
   type ThreadRow,
   threadRows,
@@ -82,6 +83,29 @@ describe("threadState", () => {
     expect(isLive("ready")).toBe(false);
     expect(isLive("done")).toBe(false);
     expect(isLive("paused")).toBe(false);
+  });
+});
+
+describe("leadState", () => {
+  const threadsIn = (overview: "working" | "idle") =>
+    threadRows(
+      [
+        { ...threadOf("running", {}), name: "protocole" },
+        { ...threadOf("running", {}), name: "schema", parent: "protocole" },
+      ],
+      "protocole",
+      () => ({ overview, awaiting: false }),
+    );
+
+  it("keeps a lead between two turns at work while a sub-agent is live", () => {
+    expect(leadState("done", threadsIn("working"))).toBe("working");
+    expect(leadState("done", threadsIn("idle"))).toBe("done");
+  });
+
+  it("never hides an approval, a pause or an unread state of the lead itself", () => {
+    for (const own of ["awaiting", "paused", "archived", "unknown"] as const) {
+      expect(leadState(own, threadsIn("working"))).toBe(own);
+    }
   });
 });
 
