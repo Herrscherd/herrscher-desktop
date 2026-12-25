@@ -13,7 +13,7 @@ interface Props {
 }
 
 let { entries, onopen, onall }: Props = $props();
-const { language, t } = useLocale();
+const { t } = useLocale();
 </script>
 
 {#if entries.length > 0}
@@ -38,7 +38,7 @@ const { language, t } = useLocale();
               <Text size="xs" tone="di" numeric>{durationText(entry.lastTurnMilliseconds, t)}</Text>
             {/if}
             {#if entry.cost !== null}
-              <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
+              <Text size="xs" tone="di" numeric>{formatDollars(entry.cost)}</Text>
             {/if}
             <Button
               variant="ghost"

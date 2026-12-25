@@ -270,9 +270,9 @@ export function toggleSort(sort: FleetSort, key: FleetSortKey): FleetSort {
   return { key, direction: sort.direction === "ascending" ? "descending" : "ascending" };
 }
 
-export function costText(row: FleetRow, language: Language, t: Translate): string {
+export function costText(row: FleetRow, t: Translate): string {
   if (row.cost !== null) {
-    return formatDollars(language, row.cost);
+    return formatDollars(row.cost);
   }
   return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
 }
@@ -295,8 +295,8 @@ export function activityText(
   return activityLabel(activityReading(row.activityAt, daemonNow), language, t);
 }
 
-export function spendText(spend24h: number | null, language: Language, t: Translate): string {
-  return spend24h === null ? t("fleet.kpi.spendUnknown") : formatDollars(language, spend24h);
+export function spendText(spend24h: number | null, t: Translate): string {
+  return spend24h === null ? t("fleet.kpi.spendUnknown") : formatDollars(spend24h);
 }
 
 export function oldestWaitText(

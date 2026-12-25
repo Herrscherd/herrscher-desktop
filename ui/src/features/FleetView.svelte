@@ -330,7 +330,7 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "branch"}
     <Text size="caption" tone="mu" mono title={row.session.branch}>{row.session.branch}</Text>
   {:else if key === "cost"}
-    <Text size="md" tone="tx" numeric>{costText(row, language, t)}</Text>
+    <Text size="md" tone="tx" numeric>{costText(row, t)}</Text>
   {:else}
     {@const strip = gatewayStrip(row.gateways)}
     {@const list = row.gateways.length === 0 ? undefined : t("fleet.gateways.list", { names: row.gateways.join(", ") })}
@@ -384,7 +384,7 @@ function gatewaysOf(session: string): readonly string[] {
         hint={oldestWait ?? undefined}
         hintNumeric
       />
-      <Kpi dense label={t("fleet.kpi.spend")} value={spendText(workspace.spend24h, language, t)} />
+      <Kpi dense label={t("fleet.kpi.spend")} value={spendText(workspace.spend24h, t)} />
       {#if quota !== null}
         <Kpi
           dense
@@ -541,7 +541,7 @@ function gatewaysOf(session: string): readonly string[] {
             <Text as="h3" size="md" weight={500} tone="fg">{t("fleet.spend.title")}</Text>
           {/snippet}
           <Stack direction="row" gap={2} align="baseline" wrap>
-            <Text size="xl" weight={600} tone="fg" numeric>{spendText(workspace.spend24h, language, t)}</Text>
+            <Text size="xl" weight={600} tone="fg" numeric>{spendText(workspace.spend24h, t)}</Text>
             <Text size="xs" tone="di">{t("fleet.spend.window")}</Text>
           </Stack>
           {#each workspace.dailySpend?.gaps ?? [] as gap (gap.key)}
@@ -556,7 +556,7 @@ function gatewaysOf(session: string): readonly string[] {
               height="var(--size-76)"
               bars={spendBuckets.map((bucket) => ({
                 height: barHeight(bucket.cost, spendBuckets),
-                title: formatDollars(language, bucket.cost),
+                title: formatDollars(bucket.cost),
               }))}
             />
             <Stack direction="row" gap={2} align="center">
@@ -571,7 +571,7 @@ function gatewaysOf(session: string): readonly string[] {
               <Text size="xs" tone="mu">{vendorName(vendor.vendor)}</Text>
               <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
               <Spacer />
-              <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>
+              <Text size="xs" tone="mu" numeric>{formatDollars(vendor.cost)}</Text>
             </Stack>
           {/each}
         </Card>

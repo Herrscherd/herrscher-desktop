@@ -75,7 +75,7 @@ export function paintFor(paints: AgentPaints, voice: Voice): AgentPaint {
   if (voice.speaker === "principal") {
     return principalPaint;
   }
-  return paints.get(voice.name) ?? humanPaint;
+  return (voice.speaker === "agent" ? paints.get(voice.name) : undefined) ?? humanPaint;
 }
 
 export function agentPaints(sessions: Session[], root: string): AgentPaints {
