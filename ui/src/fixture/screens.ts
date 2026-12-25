@@ -987,6 +987,7 @@ interface FleetSession {
   toolCalls?: number;
   messages?: number;
   lastReply?: string;
+  lastReplySeconds?: number;
   contextTokens?: number;
   effort?: string;
   account?: string;
@@ -1179,6 +1180,9 @@ function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
       ...(session.toolCalls === undefined ? {} : { tool_calls: session.toolCalls }),
       ...(session.messages === undefined ? {} : { messages: session.messages }),
       ...(session.lastReply === undefined ? {} : { last_reply: session.lastReply }),
+      ...(session.lastReplySeconds === undefined
+        ? {}
+        : { last_reply_at: ago(session.lastReplySeconds) }),
       started_at: ago(session.activeSeconds),
     },
   };
@@ -1560,11 +1564,16 @@ const protocolReplies: Record<string, string> = {
 
 const threadDetails: Record<string, Partial<FleetSession>> = {
   "protocole-client": { state: "waiting", contextTokens: 82_000 },
-  "inventaire-tui": { messages: 14, lastReply: "6 messages dans le TUI, 8 dans le web." },
+  "inventaire-tui": {
+    messages: 14,
+    lastReply: "6 messages dans le TUI, 8 dans le web…",
+    lastReplySeconds: 12,
+  },
   "schema-draft": {
     activeSeconds: 300,
     messages: 5,
     lastReply: "J’attends la liste finale avant d’écrire le schéma.",
+    lastReplySeconds: 120,
   },
 };
 
@@ -1575,6 +1584,7 @@ const threadSessions = protocolSessions.map((session) => ({
 
 const threadReplies: Record<string, string> = {
   ...protocolReplies,
+  "session get-mode --name=protocole-client": "accept-edits",
   "session list --json": JSON.stringify(
     threadSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
   ),
@@ -1588,6 +1598,7 @@ const threadReplies: Record<string, string> = {
       session: "protocole-client",
       tool: "Bash",
       subject: "go test ./core/contracts/... -run Schema",
+      always_rule: "go test",
       age: 40_000_000_000,
     },
     {

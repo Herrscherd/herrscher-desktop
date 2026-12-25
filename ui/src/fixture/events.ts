@@ -22,18 +22,36 @@ function assignment(text: string, sentAt: number): FixtureFrame {
   return { ...human("handoff", text, sentAt), delegated: true };
 }
 
-function chunk(text: string, sentAt: number): FixtureFrame {
-  return { t: "chunk", text, at_ms: sentAt };
+function chunk(text: string, sentAt: number, block?: FixtureTable): FixtureFrame {
+  return { t: "chunk", text, at_ms: sentAt, ...(block === undefined ? {} : { block }) };
 }
 
 function reply(text: string, cost: number, sentAt: number): FixtureFrame {
   return { t: "reply", text, done: true, outcome: "", cost, at_ms: sentAt };
 }
 
+interface FixtureMeasures {
+  added?: number;
+  removed?: number;
+  paths?: string[];
+  results?: number;
+  files?: number;
+  lines?: number;
+}
+
+type FixtureCell = string | boolean | { text: string; tone: "ok" | "err" };
+
+interface FixtureTable {
+  type: "hx.table";
+  title: string;
+  columns: string[];
+  rows: FixtureCell[][];
+}
+
 function toolFrame(
   t: "status" | "tool_done",
   state: ToolCallState,
-  call: { id: string; tool: string; detail: string; added?: number; removed?: number },
+  call: { id: string; tool: string; detail: string } & FixtureMeasures,
   sentAt: number,
 ): FixtureFrame {
   return {
@@ -53,9 +71,9 @@ function toolDone(
   tool: string,
   detail: string,
   sentAt: number,
-  lines: { added?: number; removed?: number } = {},
+  measures: FixtureMeasures = {},
 ): FixtureFrame {
-  return toolFrame("tool_done", "succeeded", { id, tool, detail, ...lines }, sentAt);
+  return toolFrame("tool_done", "succeeded", { id, tool, detail, ...measures }, sentAt);
 }
 
 const inventoryRequest = human(
@@ -120,19 +138,41 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
   ],
 };
 
-const inventoryReply = [
-  "Le client lit **23 messages**, dont 6 seulement dans le TUI. Trois ne servent plus : je propose de les retirer avec le legacy.",
-  "",
-  "### Messages lus par les clients",
-  "",
-  "| Message | App | TUI | Discord | Verdict |",
-  "| --- | --- | --- | --- | --- |",
-  "| `session.delta` | ✓ | ✓ | ✓ | garder |",
-  "| `approval.request` | ✓ | ✓ | ✓ | garder |",
-  "| `legacy.status_v1` | non | ✓ | non | retirer |",
-].join("\n");
+const kept: FixtureCell = { text: "garder", tone: "ok" };
+const retired: FixtureCell = { text: "retirer", tone: "err" };
 
-interface FixtureTool {
+const inventoryTable: FixtureTable = {
+  type: "hx.table",
+  title: "Messages lus par les clients",
+  columns: ["Message", "App", "TUI", "Discord", "Verdict"],
+  rows: [
+    ["`session.delta`", true, true, true, kept],
+    ["`approval.request`", true, true, true, kept],
+    ["`legacy.status_v1`", false, true, false, retired],
+    ["`legacy.turn_v1`", false, true, false, retired],
+    ["`legacy.approval_v1`", false, true, false, retired],
+    ["`pane.focus`", false, true, false, kept],
+    ["`history.page`", false, true, false, kept],
+    ["`keymap.loaded`", false, true, false, kept],
+    ["`session.snapshot`", true, true, true, kept],
+    ["`session.renamed`", true, true, true, kept],
+    ["`session.archived`", true, true, true, kept],
+    ["`turn.started`", true, true, true, kept],
+    ["`turn.ended`", true, true, true, kept],
+    ["`tool.started`", true, true, true, kept],
+    ["`tool.finished`", true, true, true, kept],
+    ["`approval.resolved`", true, true, true, kept],
+    ["`budget.reached`", true, true, true, kept],
+    ["`notice.posted`", true, true, true, kept],
+    ["`gateway.state`", true, true, false, kept],
+    ["`project.list`", true, true, false, kept],
+    ["`surface.changed`", true, false, false, kept],
+    ["`artifact.update`", true, false, false, kept],
+    ["`cost.tick`", true, false, false, kept],
+  ],
+};
+
+interface FixtureTool extends FixtureMeasures {
   tool: string;
   detail: string;
   from: number;
@@ -140,9 +180,9 @@ interface FixtureTool {
 }
 
 function toolRuns(id: string, tools: readonly FixtureTool[]): FixtureFrame[] {
-  return tools.flatMap(({ tool, detail, from, to }, index) => [
+  return tools.flatMap(({ tool, detail, from, to, ...measures }, index) => [
     toolStarted(`${id}-${index}`, tool, detail, from),
-    toolDone(`${id}-${index}`, tool, detail, to),
+    toolDone(`${id}-${index}`, tool, detail, to, measures),
   ]);
 }
 
@@ -150,12 +190,20 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
   "protocole-client": [
     inventoryRequest,
     ...toolRuns("inventaire", [
-      { tool: "Grep", detail: "wire.", from: at(14, 2, 10), to: at(14, 2, 14) },
+      {
+        tool: "Grep",
+        detail: "wire.",
+        from: at(14, 2, 10),
+        to: at(14, 2, 14),
+        paths: ["desktop/", "gateways/"],
+        results: 38,
+      },
       {
         tool: "Read",
         detail: "gateways/discord/events.go",
         from: at(14, 2, 18),
         to: at(14, 2, 19),
+        files: 10,
       },
       { tool: "Read", detail: "desktop/tui/client.go", from: at(14, 2, 24), to: at(14, 2, 25) },
       { tool: "Read", detail: "core/contracts/events.go", from: at(14, 2, 32), to: at(14, 2, 33) },
@@ -173,22 +221,45 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
         detail: "docs/protocol/inventory.md",
         from: at(14, 4, 40),
         to: at(14, 4, 51),
+        added: 184,
       },
     ]),
-    chunk(inventoryReply, at(14, 7)),
+    chunk(
+      "Le client lit **23 messages**, dont 6 seulement dans le TUI. Trois ne servent plus : je propose de les retirer avec le legacy.",
+      at(14, 7),
+      inventoryTable,
+    ),
     toolStarted("essais", "Bash", "go test ./core/contracts/... -run Schema", at(14, 8)),
   ],
   "inventaire-tui": [
-    human(
-      "Claude",
+    assignment(
       "@inventaire-tui lis le client TUI et liste chaque message du protocole qu’il consomme, avec le fichier et la ligne. Lecture seule, rends-moi un tableau.",
       at(14, 3, 10),
     ),
     chunk("Compris. Je pars de `desktop/tui/`, puis je remonte vers les contrats.", at(14, 3, 20)),
     ...toolRuns("lecture", [
-      { tool: "Grep", detail: "wire.", from: at(14, 3, 30), to: at(14, 3, 32) },
-      { tool: "Read", detail: "tui/model/session.go", from: at(14, 3, 40), to: at(14, 3, 41) },
-      { tool: "Read", detail: "tui/model/approval.go", from: at(14, 3, 50), to: at(14, 3, 51) },
+      {
+        tool: "Grep",
+        detail: "wire.",
+        from: at(14, 3, 30),
+        to: at(14, 3, 32),
+        paths: ["desktop/tui"],
+        results: 17,
+      },
+      {
+        tool: "Read",
+        detail: "tui/model/session.go",
+        from: at(14, 3, 40),
+        to: at(14, 3, 41),
+        lines: 412,
+      },
+      {
+        tool: "Read",
+        detail: "tui/model/approval.go",
+        from: at(14, 3, 50),
+        to: at(14, 3, 51),
+        lines: 188,
+      },
     ]),
     reply("", 0.12, at(14, 4)),
     human(
