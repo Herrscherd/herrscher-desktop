@@ -2,6 +2,8 @@
 import { useLocale } from "../i18n/context";
 import {
   Chip,
+  Field,
+  Fields,
   Kpi,
   ListItem,
   Monogram,
@@ -22,6 +24,7 @@ import {
   learnedSkillsAwaitingApproval,
   type SkillFilter,
   type SkillOption,
+  skillOriginText,
   skillQualifiers,
   skillStateKey,
   skillTint,
@@ -55,16 +58,6 @@ const filterOptions = $derived<{ value: SkillFilter; label: string }[]>([
   { value: "learned", label: t("skills.filter.learned") },
   { value: "installed", label: t("skills.filter.installed") },
 ]);
-
-function originLabel(skill: SkillOption): string {
-  if (skill.origin === "learned") {
-    return t("skills.origin.learned");
-  }
-  if (skill.origin === "installed") {
-    return t("skills.origin.installed");
-  }
-  return skill.origin;
-}
 
 function stateLabel(skill: SkillOption): string {
   return t(skillStateKey(skill.state));
@@ -166,7 +159,7 @@ function sharingLabel(approved: boolean): string {
                   <Text size="caption" tone="di" truncate dense>{skill.description}</Text>
                 </Stack>
                 <Stack direction="column" gap={1} align="end" minWidthCss="max-content" fid="skill-meta">
-                  <Text size="xs" tone="di" dense wrap="nowrap">{originLabel(skill)}</Text>
+                  <Text size="xs" tone="di" dense wrap="nowrap">{skillOriginText(skill.origin, t)}</Text>
                   {#if skill.lastSeen}
                     <Text size="xs" tone="mu" numeric dense wrap="nowrap" fid="skill-date">{formatDateTime(language, skill.lastSeen)}</Text>
                   {/if}
@@ -199,6 +192,25 @@ function sharingLabel(approved: boolean): string {
               </Chip>
             {/if}
           </Stack>
+          <Fields title={t("skills.details")}>
+            <Field variant="row" term={t("skills.field.state")}>
+              <Chip size="xs" tone={stateTone(selected)}>{stateLabel(selected)}</Chip>
+            </Field>
+            {#if selected.origin !== ""}
+              <Field variant="row" term={t("skills.field.origin")}>{skillOriginText(selected.origin, t)}</Field>
+            {/if}
+            {#if selected.owner !== ""}
+              <Field variant="row" term={t("skills.field.agent")}>{selected.owner}</Field>
+            {/if}
+            {#if selected.lastSeen !== null}
+              <Field variant="row" term={t("skills.field.lastUsed")}>{formatDateTime(language, selected.lastSeen)}</Field>
+            {/if}
+            {#if selected.path !== ""}
+              <Field variant="row" term={t("skills.field.path")}>
+                <Text size="sm" mono truncate title={selected.path} fid="skill-detail-path">{selected.path}</Text>
+              </Field>
+            {/if}
+          </Fields>
         </Stack>
       {/if}
     </Stack>

@@ -472,7 +472,7 @@ async function settleAction(call: VerbCall) {
         <Card bare>
           <SettingRow title={t("hosts.policy.title")} description={t("hosts.policy.intro")} wrap>
             {#snippet control()}
-              <Select framed chevron width="var(--size-210)" bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
+              <Select framed width="var(--size-210)" bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
               <Button variant="outline" size="sm" disabled={busy} onclick={savePolicy}>{t("hosts.policy.save")}</Button>
               <Button variant="outline" size="sm" disabled={busy} onclick={checkSelected}>{t("hosts.policy.check")}</Button>
             {/snippet}
@@ -501,12 +501,12 @@ async function settleAction(call: VerbCall) {
         <Card bare>
           <SettingRow title={t("hosts.move.session")}>
             {#snippet control()}
-              <Select framed chevron width="var(--size-210)" bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
+              <Select framed width="var(--size-210)" bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
             {/snippet}
           </SettingRow>
           <SettingRow title={t("hosts.move.host")} divided>
             {#snippet control()}
-              <Select framed chevron width="var(--size-150)" bind:value={moveHostName} label={t("hosts.move.host")} groups={moveHostGroups} disabled={busy} />
+              <Select framed width="var(--size-150)" bind:value={moveHostName} label={t("hosts.move.host")} groups={moveHostGroups} disabled={busy} />
               <Button variant="outline" size="sm" disabled={busy || moveHostName === ""} onclick={moveSession}>{t("hosts.move.save")}</Button>
             {/snippet}
           </SettingRow>
