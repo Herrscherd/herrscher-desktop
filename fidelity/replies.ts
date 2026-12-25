@@ -44,6 +44,9 @@ async function complaintsOf(browser: Browser, name: string): Promise<string[]> {
     if ((await page.locator("#root > *").count()) === 0) {
       complaints.add("écran vide");
     }
+    if ((await page.locator("[aria-current]:focus-visible").count()) > 0) {
+      complaints.add("anneau de focus à l'ouverture sans clavier");
+    }
     return [...complaints];
   } finally {
     await page.close();
