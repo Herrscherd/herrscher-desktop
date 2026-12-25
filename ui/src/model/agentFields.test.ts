@@ -17,12 +17,12 @@ import {
   editCall,
   engineEdit,
   engineValuesOf,
+  engineVendorOf,
   followBotDrafts,
   modelEdits,
   personaToSave,
   refusalMessage,
   saveAgentEdits,
-  sessionCostOf,
   tagList,
   takenColors,
   valueProblems,
@@ -45,6 +45,7 @@ const profile: AgentProfile = {
   host: "build1",
   account: "pro",
   accountFallback: "on",
+  fallbackVendor: "grok",
   fallbackModel: "grok-4",
   sessionCostBudget: 3,
   isDefault: false,
@@ -61,6 +62,14 @@ const unchanged: AgentValues = valuesOf(profile);
 function changed(patch: Partial<AgentValues>): AgentValues {
   return { ...unchanged, ...patch };
 }
+
+describe("engineVendorOf", () => {
+  it("names the vendor the daemon gives for the model and for its fallback, and none elsewhere", () => {
+    expect(engineVendorOf(profile, "model")).toBe("codex");
+    expect(engineVendorOf(profile, "fallbackModel")).toBe("grok");
+    expect(engineVendorOf(profile, "host")).toBe("");
+  });
+});
 
 describe("editCall", () => {
   it("renames with the new name as its own input", () => {
@@ -161,22 +170,18 @@ describe("agentEdits", () => {
     ]);
   });
 
+  it("finds nothing to save when a capitalised agent is left untouched", () => {
+    const companion: AgentProfile = { ...profile, name: "Companion" };
+    expect(agentEdits(companion, valuesOf(companion))).toEqual([]);
+  });
+
+  it("does not rename when only the case of the typed name differs", () => {
+    const reviewer: AgentProfile = { ...profile, name: "reviewer" };
+    expect(agentEdits(reviewer, { ...valuesOf(reviewer), name: "Reviewer" })).toEqual([]);
+  });
+
   it("does not rename to an empty slug", () => {
     expect(agentEdits(profile, changed({ name: "!!!" }))).toEqual([]);
-  });
-});
-
-describe("sessionCostOf", () => {
-  it("reads a non-negative finite amount, blank as zero", () => {
-    expect(sessionCostOf(" 3.5 ")).toBe(3.5);
-    expect(sessionCostOf("")).toBe(0);
-    expect(sessionCostOf("0")).toBe(0);
-  });
-
-  it("refuses negative, infinite and unreadable amounts", () => {
-    expect(sessionCostOf("-1")).toBeNull();
-    expect(sessionCostOf("Infinity")).toBeNull();
-    expect(sessionCostOf("trois")).toBeNull();
   });
 });
 
@@ -400,6 +405,15 @@ describe("colorChoices", () => {
     expect(colorChoices([{ color: "#5EEAD4", owner: "veille" }])).toEqual([
       "#fca5a5",
       "#fdba74",
+      "#f0abfc",
+    ]);
+  });
+
+  it("keeps the agent's own preset even when another agent shares it", () => {
+    expect(colorChoices([{ color: "#5eead4", owner: "veille" }], "#5EEAD4")).toEqual([
+      "#fca5a5",
+      "#fdba74",
+      "#5eead4",
       "#f0abfc",
     ]);
   });

@@ -21,6 +21,7 @@ import {
   type AgentField,
   type AgentValues,
   agentEdits,
+  agentHue,
   colorChoices,
   refusalMessage,
   saveAgentEdits,
@@ -33,7 +34,7 @@ import {
   replyLabel,
   replyRules,
 } from "../model/agentProfile";
-import { type AgentOption, agentInitial } from "../model/agents";
+import { type AgentOption, agentGlyph } from "../model/agents";
 import type { ProfileDraft } from "../model/profileDraft.svelte";
 import ColorSwatches from "./ColorSwatches.svelte";
 
@@ -72,7 +73,8 @@ const problems = $derived(valueProblems(current, otherAgents.map((agent) => agen
 const firstProblem = $derived(problems[0] ?? null);
 
 const takenColors = $derived(takenColorsOf(others, profile.name));
-const glyph = $derived(current.avatar.trim() === "" ? agentInitial(current.name) : current.avatar.trim());
+const glyph = $derived(agentGlyph(current.name, current.avatar));
+const hue = $derived(agentHue(current.color));
 const renderSizes = $derived([
   { px: 64, label: t("agents.avatar.sizeCard") },
   { px: 32, label: t("agents.avatar.sizeThread") },
@@ -137,13 +139,14 @@ async function save() {
 }
 </script>
 
-<Stack direction="column" gapCss="var(--space-14)" paddingCss="var(--space-16) var(--space-20) 0" grow>
-    <Card flush>
+<Stack direction="column" grow>
+  <Stack direction="column" gapCss="var(--space-14)" paddingCss="var(--space-16) var(--space-20)" grow scrollY>
+    <Card bare>
       {#snippet header()}
         {t("agents.field.avatar")}
       {/snippet}
       <Stack direction="row" gapCss="var(--space-18)" paddingCss="var(--space-14)" align="start">
-        <AvatarGlyph glyph={glyph} />
+        <AvatarGlyph {glyph} {hue} />
         <Stack direction="column" gapCss="var(--space-10)" grow>
           <Field variant="row" tall term={t("agents.field.avatar")}>
             <TextField
@@ -158,13 +161,13 @@ async function save() {
       <Stack direction="row" align="center" gapCss="var(--space-18)" paddingCss="var(--space-10) var(--space-14)" wrap>
         {#each renderSizes as size (size.px)}
           <Stack direction="row" align="center" gapCss="var(--space-8)">
-            <AvatarGlyph glyph={glyph} px={size.px} />
+            <AvatarGlyph {glyph} {hue} px={size.px} />
             <Text size="xs" tone="di">{size.label}</Text>
           </Stack>
         {/each}
       </Stack>
     </Card>
-    <Card flush>
+    <Card bare>
       {#snippet header()}
         <Stack direction="row" align="center" justify="between" gap={2} grow>
           <Stack direction="row" align="center" gap={2}>
@@ -174,7 +177,7 @@ async function save() {
           <Text size="caption" weight={400} lineHeight="var(--lh-16-675)" tone="di">{t("agents.section.identityHint")}</Text>
         </Stack>
       {/snippet}
-      <Stack direction="column" paddingCss="0 var(--space-14)">
+      <Stack direction="column" paddingCss="var(--space-4) var(--space-14)">
         <Field variant="row" tall term={t("agents.field.name")}>
           <TextField
             bind:value={() => current.name, (next) => update("name", next)}
@@ -188,7 +191,6 @@ async function save() {
         <Field variant="row" tall term={t("agents.field.description")}>
           <TextField
             bind:value={() => current.description, (next) => update("description", next)}
-            width="504px"
             airy
             inset="9px"
             label={t("agents.field.description")}
@@ -199,7 +201,7 @@ async function save() {
           <Stack direction="row" align="center" gap={2}>
             <ColorSwatches
               taken={takenColors}
-              choices={colorChoices(takenColors)}
+              choices={colorChoices(takenColors, current.color)}
               value={current.color}
               disabled={saving}
               onpick={(color) => update("color", color)}
@@ -224,7 +226,7 @@ async function save() {
         </Field>
       </Stack>
     </Card>
-    <Card flush>
+    <Card bare>
       {#snippet header()}
         {t("agents.section.behavior")}
       {/snippet}
@@ -241,19 +243,21 @@ async function save() {
         </Field>
       </Stack>
     </Card>
-    <Stack direction="row" align="center" gap={2} height="var(--size-44)" paddingCss="0 var(--space-14) 0 var(--space-20)">
-      <Stack direction="row" grow>
-        {#if refusal !== null}
-          <Text size="sm" tone="err">{refusal}</Text>
-        {:else if firstProblem !== null}
-          <Text size="sm" tone="err">{t(firstProblem)}</Text>
-        {:else if dirty}
-          <Text size="sm" tone="mu">{changeSummary}</Text>
-        {/if}
-      </Stack>
-      <Button variant="ghost" size="sm" loose disabled={!dirty || saving} onclick={cancel}>{t("agents.profile.cancel")}</Button>
-      <Button variant="primary" size="sm" loose disabled={!dirty || saving || firstProblem !== null} onclick={save}>
-        {saving ? t("agents.profile.saving") : t("agents.profile.save")}
-      </Button>
-    </Stack>
   </Stack>
+  <Separator />
+  <Stack direction="row" align="center" gap={2} height="var(--size-44)" paddingCss="0 var(--space-14) 0 var(--space-20)" fid="agent-profile-save">
+    <Stack direction="row" grow>
+      {#if refusal !== null}
+        <Text size="sm" tone="err">{refusal}</Text>
+      {:else if firstProblem !== null}
+        <Text size="sm" tone="err">{t(firstProblem)}</Text>
+      {:else if dirty}
+        <Text size="sm" tone="mu">{changeSummary}</Text>
+      {/if}
+    </Stack>
+    <Button variant="ghost" size="sm" loose disabled={!dirty || saving} onclick={cancel}>{t("agents.profile.cancel")}</Button>
+    <Button variant="primary" size="sm" loose disabled={!dirty || saving || firstProblem !== null} onclick={save}>
+      {saving ? t("agents.profile.saving") : t("agents.profile.save")}
+    </Button>
+  </Stack>
+</Stack>

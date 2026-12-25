@@ -7,8 +7,6 @@ import {
   Copy,
   Icon,
   ListItem,
-  Monogram,
-  Notice,
   SectionLabel,
   Separator,
   SidePanel,
@@ -27,10 +25,11 @@ import {
   loadAgentProfile,
   replyKey,
 } from "../model/agentProfile";
-import { type AgentOption, agentInitial } from "../model/agents";
+import type { AgentOption } from "../model/agents";
+import type { AgentTab } from "../model/agentTabs";
 import { loadSkills } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
-import { failureDetail, failureLead } from "../model/failure";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import { checkReady, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
@@ -42,17 +41,20 @@ import type { Session } from "../model/sessions";
 import AgentBots from "./AgentBots.svelte";
 import AgentEngineCard from "./AgentEngineCard.svelte";
 import AgentMemory from "./AgentMemory.svelte";
+import AgentMonogram from "./AgentMonogram.svelte";
 import AgentProfileTab from "./AgentProfileTab.svelte";
 import AgentSkills from "./AgentSkills.svelte";
 import AgentTools from "./AgentTools.svelte";
 import BrandMark from "./BrandMark.svelte";
 import DuplicateAgent from "./DuplicateAgent.svelte";
 import SoulEditor from "./SoulEditor.svelte";
+import TabState from "./TabState.svelte";
 
 interface Props {
   health: HealthSource;
   daemonOnline: boolean;
   name: string;
+  color: string;
   sessions: Session[];
   agents: AgentOption[];
   onopen: (name: string) => void;
@@ -60,19 +62,18 @@ interface Props {
   onnewsession: (name: string) => void;
 }
 
-type Tab = "profile" | "soul" | "tools" | "skills" | "memory" | "bots" | "sessions";
 type Load =
   | { state: "loading" }
   | { state: "offline" }
   | { state: "ready"; profile: AgentProfile }
   | { state: "failed"; failure: Failure };
 
-let { name, sessions, agents, onopen, onduplicated, onnewsession, health, daemonOnline }: Props = $props();
+let { name, color, sessions, agents, onopen, onduplicated, onnewsession, health, daemonOnline }: Props = $props();
 
 const taken = $derived(agents.map((agent) => agent.name));
 
 const { language, t } = useLocale();
-let tab = $state<Tab>("profile");
+let tab = $state<AgentTab>(fixtureOverlay()?.agentTab ?? "profile");
 let duplicating = $state(false);
 const profileDraft = new ProfileDraft();
 
@@ -108,7 +109,7 @@ const load = $derived.by((): Load => {
   return { state: "loading" };
 });
 
-const tabs = $derived.by((): { id: Tab; label: string; count?: number }[] => [
+const tabs = $derived.by((): { id: AgentTab; label: string; count?: number }[] => [
   { id: "profile", label: t("agents.tab.profile") },
   { id: "soul", label: t("agents.tab.soul") },
   { id: "tools", label: t("agents.tab.tools"), ...countOf(registry?.ok ? registry.items.length : undefined) },
@@ -126,10 +127,8 @@ const linkedGateways = $derived(gateways.filter((gateway) => gateway.linked).len
 const preview = $derived(load.state === "ready" ? profileDraft.valuesOr(valuesOf(load.profile)) : null);
 const previewName = $derived(preview?.name ?? "");
 const previewDescription = $derived(preview?.description ?? "");
-const previewGlyph = $derived.by(() => {
-  const avatar = preview?.avatar.trim() ?? "";
-  return avatar === "" ? agentInitial(previewName) : avatar;
-});
+const previewAvatar = $derived(preview?.avatar ?? "");
+const previewColor = $derived(preview?.color ?? "");
 
 function countOf(count: number | undefined): { count?: number } {
   return count === undefined ? {} : { count };
@@ -161,151 +160,150 @@ function closeDuplicate(created: string | null) {
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<Stack direction={panelBelow ? "column" : "row"} align="stretch" grow scrollY={panelBelow} gapCss="normal" fid="agent-detail">
-  <Stack direction="column" grow>
-    <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : "var(--size-43)"} paddingCss={panelBelow ? "var(--space-8) var(--space-8) var(--space-8) var(--space-16)" : "0 var(--space-8) 0 var(--space-16)"}>
-      <Monogram letter={agentInitial(name)} />
-      <Text as="h2" size="base" weight={500} tone="fg" wrap="nowrap">{name}</Text>
-      <Stack direction="row" align="center" gap={2} grow scrollX basisCss={panelBelow ? "100%" : undefined}>
-        {#if load.state === "ready"}
-          {#each load.profile.tags as tag (tag)}
-            <Chip tone="agent" hue={agentHue(load.profile.color)}>{tag}</Chip>
-          {/each}
+<Stack direction="column" align="stretch" grow scrollY={panelBelow} fid="agent-detail">
+  <Stack direction="row" align="center" gap={2} wrap height={panelBelow ? undefined : "var(--size-43)"} paddingCss={panelBelow ? "var(--space-8) var(--space-8) var(--space-8) var(--space-16)" : "0 var(--space-8) 0 var(--space-16)"}>
+    <AgentMonogram {name} {color} />
+    <Text as="h2" size="base" weight={500} tone="fg" wrap="nowrap">{name}</Text>
+    <Stack direction="row" align="center" gap={2} grow scrollX basisCss={panelBelow ? "100%" : undefined}>
+      {#if load.state === "ready"}
+        {#each load.profile.tags as tag (tag)}
+          <Chip tone="agent" hue={agentHue(load.profile.color)}>{tag}</Chip>
+        {/each}
+      {/if}
+    </Stack>
+    <Button variant="ghost" size="sm" loose disabled={load.state !== "ready"} onclick={() => { duplicating = true; }}>
+      <Icon glyph={Copy} size={13} />
+      {t("agents.duplicate.open")}
+    </Button>
+    <Button variant="outline" size="sm" loose disabled={load.state !== "ready"} onclick={() => onnewsession(name)}>
+      {t("agents.session.with", { name })}
+    </Button>
+    <Text size="sm" tone="di" numeric wrap="nowrap">
+      {t(sessions.length === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessions.length })}
+    </Text>
+  </Stack>
+  <Separator />
+  <Tabs
+    id="agent-detail"
+    label={t("agents.tabsLabel")}
+    variant="underline"
+    wrap
+    airy
+    fill={!panelBelow}
+    {tabs}
+    active={tab}
+    onselect={(next) => {
+      tab = next;
+    }}
+  >
+    <Stack direction={panelBelow ? "column" : "row"} align="stretch" grow={!panelBelow} gapCss="normal">
+      <Stack direction="column" grow scrollY={!panelBelow}>
+        {#if tab === "sessions"}
+          {#if sessions.length === 0}
+            <TabState message={t("agents.sessionsEmpty")} />
+          {:else}
+            <Stack direction="column" gap={1} paddingCss="var(--space-12) var(--space-14)">
+              {#each sessions as session (session.name)}
+                <ListItem onclick={() => onopen(session.name)}>
+                  <Text tone="fg" size="sm" truncate>{session.name}</Text>
+                  {#if session.task !== ""}
+                    <Text size="xs" tone="di" truncate>{session.task}</Text>
+                  {/if}
+                </ListItem>
+              {/each}
+            </Stack>
+          {/if}
+        {:else if tab === "tools"}
+          <AgentTools {registry} />
+        {:else if tab === "skills"}
+          <AgentSkills {skills} />
+        {:else if tab === "memory"}
+          <AgentMemory />
+        {:else if load.state === "loading"}
+          <TabState message={t("agents.loading")} />
+        {:else if load.state === "offline"}
+          <TabState message={t("agents.offline")} />
+        {:else if load.state === "failed"}
+          <TabState failure={load.failure} />
+        {:else if tab === "profile"}
+          <AgentProfileTab profile={load.profile} others={agents} draft={profileDraft} onsaved={reload} />
+        {:else if tab === "bots"}
+          <AgentBots reply={replyLabel(load.profile.reply)} {gateways} checks={gatewayChecks} />
+        {:else}
+          <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
         {/if}
       </Stack>
-      <Button variant="ghost" size="sm" loose disabled={load.state !== "ready"} onclick={() => { duplicating = true; }}>
-        <Icon glyph={Copy} size={13} />
-        {t("agents.duplicate.open")}
-      </Button>
-      <Button variant="outline" size="sm" loose disabled={load.state !== "ready"} onclick={() => onnewsession(name)}>
-        {t("agents.session.with", { name })}
-      </Button>
-      <Text size="sm" tone="di" numeric wrap="nowrap">
-        {t(sessions.length === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessions.length })}
-      </Text>
-    </Stack>
-    <Separator />
-    <Tabs
-      id="agent-detail"
-      label={t("agents.tabsLabel")}
-      variant="underline"
-      wrap
-      airy
-      {tabs}
-      active={tab}
-      onselect={(next) => {
-        tab = next;
-      }}
-    >
-      {#if tab === "sessions"}
-        {#if sessions.length === 0}
-          <Text tone="di">{t("agents.sessionsEmpty")}</Text>
-        {:else}
-          <Stack direction="column" gap={1}>
-            {#each sessions as session (session.name)}
-              <ListItem onclick={() => onopen(session.name)}>
-                <Text tone="fg" size="sm" truncate>{session.name}</Text>
-                {#if session.task !== ""}
-                  <Text size="xs" tone="di" truncate>{session.task}</Text>
-                {/if}
-              </ListItem>
-            {/each}
-          </Stack>
-        {/if}
-      {:else if tab === "tools"}
-        <AgentTools {registry} />
-      {:else if tab === "skills"}
-        <AgentSkills {skills} />
-      {:else if tab === "memory"}
-        <AgentMemory />
-      {:else if load.state === "loading"}
-        <Text tone="di">{t("agents.loading")}</Text>
-      {:else if load.state === "offline"}
-        <Text tone="di">{t("agents.offline")}</Text>
-      {:else if load.state === "failed"}
-        <Notice
-          lead={failureLead(load.failure, t)}
-          detail={failureDetail(load.failure, t)}
-        />
-      {:else if tab === "profile"}
-        <AgentProfileTab profile={load.profile} others={agents} draft={profileDraft} onsaved={reload} />
-      {:else if tab === "bots"}
-        <AgentBots reply={replyLabel(load.profile.reply)} {gateways} checks={gatewayChecks} />
-      {:else}
-        <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
-      {/if}
-    </Tabs>
-  </Stack>
-  {#if duplicating && load.state === "ready"}
-    <DuplicateAgent profile={load.profile} {taken} onclose={closeDuplicate} />
-  {/if}
-  {#if load.state === "ready"}
-    <SidePanel label={t("agents.side.title")} flush stacked={panelBelow} height={panelBelow ? undefined : "var(--agent-side-height)"}>
-      {#snippet header()}
-        <Stack direction="row" align="center" gap={2}>
-          <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
-          <Text size="xs" tone="di">{t("agents.side.hint")}</Text>
-        </Stack>
-      {/snippet}
-      <Stack direction="column" gap={0}>
-        {#if tab === "soul"}
-          <AgentEngineCard profile={load.profile} onsaved={reload} />
-          <Separator />
-        {/if}
-        <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
-          <SectionLabel full>{t("agents.side.inHerrscher")}</SectionLabel>
-          <Stack direction="row" align="center" gap={2} highlight paddingCss="var(--space-7) var(--space-8)">
-            <Monogram letter={previewGlyph} />
-            <Stack direction="column" grow>
-              <Text tone="fg" size="sm" truncate>{previewName}</Text>
-              <Text size="xs" tone="di" truncate>{previewDescription}</Text>
+      {#if load.state === "ready"}
+        <SidePanel label={t("agents.side.title")} flush stacked={panelBelow} fid="agent-side">
+          {#snippet header()}
+            <Stack direction="row" align="center" gap={2}>
+              <Text size="md" weight={500} tone="fg">{t("agents.side.title")}</Text>
+              <Text size="xs" tone="di">{t("agents.side.hint")}</Text>
             </Stack>
-          </Stack>
-          <Stack direction="row" align="center" gap={2} paddingCss="0 var(--space-8)">
-            <Monogram letter={previewGlyph} size="xs" />
-            <Text size="sm" tone="fg">{previewName}</Text>
-            {#each load.profile.tags as tag (tag)}
-              <Chip tone="agent" size="xs" hue={agentHue(load.profile.color)}>{tag}</Chip>
-            {/each}
-            <Text size="xs" tone="di">{t("agents.side.sessionHeader")}</Text>
-          </Stack>
-        </Stack>
-        {#each gateways as gateway (gateway.kind)}
-          <Separator />
-          <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
-            <SectionLabel>
-              <BrandMark name={gateway.kind} size="xxs" />
-              {t("agents.side.onGateway", { gateway: gatewayTitle(gatewayChecks, gateway.kind, gatewayLabel(gateway.kind)) })}
-            </SectionLabel>
-            {@const state = gatewayStates.get(gateway.kind)}
-            {#if state !== undefined && !checkReady(state)}
-              <Text size="xs" tone="di">{t(stateLook(state).key)}</Text>
+          {/snippet}
+          <Stack direction="column" gap={0}>
+            {#if tab === "soul"}
+              <AgentEngineCard profile={load.profile} onsaved={reload} />
+              <Separator />
             {/if}
-            {#if gateway.linked}
-              <Stack direction="row" align="center" gap={2} paddingCss="var(--space-8) var(--space-10)">
-                <Monogram letter={previewGlyph} size="sm" />
+            <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
+              <SectionLabel full>{t("agents.side.inHerrscher")}</SectionLabel>
+              <Stack direction="row" align="center" gap={2} highlight paddingCss="var(--space-7) var(--space-8)">
+                <AgentMonogram name={previewName} color={previewColor} avatar={previewAvatar} />
                 <Stack direction="column" grow>
                   <Text tone="fg" size="sm" truncate>{previewName}</Text>
-                  <Text size="xs" tone="di" truncate>{replyLabel(load.profile.reply)}</Text>
+                  <Text size="xs" tone="di" truncate>{previewDescription}</Text>
                 </Stack>
               </Stack>
-              {#if gateway.conversations.length > 0}
-                <Stack direction="row" gap={1} wrap>
-                  {#each gateway.conversations as conversation (conversation)}
-                    <Chip size="xs">{conversation}</Chip>
-                  {/each}
-                </Stack>
-              {/if}
-            {:else}
-              <Stack direction="row" align="center" gap={2}>
-                <Text size="sm" tone="di">{t("agents.side.botNone", { name: previewName })}</Text>
-                <Button variant="ghost" size="sm" onclick={() => { tab = "bots"; }}>{t("agents.side.link")}</Button>
+              <Stack direction="row" align="center" gap={2} paddingCss="0 var(--space-8)">
+                <AgentMonogram name={previewName} color={previewColor} avatar={previewAvatar} size="xs" />
+                <Text size="sm" tone="fg">{previewName}</Text>
+                {#each load.profile.tags as tag (tag)}
+                  <Chip tone="agent" size="xs" hue={agentHue(previewColor)}>{tag}</Chip>
+                {/each}
+                <Text size="xs" tone="di">{t("agents.side.sessionHeader")}</Text>
               </Stack>
-            {/if}
+            </Stack>
+            {#each gateways as gateway (gateway.kind)}
+              <Separator />
+              <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
+                <SectionLabel full>
+                  {#snippet lead()}<BrandMark name={gateway.kind} size="mark" />{/snippet}
+                  {t("agents.side.onGateway", { gateway: gatewayTitle(gatewayChecks, gateway.kind, gatewayLabel(gateway.kind)) })}
+                </SectionLabel>
+                {@const state = gatewayStates.get(gateway.kind)}
+                {#if state !== undefined && !checkReady(state)}
+                  <Text size="xs" tone="di">{t(stateLook(state).key)}</Text>
+                {/if}
+                {#if gateway.linked}
+                  <Stack direction="row" align="center" gap={2} paddingCss="var(--space-8) var(--space-10)">
+                    <AgentMonogram name={previewName} color={previewColor} avatar={previewAvatar} size="sm" />
+                    <Stack direction="column" grow>
+                      <Text tone="fg" size="sm" truncate>{previewName}</Text>
+                      <Text size="xs" tone="di" truncate>{replyLabel(load.profile.reply)}</Text>
+                    </Stack>
+                  </Stack>
+                  {#if gateway.conversations.length > 0}
+                    <Stack direction="row" gap={1} wrap>
+                      {#each gateway.conversations as conversation (conversation)}
+                        <Chip size="xs">{conversation}</Chip>
+                      {/each}
+                    </Stack>
+                  {/if}
+                {:else}
+                  <Stack direction="row" align="center" gap={2}>
+                    <Text size="sm" tone="di">{t("agents.side.botNone", { name: previewName })}</Text>
+                    <Button variant="ghost" size="sm" onclick={() => { tab = "bots"; }}>{t("agents.side.link")}</Button>
+                  </Stack>
+                {/if}
+              </Stack>
+            {/each}
           </Stack>
-        {/each}
-      </Stack>
-    </SidePanel>
-  {/if}
+        </SidePanel>
+      {/if}
+    </Stack>
+  </Tabs>
 </Stack>
-
+{#if duplicating && load.state === "ready"}
+  <DuplicateAgent profile={load.profile} {taken} onclose={closeDuplicate} />
+{/if}

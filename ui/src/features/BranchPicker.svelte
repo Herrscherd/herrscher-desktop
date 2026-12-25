@@ -1,14 +1,15 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Button,
   Icon,
-  Kbd,
   Listbox,
   ListboxHeading,
   ListboxOption,
   ListboxState,
+  PaletteHint,
   Picker,
   PickerSearch,
   RowWithAction,
@@ -16,14 +17,18 @@ import {
   Text,
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
-import type { BranchPickerStatus } from "../model/branchChoices";
-import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
+import { type BranchPickerStatus, branchListMessage } from "../model/branchChoices";
+import {
+  type BranchGroupKind,
+  branchGroups,
+  knownBranches,
+  resolveTypedBranch,
+} from "../model/branchSuggestions";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { elapsedSince, elapsedText } from "../model/time";
 import {
   type BranchList,
   type BranchOption,
-  branchOptions,
   type LocalBranch,
   worktreeDeleteBranchCall,
 } from "../model/worktrees";
@@ -33,18 +38,23 @@ interface Props {
   value?: string;
   branches: BranchList | null;
   status: BranchPickerStatus;
+  shared: boolean;
   now: number;
   ondelete: (call: VerbCall) => void;
   onreopen: () => void;
 }
 
-let { value = $bindable(""), branches, status, now, ondelete, onreopen }: Props = $props();
+let { value = $bindable(""), branches, status, shared, now, ondelete, onreopen }: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
-const branchPopoverCenterOffset = 154;
 const openedByFixture = fixtureOverlay()?.branch ?? false;
+const groupHeadings: Record<BranchGroupKind, MessageKey> = {
+  default: "newSession.basePlaceholder",
+  worktree: "worktrees.list",
+  local: "newSession.branchLocal",
+};
 const list = new ListboxState();
 let open = $state(false);
 let query = $state("");
@@ -53,23 +63,11 @@ onMount(() => {
   open = openedByFixture;
 });
 
-const options = $derived(branches === null ? [] : branchOptions(branches));
-const rows = $derived(
-  rankBranches(options, query).map((option) => ({
-    option,
-    local: branches?.local.find((branch) => branch.name === option.name) ?? null,
-  })),
-);
-const shownBase = $derived(
-  value !== "" ? value : (branches?.default ?? t("newSession.basePlaceholder")),
-);
-const statusMessage = $derived(
-  status === "loading"
-    ? t("newSession.branchLoading")
-    : status === "failed"
-      ? t("newSession.branchUnavailable")
-      : "",
-);
+const options = $derived(branches === null ? [] : knownBranches(branches));
+const groups = $derived(branches === null ? [] : branchGroups(branches, query));
+const knownBase = $derived(value !== "" ? value : (branches?.default ?? ""));
+const shownBase = $derived(knownBase === "" ? t("newSession.basePlaceholder") : knownBase);
+const message = $derived(branchListMessage(status, query, groups.length));
 
 function optionId(index: number): string {
   return `${uid}-option-${index}`;
@@ -137,6 +135,10 @@ function ageText(local: LocalBranch | null): string {
     ? elapsedText(elapsed, t)
     : t("newSession.branchAge", { elapsed: elapsedText(elapsed, t) });
 }
+
+function detailText(option: BranchOption, local: LocalBranch | null): string {
+  return [stateNote(option, local), ageText(local)].filter((part) => part !== "").join(", ");
+}
 </script>
 
 <Picker
@@ -144,39 +146,51 @@ function ageText(local: LocalBranch | null): string {
   label={t("newSession.base")}
   triggerLabel={shownBase}
   fid="branch-popover"
+  footFid="branch-foot"
   bind:open
   width={460}
   chevron={false}
   align="start"
-  flush
-  centerOffset={branchPopoverCenterOffset}
   {onopen}
 >
   {#snippet content()}
     <Icon glyph={GitBranch} size={12} tone="di" />
-    <Text tone="fg" size="xs" mono truncate>{shownBase}</Text>
-    <Text tone="di" size="xs">{t("newSession.newWorktree")}</Text>
+    <Text tone="fg" size="xs" mono={knownBase !== ""} truncate>{shownBase}</Text>
+    <Text tone="di" size="xs">
+      {t(shared ? "newSession.isolation.shared" : "newSession.newWorktree")}
+    </Text>
+  {/snippet}
+  {#snippet header({ close })}
+    <PickerSearch
+      heading
+      bind:value={query}
+      label={t("newSession.base")}
+      placeholder={t("newSession.branchSearch")}
+      controls={listId}
+      activeId={list.activeId}
+      oninput={() => list.rest("first")}
+      onkeydown={(event) => onkeydown(event, close)}
+    />
   {/snippet}
   {#snippet panel({ close })}
-    <Stack direction="column">
-      <PickerSearch
-        bind:value={query}
-        label={t("newSession.base")}
-        placeholder={t("newSession.basePlaceholder")}
-        controls={listId}
-        activeId={list.activeId}
-        oninput={() => list.rest("first")}
-        onkeydown={(event) => onkeydown(event, close)}
-      />
-      <Listbox id={listId} label={t("newSession.branchSuggestions")} {list}>
-        {#if statusMessage !== ""}
-          <Text tone="di" size="xs">{statusMessage}</Text>
-        {/if}
-        {#if rows.length > 0}
-          <ListboxHeading>{t("newSession.branchLocal")}</ListboxHeading>
-        {/if}
-        {#each rows as { option, local }, index (option.name)}
-          <RowWithAction>
+    {#if message !== null}
+      <Text
+        as="p"
+        fid="branch-message"
+        role="status"
+        tone="mu"
+        size="xs"
+        wrap="anywhere"
+        paddingCss="var(--space-8)"
+      >
+        {t(message, { name: query.trim() })}
+      </Text>
+    {/if}
+    <Listbox id={listId} label={t("newSession.branchSuggestions")} {list}>
+      {#each groups as group (group.kind)}
+        <ListboxHeading dense>{t(groupHeadings[group.kind])}</ListboxHeading>
+        {#each group.rows as { index, option, local } (option.name)}
+          <RowWithAction flush revealed={deletable(local)}>
             {#snippet main()}
               <ListboxOption
                 id={optionId(index)}
@@ -185,24 +199,17 @@ function ageText(local: LocalBranch | null): string {
                 onchoose={() => choose(option.name, close)}
               >
                 <Icon glyph={GitBranch} size={14} tone={option.checkedOut ? "info" : "mu"} />
-                <Stack direction="column">
+                <Stack direction="column" grow fid={`branch-${option.name}`}>
                   <Text tone="fg" size="md" mono truncate dense>{option.name}</Text>
-                  {#if stateNote(option, local) !== "" || ageText(local) !== ""}
-                    <Stack direction="row" align="center" gap={2}>
-                      {#if stateNote(option, local) !== ""}
-                        <Text size="caption" tone="di" truncate dense>{stateNote(option, local)}</Text>
-                      {/if}
-                      {#if ageText(local) !== ""}
-                        <Text size="caption" tone="di" truncate dense>{ageText(local)}</Text>
-                      {/if}
-                    </Stack>
+                  {#if detailText(option, local) !== ""}
+                    <Text size="caption" tone="di" truncate dense>{detailText(option, local)}</Text>
                   {/if}
                 </Stack>
                 {#if local !== null && local.ahead !== null && local.ahead > 0}
                   <Text size="caption" tone="di" numeric>↑{local.ahead}</Text>
                 {/if}
                 {#if local !== null && local.behind !== null && local.behind > 0}
-                  <Text size="caption" tone="di" numeric>↓{local.behind}</Text>
+                  <Text size="caption" tone="warn" numeric>↓{local.behind}</Text>
                 {/if}
               </ListboxOption>
             {/snippet}
@@ -220,15 +227,20 @@ function ageText(local: LocalBranch | null): string {
             {/snippet}
           </RowWithAction>
         {/each}
-      </Listbox>
-      <Stack direction="row" align="center" gap={2}>
-        <Kbd>↵</Kbd>
-        <Text size="caption" tone="di">{t("newSession.branchFootChoose")}</Text>
-        <Kbd>↑↓</Kbd>
-        <Text size="caption" tone="di">{t("newSession.branchFootNavigate")}</Text>
-        <Kbd>Esc</Kbd>
-        <Text size="caption" tone="di">{t("newSession.branchFootClose")}</Text>
-      </Stack>
-    </Stack>
+      {/each}
+    </Listbox>
+  {/snippet}
+  {#snippet footer()}
+    <PaletteHint
+      fid="branch-foot-choose"
+      keys={[t("keys.enter")]}
+      label={t("newSession.branchFootChoose")}
+    />
+    <PaletteHint keys={["↑", "↓"]} label={t("newSession.branchFootNavigate")} />
+    <PaletteHint
+      fid="branch-foot-close"
+      keys={[t("keys.escape")]}
+      label={t("newSession.branchFootClose")}
+    />
   {/snippet}
 </Picker>

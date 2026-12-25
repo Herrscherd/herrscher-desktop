@@ -1,8 +1,10 @@
 import { callOf, type VerbCall } from "../verbs/call";
 import { sessionCreate } from "../verbs/catalog";
+import { parseAmountInput } from "./format";
 import { localHostName } from "./hosts";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
+import type { VendorNames } from "./vendors";
 
 function orAbsent(value: string): string | undefined {
   return value === "" ? undefined : value;
@@ -104,11 +106,7 @@ export function appSessionDraft(
 }
 
 export function isCostCap(raw: string): boolean {
-  const value = raw.trim();
-  if (value === "") {
-    return true;
-  }
-  return /^\d+(\.\d+)?$/.test(value) && Number(value) > 0;
+  return raw.trim() === "" || (parseAmountInput(raw) ?? 0) > 0;
 }
 
 export function withProject(draft: SessionDraft, project: string): SessionDraft {
@@ -138,8 +136,8 @@ export function chosenAccountOf(
   return accountNamesOf(vendor, accounts).includes(chosen) ? chosen : "";
 }
 
-export function accountDetailOf(entry: AccountLimits): string {
-  return entry.plan !== "" ? entry.plan : entry.vendor;
+export function accountDetailOf(entry: AccountLimits, vendorName: VendorNames): string {
+  return entry.plan !== "" ? entry.plan : vendorName(entry.vendor);
 }
 
 export function shownAccountOf(
@@ -171,6 +169,6 @@ export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
     shared: draft.shared,
     host: host !== "" && host !== localHostName ? host : undefined,
     gateways: draft.gateways.length > 0 ? draft.gateways : undefined,
-    "cost-cap": orAbsent(draft.costCap.trim()),
+    "cost-cap": parseAmountInput(draft.costCap) ?? undefined,
   });
 }

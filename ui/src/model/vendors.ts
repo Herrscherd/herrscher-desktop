@@ -1,32 +1,15 @@
-import type { MessageKey, Translate } from "../i18n";
-
-export const vendorDeclarations = {
-  claude: { label: "vendors.claude" },
-  codex: { label: "vendors.codex" },
-  gemini: { label: "vendors.gemini" },
-  antigravity: { label: "vendors.antigravity" },
-} as const satisfies Record<string, { label: MessageKey }>;
-
-export type VendorId = keyof typeof vendorDeclarations;
-
-const productDeclarations: Partial<Record<VendorId, MessageKey>> = {
-  claude: "vendors.claudeProduct",
-};
+import { getContext, setContext } from "svelte";
 
 export const vendorHealthGroup = "backends" as const;
 
-export function isVendorId(name: string): name is VendorId {
-  return Object.hasOwn(vendorDeclarations, name);
+export type VendorNames = (kind: string) => string;
+
+const vendorNamesKey = Symbol();
+
+export function provideVendorNames(names: VendorNames): void {
+  setContext(vendorNamesKey, names);
 }
 
-export function vendorLabel(name: string, translate: Translate): string {
-  return isVendorId(name) ? translate(vendorDeclarations[name].label) : name;
-}
-
-export function vendorProductLabel(name: string, translate: Translate): string {
-  if (!isVendorId(name)) {
-    return name;
-  }
-  const product = productDeclarations[name];
-  return product === undefined ? translate(vendorDeclarations[name].label) : translate(product);
+export function vendorNames(): VendorNames {
+  return getContext<VendorNames | undefined>(vendorNamesKey) ?? ((kind) => kind);
 }

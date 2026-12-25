@@ -15,7 +15,7 @@ import {
   gatewayStrip,
   oldestWaitText,
   quotaHintOf,
-  rowVendorText,
+  rowModelText,
   sortRows,
   spendText,
   surfaceKey,
@@ -701,10 +701,15 @@ describe("gatewayStrip", () => {
 });
 
 describe("vendor names in the fleet", () => {
-  it("names the vendor of a row through the registry", () => {
-    expect(rowVendorText(row("a", { vendor: "claude" }), translator("fr"))).toBe("Claude");
-    expect(rowVendorText(row("a", { vendor: "grok" }), english)).toBe("grok");
-    expect(rowVendorText(row("a", { vendor: null }), english)).toBe("");
+  const names = (kind: string) => `<${kind}>`;
+
+  it.each([
+    ["claude", "opus-5", "<claude> · opus-5"],
+    ["claude", "", "<claude>"],
+    [null, "opus-5", "opus-5"],
+    [null, "", ""],
+  ])("shows vendor %s and model %j without a stray separator", (vendor, model, shown) => {
+    expect(rowModelText(row("a", { vendor, model }), names)).toBe(shown);
   });
 
   it("names the vendor of a quota in its hint", () => {
@@ -714,6 +719,8 @@ describe("vendor names in the fleet", () => {
       account: "work",
       window: "weekly",
     };
-    expect(quotaHintOf(quota, english)).toBe(`Codex, work, ${english("fleet.window.weekly")}`);
+    expect(quotaHintOf(quota, names, english)).toBe(
+      `<codex>, work, ${english("fleet.window.weekly")}`,
+    );
   });
 });

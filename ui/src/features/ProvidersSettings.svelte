@@ -198,7 +198,7 @@ function remedyFor(card: ProviderCard): string | null {
               <BrandMark name={card.name} size="card" reserve />
               <Stack direction="column" grow gapCss="var(--space-1)">
                 <Stack direction="row" align="center" gapCss="var(--space-8)" wrap>
-                  <Text size="base" weight={500} tone="fg" wrap="anywhere">{identityLabel(card, t)}</Text>
+                  <Text size="base" weight={500} tone="fg" wrap="anywhere">{identityLabel(card)}</Text>
                   <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                   {#if hasDefaultAccount(card)}
                     <Chip outline>{t("health.default")}</Chip>
@@ -284,14 +284,14 @@ function remedyFor(card: ProviderCard): string | null {
               {#if index === 0 && fallbackRead.value !== null}
                 <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" minHeight="var(--size-51-8)" divided>
                   <Spacer />
-                  <Text size="sm" tone="di" width="114.375px" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
+                  <Text size="sm" tone="di" wrap="nowrap" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
                   <Select
                     label={t("providers.fallback.label")}
                     groups={fallbackGroups}
                     framed
                     tooltip
                     fid="provider-fallback-select"
-                    width="190px"
+                    width="200px"
                     bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
                   />
                 </Stack>
@@ -334,7 +334,7 @@ function remedyFor(card: ProviderCard): string | null {
             {#each compactCards as card, index (card.name)}
               <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-9) var(--space-14)" divided={index > 0} fid={`provider-${card.name}`}>
                 <BrandMark name={card.name} size="md" reserve />
-                <Stack grow><Text size="md" weight={500} tone="fg">{identityLabel(card, t)}</Text></Stack>
+                <Stack grow><Text size="md" weight={500} tone="fg">{identityLabel(card)}</Text></Stack>
                 <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
                 <Spacer width={toggleSlotPx} />
               </Stack>

@@ -39,8 +39,10 @@ refusée se déclare dans `refused`, une commande qui ne doit jamais répondre d
 sans maquette ni score de pixels. Chaque contrôle indique :
 
 - `inside` : paires `{ inner, outer }` dont la boîte `inner` doit rester dans la boîte `outer`,
-  à au moins `margin` pixels de ses bords quand la paire en donne une.
+  à au moins `margin` pixels de ses bords quand la paire en donne une, et jusqu'à son bas avec
+  `toBottom`.
 - `untruncated` : `data-fid` dont le texte ne doit pas être tronqué par une ellipse.
 - `oneLine` : `data-fid` dont chaque texte doit tenir sur une ligne.
+- `maxHeight` : facultatif, paires `{ fid, px }` donnant la hauteur à ne pas dépasser.
 
 Tout échec fait échouer le job, et les résultats figurent dans la section « Boîtes » du rapport.

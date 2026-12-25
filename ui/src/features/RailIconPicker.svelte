@@ -47,5 +47,5 @@ async function upload(file: File) {
 {#if refused}
   <Text size="xs" tone="err">{t("icons.invalid")}</Text>
 {/if}
-<Select framed chevron width="var(--size-150)" bind:value={() => choice, pick} {label} groups={[{ label: null, options }]} />
+<Select framed width="var(--size-150)" bind:value={() => choice, pick} {label} groups={[{ label: null, options }]} />
 <FilePicker label={t("icons.upload")} accept=".svg,image/svg+xml" onpick={upload} />

@@ -6,6 +6,7 @@ import {
   type DataColumn,
   DataTable,
   Dot,
+  Kpi,
   Monogram,
   Notice,
   SearchField,
@@ -13,6 +14,8 @@ import {
   Stack,
   Switch,
   Text,
+  TriangleAlert,
+  WandSparkles,
 } from "../lib/ui";
 import { loadSkills } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
@@ -24,7 +27,7 @@ import { readLearnSetting, writeLearnSetting } from "../model/learn";
 import { LearnToggle } from "../model/learnToggle.svelte";
 import type { Listing } from "../model/listing";
 import { memoryBackends } from "../model/memory";
-import { loadMemorySearch, type MemoryHit, memoryKindKey, scheduleMemorySearch } from "../model/memorySearch";
+import { loadMemorySearch, type MemoryHit, memoryKindText, scheduleMemorySearch } from "../model/memorySearch";
 import { learnedSkills, learnedSkillsAwaitingApproval, skillQualifiers } from "../model/skills";
 import { clockOfDay } from "../model/time";
 import DaemonSection from "./DaemonSection.svelte";
@@ -84,10 +87,6 @@ $effect(() => {
   };
 });
 
-function kindLabel(kind: string): string {
-  const key = memoryKindKey(kind);
-  return key === null ? kind : t(key);
-}
 </script>
 
 {#snippet backendRow(check: HealthCheck, divided: boolean)}
@@ -96,7 +95,7 @@ function kindLabel(kind: string): string {
   <Stack direction="row" gap={2} align="center" paddingCss="var(--space-10) var(--space-14)" {divided}>
     <Dot tone={look.tone} />
     <Text weight={500} mono>{check.name}</Text>
-    <Stack justify="end" grow>
+    <Stack direction="row" justify="end" grow>
       <Text size="sm" tone="mu">{detail === null ? t(look.key) : t(detail.key, detail.params)}</Text>
     </Stack>
   </Stack>
@@ -130,15 +129,25 @@ function kindLabel(kind: string): string {
   </DaemonSection>
   <DaemonSection resource={skills}>
     {#snippet content()}
-      <Card>
-        <Stack direction="column" gap={1}>
-          <Text size="xs" tone="di">{t("memory.kpi.skills")}</Text>
-          <Stack direction="row" gap={2} align="center">
-            <Text size="kpi" weight={600} numeric>{learned}</Text>
-            <Text size="sm" tone="di">{t("memory.skills.pending", { count: awaiting.length })}</Text>
-          </Stack>
-        </Stack>
-      </Card>
+      <Stack direction="row" gap={3}>
+        <Kpi
+          glyph={WandSparkles}
+          label={t("memory.kpi.skills")}
+          value={learned}
+          valueSize="figure"
+          hint={t("memory.kpi.skillsDetail")}
+          wrapHint
+        />
+        <Kpi
+          glyph={TriangleAlert}
+          glyphTone="warn"
+          label={t("memory.kpi.review")}
+          value={awaiting.length}
+          valueSize="figure"
+          hint={t("skills.stat.reviewDetail")}
+          wrapHint
+        />
+      </Stack>
     {/snippet}
   </DaemonSection>
   {#if learn.reading !== null}
@@ -190,7 +199,7 @@ function kindLabel(kind: string): string {
       <DataTable label={t("memory.table.title")} columns={memoryColumns} rows={found.items} rowKey={(hit) => hit.key}>
         {#snippet cell(hit: MemoryHit, key: string)}
           {#if key === "kind"}
-            <Chip size="xs">{kindLabel(hit.kind)}</Chip>
+            <Chip size="xs">{memoryKindText(hit.kind, t)}</Chip>
           {:else}
             <Text tone="fg" size="sm" truncate>{hit.title}</Text>
           {/if}

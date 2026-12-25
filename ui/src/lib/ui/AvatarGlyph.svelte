@@ -1,15 +1,20 @@
 <script lang="ts">
+import type { Hue } from "./hue";
+
 interface Props {
   glyph: string;
+  hue?: Hue | undefined;
   px?: number | undefined;
 }
 
-let { glyph, px = undefined }: Props = $props();
+let { glyph, hue = undefined, px = undefined }: Props = $props();
 </script>
 
 <span
   class="avatar-glyph"
   class:tile={px === undefined}
+  class:hued={hue !== undefined}
+  style:background={hue === undefined ? undefined : `var(--hue-${hue})`}
   style:width={px === undefined ? undefined : `${px}px`}
   style:height={px === undefined ? undefined : `${px}px`}
   style:font-size={px === undefined ? undefined : `${px / 2}px`}
@@ -30,6 +35,10 @@ let { glyph, px = undefined }: Props = $props();
     justify-content: center;
     flex: none;
     overflow: hidden;
+  }
+
+  .avatar-glyph.hued {
+    color: var(--on-fg);
   }
 
   .avatar-glyph.tile {

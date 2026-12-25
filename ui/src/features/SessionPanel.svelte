@@ -32,7 +32,7 @@ import {
 import { pausedReasonLabel } from "../model/cap";
 import { type CheckMark, checkLabel, checkMarkOf, checkShownText } from "../model/checkLabel";
 import { failureDetail, failureLead } from "../model/failure";
-import { formatDollars, formatPanelDollars } from "../model/format";
+import { formatDollars } from "../model/format";
 import { sessionMoveCall } from "../model/hosts";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
@@ -41,7 +41,7 @@ import { isSessionBusy, runSessionAction } from "../model/sessionAction";
 import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
-import { vendorProductLabel } from "../model/vendors";
+import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import { callFailure } from "../verbs/call";
 import HostPicker from "./HostPicker.svelte";
@@ -61,6 +61,7 @@ interface Props {
 let { registry, workspace, session, onclose, overlay }: Props = $props();
 
 const { language, t } = useLocale();
+const vendorName = vendorNames();
 const checkGlyphs = {
   passed: CircleCheck,
   running: CircleDashed,
@@ -98,7 +99,7 @@ const launchedAt = $derived(usage?.startedAt ?? null);
 
 function launchedText(parent: Session, instant: number): string {
   return t("lineage.launchedAt", {
-    agent: parent.agent === "" ? t("session.noAgent") : parent.agent,
+    agent: parent.agent === "" ? t("session.noAgent") : vendorName(parent.agent),
     time: clockOfDay(instant, language),
   });
 }
@@ -194,7 +195,7 @@ function dateTimeText(instant: number): string {
       {/if}
       <Fields title={t("panel.session")} titleFid="session-title" variant="flow">
         <Field variant="flow" term={t("panel.provider")}>
-          <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : vendorProductLabel(session.agent, t)}{session.account === "" ? "" : `, ${session.account}`}</Text>
+          <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : vendorName(session.agent)}{session.account === "" ? "" : `, ${session.account}`}</Text>
         </Field>
         <Field variant="flow" term={t("panel.host")}>
           <Stack direction="row" gap={2} align="center">
@@ -219,12 +220,12 @@ function dateTimeText(instant: number): string {
             {#if usage.costCap > 0}
               <Stack direction="row" align="center">
                 <Text size="sm" numeric width="100%">
-                  {t("panel.costOf", { cost: formatPanelDollars(usage.cost), cap: formatPanelDollars(usage.costCap) })}
+                  {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
                 </Text>
                 <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
               </Stack>
             {:else}
-              <Text size="sm" numeric>{formatPanelDollars(usage.cost)}</Text>
+              <Text size="sm" numeric>{formatDollars(language, usage.cost)}</Text>
             {/if}
           </Field>
         {/if}
@@ -364,7 +365,7 @@ function dateTimeText(instant: number): string {
       </Fields>
       <Fields title={t("lineage.thisAgent")}>
         <Field term={t("panel.agent")}>
-          <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : session.agent}</Text>
+          <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : vendorName(session.agent)}</Text>
         </Field>
         {#if launchedAt !== null}
           <Field term={t("lineage.launchedBy")}><Text size="md" numeric>{launchedText(lineage.parent, launchedAt)}</Text></Field>

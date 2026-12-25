@@ -10,6 +10,7 @@ import { provideFixtureOverlay } from "./model/fixtureOverlay";
 import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
+import { provideVendorNames } from "./model/vendors";
 import { Workspace } from "./model/workspace.svelte";
 import { type ZoomLevel, zoomStorage } from "./model/zoom";
 import { ZoomPreference } from "./model/zoomPreference.svelte";
@@ -34,6 +35,7 @@ const registry = new Registry(
   ),
 );
 provideBrandRegistry(registry);
+provideVendorNames((kind) => workspace.health.vendorName(kind));
 
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {

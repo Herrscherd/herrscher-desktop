@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   barHeight,
+  type DailySpend,
+  isSpendless,
   lastBuckets,
   parseDailySpend,
   spendOfLocalDay,
@@ -8,6 +10,31 @@ import {
   startOfLocalDay,
   vendorTotals,
 } from "./spend";
+
+const spendless: DailySpend = { cost: 0, buckets: [], accounts: [], gaps: [] };
+
+describe("isSpendless", () => {
+  it("holds for a day without cost, hour or unpriced session", () => {
+    expect(isSpendless(spendless)).toBe(true);
+  });
+
+  it("does not hold once a total is known, even without hourly detail", () => {
+    expect(isSpendless({ ...spendless, cost: 6.42 })).toBe(false);
+  });
+
+  it("does not hold while a session has no known price", () => {
+    expect(
+      isSpendless({
+        ...spendless,
+        gaps: [{ key: "approvals.spend.gap.pricesMissing", params: {} }],
+      }),
+    ).toBe(false);
+  });
+
+  it("does not hold while hours are there to draw", () => {
+    expect(isSpendless({ ...spendless, buckets: [{ startsAt: 0, cost: 0 }] })).toBe(false);
+  });
+});
 
 const usage = JSON.stringify({
   at: "2026-12-12T10:30:00Z",

@@ -1,4 +1,6 @@
 import type { AgentProfile } from "../model/agentProfile";
+import type { AgentTab } from "../model/agentTabs";
+import type { SessionRow } from "../protocol/types";
 import { daysAhead, hourMs, minutesAgo } from "./clock";
 import type { FixtureScreen } from "./screens";
 
@@ -9,12 +11,12 @@ export interface PageBasis {
   health: { checks: readonly object[] };
   agents: readonly { name: string; color: string | undefined; backend: string }[];
   agentProfile: object;
+  sessionListReplies: (rows: readonly SessionRow[]) => Replies;
   connected: string;
   interfaceRejected: string;
 }
 
 const gibibyte = 1024 ** 3;
-const firstVersion = "0.343.0";
 
 function check(group: string, name: string, more: object = {}) {
   return {
@@ -32,7 +34,6 @@ function check(group: string, name: string, more: object = {}) {
 function healthReply({ health, connected, interfaceRejected }: PageBasis): string {
   return JSON.stringify({
     ...health,
-    version: firstVersion,
     checks: [
       check("core", "daemon", { detail: connected }),
       check("core", "self-tools", {
@@ -53,11 +54,12 @@ function healthReply({ health, connected, interfaceRejected }: PageBasis): strin
   });
 }
 
-type AgentWords = Pick<AgentProfile, "description" | "reply" | "channels" | "tokens"> &
-  Partial<Pick<AgentProfile, "model">>;
+type AgentWords = Pick<AgentProfile, "tags" | "description" | "reply" | "channels" | "tokens"> &
+  Partial<Pick<AgentProfile, "model" | "fallbackVendor" | "fallbackModel">>;
 
 const agentWords: Record<string, AgentWords> = {
   Companion: {
+    tags: ["compagnon"],
     model: "claude-opus-5-5",
     description: "accompagne les sessions et répond sur Discord",
     tokens: { discord: true, telegram: true },
@@ -65,19 +67,24 @@ const agentWords: Record<string, AgentWords> = {
     channels: ["discord:protocole", "discord:général"],
   },
   Rin: {
+    tags: ["relectrice"],
     model: "claude-sonnet-5-5",
+    fallbackVendor: "codex",
+    fallbackModel: "gpt-5.5",
     description: "relit les PR, duo de Companion et Neublox",
     tokens: { discord: true },
     reply: "mention",
     channels: ["discord:revues"],
   },
   Neublox: {
+    tags: ["développeur"],
     description: "développe les jeux Roblox du studio",
     tokens: { discord: true },
     reply: "channels",
     channels: ["discord:roblox"],
   },
   Pixel: {
+    tags: ["images"],
     model: "claude-haiku-5-5",
     description: "trie et retouche les images",
     tokens: {},
@@ -85,6 +92,7 @@ const agentWords: Record<string, AgentWords> = {
     channels: [],
   },
   Veille: {
+    tags: ["veille"],
     model: "claude-haiku-5-5",
     description: "résume l'actualité du matin",
     tokens: { telegram: true },
@@ -111,8 +119,10 @@ function agentReplies({ agents, agentProfile }: PageBasis): Replies {
     { name: "github", transport: "http", measured: true, tools: 38, tokens: 11_200, cause: "" },
     { name: "context7", transport: "stdio", measured: true, tools: 2, tokens: 640, cause: "" },
   ]);
-  return Object.fromEntries(
-    agents.flatMap((agent) => [
+  const listed = agents.map((agent) => ({ ...agent, tags: agentWords[agent.name]?.tags ?? [] }));
+  return Object.fromEntries([
+    ["agent list --json", JSON.stringify(listed)],
+    ...agents.flatMap((agent) => [
       [
         `agent show --name=${agent.name} --json`,
         JSON.stringify({
@@ -126,7 +136,7 @@ function agentReplies({ agents, agentProfile }: PageBasis): Replies {
       ],
       [`mcp weight --agent=${agent.name} --json`, measured],
     ]),
-  );
+  ]);
 }
 
 const mcpServers = [
@@ -495,6 +505,43 @@ const settingsPages = {
   ReglagesSante: "health",
 };
 
+const agentPages: Record<string, { agent: string; agentTab: AgentTab }> = {
+  AgentApercu: { agent: "Rin", agentTab: "profile" },
+  AgentAme: { agent: "Rin", agentTab: "soul" },
+  AgentOutils: { agent: "Rin", agentTab: "tools" },
+  AgentSkills: { agent: "Rin", agentTab: "skills" },
+  AgentMemoire: { agent: "Rin", agentTab: "memory" },
+  AgentBots: { agent: "Companion", agentTab: "bots" },
+  AgentSessions: { agent: "Rin", agentTab: "sessions" },
+  AgentSansSession: { agent: "Pixel", agentTab: "sessions" },
+};
+
+function agentSession(name: string, agent: string, task: string): SessionRow {
+  return {
+    id: name,
+    incarnation: "i1",
+    name,
+    agent,
+    project: "herrscher",
+    repo: "herrscher",
+    status: "running",
+    worktree: `/w/${name}`,
+    host: "",
+    branch: `session/${name}`,
+    account: "",
+    gateways: [],
+    resumable: true,
+    task,
+    parent: "",
+  };
+}
+
+const agentSessionRows = [
+  agentSession("relecture-protocole", "Rin", "Relire la proposition du protocole client"),
+  agentSession("relecture-schema", "Rin", "Relire les colonnes nullables du schéma"),
+  agentSession("accueil-discord", "Companion", "Répondre aux questions du salon"),
+];
+
 export function pageScreens(basis: PageBasis): Record<string, FixtureScreen> {
   const replies = pageReplies(basis);
   return {
@@ -502,6 +549,17 @@ export function pageScreens(basis: PageBasis): Record<string, FixtureScreen> {
       Object.entries(settingsPages).map(([name, section]): [string, FixtureScreen] => [
         name,
         { kind: "section", section, replies },
+      ]),
+    ),
+    ...Object.fromEntries(
+      Object.entries(agentPages).map(([name, opened]): [string, FixtureScreen] => [
+        name,
+        {
+          kind: "view",
+          view: "agents",
+          overlay: { ...opened, agentMemoryQuery: "protocole" },
+          replies: { ...replies, ...basis.sessionListReplies(agentSessionRows) },
+        },
       ]),
     ),
     PremierLancement: { kind: "view", view: "firstRun", replies },

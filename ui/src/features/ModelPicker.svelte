@@ -30,7 +30,7 @@ import {
 } from "../model/models";
 import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
 import { type AccountLimits, maxUsedPercent } from "../model/providers";
-import { vendorLabel } from "../model/vendors";
+import { vendorNames } from "../model/vendors";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
@@ -57,6 +57,7 @@ interface Row {
 
 const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
 const { t } = useLocale();
+const vendorName = vendorNames();
 const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
@@ -162,7 +163,7 @@ function pickVendor(name: string) {
             variant="ghost"
             size="row"
             pressed={vendor === name}
-            onclick={() => pickVendor(name)}>{vendorLabel(name, t)}</Button
+            onclick={() => pickVendor(name)}>{vendorName(name)}</Button
           >
         {/each}
       {/snippet}
@@ -180,7 +181,7 @@ function pickVendor(name: string) {
           {@const previousVendor = rows[index - 1]?.model?.vendor}
           {@const context = row.model === null ? "" : contextLabel(row.model.contextWindow)}
           {#if row.model !== null && row.model.vendor !== previousVendor}
-            <ListboxHeading>{vendorLabel(row.model.vendor, t)}</ListboxHeading>
+            <ListboxHeading>{vendorName(row.model.vendor)}</ListboxHeading>
           {/if}
           <ListboxOption
             id={optionId(index)}
@@ -236,7 +237,7 @@ function pickVendor(name: string) {
                   <BrandMark name={entry.account} size="xs" mark={accountMark} />
                   <Stack direction="column" gap={0} grow>
                     <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
-                    <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry)}</Text>
+                    <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry, vendorName)}</Text>
                   </Stack>
                   <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
                   {#if account === entry.account}

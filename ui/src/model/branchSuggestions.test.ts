@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { keepHighlight, rankBranches, resolveTypedBranch } from "./branchSuggestions";
-import { branchOptions } from "./worktrees";
+import {
+  branchGroups,
+  keepHighlight,
+  knownBranches,
+  rankBranches,
+  resolveTypedBranch,
+} from "./branchSuggestions";
+import { type BranchList, branchOptions, type LocalBranch } from "./worktrees";
 
 const options = branchOptions({
   current: "main-old",
@@ -90,5 +96,69 @@ describe("keepHighlight", () => {
 
   it("leaves no highlight alone", () => {
     expect(keepHighlight(["main"], ["main"], -1)).toBe(-1);
+  });
+});
+
+function localBranch(name: string, checkedOut = false): LocalBranch {
+  return { name, lastCommit: 0, checkedOut, ahead: null, behind: null, merged: null };
+}
+
+const listing: BranchList = {
+  project: "herrscher",
+  repo: "",
+  current: "",
+  default: "origin/master",
+  checkedOut: ["feat/schema"],
+  local: [localBranch("feat/schema", true), localBranch("fix/legacy"), localBranch("master")],
+};
+
+function shownGroups(query: string, list = listing) {
+  return branchGroups(list, query).map(({ kind, rows }) => [
+    kind,
+    rows.map(({ index, option }) => [index, option.name]),
+  ]);
+}
+
+describe("knownBranches", () => {
+  it("offers the local branches that no worktree holds, each branch once", () => {
+    expect(names(knownBranches(listing))).toEqual([
+      "origin/master",
+      "feat/schema",
+      "fix/legacy",
+      "master",
+    ]);
+  });
+});
+
+describe("branchGroups", () => {
+  it("separates the project default, the worktrees and the local branches", () => {
+    expect(shownGroups("")).toEqual([
+      ["default", [[0, "origin/master"]]],
+      ["worktree", [[1, "feat/schema"]]],
+      [
+        "local",
+        [
+          [2, "fix/legacy"],
+          [3, "master"],
+        ],
+      ],
+    ]);
+  });
+
+  it("puts the group of the exact match first, so that Enter takes it", () => {
+    expect(shownGroups("master")).toEqual([
+      ["local", [[0, "master"]]],
+      ["default", [[1, "origin/master"]]],
+    ]);
+  });
+
+  it("files a default branch that exists locally with the local branches", () => {
+    expect(shownGroups("master", { ...listing, default: "master" })).toEqual([
+      ["local", [[0, "master"]]],
+    ]);
+  });
+
+  it("has no group when nothing matches", () => {
+    expect(shownGroups("feat/new")).toEqual([]);
   });
 });

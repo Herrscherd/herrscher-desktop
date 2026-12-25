@@ -9,7 +9,7 @@ import { filterSessions } from "./search";
 import { type Session, titleOf } from "./sessions";
 import { topLevel } from "./subagents";
 import { durationText, elapsedSince, elapsedText } from "./time";
-import { vendorLabel } from "./vendors";
+import type { VendorNames } from "./vendors";
 
 export type FleetFilter = "all" | Exclude<BadgeKind, "unknown">;
 
@@ -277,12 +277,13 @@ export function costText(row: FleetRow, language: Language, t: Translate): strin
   return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
 }
 
-export function rowVendorText(row: FleetRow, t: Translate): string {
-  return row.vendor === null ? "" : vendorLabel(row.vendor, t);
+export function rowModelText(row: FleetRow, vendorName: VendorNames): string {
+  const vendor = row.vendor === null ? "" : vendorName(row.vendor);
+  return [vendor, row.model].filter((part) => part !== "").join(" · ");
 }
 
-export function quotaHintOf(quota: UsageQuota, t: Translate): string {
-  return `${vendorLabel(quota.vendor, t)}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`;
+export function quotaHintOf(quota: UsageQuota, vendorName: VendorNames, t: Translate): string {
+  return `${vendorName(quota.vendor)}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`;
 }
 
 export function activityText(

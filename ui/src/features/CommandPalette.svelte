@@ -35,6 +35,7 @@ import type { AccountLimits } from "../model/providers";
 import type { SettingsGroup } from "../model/registry";
 import { type Session, titleOf } from "../model/sessions";
 import type { ContributedAction } from "../model/surfaces";
+import { vendorNames } from "../model/vendors";
 import { pluginCall, pluginReply } from "../verbs/call";
 
 interface Props {
@@ -92,6 +93,7 @@ interface Notice {
   text: string;
 }
 
+const vendorName = vendorNames();
 const list = new ListboxState();
 let query = $state("");
 let verbs = $state<DaemonVerb[] | null>(null);
@@ -114,6 +116,7 @@ const entries = $derived(
     shortcuts: builtinShortcutTargets(platform, shortcuts),
     translate: t,
     label,
+    vendorName,
   }),
 );
 const visible = $derived(filterPaletteEntries(entries, query));

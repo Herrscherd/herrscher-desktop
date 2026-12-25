@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   label: string;
   header?: Snippet;
   footer?: Snippet;
@@ -10,13 +11,12 @@ interface Props {
   overlay?: boolean;
   stacked?: boolean;
   flush?: boolean;
-  height?: string | undefined;
 }
 
-let { label, header, footer, dock, children, overlay = false, stacked = false, flush = false, height = undefined }: Props = $props();
+let { fid = undefined, label, header, footer, dock, children, overlay = false, stacked = false, flush = false }: Props = $props();
 </script>
 
-<aside class="side" class:overlay class:stacked style:height aria-label={label}>
+<aside class="side" class:overlay class:stacked data-fid={fid} aria-label={label}>
   {#if header}
     <div class="head">{@render header()}</div>
   {/if}

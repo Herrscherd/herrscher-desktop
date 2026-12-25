@@ -46,26 +46,34 @@ describe("parseAgentList", () => {
 });
 
 describe("agentDetail", () => {
+  const names = (kind: string) => `<${kind}>`;
+
   it("joins the tags with a comma, then the backend", () => {
-    expect(agentDetail({ name: "a", tags: ["review", "fast"], backend: "claude", color: "" })).toBe(
-      "review, fast · claude",
-    );
+    expect(
+      agentDetail({ name: "a", tags: ["review", "fast"], backend: "claude", color: "" }, names),
+    ).toBe("review, fast · <claude>");
   });
 
   it("shows only the tags when there is no backend", () => {
-    expect(agentDetail({ name: "a", tags: ["review"], backend: "", color: "" })).toBe("review");
+    expect(agentDetail({ name: "a", tags: ["review"], backend: "", color: "" }, names)).toBe(
+      "review",
+    );
   });
 
   it("shows only the backend when there are no tags", () => {
-    expect(agentDetail({ name: "a", tags: [], backend: "codex", color: "" })).toBe("codex");
+    expect(agentDetail({ name: "a", tags: [], backend: "codex", color: "" }, names)).toBe(
+      "<codex>",
+    );
   });
 
   it("is empty when the agent has neither tags nor backend", () => {
-    expect(agentDetail({ name: "a", tags: [], backend: "", color: "" })).toBe("");
+    expect(agentDetail({ name: "a", tags: [], backend: "", color: "" }, names)).toBe("");
   });
 
   it("ignores empty tags", () => {
-    expect(agentDetail({ name: "a", tags: ["", "review"], backend: "", color: "" })).toBe("review");
+    expect(agentDetail({ name: "a", tags: ["", "review"], backend: "", color: "" }, names)).toBe(
+      "review",
+    );
   });
 });
 

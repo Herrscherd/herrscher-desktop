@@ -1,73 +1,61 @@
 import { describe, expect, it } from "vitest";
-import { translator } from "../i18n";
-import en from "../i18n/en.json";
-import fr from "../i18n/fr.json";
-import { defaultAccountOf, healthGroups, parseHealth } from "./health";
-import {
-  isVendorId,
-  type VendorId,
-  vendorDeclarations,
-  vendorHealthGroup,
-  vendorLabel,
-  vendorProductLabel,
-} from "./vendors";
+import { defaultAccountOf, healthGroups, parseHealth, vendorNameOf } from "./health";
+import { vendorHealthGroup } from "./vendors";
 
-const vendorIds = Object.keys(vendorDeclarations) as VendorId[];
-const translate = translator("fr");
-
-function check(group: string, name: string, account: string, isDefault: boolean): string {
-  return `{"group":"${group}","name":"${name}","account":"${account}","default":${isDefault},"state":"ok"}`;
+interface PublishedCheck {
+  group?: string;
+  account?: string;
+  default?: boolean;
+  display_name?: string;
 }
 
-function snapshotOf(checks: string[]) {
-  return parseHealth(`{"pid":1,"version":"v","socket":"/s","checks":[${checks.join(",")}]}`);
+function snapshotOf(...checks: PublishedCheck[]) {
+  return parseHealth(
+    JSON.stringify({
+      pid: 1,
+      version: "v",
+      socket: "/s",
+      checks: checks.map((check) => ({
+        group: vendorHealthGroup,
+        name: "claude",
+        account: "",
+        state: "ok",
+        ...check,
+      })),
+    }),
+  );
 }
 
-describe("vendor registry", () => {
-  it("gives every vendor a label in both catalogs", () => {
-    for (const vendor of vendorIds) {
-      const key = vendorDeclarations[vendor].label;
-      expect(en).toHaveProperty([key]);
-      expect(fr).toHaveProperty([key]);
-    }
-  });
-
-  it("recognises the declared vendors and nothing else", () => {
-    for (const vendor of vendorIds) {
-      expect(isVendorId(vendor)).toBe(true);
-    }
-    for (const name of ["grok", "", "toString", "constructor", "__proto__"]) {
-      expect(isVendorId(name)).toBe(false);
-    }
-  });
-
-  it("translates a declared vendor and keeps the name of an unknown one", () => {
-    expect(vendorLabel("claude", translate)).toBe("Claude");
-    expect(vendorLabel("codex", translator("en"))).toBe("Codex");
-    expect(vendorLabel("grok", translate)).toBe("grok");
-    expect(vendorLabel("toString", translate)).toBe("toString");
-  });
-
-  it("names the product a vendor is sold as, falling back to the vendor label", () => {
-    expect(vendorProductLabel("claude", translate)).toBe("Claude Code");
-    expect(vendorProductLabel("claude", translator("en"))).toBe("Claude Code");
-    expect(vendorProductLabel("codex", translate)).toBe("Codex");
-    expect(vendorProductLabel("grok", translate)).toBe("grok");
-  });
-
-  it("names the health group that lists vendor backends", () => {
+describe("vendor health group", () => {
+  it("is one of the groups the daemon publishes", () => {
     expect(healthGroups).toContain(vendorHealthGroup);
   });
 });
 
 describe("vendor default account", () => {
   it("reads the default account from the vendor health group", () => {
-    const snapshot = snapshotOf([check(vendorHealthGroup, "claude", "work", true)]);
-    expect(defaultAccountOf(snapshot, "claude")).toBe("work");
+    expect(defaultAccountOf(snapshotOf({ account: "work", default: true }), "claude")).toBe("work");
   });
 
   it("ignores a default entry of another health group with the same name", () => {
-    const snapshot = snapshotOf([check("gateways", "claude", "work", true)]);
+    const snapshot = snapshotOf({ group: "gateways", account: "work", default: true });
     expect(defaultAccountOf(snapshot, "claude")).toBe("");
+  });
+});
+
+describe("vendor display name", () => {
+  it("shows the name the daemon publishes", () => {
+    expect(vendorNameOf(snapshotOf({ display_name: "Claude Code" }), "claude")).toBe("Claude Code");
+  });
+
+  it("ignores the name of another health group", () => {
+    const snapshot = snapshotOf({ group: "compaction", display_name: "Compaction" });
+    expect(vendorNameOf(snapshot, "claude")).toBe("claude");
+  });
+
+  it("keeps the vendor identifier while the daemon gives no name", () => {
+    expect(vendorNameOf(snapshotOf({}), "claude")).toBe("claude");
+    expect(vendorNameOf(snapshotOf({ display_name: "Claude Code" }), "grok")).toBe("grok");
+    expect(vendorNameOf(null, "claude")).toBe("claude");
   });
 });

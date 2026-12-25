@@ -1,9 +1,10 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import { Search } from "./icons";
 
-interface Props {
+interface Props extends Fidable {
   value: string;
   label: string;
   placeholder: string;
@@ -14,7 +15,7 @@ interface Props {
   ref?: HTMLInputElement | null;
 }
 
-let { value = $bindable(""), label, placeholder, width, height = undefined, raised = false, hint, ref = $bindable(null) }: Props = $props();
+let { fid = undefined, value = $bindable(""), label, placeholder, width, height = undefined, raised = false, hint, ref = $bindable(null) }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -28,9 +29,11 @@ function clearOnEscape(event: KeyboardEvent) {
   class="search"
   class:sized={height !== undefined}
   class:raised
+  data-fid={fid}
   style:width={width === undefined ? undefined : `${width}px`}
   style:flex={width === undefined ? undefined : "none"}
   style:height={height}
+  style:max-height={height}
 >
   <Icon glyph={Search} size={14} tone="di" />
   <input
@@ -55,6 +58,7 @@ function clearOnEscape(event: KeyboardEvent) {
     flex: 1 1 auto;
     min-width: 0;
     height: 28px;
+    max-height: 28px;
     padding: 0 var(--space-4) 0 var(--space-8);
     border-radius: 7px;
     border: 1px solid var(--search-line);
