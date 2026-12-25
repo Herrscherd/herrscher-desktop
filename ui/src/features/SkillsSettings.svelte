@@ -1,7 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  Button,
   Chip,
   Kpi,
   ListItem,
@@ -29,6 +28,8 @@ import {
 } from "../model/skills";
 import { clockOfDay } from "../model/time";
 import DaemonSection from "./DaemonSection.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsReload from "./SettingsReload.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -84,21 +85,18 @@ function sharingLabel(approved: boolean): string {
 }
 </script>
 
-<Stack direction="column" gap={6}>
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600} tone="fg">{t("skills.title")}</Text>
-    <Text size="md" tone="mu" maxWidthCss="var(--size-640)">{t("skills.intro")}</Text>
-  </Stack>
-
+<SettingsPage title={t("skills.title")} description={t("skills.intro")}>
+  {#snippet actions()}
+    <SettingsReload
+      label={t("skills.reload")}
+      readAt={library.readAt === null ? null : t("skills.lastRead", { time: clockOfDay(library.readAt, language) })}
+      disabled={!daemonOnline}
+      onreload={() => void library.reload()}
+    />
+  {/snippet}
   {#if library.stale}
     <Notice lead={t("skills.stale")} />
   {/if}
-  <Stack direction="row" gap={3} align="center">
-    {#if library.readAt !== null}
-      <Text size="xs" tone="di" numeric>{t("skills.lastRead", { time: clockOfDay(library.readAt, language) })}</Text>
-    {/if}
-    <Button variant="ghost" size="sm" disabled={!daemonOnline} onclick={() => void library.reload()}>{t("skills.reload")}</Button>
-  </Stack>
 
   <DaemonSection resource={library} loadingKey="skills.loading" offlineKey="skills.offline">
   {#snippet content()}
@@ -168,8 +166,8 @@ function sharingLabel(approved: boolean): string {
                   </Stack>
                   <Text size="caption" tone="di" truncate dense>{skill.description}</Text>
                 </Stack>
-                <Stack direction="column" gap={1} align="end">
-                  <Text size="xs" tone="di" dense>{originLabel(skill)}</Text>
+                <Stack direction="column" gap={1} align="end" minWidthCss="max-content">
+                  <Text size="xs" tone="di" dense wrap="nowrap">{originLabel(skill)}</Text>
                   {#if skill.lastSeen}
                     <Text size="xs" tone="mu" numeric dense wrap="nowrap">{formatDateTime(language, skill.lastSeen)}</Text>
                   {/if}
@@ -190,7 +188,7 @@ function sharingLabel(approved: boolean): string {
                 <Text size="xs" tone="mu" mono truncate>{qualifiers.get(selected.name)}</Text>
               {/if}
               {#if selected.description !== ""}
-                <Text size="sm" tone="di" truncate>{selected.description}</Text>
+                <Text size="sm" tone="di">{selected.description}</Text>
               {/if}
               {#if !selected.offered}
                 <Text size="xs" tone="di">{t("skills.notOffered")}</Text>
@@ -207,4 +205,4 @@ function sharingLabel(approved: boolean): string {
     </Stack>
   {/snippet}
   </DaemonSection>
-</Stack>
+</SettingsPage>

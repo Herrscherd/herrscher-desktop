@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { afterEscape, focusNav, navFocusTarget, reconcileNav, toggledNavOpen } from "./settingsNav";
+import {
+  afterEscape,
+  focusNav,
+  navFocusTarget,
+  placeNavFocusQuietly,
+  reconcileNav,
+  toggledNavOpen,
+} from "./settingsNav";
 
 function probe() {
   return { focus: vi.fn() };
@@ -24,6 +31,16 @@ describe("focusNav", () => {
   it("does nothing when the named element is not rendered", () => {
     const toggle = probe();
     expect(() => focusNav("activeItem", { toggle, activeItem: undefined })).not.toThrow();
+    expect(toggle.focus).not.toHaveBeenCalled();
+  });
+});
+
+describe("placeNavFocusQuietly", () => {
+  it("gives the opening focus to the current entry without asking for the keyboard ring", () => {
+    const toggle = probe();
+    const activeItem = probe();
+    placeNavFocusQuietly("activeItem", { toggle, activeItem });
+    expect(activeItem.focus).toHaveBeenCalledExactlyOnceWith({ focusVisible: false });
     expect(toggle.focus).not.toHaveBeenCalled();
   });
 });

@@ -7,7 +7,8 @@ import { CircleCheck, CircleX, GitMerge, Monitor, Send, ShieldUser, TriangleAler
 import type { Tone } from "../lib/ui/tone";
 import { type BuiltinNotice, builtinNotices } from "../model/notifications";
 import type { Registry } from "../model/registry.svelte";
-import SettingsPageHead from "./SettingsPageHead.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   registry: Registry;
@@ -47,47 +48,41 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
 };
 </script>
 
-<SettingsPageHead title={t("settings.nav.notifications")} description={t("notices.description")} descriptionWidth="560px" />
-
-<Stack direction="row" align="center" gap={2} marginCss="var(--space-22) 0 var(--space-8)">
-  <Text as="h2" size="md" weight={500} tone="mu" leading="body">{t("notifications.byEvent")}</Text>
-  <Text size="xs" tone="di">{t("notifications.byEventHint")}</Text>
-</Stack>
-
-<Card flush>
-  <Stack direction="row" align="center" height="var(--size-36)" paddingCss="0 var(--space-14)" sunk>
-    <Stack grow>
-      <Text size="xs" tone="mu">{t("notifications.column.event")}</Text>
-    </Stack>
-    <Stack basisCss="var(--size-84)" align="center" justify="center" direction="row" gap={1}>
-      <Icon glyph={Monitor} size={12} tone="di" />
-      <Text size="xs" tone="mu">{t("notifications.column.desktop")}</Text>
-    </Stack>
-  </Stack>
-  {#each builtinNotices as category (category)}
-    {@const hint = noticeHints[category]}
-    <Stack direction="row" align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)" divided>
-      <Stack basisCss="var(--size-26)" align="center" justify="center">
-        <Icon glyph={noticeGlyphs[category]} size={14} tone={noticeTones[category]} />
+<SettingsPage title={t("settings.nav.notifications")} description={t("notices.description")}>
+  <SettingsSection title={t("notifications.byEvent")} hint={t("notifications.byEventHint")}>
+    <Card flush>
+      <Stack direction="row" align="center" height="var(--size-36)" paddingCss="0 var(--space-14)" sunk>
+        <Stack grow>
+          <Text size="xs" tone="mu">{t("notifications.column.event")}</Text>
+        </Stack>
+        <Stack basisCss="var(--size-84)" align="center" justify="center" direction="row" gap={1}>
+          <Icon glyph={Monitor} size={12} tone="di" />
+          <Text size="xs" tone="mu">{t("notifications.column.desktop")}</Text>
+        </Stack>
       </Stack>
-      <Stack grow>
-        <Text tone="fg" leading="body">{t(noticeLabels[category])}</Text>
-        {#if hint !== undefined}
-          <Text size="xs" tone="di">{t(hint)}</Text>
-        {/if}
-      </Stack>
-      <Stack basisCss="var(--size-84)" align="center" justify="center">
-        <Switch
-          checked={!registry.mutedNotices.includes(category)}
-          label={t(noticeLabels[category])}
-          onchange={(on) => void registry.setNoticeMuted(category, !on)}
-        />
-      </Stack>
-    </Stack>
-  {/each}
-</Card>
-
-<Stack marginCss="var(--space-14) 0 0">
+      {#each builtinNotices as category (category)}
+        {@const hint = noticeHints[category]}
+        <Stack direction="row" align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)" divided>
+          <Stack basisCss="var(--size-26)" align="center" justify="center">
+            <Icon glyph={noticeGlyphs[category]} size={14} tone={noticeTones[category]} />
+          </Stack>
+          <Stack grow>
+            <Text tone="fg" leading="body">{t(noticeLabels[category])}</Text>
+            {#if hint !== undefined}
+              <Text size="xs" tone="di">{t(hint)}</Text>
+            {/if}
+          </Stack>
+          <Stack basisCss="var(--size-84)" align="center" justify="center">
+            <Switch
+              checked={!registry.mutedNotices.includes(category)}
+              label={t(noticeLabels[category])}
+              onchange={(on) => void registry.setNoticeMuted(category, !on)}
+            />
+          </Stack>
+        </Stack>
+      {/each}
+    </Card>
+  </SettingsSection>
   <Card flush>
     <Stack direction="row" align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)">
       <Stack grow>
@@ -116,4 +111,4 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
       </Stack>
     </Stack>
   </Card>
-</Stack>
+</SettingsPage>

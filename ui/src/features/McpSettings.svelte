@@ -77,6 +77,7 @@ import {
 import { availabilityView } from "../model/mcpAvailability";
 import { weightsByAgent } from "../model/mcpWeights";
 import DaemonSection from "./DaemonSection.svelte";
+import SettingsPage from "./SettingsPage.svelte";
 
 interface Props {
   health: HealthSource;
@@ -264,8 +265,10 @@ function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
   return tone === "ok" || tone === "warn" || tone === "err" ? tone : "neutral";
 }
 
+const chipIcons = { ok: CircleCheck, warn: undefined, err: TriangleAlert, neutral: undefined };
+
 function chipIcon(tone: string): typeof CircleCheck | undefined {
-  return chipTone(tone) === "ok" ? CircleCheck : undefined;
+  return chipIcons[chipTone(tone)];
 }
 </script>
 
@@ -307,7 +310,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
           <Text size="caption" tone="di" truncate leading="tight">{serverHost(server)}</Text>
         </Stack>
       </Stack>
-      <Stack direction="column" gap={1} align="end">
+      <Stack direction="column" gap={1} align="end" minWidthCss="max-content">
         <Stack direction="row" gap={0} gapCss="var(--space-3)">
           {#if server.defaultUse}
             <Monogram glyph={MessageSquare} glyphSize={8} size="mini" tone="avatar" title={t("mcp.available.defaults")} />
@@ -317,7 +320,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
           {/each}
         </Stack>
         {#if weight?.measured}
-          <Text size="xs" tone="mu" numeric>{t("mcp.tokens", { tokens: formatCount(language, weight.tokens) })}</Text>
+          <Text size="xs" tone="mu" numeric wrap="nowrap">{t("mcp.tokens", { tokens: formatCount(language, weight.tokens) })}</Text>
         {/if}
       </Stack>
     </Stack>
@@ -441,7 +444,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         <Stack direction="row" gap={2} align="center">
           <Text size="sm" weight={500} tone="fg">{t("mcp.tools.title", { count: formatCount(language, serverTools(server).length) })}</Text>
           {#if weight?.measured}
-            <Text size="xs" tone="di" numeric>{t("mcp.tokens", { tokens: formatCount(language, weight.tokens) })}</Text>
+            <Text size="xs" tone="di" numeric wrap="nowrap">{t("mcp.tokens", { tokens: formatCount(language, weight.tokens) })}</Text>
           {/if}
         </Stack>
       {/snippet}
@@ -463,15 +466,11 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   </Stack>
 {/snippet}
 
-<Stack direction="column" gap={4}>
-  <Stack direction="row" gap={4} align="start">
-    <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("mcp.title")}</Text>
-      <Text size="md" tone="mu" maxWidthCss="var(--size-620)">{t("mcp.intro")}</Text>
-    </Stack>
+<SettingsPage title={t("mcp.title")} description={t("mcp.intro")}>
+  {#snippet actions()}
     <Button size="sm" variant="outline" icon={Download} iconSize={13} loose disabled={busy} onclick={() => openDialog("import")}>{t("mcp.open.import")}</Button>
     <Button size="sm" variant="primary" icon={Plus} iconSize={13} loose disabled={busy} onclick={() => openDialog("add")}>{t("mcp.dialog.add")}</Button>
-  </Stack>
+  {/snippet}
   {#if selfRead.stale || agentsRead.stale || registryRead.stale}
     <Notice lead={t("mcp.stale")} />
   {/if}
@@ -558,7 +557,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
       {/if}
     </Stack>
   </Stack>
-</Stack>
+</SettingsPage>
 
 {#if dialog === "add"}
   <Dialog compact title={t("mcp.dialog.add")} closeLabel={t("mcp.dialog.close")} onclose={closeDialog}>

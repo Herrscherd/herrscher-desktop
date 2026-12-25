@@ -1410,7 +1410,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
-    overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
       ...reviewSidebarReplies(reviewFleetRows, fleetOverview),
@@ -1422,7 +1421,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("revue").params,
     session: reviewedSession,
-    overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
       ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
@@ -1434,7 +1432,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("revue").params,
     session: reviewedSession,
-    overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
       ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
@@ -1451,7 +1448,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("changes").params,
     session: reviewedSession,
-    overlay: { nowMs: fixtureNowMs },
     replies: {
       ...reviewReplies(reviewedChanges.base, reviewedGit.branch, true, [footerThread]),
       ...reviewSidebarReplies(reviewFleetRows, fleetOverview),

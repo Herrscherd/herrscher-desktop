@@ -53,7 +53,8 @@ import { formatDollars } from "../model/format";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
-import SettingsPageHead from "./SettingsPageHead.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
 
 type ApprovalRow =
@@ -318,81 +319,70 @@ const projectsDescription = $derived(
   {/if}
 {/snippet}
 
-<Stack direction="column">
-  <SettingsPageHead title={t("approvals.title")} description={t("approvals.intro")} descriptionWidth="560px" />
+<SettingsPage title={t("approvals.title")} description={t("approvals.intro")}>
   {#if pageStale}
     <Notice lead={t("daemon.stale")} />
   {/if}
 
-  <Stack direction="column">
-    <Stack marginCss="var(--space-22) 0 var(--space-8)">
-      <Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.approvals")}</Text>
-    </Stack>
-    <Card flush>
+  <SettingsSection title={t("approvals.section.approvals")}>
+    <Card bare>
       {#if executionFailure !== null}
-        <Stack paddingCss="var(--space-12) 0">
+        <Stack paddingCss="var(--space-12) var(--space-14)">
           <Notice
             lead={failureLead(executionFailure, t)}
             detail={failureDetail(executionFailure, t)}
           />
         </Stack>
       {/if}
-      <DaemonSection resource={execution} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) 0">
+      <DaemonSection resource={execution} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) var(--space-14)">
         {#snippet content()}
-          <Stack marginCss="calc(var(--space-4) * -1) 0 0">
-            <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} />
-          </Stack>
+          <SettingRow title={t("approvals.execution.mode")} description={t("approvals.execution.modeHint")} control={modeControl} wrap />
           <SettingRow title={t("approvals.execution.wait")} description={t("approvals.execution.waitHint")} control={waitControl} divided />
           <SettingRow title={t("approvals.execution.subagents")} description={t("approvals.execution.subagentsHint")} control={subagentsControl} divided />
         {/snippet}
       </DaemonSection>
     </Card>
 
-    <Stack direction="column" marginCss="var(--space-8) 0 0">
-      <Card flush>
-        {#snippet header()}
-          <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
-          <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
+    <Card bare>
+      {#snippet header()}
+        <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
+        <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
+      {/snippet}
+      {#if adding}
+        <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
+          <Text weight={600}>{t("approvals.rules.terminal.title")}</Text>
+          <Text size="xs" tone="di">{t("approvals.rules.terminal.hint")}</Text>
+          <Preformatted text={approvalRuleCommand} />
+        </Stack>
+      {/if}
+      {#if removal !== null}
+        <Stack paddingCss="var(--space-12) var(--space-14)">
+          <Notice lead={failureLead(removal, t)} detail={failureDetail(removal, t)} />
+        </Stack>
+      {/if}
+      <DaemonSection resource={rules} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) var(--space-14)">
+        {#snippet content()}
+          <DataTable
+            label={t("approvals.rules.tableLabel")}
+            {columns}
+            {rows}
+            rowKey={(row) => row.id}
+            compactMaxWidth={640}
+            {cell}
+          />
+          {#if rows.length === 0}
+            <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+          {/if}
         {/snippet}
-        {#if adding}
-          <Stack direction="column" gap={2} paddingCss="var(--space-12) 0">
-            <Text weight={600}>{t("approvals.rules.terminal.title")}</Text>
-            <Text size="xs" tone="di">{t("approvals.rules.terminal.hint")}</Text>
-            <Preformatted text={approvalRuleCommand} />
-          </Stack>
-        {/if}
-        {#if removal !== null}
-          <Stack paddingCss="var(--space-12) 0">
-            <Notice lead={failureLead(removal, t)} detail={failureDetail(removal, t)} />
-          </Stack>
-        {/if}
-        <DaemonSection resource={rules} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) 0">
-          {#snippet content()}
-            <Stack marginCss="calc(var(--space-4) * -1) calc(var(--space-14) * -1)">
-              <DataTable
-                label={t("approvals.rules.tableLabel")}
-                {columns}
-                {rows}
-                rowKey={(row) => row.id}
-                compactMaxWidth={640}
-                {cell}
-              />
-            </Stack>
-            {#if rows.length === 0}
-              <Stack paddingCss="var(--space-12) 0"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
-            {/if}
-          {/snippet}
-        </DaemonSection>
-      </Card>
-    </Stack>
-  </Stack>
+      </DaemonSection>
+    </Card>
+  </SettingsSection>
 
-  <Stack direction="column">
-    <Stack direction="row" marginCss="var(--space-22) 0 var(--space-8)" align="center" gap={2}>
-      <Stack grow><Text as="h2" size="md" weight={500} tone="mu">{t("approvals.section.budgets")}</Text></Stack>
+  <SettingsSection title={t("approvals.section.budgets")}>
+    {#snippet actions()}
       <Text size="sm" tone="di">{t("approvals.budgets.window")}</Text>
-    </Stack>
-    <Card flush>
+    {/snippet}
+    <Card bare>
       {#if current !== null}
         <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} control={costControl} />
         <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} control={dayCostControl} divided />
@@ -405,7 +395,7 @@ const projectsDescription = $derived(
           <SettingRow title={t("approvals.spend.projects")} description={t("approvals.offline")} divided={current !== null} />
         {/snippet}
         {#snippet content()}
-          <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} />
+          <SettingRow title={t("approvals.spend.projects")} description={projectsDescription} control={projectsControl} divided={current !== null} wrap />
           {#if projectDetail}
             <Stack id="approvals-projects-detail" direction="column" gap={2} paddingCss="0 var(--space-14) var(--space-12)">
               {#each monthShares as share (share.project)}
@@ -429,5 +419,5 @@ const projectsDescription = $derived(
         {/snippet}
       </DaemonSection>
     </Card>
-  </Stack>
-</Stack>
+  </SettingsSection>
+</SettingsPage>

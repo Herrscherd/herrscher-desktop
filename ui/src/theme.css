@@ -246,13 +246,12 @@
   --size-140: 140px;
   --size-150: 150px;
   --size-160: 160px;
-  --size-162: 162px;
+  --size-200: 200px;
+  --size-210: 210px;
   --size-220: 220px;
   --size-320: 320px;
   --size-380: 380px;
-  --size-492-890625: 492.890625px;
-  --size-620: 620px;
-  --size-640: 640px;
+  --size-560: 560px;
   --size-840: 840px;
   --monogram-edge: rgba(255, 255, 255, 0.07);
 }

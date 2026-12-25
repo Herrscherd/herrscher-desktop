@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
+import { Button, Card, Chip, DashedNote, type DataColumn, DataTable, Icon, IconButton, Laptop, Notice, Plus, Popover, Preformatted, Progress, Segmented, Select, type SelectGroup, Server, SettingRow, SquareTerminal, Stack, Text, TextField, Wrench } from "../lib/ui";
 import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
@@ -27,6 +27,8 @@ import {
   hostTrustCommands,
   localHostName,
   memoryText,
+  memoryUsageText,
+  memoryUsedPercent,
   remoteHostsOf,
   sessionMoveCall,
   sessionsLabel,
@@ -38,6 +40,8 @@ import { draftsFor, mustReseed } from "../model/policyDrafts";
 import { skippedNoticeOf } from "../model/sessions";
 import { sendCall, type VerbCall } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -85,7 +89,7 @@ const shownKey = $derived(presented !== null && presentedFor === draftFingerprin
 const moveSessions = $derived(sessionRead.value?.sessions.filter((session) => session.status !== "archived") ?? []);
 const columns = $derived<DataColumn[]>([
   { key: "host", label: t("hosts.col.host") },
-  { key: "load", label: t("hosts.col.load"), width: "var(--size-162)", hideWhenCompact: true },
+  { key: "load", label: t("hosts.col.load"), width: "var(--size-210)", hideWhenCompact: true },
   { key: "sessions", label: t("hosts.col.sessions"), width: "var(--size-118)", hideWhenCompact: true },
   { key: "actions", label: "", width: "var(--space-56)", hideWhenCompact: true },
 ]);
@@ -167,6 +171,21 @@ function run(call: VerbCall): Promise<CommandOutcome> {
       return outcome;
     },
   );
+}
+
+function capDescription(host: HostRow): string {
+  const count = sessionCount(host);
+  return count === null ? "" : t("hosts.cap.running", { count, name: host.name });
+}
+
+function hostDetails(host: HostRow): string {
+  return [
+    host.local ? "" : host.ssh,
+    host.cores === null ? "" : t(host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", { count: host.cores }),
+    memoryText(host, language) ?? "",
+  ]
+    .filter((part) => part !== "")
+    .join(", ");
 }
 
 function replyText(outcome: CommandOutcome): string | null {
@@ -297,6 +316,33 @@ async function settleAction(call: VerbCall) {
   {/if}
 {/snippet}
 
+{#snippet meter(percent: number, name: string, text: string)}
+  <Stack direction="row" gap={2} align="center">
+    <Progress value={percent / 100} label={name} fill="mu" grow />
+    <Stack direction="row" justify="end" basisCss="var(--size-72)">
+      <Text size="xs" tone="mu" numeric wrap="nowrap">{text}</Text>
+    </Stack>
+  </Stack>
+{/snippet}
+
+{#snippet loadCell(host: HostRow)}
+  {@const load = cpuPercent(host)}
+  {@const memory = memoryUsedPercent(host)}
+  {@const memoryUsage = memoryUsageText(host, language)}
+  {#if load === null && memory === null}
+    <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
+  {:else}
+    <Stack direction="column" gapCss="var(--space-5)">
+      {#if load !== null}
+        {@render meter(load, t("hosts.col.load"), t("hosts.loadPercent", { percent: load }))}
+      {/if}
+      {#if memory !== null && memoryUsage !== null}
+        {@render meter(memory, t("fleet.hosts.ramMeter"), memoryUsage)}
+      {/if}
+    </Stack>
+  {/if}
+{/snippet}
+
 {#snippet cell(host: HostRow, key: string, compact: boolean)}
   {#if key === "host"}
     <Stack direction="row" gap={3} align="center">
@@ -309,8 +355,8 @@ async function settleAction(call: VerbCall) {
             <Chip>{t("hosts.local")}</Chip>
           {/if}
         </Stack>
-        {#if !host.local}
-          <Text size="xs" tone="di" mono truncate>{host.ssh}</Text>
+        {#if hostDetails(host) !== ""}
+          <Text size="xs" tone="di" mono truncate>{hostDetails(host)}</Text>
         {/if}
         {#if host.keyChanged}
           <Text size="xs" tone="di">{t("hosts.keyChangedHint")}</Text>
@@ -328,35 +374,16 @@ async function settleAction(call: VerbCall) {
     {@render sessionsCell(host)}
   {:else if key === "actions"}
     {@render actionsCell(host)}
-  {:else if cpuPercent(host) === null}
-    <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
   {:else}
-    <Stack direction="row" gap={2} align="center">
-      <Progress value={(cpuPercent(host) ?? 0) / 100} label={t("hosts.col.load")} width={32} fill="mu" decorative />
-      <Stack direction="column" gap={1}>
-        <Text size="xs" tone="mu" numeric wrap="nowrap">{t("hosts.load1", { percent: cpuPercent(host) ?? 0 })}</Text>
-        {#if host.cores !== null}
-          <Text size="xs" tone="di" numeric wrap="nowrap">{t("hosts.cores", { count: host.cores })}</Text>
-        {/if}
-        {#if memoryText(host, language) !== null}
-          <Text size="xs" tone="di" numeric wrap="nowrap">{memoryText(host, language)}</Text>
-        {/if}
-      </Stack>
-    </Stack>
+    {@render loadCell(host)}
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4}>
-  <Stack direction="row" gap={4} align="start" wrap>
-    <Stack grow basisCss="var(--size-320)">
-      <Stack direction="column" gap={1}>
-        <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("hosts.title")}</Text>
-        <Text size="md" tone="mu" width="min(560px, 100%)">{t("hosts.intro")}</Text>
-      </Stack>
-    </Stack>
+<SettingsPage title={t("hosts.title")} description={t("hosts.intro")}>
+  {#snippet actions()}
     <Button variant="outline" size="sm" loose icon={SquareTerminal} iconSize={13} pressed={showTerminal} onclick={() => { showTerminal = !showTerminal; }}>{t("hosts.terminal.title")}</Button>
     <Button variant="primary" size="sm" loose icon={Plus} iconSize={13} pressed={adding} disabled={!daemonOnline} onclick={() => { adding = !adding; }}>{t("hosts.add.open")}</Button>
-  </Stack>
+  {/snippet}
   {#if showTerminal}
     <Card>
       <Stack direction="column" gap={2}>
@@ -420,107 +447,72 @@ async function settleAction(call: VerbCall) {
   {/if}
   <DaemonSection resource={hostListing} loadingKey="hosts.loading" offlineKey="hosts.offline">
     {#snippet content()}
-    <DataTable
-      label={t("hosts.tableLabel")}
-      {columns}
-      rows={hosts}
-      rowKey={(host) => host.name}
-      headerVariant="label"
-      firstPadLeft="40px"
-      compactMaxWidth={640}
-      rowHeight={56}
-      {cell}
-    />
-    <Text as="h2" size="md" weight={500} tone="mu">{t("hosts.policy.heading")}</Text>
-    <Stack direction="column" gap={6} paddingCss="var(--space-10) var(--space-14)">
-      <Stack direction="column" gap={3}>
-        <Stack direction="row" gap={6} align="center" wrap>
-          <Stack direction="column" gap={1} grow>
-            <Text weight={500} tone="fg">{t("hosts.policy.title")}</Text>
-            <Text size="sm" tone="di">{t("hosts.policy.intro")}</Text>
-          </Stack>
-          {#if selectedRemote === null}
-            <Text size="xs" tone="di">{t("hosts.policy.none")}</Text>
-          {:else}
-            <Stack direction="row" gap={3} align="end" wrap>
-              <Select bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
+    <Card bare clip>
+      <DataTable
+        label={t("hosts.tableLabel")}
+        {columns}
+        rows={hosts}
+        rowKey={(host) => host.name}
+        compactMaxWidth={640}
+        rowHeight={56}
+        {cell}
+      />
+    </Card>
+    <SettingsSection title={t("hosts.remote.heading")}>
+      {#snippet actions()}
+        {#if capOptions.length > 1}
+          <Segmented label={t("hosts.remote.heading")} options={capOptions} value={policyHost} onselect={(name) => { policyHost = name; }} />
+        {/if}
+      {/snippet}
+      {#if selectedRemote === null}
+        <DashedNote>{t("hosts.policy.none")}</DashedNote>
+      {:else}
+        <Card bare>
+          <SettingRow title={t("hosts.policy.title")} description={t("hosts.policy.intro")} wrap>
+            {#snippet control()}
+              <Select framed chevron width="var(--size-210)" bind:value={policyValue} label={t("hosts.policy.title")} groups={policyOptions} disabled={busy} />
               <Button variant="outline" size="sm" disabled={busy} onclick={savePolicy}>{t("hosts.policy.save")}</Button>
               <Button variant="outline" size="sm" disabled={busy} onclick={checkSelected}>{t("hosts.policy.check")}</Button>
-            </Stack>
-          {/if}
-        </Stack>
-        {#if selectedRemote !== null}
-          <Stack direction="column" gap={2}>
-            <Text size="sm" tone="mu">{t("hosts.cap.heading")}</Text>
-            <Segmented label={t("hosts.cap.heading")} options={capOptions} value={policyHost} onselect={(name) => { policyHost = name; }} />
-          </Stack>
-          <Stack direction="row" gap={6} align="center" wrap>
-            <Stack direction="column" gap={1} grow>
-              <Text weight={500} tone="fg">{t("hosts.cap.label")}</Text>
-              {#if sessionCount(selectedRemote) !== null}
-                <Text size="sm" tone="di" numeric>{t("hosts.cap.running", { count: sessionCount(selectedRemote) ?? 0, name: selectedRemote.name })}</Text>
-              {/if}
-            </Stack>
-            <Stack direction="row" gap={3} align="center">
-              <TextField bind:value={capDraft} label={t("hosts.cap.label")} placeholder="0" />
+            {/snippet}
+          </SettingRow>
+          <SettingRow title={t("hosts.cap.label")} description={capDescription(selectedRemote)} divided wrap>
+            {#snippet control()}
+              <TextField bind:value={capDraft} label={t("hosts.cap.label")} placeholder="0" inputmode="decimal" width="var(--size-64)" />
               <Button variant="outline" size="sm" disabled={busy} onclick={saveCap}>{t("hosts.cap.save")}</Button>
-            </Stack>
-          </Stack>
-          {#if capFailure !== null}
-            <Notice lead={failureLead(capFailure, t)} detail={failureDetail(capFailure, t)} />
-          {/if}
-        {/if}
-        {#if policyFailure !== null}
-          <Notice lead={failureLead(policyFailure, t)} detail={failureDetail(policyFailure, t)} />
-        {/if}
-        {#if hostFailure !== null}
-          <Notice lead={failureLead(hostFailure, t)} detail={failureDetail(hostFailure, t)} />
-        {/if}
-      </Stack>
-    </Stack>
-    {#if selectedRemote !== null}
-      <Card>
-        <Stack direction="column" gap={3}>
-          <Stack direction="column" gap={1}>
-            <Text weight={500}>{t("hosts.projects.title")}</Text>
-            <Text size="sm" tone="mu">{t("hosts.projects.intro")}</Text>
-          </Stack>
-          {#if selectedRemote.allProjects}
-            <Text size="xs" tone="di">{t("hosts.projects.allowed")}</Text>
-          {/if}
-          <Stack direction="row" gap={3} align="end" wrap>
-            <Stack direction="column" gap={1}>
-              <Text size="xs" tone="di">{t("hosts.add.projects")}</Text>
-              <TextField bind:value={projectsDraft} label={t("hosts.add.projects")} placeholder={t("hosts.add.projectsPlaceholder")} />
-            </Stack>
-            <Button variant="outline" size="sm" disabled={busy} onclick={saveProjects}>{t("hosts.projects.save")}</Button>
-            <Button variant="outline" size="sm" disabled={busy} onclick={allowEveryProject}>{t("hosts.projects.all")}</Button>
-          </Stack>
-          {#if projectsFailure !== null}
-            <Notice lead={failureLead(projectsFailure, t)} detail={failureDetail(projectsFailure, t)} />
-          {/if}
-        </Stack>
-      </Card>
-    {/if}
+            {/snippet}
+          </SettingRow>
+          <SettingRow title={t("hosts.projects.title")} description={selectedRemote.allProjects ? t("hosts.projects.allowed") : t("hosts.projects.intro")} divided wrap>
+            {#snippet control()}
+              <TextField bind:value={projectsDraft} label={t("hosts.add.projects")} placeholder={t("hosts.add.projectsPlaceholder")} width="var(--size-150)" />
+              <Button variant="outline" size="sm" disabled={busy} onclick={saveProjects}>{t("hosts.projects.save")}</Button>
+              <Button variant="outline" size="sm" disabled={busy} onclick={allowEveryProject}>{t("hosts.projects.all")}</Button>
+            {/snippet}
+          </SettingRow>
+        </Card>
+      {/if}
+      {#each [policyFailure, capFailure, projectsFailure, hostFailure].filter((failure) => failure !== null) as failure, index (index)}
+        <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
+      {/each}
+    </SettingsSection>
     {#if remoteHosts.length > 0 && moveSessions.length > 0}
-      <Stack direction="column" gap={6} paddingCss="var(--space-10) var(--space-14)">
-        <Stack direction="column" gap={3}>
-          <Stack direction="row" gap={6} align="center" wrap>
-            <Stack direction="column" gap={1} grow>
-              <Text weight={500} tone="fg">{t("hosts.move.title")}</Text>
-              <Text size="sm" tone="di">{t("hosts.move.intro")}</Text>
-            </Stack>
-            <Stack direction="row" gap={3} align="end" wrap>
-              <Select bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
-              <Select bind:value={moveHostName} label={t("hosts.move.host")} groups={moveHostGroups} disabled={busy} />
+      <SettingsSection title={t("hosts.move.title")} description={t("hosts.move.intro")}>
+        <Card bare>
+          <SettingRow title={t("hosts.move.session")}>
+            {#snippet control()}
+              <Select framed chevron width="var(--size-210)" bind:value={moveSessionName} label={t("hosts.move.session")} groups={moveSessionGroups} disabled={busy} />
+            {/snippet}
+          </SettingRow>
+          <SettingRow title={t("hosts.move.host")} divided>
+            {#snippet control()}
+              <Select framed chevron width="var(--size-150)" bind:value={moveHostName} label={t("hosts.move.host")} groups={moveHostGroups} disabled={busy} />
               <Button variant="outline" size="sm" disabled={busy || moveHostName === ""} onclick={moveSession}>{t("hosts.move.save")}</Button>
-            </Stack>
-          </Stack>
-          {#if moveFailure !== null}
-            <Notice lead={failureLead(moveFailure, t)} detail={failureDetail(moveFailure, t)} />
-          {/if}
-        </Stack>
-      </Stack>
+            {/snippet}
+          </SettingRow>
+        </Card>
+        {#if moveFailure !== null}
+          <Notice lead={failureLead(moveFailure, t)} detail={failureDetail(moveFailure, t)} />
+        {/if}
+      </SettingsSection>
     {/if}
     {#if actionFailure !== null}
       <Notice lead={failureLead(actionFailure, t)} detail={failureDetail(actionFailure, t)} />
@@ -528,9 +520,6 @@ async function settleAction(call: VerbCall) {
     {#if actionDone !== null}
       <Preformatted text={actionDone} />
     {/if}
-    {#if hosts.length === 0}
-      <Text size="xs" tone="di">{t("hosts.none")}</Text>
-    {/if}
     {/snippet}
   </DaemonSection>
-</Stack>
+</SettingsPage>

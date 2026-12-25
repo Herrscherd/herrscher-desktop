@@ -10,7 +10,6 @@ import {
   Notice,
   SearchField,
   SettingRow,
-  Spacer,
   Stack,
   Switch,
   Text,
@@ -25,9 +24,11 @@ import { readLearnSetting, writeLearnSetting } from "../model/learn";
 import { LearnToggle } from "../model/learnToggle.svelte";
 import type { Listing } from "../model/listing";
 import { memoryBackends } from "../model/memory";
-import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
+import { loadMemorySearch, type MemoryHit, memoryKindKey, scheduleMemorySearch } from "../model/memorySearch";
 import { learnedSkills, learnedSkillsAwaitingApproval, skillQualifiers } from "../model/skills";
 import DaemonSection from "./DaemonSection.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   health: HealthSource;
@@ -77,31 +78,25 @@ $effect(() => {
   };
 });
 
+function kindLabel(kind: string): string {
+  const key = memoryKindKey(kind);
+  return key === null ? kind : t(key);
+}
 </script>
 
-{#snippet backendCard(check: HealthCheck)}
+{#snippet backendRow(check: HealthCheck, divided: boolean)}
   {@const look = stateLook(check.state)}
-  <Card>
-    <Stack direction="column" gap={3}>
-      <Stack direction="row" gap={2} align="center">
-        <Dot tone={look.tone} />
-        <Text weight={500} mono>{check.name}</Text>
-        <Spacer />
-        <Text size="sm" tone="mu">{t(look.key)}</Text>
-      </Stack>
-      {#if check.detail !== null}
-        {@const detail = noticeLook(check.detail)}
-        <Text size="sm" tone="mu">{t(detail.key, detail.params)}</Text>
-      {/if}
+  {@const detail = check.detail === null ? null : noticeLook(check.detail)}
+  <Stack direction="row" gap={2} align="center" paddingCss="var(--space-10) var(--space-14)" {divided}>
+    <Dot tone={look.tone} />
+    <Text weight={500} mono>{check.name}</Text>
+    <Stack justify="end" grow>
+      <Text size="sm" tone="mu">{detail === null ? t(look.key) : t(detail.key, detail.params)}</Text>
     </Stack>
-  </Card>
+  </Stack>
 {/snippet}
 
-<Stack direction="column" gap={4}>
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600}>{t("memory.title")}</Text>
-    <Text size="md" tone="mu">{t("memory.intro")}</Text>
-  </Stack>
+<SettingsPage title={t("memory.title")} description={t("memory.intro")}>
   <DaemonSection
     resource={snapshot}
     loadingKey="memory.loading"
@@ -112,18 +107,19 @@ $effect(() => {
     isEmpty={(snap) => memoryBackends(snap).length === 0}
   >
     {#snippet content(snap)}
-      <Text size="xs" tone="di">{t("memory.backends")}</Text>
-      <Stack direction="column" gap={3}>
-        {#each memoryBackends(snap) as check (check.name)}
-          {@render backendCard(check)}
-        {/each}
-      </Stack>
+      <SettingsSection title={t("memory.backends")}>
+        <Card bare>
+          {#each memoryBackends(snap) as check, index (check.name)}
+            {@render backendRow(check, index > 0)}
+          {/each}
+        </Card>
+      </SettingsSection>
     {/snippet}
   </DaemonSection>
   <DaemonSection resource={skills}>
     {#snippet content()}
-      <Card grow>
-        <Stack direction="column" gap={1} paddingCss="var(--space-10) var(--space-14)">
+      <Card>
+        <Stack direction="column" gap={1}>
           <Text size="xs" tone="di">{t("memory.kpi.skills")}</Text>
           <Stack direction="row" gap={2} align="center">
             <Text size="kpi" weight={600} numeric>{learned}</Text>
@@ -134,9 +130,8 @@ $effect(() => {
     {/snippet}
   </DaemonSection>
   {#if learn.reading !== null}
-    <Stack direction="column" gap={2}>
-      <Text size="md" weight={500} tone="mu">{t("memory.recall.title")}</Text>
-      <Card flush>
+    <SettingsSection title={t("memory.recall.title")}>
+      <Card bare>
         <DaemonSection resource={learn} paddingCss="var(--space-12) var(--space-14)">
           {#snippet content(enabled)}
             {#if learnToggle.failure !== null}
@@ -159,9 +154,9 @@ $effect(() => {
           {/snippet}
         </DaemonSection>
       </Card>
-    </Stack>
+    </SettingsSection>
   {/if}
-  <Card flush>
+  <Card bare>
     {#snippet header()}
       <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.table.title")}</Text></Stack>
       <SearchField bind:value={query} label={t("memory.search.label")} placeholder={t("memory.search.label")} width={180} />
@@ -183,7 +178,7 @@ $effect(() => {
       <DataTable label={t("memory.table.title")} columns={memoryColumns} rows={found.items} rowKey={(hit) => hit.key}>
         {#snippet cell(hit: MemoryHit, key: string)}
           {#if key === "kind"}
-            <Chip size="xs">{hit.kind}</Chip>
+            <Chip size="xs">{kindLabel(hit.kind)}</Chip>
           {:else}
             <Text tone="fg" size="sm" truncate>{hit.title}</Text>
           {/if}
@@ -192,7 +187,7 @@ $effect(() => {
     {/if}
   </Card>
   {#if skills.reading?.ok === true}
-    <Card flush>
+    <Card bare>
       {#snippet header()}
         <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.skills.title")}</Text></Stack>
         <Chip tone="warn">{awaiting.length}</Chip>
@@ -222,4 +217,4 @@ $effect(() => {
       {/if}
     </Card>
   {/if}
-</Stack>
+</SettingsPage>

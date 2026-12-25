@@ -86,4 +86,8 @@ let {
   .active:hover {
     background: var(--active-hover);
   }
+
+  .item:focus-visible {
+    outline-offset: -2px;
+  }
 </style>

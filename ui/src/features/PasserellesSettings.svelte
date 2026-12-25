@@ -9,6 +9,7 @@ import BlockScreen from "./BlockScreen.svelte";
 import BrandMark from "./BrandMark.svelte";
 import DaemonSection from "./DaemonSection.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
+import SettingsPage from "./SettingsPage.svelte";
 
 interface Props {
   health: HealthSource;
@@ -22,11 +23,7 @@ const { language, t } = useLocale();
 const gateways = daemonResource(() => health.readGatewayChecks(language), { online: () => daemonOnline });
 </script>
 
-<Stack direction="column" gap={4}>
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("gateways.title")}</Text>
-    <Text size="md" tone="mu" width="min(560px, 100%)">{t("gateways.intro")}</Text>
-  </Stack>
+<SettingsPage title={t("gateways.title")} description={t("gateways.intro")}>
   <DaemonSection
     resource={gateways}
     loadingKey="gateways.loading"
@@ -73,4 +70,4 @@ const gateways = daemonResource(() => health.readGatewayChecks(language), { onli
       {/if}
     {/snippet}
   </DaemonSection>
-</Stack>
+</SettingsPage>

@@ -1,13 +1,14 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Card, Chip, Select, type SelectOption, SettingRow, Stack, Text, TextField } from "../lib/ui";
-import { type AgentEdit, type BotDrafts, engineEdit, followBotDrafts, refusalMessage, saveAgentEdits } from "../model/agentFields";
+import { Card, Chip, Select, type SelectOption, SettingRow, Stack, Text, TextArea, TextField } from "../lib/ui";
+import { type AgentEdit, type BotDrafts, botDraftsOf, engineEdit, followBotDrafts, personaToSave, refusalMessage, saveAgentEdits } from "../model/agentFields";
 import { type AgentProfile, replyLabel, replyRules } from "../model/agentProfile";
 import { saveSoul } from "../model/agentSoul";
 import type { AgentWrite } from "../model/agentWrite";
 import { linkedGateways } from "../model/bots";
 import type { ModelOption } from "../model/models";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   profile: AgentProfile;
@@ -18,10 +19,10 @@ interface Props {
 let { profile, models, onsaved }: Props = $props();
 
 const { language, t } = useLocale();
-let drafts = $state<BotDrafts>({ persona: "", account: "", budget: "" });
+let drafts = $state<BotDrafts>(untrack(() => botDraftsOf(profile)));
 let refusal = $state<string | null>(null);
 
-let followed: AgentProfile | null = null;
+let followed = untrack(() => profile);
 
 $effect(() => {
   const next = profile;
@@ -33,9 +34,9 @@ $effect(() => {
 
 const knownModels = $derived<SelectOption[]>(models.map((model) => ({ value: model.id, label: model.label })));
 const modelOptions = $derived<SelectOption[]>(
-  profile.model === "" || knownModels.some((option) => option.value === profile.model)
+  knownModels.some((option) => option.value === profile.model)
     ? knownModels
-    : [{ value: profile.model, label: profile.model }, ...knownModels],
+    : [{ value: profile.model, label: profile.model === "" ? t("bots.detail.empty") : profile.model }, ...knownModels],
 );
 const replyOptions = $derived<SelectOption[]>(
   replyRules.map((rule) => ({ value: rule, label: replyLabel(rule, t) })),
@@ -58,22 +59,20 @@ async function commit(edit: AgentEdit | null) {
 }
 
 async function commitPersona() {
-  if (drafts.persona.trim() === profile.soul.trim()) {
+  const persona = personaToSave(profile, drafts.persona);
+  if (persona === null) {
     return;
   }
   refusal = null;
-  settle(await saveSoul(profile.name, drafts.persona.trim(), language));
+  settle(await saveSoul(profile.name, persona, language));
 }
 </script>
-
-{#snippet personaControl()}
-  <TextField bind:value={drafts.persona} width="300px" label={t("bots.detail.persona")} placeholder={t("agents.notSet")} onblur={commitPersona} />
-{/snippet}
 
 {#snippet modelControl()}
   <Stack direction="row" align="center" gapCss="var(--space-8)">
     <Select
       framed
+      chevron
       width="180px"
       label={t("bots.detail.model")}
       groups={[{ label: null, options: modelOptions }]}
@@ -86,6 +85,7 @@ async function commitPersona() {
 {#snippet replyControl()}
   <Select
     framed
+    chevron
     width="200px"
     label={t("bots.detail.reply")}
     groups={[{ label: null, options: replyOptions }]}
@@ -112,8 +112,12 @@ async function commitPersona() {
   />
 {/snippet}
 
-<Card label={t("bots.detail.label", { name: profile.name })}>
-  <SettingRow title={t("bots.detail.persona")} description={t("bots.detail.personaHint")} control={personaControl} />
+<SettingsSection title={t("bots.detail.label", { name: profile.name })}>
+<Card label={t("bots.detail.label", { name: profile.name })} bare>
+  <SettingRow title={t("bots.detail.persona")} description={t("bots.detail.personaHint")} />
+  <Stack paddingCss="0 var(--space-14) var(--space-12)">
+    <TextArea framed fid="bot-persona" bind:value={drafts.persona} label={t("bots.detail.persona")} placeholder={t("agents.notSet")} onblur={commitPersona} />
+  </Stack>
   <SettingRow title={t("bots.detail.model")} description={t("bots.detail.modelHint")} control={modelControl} divided />
   <SettingRow title={t("bots.detail.reply")} description={t("bots.detail.replyHint")} control={replyControl} divided />
   <SettingRow title={t("bots.detail.gateways")} description={t("bots.detail.gatewaysHint")} control={gatewaysControl} divided />
@@ -124,3 +128,4 @@ async function commitPersona() {
     </Stack>
   {/if}
 </Card>
+</SettingsSection>

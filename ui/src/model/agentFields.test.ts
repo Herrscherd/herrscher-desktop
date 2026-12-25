@@ -7,6 +7,7 @@ import {
   type AgentValues,
   agentEdits,
   agentHue,
+  botDraftsOf,
   budgetInput,
   clearsFallbackModel,
   colorChoices,
@@ -18,6 +19,7 @@ import {
   engineValuesOf,
   followBotDrafts,
   modelEdits,
+  personaToSave,
   refusalMessage,
   saveAgentEdits,
   sessionCostOf,
@@ -414,10 +416,9 @@ describe("budgetInput", () => {
 });
 
 describe("followBotDrafts", () => {
-  const empty = { persona: "", account: "", budget: "" };
-  const shown = followBotDrafts(empty, null, profile);
+  const shown = botDraftsOf(profile);
 
-  it("starts from the daemon values when no profile was followed", () => {
+  it("starts from the daemon values", () => {
     expect(shown).toEqual({
       persona: profile.soul,
       account: profile.account,
@@ -542,5 +543,25 @@ describe("argv", () => {
       "--session-cost=0",
     ]);
     expect(editArgv("rin", { kind: "budget", sessionCost: 2.5 })).toContain("--session-cost=2.5");
+  });
+});
+
+describe("personaToSave", () => {
+  const written = { ...profile, soul: "Ton calme.\n\nRéponds en français." };
+
+  it("keeps every line break of the edited persona", () => {
+    expect(personaToSave(written, "Ton calme.\n\nRéponds en anglais.\n- court")).toBe(
+      "Ton calme.\n\nRéponds en anglais.\n- court",
+    );
+  });
+
+  it("writes nothing when only the surrounding blanks differ", () => {
+    expect(personaToSave(written, "Ton calme.\n\nRéponds en français.\n")).toBeNull();
+  });
+
+  it("writes a persona whose line breaks alone changed", () => {
+    expect(personaToSave(written, "Ton calme. Réponds en français.")).toBe(
+      "Ton calme. Réponds en français.",
+    );
   });
 });

@@ -6,7 +6,6 @@ export interface FixtureOverlay {
   follow?: boolean;
   surfaces?: boolean;
   agent?: string;
-  nowMs?: number;
 }
 
 const overlayKey = Symbol();

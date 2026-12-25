@@ -3,6 +3,7 @@ import { translator } from "../i18n";
 import {
   checkReady,
   checksByGroup,
+  daemonFacts,
   defaultAccountOf,
   type HealthCheck,
   type HealthGroup,
@@ -527,5 +528,13 @@ describe("kindsOfGroup", () => {
         "health",
       ),
     ).toEqual({ ok: false, failure: { code: "command_refused", detail: "daemon busy" } });
+  });
+});
+
+describe("daemonFacts", () => {
+  it("names a fact only when the daemon gave its value", () => {
+    expect(daemonFacts({ pid: 1, version: "v0.130.1", socket: "" })).toEqual([
+      { label: "health.daemon.version", value: "v0.130.1" },
+    ]);
   });
 });

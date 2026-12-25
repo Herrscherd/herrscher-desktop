@@ -25,8 +25,6 @@ interface Props extends Fidable {
   compactMaxWidth?: number;
   rowHeight?: number | undefined;
   compactWrap?: boolean;
-  headerVariant?: "default" | "label";
-  firstPadLeft?: string | undefined;
 }
 
 let {
@@ -41,8 +39,6 @@ let {
   compactMaxWidth = 1100,
   rowHeight = undefined,
   compactWrap = false,
-  headerVariant = "default",
-  firstPadLeft = undefined,
 }: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
@@ -70,7 +66,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" data-fid={fid} bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:labelHeader={headerVariant === "label"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`} style:--first-pad-left={firstPadLeft}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -140,7 +136,7 @@ $effect(() => {
 
   th:first-child,
   td:first-child {
-    padding-left: var(--first-pad-left, var(--space-14));
+    padding-left: var(--space-14);
   }
 
   th:last-child,
@@ -167,23 +163,6 @@ $effect(() => {
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
-  }
-
-  table.labelHeader th {
-    height: auto;
-    padding: 0;
-    color: var(--di);
-    font-size: var(--fs-11);
-    font-weight: 500;
-    line-height: 1.45;
-  }
-
-  table.labelHeader th:first-child {
-    padding-left: var(--first-pad-left, var(--space-14));
-  }
-
-  table.labelHeader th:last-child {
-    padding-right: 0;
   }
 
   tbody tr:hover {

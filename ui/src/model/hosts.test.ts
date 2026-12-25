@@ -27,6 +27,7 @@ import {
   measuredLoadText,
   measuredRamPercent,
   memoryText,
+  memoryUsageText,
   memoryUsedPercent,
   parseHostRows,
   reachLookOf,
@@ -278,6 +279,17 @@ describe("memoryText", () => {
 
   it("has no text when the daemon never read the memory", () => {
     expect(memoryText(remote(), "en")).toBeNull();
+  });
+});
+
+describe("memoryUsageText", () => {
+  it("writes the unit once, after the total", () => {
+    const measured = remote({ memoryBytes: 64 * 1024 ** 3, memoryUsedBytes: 41 * 1024 ** 3 });
+    expect(memoryUsageText(measured, "en")).toBe("41 / 64 GB");
+  });
+
+  it("has no text while one of the two sizes is unknown", () => {
+    expect(memoryUsageText(remote({ memoryBytes: 64 * 1024 ** 3 }), "en")).toBeNull();
   });
 });
 

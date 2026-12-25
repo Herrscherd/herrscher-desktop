@@ -43,6 +43,12 @@ function dollarFormat(
 
 const bytesPerGibibyte = 1024 ** 3;
 
+export function formatMemoryFigure(language: Language, bytes: number): string {
+  return cachedNumberFormat(language, { maximumFractionDigits: 0 }).format(
+    bytes / bytesPerGibibyte,
+  );
+}
+
 export function formatMemory(language: Language, bytes: number): string {
   return cachedNumberFormat(language, {
     style: "unit",

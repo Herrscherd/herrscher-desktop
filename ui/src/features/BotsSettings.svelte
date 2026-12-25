@@ -12,6 +12,7 @@ import type { HealthSource } from "../model/health.svelte";
 import BotSettingsCard from "./BotSettingsCard.svelte";
 import DaemonSection from "./DaemonSection.svelte";
 import NewAgent from "./NewAgent.svelte";
+import SettingsPage from "./SettingsPage.svelte";
 
 interface Props {
   health: HealthSource;
@@ -28,8 +29,8 @@ let creationFailure = $state<Failure | null>(null);
 
 const columns = $derived<DataColumn[]>([
   { key: "bot", label: t("bots.col.bot") },
-  { key: "model", label: t("bots.col.model"), width: "var(--size-150)" },
-  { key: "reply", label: t("bots.col.reply"), width: "var(--size-92)" },
+  { key: "model", label: t("bots.col.model"), width: "26%" },
+  { key: "reply", label: t("bots.col.reply"), width: "var(--size-200)" },
 ]);
 
 async function openCreation() {
@@ -80,14 +81,10 @@ function modelText(profile: AgentProfile): string {
   {/if}
 {/snippet}
 
-<Stack direction="column" gap={4}>
-  <Stack direction="row" align="start" gap={4}>
-    <Stack direction="column" gap={1} grow>
-      <Text as="h2" size="lg" weight={600} tone="fg" leading="body" tracking="tight">{t("bots.title")}</Text>
-      <Text size="md" tone="mu" width="min(560px, 100%)">{t("bots.intro")}</Text>
-    </Stack>
+<SettingsPage title={t("bots.title")} description={t("bots.intro")}>
+  {#snippet actions()}
     <Button variant="primary" size="sm" disabled={!daemonOnline} onclick={openCreation}>{t("bots.create")}</Button>
-  </Stack>
+  {/snippet}
   {#if creationFailure !== null}
     <Notice lead={failureLead(creationFailure, t)} detail={failureDetail(creationFailure, t)} />
   {/if}
@@ -117,7 +114,7 @@ function modelText(profile: AgentProfile): string {
       {/each}
     {/snippet}
   </DaemonSection>
-</Stack>
+</SettingsPage>
 
 {#if creation !== null}
   <NewAgent agents={creation} onclose={closeCreation} {health} />

@@ -83,23 +83,28 @@ export interface BotDrafts {
   budget: string;
 }
 
-function botDraftsOf(profile: AgentProfile): BotDrafts {
+export function botDraftsOf(profile: AgentProfile): BotDrafts {
   return { persona: profile.soul, account: profile.account, budget: budgetInput(profile) };
 }
 
 export function followBotDrafts(
   drafts: BotDrafts,
-  followed: AgentProfile | null,
+  followed: AgentProfile,
   next: AgentProfile,
 ): BotDrafts {
   const fresh = botDraftsOf(next);
-  if (followed === null || followed.name !== next.name) {
+  if (followed.name !== next.name) {
     return fresh;
   }
   const shown = botDraftsOf(followed);
   const follow = (field: keyof BotDrafts) =>
     drafts[field] === shown[field] ? fresh[field] : drafts[field];
   return { persona: follow("persona"), account: follow("account"), budget: follow("budget") };
+}
+
+export function personaToSave(profile: AgentProfile, draft: string): string | null {
+  const persona = draft.trim();
+  return persona === profile.soul.trim() ? null : persona;
 }
 
 export function engineValuesOf(profile: AgentProfile): Record<EngineField, string> {

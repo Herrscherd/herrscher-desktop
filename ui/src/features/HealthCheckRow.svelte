@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Check, Chip, Code, Copy, Separator, Spacer, Stack, Text } from "../lib/ui";
+import { Button, Check, Chip, Code, Copy, Spacer, Stack, Text } from "../lib/ui";
 import { type HealthCheck, identityLabel, noticeLook, remedyCommand, stateLook } from "../model/health";
 import BrandMark from "./BrandMark.svelte";
 
@@ -30,40 +30,31 @@ async function copyCommand(value: string) {
 }
 </script>
 
-<Stack gap={0}>
-  <Separator />
-  <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
-    <BrandMark name={check.name} size="md" letters={2} />
-    <Stack gap={0}>
+<Stack direction="row" gap={3} align="start" paddingCss="var(--space-10) var(--space-14)">
+  <BrandMark name={check.name} size="md" letters={2} />
+  <Stack direction="column" grow gapCss="var(--space-6)">
+    <Stack direction="row" gap={2} align="center" minHeight="var(--size-26)">
       <Text tone="fg" size="md" weight={500}>{identityLabel(check, t)}</Text>
       {#if check.account !== ""}
-        <Text size="caption" tone="di" mono>{check.account}</Text>
+        <Text size="caption" tone="di" mono truncate>{check.account}</Text>
       {/if}
+      {#if check.isDefault}
+        <Chip outline>{t("health.default")}</Chip>
+      {/if}
+      <Spacer />
+      <Chip tone={chipTone}>{t(look.key)}</Chip>
     </Stack>
-    {#if check.isDefault}
-      <Text size="xs" tone="di">{t("health.default")}</Text>
+    {#if showsDetail}
+      <Text size="caption" tone="mu">{detailText}</Text>
     {/if}
-    <Spacer />
-    <Chip tone={chipTone}>{t(look.key)}</Chip>
+    {#if remedy !== null}
+      <Text size="caption" tone="mu">{t(remedy.key, remedy.params)}</Text>
+    {/if}
+    {#if command !== null}
+      <Stack direction="row" gap={2} align="center" wrap>
+        <Code>{command}</Code>
+        <Button variant="outline" size="sm" icon={copied ? Check : Copy} onclick={() => copyCommand(command)}>{copied ? t("health.copied") : t("health.copy")}</Button>
+      </Stack>
+    {/if}
   </Stack>
-  {#if showsDetail || remedy !== null || command !== null}
-    <Stack gap={2} paddingX={3} padding={0}>
-      {#if showsDetail}
-        <Text size="caption" tone="mu">{detailText}</Text>
-      {/if}
-      {#if remedy !== null}
-        <Text size="caption" tone="mu">{t(remedy.key, remedy.params)}</Text>
-      {/if}
-      {#if command !== null}
-        <Stack direction="row" gap={2} align="center" wrap>
-          <Code>{command}</Code>
-          <Button
-            size="sm"
-            icon={copied ? Check : Copy}
-            onclick={() => copyCommand(command)}>{copied ? t("health.copied") : t("health.copy")}</Button
-          >
-        </Stack>
-      {/if}
-    </Stack>
-  {/if}
 </Stack>
