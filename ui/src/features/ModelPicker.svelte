@@ -1,4 +1,5 @@
 <script lang="ts">
+import { joinedClauses } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -91,12 +92,13 @@ const vendorAccounts = $derived(
 const shownAccount = $derived(shownAccountOf(chosen?.vendor ?? "", account, accounts));
 const chosenAgent = $derived(agents.find((candidate) => candidate.name === agent) ?? null);
 const triggerLabel = $derived(
-  [
-    chosenAgent === null ? "" : t("newSession.agentNamed", { name: chosenAgent.name }),
-    t("newSession.modelNamed", { name: chosen?.label ?? t("newSession.modelDefault") }),
-  ]
-    .filter((part) => part !== "")
-    .join(", "),
+  joinedClauses(
+    [
+      chosenAgent === null ? "" : t("newSession.agentNamed", { name: chosenAgent.name }),
+      t("newSession.modelNamed", { name: chosen?.label ?? t("newSession.modelDefault") }),
+    ],
+    t,
+  ),
 );
 
 function optionId(index: number): string {
@@ -209,13 +211,13 @@ function pickVendor(name: string) {
         <Stack direction="column" gap={1}>
           {#if agents.length > 0}
             <Stack direction="row" gap={2} align="center" paddingCss="var(--space-8) var(--space-8) 0">
-              <Text size="sm" tone="di" width="54px">{t("newSession.agent")}</Text>
+              <Text size="sm" tone="di" width="var(--size-54)">{t("newSession.agent")}</Text>
               <AgentPicker bind:value={agent} {agents} />
             </Stack>
           {/if}
           {#if efforts.length > 0}
             <Stack direction="row" gap={2} align="center" paddingCss="var(--space-8) var(--space-8) var(--space-6)">
-              <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
+              <Text size="sm" tone="di" width="var(--size-54)">{t("newSession.effort")}</Text>
               <Segmented
                 label={t("newSession.effort")}
                 options={effortOptions}

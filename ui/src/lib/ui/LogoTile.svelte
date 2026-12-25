@@ -25,7 +25,7 @@ let { size = "md", children }: Props = $props();
   }
 
   .tile[data-size="sm"] {
-    width: 22px;
-    height: 22px;
+    width: var(--size-22);
+    height: var(--size-22);
   }
 </style>

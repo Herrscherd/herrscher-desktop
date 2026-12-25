@@ -168,7 +168,7 @@ const descriptionId = `${uid}-description`;
   }
 
   .button[data-size="menu"] {
-    height: 40px;
+    height: var(--size-40);
   }
 
   .button.truncate {

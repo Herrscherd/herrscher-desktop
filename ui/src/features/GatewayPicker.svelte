@@ -1,4 +1,5 @@
 <script lang="ts">
+import { joinedClauses } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { Icon, Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
 import { Share2 } from "../lib/ui/icons";
@@ -20,7 +21,10 @@ let open = $state(false);
 const valueLabel = $derived(
   value.length === 0
     ? t("newSession.gatewayDefault")
-    : [t("newSession.followApp"), ...value.map((name) => gatewayTitle(gateways, name, name))].join(", "),
+    : joinedClauses(
+        [t("newSession.followApp"), ...value.map((name) => gatewayTitle(gateways, name, name))],
+        t,
+      ),
 );
 const triggerLabel = $derived(`${t("newSession.followOn")}: ${valueLabel}`);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectLanguage, translator } from ".";
+import { detectLanguage, joinedClauses, translator } from ".";
 import en from "./en.json";
 import fr from "./fr.json";
 
@@ -37,6 +37,16 @@ describe("message catalogs", () => {
     for (const key of Object.keys(fr) as (keyof typeof fr)[]) {
       expect(placeholders(en[key])).toEqual(placeholders(fr[key]));
     }
+  });
+});
+
+describe("joinedClauses", () => {
+  it("joins the filled clauses in their order", () => {
+    const t = translator("fr");
+    expect(joinedClauses(["2 tâches", "", "aucune session", "libre"], t)).toBe(
+      "2 tâches, aucune session, libre",
+    );
+    expect(joinedClauses(["", ""], t)).toBe("");
   });
 });
 

@@ -97,7 +97,7 @@ onMount(() => {
   }
 
   .field[data-variant="composer"] {
-    min-height: 62px;
+    min-height: var(--size-62);
     resize: none;
   }
 

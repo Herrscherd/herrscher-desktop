@@ -1,10 +1,12 @@
 <script lang="ts">
+import { joinedClauses } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { FolderGit2, GitBranch, GitPullRequest, Icon, Stack, Text } from "../lib/ui";
 import type { IconGlyph } from "../lib/ui/icons";
 import type { Tone } from "../lib/ui/tone";
 import type { BranchRow } from "../model/branchSuggestions";
 import { formatDiskSize } from "../model/format";
+import { inlineRuns } from "../model/markdown";
 import { agoText, sinceText } from "../model/time";
 import type { LocalBranch, WorktreeRow } from "../model/worktrees";
 import BranchSpread from "./BranchSpread.svelte";
@@ -65,29 +67,25 @@ function worktreeNote(worktree: WorktreeRow | null): string {
     worktree.freeSince === null
       ? t("newSession.branchFree")
       : t("newSession.branchFreeSince", { since: sinceText(worktree.freeSince * 1000, now, t) });
-  return joined([free, worktree.size === null ? "" : formatDiskSize(language, worktree.size)]);
+  return joinedClauses([free, worktree.size === null ? "" : formatDiskSize(language, worktree.size)], t);
 }
 
 function pullNote({ number, author }: { number: number; author: string }): string {
-  return joined([
+  return joinedClauses([
     `#${number}`,
     author === "" ? "" : t("newSession.branchBy", { author }),
     t("newSession.branchFetch"),
-  ]);
+  ], t);
 }
 
 function localNote(current: boolean, branch: LocalBranch | null): string {
   if (branch?.merged === true) {
     return "";
   }
-  return joined([
+  return joinedClauses([
     t(current ? "newSession.branchCurrent" : "newSession.branchYours"),
     branch === null || branch.lastCommit <= 0 ? "" : agoText(branch.lastCommit * 1000, now, t),
-  ]);
-}
-
-function joined(parts: string[]): string {
-  return parts.filter((part) => part !== "").join(", ");
+  ], t);
 }
 </script>
 
@@ -96,7 +94,7 @@ function joined(parts: string[]): string {
   <Text fid={`branch-${row.name}`} tone="tx" size="sm" mono fontSize="var(--fs-12)" leading="tight" truncate>{row.name}</Text>
   {#if merged}
     <Text size="xs" tone="di" leading="tight" truncate>
-      <Text size="xs" tone="agent-soft" leading="tight">{t("newSession.branchMergedInto", { base: defaultBranch })}</Text>{t("newSession.branchToDelete")}
+      {#each inlineRuns(t("newSession.branchMerged", { base: defaultBranch })) as run, index (index)}{#if run.kind === "strong"}<Text size="xs" tone="agent-soft" leading="tight">{run.text}</Text>{:else}{run.text}{/if}{/each}
     </Text>
   {:else if note !== ""}
     <Text size="xs" tone="di" leading="tight" truncate>{note}</Text>

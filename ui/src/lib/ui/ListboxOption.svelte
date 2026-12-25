@@ -120,7 +120,7 @@ $effect(() =>
   }
 
   .option[data-inset="5"] {
-    min-height: 34px;
+    min-height: var(--size-34);
     padding: var(--space-5) var(--space-8);
     gap: var(--space-8);
   }
