@@ -13,6 +13,8 @@ export type Entry =
       at: number | null;
       origin: string | null;
       delegated: boolean;
+      from: string | null;
+      authorId: string | null;
     }
   | ({
       kind: "tool";
@@ -188,6 +190,8 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
         at: frame.atMs,
         origin: frame.origin,
         delegated: frame.delegated,
+        from: frame.from,
+        authorId: frame.authorId,
       });
       break;
     case "status":
