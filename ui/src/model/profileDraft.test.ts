@@ -34,6 +34,14 @@ describe("ProfileDraft", () => {
     expect(draft.valuesOr(saved)).toEqual({ ...saved, ...edited });
   });
 
+  it("garde le brouillon donné à l'ouverture pour le premier agent affiché", () => {
+    const draft = new ProfileDraft(edited);
+
+    draft.follow("rin");
+
+    expect(draft.valuesOr(saved)).toEqual({ ...saved, ...edited });
+  });
+
   it("réinitialise le brouillon quand l'agent affiché change", () => {
     const draft = new ProfileDraft(edited);
     draft.follow("rin");

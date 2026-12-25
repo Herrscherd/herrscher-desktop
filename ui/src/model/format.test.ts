@@ -4,7 +4,10 @@ import {
   formatAmountInput,
   formatDateTime,
   formatDollars,
+  formatLocalDollars,
   formatMemory,
+  formatPercent,
+  formatRatio,
   formatSeconds,
   parseAmountInput,
 } from "./format";
@@ -114,5 +117,22 @@ describe("formatDateTime", () => {
 
   it("keeps an empty value empty", () => {
     expect(formatDateTime("fr", "")).toBe("");
+  });
+});
+
+describe("the figures of the image card", () => {
+  it("places the narrow dollar sign where each language puts it", () => {
+    expect(formatLocalDollars("fr", 0.02)).toBe("0,02\u00a0$");
+    expect(formatLocalDollars("en", 0.02)).toBe("$0.02");
+  });
+
+  it("takes a percentage already counted out of a hundred", () => {
+    expect(formatPercent("fr", 115)).toBe("115\u202f%");
+    expect(formatPercent("en", 115)).toBe("115%");
+  });
+
+  it("keeps one decimal of a contrast ratio", () => {
+    expect(formatRatio("fr", 11.254)).toBe("11,3");
+    expect(formatRatio("en", 21)).toBe("21");
   });
 });

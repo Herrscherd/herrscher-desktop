@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { agentOption } from "../../test/agents";
 import {
   agentDetail,
   agentInitial,
@@ -14,22 +15,22 @@ describe("parseAgentList", () => {
   it("reads name, tags, backend and color of each agent", () => {
     const json = JSON.stringify([
       { name: "reviewer", tags: ["review", "fast"], backend: "claude", color: "#5eead4" },
-      { name: "builder", tags: [], backend: "codex", color: "" },
+      agentOption({ name: "builder", backend: "codex" }),
     ]);
     expect(parseAgentList(json)).toEqual([
       { name: "reviewer", tags: ["review", "fast"], backend: "claude", color: "#5eead4" },
-      { name: "builder", tags: [], backend: "codex", color: "" },
+      agentOption({ name: "builder", backend: "codex" }),
     ]);
   });
 
   it("keeps the color the daemon gives each agent", () => {
     const json = JSON.stringify([
-      { name: "reviewer", tags: [], backend: "claude", color: "#7c3aed" },
-      { name: "builder", tags: [], backend: "codex", color: "" },
+      agentOption({ backend: "claude", color: "#7c3aed" }),
+      agentOption({ name: "builder", backend: "codex" }),
     ]);
     expect(parseAgentList(json)).toEqual([
-      { name: "reviewer", tags: [], backend: "claude", color: "#7c3aed" },
-      { name: "builder", tags: [], backend: "codex", color: "" },
+      agentOption({ backend: "claude", color: "#7c3aed" }),
+      agentOption({ name: "builder", backend: "codex" }),
     ]);
   });
 
@@ -49,31 +50,25 @@ describe("agentDetail", () => {
   const names = (kind: string) => `<${kind}>`;
 
   it("joins the tags with a comma, then the backend", () => {
-    expect(
-      agentDetail({ name: "a", tags: ["review", "fast"], backend: "claude", color: "" }, names),
-    ).toBe("review, fast · <claude>");
+    expect(agentDetail({ tags: ["review", "fast"], backend: "claude" }, names)).toBe(
+      "review, fast · <claude>",
+    );
   });
 
   it("shows only the tags when there is no backend", () => {
-    expect(agentDetail({ name: "a", tags: ["review"], backend: "", color: "" }, names)).toBe(
-      "review",
-    );
+    expect(agentDetail({ tags: ["review"], backend: "" }, names)).toBe("review");
   });
 
   it("shows only the backend when there are no tags", () => {
-    expect(agentDetail({ name: "a", tags: [], backend: "codex", color: "" }, names)).toBe(
-      "<codex>",
-    );
+    expect(agentDetail({ tags: [], backend: "codex" }, names)).toBe("<codex>");
   });
 
   it("is empty when the agent has neither tags nor backend", () => {
-    expect(agentDetail({ name: "a", tags: [], backend: "", color: "" }, names)).toBe("");
+    expect(agentDetail({ tags: [], backend: "" }, names)).toBe("");
   });
 
   it("ignores empty tags", () => {
-    expect(agentDetail({ name: "a", tags: ["", "review"], backend: "", color: "" }, names)).toBe(
-      "review",
-    );
+    expect(agentDetail({ tags: ["", "review"], backend: "" }, names)).toBe("review");
   });
 });
 
@@ -164,8 +159,8 @@ describe("agentInitial", () => {
 
 describe("filterAgents", () => {
   const agents = [
-    { name: "reviewer", tags: ["review", "fast"], backend: "claude", color: "" },
-    { name: "builder", tags: [], backend: "codex", color: "" },
+    agentOption({ tags: ["review", "fast"], backend: "claude" }),
+    agentOption({ name: "builder", backend: "codex" }),
   ];
 
   it("keeps every agent for an empty query", () => {
@@ -188,8 +183,8 @@ describe("filterAgents", () => {
 });
 
 describe("currentAgent", () => {
-  const reviewer = { name: "reviewer", tags: ["review"], backend: "claude", color: "" };
-  const builder = { name: "builder", tags: [], backend: "codex", color: "" };
+  const reviewer = agentOption({ tags: ["review"], backend: "claude" });
+  const builder = agentOption({ name: "builder", backend: "codex" });
   const visible = [reviewer, builder];
 
   it("is the picked agent when it is in the visible list", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { agentProfile } from "../../test/agents";
 import { translator } from "../i18n";
-import { argvOf } from "../verbs/argv";
+import { argvOfCall } from "../verbs/call";
 import {
   type AgentDraft,
   agentCreateCall,
@@ -18,8 +19,8 @@ const draft: AgentDraft = { name: "Pixel", soul: "", backend: "", host: "" };
 function planArgv(source: Parameters<typeof duplicateAgentPlan>[0], name: string) {
   const plan: DuplicatePlan = duplicateAgentPlan(source, name);
   return {
-    create: argvOf(plan.create.verb, plan.create.input),
-    followUps: plan.followUps.map((call) => argvOf(call.verb, call.input)),
+    create: argvOfCall(plan.create),
+    followUps: plan.followUps.map(argvOfCall),
   };
 }
 
@@ -127,29 +128,11 @@ describe("parseHostNames", () => {
 });
 
 describe("duplicateAgentPlan", () => {
-  const source = {
-    name: "reviewer",
+  const source = agentProfile({
     tags: ["review", "pr"],
     backend: "codex",
     soul: "# Reviewer\n\nTu relis.\n",
-    reply: "mention",
-    channels: [],
-    tokens: {},
-    contextDelta: "inherit" as const,
-    stablePrefix: "inherit" as const,
-    description: "",
-    color: "",
-    avatar: "",
-    language: "",
-    model: "",
-    host: "",
-    account: "",
-    accountFallback: "inherit" as const,
-    fallbackVendor: "",
-    fallbackModel: "",
-    sessionCostBudget: 0,
-    isDefault: false,
-  };
+  });
 
   it("creates the copy with the typed name, the soul, the backend and the tags, then copies the reply", () => {
     expect(planArgv(source, "Reviewer Two")).toEqual({
@@ -194,16 +177,33 @@ describe("duplicateAgentPlan", () => {
     ]);
   });
 
-  it("copies a preset colour and never a colour outside the presets", () => {
+  it("copies a preset colour and a hand-typed one, never a word that is no colour", () => {
     expect(planArgv({ ...source, color: "#fca5a5" }, "copie").followUps).toContainEqual([
       "agent",
       "set-color",
       "--name=copie",
       "--value=#fca5a5",
     ]);
-    expect(planArgv({ ...source, color: "#123456" }, "copie").followUps).toEqual([
+    expect(planArgv({ ...source, color: "#123456" }, "copie").followUps).toContainEqual([
+      "agent",
+      "set-color",
+      "--name=copie",
+      "--value=#123456",
+    ]);
+    expect(planArgv({ ...source, color: "rouge" }, "copie").followUps).toEqual([
       ["agent", "set-reply", "--name=copie", "--rule=mention"],
     ]);
+  });
+
+  it("copies the avatar with its frame, and no frame for a whole image", () => {
+    const framed = { zoom: 115, turn: 90, x: 0, y: 0 };
+    const copy = { ...source, avatar: "rin.png", avatarFrame: framed };
+    expect(planArgv(copy, "copie").followUps).toEqual([
+      ["agent", "set-avatar", "--name=copie", "--value=rin.png"],
+      ["agent", "avatar", "frame", "--name=copie", "--zoom=115", "--turn=90", "--x=0", "--y=0"],
+      ["agent", "set-reply", "--name=copie", "--rule=mention"],
+    ]);
+    expect(planArgv({ ...copy, avatarFrame: null }, "copie").followUps).toHaveLength(2);
   });
 
   it("never makes the copy the default agent", () => {

@@ -95,6 +95,13 @@ describe("parseDaemonVerbs", () => {
     expect(parseDaemonVerbs(JSON.stringify([{ path: ["a"], params: missing }]))).toBeNull();
   });
 
+  it("marks a parameter that is written without its name", () => {
+    const params = [{ ...nameOption, Operand: true }];
+    expect(parseDaemonVerbs(JSON.stringify([{ path: ["a"], params }]))?.[0]?.params).toEqual([
+      { name: "name", help: "", required: false, valueRequired: true, operand: true },
+    ]);
+  });
+
   it("rejects the whole catalogue when one verb is malformed", () => {
     expect(parseDaemonVerbs(JSON.stringify([overview, { help: "broken" }]))).toBeNull();
   });
@@ -148,5 +155,6 @@ function toParam(param: { Name: string; Help: string; Required: boolean; ValueRe
     help: param.Help,
     required: param.Required,
     valueRequired: param.ValueRequired,
+    operand: false,
   };
 }
