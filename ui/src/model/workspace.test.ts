@@ -1300,7 +1300,7 @@ describe("Workspace session creation", () => {
     await workspace.refresh();
     const outcome = await workspace.createSession({
       ...draft,
-      branch: "fix/st",
+      branch: { name: "fix/st", origin: "typed" },
       acceptsBranchName: false,
     });
     expect(outcome).toEqual({
