@@ -106,12 +106,12 @@ async function start(host: HostRow) {
   {#each hosts as { host, standing, sessions, kind, price, meters } (host.name)}
     <Stack direction="column" paddingCss="var(--space-10) var(--space-12)" divided>
       <Stack direction="row" gap={2} align="center">
-        <Icon glyph={glyphOf(host)} size={14} tone="tx" />
+        <Icon glyph={glyphOf(host)} size={14} tone="title" />
         <Text size="md" weight={500} tone="fg" truncate>{host.name}</Text>
         <Dot tone={standing.tone} label={t(standing.key)} />
         <Text size="xs" tone="di" truncate title={measuredAgoText(host.reachableAt, clock, t) ?? undefined}>{kind}</Text>
         <Spacer />
-        <Text size="xs" tone="mu" numeric wrap="nowrap">
+        <Text size="xs" tone="mu" wrap="nowrap">
           {standing.up ? t(sessions === 1 ? "fleet.hosts.sessions.one" : "fleet.hosts.sessions.many", { count: sessions }) : t(standing.key)}
         </Text>
       </Stack>

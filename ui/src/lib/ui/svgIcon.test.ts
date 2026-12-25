@@ -35,9 +35,10 @@ describe("isInkMark", () => {
 });
 
 describe("markColour", () => {
-  it("gives the first colour of a coloured mark and the text colour of an ink one", () => {
+  it("gives the first colour of a coloured mark, and keeps an ink one readable on both themes", () => {
     expect(markColour('<svg><path fill="#D97757"/><path fill="#111111"/></svg>')).toBe("#d97757");
-    expect(markColour('<svg><path fill="#ffffff"/></svg>')).toBe("var(--fg)");
+    expect(markColour('<svg><path fill="#ffffff"/></svg>')).toBe("light-dark(var(--fg), #ffffff)");
+    expect(markColour('<svg><path fill="#111111"/></svg>')).toBe("light-dark(#111111, var(--fg))");
     expect(markColour("<svg/>")).toBeNull();
   });
 });

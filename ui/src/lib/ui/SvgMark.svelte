@@ -1,5 +1,5 @@
 <script lang="ts">
-import { isInkMark, svgDataUrl } from "./svgIcon";
+import { inkColour, isInkMark, svgDataUrl } from "./svgIcon";
 
 interface Props {
   svg: string;
@@ -14,7 +14,7 @@ const named = $derived(label === "" ? { "aria-hidden": true } : { role: "img", "
 </script>
 
 {#if isInkMark(svg)}
-  <span class="ink" style:width="{size}px" style:height="{size}px" style:--mark={`url("${source}")`} {...named}></span>
+  <span class="ink" style:width="{size}px" style:height="{size}px" style:--mark={`url("${source}")`} style:background={inkColour(svg)} {...named}></span>
 {:else}
   <img class="mark" src={source} width={size} height={size} alt={label} />
 {/if}
@@ -27,8 +27,7 @@ const named = $derived(label === "" ? { "aria-hidden": true } : { role: "img", "
   }
 
   .ink {
-    background: var(--fg);
-    mask: var(--mark) center / contain no-repeat;
-    -webkit-mask: var(--mark) center / contain no-repeat;
+    mask: var(--mark) center / 100% 100% no-repeat;
+    -webkit-mask: var(--mark) center / 100% 100% no-repeat;
   }
 </style>

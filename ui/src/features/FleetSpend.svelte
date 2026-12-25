@@ -92,7 +92,7 @@ function lineText(line: SpendLine): string {
         />
       </Stack>
       <Stack direction="row" gap={2} align="center" marginCss="var(--space-6) 0 0">
-        <Text size="xs" tone="di" numeric>{t("fleet.spend.hoursAgo", { count: hoursSince(buckets, now) })}</Text>
+        <Text size="xs" tone="di">{t("fleet.spend.hoursAgo", { count: hoursSince(buckets, now) })}</Text>
         <Spacer />
         <Text size="xs" tone="di">{t("fleet.spend.axisNow")}</Text>
       </Stack>

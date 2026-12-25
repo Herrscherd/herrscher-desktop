@@ -62,6 +62,7 @@ function choose(option: Option) {
       {fid}
       iconEnd={icon === undefined ? ChevronDown : undefined}
       iconEndSize={11}
+      iconEndTone="di"
       label={prefix === undefined ? `${label}: ${chosen}` : `${prefix} ${chosen}`}
       popup="listbox"
       expanded={open}
