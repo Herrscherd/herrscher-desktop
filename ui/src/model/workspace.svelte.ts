@@ -119,7 +119,7 @@ import { type SessionMode, sessionGetModeVerb } from "./sessionMode";
 import { type Session, type SessionListing, sessionListVerb, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
-import { attachmentsParam } from "./stagedCopies";
+import { attachmentsParam, type StagedFile } from "./stagedCopies";
 
 export type { HeldMessage, QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
