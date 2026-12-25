@@ -44,7 +44,7 @@ let {
     {#if lead}
       {@render lead()}
     {/if}
-    <Text size={valueSize} weight={600} tone="fg" numeric>{value}</Text>
+    <Text size={valueSize} weight={600} tone="fg" numeric minWidth="max-content">{value}</Text>
     {#if hint !== undefined}
       <Text size="sm" tone="di" truncate={!wrapHint} title={wrapHint ? undefined : hint}>{hint}</Text>
     {/if}
