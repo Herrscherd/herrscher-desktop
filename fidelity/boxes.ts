@@ -10,6 +10,7 @@ export interface BoxRect {
 export interface BoxMeasure {
   rect: BoxRect | null;
   truncated: boolean;
+  wrapped: boolean;
 }
 
 const tolerance = 0.5;
@@ -48,12 +49,15 @@ export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMe
     }
     return [`${inner} sort de ${outer} : ${overflowOf(innerRect, outerRect)}`];
   });
-  const labels = check.untruncated.flatMap((fid) => {
+  const labels = [...new Set([...check.untruncated, ...check.oneLine])].flatMap((fid) => {
     const box = measured.get(fid);
     if (box === undefined || box.rect === null) {
       return [`${fid} absent de la page`];
     }
-    return box.truncated ? [`${fid} est tronqué`] : [];
+    return [
+      ...(box.truncated && check.untruncated.includes(fid) ? [`${fid} est tronqué`] : []),
+      ...(box.wrapped && check.oneLine.includes(fid) ? [`${fid} passe à la ligne`] : []),
+    ];
   });
   return [...containment, ...labels];
 }

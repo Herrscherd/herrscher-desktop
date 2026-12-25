@@ -155,7 +155,8 @@
       "route": "/?fixture=ModeRevueAgeLong",
       "ready": "review-footer",
       "inside": [{ "inner": "review-thread-resolve", "outer": "review-thread-card" }],
-      "untruncated": ["review-thread-resolve"]
+      "untruncated": ["review-thread-resolve"],
+      "oneLine": ["review-thread-resolve"]
     }
   ]
 }

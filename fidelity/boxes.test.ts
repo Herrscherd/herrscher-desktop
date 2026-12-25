@@ -9,12 +9,17 @@ const check: BoxCheck = {
   ready: "review-footer",
   inside: [{ inner: "review-thread-resolve", outer: "review-thread-card" }],
   untruncated: ["review-thread-resolve"],
+  oneLine: ["review-thread-resolve"],
 };
 
-const card = { rect: { left: 0, top: 0, right: 348, bottom: 100 }, truncated: false };
+const card = {
+  rect: { left: 0, top: 0, right: 348, bottom: 100 },
+  truncated: false,
+  wrapped: false,
+};
 
-function button(left: number, right: number, truncated = false): BoxMeasure {
-  return { rect: { left, top: 10, right, bottom: 34 }, truncated };
+function button(left: number, right: number, truncated = false, wrapped = false): BoxMeasure {
+  return { rect: { left, top: 10, right, bottom: 34 }, truncated, wrapped };
 }
 
 describe("boxFailures", () => {
@@ -42,6 +47,14 @@ describe("boxFailures", () => {
       ["review-thread-resolve", button(250, 340, true)],
     ]);
     assert.deepEqual(boxFailures(check, measured), ["review-thread-resolve est tronqué"]);
+  });
+
+  it("signale un libellé sur plusieurs lignes", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-card", card],
+      ["review-thread-resolve", button(250, 340, false, true)],
+    ]);
+    assert.deepEqual(boxFailures(check, measured), ["review-thread-resolve passe à la ligne"]);
   });
 
   it("signale un élément absent de la page", () => {

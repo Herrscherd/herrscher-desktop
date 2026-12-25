@@ -10,6 +10,7 @@ import discordMark from "./brands/discord.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
+import { fixtureNowMs, minutesAgo, secondsAgo } from "./clock";
 import gatewayContributions from "./contributions.json";
 import { type FixtureFrame, salonTurns } from "./events";
 import {
@@ -22,9 +23,12 @@ import {
   triageUnanswered,
 } from "./gallery";
 
+import { pageScreens } from "./pages";
+
 interface FixtureScreenBase {
   replies: Record<string, string>;
   unanswered?: readonly string[];
+  refused?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
 }
@@ -41,6 +45,7 @@ export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 const connectedCode = 36;
 const notLoggedInCode = 38;
 const remedyRunCode = 43;
+const interfaceCatalogCode = 111;
 const textArgKind = 1;
 
 const noDetail = "";
@@ -121,7 +126,7 @@ const pairedDevices = [
   {
     id: "dev_01",
     name: "portable",
-    role: "approver",
+    role: "operator",
     status: "active",
     route: "tailnet",
     platform: "computer",
@@ -134,7 +139,7 @@ const pairedDevices = [
   {
     id: "dev_02",
     name: "Pixel 9",
-    role: "approver",
+    role: "member",
     status: "active",
     route: "tailnet",
     platform: "phone",
@@ -179,17 +184,6 @@ const modelList = {
     model("claude-fable-5-2", "Fable 5.2"),
   ],
 };
-
-const minuteMs = 60_000;
-const fixtureNowMs = Date.parse("2026-12-16T10:00:00Z");
-
-function minutesAgo(minutes: number): string {
-  return new Date(fixtureNowMs - minutes * minuteMs).toISOString();
-}
-
-function secondsAgo(seconds: number): string {
-  return new Date(fixtureNowMs - seconds * 1000).toISOString();
-}
 
 const profileRevision = "0".repeat(64);
 
@@ -388,6 +382,66 @@ function brandBundle(kind: string, svg: string) {
 
 const subagentProvider = brandBundle("claude", claudeBrandMark);
 
+const fleetUsage = {
+  ...usageLimits,
+  spend: {
+    cost: 6.42,
+    unpriced: [],
+    buckets: [],
+    accounts: [
+      { vendor: "claude", account: "", cost: 9.12 },
+      { vendor: "codex", account: "ChatGPT Plus", cost: 3.05 },
+      { vendor: "grok", account: "", cost: 0.84 },
+      { vendor: "cursor", account: "", cost: 0.45 },
+    ],
+  },
+};
+
+const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => ({
+  name,
+  abbrev: "",
+  repos: [],
+}));
+
+const fleetBrands = [
+  subagentProvider,
+  brandBundle("codex", codexMark),
+  brandBundle("antigravity", antigravityMark),
+  brandBundle("grok", grokMark),
+  brandBundle("cursor", cursorMark),
+  brandBundle("discord", discordMark),
+  brandBundle("telegram", telegramMark),
+];
+
+const [rose, amber, teal, fuchsia] = colorPresets;
+
+const agentChoices = [
+  { name: "Companion", tags: [], backend: "claude", color: rose },
+  { name: "Rin", tags: [], backend: "claude", color: fuchsia },
+  { name: "Neublox", tags: [], backend: "codex", color: teal },
+  { name: "Pixel", tags: [], backend: "claude", color: amber },
+  { name: "Veille", tags: [], backend: "claude", color: rose },
+];
+
+const quietDaemon = {
+  "config get --key=accounts.fallback": "true",
+  "health --json": JSON.stringify(health),
+  "usage --json": JSON.stringify(usageLimits),
+  "usage --range=24h --json": JSON.stringify(fleetUsage),
+  "models list --json": JSON.stringify(modelList),
+  "project list --json": JSON.stringify(fleetProjects),
+  "agent list --json": JSON.stringify(agentChoices),
+  "skill list --json": "[]",
+  "mcp list --json": "[]",
+  "host list --json": "[]",
+  "schedule list --json": "[]",
+  "approve list --json": "[]",
+  "approve granted --json": JSON.stringify({ granted: 0 }),
+  "ui contributions --json": JSON.stringify(fleetBrands),
+  "ui catalog --json": "[]",
+  "ui apps list --json": "[]",
+};
+
 function subagentReplies(profile: typeof maquetteProfile): Record<string, string> {
   return {
     ...sessionReplies(profile, protocolRows),
@@ -413,32 +467,57 @@ function subagentReplies(profile: typeof maquetteProfile): Record<string, string
   };
 }
 
+function sessionListReplies(rows: readonly SessionRow[]): Record<string, string> {
+  return {
+    "session list --json": JSON.stringify(rows),
+    "session overview": JSON.stringify(rows.map(overviewOf)),
+    "session info": JSON.stringify(rows.map(infoOf)),
+  };
+}
+
+function overviewOf(row: SessionRow) {
+  return {
+    name: row.name,
+    state: row.status === "running" ? "working" : "idle",
+    cost: row.usage?.cost ?? 0,
+    last_ts: minutesAgo(4),
+    vendor: row.agent,
+  };
+}
+
+function infoOf(row: SessionRow) {
+  return {
+    Name: row.name,
+    Model: "",
+    Effort: "",
+    Project: row.project,
+    Dir: `/w/${row.name}`,
+    ContextTokens: 0,
+    ContextWindow: 0,
+  };
+}
+
 function sessionReplies(
   profile: typeof maquetteProfile,
   rows: SessionRow[] = sessionRows,
 ): Record<string, string> {
   return {
+    ...quietDaemon,
     "ui prefs get --revision --json": JSON.stringify({
       revision: profileRevision,
       profile,
     }),
-    "session list --json": JSON.stringify(rows),
-    "config get --key=accounts.fallback": "true",
-    "health --json": JSON.stringify(health),
-    "usage --json": JSON.stringify(usageLimits),
-    "models list --json": JSON.stringify(modelList),
+    ...sessionListReplies(rows),
   };
 }
 
 const shellReplies = {
+  ...quietDaemon,
+  ...sessionListReplies([]),
   "ui prefs get --revision --json": JSON.stringify({
     revision: profileRevision,
     profile: maquetteProfile,
   }),
-  "config get --key=accounts.fallback": "true",
-  "health --json": JSON.stringify(health),
-  "usage --json": JSON.stringify(usageLimits),
-  "models list --json": JSON.stringify(modelList),
 };
 
 const executionDefaults = {
@@ -627,16 +706,6 @@ const branchChoices = {
   ],
 };
 
-const [rose, amber, teal, fuchsia] = colorPresets;
-
-const agentChoices = [
-  { name: "Companion", tags: [], backend: "claude", color: rose },
-  { name: "Rin", tags: [], backend: "claude", color: fuchsia },
-  { name: "Neublox", tags: [], backend: "codex", color: teal },
-  { name: "Pixel", tags: [], backend: "claude", color: amber },
-  { name: "Veille", tags: [], backend: "claude", color: rose },
-];
-
 const rinProfile = {
   name: "Rin",
   description: "relit les PR, duo de Companion et Neublox",
@@ -697,13 +766,15 @@ function recordedPullRequestShow(checks: string): string {
   });
 }
 
+const pullRequestStatus = JSON.stringify({
+  title: reviewedPullRequestTitle,
+  head: footerBranch,
+  base: footerBase,
+});
+
 const recordedPullRequestReplies: Record<string, string> = {
   [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("passed"),
-  [`session pr status --name=${reviewedSession} --json`]: JSON.stringify({
-    title: reviewedPullRequestTitle,
-    head: footerBranch,
-    base: footerBase,
-  }),
+  [`session pr status --name=${reviewedSession} --json`]: pullRequestStatus,
   [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
     {
       name: "ui",
@@ -728,6 +799,7 @@ const recordedPullRequestReplies: Record<string, string> = {
 
 const pendingPullRequestReplies: Record<string, string> = {
   [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("pending"),
+  [`session pr status --name=${reviewedSession} --json`]: pullRequestStatus,
   [`session pr checks --name=${reviewedSession} --json`]: JSON.stringify([
     {
       name: "lint et vet",
@@ -881,7 +953,7 @@ function protocolGitReplies(name: string): Record<string, string> {
 
 const followedSessionReplies = {
   ...sessionReplies(maquetteProfile),
-  "session list --json": JSON.stringify([followedSession]),
+  ...sessionListReplies([followedSession]),
   ...protocolGitReplies(followedSession.name),
 };
 
@@ -898,7 +970,7 @@ const followedMainSession = {
 
 const followedMainReplies = {
   ...sessionReplies(maquetteProfile),
-  "session list --json": JSON.stringify([followedMainSession]),
+  ...sessionListReplies([followedMainSession]),
   ...protocolGitReplies(followedMainSession.name),
   "health --json": JSON.stringify(followHealth),
   "device list --json": JSON.stringify({ devices: pairedDevices }),
@@ -913,7 +985,7 @@ function reviewReplies(
 ): Record<string, string> {
   return {
     ...shellReplies,
-    "session list --json": JSON.stringify(reviewedSessions),
+    ...sessionListReplies(reviewedSessions),
     [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
       ...reviewedChanges,
       base,
@@ -1181,27 +1253,6 @@ const fleetHosts = [
   },
 ];
 
-const fleetUsage = {
-  ...usageLimits,
-  spend: {
-    cost: 6.42,
-    unpriced: [],
-    buckets: [],
-    accounts: [
-      { vendor: "claude", account: "", cost: 9.12 },
-      { vendor: "codex", account: "ChatGPT Plus", cost: 3.05 },
-      { vendor: "grok", account: "", cost: 0.84 },
-      { vendor: "cursor", account: "", cost: 0.45 },
-    ],
-  },
-};
-
-const fleetProjects = ["herrscher", "neublox", "vogt", "karamon"].map((name) => ({
-  name,
-  abbrev: "",
-  repos: [],
-}));
-
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
 function fleetSessionOf(name: string): FleetSession {
@@ -1233,16 +1284,6 @@ const reviewQueueOverview = reviewQueue.map((session) => ({
   name: session.name,
   title: reviewedPullRequestTitle,
 }));
-
-const fleetBrands = [
-  subagentProvider,
-  brandBundle("codex", codexMark),
-  brandBundle("antigravity", antigravityMark),
-  brandBundle("grok", grokMark),
-  brandBundle("cursor", cursorMark),
-  brandBundle("discord", discordMark),
-  brandBundle("telegram", telegramMark),
-];
 
 function reviewSidebarReplies(
   rows: readonly unknown[],
@@ -1331,7 +1372,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: reviewedSession,
     replies: {
       ...followedSessionReplies,
-      "session list --json": JSON.stringify([
+      ...sessionListReplies([
         {
           ...followedSession,
           pullRequest: { number: 286, state: "open", draft: false, checks: "pending" },
@@ -1377,7 +1418,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     section: "providers",
     replies: {
       ...shellReplies,
-      "session list --json": "[]",
     },
   },
   ReglagesExecution: {
@@ -1388,11 +1428,12 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
-      "usage --range=24h --json": JSON.stringify({ spend: { cost: 6.42, unpriced: [] } }),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
-      "session list --json": JSON.stringify([
-        { ...reviewedSessions[0], name: "herrscher", project: "herrscher", task: "" },
-      ]),
+      ...sessionListReplies(
+        reviewedSessions
+          .slice(0, 1)
+          .map((row) => ({ ...row, name: "herrscher", project: "herrscher", task: "" })),
+      ),
     },
   },
   ReviewDiscard: {
@@ -1441,6 +1482,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReviewGitUnavailable: {
     kind: "session",
     session: reviewedSession,
+    refused: [`session git --name=${reviewedSession} --json`],
     replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, false),
   },
   ReviewOpen: {
@@ -1473,17 +1515,20 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   SessionSousAgents: {
     kind: "session",
     session: "refonte-api",
-    replies: sessionReplies(maquetteProfile),
+    replies: { ...sessionReplies(maquetteProfile), ...protocolGitReplies("refonte-api") },
   },
   SessionSousAgentDetail: {
     kind: "session",
     session: "schema-draft",
-    replies: sessionReplies(maquetteProfile),
+    replies: { ...sessionReplies(maquetteProfile), ...protocolGitReplies("schema-draft") },
   },
   SessionSousAgentsClair: {
     kind: "session",
     session: "refonte-api",
-    replies: sessionReplies({ ...maquetteProfile, theme: "light" }),
+    replies: {
+      ...sessionReplies({ ...maquetteProfile, theme: "light" }),
+      ...protocolGitReplies("refonte-api"),
+    },
   },
   SubagentsSalon: {
     kind: "subagents",
@@ -1554,4 +1599,12 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: { ...galleryShellReplies, ...triageReplies },
     unanswered: triageUnanswered,
   },
+  ...pageScreens({
+    replies: { ...shellReplies, ...sessionListReplies(reviewedSessions) },
+    health,
+    agents: agentChoices,
+    agentProfile: rinProfile,
+    connected: notice(connectedCode),
+    interfaceRejected: notice(interfaceCatalogCode),
+  }),
 };

@@ -2,8 +2,10 @@ import type { CommandOutcome } from "../daemon";
 import type { ZoomLevel } from "../model/zoom";
 import { interleavedLines } from "./events";
 import { fixtureRequested } from "./gate";
-import { isUnanswered, replyFor } from "./keys";
+import { isListed, replyFor } from "./keys";
 import { type FixtureScreen, fixtureScreens } from "./screens";
+
+export { stopClock } from "./clock";
 
 export function fixtureOf(search: string): FixtureScreen | null {
   const name = new URLSearchParams(search).get("fixture");
@@ -34,15 +36,16 @@ export function fixtureCommand(argv: string[]): CommandOutcome | Promise<Command
   if (fixture === null) {
     return null;
   }
-  if (isUnanswered(fixture.unanswered, argv)) {
+  if (isListed(fixture.unanswered, argv)) {
     return new Promise(() => undefined);
   }
   const text = replyFor(fixture.replies, argv);
   if (text === undefined) {
-    return {
-      ok: true,
-      reply: { kind: "refused", reason: `fixture: ${argv.join(" ")}`, notice: null },
-    };
+    const reason = `fixture: ${argv.join(" ")}`;
+    if (!isListed(fixture.refused, argv)) {
+      console.error(reason);
+    }
+    return { ok: true, reply: { kind: "refused", reason, notice: null } };
   }
   return { ok: true, reply: { kind: "done", text, notice: null, output: null } };
 }

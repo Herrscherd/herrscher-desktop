@@ -6,13 +6,20 @@ les blocs marqués `data-fid` (position, taille, styles calculés) et la différ
 ## Lancer le banc
 
 ```sh
-node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/measure.test.ts fidelity/viewport.test.ts
+node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/measure.test.ts fidelity/settle.test.ts fidelity/viewport.test.ts
 pnpm vite build --mode fidelity
 pnpm vite preview --port 4173 --strictPort
+node fidelity/replies.ts
 node fidelity/compare.ts
 ```
 
 Le rapport est écrit dans `fidelity/report/` (`summary.md`, captures, écarts par écran).
+
+## Réponses de démonstration
+
+`fidelity/replies.ts` ouvre tous les écrans de `ui/src/fixture/screens.ts`. Il échoue si un écran
+reste vide, lève une erreur ou envoie une commande sans réponse. Une commande que l'écran doit voir
+refusée se déclare dans `refused`, une commande qui ne doit jamais répondre dans `unanswered`.
 
 ## Écrans
 
@@ -32,5 +39,6 @@ sans maquette ni score de pixels. Chaque contrôle indique :
 
 - `inside` : paires `{ inner, outer }` dont la boîte `inner` doit rester dans la boîte `outer`.
 - `untruncated` : `data-fid` dont le texte ne doit pas être tronqué par une ellipse.
+- `oneLine` : `data-fid` dont chaque texte doit tenir sur une ligne.
 
 Tout échec fait échouer le job, et les résultats figurent dans la section « Boîtes » du rapport.

@@ -26,6 +26,7 @@ export interface BoxCheck {
   ready: string;
   inside: BoxPair[];
   untruncated: string[];
+  oneLine: string[];
 }
 
 export interface Config {
@@ -123,6 +124,7 @@ function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck 
       isTextList,
       "doit être une liste de data-fid",
     ),
+    oneLine: fieldOf(check, owner, "oneLine", isTextList, "doit être une liste de data-fid"),
   };
 }
 

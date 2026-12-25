@@ -56,6 +56,7 @@ jobs:
           done
           status=0
           if [ "$ready" -eq 1 ]; then
+            FIDELITY_APP_URL=http://127.0.0.1:4173 node fidelity/replies.ts || status=$?
             FIDELITY_APP_URL=http://127.0.0.1:4173 node fidelity/compare.ts || status=$?
           else
             cat fidelity-preview.log

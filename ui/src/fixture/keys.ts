@@ -29,10 +29,7 @@ export function replyFor(
   return key === undefined ? undefined : replies[key];
 }
 
-export function isUnanswered(
-  unanswered: readonly string[] | undefined,
-  argv: readonly string[],
-): boolean {
+export function isListed(listed: readonly string[] | undefined, argv: readonly string[]): boolean {
   const wanted = canonicalKey(argv.join(" "));
-  return unanswered?.some((candidate) => canonicalKey(candidate) === wanted) ?? false;
+  return listed?.some((candidate) => canonicalKey(candidate) === wanted) ?? false;
 }
