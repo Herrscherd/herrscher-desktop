@@ -447,9 +447,9 @@ mod tests {
     use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
     use std::path::{Path, PathBuf};
     use std::time::Duration;
-    use std::{env, fs, io, slice};
     #[cfg(unix)]
-    use std::{fs::File, time::SystemTime};
+    use std::time::SystemTime;
+    use std::{env, fs, io, slice};
 
     use tempfile::TempDir;
 
@@ -793,7 +793,7 @@ mod tests {
             .checked_add(Duration::from_hours(1))
             .ok_or(io::ErrorKind::InvalidInput)?;
         for run in desk.runs()? {
-            File::open(run)?.set_modified(later)?;
+            fs::File::open(run)?.set_modified(later)?;
         }
         remove_dead_runs(&desk.staging.root, Duration::ZERO)?;
         assert!(copy.exists());
