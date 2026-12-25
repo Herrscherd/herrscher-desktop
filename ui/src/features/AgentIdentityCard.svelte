@@ -35,11 +35,10 @@ interface Props {
   agents: readonly AgentOption[];
   organisations: readonly string[];
   studio: AgentStudio;
-  disabled: boolean;
   onchange: (changes: Partial<AgentValues>) => void;
 }
 
-let { name, values, agents, organisations, studio, disabled, onchange }: Props = $props();
+let { name, values, agents, organisations, studio, onchange }: Props = $props();
 
 const { language, t } = useLocale();
 const takenColors = $derived(takenColorsOf(agents, name));
@@ -125,7 +124,6 @@ const languageGroups = $derived<SelectGroup[]>([
           taken={takenColors}
           choices={colorChoices(takenColors, values.color)}
           value={values.color}
-          {disabled}
           onpick={(color) => onchange({ color })}
         />
         <TextField
@@ -159,7 +157,6 @@ const languageGroups = $derived<SelectGroup[]>([
           bind:value={() => values.language, (next) => onchange({ language: next })}
           label={t("agents.field.language")}
           groups={languageGroups}
-          {disabled}
         />
         {#if values.language === ""}
           <Text size="xs" tone="di">{t("agents.language.gatewayHint")}</Text>

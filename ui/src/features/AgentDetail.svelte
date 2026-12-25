@@ -207,12 +207,11 @@ function closeDuplicate(created: string | null) {
                 {organisations}
                 {studio}
                 online={daemonOnline}
-                disabled={load.draft.saving}
                 onchange={load.draft.change}
               />
             {/key}
           {:else if tab === "bots"}
-            <AgentBots values={load.pending.values} {gateways} checks={gatewayChecks} disabled={load.draft.saving} onchange={load.draft.change} />
+            <AgentBots values={load.pending.values} {gateways} checks={gatewayChecks} onchange={load.draft.change} />
           {:else}
             <SoulEditor
               name={load.profile.name}
@@ -241,7 +240,6 @@ function closeDuplicate(created: string | null) {
           {studio}
           stacked={panelBelow}
           onlink={() => { tab = "bots"; }}
-          disabled={load.draft.saving}
           onchange={load.draft.change}
           children={tab === "soul" ? engine : undefined}
         />

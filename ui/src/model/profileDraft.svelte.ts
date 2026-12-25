@@ -9,6 +9,7 @@ import {
   valuesOf,
 } from "./agentFields";
 import type { AgentProfile } from "./agentProfile";
+import { whileBusy } from "./busy";
 
 type Changes = Partial<AgentValues>;
 type ValueKey = keyof AgentValues;
@@ -64,8 +65,22 @@ export class ProfileDraft {
     }
     const sent = this.#changes;
     const edits = agentEdits(profile, { ...valuesOf(profile), ...sent });
-    this.#saving = true;
     this.#refusal = null;
+    await whileBusy(
+      (saving) => {
+        this.#saving = saving;
+      },
+      () => this.#send(profile, sent, edits, language, reread),
+    );
+  }
+
+  async #send(
+    profile: AgentProfile,
+    sent: Changes,
+    edits: readonly AgentEdit[],
+    language: Language,
+    reread: (name: string) => Promise<void>,
+  ): Promise<void> {
     const outcome = await saveAgentEdits(profile.name, edits, language);
     const accepted = outcome.ok ? edits : edits.slice(0, outcome.refusedAt);
     const refused = outcome.ok ? undefined : edits[outcome.refusedAt];
@@ -74,7 +89,6 @@ export class ProfileDraft {
     if (!outcome.ok && refused !== undefined) {
       this.#refusal = { edit: refused, failure: outcome };
     }
-    this.#saving = false;
   }
 }
 

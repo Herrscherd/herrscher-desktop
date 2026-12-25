@@ -51,10 +51,15 @@ function daemonWith(...agents: AgentProfile[]) {
   const written: string[] = [];
   const refusals = new Map<string, string>();
   let gate = Promise.resolve();
+  let broken = false;
   daemon.runCommand.mockImplementation(async (argv: string[]): Promise<CommandOutcome> => {
     const verb = argv[1] ?? "";
     const option = (name: string) =>
       argv.find((word) => word.startsWith(`--${name}=`))?.slice(name.length + 3) ?? "";
+    if (broken) {
+      broken = false;
+      throw new Error("liaison coupée");
+    }
     if (verb === "list") {
       return done(agents);
     }
@@ -76,6 +81,9 @@ function daemonWith(...agents: AgentProfile[]) {
   return {
     written,
     refuse: (verb: string, reason: string) => refusals.set(verb, reason),
+    breakNext: () => {
+      broken = true;
+    },
     holdWrites: () => {
       let release = () => {};
       gate = new Promise((resolve) => {
@@ -271,6 +279,50 @@ describe("pendant un enregistrement", () => {
     expect(workbench.pending?.edits).toEqual([
       { kind: "field", field: "description", value: "Relit tout, vite" },
     ]);
+  });
+
+  it("garde ce qui est choisi dans un sélecteur comme ce qui est tapé", async () => {
+    const identity = { gateway: "discord", handle: "rin", push: false, renamesPerHour: null };
+    const host = daemonWith(agentProfile({ name: "rin", botIdentities: [identity] }));
+    const { change, save, values } = await opened("rin");
+    const sent = {
+      color: "#fca5a5",
+      language: "fr",
+      reply: "always",
+      botPushes: { discord: true },
+    } as const;
+    const chosen = {
+      color: "#f0abfc",
+      language: "en",
+      reply: "mention",
+      botPushes: { discord: false },
+    } as const;
+    change(sent);
+    const release = host.holdWrites();
+    const saving = save();
+    await settle();
+    change(chosen);
+
+    release();
+    await saving;
+    await settle();
+
+    expect(values()).toMatchObject(chosen);
+  });
+
+  it("rend la main et garde le brouillon quand l'envoi lève une exception", async () => {
+    const host = daemonWith(rin());
+    const { workbench, change, save, values } = await opened("rin");
+    change({ description: "Relit tout" });
+    host.breakNext();
+
+    await expect(workbench.save()).rejects.toThrow("liaison coupée");
+
+    expect(workbench.draft?.saving).toBe(false);
+    expect(values()?.description).toBe("Relit tout");
+    await save();
+    expect(workbench.profile.value?.description).toBe("Relit tout");
+    expect(workbench.pending?.dirty).toBe(false);
   });
 
   it("laisse affiché l'agent choisi entre-temps, avec son brouillon et la recherche", async () => {

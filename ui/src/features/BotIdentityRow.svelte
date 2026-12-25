@@ -7,11 +7,10 @@ import BrandMark from "./BrandMark.svelte";
 interface Props {
   identity: BotIdentity;
   pushed: boolean;
-  disabled: boolean;
   onpush: (on: boolean) => void;
 }
 
-let { identity, pushed, disabled, onpush }: Props = $props();
+let { identity, pushed, onpush }: Props = $props();
 
 const { t } = useLocale();
 const gateway = $derived(gatewayLabel(identity.gateway));
@@ -27,5 +26,5 @@ const gateway = $derived(gatewayLabel(identity.gateway));
       </Text>
     {/if}
   </Stack>
-  <Switch bind:checked={() => pushed, onpush} label={t("agents.side.pushLabel", { gateway })} {disabled} />
+  <Switch bind:checked={() => pushed, onpush} label={t("agents.side.pushLabel", { gateway })} />
 </Stack>

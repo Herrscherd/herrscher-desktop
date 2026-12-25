@@ -14,14 +14,13 @@ interface Props {
   organisations: readonly string[];
   studio: AgentStudio;
   online: boolean;
-  disabled: boolean;
   onchange: (changes: Partial<AgentValues>) => void;
 }
 
-let { profile, values, agents, organisations, studio, online, disabled, onchange }: Props = $props();
+let { profile, values, agents, organisations, studio, online, onchange }: Props = $props();
 </script>
 
 <Stack direction="column" gapCss="var(--space-14)" paddingCss="var(--space-16) var(--space-20) var(--space-14)">
   <AgentImageCard name={profile.name} savedAvatar={profile.avatar} {values} {agents} {studio} {online} {onchange} />
-  <AgentIdentityCard name={profile.name} {values} {agents} {organisations} {studio} {disabled} {onchange} />
+  <AgentIdentityCard name={profile.name} {values} {agents} {organisations} {studio} {onchange} />
 </Stack>

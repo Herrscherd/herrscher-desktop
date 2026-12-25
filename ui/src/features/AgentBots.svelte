@@ -26,11 +26,10 @@ interface Props {
   values: AgentValues;
   gateways: Gateway[];
   checks: GatewayCheck[];
-  disabled: boolean;
   onchange: (changes: Partial<AgentValues>) => void;
 }
 
-let { values, gateways, checks, disabled, onchange }: Props = $props();
+let { values, gateways, checks, onchange }: Props = $props();
 
 const { t } = useLocale();
 const reply = $derived(replyLabel(values.reply, t));
@@ -93,7 +92,7 @@ const columns = $derived<DataColumn[]>([
           {t("agents.bots.channels")}
         {/snippet}
         <Field variant="row" tall term={t("agents.field.reply")}>
-          <Select framed width="200px" bind:value={() => values.reply, (reply) => onchange({ reply })} label={t("agents.field.reply")} groups={replies} {disabled} />
+          <Select framed width="200px" bind:value={() => values.reply, (reply) => onchange({ reply })} label={t("agents.field.reply")} groups={replies} />
         </Field>
         {#if current.conversations.length === 0}
           <Text tone="di">{t("agents.bots.noChannel")}</Text>
