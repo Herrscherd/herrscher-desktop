@@ -35,6 +35,19 @@ export function clockOfDay(instant: number, language: Language): string {
   }).format(instant);
 }
 
+export function datedClock(instant: number, now: number, language: Language, t: Translate): string {
+  const time = clockOfDay(instant, language);
+  const days = Math.round((startOfDay(new Date(now)) - startOfDay(new Date(instant))) / dayMs);
+  if (days === 0) {
+    return t("time.todayAt", { time });
+  }
+  if (days === 1) {
+    return t("time.yesterdayAt", { time });
+  }
+  const date = new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).format(instant);
+  return t("time.dateAt", { date, time });
+}
+
 export function stepClock(milliseconds: number): string {
   const { minutes, seconds } = clockReading(milliseconds);
   return `${minutes}:${String(seconds).padStart(2, "0")}`;

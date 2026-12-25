@@ -76,22 +76,12 @@ export function subagentsOf(sessions: Session[], parent: string): Session[] {
   return subagentsIn(sessions, indexByName(sessions), parent);
 }
 
-export function subagentCounts(sessions: Session[]): Map<string, number> {
-  const index = indexByName(sessions);
-  const counts = new Map<string, number>();
-  for (const session of sessions) {
-    if (isSubagent(index, session)) {
-      counts.set(session.parent, (counts.get(session.parent) ?? 0) + 1);
-    }
-  }
-  return counts;
+export function subagentTree(sessions: Session[], root: string): SubagentRow[] {
+  return treeBelow(sessions, indexByName(sessions), root);
 }
 
-export function lineageRows(sessions: Session[]): SubagentRow[] {
-  const index = indexByName(sessions);
-  return topLevel(sessions)
-    .sort(byLaunch)
-    .flatMap((root) => treeBelow(sessions, index, root.name));
+export function rootOf(sessions: Session[], name: string): string {
+  return parentChain(sessions, name).at(0)?.name ?? name;
 }
 
 export function parentChain(sessions: Session[], name: string): Session[] {

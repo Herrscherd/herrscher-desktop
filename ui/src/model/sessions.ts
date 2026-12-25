@@ -1,5 +1,6 @@
 import type {
   SessionRow,
+  ToolAccess,
   SessionPreviousAgent as WirePreviousAgent,
   SessionIssue as WireSessionIssue,
   SessionPullRequest as WireSessionPullRequest,
@@ -68,6 +69,7 @@ export interface Session {
   parent: string;
   usage: SessionUsage | null;
   previousAgents: PreviousAgent[];
+  toolAccess: ToolAccess | null;
   pullRequest: SessionPullRequest | null;
   issue: SessionIssue | null;
 }
@@ -141,6 +143,7 @@ function sessionOf(row: SessionRow): Session {
     parent: row.parent ?? "",
     usage: row.usage === undefined ? null : usageOf(row.usage),
     previousAgents: (row.previousAgents ?? []).map(previousAgentOf),
+    toolAccess: row.toolAccess ?? null,
     pullRequest: row.pullRequest === undefined ? null : pullRequestOf(row.pullRequest),
     issue: row.issue === undefined ? null : issueOf(row.issue),
   };

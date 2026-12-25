@@ -4,6 +4,7 @@ import type { VerbCall } from "../verbs/call";
 import { argvOfCall } from "../verbs/call";
 import {
   approvalAnswerCall,
+  approvalFrom,
   approvalRemainingMs,
   grantedCall,
   grantedTodayOf,
@@ -14,6 +15,7 @@ import {
   withoutVanished,
 } from "./approval";
 import type { Approval } from "./overview";
+import type { Session } from "./sessions";
 
 const approval: Approval = {
   id: "ap1",
@@ -22,6 +24,50 @@ const approval: Approval = {
   subject: "go test ./...",
   ageMs: 60_000,
 };
+
+describe("approvalFrom", () => {
+  const sessions = ["lead", "schema:lead", "relecture:schema", "voisine"].map((spec): Session => {
+    const [name = "", parent = ""] = spec.split(":");
+    return {
+      name,
+      parent,
+      agent: "claude",
+      project: "",
+      status: "running",
+      worktree: "",
+      host: "",
+      branch: "",
+      account: "",
+      gateways: [],
+      task: "",
+      title: "",
+      brief: "",
+      usage: null,
+      previousAgents: [],
+      toolAccess: null,
+      pullRequest: null,
+      issue: null,
+    };
+  });
+  const waiting = (session: string, id = session): Approval => ({ ...approval, id, session });
+
+  it("brings the request of a nested sub-agent up to its whole lineage", () => {
+    const approvals = [waiting("relecture")];
+    expect(approvalFrom(approvals, sessions, "lead")?.id).toBe("relecture");
+    expect(approvalFrom(approvals, sessions, "schema")?.id).toBe("relecture");
+  });
+
+  it("puts the request of the session itself before those of its sub-agents", () => {
+    const approvals = [waiting("schema"), waiting("lead")];
+    expect(approvalFrom(approvals, sessions, "lead")?.id).toBe("lead");
+  });
+
+  it("does not bring a request down to the sub-agents nor across to another session", () => {
+    const approvals = [waiting("lead")];
+    expect(approvalFrom(approvals, sessions, "schema")).toBeNull();
+    expect(approvalFrom(approvals, sessions, "voisine")).toBeNull();
+  });
+});
 
 describe("withApprovalDeadline", () => {
   it("stores the deadline the event carries, read as an instant", () => {

@@ -99,6 +99,7 @@ describe("parseSessionListing", () => {
       parent: "",
       usage: null,
       previousAgents: [],
+      toolAccess: null,
       pullRequest: null,
       issue: null,
     });

@@ -1,6 +1,8 @@
 import { type Hue, hues } from "../lib/ui/hue";
+import type { Voice } from "./channelFeed";
 import type { Entry, Transcript } from "./events";
-import type { SessionStatus } from "./sessions";
+import { byLaunch, type Session } from "./sessions";
+import { subagentTree } from "./subagents";
 
 export interface ChannelRow {
   name: string;
@@ -10,71 +12,77 @@ export interface ChannelRow {
 
 export type Arrivals = Record<string, Record<string, number> | undefined>;
 
+function instantOf(entry: Entry): number | null {
+  return entry.kind === "tool" ? (entry.since ?? entry.endedAt) : entry.at;
+}
+
+interface DatedRow extends ChannelRow {
+  instant: number;
+}
+
 export function channelRows(
   names: readonly string[],
   transcripts: Record<string, Transcript | undefined>,
   arrivals: Arrivals,
 ): ChannelRow[] {
-  const rows: ChannelRow[] = [];
+  const rows: DatedRow[] = [];
   for (const name of names) {
     const transcript = transcripts[name];
     if (transcript === undefined) {
       continue;
     }
     const known = arrivals[name] ?? {};
+    let instant = 0;
     for (const entry of transcript.entries) {
-      rows.push({ name, entry, order: known[entry.key] ?? Number.MAX_SAFE_INTEGER });
+      instant = Math.max(instant, instantOf(entry) ?? 0);
+      rows.push({ name, entry, order: known[entry.key] ?? Number.MAX_SAFE_INTEGER, instant });
     }
   }
-  return rows.sort((left, right) => left.order - right.order);
+  return rows
+    .sort((left, right) => left.instant - right.instant || left.order - right.order)
+    .map(({ name, entry, order }) => ({ name, entry, order }));
 }
 
-function agentHueOf(name: string): Hue {
-  let hash = 0;
-  for (const char of name) {
-    hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  }
-  return hues[hash % hues.length] ?? hues[0];
+export interface AgentPaint {
+  color: string;
+  ink: string;
+  tint: string;
 }
 
-export function agentColorOf(name: string): string {
-  return `var(--hue-${agentHueOf(name)})`;
+export type AgentPaints = ReadonlyMap<string, AgentPaint>;
+
+function paintOf(hue: Hue): AgentPaint {
+  return {
+    color: `var(--hue-${hue})`,
+    ink: `var(--hue-${hue}-soft)`,
+    tint: `var(--hue-${hue}-tint)`,
+  };
 }
 
-export function agentInkOf(name: string): string {
-  return `var(--hue-${agentHueOf(name)}-soft)`;
-}
-
-export interface ChannelMessage {
-  key: string;
-  name: string;
-  text: string;
-  principal: boolean;
-}
-
-export function channelMessages(rows: readonly ChannelRow[], parent: string): ChannelMessage[] {
-  const messages: ChannelMessage[] = [];
-  for (const row of rows) {
-    const { entry } = row;
-    if (entry.kind === "tool" || entry.text.trim() === "") {
-      continue;
-    }
-    messages.push({
-      key: `${row.name}:${entry.key}`,
-      name: entry.kind === "user" ? entry.author : row.name,
-      text: entry.text,
-      principal: entry.kind === "assistant" && row.name === parent,
-    });
-  }
-  return messages;
-}
-
-const dotColors: Record<SessionStatus, string> = {
-  running: "var(--hue-teal)",
-  paused: "var(--warn)",
-  archived: "var(--di)",
+export const principalPaint: AgentPaint = {
+  color: "var(--fg)",
+  ink: "var(--fg)",
+  tint: "var(--principal-tint)",
 };
 
-export function dotOf(status: SessionStatus): string {
-  return dotColors[status];
+export const humanPaint: AgentPaint = {
+  color: "var(--account-tint-1)",
+  ink: "var(--tx)",
+  tint: "var(--principal-tint)",
+};
+
+export function paintFor(paints: AgentPaints, voice: Voice): AgentPaint {
+  if (voice.speaker === "principal") {
+    return principalPaint;
+  }
+  return paints.get(voice.name) ?? humanPaint;
+}
+
+export function agentPaints(sessions: Session[], root: string): AgentPaints {
+  const agents = subagentTree(sessions, root)
+    .map((row) => row.session)
+    .sort(byLaunch);
+  return new Map(
+    agents.map((agent, index) => [agent.name, paintOf(hues[index % hues.length] ?? hues[0])]),
+  );
 }

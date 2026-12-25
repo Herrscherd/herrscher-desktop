@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import type { SessionSignals } from "./groups";
+import { parseSessionListing } from "./sessions";
+import { isLive, threadRows, threadState } from "./threads";
+
+const silent: SessionSignals = { overview: "idle", awaiting: false };
+
+function threadOf(status: string, usage: { messages?: number; turns?: number }) {
+  const listing = parseSessionListing(
+    JSON.stringify([
+      {
+        id: "s",
+        incarnation: "i",
+        name: "schema",
+        agent: "claude",
+        host: "",
+        branch: "",
+        account: "",
+        project: "",
+        repo: "",
+        status,
+        worktree: "",
+        gateways: [],
+        resumable: true,
+        usage: {
+          tool_calls: 0,
+          messages: usage.messages ?? 0,
+          last_turn_ms: 0,
+          last_reply: "",
+          started_at: "2026-12-16T14:03:00Z",
+          turns: usage.turns ?? 0,
+        },
+      },
+    ]),
+  );
+  const session = listing?.sessions[0];
+  if (session === undefined) {
+    throw new Error("the listing must hold one session");
+  }
+  return session;
+}
+
+describe("threadState", () => {
+  it("is ready until the agent has received or finished something", () => {
+    expect(threadState(threadOf("running", {}), silent)).toBe("ready");
+    expect(threadState(threadOf("running", { messages: 1 }), silent)).toBe("done");
+    expect(threadState(threadOf("running", { turns: 1 }), silent)).toBe("done");
+  });
+
+  it("puts a pending approval before the running turn", () => {
+    const thread = threadOf("running", { turns: 1 });
+    expect(threadState(thread, { overview: "working", awaiting: true })).toBe("awaiting");
+    expect(threadState(thread, { overview: "working", awaiting: false })).toBe("working");
+  });
+
+  it("counts only the threads that work or wait as live", () => {
+    expect(isLive("working")).toBe(true);
+    expect(isLive("awaiting")).toBe(true);
+    expect(isLive("ready")).toBe(false);
+    expect(isLive("done")).toBe(false);
+    expect(isLive("paused")).toBe(false);
+  });
+});
+
+describe("threadRows", () => {
+  it("closes the branch on the last shown thread once the quiet ones are left out", () => {
+    const sessions = [
+      { ...threadOf("running", {}), name: "protocole" },
+      { ...threadOf("running", {}), name: "inventaire", parent: "protocole" },
+      { ...threadOf("running", {}), name: "schema", parent: "protocole" },
+    ];
+    const signalsOf = (name: string): SessionSignals => ({
+      overview: name === "inventaire" ? "working" : "idle",
+      awaiting: false,
+    });
+    const flags = (rows: ReturnType<typeof threadRows>) =>
+      rows.map((row) => [row.session.name, row.last]);
+    expect(flags(threadRows(sessions, "protocole", signalsOf))).toEqual([
+      ["inventaire", false],
+      ["schema", true],
+    ]);
+    expect(flags(threadRows(sessions, "protocole", signalsOf, isLive))).toEqual([
+      ["inventaire", true],
+    ]);
+  });
+});

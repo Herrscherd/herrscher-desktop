@@ -18,6 +18,7 @@ function session(overrides: Partial<Session>): Session {
     brief: "",
     parent: "",
     previousAgents: [],
+    toolAccess: null,
     pullRequest: null,
     issue: null,
     usage: null,
