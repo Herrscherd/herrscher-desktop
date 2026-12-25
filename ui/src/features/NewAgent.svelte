@@ -33,9 +33,9 @@ import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentOption } from "../model/agents";
 import { loadHosts } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { checkReady, type KindCheck, noticeLook } from "../model/health";
+import { checkReady, identityLabel, type KindCheck, noticeLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
-import { vendorHealthGroup, vendorLabel } from "../model/vendors";
+import { vendorHealthGroup } from "../model/vendors";
 import { commandLine, sendCall } from "../verbs/call";
 import ColorSwatches from "./ColorSwatches.svelte";
 
@@ -96,7 +96,7 @@ const listingFailed = $derived(hostFailure !== null || backendFailure !== null);
 const backendNotes = $derived(
   backendKinds.flatMap((kind) => {
     const note = checkReady(kind.state) ? null : (kind.remedy ?? kind.detail);
-    return note === null ? [] : [{ name: vendorLabel(kind.name, t), look: noticeLook(note) }];
+    return note === null ? [] : [{ name: identityLabel(kind), look: noticeLook(note) }];
   }),
 );
 const backendGroups = $derived<SelectGroup[]>([
