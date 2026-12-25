@@ -130,7 +130,10 @@ describe("agentPaints", () => {
   it("keeps the colours already given when another sub-agent is launched", () => {
     const before = agentPaints(sessions, "lead");
     const after = agentPaints(
-      [...sessions, ...sessionsOf([{ name: "tests", parent: "lead", startedAt: launch(20) }])],
+      [
+        ...sessions,
+        ...sessionsOf([{ name: "tests", parent: "inventaire", startedAt: launch(20) }]),
+      ],
       "lead",
     );
     for (const [name, paint] of before) {

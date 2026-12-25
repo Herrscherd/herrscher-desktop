@@ -146,6 +146,16 @@ describe("channelItems", () => {
     expect(outline(channelItems(rows, cast))).toEqual(["Shan: stop", "Shan: stop"]);
   });
 
+  it("shows the same words from two people at the same time", () => {
+    const rows = [said("tui", "Shan", "ok", noon), said("schema", "Lou", "ok", noon)];
+    expect(outline(channelItems(rows, cast))).toEqual(["Shan: ok", "Lou: ok"]);
+  });
+
+  it("does not quote the brief that opens a thread", () => {
+    const rows = [said("tui", "Claude", "@tui lis le client"), answered("tui", "compris")];
+    expect(channelItems(rows, cast).at(-1)).toMatchObject({ text: "compris", quote: null });
+  });
+
   it("drops an answer that has no text yet", () => {
     expect(channelItems([answered("tui", "  ")], cast)).toEqual([]);
   });
