@@ -81,7 +81,7 @@ describe("channelItems", () => {
       tool("tui", "c"),
     ];
     expect(outline(channelItems(rows, cast))).toEqual([
-      "Claude: lis",
+      "Claude Code: lis",
       "tui [a b]",
       "tui: lu",
       "tui [c]",
@@ -166,7 +166,7 @@ describe("backstageItems", () => {
       said("tui", "schema", "lequel ?"),
     ];
     expect(outline(backstageItems(rows, cast))).toEqual([
-      "Claude: je découpe",
+      "Claude Code: je découpe",
       "tui: liste prête",
       "schema [en cours]",
       "Shan: garde le champ",

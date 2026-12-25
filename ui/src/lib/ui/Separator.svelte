@@ -11,6 +11,7 @@ let { orientation = "horizontal", length = undefined, strong = false }: Props = 
 <hr
   class="separator"
   class:strong
+  class:sized={orientation === "vertical" && length !== undefined}
   data-orientation={orientation}
   aria-orientation={orientation}
   style:height={orientation === "vertical" && length !== undefined ? `${length}px` : undefined}
@@ -32,6 +33,10 @@ let { orientation = "horizontal", length = undefined, strong = false }: Props = 
   .separator[data-orientation="vertical"] {
     width: 1px;
     align-self: stretch;
+  }
+
+  .separator.sized {
+    align-self: center;
   }
 
   .separator.strong {

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Ellipsis, IconButton, PanelRight, PanelRightOpen, Separator, SquareTerminal } from "../lib/ui";
+import { Ellipsis, IconButton, PanelRight, PanelRightOpen, Separator, SquareTerminal, Stack } from "../lib/ui";
 import { terminalCommand } from "../model/follow";
 import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -63,7 +63,7 @@ async function copyTerminal() {
 />
 <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
 <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
-<Separator orientation="vertical" length={18} />
+<Stack direction="row" align="center" marginCss="0 var(--space-2)"><Separator orientation="vertical" length={18} /></Stack>
 <IconButton
   glyph={PanelRight}
   label={panelOpen ? t("panel.hide") : t("panel.show")}

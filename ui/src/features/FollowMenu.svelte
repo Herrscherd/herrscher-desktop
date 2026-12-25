@@ -218,7 +218,7 @@ async function copyCommand() {
       popup="dialog"
       onclick={toggle}
       iconEnd={ChevronDown}
-      iconSize={12}
+      iconEndSize={12}
     >
       <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />
