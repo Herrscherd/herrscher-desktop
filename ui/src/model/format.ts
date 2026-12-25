@@ -13,38 +13,34 @@ function cachedNumberFormat(locale: string, options: Intl.NumberFormatOptions): 
   return format;
 }
 
-export function formatDollars(dollars: number): string {
-  if (dollars !== 0 && Math.abs(dollars) < smallestShownDollars / 2) {
-    const bound = dollarFormat(0, 3).format(Math.sign(dollars) * smallestShownDollars);
-    return dollars > 0 ? `<${bound}` : `>${bound}`;
-  }
-  if (Number.isInteger(dollars)) {
-    return dollarFormat(0, 0).format(dollars === 0 ? 0 : dollars);
-  }
-  return dollarFormat(2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
-}
-
 const dollarLocale = "en";
 
 export const dollarSign = "$";
 
-function dollarFormat(minimumFractionDigits: number, maximumFractionDigits: number) {
-  return cachedNumberFormat(dollarLocale, {
-    style: "currency",
-    currency: "USD",
-    currencyDisplay: "narrowSymbol",
-    minimumFractionDigits,
-    maximumFractionDigits,
-  });
+export interface DollarWriting {
+  writtenIn?: Language;
 }
 
-export function formatLocalDollars(language: Language, dollars: number): string {
-  return cachedNumberFormat(language, {
-    style: "currency",
-    currency: "USD",
-    currencyDisplay: "narrowSymbol",
-    minimumFractionDigits: 2,
-  }).format(dollars);
+export function formatDollars(
+  dollars: number,
+  { writtenIn = dollarLocale }: DollarWriting = {},
+): string {
+  const figure = (least: number, most: number, amount: number) =>
+    cachedNumberFormat(writtenIn, {
+      style: "currency",
+      currency: "USD",
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: least,
+      maximumFractionDigits: most,
+    }).format(amount);
+  if (dollars !== 0 && Math.abs(dollars) < smallestShownDollars / 2) {
+    const bound = figure(0, 3, Math.sign(dollars) * smallestShownDollars);
+    return dollars > 0 ? `<${bound}` : `>${bound}`;
+  }
+  if (Number.isInteger(dollars)) {
+    return figure(0, 0, dollars === 0 ? 0 : dollars);
+  }
+  return figure(2, Math.abs(dollars) < 1 ? 3 : 2, dollars);
 }
 
 export function formatAmountInput(amount: number): string {

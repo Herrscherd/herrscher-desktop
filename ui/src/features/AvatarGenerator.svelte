@@ -3,7 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Icon, Inset, RefreshCw, Stack, Text, TextArea, VaryGlyph } from "../lib/ui";
 import type { AvatarTries } from "../model/agentStudio";
 import type { AgentOption } from "../model/agents";
-import { formatLocalDollars } from "../model/format";
+import { formatDollars } from "../model/format";
 import AgentMonogram from "./AgentMonogram.svelte";
 import AvatarChoices from "./AvatarChoices.svelte";
 
@@ -58,7 +58,7 @@ async function generate(from: string | null) {
         <Text size="xs" tone="di" lineHeight="1.4">
           {t(tries.length === 1 ? "agents.image.cost.one" : "agents.image.cost.many", {
             count: tries.length,
-            cost: formatLocalDollars(language, made.cost),
+            cost: formatDollars(made.cost, { writtenIn: language }),
           })}
         </Text>
       </Stack>

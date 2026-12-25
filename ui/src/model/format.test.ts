@@ -3,7 +3,6 @@ import {
   formatAmountInput,
   formatDateTime,
   formatDollars,
-  formatLocalDollars,
   formatMemory,
   formatPercent,
   formatRatio,
@@ -138,8 +137,8 @@ describe("formatDateTime", () => {
 
 describe("the figures of the image card", () => {
   it("places the narrow dollar sign where each language puts it", () => {
-    expect(formatLocalDollars("fr", 0.02)).toBe("0,02\u00a0$");
-    expect(formatLocalDollars("en", 0.02)).toBe("$0.02");
+    expect(formatDollars(0.02, { writtenIn: "fr" })).toBe("0,02\u00a0$");
+    expect(formatDollars(0.02, { writtenIn: "en" })).toBe("$0.02");
   });
 
   it("takes a percentage already counted out of a hundred", () => {
