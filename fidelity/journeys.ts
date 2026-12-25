@@ -79,6 +79,39 @@ const journeys: Journey[] = [
         .waitFor({ state: "visible" });
     },
   ],
+  [
+    "une fenêtre étroite s'ouvre sans anneau de focus, que la touche Tab fait venir",
+    async (page) => {
+      await page.setViewportSize({ width: 880, height: 800 });
+      await open(page, "ModeRevue");
+      const ring = page.locator(":focus-visible");
+      const ringOnOpening = await ring.count();
+      if (ringOnOpening > 0) {
+        throw new Error("un élément porte l'anneau sans que le clavier ait servi");
+      }
+      await page.keyboard.press("Tab");
+      await ring.waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "la barre de la revue tronque la branche en fenêtre étroite et la donne entière au survol",
+    async (page) => {
+      await page.setViewportSize({ width: 900, height: 800 });
+      await open(page, "ModeRevue");
+      const bar = page.locator('[data-fid="review-tabs-bar"]');
+      const branch = await bar.getByTitle("feat/protocol-schema", { exact: true }).boundingBox();
+      const base = await bar.getByTitle("master", { exact: true }).boundingBox();
+      if (branch === null || base === null) {
+        throw new Error("la branche ou sa base n'est pas affichée");
+      }
+      if (branch.width < 40) {
+        throw new Error(`la branche n'a que ${branch.width} px`);
+      }
+      if (branch.x + branch.width > base.x) {
+        throw new Error("la branche passe sous sa base");
+      }
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {
