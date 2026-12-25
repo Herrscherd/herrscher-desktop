@@ -30,6 +30,7 @@ export type Entry =
       kind: "assistant";
       key: string;
       text: string;
+      at: number | null;
       done: boolean;
       cost: number;
       outcome: TurnOutcome;
@@ -108,7 +109,7 @@ export function daemonInstantOf(frame: EventFrame): number | null {
   return frame.toolCall.at;
 }
 
-function appendChunk(transcript: Transcript, seq: number, text: string) {
+function appendChunk(transcript: Transcript, seq: number, text: string, at: number | null) {
   const answer = openAnswer(transcript);
   if (answer) {
     answer.text += text;
@@ -118,6 +119,7 @@ function appendChunk(transcript: Transcript, seq: number, text: string) {
     kind: "assistant",
     key: keyOf(seq, transcript),
     text,
+    at,
     done: false,
     cost: 0,
     outcome: "completed",
@@ -128,6 +130,7 @@ function closeTurn(
   transcript: Transcript,
   seq: number,
   reply: { text: string; cost: number; outcome: TurnOutcome },
+  at: number | null,
 ) {
   const answer = openAnswer(transcript);
   const text = reply.text !== "" ? reply.text : (answer?.text ?? "");
@@ -138,6 +141,7 @@ function closeTurn(
     kind: "assistant",
     key: answer?.key ?? keyOf(seq, transcript),
     text,
+    at: answer?.at ?? at,
     done: true,
     cost: reply.cost,
     outcome: reply.outcome,
@@ -188,18 +192,23 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
       transcript.activity = frame.text;
       break;
     case "chunk":
-      appendChunk(transcript, frame.seq, frame.text);
+      appendChunk(transcript, frame.seq, frame.text, frame.atMs);
       break;
     case "reset":
       dropOpenAnswer(transcript);
       break;
     case "reply":
       if (frame.done) {
-        closeTurn(transcript, frame.seq, {
-          text: frame.text,
-          cost: frame.cost,
-          outcome: frame.outcome ?? "completed",
-        });
+        closeTurn(
+          transcript,
+          frame.seq,
+          {
+            text: frame.text,
+            cost: frame.cost,
+            outcome: frame.outcome ?? "completed",
+          },
+          frame.atMs,
+        );
         transcript.memoryItems = memoryItemsOf(frame.injected);
       }
       break;

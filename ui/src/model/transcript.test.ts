@@ -39,6 +39,7 @@ const reply: Entry = {
   kind: "assistant",
   key: "a1",
   text: "Fait",
+  at: null,
   done: true,
   cost: 0.02,
   outcome: "completed",
