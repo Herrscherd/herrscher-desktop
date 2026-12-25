@@ -29,11 +29,11 @@ describe("CapField", () => {
   );
 
   it.each([
-    [0.125, "0,125"],
-    [0.001, "0,001"],
-    [12.5, "12,50"],
+    [0.125, "0.125"],
+    [0.001, "0.001"],
+    [12.5, "12.50"],
     [0, ""],
-  ])("shows the stored cap %d as it is", (amount, shown) => {
+  ])("shows the stored cap %d with the decimal mark of the amounts beside it", (amount, shown) => {
     expect(fieldOver(amount).field.text).toBe(shown);
   });
 

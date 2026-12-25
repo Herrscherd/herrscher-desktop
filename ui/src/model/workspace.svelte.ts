@@ -1,12 +1,20 @@
-import { type EventFollow, type Failure, followEvents, startDaemon } from "../daemon";
+import {
+  type CommandOutcome,
+  type EventFollow,
+  type Failure,
+  followEvents,
+  startDaemon,
+} from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
 import { callOf, read, reply, sendCall, type VerbCall } from "../verbs/call";
 import {
   sessionArchive,
   sessionInterrupt,
+  sessionMove,
   sessionSend,
   sessionSetAccount,
   sessionSetBudget,
+  sessionSetMode,
 } from "../verbs/catalog";
 import {
   type ApprovalDetails,
@@ -46,6 +54,7 @@ import type { SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
+import { followedStorageKey, nameSetStorage, readNames, toggleName, writeNames } from "./nameSets";
 import { type SessionDraft, sessionCreateCall, sessionNameFor } from "./newSession";
 import {
   announcePending,
@@ -105,6 +114,7 @@ import {
 } from "./reconnect";
 import { checksVerb } from "./reviewActions";
 import { parseSchedules, type ScheduleRow, scheduleListVerb } from "./schedules";
+import { type SessionMode, sessionGetModeVerb } from "./sessionMode";
 import { type Session, type SessionListing, sessionListVerb, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
@@ -240,6 +250,10 @@ export class Workspace {
   readKeys = $state.raw<ReadonlySet<string>>(new Set());
   drawerOpen = $state(false);
   toasts = $state.raw<ToastEntry[]>([]);
+  followedThreads = $state.raw<ReadonlySet<string>>(
+    readNames(nameSetStorage(), followedStorageKey),
+  );
+  sessionModes = $state.raw<Readonly<Record<string, SessionMode>>>({});
   fleetNotices = $state.raw<FleetNotice[]>([]);
 
   readonly selected = $derived(
@@ -589,16 +603,53 @@ export class Workspace {
     if (!this.online) {
       return;
     }
-    const outcome = await reply(sessionSetAccount, { name, profile }, this.#language);
+    if (this.#applied(name, await reply(sessionSetAccount, { name, profile }, this.#language))) {
+      await this.refresh();
+    }
+  }
+
+  async moveSession(name: string, host: string) {
+    if (!this.online) {
+      return;
+    }
+    if (this.#applied(name, await reply(sessionMove, { name, host }, this.#language))) {
+      await this.refresh();
+    }
+  }
+
+  #applied(name: string, outcome: CommandOutcome): boolean {
     if (!outcome.ok) {
       this.#notify({ session: name, kind: "failed", failure: outcome.failure });
-      return;
+      return false;
     }
     if (outcome.reply.kind === "refused") {
       this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
+      return false;
+    }
+    return true;
+  }
+
+  toggleFollowedThread(name: string) {
+    this.followedThreads = toggleName(this.followedThreads, name);
+    writeNames(nameSetStorage(), followedStorageKey, this.followedThreads);
+  }
+
+  async loadSessionMode(name: string) {
+    if (!this.online) {
       return;
     }
-    await this.refresh();
+    const reading = await read(sessionGetModeVerb, { name }, this.#language);
+    if (reading.ok) {
+      this.sessionModes = { ...this.sessionModes, [name]: reading.value };
+    }
+  }
+
+  async setSessionMode(name: string, mode: SessionMode) {
+    if (!this.online) {
+      return;
+    }
+    this.#applied(name, await reply(sessionSetMode, { name, mode }, this.#language));
+    await this.loadSessionMode(name);
   }
 
   async raiseCostCap() {
@@ -1029,11 +1080,12 @@ export class Workspace {
       this.#announceOne(sessionNoticeOf(session, frame, Date.now()), "provider.fallback", true);
     }
     if (frame.t === "reply") {
-      this.#announceOne(
-        turnFinishedOf(session, frame, Date.now()),
-        "turn.finished",
-        !this.#watched(session),
-      );
+      const finished = turnFinishedOf(session, frame, Date.now());
+      if (finished !== null && this.followedThreads.has(session)) {
+        this.#announce([finished], !this.#inQuietHours());
+        return;
+      }
+      this.#announceOne(finished, "turn.finished", !this.#watched(session));
     }
   }
 

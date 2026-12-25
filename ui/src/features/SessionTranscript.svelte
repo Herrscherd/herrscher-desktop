@@ -1,6 +1,5 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -17,7 +16,6 @@ import {
   Laptop,
   LoaderCircle,
   MessageSquare,
-  Notice,
   Pencil,
   QueuedLine,
   ScrollArea,
@@ -27,16 +25,14 @@ import {
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
-import { daemonResource } from "../model/daemonResource.svelte";
 import { appendDictated } from "../model/dictation";
 import { isTurnRunning } from "../model/events";
-import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
+import { detailOrNoDetail, failureLead } from "../model/failure";
 import { inlineRuns } from "../model/markdown";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import type { Registry } from "../model/registry.svelte";
-import { isSessionBusy, runSessionAction } from "../model/sessionAction";
-import { approvalOptions, loadSessionMode, setSessionMode } from "../model/sessionMode";
+import { modeOptions, offeredModes, sessionModeOf } from "../model/sessionMode";
 import type { Session } from "../model/sessions";
 import { parentChain } from "../model/subagents";
 import { hasThread, launchPoints, threadRows } from "../model/threads";
@@ -82,7 +78,7 @@ let {
   notices = undefined,
 }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const transcript = $derived(workspace.transcript);
 const pendingApproval = $derived(workspace.approvalFor(session.name));
 const blocks = $derived(groupTranscript(withoutAwaitedTool(transcript.entries, pendingApproval)));
@@ -101,11 +97,7 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
 const capKind = $derived(capKindOf(session));
 const capSpend = $derived(capKind === "cost" ? spendOf(session) : null);
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
-const modeRead = daemonResource(() => loadSessionMode(session.name, language), {
-  online: () => workspace.online,
-  key: () => session.name,
-});
-let modeFailure = $state<Failure | null>(null);
+const mode = $derived(workspace.sessionModes[session.name]);
 const composerPlaceholder = $derived.by(() => {
   if (archived) {
     return t("composer.archived");
@@ -120,22 +112,16 @@ const composerPlaceholder = $derived.by(() => {
 });
 
 $effect(() => {
-  void session.name;
-  modeFailure = null;
+  if (workspace.online) {
+    void workspace.loadSessionMode(session.name);
+  }
 });
 
-function plainText(source: string): string {
-  return inlineRuns(source).map((run) => run.text).join("");
-}
-
-async function changeMode(mode: string) {
-  const target = session.name;
-  const outcome = await runSessionAction(target, () => setSessionMode(target, mode, language));
-  if (outcome.status === "busy" || target !== session.name) {
-    return;
+function changeMode(word: string) {
+  const chosen = sessionModeOf(word);
+  if (chosen !== null) {
+    void workspace.setSessionMode(session.name, chosen);
   }
-  modeFailure = outcome.failure;
-  await modeRead.reload();
 }
 </script>
 
@@ -236,11 +222,6 @@ async function changeMode(mode: string) {
   </Column>
 {/if}
 {@render notices?.()}
-{#if modeFailure !== null}
-  <Column>
-    <Notice lead={failureLead(modeFailure, t)} detail={failureDetail(modeFailure, t)} />
-  </Column>
-{/if}
 {#if workspace.visibleSendNotice}
   <Column>
     <Card tone="err">
@@ -278,8 +259,7 @@ async function changeMode(mode: string) {
   <Composer
     bind:value={workspace.draft}
     label={t("composer.label")}
-    placeholder={plainText(composerPlaceholder)}
-    {guide}
+    placeholder={guide}
     sendLabel={t("composer.send")}
     attachLabel={t("composer.attach")}
     onattach={() => workspace.attachments.choose()}
@@ -300,13 +280,13 @@ async function changeMode(mode: string) {
         disabled={offline || archived}
         onaccount={(name) => void workspace.setAccount(session.name, name)}
       />
-      {#if modeRead.value !== null}
+      {#if mode !== undefined}
         <ChoicePicker
-          bind:value={() => modeRead.value ?? "", (mode) => void changeMode(mode)}
+          bind:value={() => mode, changeMode}
           label={t("newSession.approvals")}
-          options={approvalOptions(t)}
+          options={modeOptions(offeredModes(mode), t)}
           icon={Pencil}
-          disabled={offline || archived || isSessionBusy(session.name)}
+          disabled={offline || archived}
         />
       {/if}
       <SessionHostMove {session} hosts={workspace.hostRows} disabled={offline || archived}>
@@ -324,7 +304,7 @@ async function changeMode(mode: string) {
         </Stack>
       {/if}
     {/snippet}
-    {#snippet dictation()}
+    {#snippet dictate()}
       <DictateButton
         disabled={archived || composerBusy}
         ontext={(spoken) => {

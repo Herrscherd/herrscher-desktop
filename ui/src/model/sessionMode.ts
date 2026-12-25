@@ -1,23 +1,32 @@
-import type { Failure } from "../daemon";
-import type { Language, Translate } from "../i18n";
-import { act, read } from "../verbs/call";
-import { sessionSetMode } from "../verbs/catalog";
-import { session } from "../verbs/families";
-import type { Reading } from "./listing";
-import { type ApprovalMode, approvalModeOf, approvalModes } from "./newSession";
+import type { Translate } from "../i18n";
+import { text } from "../verbs/declare";
+import { sessions } from "../verbs/families";
+import { type ApprovalMode, approvalModes } from "./newSession";
 
-const sessionModeVerb = session.read("get-mode", (reply) => approvalModeOf(reply.trim()), {
-  json: false,
-});
+export const settingsOnlyModes = ["strict", "smart"] as const;
 
-export interface ApprovalOption {
-  value: ApprovalMode;
+export type SessionMode = ApprovalMode | (typeof settingsOnlyModes)[number];
+
+const knownModes: readonly SessionMode[] = [...approvalModes, ...settingsOnlyModes];
+
+export function sessionModeOf(word: string): SessionMode | null {
+  return knownModes.find((mode) => mode === word.trim()) ?? null;
+}
+
+export function offeredModes(current: SessionMode): readonly SessionMode[] {
+  return knownModes.filter(
+    (mode) => mode === current || approvalModes.some((offered) => offered === mode),
+  );
+}
+
+export interface ModeOption {
+  value: SessionMode;
   label: string;
   short: string;
 }
 
-export function approvalOptions(t: Translate): ApprovalOption[] {
-  return approvalModes.map((mode) => {
+export function modeOptions(modes: readonly SessionMode[], t: Translate): ModeOption[] {
+  return modes.map((mode) => {
     const label = t(`newSession.approval.${mode}`);
     return {
       value: mode,
@@ -27,14 +36,7 @@ export function approvalOptions(t: Translate): ApprovalOption[] {
   });
 }
 
-export function loadSessionMode(name: string, language: Language): Promise<Reading<ApprovalMode>> {
-  return read(sessionModeVerb, { name }, language);
-}
-
-export function setSessionMode(
-  name: string,
-  mode: string,
-  language: Language,
-): Promise<Failure | null> {
-  return act(sessionSetMode, { name, mode: approvalModeOf(mode) }, language);
-}
+export const sessionGetModeVerb = sessions.read("get-mode", sessionModeOf, {
+  params: { name: text(true) },
+  json: false,
+});

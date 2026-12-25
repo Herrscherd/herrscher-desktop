@@ -8,7 +8,7 @@ import { provideBrandRegistry } from "./model/brandRegistry";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
 import { provideFixtureOverlay } from "./model/fixtureOverlay";
 import { shortVendorNameOf } from "./model/health";
-import { pinStorage, writePinned } from "./model/pins";
+import { nameSetStorage, pinnedStorageKey, writeNames } from "./model/nameSets";
 import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
@@ -45,7 +45,7 @@ provideVendorNames(
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
-  writePinned(pinStorage(), new Set(initialFixture.pinned));
+  writeNames(nameSetStorage(), pinnedStorageKey, new Set(initialFixture.pinned));
   provideFixtureOverlay(initialFixture.overlay ?? {});
   switch (initialFixture.kind) {
     case "session":
