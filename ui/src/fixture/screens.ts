@@ -1525,9 +1525,12 @@ const spendYesterday = 7.04;
 const todaySpendHeights = [32, 38, 29, 44, 51, 42, 60, 56, 48, 64, 72, 58];
 const todayHeightTotal = todaySpendHeights.reduce((sum, height) => sum + height, 0);
 
+const yesterdayBuckets = 13;
+const nightBuckets = 11;
+
 const spendCosts = [
-  ...Array.from({ length: 14 }, () => spendYesterday / 14),
-  ...Array.from({ length: 10 }, () => 0),
+  ...Array.from({ length: yesterdayBuckets }, () => spendYesterday / yesterdayBuckets),
+  ...Array.from({ length: nightBuckets }, () => 0),
   ...todaySpendHeights.map((height) => (height * spendToday) / todayHeightTotal),
 ];
 
