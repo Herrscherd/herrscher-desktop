@@ -9,7 +9,7 @@ import type {
 import { validateSessionRow } from "../protocol/validators";
 import { sessions } from "../verbs/families";
 import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
-import { decodeJson, positiveNumber, type Row, text } from "./wire";
+import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
 export type SessionStatus = SessionRow["status"];
 
@@ -38,6 +38,7 @@ export interface SessionUsage {
   messages: number;
   lastTurnMs: number;
   lastReply: string;
+  lastReplyAt?: number;
 }
 
 export interface SessionPullRequest {
@@ -101,6 +102,7 @@ function previousAgentOf(agent: WirePreviousAgent): PreviousAgent {
 }
 
 function usageOf(usage: WireSessionUsage): SessionUsage {
+  const lastReplyAt = isRow(usage) ? instant(text(usage, "last_reply_at")) : null;
   return {
     cost: usage.cost ?? 0,
     tokensIn: usage.tokens_in ?? 0,
@@ -114,6 +116,7 @@ function usageOf(usage: WireSessionUsage): SessionUsage {
     messages: usage.messages ?? 0,
     lastTurnMs: usage.last_turn_ms ?? 0,
     lastReply: usage.last_reply ?? "",
+    ...(lastReplyAt === null ? {} : { lastReplyAt }),
   };
 }
 

@@ -885,6 +885,7 @@ interface FleetSession {
   toolCalls?: number;
   messages?: number;
   lastReply?: string;
+  lastReplySeconds?: number;
   contextTokens?: number;
   effort?: string;
   account?: string;
@@ -945,6 +946,9 @@ function fleetRow(session: FleetSession): SessionRow {
       ...(session.toolCalls === undefined ? {} : { tool_calls: session.toolCalls }),
       ...(session.messages === undefined ? {} : { messages: session.messages }),
       ...(session.lastReply === undefined ? {} : { last_reply: session.lastReply }),
+      ...(session.lastReplySeconds === undefined
+        ? {}
+        : { last_reply_at: secondsAgo(session.lastReplySeconds) }),
       started_at: secondsAgo(session.activeSeconds),
     },
   };
@@ -1250,7 +1254,7 @@ const protocolReplies: Record<string, string> = {
       session: "schema-draft",
       tool: "Bash",
       subject: "go test ./core/contracts/...",
-      rule: "go test",
+      always_rule: "go test",
       age: 40_000_000_000,
     },
   ]),
@@ -1277,11 +1281,16 @@ const protocolReplies: Record<string, string> = {
 
 const threadDetails: Record<string, Partial<FleetSession>> = {
   [mainSession]: { state: "waiting", contextTokens: 82_000 },
-  "inventaire-tui": { messages: 14, lastReply: "6 messages dans le TUI, 8 dans le web." },
+  "inventaire-tui": {
+    messages: 14,
+    lastReply: "6 messages dans le TUI, 8 dans le web…",
+    lastReplySeconds: 12,
+  },
   "schema-draft": {
     activeSeconds: 300,
     messages: 5,
     lastReply: "J’attends la liste finale avant d’écrire le schéma.",
+    lastReplySeconds: 120,
   },
 };
 
@@ -1294,7 +1303,7 @@ const threadReplies: Record<string, string> = {
       session: mainSession,
       tool: "Bash",
       subject: "go test ./core/contracts/... -run Schema",
-      rule: "go test",
+      always_rule: "go test",
       age: 40_000_000_000,
     },
     {
@@ -1302,7 +1311,7 @@ const threadReplies: Record<string, string> = {
       session: "schema-draft",
       tool: "Bash",
       subject: "go test ./core/contracts/...",
-      rule: "go test",
+      always_rule: "go test",
       age: 40_000_000_000,
     },
   ]),
@@ -1440,12 +1449,20 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: { newSession: true, branch: true, visited: [fleetPlace] },
+    overlay: { newSession: true, branch: true, project: "herrscher", visited: [fleetPlace] },
     events: mainTurns,
     replies: {
       ...mainReplies,
       "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
     },
+  },
+  NouvelleSessionSansProjet: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { newSession: true, branch: true },
+    events: mainTurns,
+    replies: mainReplies,
   },
   AgentProfil: {
     kind: "view",

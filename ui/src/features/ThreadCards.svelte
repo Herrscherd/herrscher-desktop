@@ -3,8 +3,8 @@ import { useLocale } from "../i18n/context";
 import { Stack, ThreadCard } from "../lib/ui";
 import { humanPaint } from "../model/channel";
 import { indentPixels } from "../model/indent";
-import { type ThreadRow, threadElapsedMs } from "../model/threads";
-import { durationText } from "../model/time";
+import { lastSpokeSince, type ThreadRow } from "../model/threads";
+import { elapsedText } from "../model/time";
 import { voiceLetter } from "./channelVoice";
 import ThreadStateChip from "./ThreadStateChip.svelte";
 
@@ -26,8 +26,8 @@ function messagesOf(row: ThreadRow): string {
 }
 
 function elapsedOf(row: ThreadRow): string {
-  const elapsed = threadElapsedMs(row, daemonNow);
-  return elapsed === null ? "" : durationText(elapsed, t);
+  const elapsed = lastSpokeSince(row.session, daemonNow);
+  return elapsed === null ? "" : elapsedText(elapsed, t);
 }
 </script>
 
@@ -45,7 +45,7 @@ function elapsedOf(row: ThreadRow): string {
         count={messagesOf(row)}
         preview={lastReply === "" ? row.session.task : lastReply}
         elapsed={elapsedOf(row)}
-        elapsedTitle={t("subagents.elapsedTitle")}
+        elapsedTitle={t("subagents.lastSpokeTitle")}
         openText={t("subagents.open")}
         openLabel={t("subagents.openNamed", { name: row.session.name })}
         onopen={() => onopen(row.session.name)}

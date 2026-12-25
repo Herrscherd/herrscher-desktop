@@ -19,13 +19,7 @@ export type MarkdownBlock = TextBlock | TableBlock;
 
 const inlinePattern = /\*\*([^*\n]+)\*\*|`([^`\n]+)`/g;
 const titlePattern = /^(?:#{1,6}\s+(.+?)\s*#*|\*\*([^*]+)\*\*)$/;
-const verdictPattern = /^([🟢🟡🔴])\s*(\S.*)$/u;
 const checkPattern = /^[✓✔✅]\uFE0F?$/u;
-const longestWholeTable = 8;
-const previewedRows = 3;
-const longestLeadingCell = 28;
-const longestSharedCell = 12;
-const mostSharedColumns = 5;
 const separatorPattern = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
 
 export function inlineRuns(source: string): InlineRun[] {
@@ -78,7 +72,7 @@ function takeTitle(lines: string[]): string {
   return plainRuns(title);
 }
 
-function plainRuns(source: string): string {
+export function plainRuns(source: string): string {
   return inlineRuns(source)
     .map((run) => run.text)
     .join("");
@@ -124,44 +118,6 @@ export function markdownBlocks(source: string): MarkdownBlock[] {
   return blocks;
 }
 
-export interface Verdict {
-  tone: "ok" | "warn" | "err";
-  text: string;
-}
-
-const verdictTones: ReadonlyMap<string, Verdict["tone"]> = new Map([
-  ["🟢", "ok"],
-  ["🟡", "warn"],
-  ["🔴", "err"],
-]);
-
-export function verdictOf(cell: string): Verdict | null {
-  const [, mark = "", text = ""] = verdictPattern.exec(cell) ?? [];
-  const tone = verdictTones.get(mark);
-  return tone === undefined ? null : { tone, text };
-}
-
-export function previewRowsOf(rows: string[][]): string[][] {
-  return rows.length > longestWholeTable ? rows.slice(0, previewedRows) : rows;
-}
-
-export function answersYesOrNo(table: TableBlock, column: number): boolean {
-  return table.rows.some((cells) => isCheck(cells[column] ?? ""));
-}
-
 export function isCheck(cell: string): boolean {
   return checkPattern.test(cell);
-}
-
-export function fitsEvenColumns(table: TableBlock): boolean {
-  return (
-    table.header.length > 1 &&
-    table.header.length <= mostSharedColumns &&
-    [table.header, ...table.rows].every((cells) =>
-      cells.every(
-        (cell, index) =>
-          plainRuns(cell).length <= (index === 0 ? longestLeadingCell : longestSharedCell),
-      ),
-    )
-  );
 }

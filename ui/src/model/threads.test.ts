@@ -4,11 +4,10 @@ import { parseSessionListing } from "./sessions";
 import {
   hasThread,
   isLive,
+  lastSpokeSince,
   launchPoints,
   listedState,
   type ThreadRow,
-  type ThreadState,
-  threadElapsedMs,
   threadRows,
   threadState,
 } from "./threads";
@@ -16,7 +15,10 @@ import type { Block, ToolEntry } from "./transcript";
 
 const silent: SessionSignals = { overview: "idle", awaiting: false };
 
-function threadOf(status: string, usage: { messages?: number; turns?: number }) {
+function threadOf(
+  status: string,
+  usage: { messages?: number; turns?: number; lastReplyAt?: string },
+) {
   const listing = parseSessionListing(
     JSON.stringify([
       {
@@ -40,6 +42,7 @@ function threadOf(status: string, usage: { messages?: number; turns?: number }) 
           last_reply: "",
           started_at: "2026-12-16T14:03:00Z",
           turns: usage.turns ?? 0,
+          ...(usage.lastReplyAt === undefined ? {} : { last_reply_at: usage.lastReplyAt }),
         },
       },
     ]),
@@ -121,34 +124,26 @@ describe("hasThread", () => {
   });
 });
 
-describe("threadElapsedMs", () => {
-  const launched = (state: ThreadState, startedAt: number | null): ThreadRow => {
-    const session = threadOf("running", {});
-    return {
-      session: {
-        ...session,
-        usage: session.usage === null ? null : { ...session.usage, startedAt },
-      },
-      depth: 1,
-      last: false,
-      state,
-      paint: null,
-    };
-  };
+describe("lastSpokeSince", () => {
+  const spoke = (lastReplyAt?: string) =>
+    threadOf("running", lastReplyAt === undefined ? {} : { lastReplyAt });
+  const now = Date.parse("2026-12-16T14:08:40Z");
 
-  it("counts from the launch while the thread lives", () => {
-    expect(threadElapsedMs(launched("working", 1000), 6000)).toBe(5000);
-    expect(threadElapsedMs(launched("awaiting", 1000), 6000)).toBe(5000);
+  it("counts from the agent's last message", () => {
+    expect(lastSpokeSince(spoke("2026-12-16T14:08:28Z"), now)).toEqual({
+      unit: "seconds",
+      count: 12,
+    });
+    expect(lastSpokeSince(spoke("2026-12-16T14:06:40Z"), now)).toEqual({
+      unit: "minutes",
+      count: 2,
+    });
   });
 
-  it("never goes below zero when the clocks disagree", () => {
-    expect(threadElapsedMs(launched("working", 9000), 6000)).toBe(0);
-  });
-
-  it("says nothing once the thread is over, or without a date on either side", () => {
-    expect(threadElapsedMs(launched("done", 1000), 6000)).toBeNull();
-    expect(threadElapsedMs(launched("working", null), 6000)).toBeNull();
-    expect(threadElapsedMs(launched("working", 1000), null)).toBeNull();
+  it("says nothing without that date, or before the daemon's clock is known", () => {
+    expect(lastSpokeSince(spoke(), now)).toBeNull();
+    expect(lastSpokeSince(spoke("bientôt"), now)).toBeNull();
+    expect(lastSpokeSince(spoke("2026-12-16T14:08:28Z"), null)).toBeNull();
   });
 });
 

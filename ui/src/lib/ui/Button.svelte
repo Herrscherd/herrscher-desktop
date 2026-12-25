@@ -15,7 +15,7 @@ interface Props extends Fidable {
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
-  gap?: 5 | 6 | undefined;
+  gap?: 4 | 5 | 6 | undefined;
   iconEnd?: IconGlyph | undefined;
   disclosureOpen?: boolean | undefined;
   truncate?: boolean;

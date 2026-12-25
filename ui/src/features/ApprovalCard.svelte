@@ -104,9 +104,9 @@ function refuse() {
     {:else}
       <Button variant="primary" size="sm" disabled={locked} onclick={() => onanswer("once", "")}>{t("approval.allow")}<Kbd>↵</Kbd></Button>
       <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("always", "")}>
-        {#if approval.rule !== ""}
+        {#if approval.alwaysRule !== undefined}
           {t("approval.allowAlways.rule")}
-          <Text size="xs" mono>{approval.rule}</Text>
+          <Text size="xs" mono>{approval.alwaysRule}</Text>
         {:else}
           {t(approval.tool === shellTool ? "approval.allowAlways.command" : "approval.allowAlways.action")}
         {/if}

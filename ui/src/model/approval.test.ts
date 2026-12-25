@@ -23,7 +23,7 @@ const approval: Approval = {
   session: "fix-auth",
   tool: "Bash",
   subject: "go test ./...",
-  rule: "",
+
   ageMs: 60_000,
 };
 
@@ -262,7 +262,11 @@ describe("isPlainEnter", () => {
     }
   }
   const press = (over: object = {}) =>
-    isPlainEnter({ key: "Enter", target: new FakeElement("body"), ...over } as KeyboardEvent);
+    isPlainEnter({
+      key: "Enter",
+      target: new FakeElement("body"),
+      ...over,
+    } as unknown as KeyboardEvent);
 
   beforeEach(() => {
     vi.stubGlobal("Element", FakeElement);

@@ -41,6 +41,7 @@ const reply: Entry = {
   kind: "assistant",
   key: "a1",
   text: "Fait",
+  tables: [],
   at: null,
   done: true,
   cost: 0.02,
@@ -151,7 +152,7 @@ describe("step spans", () => {
     expect(runningSpanMs({ ...dated, since: null, endedAt: null } as ToolEntry, 12_000)).toBeNull();
   });
 
-  it("sums the finished steps of a turn and reports no run in progress", () => {
+  it("spans from the first start to the last end, waits included", () => {
     const items = [
       {
         kind: "steps" as const,
@@ -162,10 +163,10 @@ describe("step spans", () => {
         ],
       },
     ];
-    expect(stepsSpan(items)).toEqual({ milliseconds: 5_500, running: false });
+    expect(stepsSpan(items)).toEqual({ milliseconds: 11_000, running: false });
   });
 
-  it("flags the total as in progress while one step still runs", () => {
+  it("flags the span as in progress while one step still runs", () => {
     const items = [
       {
         kind: "steps" as const,
@@ -176,7 +177,7 @@ describe("step spans", () => {
         ],
       },
     ];
-    expect(stepsSpan(items)).toEqual({ milliseconds: 4_500, running: true });
+    expect(stepsSpan(items)).toEqual({ milliseconds: 10_000, running: true });
   });
 
   it("gives no span when no step has started or finished", () => {
@@ -214,16 +215,6 @@ describe("stepRuns", () => {
         ["a.go", "b.go"],
       ],
       [["s1"], ["a.go"]],
-    ]);
-  });
-
-  it("names the files the daemon lists rather than the words of the call", () => {
-    const listed = { ...step("r1", "Read", "core/**"), paths: ["a.go", "b.go"] };
-    expect(shapes([listed, step("r2", "Read", "b.go")])).toEqual([
-      [
-        ["r1", "r2"],
-        ["a.go", "b.go"],
-      ],
     ]);
   });
 

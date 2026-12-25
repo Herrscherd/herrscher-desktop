@@ -114,6 +114,7 @@ describe("isCostCap", () => {
     expect(isCostCap("")).toBe(true);
     expect(isCostCap("5")).toBe(true);
     expect(isCostCap(" 2.50 ")).toBe(true);
+    expect(isCostCap("2,50")).toBe(true);
   });
 
   it("rejects zero, negatives, and non numeric values", () => {
@@ -239,7 +240,7 @@ describe("sessionCreateCall", () => {
       base: "main",
       agent: "reviewer",
       approvals: "plan",
-      "cost-cap": "4.5",
+      "cost-cap": 4.5,
     });
   });
 
@@ -317,7 +318,7 @@ describe("argv", () => {
       base: "main",
       agent: "reviewer",
       approvals: "plan",
-      costCap: "4.5",
+      costCap: "4,5",
     });
     expect(argv).toEqual([
       "session",

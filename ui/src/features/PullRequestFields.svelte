@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Code, Field, Fields, Link, Stack, Text } from "../lib/ui";
 import { checkLabel } from "../model/checkLabel";
-import type { PullRequestView } from "../model/pr";
+import type { PullRequestView } from "../model/workspace.svelte";
 
 interface Props {
   pullRequest: PullRequestView | null;

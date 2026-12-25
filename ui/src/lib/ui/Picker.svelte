@@ -20,10 +20,12 @@ interface Props {
   disabled?: boolean;
   triggerGap?: 4 | 5 | 6 | undefined;
   align?: "start" | "end";
-  centerOffset?: number | undefined;
+  footFid?: string | undefined;
   onopen?: () => void;
   content: Snippet;
+  header?: Snippet<[{ close: Close }]> | undefined;
   panel: Snippet<[{ close: Close }]>;
+  footer?: Snippet | undefined;
 }
 
 let {
@@ -39,10 +41,12 @@ let {
   disabled = false,
   triggerGap = undefined,
   align,
-  centerOffset = undefined,
+  footFid = undefined,
   onopen,
   content,
+  header = undefined,
   panel,
+  footer = undefined,
 }: Props = $props();
 
 let root: HTMLDivElement | undefined = $state();
@@ -103,8 +107,24 @@ function onwindowkeydown(event: KeyboardEvent) {
   onkeydowncapture={onwindowkeydown}
 />
 
+{#snippet head()}
+  {@render header?.({ close })}
+{/snippet}
+
 <div class="picker" data-keyboard={keyboardMode || undefined} bind:this={root}>
-  <Popover {label} {fid} {open} {width} {align} {centerOffset} {flush} fixed onclose={close}>
+  <Popover
+    {label}
+    {fid}
+    {footFid}
+    {open}
+    {width}
+    {align}
+    {flush}
+    fixed
+    header={header === undefined ? undefined : head}
+    {footer}
+    onclose={close}
+  >
     {#snippet trigger()}
       <Button
         {variant}

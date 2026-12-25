@@ -34,6 +34,11 @@ export interface ToolLook {
   folded?: FoldedLook;
 }
 
+function filesRead(run: StepRun): number {
+  const counts = new Map(run.entries.map((entry) => [entry.detail, entry.files ?? 1]));
+  return [...counts.values()].reduce((total, files) => total + files, 0);
+}
+
 const looks = new Map<string, ToolLook>([
   ["Grep", { glyph: Search, verb: "tool.search" }],
   ["Glob", { glyph: Search, verb: "tool.search" }],
@@ -44,7 +49,7 @@ const looks = new Map<string, ToolLook>([
       stepGlyph: BookOpen,
       verb: "tool.read",
       request: "approval.request.read",
-      folded: { key: "tool.readMany", countOf: (run) => run.subjects.length, names: true },
+      folded: { key: "tool.readMany", countOf: filesRead, names: true },
     },
   ],
   [

@@ -355,6 +355,7 @@ describe("typed payloads", () => {
       session: "",
       seq: 0,
       text: "",
+      table: null,
     });
   });
 
@@ -554,7 +555,7 @@ describe("the result of a tool", () => {
     const result = {
       added: 96,
       removed: 4,
-      matches: 38,
+      results: 38,
       paths: ["a.go", "b.go"],
       summary: "tests verts",
     };
@@ -564,11 +565,18 @@ describe("the result of a tool", () => {
   it("stays absent when the daemon does not give it", () => {
     for (const call of [
       toolOf({}),
-      toolOf({ added: "96", matches: "38", paths: [], summary: "" }),
+      toolOf({ added: "96", results: "38", paths: [], summary: "" }),
     ]) {
-      for (const field of ["added", "removed", "matches", "paths", "summary"]) {
+      for (const field of ["added", "removed", "results", "paths", "summary"]) {
         expect(call).not.toHaveProperty(field);
       }
     }
+  });
+
+  it("reads where a tool looked and how much it brought back", () => {
+    const measures = { paths: ["desktop/", "gateways/"], results: 38, files: 10, lines: 412 };
+    expect(toolOf(measures)).toMatchObject(measures);
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("paths");
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("results");
   });
 });

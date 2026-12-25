@@ -145,19 +145,26 @@ describe("parseApprovals", () => {
         session: "fix-auth",
         tool: "Bash",
         subject: "rm -rf build",
-        rule: "",
+
         ageMs: 4000,
       },
     ]);
   });
 
-  it("keeps the rule a lasting agreement would write, when the daemon names it", () => {
-    const approvals = parseApprovals(
-      JSON.stringify([
-        { id: "ap1", session: "a", tool: "Bash", subject: "go test ./x", rule: "go test" },
-      ]),
-    );
-    expect(approvals?.map((approval) => approval.rule)).toEqual(["go test"]);
+  it("reads the rule the daemon would keep for good", () => {
+    const [approval] =
+      parseApprovals(
+        JSON.stringify([
+          {
+            id: "ap1",
+            session: "s",
+            tool: "Bash",
+            subject: "go test ./...",
+            always_rule: "go test",
+          },
+        ]),
+      ) ?? [];
+    expect(approval?.alwaysRule).toBe("go test");
   });
 
   it("returns an empty list when nothing awaits approval", () => {
@@ -166,8 +173,8 @@ describe("parseApprovals", () => {
 
   it("marks each session with a pending approval once", () => {
     const awaiting = sessionsAwaitingApproval([
-      { id: "1", session: "fix-auth", tool: "Bash", subject: "", rule: "", ageMs: 0 },
-      { id: "2", session: "fix-auth", tool: "Edit", subject: "", rule: "", ageMs: 0 },
+      { id: "1", session: "fix-auth", tool: "Bash", subject: "", ageMs: 0 },
+      { id: "2", session: "fix-auth", tool: "Edit", subject: "", ageMs: 0 },
     ]);
     expect([...awaiting]).toEqual(["fix-auth"]);
   });
