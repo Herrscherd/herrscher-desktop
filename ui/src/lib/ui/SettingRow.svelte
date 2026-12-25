@@ -6,13 +6,15 @@ import Text from "./Text.svelte";
 interface Props {
   title: string;
   description?: string;
+  problem?: string | undefined;
+  problemId?: string;
   control?: Snippet;
   divided?: boolean;
   titleCode?: boolean;
   wrap?: boolean;
 }
 
-let { title, description, control, divided = false, titleCode = false, wrap = false }: Props = $props();
+let { title, description, problem, problemId, control, divided = false, titleCode = false, wrap = false }: Props = $props();
 </script>
 
 <div class="host" class:wrap>
@@ -35,6 +37,7 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
         {#if description}
           <span class="description">{description}</span>
         {/if}
+        <span class="problem" id={problemId} role="alert">{problem ?? ""}</span>
       </div>
       {#if control}
         <div class="control">{@render control()}</div>
@@ -56,6 +59,16 @@ let { title, description, control, divided = false, titleCode = false, wrap = fa
     font-size: var(--fs-12);
     line-height: 1.45;
     color: var(--di);
+  }
+
+  .problem {
+    font-size: var(--fs-12);
+    line-height: 1.45;
+    color: var(--err);
+  }
+
+  .problem:empty {
+    display: none;
   }
 
   .control {

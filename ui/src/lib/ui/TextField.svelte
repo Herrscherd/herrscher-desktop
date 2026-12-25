@@ -9,6 +9,7 @@ interface Props {
   compact?: boolean;
   focusOnMount?: boolean;
   describedby?: string | undefined;
+  invalid?: boolean;
   secret?: boolean;
   width?: string | undefined;
   inset?: string | undefined;
@@ -26,6 +27,7 @@ let {
   compact = false,
   focusOnMount = false,
   describedby,
+  invalid = false,
   secret = false,
   width,
   inset,
@@ -49,6 +51,7 @@ onMount(() => {
     bind:this={input}
     class="text-field"
     class:compact
+    class:invalid
     class:fixed={width !== undefined}
     class:airy
     style:width
@@ -58,13 +61,14 @@ onMount(() => {
     spellcheck="false"
     aria-label={label}
     aria-describedby={describedby}
+    aria-invalid={invalid || undefined}
     {placeholder}
     {inputmode}
     bind:value
     onblur={() => onblur?.()}
   />
 {:else}
-  <span class="text-field-group" class:fixed={width !== undefined} style:width style:--field-inset={inset}>
+  <span class="text-field-group" class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
     {#if prefix !== undefined}
       <span class="text-field-affix" aria-hidden="true">{prefix}</span>
     {/if}
@@ -76,6 +80,7 @@ onMount(() => {
       spellcheck="false"
       aria-label={label}
       aria-describedby={describedby}
+    aria-invalid={invalid || undefined}
       {placeholder}
       {inputmode}
       bind:value
@@ -131,6 +136,17 @@ onMount(() => {
   .text-field-group:focus-within {
     box-shadow:
       inset 0 0 0 1px var(--input),
+      0 0 0 2px var(--focus);
+  }
+
+  .text-field.invalid,
+  .text-field-group.invalid {
+    box-shadow: inset 0 0 0 1px var(--err);
+  }
+
+  .text-field-group.invalid:focus-within {
+    box-shadow:
+      inset 0 0 0 1px var(--err),
       0 0 0 2px var(--focus);
   }
 
