@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
-import { ChevronsUpDown } from "./icons";
+import { ChevronDown, ChevronsUpDown } from "./icons";
 
 export interface SelectOption {
   value: string;
@@ -23,6 +23,7 @@ interface Props extends Fidable {
   width?: string | undefined;
   leading?: "default" | "body";
   tooltip?: boolean;
+  unfolds?: boolean;
 }
 
 let {
@@ -34,6 +35,7 @@ let {
   width,
   leading = "default",
   tooltip = false,
+  unfolds = false,
   fid = undefined,
 }: Props = $props();
 
@@ -67,7 +69,7 @@ const selectedLabel = $derived(
       {/if}
     {/each}
   </select>
-  <span class="chevron" aria-hidden="true"><Icon glyph={ChevronsUpDown} size={13} tone="mu" /></span>
+  <span class="chevron" aria-hidden="true"><Icon glyph={unfolds ? ChevronDown : ChevronsUpDown} size={13} tone={unfolds ? "di" : "mu"} /></span>
 </span>
 
 <style>
@@ -124,10 +126,9 @@ const selectedLabel = $derived(
 
   .chevron {
     position: absolute;
-    top: 50%;
-    right: 9px;
-    transform: translateY(-50%);
+    inset: 0 9px 0 auto;
     display: inline-flex;
+    align-items: center;
     pointer-events: none;
   }
 </style>

@@ -7,7 +7,7 @@ interface Props extends Fidable {
   label: string;
   placeholder: string;
   focusOnMount?: boolean;
-  variant?: "default" | "composer";
+  variant?: "default" | "composer" | "inline";
   framed?: boolean;
   onkeydown?: (event: KeyboardEvent) => void;
   onblur?: (() => void) | undefined;
@@ -25,6 +25,8 @@ let {
   onblur = undefined,
 }: Props = $props();
 
+const rowsOf = { default: 3, composer: 2, inline: 1 };
+
 let field: HTMLTextAreaElement | undefined = $state();
 
 onMount(() => {
@@ -40,7 +42,7 @@ onMount(() => {
   data-fid={fid}
   class:framed
   data-variant={variant}
-  rows={variant === "composer" ? 2 : 3}
+  rows={rowsOf[variant]}
   aria-label={label}
   {placeholder}
   bind:value
@@ -82,6 +84,18 @@ onMount(() => {
     min-height: 62px;
     padding: var(--space-12) var(--space-14) var(--space-6);
     resize: none;
+  }
+
+  .field[data-variant="inline"] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    resize: none;
+    field-sizing: content;
+    font: var(--fs-12) / 1.4 var(--font);
+    color: var(--tx);
   }
 
   .field::placeholder {

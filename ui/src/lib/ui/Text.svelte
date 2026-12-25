@@ -8,6 +8,7 @@ interface Props extends Fidable {
   as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
+  color?: string | undefined;
   weight?: 400 | 500 | 600 | undefined;
   mono?: boolean;
   italic?: boolean;
@@ -36,6 +37,7 @@ let {
   as = "span",
   size = "base",
   tone = "tx",
+  color = undefined,
   weight = undefined,
   mono = false,
   italic = false,
@@ -65,6 +67,7 @@ let {
   data-fid={fid}
   {title}
   {role}
+  style:color={color === "" ? undefined : color}
   style:width={width}
   style:min-width={minWidth}
   style:max-width={maxWidthCss}

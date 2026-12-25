@@ -112,10 +112,14 @@
   --swatch-size: 22px;
   --swatch-taken-opacity: 0.35;
   --engine-label-size: 12px;
-  --avatar-render-size: 26px;
   --avatar-tile: light-dark(#ece8f3, #1a1320);
   --avatar-tile-size: 176px;
-  --avatar-glyph-size: 88px;
+  --portrait-letter: 64px;
+  --crop-veil: rgba(0, 0, 0, 0.55);
+  --crop-edge: rgba(255, 255, 255, 0.55);
+  --image-scrim: rgba(0, 0, 0, 0.6);
+  --on-image: #e5e5e5;
+  --knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --mono-key: "JetBrains Mono", monospace;
   --motion: 150ms;
@@ -225,6 +229,7 @@
   --space-44: 44px;
   --space-56: 56px;
   --space-120: 120px;
+  --size-15: 15px;
   --size-16: 16px;
   --size-16-67: 16.67px;
   --size-17: 17px;
@@ -233,6 +238,7 @@
   --size-26-9: 26.9px;
   --size-34: 34px;
   --size-36: 36px;
+  --size-40: 40px;
   --size-43: 43px;
   --size-44: 44px;
   --size-46: 46px;

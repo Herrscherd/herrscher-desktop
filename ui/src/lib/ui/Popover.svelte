@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
+import { cssPixels } from "./cssProperty";
 import { trapTab } from "./dialogKeys";
 import Text from "./Text.svelte";
 import { useLayer } from "./useLayer.svelte";
@@ -80,10 +81,6 @@ function alignedLeft(host: HTMLDivElement, anchor: DOMRect): number {
     return centerX(host, anchor) - centerOffset;
   }
   return align === "start" ? anchor.left : anchor.right - width;
-}
-
-function cssPixels(name: string): number {
-  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 }
 
 function besideTop(anchor: DOMRect): number {

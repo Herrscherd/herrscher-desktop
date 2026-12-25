@@ -15,6 +15,8 @@ interface Props {
   airy?: boolean;
   prefix?: string | undefined;
   suffix?: string | undefined;
+  mono?: boolean;
+  readonly?: boolean;
   onblur?: () => void;
 }
 
@@ -32,6 +34,8 @@ let {
   airy = false,
   prefix,
   suffix,
+  mono = false,
+  readonly = false,
   onblur,
 }: Props = $props();
 
@@ -51,6 +55,8 @@ onMount(() => {
     class:compact
     class:fixed={width !== undefined}
     class:airy
+    class:mono
+    {readonly}
     style:width
     style:--field-inset={inset}
     type={secret ? "password" : "text"}
@@ -64,13 +70,14 @@ onMount(() => {
     onblur={() => onblur?.()}
   />
 {:else}
-  <span class="text-field-group" class:fixed={width !== undefined} style:width style:--field-inset={inset}>
+  <span class="text-field-group" class:mono class:fixed={width !== undefined} style:width style:--field-inset={inset}>
     {#if prefix !== undefined}
       <span class="text-field-affix" aria-hidden="true">{prefix}</span>
     {/if}
     <input
       bind:this={input}
       class="text-field-bare"
+      {readonly}
       type={secret ? "password" : "text"}
       autocomplete={secret ? "new-password" : "off"}
       spellcheck="false"
@@ -102,6 +109,7 @@ onMount(() => {
 
   .text-field.airy {
     height: 28px;
+    padding-bottom: var(--space-1);
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     font-size: var(--fs-12-5);
@@ -124,6 +132,17 @@ onMount(() => {
     color: var(--tx);
   }
 
+  .text-field.mono,
+  .text-field-group.mono {
+    font-family: var(--mono);
+    font-size: var(--fs-12);
+  }
+
+  .text-field-group.mono {
+    gap: var(--space-8);
+    line-height: 1.45;
+  }
+
   .text-field-group.fixed {
     flex: 0 0 auto;
   }
@@ -138,6 +157,11 @@ onMount(() => {
     flex: 0 0 auto;
     color: var(--mu);
     font-variant-numeric: tabular-nums;
+  }
+
+  .text-field-group.mono .text-field-affix {
+    color: var(--di);
+    font-variant-numeric: inherit;
   }
 
   .text-field-bare {
