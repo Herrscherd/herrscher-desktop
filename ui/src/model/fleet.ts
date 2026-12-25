@@ -122,7 +122,10 @@ export function inSidebarOrder(
 }
 
 export function activeRows(rows: readonly FleetRow[]): FleetRow[] {
-  return rows.filter((row) => row.kind === "working" || row.kind === "awaiting");
+  return [
+    ...rows.filter((row) => row.kind === "working"),
+    ...rows.filter((row) => row.kind === "awaiting"),
+  ];
 }
 
 export type FleetSurface =

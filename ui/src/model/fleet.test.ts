@@ -683,11 +683,11 @@ describe("inSidebarOrder and activeRows", () => {
     ]);
   });
 
-  it("holds a session waiting for an approval as active, next to the working ones", () => {
+  it("holds a session waiting for an approval as active, after the working ones", () => {
     const rows = [
-      row("a", { kind: "working" }),
-      row("b", { kind: "idle" }),
       row("c", { kind: "awaiting" }),
+      row("b", { kind: "idle" }),
+      row("a", { kind: "working" }),
       row("d", { kind: "paused" }),
     ];
     expect(activeRows(rows).map((item) => item.name)).toEqual(["a", "c"]);

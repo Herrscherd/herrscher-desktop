@@ -145,6 +145,7 @@ let {
   .text[data-size="kpi"] {
     font-size: var(--fs-18);
     line-height: 1.45;
+    letter-spacing: -0.02em;
   }
 
   .text[data-size="figure"] {

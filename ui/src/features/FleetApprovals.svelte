@@ -90,7 +90,7 @@ function noticeOf(approval: Approval): string | null {
         <Text size="xs" tone="di" numeric wrap="nowrap">{approvalAgeText(approval, workspace.approvalsReadAt, workspace.now, t)}</Text>
       </Stack>
       <Stack marginCss="var(--space-5) 0 var(--space-8)">
-        <Text size="caption" tone="tx" fontSize="var(--fs-11-5)" mono truncate title={approval.subject}>{approval.subject}</Text>
+        <Text size="caption" tone="title" fontSize="var(--fs-11-5)" mono truncate title={approval.subject}>{approval.subject}</Text>
       </Stack>
       <Stack direction="row" gap={2} align="center">
         <Button variant="primary" size="sm" disabled={blocked} onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button>

@@ -71,13 +71,12 @@ import {
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
 import { gatewayTitle } from "../model/gateways";
-import { checkReady, identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
+import { checkReady, identityLabel, noticeLook, shortVendorNameOf, stateChipTone, stateLook } from "../model/health";
 import type { ModelOption } from "../model/models";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { skippedNoticeOf } from "../model/sessions";
-import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
 import FleetApprovals from "./FleetApprovals.svelte";
@@ -103,7 +102,7 @@ const searchKey = "/";
 let { workspace, pinned, sidebarOpen, sidebarOverlay, onshowsidebar, onopen, onnew, onrules, onhosts }: Props = $props();
 
 const { language, t } = useLocale();
-const vendorName = vendorNames();
+const vendorName = (vendor: string) => shortVendorNameOf(workspace.health.snapshot, vendor);
 let filter = $state<FleetFilter>("all");
 let surface = $state<FleetSurface>({ kind: "all" });
 let query = $state("");
@@ -337,7 +336,6 @@ function focusSearch(event: KeyboardEvent) {
         label={t("fleet.kpi.awaiting")}
         value={workspace.approvals.length}
         hint={oldestWait ?? undefined}
-        hintNumeric
       >
         {#snippet trail()}
           <Icon glyph={Shield} size={14} tone={workspace.approvals.length > 0 ? "warn" : "di"} />
@@ -348,7 +346,6 @@ function focusSearch(event: KeyboardEvent) {
         label={t("fleet.kpi.spend")}
         value={spendText(workspace.spendToday, language, t)}
         hint={dayCap === null ? undefined : t("fleet.kpi.dayCap", { amount: formatDollars(language, dayCap) })}
-        hintNumeric
       >
         {#snippet trail()}
           {#if capRatio !== null}
@@ -394,7 +391,7 @@ function focusSearch(event: KeyboardEvent) {
       <FleetApprovals {workspace} {gatewayChecks} {onrules} />
       <FleetHosts {workspace} sessionHosts={rows.map((row) => row.session.host)} onadd={onhosts} />
       {#if workspace.dailySpend !== null}
-        <FleetSpend spend={workspace.dailySpend} limits={workspace.usageLimits} now={workspace.daemonNow ?? workspace.now} />
+        <FleetSpend {vendorName} spend={workspace.dailySpend} limits={workspace.usageLimits} now={workspace.daemonNow ?? workspace.now} />
       {/if}
     </Grid>
     {#if surface.kind === "schedules" && linkedSchedules.length > 0}
@@ -421,8 +418,9 @@ function focusSearch(event: KeyboardEvent) {
     {/if}
     <Card bare clip>
       {#snippet header()}
-        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content" fid="fleet-sessions-title">{t("fleet.sessionsTable")}</Text>
-        <Spacer />
+        <Stack grow fid="fleet-sessions-title">
+          <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
+        </Stack>
         <FilterButton
           label={t("fleet.filter.label")}
           prefix={t("fleet.col.kind")}

@@ -1497,6 +1497,8 @@ const protocolHosts = [
     memorybytes: 64 * gibibyte,
     memoryusedbytes: 30.72 * gibibyte,
     resourcesat: protocolSecondsAgo(20),
+    reachable: true,
+    reachableat: protocolSecondsAgo(20),
     sessions: 2,
     keychanged: "",
     maxsessions: 0,
@@ -1560,7 +1562,7 @@ const fleetPageSessions = protocolSessions.map((session) =>
 const protocolApprovals = [
   {
     id: "approbation-protocole",
-    session: "protocole-client",
+    session: "schema-draft",
     tool: "Bash",
     subject: "go test ./core/contracts/... -run Schema",
     age: 40_000_000_000,

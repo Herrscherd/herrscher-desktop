@@ -45,8 +45,8 @@ let search = $state<HTMLInputElement | null>(null);
 const overview = $derived(gallery.overview);
 const scope = $derived(gallery.scope);
 const shared = $derived(gallery.instance !== null && opensToAgents(gallery.instance));
-const standingTones: Record<BankStanding, "live" | "err" | "idle"> = {
-  served: "live",
+const standingTones: Record<BankStanding, "ok" | "err" | "idle"> = {
+  served: "ok",
   unreachable: "err",
   loading: "idle",
   absent: "idle",

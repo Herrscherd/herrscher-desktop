@@ -16,10 +16,11 @@ import {
   spendLines,
   spendTrendPercent,
 } from "../model/spend";
-import { vendorNames } from "../model/vendors";
+import type { VendorNames } from "../model/vendors";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
+  vendorName: VendorNames;
   spend: DailySpend;
   limits: readonly AccountLimits[];
   now: number;
@@ -28,10 +29,9 @@ interface Props {
 const shownBuckets = 12;
 const shownLines = 4;
 
-let { spend, limits, now }: Props = $props();
+let { vendorName, spend, limits, now }: Props = $props();
 
 const { language, t } = useLocale();
-const vendorName = vendorNames();
 const registry = brandRegistry();
 const buckets = $derived(lastBuckets(spend.buckets, shownBuckets));
 const peak = $derived(peakBucket(buckets));
@@ -66,7 +66,7 @@ function lineText(line: SpendLine): string {
   {/snippet}
   <Stack direction="column" paddingCss="var(--space-12)">
     <Stack direction="row" gap={2} align="center">
-      <Text size="xl" weight={600} tone="fg" numeric title={t("fleet.spend.window")}>{formatDollars(language, spend.cost)}</Text>
+      <Text fontSize="var(--fs-20)" weight={600} tone="fg" numeric title={t("fleet.spend.window")}>{formatDollars(language, spend.cost)}</Text>
       <Text size="sm" tone="di" truncate>{t("fleet.spend.allVendors")}</Text>
       <Spacer />
       {#if trend !== null}
