@@ -178,7 +178,7 @@ async function removeShare(share: ConnectionShare) {
   {:else if key === "since"}
     <Text size="md" tone="di" numeric truncate>{share.createdAt === null ? "" : formatDateTime(language, share.createdAt)}</Text>
   {:else}
-    <Button variant="ghost" size="sm" disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
+    <Button variant="ghost" size="sm" label={t("privacy.shares.removeNamed", { connection: share.connection, person: share.target })} disabled={removing !== null} onclick={() => removeShare(share)}>{t("privacy.shares.remove")}</Button>
   {/if}
 {/snippet}
 

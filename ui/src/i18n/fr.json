@@ -1501,6 +1501,7 @@
   "privacy.shares.col.since": "Depuis",
   "privacy.shares.none": "Aucune connexion n’est partagée avec une autre personne.",
   "privacy.shares.remove": "Retirer",
+  "privacy.shares.removeNamed": "Retirer {connection} à {person}",
   "privacy.shares.kind.person": "personne",
   "privacy.shares.kind.unknown": "type inconnu",
   "privacy.shares.level.read": "lecture",
