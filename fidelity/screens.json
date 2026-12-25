@@ -30,7 +30,7 @@
       "maquette": "design/maquettes/SousAgentsSalon.dc.html",
       "route": "/?fixture=SubagentsSalon",
       "ready": "sous-agents-top",
-      "note": "En cours : textes, données, icônes et couleurs sont ceux de la maquette. Restent deux boutons absents de l'app, « Ouvrir dans l'éditeur » en haut et « Joindre » dans le compositeur : ils demandent chacun une commande de l'application. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
+      "note": "En cours : textes, données, icônes, espacements et couleurs sont ceux de la maquette, l'écran attend sa validation à l'œil. Restent quelques pixels de lissage. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -40,7 +40,7 @@
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
       "readFromStart": "conversation",
-      "note": "En cours : la mise en page suit la maquette bloc par bloc, les écarts restants viennent de données ou d'actions que le démon ne fournit pas. La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Sans source : nom court « Claude » (le démon publie « Claude Code »), dossier et nombre de résultats d'une recherche, lignes lues ou écrites par un outil (« 412 l. », « +184 »), heure de la dernière activité d'un fil, tableau publié comme artefact dans la conversation (badge « hx.table », verdicts colorés, ouverture en grand), nombre de PR d'une session, état derrière l'horloge « 53 min ». Sans action : cloche du fil, « Ouvrir dans l'éditeur », pièce jointe, dictée, complétion « / », « @ » et « # », mode d'approbation dans le compositeur, accord étendu à un préfixe de commande. Assumés : le compositeur montre Arrêter et la file d'attente tant que le tour attend un accord, 5 fichiers lus au lieu de 14 pour tenir le total de 9 étapes, dollars au format de la langue, version complète, revue-schema « prêt »",
+      "note": "En cours : textes, données, icônes, espacements et couleurs sont ceux de la maquette, l'écran attend sa validation à l'œil. La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, et quelques pixels de lissage.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
