@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import { argvOfCall } from "../verbs/call";
 import {
   branchOptions,
@@ -9,12 +10,14 @@ import {
   parseWorktreeList,
   repoShortName,
   type WorktreeRow,
+  worktreeDeletable,
   worktreeDeleteBranchCall,
+  worktreeDeleteCall,
   worktreeKey,
   worktreeMatches,
-  worktreeRemoveCall,
   worktreeResumeCall,
   worktreeState,
+  worktreeTarget,
 } from "./worktrees";
 
 const row: WorktreeRow = {
@@ -217,38 +220,73 @@ describe("worktreeKey", () => {
   });
 });
 
-const managed: WorktreeRow = {
-  ...row,
-  path: "/repos/example/.herrscher-sessions/inst1/s1",
-  session: "s1",
-};
+const sessions = new Map([
+  ["live", { status: "running" as const }],
+  ["paused", { status: "paused" as const }],
+  ["old", { status: "archived" as const }],
+]);
 
-describe("worktreeRemoveCall", () => {
-  it("names the repo root, the session and the instance of a managed worktree", () => {
-    expect(worktreeRemoveCall(managed, false)?.input).toEqual({
-      repo: "/repos/example",
-      name: "s1",
-      instance: "inst1",
-    });
-  });
-
-  it("sends the force switch only when forced", () => {
-    expect(worktreeRemoveCall(managed, true)?.input).toEqual({
-      repo: "/repos/example",
-      name: "s1",
-      instance: "inst1",
-      force: true,
-    });
-  });
-
-  it("offers no removal for a worktree outside the session layout", () => {
-    expect(worktreeRemoveCall(row, false)).toBeNull();
-  });
-
-  it("refuses a layout whose parent folder is not the sessions folder", () => {
+describe("worktreeDeleteCall", () => {
+  it("names the worktree by the path worktree list gave, unchanged", () => {
     expect(
-      worktreeRemoveCall({ ...managed, path: "/repos/example/other/inst1/s1" }, false),
-    ).toBeNull();
+      worktreeDeleteCall({ ...row, path: "/repos/example/.herrscher-sessions/i/s" }).input,
+    ).toEqual({
+      path: "/repos/example/.herrscher-sessions/i/s",
+    });
+  });
+});
+
+describe("worktreeDeletable", () => {
+  it("offers no deletion for a worktree a live session holds", () => {
+    expect(worktreeDeletable({ ...row, session: "live" }, sessions)).toBe(false);
+    expect(worktreeDeletable({ ...row, session: "paused" }, sessions)).toBe(false);
+  });
+
+  it("offers deletion for a worktree whose session is archived", () => {
+    expect(worktreeDeletable({ ...row, session: "old" }, sessions)).toBe(true);
+  });
+
+  it("offers deletion for a worktree no session holds", () => {
+    expect(worktreeDeletable({ ...row, session: null }, sessions)).toBe(true);
+  });
+
+  it("offers no deletion while the session of a worktree is unknown", () => {
+    expect(worktreeDeletable({ ...row, session: "unknown" }, sessions)).toBe(false);
+  });
+});
+
+describe("worktreeResumeCall", () => {
+  it("resumes the session that owns the worktree", () => {
+    expect(worktreeResumeCall({ ...row, session: "live" })?.input).toEqual({ name: "live" });
+  });
+
+  it("offers no resume for a worktree no session owns", () => {
+    expect(worktreeResumeCall({ ...row, session: null })).toBeNull();
+  });
+});
+
+describe("mergedWorktrees", () => {
+  it("keeps the merged worktrees that can be deleted", () => {
+    const deletable = { ...row, path: "/w/a", session: null, merged: true };
+    const held = { ...row, path: "/w/b", session: "live", merged: true };
+    const unmerged = { ...row, path: "/w/c", session: null, merged: false };
+    expect(mergedWorktrees([deletable, held, unmerged], sessions)).toEqual([deletable]);
+  });
+});
+
+describe("worktreeTarget", () => {
+  it("names the branch, or the path when the worktree has no branch", () => {
+    expect(worktreeTarget({ ...row, branch: "feat/x", path: "/w/x" })).toBe("feat/x");
+    expect(worktreeTarget({ ...row, branch: "", path: "/w/x" })).toBe("/w/x");
+  });
+});
+
+describe("deletion wording", () => {
+  it.each(["fr", "en"] as const)("says in %s what leaves and that the branch stays", (language) => {
+    const t = translator(language);
+    expect(t("worktrees.removeWhat")).toMatch(/\.env/);
+    expect(t("worktrees.cleanupWhat")).toMatch(/\.env/);
+    expect(t("worktrees.cleanupWhat")).toMatch(/branch|branche/);
   });
 });
 
@@ -257,29 +295,6 @@ describe("cleanupKey", () => {
     expect(cleanupKey(1)).toBe("worktrees.cleanup.one");
     expect(cleanupKey(0)).toBe("worktrees.cleanup.many");
     expect(cleanupKey(3)).toBe("worktrees.cleanup.many");
-  });
-});
-
-describe("worktreeResumeCall", () => {
-  it("resumes the session that owns the worktree", () => {
-    expect(worktreeResumeCall(managed)?.input).toEqual({ name: "s1" });
-  });
-
-  it("offers no resume for a worktree no session owns", () => {
-    expect(worktreeResumeCall({ ...managed, session: null })).toBeNull();
-  });
-});
-
-describe("mergedWorktrees", () => {
-  it("keeps the merged worktrees that can be removed", () => {
-    const merged = { ...managed, merged: true };
-    const kept = { ...managed, path: "/w/x", merged: true };
-    const notMerged = {
-      ...managed,
-      path: "/repos/example/.herrscher-sessions/inst1/s2",
-      merged: false,
-    };
-    expect(mergedWorktrees([merged, kept, notMerged])).toEqual([merged]);
   });
 });
 
@@ -323,19 +338,11 @@ describe("worktreeDeleteBranchCall", () => {
 });
 
 describe("argv", () => {
-  const worktreeRemoveArgv = (...args: Parameters<typeof worktreeRemoveCall>) => {
-    const call = worktreeRemoveCall(...args);
-    return call && argvOfCall(call);
-  };
-
-  it("adds --force only when forced", () => {
-    expect(worktreeRemoveArgv(managed, true)).toEqual([
+  it("sends the path alone, with no force", () => {
+    expect(argvOfCall(worktreeDeleteCall({ ...row, path: "/w/a" }))).toEqual([
       "worktree",
-      "remove",
-      "--repo=/repos/example",
-      "--name=s1",
-      "--instance=inst1",
-      "--force",
+      "delete",
+      "--path=/w/a",
     ]);
   });
 });
