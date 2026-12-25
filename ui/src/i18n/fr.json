@@ -208,7 +208,7 @@
   "subagents.threads": "Fils des sous-agents",
   "subagents.filter": "Afficher seulement les fils en cours",
   "subagents.open": "Voir le fil",
-  "subagents.openNamed": "Voir le fil de {name}",
+  "subagents.openNamed": "Voir le fil {name}",
   "subagents.previousTitle": "Agents précédents",
   "subagents.previousCapped": "{count}+",
   "subagents.previous.replied": "Répondu",

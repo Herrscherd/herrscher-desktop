@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toolDoneTone, toolVerb } from "./toolLook";
+import { stepRuns, type ToolEntry } from "../model/transcript";
+import { foldedCount, foldedKey, toolDoneTone, toolFolds, toolVerb } from "./toolLook";
 
 describe("toolVerb", () => {
   it("names a running shell step as launched", () => {
@@ -30,5 +31,56 @@ describe("toolDoneTone", () => {
 
   it("colours a finished edit with the sage tone", () => {
     expect(toolDoneTone("Edit")).toBe("sage");
+  });
+});
+
+describe("foldedCount", () => {
+  const step = (key: string, tool: string, detail: string): ToolEntry => ({
+    kind: "tool",
+    key,
+    id: key,
+    tool,
+    detail,
+    label: `${tool} ${detail}`,
+    state: "succeeded",
+    error: "",
+    since: null,
+    endedAt: null,
+  });
+  const foldedOf = (...entries: ToolEntry[]) =>
+    stepRuns(entries, toolFolds).map((run) => {
+      const folded = foldedCount(run);
+      return folded === null ? null : [folded.look.key, folded.count];
+    });
+
+  it("counts the files read, not the calls", () => {
+    expect(
+      foldedOf(step("1", "Read", "a.go"), step("2", "Read", "b.go"), step("3", "Read", "a.go")),
+    ).toEqual([["tool.readMany", 2]]);
+  });
+
+  it("keeps the plain line of a file read twice", () => {
+    expect(foldedOf(step("1", "Read", "a.go"), step("2", "Read", "a.go"))).toEqual([null]);
+  });
+
+  it("counts every sub-agent launched, even on the same task", () => {
+    expect(foldedOf(step("1", "Agent", "relis"), step("2", "Agent", "relis"))).toEqual([
+      ["tool.agentMany", 2],
+    ]);
+  });
+
+  it("never folds two commands", () => {
+    expect(foldedOf(step("1", "Bash", "ls"), step("2", "Bash", "ls"))).toEqual([null, null]);
+  });
+
+  it("says each sub-agent has its own thread only when every one of them has", () => {
+    const folded = stepRuns([step("1", "Agent", "a"), step("2", "Agent", "b")], toolFolds).map(
+      foldedCount,
+    )[0];
+    if (folded === null || folded === undefined) {
+      throw new Error("les deux lancements auraient dû être regroupés");
+    }
+    expect(foldedKey(folded, 2)).toBe("tool.agentThreads");
+    expect(foldedKey(folded, 1)).toBe("tool.agentMany");
   });
 });
