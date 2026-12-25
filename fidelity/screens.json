@@ -195,8 +195,8 @@
           "outer": "skill-meta"
         }
       ],
-      "untruncated": ["skill-date"],
-      "oneLine": ["skill-date"]
+      "untruncated": ["skill-date", "skill-detail-path"],
+      "oneLine": ["skill-date", "skill-detail-path"]
     },
     {
       "name": "ReglagesMcp",
@@ -226,6 +226,83 @@
       "inside": [],
       "untruncated": ["privacy-shares", "privacy-devices"],
       "oneLine": ["privacy-shares", "privacy-devices"]
+    },
+    {
+      "name": "Flotte",
+      "route": "/?fixture=Flotte",
+      "ready": "fleet-status-synchro-studio-roblox",
+      "inside": [
+        {
+          "inner": "fleet-age-synchro-studio-roblox",
+          "outer": "fleet-status-synchro-studio-roblox"
+        },
+        {
+          "inner": "fleet-age-migration-etat-daemon",
+          "outer": "fleet-status-migration-etat-daemon"
+        }
+      ],
+      "untruncated": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"],
+      "oneLine": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"]
+    },
+    {
+      "name": "ReglagesProviders",
+      "route": "/?fixture=ReglagesProviders",
+      "ready": "provider-fallback-select",
+      "inside": [],
+      "untruncated": ["provider-fallback-select"],
+      "oneLine": ["provider-fallback-label"]
+    },
+    {
+      "name": "AgentApercu",
+      "route": "/?fixture=AgentApercu",
+      "ready": "agent-profile-save",
+      "inside": [
+        { "inner": "agent-profile-save", "outer": "agent-detail", "toBottom": true },
+        { "inner": "agent-side", "outer": "agent-detail", "toBottom": true }
+      ],
+      "untruncated": [],
+      "oneLine": []
+    },
+    {
+      "name": "AgentAme",
+      "route": "/?fixture=AgentAme",
+      "ready": "agent-soul-save",
+      "inside": [{ "inner": "agent-soul-save", "outer": "agent-soul-bar", "margin": 6 }],
+      "untruncated": ["agent-soul-bar"],
+      "oneLine": ["agent-soul-bar"]
+    },
+    {
+      "name": "AgentOutils",
+      "route": "/?fixture=AgentOutils",
+      "ready": "agent-tools",
+      "inside": [],
+      "untruncated": ["agent-tools"],
+      "oneLine": ["agent-tools"]
+    },
+    {
+      "name": "AgentSkills",
+      "route": "/?fixture=AgentSkills",
+      "ready": "agent-skills",
+      "inside": [{ "inner": "agent-skills", "outer": "agent-detail" }],
+      "untruncated": ["agent-skills"],
+      "oneLine": []
+    },
+    {
+      "name": "AgentMemoire",
+      "route": "/?fixture=AgentMemoire",
+      "ready": "agent-memory",
+      "inside": [{ "inner": "agent-memory", "outer": "agent-detail" }],
+      "untruncated": ["agent-memory"],
+      "oneLine": [],
+      "maxHeight": [{ "fid": "agent-memory-search", "px": 28 }]
+    },
+    {
+      "name": "AgentSansSession",
+      "route": "/?fixture=AgentSansSession",
+      "ready": "agent-tab-message",
+      "inside": [{ "inner": "agent-tab-message", "outer": "agent-detail", "margin": 16 }],
+      "untruncated": [],
+      "oneLine": ["agent-tab-message"]
     }
   ]
 }

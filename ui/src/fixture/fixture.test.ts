@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
+import { agentTabs } from "../model/agentTabs";
 import { brandMarkOf } from "../model/brandMark";
 import type { UIBundle } from "../model/contributions";
 import { parseHealth } from "../model/health";
@@ -9,6 +10,7 @@ import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
+import { parseDailySpend } from "../model/spend";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import type { SessionRow } from "../protocol/types";
@@ -121,9 +123,28 @@ describe("écrans de démonstration des pages", () => {
     expect(opened.filter((section) => !sections.includes(section))).toEqual([]);
   });
 
+  it.each(agentTabs)("montre l'onglet d'agent %s", (tab) => {
+    const opened = Object.values(fixtureScreens).map((screen) => screen.overlay?.agentTab);
+    expect(opened).toContain(tab);
+  });
+
   it("montre le premier lancement et la palette", () => {
     expect(fixtureScreens.PremierLancement).toMatchObject({ kind: "view", view: "firstRun" });
     expect(fixtureScreens.Palette?.overlay?.palette).toBe(true);
+  });
+});
+
+describe("dépense de la flotte de démonstration", () => {
+  const spend = parseDailySpend(fleet?.replies["usage --range=24h --json"] ?? "");
+  const total = (costs: number[]) => costs.reduce((sum, cost) => sum + cost, 0);
+
+  it("répartit le même total par heure, par compte et par session", () => {
+    const rows: SessionRow[] = JSON.parse(fleet?.replies["session list --json"] ?? "[]");
+    const roots = rows.filter((row) => row.parent === "").map((row) => row.usage?.cost ?? 0);
+    expect(spend?.cost).toBe(6.42);
+    expect(total(spend?.buckets.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
+    expect(total(spend?.accounts.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
+    expect(total(roots)).toBeCloseTo(6.42);
   });
 });
 
