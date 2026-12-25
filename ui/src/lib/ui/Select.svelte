@@ -22,7 +22,6 @@ interface Props extends Fidable {
   framed?: boolean;
   width?: string | undefined;
   leading?: "default" | "body";
-  chevron?: boolean;
   tooltip?: boolean;
 }
 
@@ -34,7 +33,6 @@ let {
   framed = false,
   width,
   leading = "default",
-  chevron = false,
   tooltip = false,
   fid = undefined,
 }: Props = $props();
@@ -44,12 +42,10 @@ const selectedLabel = $derived(
 );
 </script>
 
-{#snippet control()}
+<span class="shell" class:framed style:width>
   <select
     class="select"
     class:framed
-    class:chevron
-    style:width={chevron ? undefined : width}
     {disabled}
     aria-label={label}
     title={tooltip ? selectedLabel : undefined}
@@ -71,28 +67,20 @@ const selectedLabel = $derived(
       {/if}
     {/each}
   </select>
-{/snippet}
-
-{#if chevron}
-  <span class="shell" style:width>
-    {@render control()}
-    <span class="chevron-icon" aria-hidden="true"><Icon glyph={ChevronsUpDown} size={13} tone="mu" /></span>
-  </span>
-{:else}
-  {@render control()}
-{/if}
+  <span class="chevron" aria-hidden="true"><Icon glyph={ChevronsUpDown} size={13} tone="mu" /></span>
+</span>
 
 <style>
   .select {
+    width: 100%;
     height: 24px;
-    max-width: 180px;
-    padding: 0 var(--space-6);
+    padding: 0 var(--space-30) 0 var(--space-6);
+    appearance: none;
     border: 0;
     border-radius: 6px;
     font: 500 var(--fs-12) / 1 var(--font);
     color: var(--tx);
     background: var(--secondary);
-    color-scheme: dark;
     cursor: pointer;
     text-overflow: ellipsis;
   }
@@ -108,9 +96,7 @@ const selectedLabel = $derived(
 
   .select.framed {
     height: 28px;
-    max-width: none;
-    flex: none;
-    padding: 0 var(--space-9);
+    padding-left: var(--space-9);
     border-radius: 7px;
     font: 400 var(--fs-12-5) / 1 var(--font);
     background: var(--field-fill);
@@ -129,17 +115,14 @@ const selectedLabel = $derived(
     position: relative;
     display: inline-flex;
     flex: none;
+    max-width: 180px;
   }
 
-  .select.chevron {
-    width: 100%;
+  .shell.framed {
     max-width: none;
-    appearance: none;
-    padding-right: var(--space-30);
-    text-overflow: ellipsis;
   }
 
-  .chevron-icon {
+  .chevron {
     position: absolute;
     top: 50%;
     right: 9px;
