@@ -5,10 +5,10 @@ import {
   type Cast,
   type ChannelItem,
   channelItems,
+  firstOfDayKeys,
   humansOf,
-  isFirstOfDay,
+  mentionVoice,
   recipientsOf,
-  voiceOf,
   writingNames,
 } from "./channelFeed";
 import type { Entry } from "./events";
@@ -17,7 +17,11 @@ const cast: Cast = {
   parent: "racine",
   principal: "Claude Code",
   vendor: "claude",
-  agents: new Set(["tui", "schema"]),
+  launchers: new Map([
+    ["tui", "racine"],
+    ["schema", "racine"],
+    ["relecture", "schema"],
+  ]),
 };
 const noon = new Date(2026, 11, 16, 12, 0).getTime();
 let serial = 0;
@@ -27,7 +31,15 @@ function row(name: string, entry: Entry): ChannelRow {
   return { name, entry, order: serial };
 }
 
-function said(name: string, author: string, text: string, at: number | null = null): ChannelRow {
+type UserEntry = Extract<Entry, { kind: "user" }>;
+
+function said(
+  name: string,
+  author: string,
+  text: string,
+  at: number | null = null,
+  provenance: Partial<Pick<UserEntry, "origin" | "delegated">> = {},
+): ChannelRow {
   return row(name, {
     kind: "user",
     key: `k${serial}`,
@@ -36,14 +48,25 @@ function said(name: string, author: string, text: string, at: number | null = nu
     at,
     origin: null,
     delegated: false,
+    ...provenance,
   } as Entry);
+}
+
+function assigned(name: string, text: string): ChannelRow {
+  return said(name, "handoff", text, null, { delegated: true });
+}
+
+function speakers(items: ChannelItem[]): string[] {
+  return items.map((item) =>
+    item.kind === "tools" ? item.name : `${item.speaker} ${item.name}: ${item.text}`,
+  );
 }
 
 function answered(name: string, text: string, at: number | null = null, done = true): ChannelRow {
   return row(name, { kind: "assistant", key: `k${serial}`, text, at, done } as Entry);
 }
 
-function tool(name: string, detail: string, state = "done"): ChannelRow {
+function tool(name: string, detail: string, state = "succeeded"): ChannelRow {
   return row(name, { kind: "tool", key: `k${serial}`, tool: "Read", detail, state } as Entry);
 }
 
@@ -55,7 +78,7 @@ function outline(items: ChannelItem[]): string[] {
   );
 }
 
-describe("voiceOf", () => {
+describe("mentionVoice", () => {
   it.each([
     ["racine", { name: "Claude Code", speaker: "principal" }],
     ["claude code", { name: "Claude Code", speaker: "principal" }],
@@ -63,18 +86,59 @@ describe("voiceOf", () => {
     ["tui", { name: "tui", speaker: "agent" }],
     ["Shan", { name: "Shan", speaker: "human" }],
   ])("reads %s", (name, voice) => {
-    expect(voiceOf(name, cast)).toEqual(voice);
+    expect(mentionVoice(name, cast)).toEqual(voice);
   });
 
-  it("reads an unnamed author as a person when the session has no agent", () => {
-    expect(voiceOf("", { ...cast, vendor: "" })).toEqual({ name: "", speaker: "human" });
+  it("reads an unnamed mention as a person when the session has no agent", () => {
+    expect(mentionVoice("", { ...cast, vendor: "" })).toEqual({ name: "", speaker: "human" });
+  });
+
+  it("prefers the sub-agent that carries the vendor name", () => {
+    const homonym = { ...cast, launchers: new Map([["claude", "racine"]]) };
+    expect(mentionVoice("claude", homonym)).toEqual({ name: "claude", speaker: "agent" });
+  });
+});
+
+describe("the author of a message", () => {
+  it.each(["Claude", "Claude Code", "claude"])("stays a person when called %s", (author) => {
+    const rows = [said("tui", author, "bonjour")];
+    expect(speakers(channelItems(rows, cast))).toEqual([`human ${author}: bonjour`]);
+    expect(humansOf(rows, cast)).toEqual([{ name: author, origins: [null] }]);
+  });
+
+  it("stays a person on a gateway, even under the name of a session", () => {
+    const rows = [
+      said("tui", "racine", "a", null, { origin: "discord" }),
+      said("tui", "handoff", "b", null, { origin: "discord" }),
+    ];
+    expect(speakers(channelItems(rows, cast))).toEqual(["human racine: a", "human handoff: b"]);
+  });
+
+  it("is the principal when the parent session writes", () => {
+    const rows = [said("tui", "racine", "continue")];
+    expect(speakers(channelItems(rows, cast))).toEqual(["principal Claude Code: continue"]);
+    expect(humansOf(rows, cast)).toEqual([]);
+  });
+
+  it("is whoever launched the thread for the task given at launch", () => {
+    const rows = [assigned("tui", "lis"), assigned("relecture", "relis")];
+    expect(speakers(channelItems(rows, cast))).toEqual([
+      "principal Claude Code: lis",
+      "agent schema: relis",
+    ]);
+  });
+
+  it("is nobody for a report the daemon hands over without a sender", () => {
+    const rows = [said("racine", "handoff", "compte rendu"), said("racine", "seed", "amorce")];
+    expect(channelItems(rows, cast)).toEqual([]);
+    expect(humansOf(rows, cast)).toEqual([]);
   });
 });
 
 describe("channelItems", () => {
   it("gathers the tools an agent runs in a row", () => {
     const rows = [
-      said("tui", "Claude", "lis"),
+      assigned("tui", "lis"),
       tool("tui", "a"),
       tool("tui", "b"),
       answered("tui", "lu"),
@@ -97,7 +161,7 @@ describe("channelItems", () => {
 
   it("quotes the message that named the agent answering it", () => {
     const rows = [
-      said("tui", "Claude", "lis"),
+      assigned("tui", "lis"),
       answered("tui", "lu"),
       said("tui", "schema", "@tui lequel ?"),
       answered("tui", "le premier"),
@@ -117,7 +181,7 @@ describe("channelItems", () => {
 
   it("keeps in a quote the mention of somebody else", () => {
     const rows = [
-      said("tui", "Claude", "lis"),
+      assigned("tui", "lis"),
       answered("tui", "lu"),
       said("tui", "Shan", "@schema et @tui, stop"),
       answered("tui", "ok"),
@@ -146,13 +210,28 @@ describe("channelItems", () => {
     expect(outline(channelItems(rows, cast))).toEqual(["Shan: stop", "Shan: stop"]);
   });
 
+  it("keeps the same words sent twice in one thread", () => {
+    const rows = [said("tui", "Shan", "ok", noon), said("tui", "Shan", "ok", noon + 1_000)];
+    expect(outline(channelItems(rows, cast))).toEqual(["Shan: ok", "Shan: ok"]);
+  });
+
+  it("shows twice what was sent twice to several agents", () => {
+    const rows = [
+      said("tui", "Shan", "ok", noon),
+      said("tui", "Shan", "ok", noon + 1_000),
+      said("schema", "Shan", "ok", noon + 1_500),
+      said("schema", "Shan", "ok", noon + 2_000),
+    ];
+    expect(outline(channelItems(rows, cast))).toEqual(["Shan: ok", "Shan: ok"]);
+  });
+
   it("shows the same words from two people at the same time", () => {
     const rows = [said("tui", "Shan", "ok", noon), said("schema", "Lou", "ok", noon)];
     expect(outline(channelItems(rows, cast))).toEqual(["Shan: ok", "Lou: ok"]);
   });
 
   it("does not quote the brief that opens a thread", () => {
-    const rows = [said("tui", "Claude", "@tui lis le client"), answered("tui", "compris")];
+    const rows = [assigned("tui", "@tui lis le client"), answered("tui", "compris")];
     expect(channelItems(rows, cast).at(-1)).toMatchObject({ text: "compris", quote: null });
   });
 
@@ -166,11 +245,11 @@ describe("backstageItems", () => {
     const rows = [
       said("racine", "Shan", "fais l’inventaire"),
       answered("racine", "je découpe"),
-      said("tui", "Claude", "lis le client"),
+      assigned("tui", "lis le client"),
       tool("tui", "fini"),
       answered("tui", "liste prête"),
       said("racine", "tui", "résumé automatique"),
-      said("schema", "Claude", "écris le schéma"),
+      assigned("schema", "écris le schéma"),
       tool("schema", "en cours", "started"),
       said("racine", "Shan", "garde le champ"),
       said("tui", "schema", "lequel ?"),
@@ -187,7 +266,7 @@ describe("backstageItems", () => {
 
 describe("writingNames", () => {
   it("lists the working agents, the latest asked first", () => {
-    const rows = [said("tui", "Claude", "a"), said("schema", "Claude", "b"), answered("tui", "c")];
+    const rows = [assigned("tui", "a"), assigned("schema", "b"), answered("tui", "c")];
     expect(writingNames(["tui", "schema", "revue"], rows, (name) => name !== "revue")).toEqual([
       "schema",
       "tui",
@@ -195,7 +274,7 @@ describe("writingNames", () => {
   });
 });
 
-describe("isFirstOfDay", () => {
+describe("firstOfDayKeys", () => {
   it("marks the first message of each day", () => {
     const nextDay = new Date(2026, 11, 17, 9, 0).getTime();
     const items = channelItems(
@@ -207,7 +286,8 @@ describe("isFirstOfDay", () => {
       ],
       cast,
     );
-    expect(items.map((_, index) => isFirstOfDay(items, index))).toEqual([true, false, false, true]);
+    const firsts = firstOfDayKeys(items);
+    expect(items.map((item) => firsts.has(item.key))).toEqual([true, false, false, true]);
   });
 });
 
@@ -235,7 +315,7 @@ describe("humansOf", () => {
       { ...fromDiscord, entry: { ...fromDiscord.entry, origin: "discord" } as Entry },
       said("tui", "Shan", "b"),
       said("tui", "Shan", "c"),
-      said("tui", "Claude", "d"),
+      assigned("tui", "d"),
     ];
     expect(humansOf(rows, cast)).toEqual([{ name: "Shan", origins: ["discord", null] }]);
   });

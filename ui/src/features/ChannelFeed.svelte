@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { ChannelRow, ChannelTool, ChannelTools, CirclePause, CircleX, Code, Mention, QuoteLine, Text } from "../lib/ui";
 import { type AgentPaints, paintFor } from "../model/channel";
-import { type Cast, type ChannelItem, isFirstOfDay, type Voice, voiceOf } from "../model/channelFeed";
+import { type Cast, type ChannelItem, type ChannelMessage, firstOfDayKeys, mentionVoice, type Voice } from "../model/channelFeed";
 import { messageParts, plainText } from "../model/mentions";
 import type { Approval } from "../model/overview";
 import { clockOfDay, datedClock } from "../model/time";
@@ -29,11 +29,13 @@ function badgeOf(voice: Voice): string {
   return voice.speaker === "principal" ? t("salon.principal") : (models.get(voice.name) ?? "");
 }
 
-function timeOf(at: number | null, index: number): string {
+const datedKeys = $derived(dated ? firstOfDayKeys(items) : new Set<string>());
+
+function timeOf({ key, at }: ChannelMessage): string {
   if (at === null) {
     return "";
   }
-  return dated && isFirstOfDay(items, index) ? datedClock(at, now, language, t) : clockOfDay(at, language);
+  return datedKeys.has(key) ? datedClock(at, now, language, t) : clockOfDay(at, language);
 }
 
 function isWaiting(name: string, tool: ToolEntry): boolean {
@@ -45,10 +47,10 @@ function isWaiting(name: string, tool: ToolEntry): boolean {
 </script>
 
 {#snippet rich(source: string)}
-  {#each messageParts(source) as part, index (index)}{#if part.kind === "mention"}{@const paint = paintFor(paints, voiceOf(part.name, cast))}<Mention text={part.text} color={paint.ink} tint={paint.tint} />{:else if part.kind === "code"}<Code>{part.text}</Code>{:else if part.kind === "strong"}<Text as="strong" weight={600} tone="fg">{part.text}</Text>{:else}{part.text}{/if}{/each}
+  {#each messageParts(source) as part, index (index)}{#if part.kind === "mention"}{@const paint = paintFor(paints, mentionVoice(part.name, cast))}<Mention text={part.text} color={paint.ink} tint={paint.tint} />{:else if part.kind === "code"}<Code>{part.text}</Code>{:else if part.kind === "strong"}<Text as="strong" weight={600} tone="fg">{part.text}</Text>{:else}{part.text}{/if}{/each}
 {/snippet}
 
-{#each items as item, index (item.key)}
+{#each items as item (item.key)}
   {#if item.kind === "tools"}
     <ChannelTools label={t("salon.toolsOf", { name: item.name })}>
       {#each item.tools as tool (tool.key)}
@@ -77,7 +79,7 @@ function isWaiting(name: string, tool: ToolEntry): boolean {
       mark={item.speaker === "principal" ? brand : null}
       badge={badgeOf(item)}
       badgeTone={item.speaker === "principal" ? "agent" : "neutral"}
-      time={timeOf(item.at, index)}
+      time={timeOf(item)}
       quote={item.quote === null ? undefined : quoted}
     >
       {@render rich(item.text)}

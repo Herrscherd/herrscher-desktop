@@ -20,7 +20,7 @@ describe("fixtureEventLines", () => {
     const entries = transcriptOf("inventaire-tui").entries;
     expect(entries.map((entry) => [entry.kind, entry.kind === "user" ? entry.author : ""])).toEqual(
       [
-        ["user", "Claude"],
+        ["user", "handoff"],
         ["assistant", ""],
         ["user", "schema-draft"],
         ["assistant", ""],
