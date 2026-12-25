@@ -43,7 +43,7 @@ let { initials, project, title, leaf = undefined }: Props = $props();
 <style>
   .crumb {
     flex: 0 1 auto;
-    min-width: 48px;
+    min-width: var(--size-48);
     display: flex;
     align-items: center;
     gap: var(--space-8);
@@ -59,7 +59,7 @@ let { initials, project, title, leaf = undefined }: Props = $props();
 
   .task {
     flex: 0 1 auto;
-    min-width: 48px;
+    min-width: var(--size-48);
     overflow: hidden;
   }
 

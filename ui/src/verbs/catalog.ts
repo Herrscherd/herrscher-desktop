@@ -198,8 +198,8 @@ const worktree = family("worktree");
 export const worktreeDeleteBranch = worktree.act("delete-branch", {
   params: { project: text(true), repo: text(), branch: text(true) },
 });
-export const worktreeRemove = worktree.act("remove", {
-  params: { repo: text(true), name: text(true), instance: text(true), force: flag() },
+export const worktreeDelete = worktree.act("delete", {
+  params: { path: text(true), force: flag() },
 });
 
 const settings = family("settings");

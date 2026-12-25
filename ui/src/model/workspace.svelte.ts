@@ -28,10 +28,11 @@ import {
   withoutApproval,
   withoutVanished,
 } from "./approval";
-import { Attachments, attachmentsParam, type StagedFile } from "./attachments.svelte";
+import type { Attachments } from "./attachments.svelte";
 import { isDue } from "./cadence";
 import { raisedCostCap } from "./cap";
 import { DaemonClock } from "./clock.svelte";
+import { Draft } from "./draft.svelte";
 import {
   type ApprovalRisk,
   type DecodedEvent,
@@ -111,12 +112,14 @@ import {
   startPollInterval,
   startPolls,
 } from "./reconnect";
-import { checksVerb } from "./reviewActions";
+import { checksVerb, sendToAgent } from "./reviewActions";
 import { parseSchedules, type ScheduleRow, scheduleListVerb } from "./schedules";
+import { SentCopies } from "./sentCopies";
 import { type SessionMode, sessionGetModeVerb } from "./sessionMode";
 import { type Session, type SessionListing, sessionListVerb, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
+import { attachmentsParam } from "./stagedCopies";
 
 export type { HeldMessage, QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -150,6 +153,11 @@ export type SendNotice = { session: string } & (
   | { kind: "failed"; failure: Failure }
 );
 
+export interface ChannelRefusal {
+  name: string;
+  failure: Failure;
+}
+
 type SessionFetch = { ok: true; listing: SessionListing } | { ok: false; failure: Failure };
 
 export type ChecksView =
@@ -175,6 +183,12 @@ const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
 const followFailureThreshold = 3;
 
+function keptDraft(drafts: Map<string, Draft>, key: string): Draft {
+  const kept = drafts.get(key) ?? new Draft();
+  drafts.set(key, kept);
+  return kept;
+}
+
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -195,11 +209,9 @@ export class Workspace {
   windowFocused = $state(false);
   turnsOnlyWhenAway = $state(true);
   quietHours = $state(false);
-  draft = $state("");
-  attachments = new Attachments();
   queued = $state<HeldMessage | null>(null);
   pending = $state<QueuedMessage[]>([]);
-  sending = $state(false);
+  #delivering = $state.raw<readonly HeldMessage[]>([]);
   raising = $state(false);
   stopping = $state(false);
   sendNotices = $state<Record<string, SendNotice>>({});
@@ -259,6 +271,24 @@ export class Workspace {
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
   );
 
+  readonly #draft = $derived(this.#draftOf(this.selectedName));
+
+  get draft(): string {
+    return this.#draft.text;
+  }
+
+  set draft(text: string) {
+    this.#draft.text = text;
+  }
+
+  get attachments(): Attachments {
+    return this.#draft.attachments;
+  }
+
+  readonly sending = $derived(
+    this.#delivering.some((message) => message.session === this.selectedName),
+  );
+
   readonly online = $derived(this.connection.state === "online");
 
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
@@ -282,6 +312,10 @@ export class Workspace {
     return this.sendNotices[name] ?? null;
   }
 
+  readonly #unaddressed = new Draft();
+  readonly #drafts = new Map<string, Draft>();
+  readonly #channelDrafts = new Map<string, Draft>();
+  readonly #sentCopies = new SentCopies();
   #follow: EventFollow | null = null;
   #appFollow: EventFollow | null = null;
   #flow: { live: boolean } | null = null;
@@ -548,7 +582,6 @@ export class Workspace {
     }
     this.close();
     this.selectedName = name;
-    this.#clearDraft();
     this.#followFrom(name, 0);
   }
 
@@ -582,7 +615,8 @@ export class Workspace {
     if (name === null || this.sending) {
       return;
     }
-    await this.#submit(name, text, this.attachments.files);
+    const { attached } = this.#draftOf(name).take();
+    await this.#submit({ session: name, text, attached });
   }
 
   async interrupt(target: string | null = this.selectedName) {
@@ -658,8 +692,6 @@ export class Workspace {
       return;
     }
     const lifetime = this.#lifetime;
-    const draft = this.draft;
-    const attached = this.attachments.files;
     const cap = raisedCostCap(session.usage.costCap);
     this.raising = true;
     try {
@@ -680,8 +712,9 @@ export class Workspace {
         return;
       }
       await this.refresh();
-      if (draft.trim() !== "") {
-        await this.#submit(session.name, draft, attached);
+      const draft = this.#draftOf(session.name);
+      if (draft.text.trim() !== "") {
+        await this.#submit({ session: session.name, ...draft.take() });
       }
     } finally {
       this.raising = false;
@@ -735,15 +768,12 @@ export class Workspace {
       return { kind: "refused", reason: outcome.reply.reason };
     }
     if (this.#outlived(lifetime)) {
-      await this.#deliver(name, prompt, []);
+      await this.#deliver({ session: name, text: prompt, attached: [] });
       return { kind: "created", name };
     }
     await this.refresh();
     this.select(name);
-    const delivered = await this.#deliver(name, prompt, []);
-    if (!delivered && this.selectedName === name) {
-      this.draft = prompt;
-    }
+    await this.#deliver({ session: name, text: prompt, attached: [] });
     return { kind: "created", name };
   }
 
@@ -753,36 +783,56 @@ export class Workspace {
       return;
     }
     this.queued = null;
-    if (queued.session === this.selectedName && this.draft.trim() === "") {
-      this.draft = queued.text;
-      this.attachments.add(queued.attached);
+    this.#draftOf(queued.session).giveBack(queued);
+  }
+
+  channelDraft(parent: string, thread = ""): Draft {
+    return keptDraft(this.#channelDrafts, `${parent}\n${thread}`);
+  }
+
+  async sendToChannel(
+    draft: Draft,
+    text: string,
+    recipients: readonly string[],
+  ): Promise<ChannelRefusal | null> {
+    const { attached } = draft.take();
+    const messages = recipients.map((session) => ({ session, text, attached }));
+    for (const message of messages) {
+      this.#sentCopies.expect(message);
+      const failure = await sendToAgent(message.session, text, this.#language, attached);
+      if (failure !== null) {
+        for (const sent of messages) {
+          this.#sentCopies.forget(sent);
+        }
+        draft.giveBack({ text, attached });
+        return { name: message.session, failure };
+      }
+      this.#sentCopies.accept(message);
     }
+    return null;
   }
 
-  #clearDraft() {
-    this.draft = "";
-    this.attachments.clear();
+  #draftOf(name: string | null): Draft {
+    return name === null ? this.#unaddressed : keptDraft(this.#drafts, name);
   }
 
-  async #submit(name: string, text: string, attached: readonly StagedFile[]) {
+  async #submit(message: HeldMessage) {
+    const { session, text } = message;
     if (!this.online) {
-      this.queued = { session: name, text, attached };
-      this.#clearDraft();
+      this.unqueue();
+      this.queued = message;
       return;
     }
-    if (name === this.selectedName && this.followFailure !== null) {
-      this.#relaunchSessionFollow(name);
+    if (session === this.selectedName && this.followFailure !== null) {
+      this.#relaunchSessionFollow(session);
     }
     const waits = isTurnRunning(this.transcript);
     if (waits) {
-      this.pending = [...this.pending, { session: name, text }];
+      this.pending = [...this.pending, { session, text }];
     }
-    const delivered = await this.#deliver(name, text, attached);
+    const delivered = await this.#deliver(message);
     if (!delivered && waits) {
-      this.pending = settleQueued(this.pending, name, text);
-    }
-    if (delivered && name === this.selectedName) {
-      this.#clearDraft();
+      this.pending = settleQueued(this.pending, session, text);
     }
   }
 
@@ -798,24 +848,24 @@ export class Workspace {
     this.sendNotices = rest;
   }
 
-  async #deliver(name: string, text: string, attached: readonly StagedFile[]): Promise<boolean> {
-    this.sending = true;
-    this.#clearSendNotice(name);
+  async #deliver(message: HeldMessage): Promise<boolean> {
+    const { session, text, attached } = message;
+    this.#delivering = [...this.#delivering, message];
+    this.#clearSendNotice(session);
+    this.#sentCopies.expect(message);
     const outcome = await reply(
       sessionSend,
-      { name, text, attachments: attachmentsParam(attached) },
+      { name: session, text, attachments: attachmentsParam(attached) },
       this.#language,
     );
-    this.sending = false;
-    if (!outcome.ok) {
-      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
-      return false;
+    this.#delivering = this.#delivering.filter((delivery) => delivery !== message);
+    if (this.#applied(session, outcome)) {
+      this.#sentCopies.accept(message);
+      return true;
     }
-    if (outcome.reply.kind === "refused") {
-      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
-      return false;
-    }
-    return true;
+    this.#sentCopies.forget(message);
+    this.#draftOf(session).giveBack(message);
+    return false;
   }
 
   async #refreshSignals() {
@@ -1050,6 +1100,9 @@ export class Workspace {
     if (decoded.kind === "frame" && decoded.frame.t === "gap") {
       this.#interruptAppFollow();
       return;
+    }
+    if (decoded.kind === "frame") {
+      this.#sentCopies.hear(decoded.frame);
     }
     if (!isAppFeedLine(line) || decoded.kind !== "frame") {
       return;
@@ -1290,20 +1343,8 @@ export class Workspace {
     const queued = this.queued;
     if (queued !== null) {
       this.queued = null;
-      void this.#deliver(queued.session, queued.text, queued.attached).then((delivered) => {
-        if (!delivered) {
-          this.#restoreDraft(queued);
-        }
-      });
+      void this.#deliver(queued);
     }
-  }
-
-  #restoreDraft(queued: HeldMessage) {
-    if (queued.session !== this.selectedName) {
-      return;
-    }
-    this.draft = this.draft.trim() === "" ? queued.text : `${queued.text}\n${this.draft}`;
-    this.attachments.add(queued.attached);
   }
 
   #relaunchSessionFollow(name: string) {

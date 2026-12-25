@@ -3,6 +3,8 @@ export interface Refusal<C extends string> {
   detail: string;
 }
 
+export const unexpected = "unexpected";
+
 function isCode<C extends string>(code: unknown, codes: Record<C, true>): code is C {
   return typeof code === "string" && Object.hasOwn(codes, code);
 }
@@ -10,13 +12,12 @@ function isCode<C extends string>(code: unknown, codes: Record<C, true>): code i
 export function refusalOf<C extends string>(
   error: unknown,
   codes: Record<C, true>,
-  otherwise: C,
-): Refusal<C> {
+): Refusal<C | typeof unexpected> {
   if (typeof error === "object" && error !== null && "code" in error && "detail" in error) {
     const { code, detail } = error;
-    if (isCode(code, codes)) {
-      return { code, detail: String(detail) };
+    if (isCode(code, codes) && typeof detail === "string") {
+      return { code, detail };
     }
   }
-  return { code: otherwise, detail: String(error) };
+  return { code: unexpected, detail: "" };
 }

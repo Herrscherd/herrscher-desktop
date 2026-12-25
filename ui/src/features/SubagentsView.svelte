@@ -33,6 +33,7 @@ import {
 import { agentPaints, channelRows, paintFor } from "../model/channel";
 import { backstageItems, type Cast, channelItems, humansOf, sessionVoice, writingNames } from "../model/channelFeed";
 import { loadModels } from "../model/creation";
+import type { Draft } from "../model/draft.svelte";
 import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
 import { defaultAccountOf } from "../model/health";
@@ -287,15 +288,35 @@ onDestroy(() => salon.close());
   {/if}
 {/snippet}
 
+{#snippet channelComposer(
+  channel: string,
+  fallback: string,
+  draft: Draft,
+  disabled: boolean,
+  escalatesToPrincipal = false,
+)}
+  {#key draft}
+    <ChannelComposer
+      {draft}
+      {channel}
+      {cast}
+      {fallback}
+      {escalatesToPrincipal}
+      {disabled}
+      ondeliver={(text, recipients) => workspace.sendToChannel(draft, text, recipients)}
+    />
+  {/key}
+{/snippet}
+
 {#snippet threadComposer(escalatesToPrincipal: boolean)}
   {@render notices()}
-  <ChannelComposer
-    channel={`#${focus}`}
-    {cast}
-    fallback={focus}
-    {escalatesToPrincipal}
-    disabled={!workspace.online || focusSession?.status === "archived"}
-  />
+  {@render channelComposer(
+    `#${focus}`,
+    focus,
+    workspace.channelDraft(parent, focus),
+    !workspace.online || focusSession?.status === "archived",
+    escalatesToPrincipal,
+  )}
 {/snippet}
 
 <Stack direction="column" grow relative gapCss="normal" fid={threadShown ? "sous-agents-fil" : "sous-agents-salon"}>
@@ -455,12 +476,12 @@ onDestroy(() => salon.close());
             </Stack>
           </ScrollArea>
           {@render notices()}
-          <ChannelComposer
-            channel={t("salon.channel")}
-            {cast}
-            fallback={parent}
-            disabled={!workspace.online || parentSession?.status === "archived"}
-          />
+          {@render channelComposer(
+            t("salon.channel"),
+            parent,
+            workspace.channelDraft(parent),
+            !workspace.online || parentSession?.status === "archived",
+          )}
         </Stack>
         {#if panelOpen}
           <SalonMembers

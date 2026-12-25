@@ -11,7 +11,11 @@ interface Props {
 let { attachments, disabled = false }: Props = $props();
 
 const { t } = useLocale();
-const refusal = $derived(attachments.refusal);
+const refused = $derived(
+  attachments.refusals
+    .map((refusal) => t(`composer.attachment.${refusal.code}`, { detail: refusal.detail }))
+    .join(" "),
+);
 </script>
 
 {#if attachments.files.length > 0}
@@ -30,5 +34,5 @@ const refusal = $derived(attachments.refusal);
 <LiveStatus
   tone="err"
   glyph={CircleAlert}
-  message={refusal === null ? "" : t(`composer.attachment.${refusal.code}`, { detail: refusal.detail })}
+  message={refused}
 />

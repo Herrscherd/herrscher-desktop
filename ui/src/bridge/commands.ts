@@ -16,7 +16,9 @@ export const commands = {
 	openExternal: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_external", { url }, options),
 	imageFiles: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("image_files", { path }, options),
 	openInEditor: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_in_editor", { folder }, options),
-	attachFiles: (options?: InvokeOptions) => __TAURI_INVOKE<StagedFile[]>("attach_files", undefined, options),
+	attachFiles: (attached: number, options?: InvokeOptions) => __TAURI_INVOKE<PickedFiles>("attach_files", { attached }, options),
+	handOverFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("hand_over_files", { paths }, options),
+	discardFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("discard_files", { paths }, options),
 };
 
 /** Built-in Tauri events */
@@ -56,7 +58,7 @@ export const tauriEvents = {
 };
 
 /* Types */
-export type AttachmentCode = "unreadable" | "unsupported" | "too_large" | "not_unicode" | "picker_gone";
+export type AttachmentCode = "unreadable" | "unsupported" | "too_large" | "not_unicode" | "not_copied" | "too_many" | "no_private_folder" | "picker_gone";
 
 export type AttachmentFailure = {
 	code: AttachmentCode,
@@ -178,6 +180,11 @@ export type OpenCode = "malformed" | "not_https" | "credentials" | "launch";
 export type OpenFailure = {
 	code: OpenCode,
 	detail: string,
+};
+
+export type PickedFiles = {
+	files: StagedFile[],
+	refusals: AttachmentFailure[],
 };
 
 export type StagedFile = {

@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page } from "playwright";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
+const settleMs = 300;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
 
@@ -66,6 +67,25 @@ const journeys: Journey[] = [
       await open(page, "SubagentsSalon");
       await page.getByRole("button", { name: "conversation", exact: true }).click();
       await seen(page, "Demandée par le sous-agent schema-draft");
+    },
+  ],
+  [
+    "avec un fil ouvert à côté, Entrée n'approuve que depuis la conversation qui porte l'accord",
+    async (page) => {
+      await open(page, "SubagentsFil");
+      const answered = page.getByText(/fixture: approve/);
+      const request = page.getByLabel("Approbation demandée", { exact: true });
+      await request.waitFor({ state: "visible" });
+      await page.keyboard.press("Enter");
+      await page.getByRole("log", { name: "inventaire-tui" }).focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(settleMs);
+      if ((await answered.count()) > 0) {
+        throw new Error("Entrée a répondu à l'accord hors de sa conversation");
+      }
+      await request.getByText("go test ./core/contracts/... -run Schema").click();
+      await page.keyboard.press("Enter");
+      await answered.first().waitFor({ state: "visible" });
     },
   ],
   [

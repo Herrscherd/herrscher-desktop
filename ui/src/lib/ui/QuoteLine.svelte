@@ -51,7 +51,7 @@ let { label, name, letter, fill, ink, mark = null, text }: Props = $props();
 
   .text {
     display: -webkit-box;
-    max-width: min(300px, 66%);
+    max-width: min(var(--size-300), 66%);
     min-width: 0;
     overflow: hidden;
     -webkit-box-orient: vertical;
