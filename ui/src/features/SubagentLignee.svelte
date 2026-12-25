@@ -26,6 +26,7 @@ import { loadSessionGit, type SessionGit } from "../model/sessionGit";
 import { type Session, titleOf } from "../model/sessions";
 import type { SideTab } from "../model/subagents";
 import { isLive, type ThreadRow, type ThreadState } from "../model/threads";
+import LineDelta from "./LineDelta.svelte";
 import { lineageRowText, runningText } from "./lineageRowText";
 import PreviousAgents from "./PreviousAgents.svelte";
 import { threadDotTones, threadWords, toolAccessWords } from "./status";
@@ -127,11 +128,7 @@ const contextShare = $derived(
         window: `${Math.round(info.contextWindow / 1000)} k`,
       }),
 );
-const costLine = $derived(
-  session.usage === null
-    ? ""
-    : `${formatDollars(language, session.usage.cost)}, ${t("subagents.detail.costHint")}`,
-);
+const cost = $derived(session.usage === null ? null : formatDollars(language, session.usage.cost));
 </script>
 
 {#snippet fact(term: string, value: string, numeric = false)}
@@ -140,11 +137,6 @@ const costLine = $derived(
       <Text size="sm" fontSize="var(--fs-12)" tone="tx" {numeric} truncate title={value}>{value}</Text>
     </Field>
   {/if}
-{/snippet}
-
-{#snippet lines(added: number, removed: number)}
-  <Text size="xs" tone="ok" numeric>{`+${added}`}</Text>
-  <Text size="xs" tone="err" numeric>{`−${removed}`}</Text>
 {/snippet}
 
 <Stack direction="column" gap={3} paddingCss="var(--space-12) var(--space-14)" fid="sous-agents-lignee">
@@ -156,7 +148,7 @@ const costLine = $derived(
           <Text size="xs" fontSize="var(--fs-12)" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
           <Text size="xs" fontSize="var(--fs-12)" tone="di" truncate>{t("subagents.changes.since", { base: changed.base })}</Text>
           <Spacer />
-          {@render lines(changed.totals.added, changed.totals.removed)}
+          <LineDelta added={changed.totals.added} removed={changed.totals.removed} />
         </Stack>
       </Card>
     {/if}
@@ -164,7 +156,7 @@ const costLine = $derived(
       <Stack direction="row" align="center" gap={2} height="var(--space-24)" paddingX={2}>
         <Text size="xs" tone="di" weight={500}>{t("subagents.lineage")}</Text>
         <Spacer />
-        <Text size="xs" tone="di" numeric>{t("lineage.running", { count: running })}</Text>
+        <Text size="xs" tone="di">{t("lineage.running", { count: running })}</Text>
       </Stack>
       <LineageRow
         name={titleOf(root)}
@@ -198,8 +190,12 @@ const costLine = $derived(
         {@render fact(t("subagents.detail.model"), modelLine)}
         {@render fact(t("subagents.detail.launchedBy"), launchText(session, launcher, language, t))}
         {@render fact(t("subagents.detail.tools"), toolsLine)}
-        {@render fact(t("subagents.detail.context"), contextShare, true)}
-        {@render fact(t("subagents.detail.cost"), costLine, true)}
+        {@render fact(t("subagents.detail.context"), contextShare)}
+        {#if cost !== null}
+          <Field variant="compact" term={t("subagents.detail.cost")}>
+            <Text size="sm" fontSize="var(--fs-12)" tone="tx" truncate title={`${cost}${t("subagents.detail.costHint")}`}><Text size="sm" fontSize="var(--fs-12)" tone="tx" numeric>{cost}</Text>{t("subagents.detail.costHint")}</Text>
+          </Field>
+        {/if}
       </Fields>
     </Stack>
     <Stack direction="row" gap={2} fid="lignee-actions">
@@ -212,7 +208,7 @@ const costLine = $derived(
     <Stack direction="column" gapCss="normal" fid="lignee-contexte">
       <Fields title={t("subagents.side.context")}>
         {@render fact(t("subagents.detail.model"), modelLine)}
-        {@render fact(t("subagents.detail.context"), contextShare, true)}
+        {@render fact(t("subagents.detail.context"), contextShare)}
       </Fields>
     </Stack>
   {:else}
@@ -229,7 +225,7 @@ const costLine = $derived(
         {/if}
         {#if changed !== null}
           <Field variant="compact" term={t("subagents.changes.label")}>
-            <Stack direction="row" align="center" gap={2}>{@render lines(changed.totals.added, changed.totals.removed)}</Stack>
+            <Stack direction="row" align="center" gap={2}><LineDelta added={changed.totals.added} removed={changed.totals.removed} /></Stack>
           </Field>
         {/if}
       </Fields>

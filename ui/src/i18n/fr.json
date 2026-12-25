@@ -201,7 +201,7 @@
   "subagents.detail.launchedBy": "Lancé par",
   "subagents.detail.tools": "Outils",
   "subagents.detail.contextShare": "{percent} % de {window}",
-  "subagents.detail.costHint": "compté dans la session",
+  "subagents.detail.costHint": ", compté dans la session",
   "subagents.detail.git": "Git",
   "profile.menu": "Profil, hôtes et dépense",
   "profile.hosts.one": "{count} hôte",
