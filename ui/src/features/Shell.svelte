@@ -99,7 +99,7 @@ const listSelection = $derived.by(() => {
     return { session: null, thread: null };
   }
   if (subagentsScreen === null) {
-    return { session: workspace.selectedName, thread: null };
+    return { session: newSessionOpen ? null : workspace.selectedName, thread: null };
   }
   const { parent, focus, mode } = subagentsScreen;
   return mode === "lignee" ? { session: focus, thread: focus } : { session: parent, thread: focus === "" ? null : focus };
@@ -523,7 +523,6 @@ onMount(() => {
           newSessionAgent = "";
           newSessionPrompt = "";
         }}
-        side={sessionDetails}
       />
     {:else}
       <Conversation

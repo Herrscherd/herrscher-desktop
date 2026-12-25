@@ -92,6 +92,20 @@ export function elapsedSince(startedAt: number, now: number): Elapsed {
   return { unit: "hours", count: Math.floor(elapsed / hourMs) };
 }
 
+export function agoText(startedAt: number, now: number, t: Translate): string {
+  const elapsed = elapsedSince(startedAt, now);
+  return elapsed.unit === "yesterday"
+    ? elapsedText(elapsed, t)
+    : t("time.ago", { elapsed: elapsedText(elapsed, t) });
+}
+
+export function sinceText(startedAt: number, now: number, t: Translate): string {
+  const elapsed = elapsedSince(startedAt, now);
+  return elapsed.unit === "yesterday"
+    ? t("time.sinceYesterday")
+    : t("time.since", { elapsed: elapsedText(elapsed, t) });
+}
+
 export function elapsedText(elapsed: Elapsed, t: Translate): string {
   return elapsed.unit === "yesterday"
     ? t("time.yesterday")

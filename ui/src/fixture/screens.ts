@@ -1,5 +1,5 @@
 import { colorPresets } from "../model/agentFields";
-import type { FixtureOverlay } from "../model/fixtureOverlay";
+import type { FixtureOverlay, SessionFormSeed } from "../model/fixtureOverlay";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
@@ -24,7 +24,7 @@ import {
   unreadMailReply,
 } from "./gallery";
 
-import { pageScreens } from "./pages";
+import { pageScreens, worktree } from "./pages";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
@@ -51,6 +51,7 @@ const interfaceCatalogCode = 111;
 const textArgKind = 1;
 
 const noDetail = "";
+const legacyIssue = 277;
 
 function notice(code: number, args: NoticeArg[] = []): string {
   return JSON.stringify({ code, args });
@@ -585,46 +586,116 @@ const reviewedGit = {
   unpushed: [],
 };
 
+const hourSeconds = hourMs / 1000;
+const nowSeconds = fixtureNowMs / 1000;
+const freeBranch = "fix/state-legacy";
+const usedBranch = "feat/protocol-schema";
+
+function localBranch(name: string, hoursAgo: number, more: object = {}) {
+  return {
+    name,
+    lastCommit: nowSeconds - hoursAgo * hourSeconds,
+    checkedOut: false,
+    ahead: 0,
+    behind: 0,
+    merged: false,
+    ...more,
+  };
+}
+
 const branchChoices = {
   project: "herrscher",
   repo: "Herrscherd/herrscher",
   current: "",
   default: "origin/master",
-  checkedOut: ["feat/protocol-schema"],
+  acceptsBranchName: true,
+  fetchedAt: minutesAgo(3),
+  checkedOut: [freeBranch, usedBranch],
   local: [
-    {
-      name: "feat/protocol-schema",
-      lastCommit: 1797391494,
-      checkedOut: true,
-      ahead: 3,
-      behind: 0,
-      merged: false,
-    },
-    {
-      name: "fix/state-legacy",
-      lastCommit: 1797200000,
-      checkedOut: false,
-      ahead: 2,
-      behind: 0,
-      merged: false,
-    },
-    {
-      name: "fix/sessions-announce",
-      lastCommit: fixtureNowMs / 1000 - 3 * 3600,
-      checkedOut: false,
-      ahead: 2,
-      behind: 5,
-      merged: false,
-    },
-    {
-      name: "fix/learned-skills-native",
-      lastCommit: 1797100000,
-      checkedOut: false,
-      ahead: 0,
-      behind: 0,
-      merged: true,
-    },
+    localBranch(freeBranch, 50, { checkedOut: true, ahead: 2 }),
+    localBranch(usedBranch, 1, { checkedOut: true, ahead: 3 }),
+    localBranch("fix/sessions-announce", 3, { ahead: 2, behind: 5 }),
+    localBranch("fix/learned-skills-native", 90, { merged: true }),
   ],
+};
+
+const branchesCommand = "worktree branches --project=herrscher --json";
+
+const newSessionReplies: Record<string, string> = {
+  "project list --json": JSON.stringify([
+    {
+      name: "herrscher",
+      abbrev: "HR",
+      repos: [branchChoices.repo],
+      reviewer: "Grok",
+      finish: "pull-request",
+    },
+    { name: "neublox", abbrev: "NB", repos: [] },
+    { name: "vogt", abbrev: "VG", repos: [] },
+    { name: "karamon", abbrev: "KM", repos: [] },
+  ]),
+  [branchesCommand]: JSON.stringify(branchChoices),
+  "worktree list --json": JSON.stringify({
+    worktrees: [
+      worktree("state-legacy", branchChoices.repo, {
+        session: null,
+        branch: freeBranch,
+        size: 1.2 * 1024 ** 3,
+        freeSince: nowSeconds - 48 * hourSeconds,
+      }),
+      worktree(mainSession, branchChoices.repo, { branch: usedBranch }),
+    ],
+  }),
+  "forge issues --project=herrscher --json": JSON.stringify({
+    issues: [
+      {
+        number: legacyIssue,
+        title: "Fin du legacy dans le fichier d’état",
+        branch: "fix/277-etat-legacy",
+        tasks: { done: 2, total: 9 },
+      },
+      { number: 209, title: "Budget de jetons par tour" },
+    ],
+  }),
+  "forge pulls --project=herrscher --json": JSON.stringify({
+    pullRequests: [
+      {
+        number: 279,
+        title: "Balayage de la machine à états",
+        head: "fix/state-machine-sweep",
+        author: "un contributeur",
+      },
+    ],
+  }),
+  "skill list --json": JSON.stringify([
+    {
+      name: "8axesreview",
+      description: "Revue sur les huit axes avant fusion",
+      origin: "installed",
+      scope: "global",
+    },
+    {
+      name: "pr-job",
+      description: "Corriger dans un worktree et finir en PR",
+      origin: "installed",
+      scope: "global",
+    },
+  ]),
+  "health --json": JSON.stringify({
+    ...health,
+    checks: [...healthChecks, gateway("discord", "Discord #state", "ok")],
+  }),
+};
+
+const newSessionForm: SessionFormSeed = {
+  prompt: `Supprime les trois modes legacy du fichier d’état, voir #${legacyIssue} @core/internal/state/`,
+  model: { id: "claude-opus-5-5", vendor: "claude", effort: "high" },
+  account: "Personnel",
+  approvals: "accept-edits",
+  host: "build1",
+  costCap: "5",
+  gateways: ["discord"],
+  branchQuery: "fix/st",
 };
 
 const rinProfile = {
@@ -1005,8 +1076,6 @@ const galleryRailProfile = {
   },
 };
 
-const hourSeconds = hourMs / 1000;
-
 const protocolSessions: FleetSession[] = [
   {
     name: mainSession,
@@ -1094,7 +1163,7 @@ const protocolSessions: FleetSession[] = [
     activeSeconds: 720,
     pullRequest: 279,
     checks: "passed",
-    issue: { number: 277, checked: 1, total: 5 },
+    issue: { number: legacyIssue, checked: 1, total: 5 },
   },
   {
     name: "synchro-studio-roblox",
@@ -1548,11 +1617,26 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: { newSession: true, branch: true, project: "herrscher", visited: [fleetPlace] },
+    overlay: {
+      newSession: true,
+      branch: true,
+      project: "herrscher",
+      form: newSessionForm,
+      visited: [fleetPlace],
+    },
+    events: mainTurns,
+    replies: { ...mainReplies, ...newSessionReplies },
+  },
+  NouvelleSessionBrancheNonAnnoncee: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { newSession: true, branch: true, project: "herrscher", form: newSessionForm },
     events: mainTurns,
     replies: {
       ...mainReplies,
-      "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
+      ...newSessionReplies,
+      [branchesCommand]: JSON.stringify({ ...branchChoices, acceptsBranchName: undefined }),
     },
   },
   NouvelleSessionSansProjet: {

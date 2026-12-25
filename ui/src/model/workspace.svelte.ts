@@ -59,7 +59,7 @@ import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows, sessionMoveCall } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
 import { followedStorageKey, nameSetStorage, readNames, toggleName, writeNames } from "./nameSets";
-import { type SessionDraft, sessionCreateCall, sessionNameFor } from "./newSession";
+import { type SessionDraft, sessionCreation, sessionNameFor } from "./newSession";
 import {
   announcePending,
   appendFleetNotice,
@@ -123,7 +123,7 @@ import { type SessionMode, sessionGetModeVerb } from "./sessionMode";
 import { type Session, type SessionListing, sessionListVerb, withTitles } from "./sessions";
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
-import { attachmentsParam } from "./stagedCopies";
+import { attachmentsParam, type StagedFile } from "./stagedCopies";
 
 export type { HeldMessage, QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -773,7 +773,10 @@ export class Workspace {
     }
   }
 
-  async createSession(draft: SessionDraft): Promise<CreateOutcome> {
+  async createSession(
+    draft: SessionDraft,
+    attached: readonly StagedFile[] = [],
+  ): Promise<CreateOutcome> {
     if (draft.project.trim() === "") {
       return { kind: "refused", reason: translator(this.#language)("newSession.projectRequired") };
     }
@@ -785,8 +788,12 @@ export class Workspace {
       prompt,
       this.sessions.map((session) => session.name),
     );
+    const creation = sessionCreation(name, draft);
+    if (creation.kind === "refused") {
+      return { kind: "refused", reason: translator(this.#language)(creation.reason) };
+    }
     const lifetime = this.#lifetime;
-    const outcome = await sendCall(sessionCreateCall(name, draft), this.#language);
+    const outcome = await sendCall(creation.call, this.#language);
     if (!outcome.ok) {
       return { kind: "failed", failure: outcome.failure };
     }
@@ -794,12 +801,12 @@ export class Workspace {
       return { kind: "refused", reason: outcome.reply.reason };
     }
     if (this.#outlived(lifetime)) {
-      await this.#deliver({ session: name, text: prompt, attached: [] });
+      await this.#deliver({ session: name, text: prompt, attached });
       return { kind: "created", name };
     }
     await this.refresh();
     this.select(name);
-    await this.#deliver({ session: name, text: prompt, attached: [] });
+    await this.#deliver({ session: name, text: prompt, attached });
     return { kind: "created", name };
   }
 

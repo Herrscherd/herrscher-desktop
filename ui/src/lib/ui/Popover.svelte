@@ -1,7 +1,7 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
 import { trapTab } from "./dialogKeys";
-import { popoverEdgeGap as edgeGap, popoverTop } from "./popoverTop";
+import { popoverEdgeGap as edgeGap, popoverAnchorGap, popoverTop } from "./popoverTop";
 import Text from "./Text.svelte";
 import { useLayer } from "./useLayer.svelte";
 
@@ -13,6 +13,8 @@ interface Props {
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
   align?: "start" | "end" | undefined;
+  gap?: number | undefined;
+  shift?: number | undefined;
   fixed?: boolean | undefined;
   beside?: boolean | undefined;
   flush?: boolean | undefined;
@@ -39,6 +41,8 @@ let {
   wrapper = $bindable(undefined),
   width = 352,
   align = "end",
+  gap = popoverAnchorGap,
+  shift = 0,
   fixed = false,
   beside = false,
   flush = false,
@@ -73,7 +77,7 @@ function columnOf(host: HTMLDivElement): HTMLElement {
 }
 
 function leftWithin(column: DOMRect, anchor: DOMRect): number {
-  const aligned = align === "start" ? anchor.left : anchor.right - width;
+  const aligned = (align === "start" ? anchor.left : anchor.right - width) + shift;
   const maxLeft = column.right - width - edgeGap;
   return Math.max(column.left + edgeGap, Math.min(aligned, maxLeft));
 }
@@ -115,8 +119,8 @@ function place() {
     }
     return;
   }
-  const top = popoverTop(anchor, pop?.offsetHeight ?? 0, window.innerHeight);
-  const left = leftWithin(columnOf(wrapper).getBoundingClientRect(), anchor);
+  const top = Math.round(popoverTop(anchor, pop?.offsetHeight ?? 0, window.innerHeight, gap));
+  const left = Math.round(leftWithin(columnOf(wrapper).getBoundingClientRect(), anchor));
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
   }
@@ -147,16 +151,19 @@ $effect(() => {
   }
   place();
   const resizes = new ResizeObserver(place);
+  const mutations = new MutationObserver(place);
   if (pop !== undefined) {
     resizes.observe(pop);
   }
   if (wrapper !== undefined) {
     resizes.observe(columnOf(wrapper));
+    mutations.observe(columnOf(wrapper), { childList: true, characterData: true, subtree: true });
   }
   window.addEventListener("resize", place);
   window.addEventListener("scroll", place, true);
   return () => {
     resizes.disconnect();
+    mutations.disconnect();
     window.removeEventListener("resize", place);
     window.removeEventListener("scroll", place, true);
   };

@@ -1,5 +1,5 @@
 export const popoverEdgeGap = 8;
-const popoverAnchorGap = 6;
+export const popoverAnchorGap = 6;
 
 interface AnchorSpan {
   top: number;

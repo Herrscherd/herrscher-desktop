@@ -1226,6 +1226,8 @@ describe("Workspace session creation", () => {
     prompt: "  fix login  ",
     project: "herrscher",
     base: "",
+    branch: null,
+    acceptsBranchName: null,
     agent: "",
     model: null,
     account: "",
@@ -1294,6 +1296,21 @@ describe("Workspace session creation", () => {
     expect(sentTexts()).toEqual([]);
   });
 
+  it("refuses a named branch the daemon does not announce, says so, and sends nothing", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({
+      ...draft,
+      branch: { name: "fix/st", origin: "typed" },
+      acceptsBranchName: false,
+    });
+    expect(outcome).toEqual({
+      kind: "refused",
+      reason: translator("fr")("newSession.branchNotAnnounced"),
+    });
+    expect(commandCalls("create")).toEqual([]);
+    expect(sentTexts()).toEqual([]);
+  });
+
   it("does not reuse the name of an existing session", async () => {
     await workspace.refresh();
     const outcome = await workspace.createSession({ ...draft, prompt: sessionName });
@@ -1322,12 +1339,13 @@ describe("Workspace session creation", () => {
     expect(workspace.selectedName).toBeNull();
   });
 
-  it("keeps the prompt as a draft when the first message cannot be delivered", async () => {
+  it("keeps the prompt and its files as a draft when the first message cannot be delivered", async () => {
     await workspace.refresh();
     outcomes = { send: unreachable };
-    await workspace.createSession(draft);
+    await workspace.createSession(draft, [capture]);
     expect(workspace.selectedName).toBe("fix-login");
     expect(workspace.draft).toBe("fix login");
+    expect(workspace.attachments.files).toEqual([capture]);
   });
 });
 
@@ -3176,6 +3194,8 @@ describe("Workspace after dispose", () => {
       prompt: "fix login",
       project: "herrscher",
       base: "",
+      branch: null,
+      acceptsBranchName: null,
       agent: "",
       model: null,
       account: "",

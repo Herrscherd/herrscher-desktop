@@ -29,6 +29,7 @@
   --lbl: light-dark(#262626, #d4d4d4);
   --pri: light-dark(#3b52d9, #4d65f2);
   --pri-hover: light-dark(#2f45c4, #5b72ff);
+  --pri-soft: light-dark(#3b52d9, #93a5ff);
   --focus: light-dark(#3b52d9, #7b8fff);
   --density-scale: 1;
   --ok: light-dark(#116932, #3fb950);
@@ -54,6 +55,7 @@
   --hue-fuchsia-soft: light-dark(#851690, #f0abfc);
   --rail: light-dark(#ebebe8, #050505);
   --rail-width: 52px;
+  --branch-list-height: 319px;
   --popover-beside-lift: -121px;
   --popover-beside-max-height: calc(100vh - 2 * var(--space-8));
   --side: light-dark(#ebebe8, #050505);
@@ -157,6 +159,7 @@
   --share-2: light-dark(#5c5c5c, #a3a3a3);
   --share-3: light-dark(#919191, #6e6e6e);
   --rail-add: light-dark(#767676, #6e6e6e);
+  --branch-merged: light-dark(#767676, #6e6e6e);
   --bank-unreviewed: light-dark(#919191, #6e6e6e);
   --bank-keep: light-dark(#059669, #34d399);
   --bank-maybe: light-dark(#d97706, #fbbf24);
@@ -239,6 +242,7 @@
   --size-26-9: 26.9px;
   --size-34: 34px;
   --size-36: 36px;
+  --size-40: 40px;
   --size-43: 43px;
   --size-44: 44px;
   --size-46: 46px;
@@ -246,6 +250,9 @@
   --size-50: 50px;
   --size-51-8: 51.8px;
   --size-52: 52px;
+  --size-54: 54px;
+  --size-58: 58px;
+  --size-62: 62px;
   --size-64: 64px;
   --size-72: 72px;
   --size-76: 76px;
@@ -359,6 +366,14 @@ body {
 
 [data-tone="pri"] {
   color: var(--pri);
+}
+
+[data-tone="pri-soft"] {
+  color: var(--pri-soft);
+}
+
+[data-tone="merged"] {
+  color: var(--branch-merged);
 }
 
 [data-tone="warn-soft"] {

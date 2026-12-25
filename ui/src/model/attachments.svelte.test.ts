@@ -79,6 +79,17 @@ describe("attachments of the message being written", () => {
     expect(staging.discardFiles.mock.calls).toEqual([[["/staged/a/0.log"]]]);
   });
 
+  it("drops every copy when the message is given up, and none once it is taken", () => {
+    attachments.add(files(2));
+    attachments.discard();
+    expect(attachments.files).toEqual([]);
+    expect(staging.discardFiles.mock.calls).toEqual([[["/staged/a/0.log", "/staged/a/1.log"]]]);
+    attachments.add(files(1));
+    attachments.take();
+    attachments.discard();
+    expect(staging.discardFiles).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the files and shows nothing raw when the picker itself fails", async () => {
     attachments.add(files(1));
     staging.attachFiles.mockRejectedValueOnce(new Error("boom"));
@@ -97,6 +108,26 @@ describe("attachments of the message being written", () => {
     pick(picked(files(1)));
     await first;
     expect(attachments.files).toEqual(files(1));
+  });
+
+  it("drops the copies a picker still open brings once the message is closed", async () => {
+    let pick: (chosen: PickedFiles) => void = () => {};
+    staging.attachFiles.mockReturnValueOnce(new Promise((resolve) => (pick = resolve)));
+    const choosing = attachments.choose();
+    attachments.close();
+    pick(picked(files(1)));
+    await choosing;
+    expect(attachments.files).toEqual([]);
+    expect(staging.discardFiles).toHaveBeenLastCalledWith(["/staged/a/0.log"]);
+  });
+
+  it("keeps the copies sent with the message and drops those picked while it left", () => {
+    attachments.add(files(1));
+    const sent = attachments.files;
+    attachments.add(files(1, "b"));
+    attachments.close(sent);
+    expect(attachments.files).toEqual([]);
+    expect(staging.discardFiles.mock.calls).toEqual([[["/staged/b/0.log"]]]);
   });
 
   it("puts files given back before those attached since", () => {

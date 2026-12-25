@@ -286,7 +286,7 @@ const skills = [
   }),
 ];
 
-function worktree(name: string, repo: string, more: object = {}) {
+export function worktree(name: string, repo: string, more: object = {}) {
   return {
     path: `/w/${name}`,
     repo,
