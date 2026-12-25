@@ -83,11 +83,11 @@ const descriptionId = `${uid}-description`;
   class="button"
   data-variant={variant}
   data-size={size}
+  class:grow
   class:loose
   class:iconBleed
   class:insetStart
   class:truncate
-  class:grow
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -119,6 +119,11 @@ const descriptionId = `${uid}-description`;
 </button>
 
 <style>
+  .button.grow {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .button {
     height: 28px;
     padding: 0 var(--space-10);
@@ -174,11 +179,6 @@ const descriptionId = `${uid}-description`;
     min-width: 0;
     max-width: 100%;
     justify-content: flex-start;
-  }
-
-  .button.grow {
-    flex: 1 1 auto;
-    justify-content: center;
   }
 
   .button.loose {

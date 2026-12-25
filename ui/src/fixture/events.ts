@@ -24,8 +24,13 @@ function assignment(text: string, sentAt: number): FixtureFrame {
   return { ...human("handoff", text, sentAt), delegated: true };
 }
 
-function chunk(text: string, sentAt: number, block?: FixtureTable): FixtureFrame {
-  return { t: "chunk", text, at_ms: sentAt, ...(block === undefined ? {} : { block }) };
+interface ChunkExtras {
+  block?: FixtureTable;
+  quote?: { who: string; text: string };
+}
+
+function chunk(text: string, sentAt: number, extras: ChunkExtras = {}): FixtureFrame {
+  return { t: "chunk", text, at_ms: sentAt, ...extras };
 }
 
 interface InjectedPart {
@@ -249,7 +254,7 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
         added: 184,
       },
     ]),
-    chunk(inventoryText, at(14, 7), inventoryTable),
+    chunk(inventoryText, at(14, 7), { block: inventoryTable }),
     toolStarted("essais", "Bash", "go test ./core/contracts/... -run Schema", at(14, 8)),
   ],
   "inventaire-tui": [
@@ -292,6 +297,7 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
     chunk(
       "Bonne idée, j’ajoute `web/`. Il lit 2 messages de plus : `artifact.update` et `cost.tick`.",
       at(14, 5, 30),
+      { quote: { who: "Shan", text: "regarde aussi le client web, il lit peut-être…" } },
     ),
     reply("", 0.1, at(14, 5, 40)),
     chunk(
@@ -369,7 +375,7 @@ export const mainTurns: Record<string, FixtureFrame[]> = {
         added: 184,
       },
     ]),
-    chunk(inventoryText, at(14, 7), inventoryTable),
+    chunk(inventoryText, at(14, 7), { block: inventoryTable }),
     reply("", 0, at(14, 7), [
       { part: "skills", tokens: 40, items: 5 },
       { part: "memory", tokens: 2100, items: 12 },

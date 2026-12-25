@@ -77,7 +77,7 @@ function keyed(rows: ReplyCell[][]): TableRow[] {
       {:else if value !== undefined}
         {@const parts = inlineRuns(value.text)}
         {#if parts.length === 1 && parts[0]?.kind === "code"}
-          <Text as="div" size="caption" mono tone="tx" truncate={even}>{parts[0].text}</Text>
+          <Text as="div" size="caption" mono tone="tx">{parts[0].text}</Text>
         {:else}
           <Text size="md" tone="tx"><RichRuns {parts} /></Text>
         {/if}
