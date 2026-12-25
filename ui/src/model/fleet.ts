@@ -277,8 +277,9 @@ export function costText(row: FleetRow, language: Language, t: Translate): strin
   return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
 }
 
-export function rowVendorText(row: FleetRow, vendorName: VendorNames): string {
-  return row.vendor === null ? "" : vendorName(row.vendor);
+export function rowModelText(row: FleetRow, vendorName: VendorNames): string {
+  const vendor = row.vendor === null ? "" : vendorName(row.vendor);
+  return [vendor, row.model].filter((part) => part !== "").join(" · ");
 }
 
 export function quotaHintOf(quota: UsageQuota, vendorName: VendorNames, t: Translate): string {

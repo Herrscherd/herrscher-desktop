@@ -15,7 +15,7 @@ import {
   gatewayStrip,
   oldestWaitText,
   quotaHintOf,
-  rowVendorText,
+  rowModelText,
   sortRows,
   spendText,
   surfaceKey,
@@ -703,9 +703,13 @@ describe("gatewayStrip", () => {
 describe("vendor names in the fleet", () => {
   const names = (kind: string) => `<${kind}>`;
 
-  it("names the vendor of a row", () => {
-    expect(rowVendorText(row("a", { vendor: "claude" }), names)).toBe("<claude>");
-    expect(rowVendorText(row("a", { vendor: null }), names)).toBe("");
+  it.each([
+    ["claude", "opus-5", "<claude> · opus-5"],
+    ["claude", "", "<claude>"],
+    [null, "opus-5", "opus-5"],
+    [null, "", ""],
+  ])("shows vendor %s and model %j without a stray separator", (vendor, model, shown) => {
+    expect(rowModelText(row("a", { vendor, model }), names)).toBe(shown);
   });
 
   it("names the vendor of a quota in its hint", () => {

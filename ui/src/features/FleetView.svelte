@@ -64,7 +64,7 @@ import {
   gatewayStrip,
   oldestWaitText,
   quotaHintOf,
-  rowVendorText,
+  rowModelText,
   sortRows,
   spendText,
   surfaceKey,
@@ -324,13 +324,7 @@ function gatewaysOf(session: string): readonly string[] {
       {/if}
     </Stack>
   {:else if key === "model"}
-    <Stack direction="row" gap={2} align="center">
-      {#if row.vendor !== null}
-        <Text size="md" tone="mu" title={rowVendorText(row, vendorName)}>{rowVendorText(row, vendorName)}</Text>
-        <Text size="md" tone="mu">·</Text>
-      {/if}
-      <Text size="md" tone="mu" title={row.model}>{row.model}</Text>
-    </Stack>
+    <Text size="md" tone="mu" title={rowModelText(row, vendorName)}>{rowModelText(row, vendorName)}</Text>
   {:else if key === "host"}
     <Text size="md" tone="mu">{row.session.host === "" ? t("fleet.host.local") : row.session.host}</Text>
   {:else if key === "branch"}
