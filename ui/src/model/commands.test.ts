@@ -23,7 +23,9 @@ describe("parseDaemonVerbs", () => {
       {
         path: ["session", "accounts"],
         help: "Accounts",
-        params: [{ name: "name", help: "session", required: true, valueRequired: true }],
+        params: [
+          { name: "name", help: "session", required: true, valueRequired: true, operand: false },
+        ],
         tool: false,
       },
     ]);

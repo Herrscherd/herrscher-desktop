@@ -1,6 +1,6 @@
+import { contrastRatio, type Rgb } from "../model/contrast";
 import { declarationsOf } from "./themeCss";
 
-type Rgb = [number, number, number];
 type Rgba = [...Rgb, number];
 
 const root = declarationsOf(":root");
@@ -35,18 +35,6 @@ function stacked(layers: readonly string[]): Rgb {
     );
 }
 
-function linear(channel: number): number {
-  const share = channel / 255;
-  return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-}
-
-function luminance([red, green, blue]: Rgb): number {
-  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
-}
-
 export function lightContrast(text: string, layers: readonly string[]): number {
-  const [light, dark] = [luminance(stacked([text])), luminance(stacked(layers))].sort(
-    (first, second) => second - first,
-  );
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+  return contrastRatio(stacked([text]), stacked(layers));
 }

@@ -1,4 +1,5 @@
 import { getContext, setContext } from "svelte";
+import type { AgentValues } from "./agentFields";
 import type { AgentTab } from "./agentTabs";
 import type { Place } from "./navigation.svelte";
 
@@ -10,6 +11,7 @@ export interface FixtureOverlay {
   surfaces?: boolean;
   agent?: string;
   agentTab?: AgentTab;
+  agentDraft?: Partial<AgentValues>;
   agentMemoryQuery?: string;
   visited?: readonly Place[];
 }

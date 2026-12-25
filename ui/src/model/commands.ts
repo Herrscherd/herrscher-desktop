@@ -10,6 +10,7 @@ export interface DaemonParam {
   help: string;
   required: boolean;
   valueRequired: boolean;
+  operand: boolean;
 }
 
 export interface DaemonVerb {
@@ -79,13 +80,14 @@ function parseParam(value: unknown): DaemonParam | null {
   const help = optionalString(value, "Help");
   const required = requiredBoolean(value, "Required");
   const valueRequired = requiredBoolean(value, "ValueRequired");
+  const operand = optionalBoolean(value, "Operand");
   if (typeof name !== "string" || name === "" || help === null) {
     return null;
   }
-  if (required === null || valueRequired === null) {
+  if (required === null || valueRequired === null || operand === null) {
     return null;
   }
-  return { name, help, required, valueRequired };
+  return { name, help, required, valueRequired, operand };
 }
 
 function nonEmptyStrings(value: unknown): string[] | null {
@@ -128,7 +130,11 @@ export function isSafeReadVerb(verb: DaemonVerb): boolean {
   return verb.params.length === 0 && readOnlyVerbPaths.some((path) => samePath(path, verb.path));
 }
 
-function samePath(left: string[], right: string[]): boolean {
+export function verbAt(verbs: readonly DaemonVerb[], path: readonly string[]): DaemonVerb | null {
+  return verbs.find((verb) => samePath(verb.path, path)) ?? null;
+}
+
+function samePath(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((segment, index) => segment === right[index]);
 }
 

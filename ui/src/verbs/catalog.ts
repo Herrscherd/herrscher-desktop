@@ -31,9 +31,9 @@ const agentSetFallback = agent.act("set-fallback", {
 });
 
 export const agentFieldVerbs = {
+  avatar: agent.act("set-avatar", { params: { name: text(true), value: text(true) } }),
   description: agent.act("set-description", { params: { name: text(true), value: text(true) } }),
   color: agent.act("set-color", { params: { name: text(true), value: text(true) } }),
-  avatar: agent.act("set-avatar", { params: { name: text(true), value: text(true) } }),
   language: agent.act("set-language", { params: { name: text(true), value: text(true) } }),
   tags: agent.act("set-tags", { params: { name: text(true), value: text(true) } }),
   model: agent.act("set-model", { params: { name: text(true), value: text(true) } }),

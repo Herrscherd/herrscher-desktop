@@ -40,6 +40,15 @@ function dollarFormat(
   });
 }
 
+export function formatLocalDollars(language: Language, dollars: number): string {
+  return cachedNumberFormat(language, {
+    style: "currency",
+    currency: "USD",
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: 2,
+  }).format(dollars);
+}
+
 export type DollarAffix = { prefix: string } | { suffix: string };
 
 export function dollarAffix(language: Language): DollarAffix {

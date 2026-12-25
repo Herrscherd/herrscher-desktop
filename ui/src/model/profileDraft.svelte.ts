@@ -2,20 +2,28 @@ import type { AgentValues } from "./agentFields";
 
 export class ProfileDraft {
   #agent = $state<string | null>(null);
-  #values = $state<AgentValues | null>(null);
+  #changes = $state.raw<Partial<AgentValues>>({});
+
+  constructor(opened: Partial<AgentValues> = {}) {
+    this.#changes = opened;
+  }
 
   follow(agent: string): void {
-    if (agent !== this.#agent) {
-      this.#agent = agent;
-      this.#values = null;
+    if (this.#agent !== null && agent !== this.#agent) {
+      this.#changes = {};
     }
+    this.#agent = agent;
   }
 
   valuesOr(saved: AgentValues): AgentValues {
-    return this.#values ?? saved;
+    return { ...saved, ...this.#changes };
   }
 
-  set(values: AgentValues | null): void {
-    this.#values = values;
+  change(changes: Partial<AgentValues>): void {
+    this.#changes = { ...this.#changes, ...changes };
+  }
+
+  clear(): void {
+    this.#changes = {};
   }
 }
