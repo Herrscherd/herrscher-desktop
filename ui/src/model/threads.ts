@@ -30,6 +30,11 @@ export function isLive(state: ThreadState): boolean {
   return state === "working" || state === "awaiting";
 }
 
+export function leadState(own: ThreadState, threads: readonly ThreadRow[]): ThreadState {
+  const resting = own === "ready" || own === "done";
+  return resting && threads.some((thread) => isLive(thread.state)) ? "working" : own;
+}
+
 export function threadRows(
   sessions: Session[],
   root: string,

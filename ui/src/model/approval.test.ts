@@ -74,8 +74,8 @@ describe("approvalFrom and isWaitingForApproval", () => {
     const nested = [waiting("relecture")];
     expect(isWaitingForApproval(own, sessions, "lead", "working")).toBe(true);
     expect(isWaitingForApproval(nested, sessions, "lead", "working")).toBe(false);
-    expect(isWaitingForApproval(nested, sessions, "lead", "waiting")).toBe(true);
-    expect(isWaitingForApproval([], sessions, "lead", "waiting")).toBe(false);
+    expect(isWaitingForApproval(nested, sessions, "lead", "idle")).toBe(true);
+    expect(isWaitingForApproval([], sessions, "lead", "idle")).toBe(false);
   });
 });
 

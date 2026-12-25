@@ -1287,7 +1287,7 @@ const protocolSessions: FleetSession[] = [
     effort: "high",
     account: "Personnel",
     cost: 1.42,
-    state: "waiting",
+    state: "idle",
     activeSeconds: 40,
     pullRequest: 286,
     checks: "passed",
