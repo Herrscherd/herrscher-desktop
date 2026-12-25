@@ -151,16 +151,19 @@ $effect(() => {
   }
   place();
   const resizes = new ResizeObserver(place);
+  const mutations = new MutationObserver(place);
   if (pop !== undefined) {
     resizes.observe(pop);
   }
   if (wrapper !== undefined) {
     resizes.observe(columnOf(wrapper));
+    mutations.observe(columnOf(wrapper), { childList: true, characterData: true, subtree: true });
   }
   window.addEventListener("resize", place);
   window.addEventListener("scroll", place, true);
   return () => {
     resizes.disconnect();
+    mutations.disconnect();
     window.removeEventListener("resize", place);
     window.removeEventListener("scroll", place, true);
   };

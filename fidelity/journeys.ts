@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { type Browser, chromium, type Page } from "playwright";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
@@ -19,6 +20,67 @@ function sidebar(page: Page) {
 
 async function seen(page: Page, text: string) {
   await page.getByText(text, { exact: true }).first().waitFor({ state: "visible" });
+}
+
+const newSessionParts = {
+  menu: '[data-fid="branch-popover"]',
+  "pied du menu": '[data-fid="branch-foot"]',
+  "bouton de branche": '[aria-haspopup="dialog"][aria-expanded="true"]',
+  "champ du message": "textarea",
+  "carte des issues": '[data-fid="issue-card"]',
+  "carte des skills": '[data-fid="skill-card"]',
+};
+
+type PartName = keyof typeof newSessionParts;
+type PartBoxes = Record<PartName, { x: number; y: number; width: number; height: number }>;
+
+async function partBoxes(page: Page): Promise<PartBoxes> {
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished)),
+  );
+  const measured = await Promise.all(
+    Object.entries(newSessionParts).map(async ([name, selector]) => {
+      const box = await page.locator(selector).boundingBox();
+      if (box === null) {
+        throw new Error(`${name} : absent de l'écran`);
+      }
+      return [name, box];
+    }),
+  );
+  return Object.fromEntries(measured);
+}
+
+async function openLoadingBranches(page: Page, held: string): Promise<PartBoxes> {
+  await open(page, `NouvelleSessionBranche&held=${held}`);
+  await page.locator('[data-fid="branch-message"]').waitFor({ state: "visible" });
+  await page.locator('[data-fid="issue-card"]').getByRole("status").waitFor({ state: "visible" });
+  return partBoxes(page);
+}
+
+async function releaseReplies(page: Page): Promise<PartBoxes> {
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+  await page.locator('[data-fid="branch-fix/state-legacy"]').waitFor({ state: "visible" });
+  await page.locator('[data-fid="issue-277"]').waitFor({ state: "visible" });
+  return partBoxes(page);
+}
+
+function assertUnmoved(before: PartBoxes, after: PartBoxes) {
+  const moved = Object.keys(newSessionParts).filter(
+    (name) => !isDeepStrictEqual(before[name as PartName], after[name as PartName]),
+  );
+  if (moved.length > 0) {
+    const detail = moved.map(
+      (name) =>
+        `${name} : ${JSON.stringify(before[name as PartName])} puis ${JSON.stringify(after[name as PartName])}`,
+    );
+    throw new Error(`déplacé à l'arrivée des réponses\n  ${detail.join("\n  ")}`);
+  }
+}
+
+function assertAttached({ menu, "bouton de branche": trigger }: PartBoxes) {
+  if (Math.abs(menu.x - trigger.x) > 2) {
+    throw new Error(`le menu est à ${menu.x} px, son bouton à ${trigger.x} px`);
+  }
 }
 
 const journeys: Journey[] = [
@@ -51,6 +113,25 @@ const journeys: Journey[] = [
       await open(page, "SubagentsSalon");
       await page.getByRole("button", { name: "conversation", exact: true }).click();
       await seen(page, "Demandée par le sous-agent schema-draft");
+    },
+  ],
+  [
+    "le menu des branches et les cartes gardent leur place quand les réponses arrivent",
+    async (page) => {
+      const loading = await openLoadingBranches(page, "worktree,forge,skill");
+      assertUnmoved(loading, await releaseReplies(page));
+    },
+  ],
+  [
+    "le menu des branches reste sous son bouton quand le nom du projet change de largeur",
+    async (page) => {
+      const loading = await openLoadingBranches(page, "project,worktree,forge,skill");
+      const loaded = await releaseReplies(page);
+      if (loading["bouton de branche"].x === loaded["bouton de branche"].x) {
+        throw new Error("le bouton de projet n'a pas changé de largeur");
+      }
+      assertAttached(loading);
+      assertAttached(loaded);
     },
   ],
 ];

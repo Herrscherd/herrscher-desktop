@@ -30,6 +30,11 @@ refusée se déclare dans `refused`, une commande qui ne doit jamais répondre d
 `fidelity/journeys.ts` clique dans les écrans de démonstration comme une personne : chaque parcours
 passe d'un écran à l'autre et échoue si un bouton manque ou ne mène pas où il doit.
 
+Un parcours peut aussi retenir des réponses pour regarder l'écran pendant le chargement :
+`&held=worktree,forge` garde les réponses de ces familles de commandes jusqu'à l'événement
+`fixture-release` de la fenêtre. Les boîtes relevées avant et après doivent être les mêmes : rien ne
+saute sous la souris quand les données arrivent.
+
 ## Écrans
 
 `fidelity/screens.json` liste les écrans. `ready` nomme le `data-fid` à attendre avant de mesurer, ou

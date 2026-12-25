@@ -77,6 +77,7 @@ const groupHeadings: Record<BranchGroupKind, MessageKey> = {
   local: "newSession.branchLocal",
   pull: "newSession.branchPulls",
 };
+const baseFloor = "13ch";
 const list = new ListboxState();
 let open = $state(false);
 let query = $state("");
@@ -94,7 +95,12 @@ const offered = $derived<BranchSources | null>(
 const defaultBase = $derived(sources?.list.default ?? "");
 const defaultName = $derived(sources === null ? "" : withoutRemote(defaultBase, sources.list));
 const knownBase = $derived(value !== "" ? value : defaultBase);
-const shownBase = $derived(knownBase === "" ? t("newSession.basePlaceholder") : knownBase);
+const awaitingBase = $derived(knownBase === "" && status === "loading");
+const baseWord = $derived(
+  t(awaitingBase ? "newSession.baseLoading" : "newSession.basePlaceholder"),
+);
+const shownBase = $derived(knownBase === "" ? baseWord : knownBase);
+const restingOnBase = $derived((shared || branch === "") && value === "" && status !== "idle");
 const shownBranch = $derived(shared || branch === "" ? shownBase : branch);
 const groups = $derived(offered === null ? [] : branchGroups(offered, query));
 const rows = $derived(groups.flatMap((group) => group.rows));
@@ -180,9 +186,11 @@ function deletionOf(local: LocalBranch | null): VerbCall | null {
   {#snippet content()}
     <Icon glyph={GitBranch} size={13} />
     <Text
-      mono={shared || branch !== "" || knownBase !== ""}
+      mono={shared || branch !== "" || knownBase !== "" || awaitingBase}
       size="sm"
       fontSize="var(--fs-11-5)"
+      minWidth={restingOnBase ? baseFloor : undefined}
+      align="start"
       truncate>{shownBranch}</Text
     >
     <Text tone="di" size="sm" weight={400}>
@@ -212,80 +220,82 @@ function deletionOf(local: LocalBranch | null): VerbCall | null {
     </Stack>
   {/snippet}
   {#snippet panel({ close })}
-    {#if message !== null}
-      <Text
-        as="p"
-        fid="branch-message"
-        role="status"
-        tone="mu"
-        size="xs"
-        wrap="anywhere"
-        paddingCss="var(--space-8)"
-      >
-        {t(message, { name: query.trim() })}
-      </Text>
-    {/if}
-    <Listbox id={listId} label={t("newSession.branchSuggestions")} {list} maxHeight={360}>
-      {#if created !== null}
-        <ListboxOption
-          id={optionId(createRowIndex)}
-          index={createRowIndex}
-          selected={false}
-          inset={7}
-          onchoose={() => create(created, close)}
+    <Stack direction="column" height={status === "idle" ? undefined : "var(--branch-list-height)"}>
+      {#if message !== null}
+        <Text
+          as="p"
+          fid="branch-message"
+          role="status"
+          tone="mu"
+          size="xs"
+          wrap="anywhere"
+          paddingCss="var(--space-8)"
         >
-          <Icon glyph={GitBranchPlus} size={14} tone="pri-soft" />
-          <Stack direction="column" grow>
-            <Text size="md" leading="tight" truncate>
-              <CodeRuns
-                source={t("newSession.branchCreate", { name: created })}
-                tone="fg"
-                fontSize="var(--fs-12)"
-              />
-            </Text>
-            <Text size="xs" tone="di" leading="tight" truncate>
-              <CodeRuns source={t("newSession.branchCreateFrom", { base: shownBase })} />
-            </Text>
-          </Stack>
-          <Kbd decorative>{t("keys.enter")}</Kbd>
-        </ListboxOption>
+          {t(message, { name: query.trim() })}
+        </Text>
       {/if}
-      {#each groups as group (group.kind)}
-        <ListboxHeading dense>{t(groupHeadings[group.kind])}</ListboxHeading>
-        {#each group.rows as row (row.name)}
-          {@const deletion = row.kind === "local" ? deletionOf(row.local) : null}
-          {#snippet option()}
-            <ListboxOption
-              id={optionId(row.index)}
-              index={row.index}
-              selected={branch === "" && startingPoint(row) === value}
-              inset={5}
-              onchoose={() => startFrom(startingPoint(row), close)}
-            >
-              <BranchRowBody {row} defaultBranch={defaultName} {now} {sessionTitle} />
-            </ListboxOption>
-          {/snippet}
-          {#if deletion === null}
-            {@render option()}
-          {:else}
-            <RowWithAction flush within revealed main={option}>
-              {#snippet action()}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={TrashGlyph}
-                  iconSize={12}
-                  label={t("newSession.branchDeleteNamed", { name: row.name })}
-                  onclick={() => ondelete(deletion)}
-                >
-                  {t("newSession.branchDelete")}
-                </Button>
-              {/snippet}
-            </RowWithAction>
-          {/if}
+      <Listbox id={listId} label={t("newSession.branchSuggestions")} {list} filling>
+        {#if created !== null}
+          <ListboxOption
+            id={optionId(createRowIndex)}
+            index={createRowIndex}
+            selected={false}
+            inset={7}
+            onchoose={() => create(created, close)}
+          >
+            <Icon glyph={GitBranchPlus} size={14} tone="pri-soft" />
+            <Stack direction="column" grow>
+              <Text size="md" leading="tight" truncate>
+                <CodeRuns
+                  source={t("newSession.branchCreate", { name: created })}
+                  tone="fg"
+                  fontSize="var(--fs-12)"
+                />
+              </Text>
+              <Text size="xs" tone="di" leading="tight" truncate>
+                <CodeRuns source={t("newSession.branchCreateFrom", { base: shownBase })} />
+              </Text>
+            </Stack>
+            <Kbd decorative>{t("keys.enter")}</Kbd>
+          </ListboxOption>
+        {/if}
+        {#each groups as group (group.kind)}
+          <ListboxHeading dense>{t(groupHeadings[group.kind])}</ListboxHeading>
+          {#each group.rows as row (row.name)}
+            {@const deletion = row.kind === "local" ? deletionOf(row.local) : null}
+            {#snippet option()}
+              <ListboxOption
+                id={optionId(row.index)}
+                index={row.index}
+                selected={branch === "" && startingPoint(row) === value}
+                inset={5}
+                onchoose={() => startFrom(startingPoint(row), close)}
+              >
+                <BranchRowBody {row} defaultBranch={defaultName} {now} {sessionTitle} />
+              </ListboxOption>
+            {/snippet}
+            {#if deletion === null}
+              {@render option()}
+            {:else}
+              <RowWithAction flush within revealed main={option}>
+                {#snippet action()}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={TrashGlyph}
+                    iconSize={12}
+                    label={t("newSession.branchDeleteNamed", { name: row.name })}
+                    onclick={() => ondelete(deletion)}
+                  >
+                    {t("newSession.branchDelete")}
+                  </Button>
+                {/snippet}
+              </RowWithAction>
+            {/if}
+          {/each}
         {/each}
-      {/each}
-    </Listbox>
+      </Listbox>
+    </Stack>
   {/snippet}
   {#snippet footer()}
     <PaletteHint
@@ -298,7 +308,6 @@ function deletionOf(local: LocalBranch | null): VerbCall | null {
       <Spacer />
       <Button
         variant="plain"
-        fid="branch-foot-proposal"
         onclick={() => {
           branch = proposed.branch;
           open = false;
@@ -307,7 +316,7 @@ function deletionOf(local: LocalBranch | null): VerbCall | null {
         <Stack direction="row" align="center" gapCss="var(--space-4)">
           <Icon glyph={CircleDot} size={12} tone="sage" />
           <Text size="xs" tone="di">{t("newSession.branchProposed", { number: proposed.number })}</Text>
-          <Text size="xs" tone="title" mono fontSize="var(--fs-11)" truncate>{proposed.branch}</Text>
+          <Text fid="branch-foot-proposal" size="xs" tone="title" mono fontSize="var(--fs-11)" truncate>{proposed.branch}</Text>
         </Stack>
       </Button>
     {/if}

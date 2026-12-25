@@ -55,6 +55,7 @@
   --hue-fuchsia-soft: light-dark(#851690, #f0abfc);
   --rail: light-dark(#ebebe8, #050505);
   --rail-width: 52px;
+  --branch-list-height: 319px;
   --popover-beside-lift: -121px;
   --popover-beside-max-height: calc(100vh - 2 * var(--space-8));
   --side: light-dark(#ebebe8, #050505);

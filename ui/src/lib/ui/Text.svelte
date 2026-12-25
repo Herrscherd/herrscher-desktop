@@ -16,6 +16,7 @@ interface Props extends Fidable {
   dense?: boolean;
   width?: string | undefined;
   minWidth?: string | undefined;
+  align?: "start" | undefined;
   maxWidthCss?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words" | "anywhere";
@@ -44,6 +45,7 @@ let {
   dense = false,
   width,
   minWidth,
+  align = undefined,
   maxWidthCss,
   title,
   wrap = "normal",
@@ -67,6 +69,7 @@ let {
   {role}
   style:width={width}
   style:min-width={minWidth}
+  style:text-align={align}
   style:max-width={maxWidthCss}
   style:font-size={fontSize}
   style:line-height={lineHeight}

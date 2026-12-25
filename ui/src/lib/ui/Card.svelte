@@ -4,7 +4,7 @@ import type { Fidable } from "./fid";
 
 interface Props extends Fidable {
   tone?: "neutral" | "warn" | "err";
-  grow?: boolean | "content";
+  grow?: boolean;
   fill?: boolean;
   dense?: boolean;
   flush?: boolean;
@@ -40,14 +40,15 @@ let {
   fontSize = undefined,
   children,
 }: Props = $props();
+const hugsContent = $derived(bare && header === undefined);
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow={grow !== false} class:content={grow === "content"} class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:padding={hugsContent ? paddingCss : undefined} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
-  <div class="body" style:padding={paddingCss} style:gap={gapCss}>{@render children()}</div>
+  <div class="body" style:padding={hugsContent ? undefined : paddingCss} style:gap={gapCss}>{@render children()}</div>
 </div>
 
 <style>
@@ -60,10 +61,6 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card.grow {
     flex: 1 1 0;
-  }
-
-  .card.content {
-    flex-basis: auto;
   }
 
   .card.fill {

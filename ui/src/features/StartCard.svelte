@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import { Button, Stack, Text } from "../lib/ui";
 
 interface Props {
+  fid?: string;
   title: string;
   detail: string;
   end: string;
@@ -11,13 +12,13 @@ interface Props {
   onclick: () => void;
 }
 
-let { title, detail, end, mono = false, mark, onclick }: Props = $props();
+let { fid, title, detail, end, mono = false, mark, onclick }: Props = $props();
 </script>
 
 <Button variant="ghostText" size="menu" {onclick}>
   {@render mark()}
   <Stack direction="column" grow>
-    <Text tone="tx" size="md" lineHeight="1.25" truncate>
+    <Text {fid} tone="tx" size="md" lineHeight="1.25" truncate>
       {#if mono}
         <Text tone="tx" mono fontSize="var(--fs-12)" lineHeight="inherit">{title}</Text>
       {:else}

@@ -22,6 +22,12 @@ export function branchProjectOf(raw: string): string {
   return raw.trim();
 }
 
+const typingPauseMs = 300;
+
+export function branchLoadDelay(project: string, known: readonly string[]): number {
+  return known.includes(project) ? 0 : typingPauseMs;
+}
+
 export function branchPickerStatus(project: string, choices: BranchChoices): BranchPickerStatus {
   if (project === "") {
     return "idle";

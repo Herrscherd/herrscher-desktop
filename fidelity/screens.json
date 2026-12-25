@@ -108,7 +108,7 @@
       "name": "NouvelleSessionBranche",
       "maquette": "design/maquettes/NouvelleSessionBranche.dc.html",
       "route": "/?fixture=NouvelleSessionBranche",
-      "ready": "branch-popover",
+      "ready": ["branch-fix/state-legacy", "issue-277", "branch-foot-proposal"],
       "maquetteReady": "div.pop[aria-label=\"Branche de départ\"]",
       "status": "en-cours",
       "maxPixelsDiffering": 0

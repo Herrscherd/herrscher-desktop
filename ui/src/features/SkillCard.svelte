@@ -1,21 +1,34 @@
 <script lang="ts">
+import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { LogoTile, MenuCard, Text } from "../lib/ui";
+import { itemsOf, type Listing, type ListingState, listingState } from "../model/listing";
 import type { SkillOption } from "../model/skills";
 import StartCard from "./StartCard.svelte";
 
 interface Props {
-  skills: readonly SkillOption[];
+  listing: Listing<SkillOption> | null;
   onpick: (skill: SkillOption) => void;
 }
 
-let { skills, onpick }: Props = $props();
+let { listing, onpick }: Props = $props();
 
 const { t } = useLocale();
+
+const stateMessages: Record<Exclude<ListingState, "listed">, MessageKey> = {
+  loading: "newSession.skillsLoading",
+  unavailable: "newSession.skillsUnavailable",
+  empty: "newSession.skillsNone",
+};
+const state = $derived(listingState(listing));
 </script>
 
-<MenuCard label={t("newSession.skillsHeading")}>
-  {#each skills as skill (skill.name)}
+<MenuCard
+  fid="skill-card"
+  label={t("newSession.skillsHeading")}
+  message={state === "listed" ? null : t(stateMessages[state])}
+>
+  {#each itemsOf(listing) as skill (skill.name)}
     <StartCard
       title={skill.label}
       detail={skill.description}

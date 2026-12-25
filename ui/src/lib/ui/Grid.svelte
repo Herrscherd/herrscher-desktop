@@ -6,17 +6,19 @@ import type { Gap } from "./tone";
 interface Props {
   gap?: Gap;
   wide?: boolean;
+  pair?: boolean;
   minColumn?: number | undefined;
   children: Snippet;
 }
 
-let { gap = 4, wide = false, minColumn = undefined, children }: Props = $props();
+let { gap = 4, wide = false, pair = false, minColumn = undefined, children }: Props = $props();
 </script>
 
 <div class="frame">
   <div
     class="grid"
     class:wide
+    class:pair
     style:gap={densitySpace(gap)}
     style:grid-template-columns={minColumn === undefined
       ? undefined
@@ -36,6 +38,10 @@ let { gap = 4, wide = false, minColumn = undefined, children }: Props = $props()
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
+  }
+
+  .grid.pair {
+    grid-template-columns: minmax(0, 20fr) minmax(0, 21fr);
   }
 
   @container (min-width: 880px) {

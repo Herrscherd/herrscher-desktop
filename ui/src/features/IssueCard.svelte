@@ -4,18 +4,19 @@ import { useLocale } from "../i18n/context";
 import { CircleDot, Icon, MenuCard } from "../lib/ui";
 import { type ForgeIssue, issueSession } from "../model/forge";
 import { activityInstant, type BadgeKind, sessionBadge } from "../model/groups";
+import { itemsOf, type Listing, type ListingState, listingState } from "../model/listing";
 import type { Session } from "../model/sessions";
 import { sinceText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import StartCard from "./StartCard.svelte";
 
 interface Props {
-  issues: readonly ForgeIssue[];
+  listing: Listing<ForgeIssue> | null;
   workspace: Workspace;
   onpick: (issue: ForgeIssue) => void;
 }
 
-let { issues, workspace, onpick }: Props = $props();
+let { listing, workspace, onpick }: Props = $props();
 
 const { t } = useLocale();
 
@@ -27,6 +28,13 @@ const stateKeys: Record<BadgeKind, MessageKey> = {
   unknown: "newSession.issueSession.unknown",
   archived: "newSession.issueSession.none",
 };
+
+const stateMessages: Record<Exclude<ListingState, "listed">, MessageKey> = {
+  loading: "newSession.issuesLoading",
+  unavailable: "newSession.issuesUnavailable",
+  empty: "newSession.issuesNone",
+};
+const state = $derived(listingState(listing));
 
 function detailOf(issue: ForgeIssue): string {
   const session = issueSession(issue, workspace.sessions);
@@ -49,9 +57,14 @@ function sessionText(session: Session): string {
 }
 </script>
 
-<MenuCard label={t("newSession.issuesHeading")}>
-  {#each issues as issue (issue.number)}
+<MenuCard
+  fid="issue-card"
+  label={t("newSession.issuesHeading")}
+  message={state === "listed" ? null : t(stateMessages[state])}
+>
+  {#each itemsOf(listing) as issue (issue.number)}
     <StartCard
+      fid={`issue-${issue.number}`}
       title={issue.title}
       detail={detailOf(issue)}
       end={`#${issue.number}`}

@@ -92,8 +92,8 @@ function joined(parts: string[]): string {
 </script>
 
 <Icon glyph={mark.glyph} size={14} tone={mark.tone} />
-<Stack direction="column" grow fid={`branch-${row.name}`}>
-  <Text tone="tx" size="sm" mono fontSize="var(--fs-12)" leading="tight" truncate>{row.name}</Text>
+<Stack direction="column" grow>
+  <Text fid={`branch-${row.name}`} tone="tx" size="sm" mono fontSize="var(--fs-12)" leading="tight" truncate>{row.name}</Text>
   {#if merged}
     <Text size="xs" tone="di" leading="tight" truncate>
       <Text size="xs" tone="agent-soft" leading="tight">{t("newSession.branchMergedInto", { base: defaultBranch })}</Text>{t("newSession.branchToDelete")}

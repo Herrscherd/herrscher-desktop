@@ -6,6 +6,7 @@ import {
   ArrowUp,
   FolderTree,
   GitPullRequest,
+  Grid,
   Icon,
   IconButton,
   InlineField,
@@ -26,7 +27,7 @@ import {
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
 import { Attachments } from "../model/attachments.svelte";
-import { branchProjectOf } from "../model/branchChoices";
+import { branchLoadDelay, branchProjectOf } from "../model/branchChoices";
 import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadModels, loadSkills } from "../model/creation";
@@ -36,6 +37,7 @@ import { issueNamedIn } from "../model/forge";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import { isLaunchKey } from "../model/launchKey";
+import type { Listing } from "../model/listing";
 import { type ModelOption, modelByKey, modelKey } from "../model/models";
 import {
   approvalModeOf,
@@ -97,11 +99,10 @@ let shared = $state(false);
 let host = $state(seed?.host ?? "");
 let gateways = $state<string[]>(seed?.gateways ?? []);
 let gatewayChoices = $state<GatewayCheck[]>([]);
-let skills = $state<SkillOption[]>([]);
+let skills = $state.raw<Listing<SkillOption> | null>(null);
 let costCap = $state(seed?.costCap ?? "");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
-const projectDebounceMs = 300;
 let listingFailure = $state<Failure | null>(null);
 let branchDeleteFailure = $state<BranchDeleteNotice | null>(null);
 let launching = $state(false);
@@ -171,15 +172,19 @@ async function deleteBranch(call: VerbCall) {
 
 $effect(() => {
   const name = branchProject;
-  untrack(() => {
+  const delay = untrack(() => {
     choices.clear(name);
+    return branchLoadDelay(
+      name,
+      projects.map((row) => row.name),
+    );
   });
   if (name === "") {
     return;
   }
   const timer = setTimeout(() => {
     void choices.load();
-  }, projectDebounceMs);
+  }, delay);
   return () => clearTimeout(timer);
 });
 
@@ -206,9 +211,9 @@ async function loadChoices() {
   if (gatewayReading.ok) {
     gatewayChoices = gatewayReading.value;
   }
-  if (skillListing.ok) {
-    skills = offeredSkills(skillListing.items);
-  }
+  skills = skillListing.ok
+    ? { ok: true, items: offeredSkills(skillListing.items) }
+    : skillListing;
   if (modelListing.ok) {
     models = modelListing.items;
   } else {
@@ -385,27 +390,23 @@ function onPromptKeydown(event: KeyboardEvent) {
         />
       {/if}
     </Stack>
-    {#if choices.issues.length > 0 || skills.length > 0}
-      <Stack direction="row" gap={3} align="stretch">
-        {#if choices.issues.length > 0}
-          <IssueCard
-            issues={choices.issues}
-            {workspace}
-            onpick={({ title, number }) => {
-              prompt = t("newSession.issuePrompt", { title, number });
-            }}
-          />
-        {/if}
-        {#if skills.length > 0}
-          <SkillCard
-            {skills}
-            onpick={(skill) => {
-              prompt = `/${skill.label} `;
-            }}
-          />
-        {/if}
-      </Stack>
-    {/if}
+    <Grid gap={3} pair={branchProject !== ""}>
+      {#if branchProject !== ""}
+        <IssueCard
+          listing={choices.issueListing}
+          {workspace}
+          onpick={({ title, number }) => {
+            prompt = t("newSession.issuePrompt", { title, number });
+          }}
+        />
+      {/if}
+      <SkillCard
+        listing={skills}
+        onpick={(skill) => {
+          prompt = `/${skill.label} `;
+        }}
+      />
+    </Grid>
     {#if !isCostCap(costCap)}
       <Text size="xs" tone="err">{t("newSession.costCapInvalid")}</Text>
     {/if}

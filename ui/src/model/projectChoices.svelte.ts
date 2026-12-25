@@ -4,7 +4,7 @@ import { type BranchChoices, branchPickerStatus, projectLoader } from "./branchC
 import type { BranchSources } from "./branchSuggestions";
 import { loadBranches, loadIssues, loadPulls, loadWorktrees } from "./creation";
 import type { ForgeIssue, ForgePull } from "./forge";
-import type { Listing } from "./listing";
+import { itemsOf, type Listing } from "./listing";
 import type { WorktreeRow } from "./worktrees";
 
 export class ProjectChoices {
@@ -15,6 +15,7 @@ export class ProjectChoices {
   #pulls = $state.raw<Listing<ForgePull> | null>(null);
 
   readonly status = $derived(branchPickerStatus(this.#project, this.#branches));
+  readonly issueListing = $derived(this.#issues);
   readonly issues = $derived(itemsOf(this.#issues));
   readonly sources = $derived.by<BranchSources | null>(() =>
     this.#branches?.ok
@@ -72,10 +73,6 @@ export class ProjectChoices {
     const project = this.#project;
     await Promise.all(this.#loaders.map((loader) => loader.request(project)));
   }
-}
-
-function itemsOf<T>(listing: Listing<T> | null): readonly T[] {
-  return listing?.ok ? listing.items : [];
 }
 
 function breakdownOf(listing: Listing<unknown> | null): Failure | null {

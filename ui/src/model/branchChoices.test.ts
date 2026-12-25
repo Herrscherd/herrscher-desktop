@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BranchChoices,
   branchListMessage,
+  branchLoadDelay,
   branchPickerStatus,
   branchProjectOf,
   projectLoader,
@@ -135,5 +136,14 @@ describe("branchListMessage", () => {
 
   it("says nothing above branches", () => {
     expect(branchListMessage("ready", "fix/st", 2)).toBeNull();
+  });
+});
+
+describe("branchLoadDelay", () => {
+  const known = ["acme/app"];
+
+  it("loads a listed project at once and waits for the end of a typed one", () => {
+    expect(branchLoadDelay("acme/app", known)).toBe(0);
+    expect(branchLoadDelay("acme/ap", known)).toBeGreaterThan(0);
   });
 });
