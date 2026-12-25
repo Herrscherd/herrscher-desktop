@@ -10,7 +10,7 @@ let { open, size = 12 }: Props = $props();
 </script>
 
 <span class="chevron" data-open={open}>
-  <ChevronDown {size} aria-hidden="true" />
+  <ChevronDown {size} strokeWidth={1.75} aria-hidden="true" />
 </span>
 
 <style>

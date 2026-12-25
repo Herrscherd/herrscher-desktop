@@ -42,7 +42,7 @@ let {
   {onclick}
 >
   <span class="glyph" style:color>
-    <Icon {glyph} size={branch === undefined ? 15 : 13} strokeWidth={glyph === Hash ? 2 : 1.75} />
+    <Icon {glyph} size={branch === undefined ? 15 : 13} strokeWidth={2} />
   </span>
   <span class="label">{label}</span>
   {#if trailing !== undefined}
@@ -120,7 +120,7 @@ let {
 
   .thread.branch.last::before {
     bottom: auto;
-    height: 5px;
+    height: 14px;
   }
 
   .thread.branch.last::after {

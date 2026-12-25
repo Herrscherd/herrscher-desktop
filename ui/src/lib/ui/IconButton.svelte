@@ -80,6 +80,11 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
     cursor: default;
   }
 
+  .icon-button[data-variant="plain"]:disabled {
+    opacity: 1;
+    color: var(--rail-add);
+  }
+
   .icon-button[data-size="sm"] {
     width: 24px;
     height: 24px;

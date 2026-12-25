@@ -77,6 +77,5 @@ let { name, detail, letter, fill, label, expanded, controls, onclick }: Props = 
   .detail {
     color: var(--di);
     font-size: var(--fs-11);
-    font-variant-numeric: tabular-nums;
   }
 </style>

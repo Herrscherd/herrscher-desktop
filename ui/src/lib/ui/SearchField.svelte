@@ -98,7 +98,7 @@ function clearOnEscape(event: KeyboardEvent) {
 
   .hint {
     display: inline-flex;
-    gap: var(--space-2);
+    gap: calc(var(--space-7) + var(--space-2));
     flex: none;
   }
 

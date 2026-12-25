@@ -28,12 +28,12 @@ let { glyph, trailing = "", children }: Props = $props();
     height: 24px;
     color: var(--mu);
     font-size: var(--fs-12);
+    line-height: 1.55;
   }
 
   .glyph {
     display: inline-flex;
     flex: none;
-    color: var(--di);
   }
 
   .label {
@@ -48,5 +48,6 @@ let { glyph, trailing = "", children }: Props = $props();
     flex: none;
     color: var(--di);
     font-size: var(--fs-11);
+    font-variant-numeric: tabular-nums;
   }
 </style>

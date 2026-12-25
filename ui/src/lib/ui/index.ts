@@ -61,6 +61,7 @@ export { default as ListItem } from "./ListItem.svelte";
 export { default as LiveStatus } from "./LiveStatus.svelte";
 export { default as LogoTile } from "./LogoTile.svelte";
 export { ListboxState } from "./listboxState.svelte";
+export { default as Marker } from "./Marker.svelte";
 export { default as Mention } from "./Mention.svelte";
 export { default as MenuItem } from "./MenuItem.svelte";
 export { default as MenuList } from "./MenuList.svelte";

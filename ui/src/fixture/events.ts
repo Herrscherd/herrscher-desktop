@@ -60,7 +60,7 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
     human(
       "Shan",
       "@schema-draft garde `legacy.status_v1` en déprécié pour une version, on le retire avec la migration.",
-      at(14, 8),
+      at(14, 8, 10),
       "discord",
     ),
     chunk(

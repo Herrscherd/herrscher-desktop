@@ -183,7 +183,6 @@ onDestroy(() => salon.close());
         : projectMonogram(projectMarkOf(parentSession.project, workspace.projects))}
       project={parentSession.project === "" ? t("session.noProject") : parentSession.project}
       title={titleOf(parentSession)}
-      quiet
     />
     {#if !threadShown}
       <Stack direction="row" marginCss="0 0 0 var(--space-8)"><Segmented
@@ -201,7 +200,7 @@ onDestroy(() => salon.close());
       /></Stack>
     {/if}
     {#if workspace.awaitingApproval(parent)}
-      <Stack direction="row" marginCss="0 0 0 var(--space-4)"><Chip tone="warn" icon={Shield}>{t("subagents.awaiting")}</Chip></Stack>
+      <Stack direction="row" marginCss="0 0 0 var(--space-4)"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
     {/if}
     <Spacer />
     <SessionActions

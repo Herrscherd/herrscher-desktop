@@ -134,7 +134,7 @@ function presenceText(human: HumanPresence): string {
     </LabelGroup>
   {/if}
   {#if gateways.length > 0}
-    <Stack marginCss="var(--space-10) 0"><Separator /></Stack>
+    <Stack marginCss="var(--space-12) 0"><Separator /></Stack>
     <Card paddingCss="var(--space-10) var(--space-12)" gapCss="var(--space-6)" fontSize="var(--fs-12)">
       <Stack direction="row" align="center" gap={2}>
         <Icon glyph={Eye} size={13} tone="mu" />

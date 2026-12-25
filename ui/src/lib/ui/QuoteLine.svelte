@@ -26,6 +26,7 @@ let { label, name, letter, fill, ink, mark = null, text }: Props = $props();
     display: flex;
     align-items: center;
     gap: var(--space-4);
+    padding-left: var(--space-1);
     margin: 0 0 var(--space-2) var(--space-44);
     color: var(--di);
     font-size: var(--fs-11-5);

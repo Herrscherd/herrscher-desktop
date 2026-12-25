@@ -14,6 +14,7 @@ import {
   IconButton,
   Laptop,
   ListItem,
+  Marker,
   Pin,
   PinOff,
   RowWithAction,
@@ -86,39 +87,39 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
         <Text size="caption" tone="di" truncate>{project}</Text>
         <Spacer />
-        {#if pullRequest?.showsCiFailed}
-          <Stack direction="row" gapCss="var(--space-4)" align="center">
+        <Stack direction="row" gapCss="var(--space-4)" align="center">
+          {#if pullRequest?.showsCiFailed}
             <Icon glyph={CircleAlert} size={12} strokeWidth={2} tone="ci-failed" />
             <Text size="caption" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
-          </Stack>
-        {:else if badge.kind === "awaiting"}
-          <Icon glyph={Shield} size={12} strokeWidth={2} tone="warn" />
-          <Text size="caption" tone="warn" numeric truncate>
-            {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
-          </Text>
-        {:else if working}
-          <Icon glyph={CircleDashed} size={12} strokeWidth={2} tone="info" />
-          {#if elapsedText !== ""}
-            <Text size="caption" tone="info" numeric truncate title={elapsedTitle}>{elapsedText}</Text>
-          {/if}
-        {:else if badge.kind === "paused"}
-          <Icon glyph={CirclePause} size={12} tone="warn" />
-          {#if isCapPause(session)}
-            <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
+          {:else if badge.kind === "awaiting"}
+            <Icon glyph={Shield} size={12} strokeWidth={2} tone="warn" />
+            <Text size="caption" tone="warn" truncate>
+              {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
+            </Text>
+          {:else if working}
+            <Icon glyph={CircleDashed} size={12} strokeWidth={2} tone="info" />
+            {#if elapsedText !== ""}
+              <Text size="caption" tone="info" truncate title={elapsedTitle}>{elapsedText}</Text>
+            {/if}
+          {:else if badge.kind === "paused"}
+            <Icon glyph={CirclePause} size={12} tone="warn" />
+            {#if isCapPause(session)}
+              <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
+            {:else if elapsedText !== ""}
+              <Text size="caption" tone="warn" truncate title={elapsedTitle}>{elapsedText}</Text>
+            {/if}
+          {:else if badge.kind === "unknown"}
+            <StatusMark
+              glyph={CircleQuestionMark}
+              tone="mu"
+              textTone="mu"
+              label={t("status.unknown")}
+              compact
+            />
           {:else if elapsedText !== ""}
-            <Text size="caption" tone="warn" numeric truncate title={elapsedTitle}>{elapsedText}</Text>
+            <Text size="caption" tone="di" truncate title={elapsedTitle}>{elapsedText}</Text>
           {/if}
-        {:else if badge.kind === "unknown"}
-          <StatusMark
-            glyph={CircleQuestionMark}
-            tone="mu"
-            textTone="mu"
-            label={t("status.unknown")}
-            compact
-          />
-        {:else if elapsedText !== ""}
-          <Text size="caption" tone="di" numeric truncate title={elapsedTitle}>{elapsedText}</Text>
-        {/if}
+        </Stack>
       </Stack>
       <Text tone={active ? "title-active" : "title"} weight={active ? 500 : 400} lineHeight="var(--lh-19)" truncate>{title}</Text>
       <Stack direction="row" gapCss="var(--space-7)" align="center" height="var(--size-17)">
@@ -130,29 +131,28 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
           <Spacer />
         {/if}
         {#if subagents > 0}
-          <Stack fid={fid("agents")} direction="row" minWidthCss="max-content" gapCss="var(--space-3)" align="center">
-            <Icon glyph={Bot} size={12} tone="agent" />
-            <Text size="xs" tone="agent" numeric>{subagents}</Text>
-          </Stack>
+          <Marker fid={fid("agents")} tone="agent" text={String(subagents)}>
+            {#snippet icon()}<Icon glyph={Bot} size={12} />{/snippet}
+          </Marker>
         {/if}
         {#if pullRequest?.number}
-          <Stack fid={fid("pr")} direction="row" minWidthCss="max-content" gapCss="var(--space-3)" align="center">
-            <Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />
-            <Text size="xs" tone="di" numeric>{pullRequest.number}</Text>
-          </Stack>
+          <Marker fid={fid("pr")} text={pullRequest.number}>
+            {#snippet icon()}<Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />{/snippet}
+          </Marker>
         {/if}
         {#if session.issue !== null}
-          <Stack fid={fid("issue")} direction="row" minWidthCss="max-content" gapCss="var(--space-3)" align="center">
-            <Icon glyph={CircleDot} size={12} tone="sage" />
-            <Text size="xs" tone="di" numeric>#{session.issue.number}</Text>
-          </Stack>
+          <Marker fid={fid("issue")} text={`#${session.issue.number}`}>
+            {#snippet icon()}<Icon glyph={CircleDot} size={12} tone="sage" />{/snippet}
+          </Marker>
         {/if}
         {#each session.gateways as gateway (gateway)}
           <GatewayMark svg={registry.brandMark(gateway)} size={11} tone="di" label={t("gateway.named", { name: gateway })} />
         {/each}
-        <Stack fid={fid("host")} direction="row" minWidthCss="max-content" align="center">
-          <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} title={hostLabel} />
-        </Stack>
+        <Marker fid={fid("host")}>
+          {#snippet icon()}
+            <Icon glyph={session.host === "" ? Laptop : Server} size={12} label={hostLabel} title={hostLabel} />
+          {/snippet}
+        </Marker>
         {#if agentMark !== null}
           <SvgMark svg={agentMark} size={11} label={session.agent} />
         {/if}

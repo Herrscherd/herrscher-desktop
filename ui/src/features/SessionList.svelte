@@ -126,8 +126,8 @@ let liveOnly = $state(false);
 
 <Sidebar label={t("sessions.label")} {overlay} width={288} fid="sous-agents-sidebar">
   {#snippet header()}
-    <IconButton glyph={PanelLeft} label={t("sessions.hide")} onclick={onhide} />
-    <Text weight={600} tone="fg">{t("sidebar.brand")}</Text>
+    <IconButton glyph={PanelLeft} glyphSize={16} label={t("sessions.hide")} onclick={onhide} />
+    <Text weight={600} tone="fg" fontSize="var(--fs-13-5)" tracking="tight" paddingCss="0 0 0 var(--space-2)">{t("sidebar.brand")}</Text>
     {#if version !== ""}
       <Chip size="xs">{version}</Chip>
     {/if}
@@ -138,6 +138,7 @@ let liveOnly = $state(false);
   {/snippet}
   <Stack direction="row" align="center" gapCss="var(--space-2)" paddingCss="0 var(--space-8) var(--space-4)">
     <SearchField
+      raised
       bind:value={query}
       bind:ref={search}
       label={t("sessions.searchLabel")}

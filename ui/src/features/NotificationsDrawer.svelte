@@ -35,6 +35,7 @@ function close() {
   width={404}
   align="start"
   fixed
+  hugging
   onclose={close}
 >
   {#snippet trigger()}

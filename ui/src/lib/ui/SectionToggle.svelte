@@ -36,7 +36,7 @@ const id = $props.id();
       <span class="count">{count}</span>
     {/if}
     {#if icon === undefined || variant === "row"}
-      <DisclosureChevron {open} size={variant === "row" ? 13 : 12} />
+      <span class="fold"><DisclosureChevron {open} size={variant === "row" ? 13 : 12} /></span>
     {/if}
   </button>
   {#if open}
@@ -89,6 +89,10 @@ const id = $props.id();
 
   .toggle.row:hover {
     background: var(--hover);
+  }
+
+  .toggle.row .fold {
+    display: inline-flex;
   }
 
   .toggle.row .icon {
