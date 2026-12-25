@@ -60,7 +60,7 @@ const examples: Record<EventType, Record<string, unknown>> = {
   project: { ...envelope, t: "project", project: "boutique" },
   backend_notice: { ...envelope, t: "backend_notice", value: "42" },
   input: { ...envelope, t: "input", value: "queued" },
-  human: { ...envelope, t: "human", who: "shan", text: "corrige", attachments: ["a.png"] },
+  human: { ...envelope, t: "human", who: "alice", text: "corrige", attachments: ["a.png"] },
   paused: { ...envelope, t: "paused" },
   interrupt: { ...envelope, t: "interrupt" },
   pick: { ...envelope, t: "pick", value: "1" },
@@ -247,7 +247,7 @@ describe("typed payloads", () => {
   });
 
   it("reads the attachments of a human frame", () => {
-    expect(decodedFrameOf(examples.human)).toMatchObject({ who: "shan", attachments: ["a.png"] });
+    expect(decodedFrameOf(examples.human)).toMatchObject({ who: "alice", attachments: ["a.png"] });
   });
 
   it("reads the menu options from its embedded JSON", () => {
@@ -297,7 +297,7 @@ describe("typed payloads", () => {
     const raw = {
       ...envelope,
       t: "human",
-      who: "shan",
+      who: "alice",
       text: "salut",
       attachments: [],
       origin: "discord",

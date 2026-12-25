@@ -10,12 +10,12 @@ interface Props extends Fidable {
   placeholder: string;
   width?: number;
   height?: string;
-  raised?: boolean;
+  iconSize?: 13 | 14;
   hint?: Snippet;
   ref?: HTMLInputElement | null;
 }
 
-let { fid = undefined, value = $bindable(""), label, placeholder, width, height = undefined, raised = false, hint, ref = $bindable(null) }: Props = $props();
+let { fid = undefined, value = $bindable(""), label, placeholder, width, height = undefined, iconSize = 14, hint, ref = $bindable(null) }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -25,17 +25,16 @@ function clearOnEscape(event: KeyboardEvent) {
 }
 </script>
 
-<div
+<label
   class="search"
   class:sized={height !== undefined}
-  class:raised
   data-fid={fid}
   style:width={width === undefined ? undefined : `${width}px`}
   style:flex={width === undefined ? undefined : "none"}
   style:height={height}
   style:max-height={height}
 >
-  <Icon glyph={Search} size={14} tone="di" />
+  <Icon glyph={Search} size={iconSize} tone="di" />
   <input
     class="field"
     type="search"
@@ -46,12 +45,11 @@ function clearOnEscape(event: KeyboardEvent) {
     bind:value
     bind:this={ref}
     onkeydown={clearOnEscape}
-    style:height={height === undefined ? undefined : "100%"}
   />
   {#if hint !== undefined}
     <span class="hint">{@render hint()}</span>
   {/if}
-</div>
+</label>
 
 <style>
   .search {
@@ -87,17 +85,12 @@ function clearOnEscape(event: KeyboardEvent) {
   .field {
     flex: 1 1 auto;
     min-width: 0;
-    height: 100%;
     padding: 0;
     border: 0;
     outline: none;
     background: none;
     color: var(--tx);
     font: inherit;
-  }
-
-  .search.raised .field {
-    padding-bottom: var(--space-1);
   }
 
   .hint {

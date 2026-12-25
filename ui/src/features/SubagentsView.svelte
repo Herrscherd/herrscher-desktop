@@ -31,9 +31,9 @@ import {
   X,
 } from "../lib/ui";
 import { agentPaints, channelRows, paintFor } from "../model/channel";
+import type { ChannelDraft } from "../model/channelDraft.svelte";
 import { backstageItems, type Cast, channelItems, humansOf, sessionVoice, writingNames } from "../model/channelFeed";
 import { loadModels } from "../model/creation";
-import type { Draft } from "../model/draft.svelte";
 import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
 import { defaultAccountOf } from "../model/health";
@@ -47,7 +47,7 @@ import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
 import { parentChain, type SideTab, subagentIn, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
-import { canBeStopped, threadRows, threadState } from "../model/threads";
+import { canBeStopped, leadState, threadRows, threadState } from "../model/threads";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
@@ -178,10 +178,13 @@ const linkStates = $derived(followed.map((name) => salon.links[name]));
 const principalState = $derived(
   parentSession === null
     ? "unknown"
-    : threadState(parentSession, {
-        overview: workspace.overviewOf(parent)?.state ?? null,
-        awaiting: workspace.approvals.some((approval) => approval.session === parent),
-      }),
+    : leadState(
+        threadState(parentSession, {
+          overview: workspace.overviewOf(parent)?.state ?? null,
+          awaiting: workspace.approvals.some((approval) => approval.session === parent),
+        }),
+        threads,
+      ),
 );
 
 $effect(() => {
@@ -296,7 +299,7 @@ onDestroy(() => salon.close());
 {#snippet channelComposer(
   channel: string,
   fallback: string,
-  draft: Draft,
+  draft: ChannelDraft,
   disabled: boolean,
   escalatesToPrincipal = false,
 )}
@@ -309,6 +312,8 @@ onDestroy(() => salon.close());
       {escalatesToPrincipal}
       {disabled}
       ondeliver={(text, recipients) => workspace.sendToChannel(draft, text, recipients)}
+      onresend={(undelivered) => workspace.resend(draft, undelivered)}
+      ongiveup={(undelivered) => workspace.giveUp(draft, undelivered)}
     />
   {/key}
 {/snippet}

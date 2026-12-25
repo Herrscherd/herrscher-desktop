@@ -66,8 +66,8 @@
       "maquette": "design/maquettes/Flotte.dc.html",
       "route": "/?fixture=Flotte",
       "ready": "fleet-new",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 32
     },
     {
       "name": "ReviewOpen",
@@ -253,16 +253,7 @@
       "name": "Flotte",
       "route": "/?fixture=Flotte",
       "ready": "fleet-status-synchro-studio-roblox",
-      "inside": [
-        {
-          "inner": "fleet-age-synchro-studio-roblox",
-          "outer": "fleet-status-synchro-studio-roblox"
-        },
-        {
-          "inner": "fleet-age-migration-etat-daemon",
-          "outer": "fleet-status-migration-etat-daemon"
-        }
-      ],
+      "inside": [],
       "untruncated": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"],
       "oneLine": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"]
     },

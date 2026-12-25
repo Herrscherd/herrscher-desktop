@@ -2,7 +2,8 @@
 import { tick } from "svelte";
 import { useLocale } from "../../i18n/context";
 import Button from "./Button.svelte";
-import { ChevronDown } from "./icons";
+import type { Fidable } from "./fid";
+import { ChevronDown, type IconGlyph } from "./icons";
 import Listbox from "./Listbox.svelte";
 import ListboxOption from "./ListboxOption.svelte";
 import { ListboxState } from "./listboxState.svelte";
@@ -13,16 +14,18 @@ interface Option {
   label: string;
 }
 
-interface Props {
+interface Props extends Fidable {
   label: string;
   prefix?: string | undefined;
   options: readonly Option[];
   value: Value;
   align?: "start" | "end";
+  icon?: IconGlyph | undefined;
+  resting?: Value | undefined;
   onselect: (value: Value) => void;
 }
 
-let { label, prefix, options, value, align = "start", onselect }: Props = $props();
+let { label, prefix, options, value, align = "start", icon = undefined, resting = undefined, fid = undefined, onselect }: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
@@ -30,6 +33,7 @@ const listbox = new ListboxState();
 let open = $state(false);
 let wrapper: HTMLDivElement | undefined = $state();
 const chosen = $derived(options.find((option) => option.value === value)?.label ?? value);
+const rested = $derived(prefix !== undefined && value === resting);
 
 function close() {
   open = false;
@@ -54,18 +58,27 @@ function choose(option: Option) {
   {#snippet trigger()}
     <Button
       size="sm"
-      iconEnd={ChevronDown}
+      variant={icon === undefined ? "outline" : "ghost"}
+      {icon}
+      iconSize={12}
+      {fid}
+      iconEnd={icon === undefined ? ChevronDown : undefined}
       iconEndSize={11}
+      iconEndTone="di"
       label={prefix === undefined ? t("value.labelled", { label, value: chosen }) : `${prefix} ${chosen}`}
       popup="listbox"
       expanded={open}
       controls={`${uid}-list`}
       onclick={toggle}
     >
-      {#if prefix !== undefined}
-        <span class="prefix">{prefix}</span>
+      {#if rested}
+        {prefix}
+      {:else}
+        {#if prefix !== undefined}
+          <span class="prefix">{prefix}</span>
+        {/if}
+        {chosen}
       {/if}
-      {chosen}
     </Button>
   {/snippet}
   <div class="options">

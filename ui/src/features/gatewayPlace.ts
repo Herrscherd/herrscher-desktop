@@ -10,3 +10,8 @@ export interface GatewayPlace {
 export function gatewayPlace(checks: readonly GatewayCheck[], gateway: string): GatewayPlace {
   return titleParts(gatewayTitle(checks, gateway, gatewayLabel(gateway)));
 }
+
+export function gatewayPlaceName(checks: readonly GatewayCheck[], gateway: string): string {
+  const { surface, channel } = gatewayPlace(checks, gateway);
+  return channel.startsWith("#") ? channel : surface;
+}

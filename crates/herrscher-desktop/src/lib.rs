@@ -23,10 +23,12 @@ pub fn run() -> Result<ExitCode, AppError> {
     if let Some(code) = graphics::relaunch_with_safe_renderer() {
         return Ok(code);
     }
+    let staging = attachments::Staging::default();
+    staging.sweep();
     let commands = builder();
     tauri::Builder::default()
         .manage(bridge::Link::default())
-        .manage(attachments::Staging::default())
+        .manage(staging)
         .invoke_handler(commands.invoke_handler())
         .build(tauri::generate_context!())?
         .run(|app, event| {

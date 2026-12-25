@@ -1,12 +1,17 @@
 export const popoverEdgeGap = 8;
-const anchorGap = 6;
+const popoverAnchorGap = 6;
 
 interface AnchorSpan {
   top: number;
   bottom: number;
 }
 
-export function popoverTop(anchor: AnchorSpan, height: number, windowHeight: number): number {
+export function popoverTop(
+  anchor: AnchorSpan,
+  height: number,
+  windowHeight: number,
+  anchorGap = popoverAnchorGap,
+): number {
   const below = anchor.bottom + anchorGap;
   const lowest = windowHeight - height - popoverEdgeGap;
   if (below <= lowest) {

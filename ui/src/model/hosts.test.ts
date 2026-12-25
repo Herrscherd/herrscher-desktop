@@ -4,6 +4,7 @@ import { argvOfCall } from "../verbs/call";
 import {
   allowAllProjectsCall,
   allowProjectsCall,
+  awakeHosts,
   checkHostCall,
   cpuPercent,
   draftFingerprint,
@@ -12,25 +13,25 @@ import {
   hostAddCall,
   hostAddCommand,
   hostDraftReady,
+  hostPriceText,
   hostProvisionCall,
   hostRemoveCall,
+  hostStanding,
+  hostStartCall,
   hostState,
   hostStateLook,
   hostTable,
   hostTrustCommands,
   isHostMissing,
   loadRatio,
-  loadText,
   localHost,
   measuredAgoText,
   measuredLoadRatio,
-  measuredLoadText,
   measuredRamPercent,
   memoryText,
   memoryUsageText,
   memoryUsedPercent,
   parseHostRows,
-  reachLookOf,
   remoteHostsOf,
   sessionMoveCall,
   sessionsLabel,
@@ -63,6 +64,11 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     whenFull: "refuse",
     projects: [],
     allProjects: false,
+    sessions: null,
+    ephemeral: false,
+    hourlyPrice: null,
+    startAt: null,
+    startable: false,
     ...overrides,
   };
 }
@@ -94,6 +100,11 @@ describe("parseHostRows", () => {
         whenFull: "refuse",
         projects: [],
         allProjects: false,
+        sessions: null,
+        ephemeral: false,
+        hourlyPrice: null,
+        startAt: null,
+        startable: false,
       },
     ]);
   });
@@ -140,6 +151,11 @@ describe("parseHostRows", () => {
         whenFull: "refuse",
         projects: [],
         allProjects: false,
+        sessions: null,
+        ephemeral: false,
+        hourlyPrice: null,
+        startAt: null,
+        startable: false,
       },
     ]);
   });
@@ -200,6 +216,20 @@ describe("hostTable", () => {
 
   it("lists the local machine alone when no remote host is registered", () => {
     expect(hostTable([])).toEqual([localHost()]);
+  });
+
+  it("shows the local machine the daemon measures, once, under its own name", () => {
+    const hosts =
+      parseHostRows(
+        JSON.stringify([
+          { name: "build1", ssh: "deploy@build1" },
+          { name: "poste", local: true, cores: 8, load: 2 },
+        ]),
+      ) ?? [];
+    expect(hostTable(hosts).map(({ name, cores }) => ({ name, cores }))).toEqual([
+      { name: "local", cores: 8 },
+      { name: "build1", cores: null },
+    ]);
   });
 
   it("does not reorder the list it was given", () => {
@@ -316,47 +346,111 @@ const now = Date.parse("2026-12-16T12:00:00Z");
 const checkedAt = Date.parse("2026-12-15T08:00:00Z");
 const threeDaysAgo = now - 3 * 24 * 60 * 60 * 1000;
 
-describe("reachLookOf", () => {
-  it("shows a reachable remote host in the success tone", () => {
-    expect(reachLookOf(remote({ reachable: true, reachableAt: checkedAt }))).toEqual({
-      key: "fleet.hosts.reachable",
-      tone: "ok",
+describe("hostStanding", () => {
+  it.each([
+    ["the local machine", localHost(), "hosts.state.online", true],
+    [
+      "a reachable host",
+      remote({ reachable: true, reachableAt: checkedAt }),
+      "fleet.hosts.reachable",
+      true,
+    ],
+    [
+      "a host whose last probe is old",
+      remote({ reachable: true, reachableAt: threeDaysAgo }),
+      "fleet.hosts.reachable",
+      true,
+    ],
+    [
+      "an unreachable host",
+      remote({ reachable: false, reachableAt: checkedAt }),
+      "fleet.hosts.unreachable",
+      false,
+    ],
+    ["a host never probed", remote(), "hosts.state.unchecked", true],
+    [
+      "a host whose probe carries no date",
+      remote({ reachable: false }),
+      "hosts.state.unchecked",
+      true,
+    ],
+    [
+      "a host whose key changed",
+      remote({ keyChanged: true, reachable: true, reachableAt: checkedAt }),
+      "hosts.state.keyChanged",
+      false,
+    ],
+    [
+      "an ephemeral host that is not started",
+      remote({ ephemeral: true }),
+      "fleet.hosts.offline",
+      false,
+    ],
+    [
+      "an ephemeral host that runs",
+      remote({ ephemeral: true, startAt: checkedAt, reachable: true, reachableAt: checkedAt }),
+      "fleet.hosts.reachable",
+      true,
+    ],
+  ])("states %s", (_name, host, key, up) => {
+    expect(hostStanding(host, true)).toMatchObject({ key, up });
+  });
+
+  it("shows the local machine down while the daemon does not answer", () => {
+    expect(hostStanding(localHost(), false)).toMatchObject({
+      key: "fleet.hosts.offline",
+      up: false,
+    });
+  });
+});
+
+describe("hosts started on demand", () => {
+  it("reads the price, the start and the right to start an ephemeral host", () => {
+    const [host] =
+      parseHostRows(
+        remoteJson({
+          ephemeral: true,
+          hourlyprice: { amount: "0.31", currency: "USD" },
+          startat: "2026-12-15T08:00:00Z",
+          startable: true,
+        }),
+      ) ?? [];
+    expect(host).toMatchObject({
+      ephemeral: true,
+      hourlyPrice: { amount: 0.31, currency: "USD" },
+      startAt: checkedAt,
+      startable: true,
     });
   });
 
-  it("shows an unreachable remote host in the error tone", () => {
-    expect(reachLookOf(remote({ reachable: false, reachableAt: checkedAt }))).toEqual({
-      key: "fleet.hosts.unreachable",
-      tone: "err",
-    });
+  it("keeps the price unknown when its amount or its currency is unreadable", () => {
+    for (const hourlyprice of [
+      { amount: "", currency: "USD" },
+      { amount: "x", currency: "USD" },
+      { amount: "0.31", currency: "dollars" },
+    ]) {
+      expect(parseHostRows(remoteJson({ hourlyprice }))?.[0]?.hourlyPrice).toBeNull();
+    }
   });
 
-  it("shows no reachability when the daemon never dated the probe, even if it reports one", () => {
-    expect(reachLookOf(remote({ reachable: true, reachableAt: null }))).toBeNull();
-    expect(reachLookOf(remote({ reachable: false, reachableAt: null }))).toBeNull();
+  it("writes the hourly price in its own currency", () => {
+    const priced = (currency: string) => remote({ hourlyPrice: { amount: 0.31, currency } });
+    expect(hostPriceText(priced("USD"), "fr")).toBe("$0.31");
+    expect(hostPriceText(priced("EUR"), "en")).toBe("€0.31");
+    expect(hostPriceText(remote(), "fr")).toBeNull();
   });
 
-  it("keeps an old probe outcome visible, so its date can say how old it is", () => {
-    expect(reachLookOf(remote({ reachable: true, reachableAt: threeDaysAgo }))).toEqual({
-      key: "fleet.hosts.reachable",
-      tone: "ok",
-    });
+  it("counts a host only once it runs", () => {
+    const hosts = [
+      remote(),
+      remote({ name: "asleep", ephemeral: true }),
+      remote({ name: "awake", ephemeral: true, startAt: checkedAt }),
+    ];
+    expect(awakeHosts(hosts).map((host) => host.name)).toEqual(["local", "awake", "build1"]);
   });
 
-  it("shows nothing when the daemon never probed the host", () => {
-    expect(reachLookOf(remote())).toBeNull();
-  });
-
-  it("shows nothing for the local machine", () => {
-    expect(reachLookOf(localHost())).toBeNull();
-  });
-
-  it("shows nothing for the local machine even when it reports reachable", () => {
-    expect(reachLookOf({ ...localHost(), reachable: true })).toBeNull();
-  });
-
-  it("shows nothing for the local machine even when it reports unreachable", () => {
-    expect(reachLookOf({ ...localHost(), reachable: false })).toBeNull();
+  it("starts a host by its name", () => {
+    expect(argvOfCall(hostStartCall("runner-eu"))).toEqual(["host", "start", "--name=runner-eu"]);
   });
 });
 
@@ -392,17 +486,15 @@ describe("measuredRamPercent", () => {
   });
 });
 
-describe("measuredLoadRatio and measuredLoadText", () => {
+describe("measuredLoadRatio", () => {
   it("shows no load when the daemon never dated the load, even with figures", () => {
     const undated = remote({ load: 2.4, cores: 8, loadAt: null });
     expect(measuredLoadRatio(undated)).toBeNull();
-    expect(measuredLoadText(undated, "en")).toBeNull();
   });
 
   it("keeps an old load measure visible, so its date can say how old it is", () => {
     const dated = remote({ load: 2.4, cores: 8, loadAt: threeDaysAgo });
     expect(measuredLoadRatio(dated)).toBe(0.3);
-    expect(measuredLoadText(dated, "en")).toBe("2.4");
     expect(measuredAgoText(threeDaysAgo, now, translator("en"))).toBe("checked 3 d ago");
   });
 });
@@ -460,17 +552,6 @@ describe("hostAddCommand", () => {
     expect(hostAddCommand(translator("en"))).toBe(
       "herrscher host add --name=<name> --ssh=<target> --workspace=<absolute path> --allow-project=<project>",
     );
-  });
-});
-
-describe("loadText", () => {
-  it("has no text when the daemon never read a load", () => {
-    expect(loadText(remote(), "en")).toBeNull();
-  });
-
-  it("formats the one-minute load with at most two decimals in the chosen language", () => {
-    expect(loadText(remote({ load: 0.456 }), "en")).toBe("0.46");
-    expect(loadText(remote({ load: 0.456 }), "fr")).toBe("0,46");
   });
 });
 

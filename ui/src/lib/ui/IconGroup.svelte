@@ -21,7 +21,7 @@ let { label, children }: Props = $props();
 
 <style>
   .icon-group {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--space-4);
   }
