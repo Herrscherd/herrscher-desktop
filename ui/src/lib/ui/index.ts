@@ -1,4 +1,6 @@
 export { default as AccountButton } from "./AccountButton.svelte";
+export type { MenuAction } from "./ActionMenu.svelte";
+export { default as ActionMenu } from "./ActionMenu.svelte";
 export { default as AskBox } from "./AskBox.svelte";
 export { default as AvatarGlyph } from "./AvatarGlyph.svelte";
 export { default as Badge } from "./Badge.svelte";

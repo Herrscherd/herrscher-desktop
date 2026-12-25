@@ -466,6 +466,13 @@ export function shortVendorNameOf(snapshot: HealthSnapshot | null, vendor: strin
   return vendorCheckOf(snapshot, vendor)?.shortName ?? vendorNameOf(snapshot, vendor);
 }
 
+export function accountInUse(
+  snapshot: HealthSnapshot | null,
+  { agent, account }: { agent: string; account: string },
+): string {
+  return account === "" ? defaultAccountOf(snapshot, agent) : account;
+}
+
 export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {
   return (
     snapshot?.checks.find(

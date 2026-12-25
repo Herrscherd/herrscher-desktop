@@ -3,6 +3,8 @@ import type { ToolCallState } from "../protocol/types";
 
 export type FixtureFrame = { t: string } & Record<string, unknown>;
 
+export const mainSession = "hr-286";
+
 function at(hour: number, minute: number, second = 0): number {
   return Date.UTC(2026, 11, 16, hour, minute, second);
 }
@@ -31,8 +33,27 @@ function chunk(text: string, sentAt: number, extras: ChunkExtras = {}): FixtureF
   return { t: "chunk", text, at_ms: sentAt, ...extras };
 }
 
-function reply(text: string, cost: number, sentAt: number): FixtureFrame {
-  return { t: "reply", text, done: true, outcome: "", cost, at_ms: sentAt };
+interface InjectedPart {
+  part: string;
+  tokens: number;
+  items: number;
+}
+
+function reply(
+  text: string,
+  cost: number,
+  sentAt: number,
+  injected: InjectedPart[] = [],
+): FixtureFrame {
+  return {
+    t: "reply",
+    text,
+    done: true,
+    outcome: "",
+    cost,
+    at_ms: sentAt,
+    ...(injected.length === 0 ? {} : { injected }),
+  };
 }
 
 interface FixtureMeasures {
@@ -42,6 +63,7 @@ interface FixtureMeasures {
   results?: number;
   files?: number;
   lines?: number;
+  summary?: string;
 }
 
 type FixtureCell = string | boolean | { text: string; tone: "ok" | "err" };
@@ -89,7 +111,7 @@ const inventoryRequest = human(
 );
 
 export const salonTurns: Record<string, FixtureFrame[]> = {
-  "protocole-client": [
+  [mainSession]: [
     inventoryRequest,
     chunk(
       "Je découpe : @inventaire-tui lit les clients, @schema-draft prépare le schéma dès que la liste est figée. @revue-schema relira à la fin.",
@@ -146,6 +168,9 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
 const kept: FixtureCell = { text: "garder", tone: "ok" };
 const retired: FixtureCell = { text: "retirer", tone: "err" };
 
+const inventoryText =
+  "Le client lit **23 messages**, dont 6 seulement dans le TUI. Trois ne servent plus : je propose de les retirer avec le legacy.";
+
 const inventoryTable: FixtureTable = {
   type: "hx.table",
   title: "Messages lus par les clients",
@@ -192,7 +217,7 @@ function toolRuns(id: string, tools: readonly FixtureTool[]): FixtureFrame[] {
 }
 
 export const threadTurns: Record<string, FixtureFrame[]> = {
-  "protocole-client": [
+  [mainSession]: [
     inventoryRequest,
     ...toolRuns("inventaire", [
       {
@@ -229,11 +254,7 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
         added: 184,
       },
     ]),
-    chunk(
-      "Le client lit **23 messages**, dont 6 seulement dans le TUI. Trois ne servent plus : je propose de les retirer avec le legacy.",
-      at(14, 7),
-      { block: inventoryTable },
-    ),
+    chunk(inventoryText, at(14, 7), { block: inventoryTable }),
     toolStarted("essais", "Bash", "go test ./core/contracts/... -run Schema", at(14, 8)),
   ],
   "inventaire-tui": [
@@ -283,6 +304,83 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
       "@Claude 6 messages dans le TUI, 8 dans le web. `legacy.status_v1` n’est lu que par le TUI, ligne 88.",
       at(14, 6),
     ),
+  ],
+};
+
+export const mainTurns: Record<string, FixtureFrame[]> = {
+  [mainSession]: [
+    inventoryRequest,
+    ...toolRuns("inventaire", [
+      {
+        tool: "Grep",
+        detail: "wire.",
+        from: at(14, 2, 10),
+        to: at(14, 2, 14),
+        paths: ["desktop/", "gateways/"],
+        results: 38,
+      },
+      {
+        tool: "Read",
+        detail: "desktop/tui",
+        from: at(14, 2, 20),
+        to: at(14, 2, 32),
+        files: 4,
+      },
+      {
+        tool: "Read",
+        detail: "desktop/app",
+        from: at(14, 2, 34),
+        to: at(14, 2, 46),
+        files: 2,
+      },
+      {
+        tool: "Read",
+        detail: "gateways/discord",
+        from: at(14, 2, 48),
+        to: at(14, 3, 0),
+        files: 3,
+      },
+      {
+        tool: "Read",
+        detail: "core/contracts",
+        from: at(14, 3, 2),
+        to: at(14, 3, 14),
+        files: 2,
+      },
+      {
+        tool: "Read",
+        detail: "core/contracts/schema",
+        from: at(14, 3, 15),
+        to: at(14, 3, 20),
+        files: 2,
+      },
+      {
+        tool: "Read",
+        detail: "core/contracts/session.go",
+        from: at(14, 3, 21),
+        to: at(14, 3, 26),
+      },
+      {
+        tool: "Agent",
+        detail: "inventaire-tui",
+        from: at(14, 3, 28),
+        to: at(14, 4, 40),
+        summary: "a lu le client TUI",
+      },
+      {
+        tool: "Write",
+        detail: "docs/protocol/inventory.md",
+        from: at(14, 4, 40),
+        to: at(14, 4, 51),
+        added: 184,
+      },
+    ]),
+    chunk(inventoryText, at(14, 7), { block: inventoryTable }),
+    reply("", 0, at(14, 7), [
+      { part: "skills", tokens: 40, items: 5 },
+      { part: "memory", tokens: 2100, items: 12 },
+    ]),
+    toolStarted("essais", "Bash", "go test ./core/contracts/... -run Schema", at(14, 8)),
   ],
 };
 

@@ -26,8 +26,8 @@ function sessionWith(pullRequest: object | null) {
   return listing?.sessions ?? [];
 }
 
-function pullRequest(state: string, checks: string) {
-  return { number: 1, url: "https://github.com/a/b/pull/1", state, draft: false, checks };
+function pullRequest(state: string, checks: string, draft = false) {
+  return { number: 1, url: "https://github.com/a/b/pull/1", state, draft, checks };
 }
 
 describe("the review signal of the rail", () => {
@@ -40,6 +40,12 @@ describe("the review signal of the rail", () => {
     const sessions = sessionWith(pullRequest(state, checks));
     expect(sessions).toHaveLength(1);
     expect(railSignals(sessions, [])["native.review"]?.count).toBe(count);
+  });
+
+  it("counts a draft while its checks have not failed", () => {
+    expect(
+      railSignals(sessionWith(pullRequest("open", "pending", true)), [])["native.review"]?.count,
+    ).toBe(1);
   });
 
   it("ignores a session without a pull request", () => {

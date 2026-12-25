@@ -93,7 +93,7 @@ const blocksByReply = $derived(
 );
 
 const { t } = useLocale();
-const vendorName = shortVendorNames();
+const shortVendorName = shortVendorNames();
 const steps = $derived(stepCount(items));
 const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
 const brands = brandRegistry();
@@ -204,8 +204,8 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
         {#if folded !== null && first !== undefined}
           {@const open = openRuns.has(run.key)}
           <Step
-            glyph={stepGlyph(first.tool)}
-            tone={toolDoneTone(first.tool)}
+            glyph={folded.look.glyph ?? stepGlyph(first.tool)}
+            tone={folded.look.tone ?? toolDoneTone(first.tool)}
             expanded={open}
             onclick={() => toggleRun(run.key)}
           >
@@ -239,7 +239,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
       {:else}
         <SvgMark svg={brand} size={14} />
       {/if}
-      <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : vendorName(agent)}</Text>
+      <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : shortVendorName(agent)}</Text>
       {#if meta !== ""}
         <Text size="xs" tone="di">{meta}</Text>
       {/if}

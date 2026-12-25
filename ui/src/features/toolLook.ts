@@ -16,6 +16,8 @@ import type { StepRun } from "../model/transcript";
 
 export interface FoldedLook {
   key: MessageKey;
+  glyph?: IconGlyph;
+  tone?: Tone;
   threadsKey?: MessageKey;
   countOf: (run: StepRun) => number;
   names: boolean;
@@ -27,6 +29,7 @@ export interface ToolLook {
   verb: MessageKey;
   runningVerb?: MessageKey;
   doneTone?: Tone;
+  subjectTone?: Tone;
   request?: MessageKey;
   folded?: FoldedLook;
 }
@@ -53,11 +56,13 @@ const looks = new Map<string, ToolLook>([
     "Agent",
     {
       glyph: Bot,
-      stepGlyph: Split,
       verb: "tool.agent",
-      doneTone: "agent-soft",
+      doneTone: "agent",
+      subjectTone: "agent-soft",
       folded: {
         key: "tool.agentMany",
+        glyph: Split,
+        tone: "agent-soft",
         threadsKey: "tool.agentThreads",
         countOf: (run) => run.entries.length,
         names: false,
@@ -133,6 +138,10 @@ export function foldedCount(run: StepRun): FoldedRun | null {
   const look = toolLook(run.entries[0]?.tool ?? "").folded;
   const count = look?.countOf(run) ?? 0;
   return look === undefined || count < 2 ? null : { look, count };
+}
+
+export function toolSubjectTone(tool: string): Tone | null {
+  return toolLook(tool).subjectTone ?? null;
 }
 
 export function toolDoneTone(tool: string): Tone {

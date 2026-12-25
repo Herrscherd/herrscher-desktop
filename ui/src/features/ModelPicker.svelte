@@ -2,18 +2,14 @@
 import { useLocale } from "../i18n/context";
 import {
   Button,
-  Check,
   Chip,
-  Icon,
   Listbox,
   ListboxHeading,
   ListboxOption,
   ListboxState,
-  Monogram,
   Picker,
   PickerSearch,
   PickerSplit,
-  SectionLabel,
   Segmented,
   Separator,
   Stack,
@@ -28,9 +24,10 @@ import {
   modelKey,
   vendorsOf,
 } from "../model/models";
-import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
-import { type AccountLimits, maxUsedPercent } from "../model/providers";
+import { chosenAccountOf, shownAccountOf } from "../model/newSession";
+import type { AccountLimits, } from "../model/providers";
 import { vendorNames } from "../model/vendors";
+import AccountRows from "./AccountRows.svelte";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
@@ -55,7 +52,6 @@ interface Row {
   model: ModelOption | null;
 }
 
-const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
 const { t } = useLocale();
 const vendorName = vendorNames();
 const uid = $props.id();
@@ -111,11 +107,6 @@ function toggleEffort(level: Effort) {
 
 function toggleAccount(name: string) {
   account = account === name ? "" : name;
-}
-
-function usedPercentOf(entry: AccountLimits): string {
-  const percent = maxUsedPercent(entry);
-  return percent === null ? "" : `${percent} %`;
 }
 
 function pickVendor(name: string) {
@@ -212,38 +203,7 @@ function pickVendor(name: string) {
           {#if vendorAccounts.length > 0}
             <Separator />
             <Stack direction="column" gap={0}>
-              <SectionLabel inset>
-                {t("newSession.accountHeading")}
-                {#snippet aside()}
-                  <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
-                {/snippet}
-              </SectionLabel>
-              {#each vendorAccounts as entry, index (entry.account)}
-                {#snippet accountMark(letter: string)}
-                  <Monogram
-                    {letter}
-                    size="xs"
-                    tone="account"
-                    fill={accountFills[index % accountFills.length] ?? accountFills[0]}
-                  />
-                {/snippet}
-                <Button
-                  variant="ghost"
-                  size="account"
-                  pressed={account === entry.account}
-                  onclick={() => toggleAccount(entry.account)}
-                >
-                  <BrandMark name={entry.account} size="xs" mark={accountMark} />
-                  <Stack direction="column" gap={0} grow>
-                    <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
-                    <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry, vendorName)}</Text>
-                  </Stack>
-                  <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
-                  {#if account === entry.account}
-                    <Icon glyph={Check} size={13} tone="fg" />
-                  {/if}
-                </Button>
-              {/each}
+              <AccountRows accounts={vendorAccounts} selected={account} onselect={toggleAccount} />
             </Stack>
           {/if}
         </Stack>

@@ -353,6 +353,7 @@ onMount(() => {
       version={workspace.version}
       selected={listSelection.session}
       thread={listSelection.thread}
+      threadsShown={subagentsScreen !== null}
       bind:search={sessionSearch}
       bind:pinned
       {history}

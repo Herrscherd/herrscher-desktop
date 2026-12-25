@@ -44,6 +44,7 @@ export interface ToolMeasures {
   results?: number;
   files?: number;
   lines?: number;
+  summary?: string;
 }
 
 export interface ToolCall extends ToolMeasures {
@@ -240,7 +241,12 @@ function measuresOf(fields: Fields): ToolMeasures {
     }
   }
   const paths = listOf(fields.paths, nullableText);
-  return paths.length === 0 ? measures : { ...measures, paths };
+  const summary = nullableText(fields.summary);
+  return {
+    ...measures,
+    ...(paths.length === 0 ? {} : { paths }),
+    ...(summary === null ? {} : { summary }),
+  };
 }
 
 function toolCallOf(value: unknown): ToolCall | null {

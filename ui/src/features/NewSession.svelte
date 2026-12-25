@@ -50,6 +50,7 @@ import {
   withProject,
 } from "../model/newSession";
 import { projectMarkOf } from "../model/projects";
+import { modeOptions } from "../model/sessionMode";
 import { offeredSkills, type SkillOption } from "../model/skills";
 import type { Workspace } from "../model/workspace.svelte";
 import type { BranchList } from "../model/worktrees";
@@ -138,17 +139,6 @@ const isolationOptions = $derived([
   },
   { value: "shared", label: t("newSession.isolation.shared"), short: t("newSession.isolation.shared") },
 ]);
-const approvalOptions = $derived(
-  approvalModes.map((mode) => {
-    const label = t(`newSession.approval.${mode}`);
-    return {
-      value: mode,
-      label,
-      short: mode === "accept-edits" ? t("newSession.approval.short.accept-edits") : label,
-    };
-  }),
-);
-
 onMount(() => {
   void loadChoices();
 });
@@ -311,7 +301,7 @@ function onPromptKeydown(event: KeyboardEvent) {
             accounts={workspace.usageLimits}
             {models}
           />
-          <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={approvalOptions} icon={Pencil} />
+          <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={modeOptions(approvalModes, t)} icon={Pencil} />
           <HostPicker bind:value={host} hosts={workspace.hostRows} />
         {/snippet}
         {#snippet end()}

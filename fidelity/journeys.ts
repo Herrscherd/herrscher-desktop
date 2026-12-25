@@ -30,7 +30,7 @@ async function openSessionAgents(page: Page, session: string) {
     .first()
     .click();
   const panel = page.getByRole("complementary", { name: "Détails de la session" });
-  await panel.getByRole("button", { name: "Agents", exact: true }).click();
+  await panel.getByRole("radio", { name: "Agents", exact: true }).click();
   await panel.getByText("Ramener dans la session").waitFor({ state: "visible" });
 }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Pencil } from "../lib/ui";
-import { offeredModes, type SessionMode, sessionModeOf } from "../model/sessionMode";
+import { modeOptions, offeredModes, type SessionMode, sessionModeOf } from "../model/sessionMode";
 import ChoicePicker from "./ChoicePicker.svelte";
 
 interface Props {
@@ -12,16 +12,7 @@ interface Props {
 let { mode, onchange }: Props = $props();
 
 const { t } = useLocale();
-const options = $derived(
-  offeredModes(mode).map((offered) => {
-    const label = t(`newSession.approval.${offered}`);
-    return {
-      value: offered,
-      label,
-      short: offered === "accept-edits" ? t("newSession.approval.short.accept-edits") : label,
-    };
-  }),
-);
+const options = $derived(modeOptions(offeredModes(mode), t));
 
 function choose(word: string) {
   const chosen = sessionModeOf(word);

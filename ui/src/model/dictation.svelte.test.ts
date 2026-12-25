@@ -134,6 +134,14 @@ describe("Dictation", () => {
     expect([dictation.failure, dictation.listening]).toEqual([failure, false]);
   });
 
+  it("forgets a refusal once cancelled, so the next session does not show it", () => {
+    const { dictation, recognizer } = listening();
+    recognizer.onerror?.({ error: "not-allowed" });
+    recognizer.onend?.();
+    dictation.cancel();
+    expect(dictation.failure).toBeNull();
+  });
+
   it("says so when the microphone cannot be opened", () => {
     const dictation = new Dictation(BrokenRecognizer);
     dictation.toggle("fr", () => undefined);
