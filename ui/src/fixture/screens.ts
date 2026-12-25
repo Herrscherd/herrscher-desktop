@@ -397,6 +397,19 @@ const localPerson = {
   organisations: [],
 };
 
+const executionDefaults = {
+  wait: "10m0s",
+  wait_min: "1m0s",
+  wait_max: "13m30s",
+  mode: "accept-edits",
+  session_cost: 5,
+  session_cost_max: 1000,
+  day_cost: 25,
+  day_cost_max: 1000,
+  subagents: true,
+  subscriptions: true,
+};
+
 const quietDaemon = {
   "whoami --json": JSON.stringify(localPerson),
   "config get --key=accounts.fallback": "true",
@@ -412,6 +425,7 @@ const quietDaemon = {
   "schedule list --json": "[]",
   "approve list --json": "[]",
   "approve granted --json": JSON.stringify({ granted: 0 }),
+  "approve defaults --json": JSON.stringify(executionDefaults),
   "ui contributions --json": JSON.stringify(fleetBrands),
   "ui catalog --json": "[]",
   "ui apps list --json": "[]",
@@ -468,19 +482,6 @@ const shellReplies = {
     revision: profileRevision,
     profile: maquetteProfile,
   }),
-};
-
-const executionDefaults = {
-  wait: "10m0s",
-  wait_min: "1m0s",
-  wait_max: "13m30s",
-  mode: "accept-edits",
-  session_cost: 5,
-  session_cost_max: 1000,
-  day_cost: 25,
-  day_cost_max: 1000,
-  subagents: true,
-  subscriptions: true,
 };
 
 const executionRules = [
@@ -1767,7 +1768,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     section: "approvals",
     replies: {
       ...shellReplies,
-      "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
@@ -1855,7 +1855,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
           { ...model("composer-2", "composer-2"), vendor: "cursor" },
         ],
       }),
-      "approve defaults --json": JSON.stringify(executionDefaults),
       "approve list --json": JSON.stringify(protocolApprovals),
       "approve granted --json": JSON.stringify({ granted: 14, remote: 7 }),
     },
