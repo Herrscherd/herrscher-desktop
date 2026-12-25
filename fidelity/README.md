@@ -18,7 +18,8 @@ Le rapport est écrit dans `fidelity/report/` (`summary.md`, captures, écarts p
 ## Réponses de démonstration
 
 `fidelity/replies.ts` ouvre tous les écrans de `ui/src/fixture/screens.ts`. Il échoue si un écran
-reste vide, lève une erreur ou envoie une commande sans réponse. Une commande que l'écran doit voir
+reste vide, lève une erreur, envoie une commande sans réponse ou montre l'anneau de focus sur l'entrée
+courante sans que le clavier ait servi. Une commande que l'écran doit voir
 refusée se déclare dans `refused`, une commande qui ne doit jamais répondre dans `unanswered`.
 
 ## Écrans
