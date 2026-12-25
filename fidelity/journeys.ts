@@ -21,6 +21,21 @@ async function seen(page: Page, text: string) {
   await page.getByText(text, { exact: true }).first().waitFor({ state: "visible" });
 }
 
+const narrowWidths = [720, 820, 1100];
+
+async function sessionBarFits(page: Page, fixture: string) {
+  for (const width of narrowWidths) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, fixture);
+    const bar = page.locator("main > header");
+    await bar.getByRole("button", { name: "Plus d’actions", exact: true }).waitFor();
+    const overflow = await bar.evaluate((header) => header.scrollWidth - header.clientWidth);
+    if (overflow > 0) {
+      throw new Error(`${fixture} : la barre dépasse de ${overflow} px à ${width} px de large`);
+    }
+  }
+}
+
 const journeys: Journey[] = [
   [
     "le fil d'un sous-agent mène à sa lignée, qui ramène dans la session",
@@ -52,6 +67,14 @@ const journeys: Journey[] = [
       await page.getByRole("button", { name: "conversation", exact: true }).click();
       await seen(page, "Demandée par le sous-agent schema-draft");
     },
+  ],
+  [
+    "la barre d'une session tient dans une fenêtre étroite",
+    (page) => sessionBarFits(page, "EtatEnCours"),
+  ],
+  [
+    "la barre d'une session qui a des sous-agents tient dans une fenêtre étroite",
+    (page) => sessionBarFits(page, "SessionSousAgents"),
   ],
 ];
 
