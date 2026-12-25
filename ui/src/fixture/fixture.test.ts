@@ -10,7 +10,7 @@ import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
-import { parseDailySpend } from "../model/spend";
+import { parseDailySpend, spendSince } from "../model/spend";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import type { SessionRow } from "../protocol/types";
@@ -138,13 +138,19 @@ describe("dépense de la flotte de démonstration", () => {
   const spend = parseDailySpend(fleet?.replies["usage --range=24h --json"] ?? "");
   const total = (costs: number[]) => costs.reduce((sum, cost) => sum + cost, 0);
 
-  it("répartit le même total par heure, par compte et par session", () => {
+  it("répartit le même total de 24 heures par tranche et par compte", () => {
+    expect(spend?.cost).toBe(13.46);
+    expect(total(spend?.buckets.map(({ cost }) => cost) ?? [])).toBeCloseTo(13.46);
+    expect(total(spend?.accounts.map(({ cost }) => cost) ?? [])).toBeCloseTo(13.46);
+  });
+
+  it("dépense aujourd'hui ce que les sessions affichent, à Paris comme en UTC", () => {
     const rows: SessionRow[] = JSON.parse(fleet?.replies["session list --json"] ?? "[]");
     const roots = rows.filter((row) => row.parent === "").map((row) => row.usage?.cost ?? 0);
-    expect(spend?.cost).toBe(6.42);
-    expect(total(spend?.buckets.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
-    expect(total(spend?.accounts.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
     expect(total(roots)).toBeCloseTo(6.42);
+    for (const midnight of ["2026-12-16T00:00:00+01:00", "2026-12-16T00:00:00Z"]) {
+      expect(spendSince(spend?.buckets ?? [], Date.parse(midnight)), midnight).toBeCloseTo(6.42);
+    }
   });
 });
 
