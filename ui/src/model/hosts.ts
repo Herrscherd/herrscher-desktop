@@ -6,11 +6,12 @@ import {
   hostProvision,
   hostRemove,
   hostSet,
+  hostStart,
   hostTrust,
   sessionMove,
 } from "../verbs/catalog";
 import { family } from "../verbs/declare";
-import { formatMemory, formatMemoryFigure } from "./format";
+import { formatDollars, formatMemory, formatMemoryFigure } from "./format";
 import { elapsedSince, elapsedText } from "./time";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
@@ -38,6 +39,7 @@ export interface HostRow {
   ephemeral: boolean;
   hourlyPrice: HostPrice | null;
   startAt: number | null;
+  startable: boolean;
 }
 
 export interface HostPrice {
@@ -82,6 +84,8 @@ function sessionCount(row: Row): number | null {
   return value !== null && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
+const currencyCode = /^[A-Z]{3}$/;
+
 function hourlyPrice(row: Row): HostPrice | null {
   const price = row.hourlyprice;
   if (!isRow(price)) {
@@ -90,7 +94,7 @@ function hourlyPrice(row: Row): HostPrice | null {
   const amount = text(price, "amount");
   const currency = text(price, "currency");
   const parsed = Number(amount);
-  return amount === "" || currency === "" || !Number.isFinite(parsed)
+  return amount === "" || !currencyCode.test(currency) || !Number.isFinite(parsed)
     ? null
     : { amount: parsed, currency };
 }
@@ -126,6 +130,7 @@ function parseHost(value: unknown): HostRow | null {
     ephemeral: value.ephemeral === true,
     hourlyPrice: hourlyPrice(value),
     startAt: instant(value, "startat"),
+    startable: value.startable === true,
   };
 }
 
@@ -171,6 +176,7 @@ export function localHost(): HostRow {
     ephemeral: false,
     hourlyPrice: null,
     startAt: null,
+    startable: false,
   };
 }
 
@@ -234,13 +240,6 @@ export function hostStateLook(host: HostRow, daemonOnline: boolean): HostStateLo
   return stateLooks[hostState(host, daemonOnline)];
 }
 
-export function loadText(host: HostRow, language: Language): string | null {
-  if (host.load === null) {
-    return null;
-  }
-  return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(host.load);
-}
-
 export function remoteHostsOf(hosts: readonly HostRow[]): HostRow[] {
   return hosts.filter((host) => !host.local);
 }
@@ -280,20 +279,38 @@ export function measuredLoadRatio(host: HostRow): number | null {
   return host.loadAt === null ? null : loadRatio(host);
 }
 
-export function measuredLoadText(host: HostRow, language: Language): string | null {
-  return host.loadAt === null ? null : loadText(host, language);
+export interface HostStanding {
+  key: MessageKey;
+  tone: "ok" | "err" | "idle";
+  up: boolean;
 }
 
-const reachLooks: Record<"reachable" | "unreachable", HostStateLook> = {
-  reachable: { key: "fleet.hosts.reachable", tone: "ok" },
-  unreachable: { key: "fleet.hosts.unreachable", tone: "err" },
-};
+export function hostStanding(host: HostRow, daemonOnline: boolean): HostStanding {
+  if (isHostAsleep(host) || (host.local && !daemonOnline)) {
+    return { key: "fleet.hosts.offline", tone: "idle", up: false };
+  }
+  if (host.keyChanged) {
+    return { key: "hosts.state.keyChanged", tone: "err", up: false };
+  }
+  if (host.local) {
+    return { key: "hosts.state.online", tone: "ok", up: true };
+  }
+  if (host.reachable === null || host.reachableAt === null) {
+    return { key: "hosts.state.unchecked", tone: "idle", up: true };
+  }
+  return host.reachable
+    ? { key: "fleet.hosts.reachable", tone: "ok", up: true }
+    : { key: "fleet.hosts.unreachable", tone: "err", up: false };
+}
 
-export function reachLookOf(host: HostRow): HostStateLook | null {
-  if (host.local || host.reachable === null || host.reachableAt === null) {
+export function hostPriceText(host: HostRow, language: Language): string | null {
+  if (host.hourlyPrice === null) {
     return null;
   }
-  return reachLooks[host.reachable ? "reachable" : "unreachable"];
+  const { amount, currency } = host.hourlyPrice;
+  return currency === "USD"
+    ? formatDollars(language, amount)
+    : new Intl.NumberFormat(language, { style: "currency", currency }).format(amount);
 }
 
 export function measuredAgoText(
@@ -384,6 +401,10 @@ export function hostAddCall(draft: HostDraft, hostKey: string | null): VerbCall 
 
 export function hostProvisionCall(name: string): VerbCall {
   return callOf(hostProvision, { name });
+}
+
+export function hostStartCall(name: string): VerbCall {
+  return callOf(hostStart, { name });
 }
 
 export function hostRemoveCall(name: string): VerbCall {

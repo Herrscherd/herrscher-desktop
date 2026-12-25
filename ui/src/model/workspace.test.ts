@@ -2551,7 +2551,7 @@ describe("Workspace granted approvals today", () => {
   it("reads the number of approvals granted today", async () => {
     scriptedReplies["approve granted"] = replyWith('{"granted":14}');
     await workspace.refresh();
-    expect(workspace.grantedToday).toBe(14);
+    expect(workspace.grantedToday?.total).toBe(14);
   });
 
   it("keeps the count unknown when the daemon refuses the read", async () => {
@@ -2571,7 +2571,7 @@ describe("Workspace granted approvals today", () => {
     await workspace.refresh();
     await vi.advanceTimersByTimeAsync(5000);
     expect(grantedCalls()).toBe(1);
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
     await vi.advanceTimersByTimeAsync(55000);
     expect(grantedCalls()).toBe(2);
   });
@@ -2587,7 +2587,7 @@ describe("Workspace granted approvals today", () => {
     await newer;
     releaseOlder(replyWith('{"granted":1}'));
     await older;
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
   });
 
   it("reads the count again right after an answer", async () => {
@@ -2601,7 +2601,7 @@ describe("Workspace granted approvals today", () => {
     scriptedReplies.approve = replyWith("[]");
     scriptedReplies["approve granted"] = replyWith('{"granted":2}');
     await workspace.answerApproval(approval, "session");
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
   });
 });
 

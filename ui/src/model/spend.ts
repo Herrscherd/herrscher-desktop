@@ -168,4 +168,18 @@ export function barHeight(cost: number, buckets: readonly SpendBucket[]): number
   return peak === 0 ? 0 : cost / peak;
 }
 
+export function peakBucket(buckets: readonly SpendBucket[]): SpendBucket | null {
+  return buckets.reduce<SpendBucket | null>(
+    (peak, bucket) => (bucket.cost > (peak?.cost ?? 0) ? bucket : peak),
+    null,
+  );
+}
+
+export function hoursSince(buckets: readonly SpendBucket[], now: number): number {
+  const [first] = buckets;
+  return first === undefined
+    ? 0
+    : Math.max(0, Math.round((now - first.startsAt) / HOURLY_BUCKET_MS));
+}
+
 export const dailySpendVerb = usageRange.read("", parseDailySpend);

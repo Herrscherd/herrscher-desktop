@@ -8,6 +8,7 @@ import {
   approvalRemainingMs,
   grantedCall,
   grantedTodayOf,
+  isWaitingForApproval,
   parseGrantedToday,
   withApprovalDeadline,
   withApprovalRisk,
@@ -25,7 +26,7 @@ const approval: Approval = {
   ageMs: 60_000,
 };
 
-describe("approvalFrom", () => {
+describe("approvalFrom and isWaitingForApproval", () => {
   const sessions = ["lead", "schema:lead", "relecture:schema", "voisine"].map((spec): Session => {
     const [name = "", parent = ""] = spec.split(":");
     return {
@@ -66,6 +67,15 @@ describe("approvalFrom", () => {
     const approvals = [waiting("lead")];
     expect(approvalFrom(approvals, sessions, "schema")).toBeNull();
     expect(approvalFrom(approvals, sessions, "voisine")).toBeNull();
+  });
+
+  it("holds a parent that still works for its own request only", () => {
+    const own = [waiting("lead")];
+    const nested = [waiting("relecture")];
+    expect(isWaitingForApproval(own, sessions, "lead", "working")).toBe(true);
+    expect(isWaitingForApproval(nested, sessions, "lead", "working")).toBe(false);
+    expect(isWaitingForApproval(nested, sessions, "lead", "waiting")).toBe(true);
+    expect(isWaitingForApproval([], sessions, "lead", "waiting")).toBe(false);
   });
 });
 
@@ -183,8 +193,8 @@ describe("approve granted", () => {
   });
 
   it("reads the granted count of today", () => {
-    expect(parseGrantedToday('{"granted":14}')).toBe(14);
-    expect(parseGrantedToday('{"granted":0}')).toBe(0);
+    expect(parseGrantedToday('{"granted":14,"remote":7}')).toEqual({ total: 14, remote: 7 });
+    expect(parseGrantedToday('{"granted":0}')).toEqual({ total: 0, remote: null });
   });
 
   it("refuses a count that is missing, negative or not an integer", () => {
@@ -202,7 +212,7 @@ describe("grantedTodayOf", () => {
         ok: true,
         reply: { kind: "done", text: '{"granted":3}', notice: null, output: null },
       }),
-    ).toBe(3);
+    ).toEqual({ total: 3, remote: null });
   });
 
   it("gives nothing when the read failed", () => {

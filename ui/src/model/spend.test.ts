@@ -2,16 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
   barHeight,
   type DailySpend,
+  hoursSince,
   isSpendless,
   lastBuckets,
   parseDailySpend,
+  peakBucket,
+  type SpendBucket,
+  spendLines,
   spendOfLocalDay,
   spendSince,
+  spendTrendPercent,
   startOfLocalDay,
   vendorTotals,
 } from "./spend";
 
-const spendless: DailySpend = { cost: 0, buckets: [], accounts: [], gaps: [] };
+const spendless: DailySpend = { cost: 0, previousCost: null, buckets: [], accounts: [], gaps: [] };
 
 describe("isSpendless", () => {
   it("holds for a day without cost, hour or unpriced session", () => {
@@ -23,7 +28,9 @@ describe("isSpendless", () => {
   });
 
   it("does not hold while hours are there to draw", () => {
-    expect(isSpendless({ ...spendless, buckets: [{ startsAt: 0, cost: 0 }] })).toBe(false);
+    expect(isSpendless({ ...spendless, buckets: [{ startsAt: 0, cost: 0, vendor: null }] })).toBe(
+      false,
+    );
   });
 });
 
@@ -53,13 +60,31 @@ describe("parseDailySpend", () => {
     const spend = parseDailySpend(usage);
     expect(spend?.cost).toBe(13.46);
     expect(spend?.buckets).toHaveLength(4);
-    expect(spend?.buckets[2]).toEqual({ startsAt: Date.parse("2026-12-12T09:00:00Z"), cost: 2 });
+    expect(spend?.buckets[2]).toEqual({
+      startsAt: Date.parse("2026-12-12T09:00:00Z"),
+      cost: 2,
+      vendor: null,
+    });
     expect(spend?.accounts[1]).toEqual({ vendor: "claude", account: "work", cost: 1.92 });
+  });
+
+  it("reads the previous period and the main vendor of a bucket when the daemon serves them", () => {
+    const spend = parseDailySpend(
+      JSON.stringify({
+        spend: {
+          cost: 1,
+          previousCost: 2.5,
+          buckets: [{ start: "2026-12-12T09:00:00Z", cost: 1, vendor: "claude" }],
+        },
+      }),
+    );
+    expect(spend?.previousCost).toBe(2.5);
+    expect(spend?.buckets[0]?.vendor).toBe("claude");
   });
 
   it("keeps an empty series when the daemon sends no buckets", () => {
     const spend = parseDailySpend(JSON.stringify({ spend: { cost: 0 } }));
-    expect(spend).toEqual({ cost: 0, buckets: [], accounts: [], gaps: [] });
+    expect(spend).toEqual({ cost: 0, previousCost: null, buckets: [], accounts: [], gaps: [] });
   });
 
   it("drops a bucket whose start or cost is unreadable instead of rejecting the reply", () => {
@@ -75,7 +100,9 @@ describe("parseDailySpend", () => {
         },
       }),
     );
-    expect(spend?.buckets).toEqual([{ startsAt: Date.parse("2026-12-12T10:00:00Z"), cost: 1 }]);
+    expect(spend?.buckets).toEqual([
+      { startsAt: Date.parse("2026-12-12T10:00:00Z"), cost: 1, vendor: null },
+    ]);
   });
 
   it("names the gaps the daemon reports, so a partial total is not read as complete", () => {
@@ -112,11 +139,72 @@ describe("parseDailySpend", () => {
   });
 });
 
+describe("spendLines", () => {
+  const accounts = [
+    { vendor: "claude", account: "Personnel", cost: 6 },
+    { vendor: "claude", account: "Studio", cost: 3 },
+    { vendor: "codex", account: "plus", cost: 3 },
+    { vendor: "grok", account: "", cost: 1 },
+    { vendor: "cursor", account: "", cost: 0.25 },
+    { vendor: "antigravity", account: "", cost: 0.5 },
+  ];
+  const shown = (limit: number) =>
+    spendLines(accounts, limit).map(({ vendors, cost }) => ({ vendors, cost }));
+
+  it("gathers the smallest vendors on the last line, without losing their cost", () => {
+    expect(shown(4)).toEqual([
+      { vendors: ["claude"], cost: 9 },
+      { vendors: ["codex"], cost: 3 },
+      { vendors: ["grok"], cost: 1 },
+      { vendors: ["antigravity", "cursor"], cost: 0.75 },
+    ]);
+  });
+
+  it("keeps one line a vendor while they all fit", () => {
+    expect(shown(5).map((line) => line.vendors)).toEqual([
+      ["claude"],
+      ["codex"],
+      ["grok"],
+      ["antigravity"],
+      ["cursor"],
+    ]);
+  });
+});
+
+describe("spendTrendPercent", () => {
+  it.each([
+    [13.46, 11.41, 18],
+    [5, 10, -50],
+    [5, 0, null],
+    [5, null, null],
+  ])("compares %d with the previous %s", (cost, previousCost, percent) => {
+    expect(spendTrendPercent({ ...spendless, cost, previousCost })).toBe(percent);
+  });
+});
+
+describe("peakBucket and hoursSince", () => {
+  const bucket = (hour: number, cost: number): SpendBucket => ({
+    startsAt: Date.UTC(2026, 11, 12, hour),
+    cost,
+    vendor: null,
+  });
+
+  it("finds the costliest bucket, and none when nothing was spent", () => {
+    expect(peakBucket([bucket(6, 1), bucket(7, 3), bucket(8, 2)])).toEqual(bucket(7, 3));
+    expect(peakBucket([bucket(6, 0)])).toBeNull();
+  });
+
+  it("counts the hours the drawn buckets cover", () => {
+    expect(hoursSince([bucket(6, 1), bucket(7, 3)], Date.UTC(2026, 11, 12, 14, 8))).toBe(8);
+    expect(hoursSince([], Date.UTC(2026, 11, 12, 14))).toBe(0);
+  });
+});
+
 describe("vendorTotals", () => {
   it("sums the accounts of each vendor and sorts the biggest spender first", () => {
     const spend = parseDailySpend(usage);
     const totals = vendorTotals(spend?.accounts ?? []);
-    expect(totals.map(({ vendor, accounts }) => ({ vendor, accounts }))).toEqual([
+    expect(totals.map(({ vendor, accounts }) => ({ vendor, accounts: accounts.length }))).toEqual([
       { vendor: "claude", accounts: 2 },
       { vendor: "codex", accounts: 1 },
       { vendor: "grok", accounts: 1 },
@@ -131,7 +219,11 @@ describe("vendorTotals", () => {
 
 describe("lastBuckets", () => {
   it("keeps the most recent hours, ending with the current one", () => {
-    const buckets = Array.from({ length: 25 }, (_, hour) => ({ startsAt: hour, cost: hour }));
+    const buckets = Array.from({ length: 25 }, (_, hour) => ({
+      startsAt: hour,
+      cost: hour,
+      vendor: null,
+    }));
     const recent = lastBuckets(buckets, 8);
     expect(recent).toHaveLength(8);
     expect(recent[0]?.startsAt).toBe(17);
@@ -139,27 +231,27 @@ describe("lastBuckets", () => {
   });
 
   it("returns every bucket when there are fewer than asked", () => {
-    expect(lastBuckets([{ startsAt: 1, cost: 1 }], 8)).toHaveLength(1);
+    expect(lastBuckets([{ startsAt: 1, cost: 1, vendor: null }], 8)).toHaveLength(1);
   });
 });
 
 describe("barHeight", () => {
   it("scales a bucket against the peak hour and stays at zero on a silent day", () => {
     const buckets = [
-      { startsAt: 1, cost: 2 },
-      { startsAt: 2, cost: 1 },
+      { startsAt: 1, cost: 2, vendor: null },
+      { startsAt: 2, cost: 1, vendor: null },
     ];
     expect(barHeight(1, buckets)).toBe(0.5);
     expect(barHeight(2, buckets)).toBe(1);
-    expect(barHeight(0, [{ startsAt: 1, cost: 0 }])).toBe(0);
+    expect(barHeight(0, [{ startsAt: 1, cost: 0, vendor: null }])).toBe(0);
   });
 });
 
 describe("spendSince", () => {
   const buckets = [
-    { startsAt: Date.parse("2026-12-11T23:00:00Z"), cost: 4 },
-    { startsAt: Date.parse("2026-12-12T00:00:00Z"), cost: 1.5 },
-    { startsAt: Date.parse("2026-12-12T09:00:00Z"), cost: 2 },
+    { startsAt: Date.parse("2026-12-11T23:00:00Z"), cost: 4, vendor: null },
+    { startsAt: Date.parse("2026-12-12T00:00:00Z"), cost: 1.5, vendor: null },
+    { startsAt: Date.parse("2026-12-12T09:00:00Z"), cost: 2, vendor: null },
   ];
 
   it("sums the buckets from the given instant on", () => {
@@ -192,17 +284,17 @@ describe("spendOfLocalDay", () => {
 
   it("counts the hour that began before local midnight and runs past it", () => {
     const buckets = [
-      { startsAt: Date.parse("2026-12-11T22:30:00Z"), cost: 4 },
-      { startsAt: Date.parse("2026-12-11T23:30:00Z"), cost: 1.5 },
-      { startsAt: Date.parse("2026-12-12T00:30:00Z"), cost: 2 },
+      { startsAt: Date.parse("2026-12-11T22:30:00Z"), cost: 4, vendor: null },
+      { startsAt: Date.parse("2026-12-11T23:30:00Z"), cost: 1.5, vendor: null },
+      { startsAt: Date.parse("2026-12-12T00:30:00Z"), cost: 2, vendor: null },
     ];
     expect(spendOfLocalDay(buckets, now)).toBe(7.5);
   });
 
   it("counts a daily bucket that began the day before and runs past the instant", () => {
     const buckets = [
-      { startsAt: Date.parse("2026-12-11T00:00:00Z"), cost: 5 },
-      { startsAt: Date.parse("2026-12-12T00:00:00Z"), cost: 2 },
+      { startsAt: Date.parse("2026-12-11T00:00:00Z"), cost: 5, vendor: null },
+      { startsAt: Date.parse("2026-12-12T00:00:00Z"), cost: 2, vendor: null },
     ];
     expect(spendSince(buckets, Date.parse("2026-12-11T12:00:00Z"))).toBe(7);
   });

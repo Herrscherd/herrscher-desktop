@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import { accountLimits } from "./accountLimits.testing";
 import {
-  activityText,
+  activeRows,
+  approvalAgeText,
   awaitingAgeText,
   costText,
   countByKind,
@@ -13,6 +14,8 @@ import {
   fleetSurfacesOf,
   fleetTotals,
   gatewayStrip,
+  grantedText,
+  inSidebarOrder,
   oldestWaitText,
   quotaHintOf,
   rowModelText,
@@ -24,6 +27,7 @@ import {
   type UsageQuota,
   usageQuotaOf,
 } from "./fleet";
+import type { ModelOption } from "./models";
 import type { Approval, Overview, SessionInfo } from "./overview";
 import type { AccountLimits } from "./providers";
 import type { Session, SessionUsage } from "./sessions";
@@ -581,6 +585,10 @@ describe("sortRows", () => {
     ]);
   });
 
+  it("keeps the given order without a sort", () => {
+    expect(names(sortRows(rows, null))).toEqual(["a", "b", "c", "d"]);
+  });
+
   it("does not reorder the input array", () => {
     const before = names(rows);
     sortRows(rows, { key: "title", direction: "ascending" });
@@ -601,10 +609,11 @@ describe("toggleSort", () => {
       key: "title",
       direction: "descending",
     });
-    expect(toggleSort({ key: "title", direction: "descending" }, "title")).toEqual({
-      key: "title",
-      direction: "ascending",
-    });
+  });
+
+  it("goes back to the sidebar order on the third choice", () => {
+    expect(toggleSort({ key: "title", direction: "descending" }, "title")).toBeNull();
+    expect(toggleSort(null, "title")).toEqual({ key: "title", direction: "ascending" });
   });
 });
 
@@ -623,21 +632,6 @@ describe("cell and summary texts", () => {
     expect(costText(row("long-run", { kind: "unknown", cost: null }), "fr", translator("fr"))).toBe(
       "Inconnu",
     );
-  });
-
-  it("writes the time since the last activity, yesterday, or nothing when unknown", () => {
-    expect(activityText(row("recent", { activityAt: now - 12 * 60_000 }), now, "en", english)).toBe(
-      "12 min",
-    );
-    expect(
-      activityText(
-        row("late", { activityAt: new Date(2026, 11, 6, 23, 0).getTime() }),
-        now,
-        "en",
-        english,
-      ),
-    ).toBe("yesterday");
-    expect(activityText(row("silent", { activityAt: null }), now, "en", english)).toBe("");
   });
 
   it("writes how long the oldest approval of a session has waited, from local instants only", () => {
@@ -659,26 +653,44 @@ describe("cell and summary texts", () => {
       { id: "fresh", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
       { id: "stale", session: "b", tool: "bash", subject: "", ageMs: 4 * 60_000 },
     ];
-    const rows = fleetRows(
-      [session("a"), session("b")],
-      signals({ awaiting: new Set(["a", "b"]) }),
-    );
-    expect(oldestWaitText(approvals, rows, readAt, readAt + 30_000, english)).toBe("oldest 4 min");
-    expect(oldestWaitText([], rows, readAt, readAt, english)).toBeNull();
+    expect(oldestWaitText(approvals, readAt, readAt + 30_000, english)).toBe("oldest 4 min");
+    expect(oldestWaitText([], readAt, readAt, english)).toBeNull();
   });
 
-  it("leaves out the approvals of sessions the fleet does not count as awaiting", () => {
-    const readAt = now;
-    const approvals: Approval[] = [
-      { id: "top", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
-      { id: "child", session: "a/sub", tool: "bash", subject: "", ageMs: 9 * 60_000 },
-    ];
-    const rows = fleetRows(
-      [session("a"), session("a/sub", { parent: "a" })],
-      signals({ awaiting: new Set(["a", "a/sub"]) }),
+  it("writes the age of one approval, to the second at first", () => {
+    const approval: Approval = { id: "a", session: "a", tool: "Bash", subject: "", ageMs: 40_000 };
+    expect(approvalAgeText(approval, now, now, english)).toBe("40 s");
+    expect(approvalAgeText(approval, now, now + 200_000, english)).toBe("4 min");
+  });
+
+  it("writes the approvals granted today, with the remote ones only when the daemon counts them", () => {
+    const french = translator("fr");
+    expect(grantedText({ total: 14, remote: 7 }, french)).toBe(
+      "14 accords aujourd’hui, 7 à distance",
     );
-    expect(oldestWaitText(approvals, rows, readAt, readAt, english)).toBe("oldest 1 min");
-    expect(oldestWaitText(approvals.slice(1), rows, readAt, readAt, english)).toBeNull();
+    expect(grantedText({ total: 14, remote: null }, french)).toBe("14 accords aujourd’hui");
+    expect(grantedText(null, french)).toBeNull();
+  });
+});
+
+describe("inSidebarOrder and activeRows", () => {
+  it("lists the pinned sessions first, as the sidebar does", () => {
+    const sessions = [session("a"), session("b", { status: "archived" }), session("c")];
+    expect(inSidebarOrder(sessions, new Set(["c"])).map((item) => item.name)).toEqual([
+      "c",
+      "a",
+      "b",
+    ]);
+  });
+
+  it("holds a session waiting for an approval as active, next to the working ones", () => {
+    const rows = [
+      row("a", { kind: "working" }),
+      row("b", { kind: "idle" }),
+      row("c", { kind: "awaiting" }),
+      row("d", { kind: "paused" }),
+    ];
+    expect(activeRows(rows).map((item) => item.name)).toEqual(["a", "c"]);
   });
 });
 
@@ -701,27 +713,38 @@ describe("gatewayStrip", () => {
   });
 });
 
-describe("vendor names in the fleet", () => {
+describe("model and quota texts", () => {
   const names = (kind: string) => `<${kind}>`;
+  const models: ModelOption[] = [
+    {
+      id: "claude-opus-5-5",
+      label: "Opus 5.5",
+      vendor: "claude",
+      gateway: false,
+      contextWindow: 0,
+      efforts: [],
+    },
+  ];
 
   it.each([
-    ["claude", "opus-5", "<claude> · opus-5"],
+    ["claude", "claude-opus-5-5", "Opus 5.5"],
+    ["claude", "opus-6", "opus-6"],
     ["claude", "", "<claude>"],
     [null, "opus-5", "opus-5"],
     [null, "", ""],
-  ])("shows vendor %s and model %j without a stray separator", (vendor, model, shown) => {
-    expect(rowModelText(row("a", { vendor, model }), names)).toBe(shown);
+  ])("shows vendor %s and model %j by its short name", (vendor, model, shown) => {
+    expect(rowModelText(row("a", { vendor, model }), models, names)).toBe(shown);
   });
 
-  it("names the vendor of a quota in its hint", () => {
+  it("names the account and the window of a quota, without a stray separator", () => {
     const quota: UsageQuota = {
       vendor: "codex",
       usedPercent: 40,
       account: "work",
       window: "weekly",
     };
-    expect(quotaHintOf(quota, names, english)).toBe(
-      `<codex>, work, ${english("fleet.window.weekly")}`,
-    );
+    const week = english("fleet.window.weekly");
+    expect(quotaHintOf(quota, english)).toBe(`work, ${week}`);
+    expect(quotaHintOf({ ...quota, account: "" }, english)).toBe(week);
   });
 });

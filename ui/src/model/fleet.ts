@@ -1,5 +1,5 @@
 import type { Language, Translate } from "../i18n";
-import { oldestWaitStart } from "./approval";
+import { type GrantedToday, oldestWaitStart } from "./approval";
 import { formatDollars } from "./format";
 import { activityInstant, type BadgeKind, groupSessions, sessionBadge } from "./groups";
 import { type ModelOption, modelLabelOf } from "./models";
@@ -320,6 +320,35 @@ export function oldestWaitText(
   return start === null
     ? null
     : t("fleet.kpi.oldestWait", { elapsed: elapsedText(elapsedSince(start, now), t) });
+}
+
+export function approvalAgeText(
+  approval: Approval,
+  readAt: number,
+  now: number,
+  t: Translate,
+): string {
+  const start = oldestWaitStart([approval], readAt);
+  if (start === null) {
+    return "";
+  }
+  const elapsed = elapsedSince(start, now);
+  return elapsed.unit === "seconds" ? durationText(now - start, t) : elapsedText(elapsed, t);
+}
+
+export function grantedText(granted: GrantedToday | null, t: Translate): string | null {
+  if (granted === null) {
+    return null;
+  }
+  if (granted.total === 0) {
+    return t("fleet.granted.none");
+  }
+  const total = t(granted.total === 1 ? "fleet.granted.one" : "fleet.granted.many", {
+    count: granted.total,
+  });
+  return granted.remote === null
+    ? total
+    : t("fleet.granted.withRemote", { granted: total, count: granted.remote });
 }
 
 export function awaitingAgeText(

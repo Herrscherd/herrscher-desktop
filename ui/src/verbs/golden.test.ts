@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import "./catalog";
 import { type AnyVerb, declaredVerbs } from "./declare";
 
-const dispatchedOutsideGolden: readonly string[] = ["worktree remove"];
+const dispatchedOutsideGolden: readonly string[] = ["worktree remove", "host start"];
 
 interface GoldenParams {
   required: string[];
