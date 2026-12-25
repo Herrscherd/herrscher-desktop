@@ -1,14 +1,18 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
+  ArrowLeft,
+  ArrowRight,
   Card,
   Chip,
   EmptyState,
+  Icon,
   IconButton,
-  Indent,
-  ListItem,
+  Kbd,
+  ListFilter,
   MessageSquare,
   PanelLeft,
+  Pin,
   Search,
   SearchField,
   SectionToggle,
@@ -18,36 +22,60 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
-import { pausedReasonLabel } from "../model/cap";
-import { formatDollars } from "../model/format";
+import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { groupSessions } from "../model/groups";
+import type { NavigationHistory } from "../model/navigation.svelte";
 import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
 import type { Registry } from "../model/registry.svelte";
 import { filterSessions } from "../model/search";
 import type { Session } from "../model/sessions";
 import { faultReason, signalNames } from "../model/signals";
-import { lineageRows, topLevel } from "../model/subagents";
+import { rootOf, topLevel } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
+import ProfileFooter from "./ProfileFooter.svelte";
 import SessionRow from "./SessionRow.svelte";
-import SubagentLine from "./SubagentLine.svelte";
+import SessionThreads from "./SessionThreads.svelte";
 
 interface Props {
   workspace: Workspace;
   registry: Registry;
   version: string;
   selected: string | null;
+  thread?: string | null;
+  search?: HTMLInputElement | null;
+  history: NavigationHistory;
   turnRunning: boolean;
   onselect: (name: string) => void;
+  onthread: (root: string, name: string) => void;
+  onprevious: () => void;
+  onnext: () => void;
   onhide: () => void;
   onnew: () => void;
   overlay: boolean;
 }
 
-let { workspace, registry, version, selected, turnRunning, onselect, onhide, onnew, overlay }: Props = $props();
+let {
+  workspace,
+  registry,
+  version,
+  selected,
+  thread = null,
+  search = $bindable(null),
+  history,
+  turnRunning,
+  onselect,
+  onthread,
+  onprevious,
+  onnext,
+  onhide,
+  onnew,
+  overlay,
+}: Props = $props();
 
 const { language, t } = useLocale();
 let query = $state("");
+const root = $derived(selected === null ? null : rootOf(workspace.sessions, selected));
 const roots = $derived(topLevel(workspace.sessions));
 const matches = $derived(filterSessions(roots, query));
 let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
@@ -57,9 +85,9 @@ function togglePin(name: string) {
   pinned = togglePinned(pinned, name);
   writePinned(pinStorage(), pinned);
 }
-const matchedNames = $derived(new Set(filterSessions(workspace.sessions, query).map((session) => session.name)));
-const lineage = $derived(lineageRows(workspace.sessions).filter((row) => matchedNames.has(row.session.name)));
-const spend = $derived(workspace.spend24h);
+const searchKeys = $derived(
+  shortcutKeysOf(shortcutOf("palette", globalThis.navigator?.platform ?? "", registry.shortcuts), t),
+);
 const offlineSince = $derived(workspace.connection.state === "offline" ? workspace.connection.since : null);
 const knownAt = $derived(
   offlineSince === null
@@ -73,30 +101,61 @@ const faults = $derived(
   }),
 );
 
-function pausedReasonOf(session: Session): string {
-  return session.usage?.pausedReason ?? "";
-}
-
 let showPinned = $state(true);
 let showRecent = $state(true);
 let showArchived = $state(false);
-let showLineage = $state(true);
+let liveOnly = $state(false);
 </script>
 
-<Sidebar label={t("sessions.label")} {overlay} width={288}>
+{#snippet row(session: Session, isPinned: boolean)}
+  <SessionRow
+    {workspace}
+    {registry}
+    {session}
+    sessions={workspace.sessions}
+    active={session.name === selected}
+    busy={session.name === workspace.selectedName && turnRunning}
+    pinned={isPinned}
+    {onselect}
+    ontogglepin={() => togglePin(session.name)}
+  />
+  {#if session.name === root}
+    <SessionThreads {workspace} {root} current={thread ?? selected} {liveOnly} {onthread} />
+  {/if}
+{/snippet}
+
+<Sidebar label={t("sessions.label")} {overlay} width={288} fid="sous-agents-sidebar">
   {#snippet header()}
     <IconButton glyph={PanelLeft} label={t("sessions.hide")} onclick={onhide} />
     <Text weight={600} tone="fg">{t("sidebar.brand")}</Text>
     {#if version !== ""}
       <Chip size="xs">{version}</Chip>
     {/if}
+    <Spacer />
     <NotificationsDrawer {workspace} />
+    <IconButton glyph={ArrowLeft} size="sm" glyphSize={15} label={t("navigation.previous")} disabled={!history.hasPrevious} onclick={onprevious} />
+    <IconButton glyph={ArrowRight} size="sm" glyphSize={15} label={t("navigation.next")} disabled={!history.hasNext} onclick={onnext} />
   {/snippet}
-  <Stack direction="row" align="center" gap={1} padding={2}>
+  <Stack direction="row" align="center" gapCss="var(--space-2)" paddingCss="0 var(--space-8) var(--space-4)">
     <SearchField
       bind:value={query}
+      bind:ref={search}
       label={t("sessions.searchLabel")}
       placeholder={t("sessions.search")}
+    >
+      {#snippet hint()}
+        {#each searchKeys as key}
+          <Kbd decorative>{key}</Kbd>
+        {/each}
+      {/snippet}
+    </SearchField>
+    <IconButton
+      glyph={ListFilter}
+      label={t("subagents.filter")}
+      active={liveOnly}
+      onclick={() => {
+        liveOnly = !liveOnly;
+      }}
     />
     <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
   </Stack>
@@ -112,69 +171,26 @@ let showLineage = $state(true);
   {:else}
     {#if groups.pinned.length > 0}
       <SectionToggle title={t("sessions.groupPinned")} bind:open={showPinned}>
+        {#snippet icon()}<Icon glyph={Pin} size={11} />{/snippet}
         {#each groups.pinned as session (session.name)}
-          <SessionRow
-            {workspace}
-            {registry}
-            {session}
-            sessions={workspace.sessions}
-            active={session.name === selected}
-            busy={session.name === selected && turnRunning}
-            pinned
-            {onselect}
-            ontogglepin={() => togglePin(session.name)}
-          />
+          {@render row(session, true)}
         {/each}
       </SectionToggle>
     {/if}
     {#if groups.recent.length > 0}
-      <SectionToggle title={t("sessions.groupRecent")} bind:open={showRecent}>
+      <SectionToggle title={t("sessions.groupRecent")} spaced={groups.pinned.length > 0} bind:open={showRecent}>
         {#each groups.recent as session (session.name)}
-          <SessionRow
-            {workspace}
-            {registry}
-            {session}
-            sessions={workspace.sessions}
-            active={session.name === selected}
-            busy={session.name === selected && turnRunning}
-            pinned={false}
-            {onselect}
-            ontogglepin={() => togglePin(session.name)}
-          />
+          {@render row(session, false)}
         {/each}
       </SectionToggle>
     {/if}
     {#if groups.archived.length > 0}
-      <SectionToggle title={t("sidebar.archivedGroup")} bind:open={showArchived}>
+      <SectionToggle title={t("sidebar.archivedGroup")} spaced bind:open={showArchived}>
         {#each groups.archived as session (session.name)}
-          <SessionRow
-            {workspace}
-            {registry}
-            {session}
-            sessions={workspace.sessions}
-            active={session.name === selected}
-            busy={false}
-            pinned={false}
-            {onselect}
-            ontogglepin={() => togglePin(session.name)}
-          />
+          {@render row(session, false)}
         {/each}
       </SectionToggle>
     {/if}
-  {/if}
-  {#if lineage.length > 0}
-    <SectionToggle title={t("lineage.group")} bind:open={showLineage}>
-      {#each lineage as row (row.session.name)}
-        <Indent depth={row.depth}>
-          <ListItem active={row.session.name === selected} onclick={() => onselect(row.session.name)}>
-            <SubagentLine name={row.session.name} task={row.session.task} status={row.session.status} />
-            {#if row.session.status === "paused" && pausedReasonOf(row.session) !== ""}
-              <Text size="xs" tone="warn" truncate>{pausedReasonLabel(pausedReasonOf(row.session), t)}</Text>
-            {/if}
-          </ListItem>
-        </Indent>
-      {/each}
-    </SectionToggle>
   {/if}
   {#if faults.length > 0}
     <Card tone="warn">
@@ -184,10 +200,6 @@ let showLineage = $state(true);
     </Card>
   {/if}
   {#snippet footer()}
-    {#if spend !== null}
-      <Text size="xs" tone="di">{t("sessions.spend24h")}</Text>
-      <Spacer />
-      <Text size="xs" tone="fg" numeric>{formatDollars(language, spend)}</Text>
-    {/if}
+    <ProfileFooter {workspace} {registry} />
   {/snippet}
 </Sidebar>

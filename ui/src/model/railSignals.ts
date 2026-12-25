@@ -13,10 +13,6 @@ export function railSignals(
   approvals: readonly Approval[],
 ): Record<string, RailSignal> {
   return {
-    "native.sessions": {
-      count: sessions.filter((session) => session.status === "running").length,
-      waiting: false,
-    },
     "native.review": {
       count: sessions.filter(
         (session) => session.pullRequest !== null && isPullRequestOpen(session.pullRequest),

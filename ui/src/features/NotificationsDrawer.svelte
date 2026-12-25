@@ -40,14 +40,14 @@ function close() {
   {#snippet trigger()}
     <IconButton
       glyph={Bell}
+      size="sm"
+      glyphSize={15}
+      marked={workspace.unreadNotifications > 0}
       label={bellLabel}
       expanded={workspace.drawerOpen}
       controls={workspace.drawerOpen ? drawerId : undefined}
       onclick={toggle}
     />
-    {#if workspace.unreadNotifications > 0}
-      <Chip tone="err" size="xs">{workspace.unreadNotifications}</Chip>
-    {/if}
   {/snippet}
   <Stack gap={2} padding={2}>
     <Stack direction="row" align="center" gap={2}>

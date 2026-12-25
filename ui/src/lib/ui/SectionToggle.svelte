@@ -7,17 +7,19 @@ interface Props {
   open?: boolean;
   variant?: "section" | "row";
   count?: string | undefined;
+  spaced?: boolean;
   icon?: Snippet;
   children: Snippet;
 }
 
-let { title, open = $bindable(true), variant = "section", count = undefined, icon = undefined, children }: Props = $props();
+let { title, open = $bindable(true), variant = "section", count = undefined, spaced = false, icon = undefined, children }: Props = $props();
 const id = $props.id();
 </script>
 
 <section class="section">
   <button
     class="toggle"
+    class:spaced
     class:row={variant === "row"}
     type="button"
     aria-expanded={open}
@@ -33,7 +35,9 @@ const id = $props.id();
     {#if count !== undefined}
       <span class="count">{count}</span>
     {/if}
-    <DisclosureChevron {open} size={variant === "row" ? 13 : 12} />
+    {#if icon === undefined || variant === "row"}
+      <DisclosureChevron {open} size={variant === "row" ? 13 : 12} />
+    {/if}
   </button>
   {#if open}
     <div {id} class="content">{@render children()}</div>
@@ -45,7 +49,7 @@ const id = $props.id();
     width: 100%;
     margin: 0;
     height: auto;
-    padding: var(--space-8) var(--space-14) var(--space-3) var(--space-11);
+    padding: var(--space-8) var(--space-14) var(--space-3);
     border: 0;
     display: flex;
     align-items: center;
@@ -56,6 +60,10 @@ const id = $props.id();
     text-align: left;
     cursor: pointer;
     transition: color var(--motion) ease-out;
+  }
+
+  .toggle.spaced {
+    padding-top: var(--space-12);
   }
 
   .toggle:hover {

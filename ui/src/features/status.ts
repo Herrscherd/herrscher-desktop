@@ -18,6 +18,7 @@ import {
   type StatusTone,
   statusTone,
 } from "../model/sessions";
+import type { ThreadState } from "../model/threads";
 
 export type ChipTone = "neutral" | "warn" | "info";
 
@@ -104,3 +105,13 @@ export function sessionLook(session: Session, signals: SessionSignals): SessionL
   }
   return lookIn(restLook, "di");
 }
+
+export const threadWords: Record<ThreadState, MessageKey> = {
+  working: "thread.working",
+  awaiting: "thread.awaiting",
+  paused: "thread.paused",
+  ready: "thread.ready",
+  done: "thread.done",
+  archived: "thread.archived",
+  unknown: "thread.unknown",
+};

@@ -2,15 +2,15 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  revealed?: boolean;
+  overlay?: boolean;
   main: Snippet;
   action: Snippet;
 }
 
-let { revealed = false, main, action }: Props = $props();
+let { overlay = false, main, action }: Props = $props();
 </script>
 
-<div class="row" class:revealed>
+<div class="row" class:overlay>
   <div class="main">{@render main()}</div>
   <div class="action">{@render action()}</div>
 </div>
@@ -34,7 +34,24 @@ let { revealed = false, main, action }: Props = $props();
     transition: opacity var(--motion) ease-out;
   }
 
-  .row.revealed .action,
+  .row.overlay {
+    position: relative;
+  }
+
+  .row.overlay .main {
+    margin-left: 0;
+  }
+
+  .row.overlay .action {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-10);
+    margin: 0;
+    border-radius: 6px;
+    background: var(--pop);
+    box-shadow: 0 0 0 1px var(--line2);
+  }
+
   .row:hover .action,
   .row:focus-within .action {
     opacity: 1;

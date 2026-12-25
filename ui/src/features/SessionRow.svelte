@@ -31,7 +31,7 @@ import { activityInstant, sessionBadge } from "../model/groups";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { Registry } from "../model/registry.svelte";
 import { pullRequestMarkOf, type Session, titleOf } from "../model/sessions";
-import { subagentsOf } from "../model/subagents";
+import { isLive, threadRows } from "../model/threads";
 import { durationText, elapsedText as formatElapsed } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import GatewayMark from "./GatewayMark.svelte";
@@ -55,7 +55,7 @@ const project = $derived(session.project === "" ? t("session.noProject") : sessi
 const title = $derived(titleOf(session));
 const overview = $derived(workspace.overviewOf(session.name));
 const badge = $derived(
-  sessionBadge(session, { overview: overview?.state ?? null, awaiting: workspace.awaitingApproval(session.name) }),
+  sessionBadge(session, workspace.signalsOf(session.name)),
 );
 const activityAt = $derived(activityInstant(session, overview ?? null));
 const activity = $derived(activityReading(activityAt, workspace.daemonNow));
@@ -69,14 +69,16 @@ const elapsedText = $derived.by(() => {
 });
 const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWaitMs(session.name) : null);
 const working = $derived(busy || badge.kind === "working");
-const subagents = $derived(subagentsOf(sessions, session.name).length);
+const subagents = $derived(
+  threadRows(sessions, session.name, (name) => workspace.signalsOf(name)).filter((row) => isLive(row.state)).length,
+);
 const hostLabel = $derived(session.host === "" ? t("fleet.host.local") : session.host);
 const pullRequest = $derived(pullRequestMarkOf(session, badge.kind === "awaiting"));
 const agentMark = $derived(registry.brandMark(session.agent));
 const fid = (part: string) => `session-row-${session.name}-${part}`;
 </script>
 
-<RowWithAction revealed={pinned}>
+<RowWithAction overlay>
   {#snippet main()}
     <ListItem {active} onclick={() => onselect(session.name)}>
       <Stack direction="row" gapCss="var(--space-6)" align="center" height="var(--size-16)">
@@ -85,16 +87,16 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
         <Spacer />
         {#if pullRequest?.showsCiFailed}
           <Stack direction="row" gapCss="var(--space-4)" align="center">
-            <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
+            <Icon glyph={CircleAlert} size={12} strokeWidth={2} tone="ci-failed" />
             <Text size="caption" tone="ci-failed" truncate>{t("row.ciFailed")}</Text>
           </Stack>
         {:else if badge.kind === "awaiting"}
-          <Icon glyph={Shield} size={12} tone="warn" />
+          <Icon glyph={Shield} size={12} strokeWidth={2} tone="warn" />
           <Text size="caption" tone="warn" numeric truncate>
             {approvalWait === null ? t("status.approval") : t("status.approvalWait", { duration: durationText(approvalWait, t) })}
           </Text>
         {:else if working}
-          <Icon glyph={CircleDashed} size={12} tone="info" />
+          <Icon glyph={CircleDashed} size={12} strokeWidth={2} tone="info" />
           {#if elapsedText !== ""}
             <Text size="caption" tone="info" numeric truncate>{elapsedText}</Text>
           {/if}

@@ -56,6 +56,7 @@ import {
   type GatewaySettings,
   gatewaySettingsOf,
   type Route,
+  railRouteOf,
   sameScreen,
   sessionsRoute,
   settingsScreenOf,
@@ -232,6 +233,10 @@ export class Registry {
 
   isRouteActive(route: Route): boolean {
     return sameScreen(route, this.#route);
+  }
+
+  isRailActive(route: Route): boolean {
+    return sameScreen(route, railRouteOf(this.#route));
   }
 
   open(route: Route) {
