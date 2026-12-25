@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { fitsEvenColumns, inlineRuns, isCheck, markdownBlocks, type TableBlock } from "./markdown";
+import {
+  answersYesOrNo,
+  fitsEvenColumns,
+  inlineRuns,
+  isCheck,
+  markdownBlocks,
+  previewRowsOf,
+  type TableBlock,
+  verdictOf,
+} from "./markdown";
 
 describe("inlineRuns", () => {
   it("returns the whole text as one run when there is no marker", () => {
@@ -106,5 +115,42 @@ describe("fitsEvenColumns", () => {
     ["too many columns", table(["a", "b", "c", "d", "e", "f"])],
   ])("lets the content decide for %s", (_, wide) => {
     expect(fitsEvenColumns(wide)).toBe(false);
+  });
+});
+
+describe("verdictOf", () => {
+  it.each([
+    ["🟢 garder", { tone: "ok", text: "garder" }],
+    ["🟡 à trancher", { tone: "warn", text: "à trancher" }],
+    ["🔴 retirer", { tone: "err", text: "retirer" }],
+  ])("reads the tone and the words of %s", (cell, verdict) => {
+    expect(verdictOf(cell)).toEqual(verdict);
+  });
+
+  it.each(["garder", "🟢", "tout est 🟢 ici", "🔵 garder"])("leaves %s as plain text", (cell) => {
+    expect(verdictOf(cell)).toBeNull();
+  });
+});
+
+describe("previewRowsOf", () => {
+  const rows = (count: number) => Array.from({ length: count }, (_, index) => [String(index)]);
+
+  it("shows a short table whole and only the head of a long one", () => {
+    expect(previewRowsOf(rows(8))).toHaveLength(8);
+    expect(previewRowsOf(rows(9))).toEqual([["0"], ["1"], ["2"]]);
+  });
+});
+
+describe("answersYesOrNo", () => {
+  const table: TableBlock = {
+    kind: "table",
+    title: null,
+    header: ["Message", "App"],
+    rows: [["session_delta", "non"], ["approval_request", "✓"], ["orphan"]],
+  };
+
+  it("holds for a column that carries a check mark, not for the others", () => {
+    expect(answersYesOrNo(table, 1)).toBe(true);
+    expect(answersYesOrNo(table, 0)).toBe(false);
   });
 });

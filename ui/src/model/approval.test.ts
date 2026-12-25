@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { argvOf } from "../verbs/argv";
 import type { VerbCall } from "../verbs/call";
 import { argvOfCall } from "../verbs/call";
@@ -8,6 +8,7 @@ import {
   approvalRemainingMs,
   grantedCall,
   grantedTodayOf,
+  isPlainEnter,
   parseGrantedToday,
   withApprovalDeadline,
   withApprovalRisk,
@@ -251,4 +252,47 @@ describe("argv", () => {
       "--reason=trop large",
     ]);
   });
+});
+
+describe("isPlainEnter", () => {
+  class FakeElement {
+    constructor(private readonly tag: string) {}
+    closest(selector: string) {
+      return selector.split(", ").includes(this.tag) ? this : null;
+    }
+  }
+  const press = (over: object = {}) =>
+    isPlainEnter({ key: "Enter", target: new FakeElement("body"), ...over } as KeyboardEvent);
+
+  beforeEach(() => {
+    vi.stubGlobal("Element", FakeElement);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("answers a bare Enter pressed outside any control", () => {
+    expect(press()).toBe(true);
+  });
+
+  it.each([
+    { key: " " },
+    { ctrlKey: true },
+    { metaKey: true },
+    { altKey: true },
+    { shiftKey: true },
+    { repeat: true },
+    { isComposing: true },
+    { defaultPrevented: true },
+  ])("ignores %j", (over) => {
+    expect(press(over)).toBe(false);
+  });
+
+  it.each(["textarea", "input", "button", "a", "dialog", "[contenteditable]"])(
+    "leaves an Enter pressed in %s to it",
+    (tag) => {
+      expect(press({ target: new FakeElement(tag) })).toBe(false);
+    },
+  );
 });

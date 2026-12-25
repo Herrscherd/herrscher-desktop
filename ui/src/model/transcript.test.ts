@@ -217,6 +217,16 @@ describe("stepRuns", () => {
     ]);
   });
 
+  it("names the files the daemon lists rather than the words of the call", () => {
+    const listed = { ...step("r1", "Read", "core/**"), paths: ["a.go", "b.go"] };
+    expect(shapes([listed, step("r2", "Read", "b.go")])).toEqual([
+      [
+        ["r1", "r2"],
+        ["a.go", "b.go"],
+      ],
+    ]);
+  });
+
   it("keeps apart the calls of a tool that does not fold", () => {
     expect(shapes([step("b1", "Bash", "ls"), step("b2", "Bash", "ls")])).toHaveLength(2);
   });

@@ -540,7 +540,7 @@ describe("app feed prefilter", () => {
   });
 });
 
-describe("the lines a tool changed", () => {
+describe("the result of a tool", () => {
   function toolOf(counts: object) {
     const frame = decodedFrameOf({
       ...envelope,
@@ -550,12 +550,25 @@ describe("the lines a tool changed", () => {
     return frame.t === "tool_done" ? frame.toolCall : null;
   }
 
-  it("are read from the frame", () => {
-    expect(toolOf({ added: 96, removed: 4 })).toMatchObject({ added: 96, removed: 4 });
+  it("is read from the frame", () => {
+    const result = {
+      added: 96,
+      removed: 4,
+      matches: 38,
+      paths: ["a.go", "b.go"],
+      summary: "tests verts",
+    };
+    expect(toolOf(result)).toMatchObject(result);
   });
 
-  it("stay absent when the daemon does not count them", () => {
-    expect(toolOf({})).not.toHaveProperty("added");
-    expect(toolOf({ added: "96" })).not.toHaveProperty("added");
+  it("stays absent when the daemon does not give it", () => {
+    for (const call of [
+      toolOf({}),
+      toolOf({ added: "96", matches: "38", paths: [], summary: "" }),
+    ]) {
+      for (const field of ["added", "removed", "matches", "paths", "summary"]) {
+        expect(call).not.toHaveProperty(field);
+      }
+    }
   });
 });
