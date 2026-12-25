@@ -22,8 +22,11 @@ export interface AxisReading {
   remarks: number;
 }
 
+export type AgentReviewStanding = AgentReviewState | "stale";
+
 export interface AgentReview {
   agent: string;
+  commit: string;
   state: AgentReviewState;
   at: string;
   stale: boolean;
@@ -62,10 +65,16 @@ export function agentReviewOf(value: unknown): AgentReview | null {
   }
   return {
     agent,
+    commit: text(value, "commit"),
     state,
     at: text(value, "at"),
     stale: value.stale === true,
     remarks: wholeCount(value, "remarks"),
     axes: axisReadings(value.axes),
   };
+}
+
+export function standingOf(review: AgentReview, headSha: string | null): AgentReviewStanding {
+  const headKnown = headSha !== null && headSha !== "" && review.commit !== "";
+  return review.stale || (headKnown && review.commit !== headSha) ? "stale" : review.state;
 }

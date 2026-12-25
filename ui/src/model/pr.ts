@@ -23,7 +23,7 @@ export interface PullRequest {
   merge: MergeState;
   checks: ChecksState;
   headSha: string;
-  approvalMerges: boolean;
+  approvalMerges: boolean | null;
   review: AgentReview | null;
 }
 
@@ -44,21 +44,56 @@ export interface PullRequestCheck {
 export interface PullRequestApproval {
   known: boolean;
   approved: boolean;
+  approvedBySelf: boolean;
 }
 
-export type MergeLock = "approval" | "checks" | "branch";
+export type MergeLock = "approvalUnknown" | "approval" | "checks" | "branch";
+
+export type MergeStep = { kind: "locked"; lock: MergeLock } | { kind: "ask" } | { kind: "confirm" };
+
+export interface OwnReview {
+  standing: "approved" | "awaited" | null;
+  effect: "approved" | "merges" | "unlocks" | null;
+}
 
 export function mergeLockOf(
   pullRequest: PullRequest,
   approval: PullRequestApproval | null,
 ): MergeLock | null {
-  if (approval?.known === true && !approval.approved) {
+  if (approval === null || !approval.known) {
+    return "approvalUnknown";
+  }
+  if (!approval.approved) {
     return "approval";
   }
   if (pullRequest.checks !== "passed" && pullRequest.checks !== "none") {
     return "checks";
   }
   return pullRequest.merge === "clean" ? null : "branch";
+}
+
+export function mergeStepOf(
+  pullRequest: PullRequest,
+  approval: PullRequestApproval | null,
+  confirmedHead: string | null,
+): MergeStep {
+  const lock = mergeLockOf(pullRequest, approval);
+  if (lock !== null) {
+    return { kind: "locked", lock };
+  }
+  return { kind: confirmedHead === pullRequest.headSha ? "confirm" : "ask" };
+}
+
+export function ownReviewOf(pullRequest: PullRequest, approval: PullRequestApproval): OwnReview {
+  if (approval.approvedBySelf) {
+    return { standing: "approved", effect: "approved" };
+  }
+  const standing = approval.approved ? null : "awaited";
+  if (pullRequest.approvalMerges === true) {
+    return { standing, effect: "merges" };
+  }
+  const unlocks = pullRequest.approvalMerges === false && !approval.approved;
+  return { standing, effect: unlocks ? "unlocks" : null };
 }
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
@@ -131,7 +166,7 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
       merge: oneOf(mergeStates, decoded.merge, "unknown"),
       checks,
       headSha: text(decoded, "headSha"),
-      approvalMerges: decoded.approvalMerges === true,
+      approvalMerges: typeof decoded.approvalMerges === "boolean" ? decoded.approvalMerges : null,
       review: agentReviewOf(decoded.review),
     },
   };
@@ -217,6 +252,9 @@ export function parseApproval(json: string): PullRequestApproval | null {
     approved:
       current.some((reviewer) => reviewer.state === "approved") &&
       !current.some((reviewer) => reviewer.state === "changes_requested"),
+    approvedBySelf: current.some(
+      (reviewer) => reviewer.self === true && reviewer.state === "approved",
+    ),
   };
 }
 

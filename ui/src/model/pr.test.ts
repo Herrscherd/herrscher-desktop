@@ -5,7 +5,10 @@ import {
   checksTone,
   knownValue,
   mergeLockOf,
+  mergeStepOf,
+  ownReviewOf,
   type PullRequest,
+  type PullRequestApproval,
   parseApproval,
   parseChecks,
   parsePullRequestDetails,
@@ -56,27 +59,46 @@ describe("parseApproval", () => {
   });
 
   it("keeps reviewers the forge could not list unknown and unapproved", () => {
-    expect(parseApproval('{"known":false}')).toEqual({ known: false, approved: false });
+    expect(parseApproval('{"known":false}')).toEqual({
+      known: false,
+      approved: false,
+      approvedBySelf: false,
+    });
+  });
+
+  it("reads my own approval from the reviewer the daemon marks as me, never from the others", () => {
+    const approvedBySelf = (...reviewers: unknown[]) => approvalWith(...reviewers)?.approvedBySelf;
+    const lea = { account: "lea", state: "approved", stale: false };
+    expect(approvedBySelf(lea)).toBe(false);
+    expect(approvedBySelf(lea, { ...lea, account: "moi", self: true })).toBe(true);
+    expect(approvedBySelf(lea, { ...lea, self: true, stale: true })).toBe(false);
+    expect(approvedBySelf(lea, { ...lea, self: true, state: "commented" })).toBe(false);
   });
 });
 
-describe("mergeLockOf", () => {
-  const ready: PullRequest = {
-    number: 286,
-    url: "",
-    state: "open",
-    draft: false,
-    merge: "clean",
-    checks: "passed",
-    headSha: "2476632",
-    approvalMerges: false,
-    review: null,
-  };
-  const approved = { known: true, approved: true };
+const ready: PullRequest = {
+  number: 286,
+  url: "",
+  state: "open",
+  draft: false,
+  merge: "clean",
+  checks: "passed",
+  headSha: "2476632",
+  approvalMerges: false,
+  review: null,
+};
+const awaited: PullRequestApproval = { known: true, approved: false, approvedBySelf: false };
+const approved: PullRequestApproval = { ...awaited, approved: true };
 
+describe("mergeLockOf", () => {
   it("garde la fusion fermée tant que l'accord connu manque, même si tout est vert", () => {
-    expect(mergeLockOf(ready, { known: true, approved: false })).toBe("approval");
+    expect(mergeLockOf(ready, awaited)).toBe("approval");
     expect(mergeLockOf(ready, approved)).toBeNull();
+  });
+
+  it("garde la fusion fermée quand la forge ne dit pas qui a approuvé", () => {
+    expect(mergeLockOf(ready, { ...awaited, known: false })).toBe("approvalUnknown");
+    expect(mergeLockOf(ready, null)).toBe("approvalUnknown");
   });
 
   it("nomme ce qui retient encore la fusion une fois l'accord donné", () => {
@@ -90,7 +112,47 @@ describe("mergeLockOf", () => {
   });
 });
 
+describe("mergeStepOf", () => {
+  it("demande une confirmation, qui ne vaut que pour la tête confirmée", () => {
+    expect(mergeStepOf(ready, approved, null).kind).toBe("ask");
+    expect(mergeStepOf(ready, approved, ready.headSha).kind).toBe("confirm");
+    expect(mergeStepOf({ ...ready, headSha: "9e9c77d" }, approved, ready.headSha).kind).toBe("ask");
+  });
+
+  it("referme la fusion déjà confirmée dès qu'un verrou revient", () => {
+    const pending: PullRequest = { ...ready, checks: "pending" };
+    expect(mergeStepOf(pending, approved, ready.headSha)).toEqual({
+      kind: "locked",
+      lock: "checks",
+    });
+  });
+});
+
+describe("ownReviewOf", () => {
+  it("ne dit mon accord donné que si c'est le mien", () => {
+    expect(ownReviewOf(ready, { ...approved, approvedBySelf: true }).standing).toBe("approved");
+    expect(ownReviewOf(ready, approved)).toEqual({ standing: null, effect: null });
+  });
+
+  it("ne dit ce que fera mon accord que si le démon le sait", () => {
+    const effectWhen = (approvalMerges: boolean | null) =>
+      ownReviewOf({ ...ready, approvalMerges }, awaited).effect;
+    expect(effectWhen(true)).toBe("merges");
+    expect(effectWhen(false)).toBe("unlocks");
+    expect(effectWhen(null)).toBeNull();
+  });
+});
+
 describe("parsePullRequestShow", () => {
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, null],
+  ])("reads approvalMerges %s as %s", (approvalMerges, expected) => {
+    const read = parsePullRequestShow(JSON.stringify({ ...recorded, approvalMerges }));
+    expect(read?.recorded && read.pullRequest.approvalMerges).toBe(expected);
+  });
+
   it("reads the pull request the session is recorded against", () => {
     expect(parsePullRequestShow(JSON.stringify(recorded))).toEqual({
       recorded: true,
@@ -102,7 +164,7 @@ describe("parsePullRequestShow", () => {
         merge: "clean",
         checks: "passed",
         headSha: "2476632aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        approvalMerges: false,
+        approvalMerges: null,
         review: null,
       },
     });
@@ -129,6 +191,7 @@ describe("parsePullRequestShow", () => {
     );
     expect(read?.recorded && read.pullRequest.review).toEqual({
       agent: "Grok 4",
+      commit: "2476632",
       state: "changes",
       at: "2026-12-13T09:00:00Z",
       stale: true,

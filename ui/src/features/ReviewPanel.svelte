@@ -17,11 +17,11 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
-import { type AgentReview, type AxisReading, reviewAxes } from "../model/agentReview";
+import { type AgentReview, type AxisReading, reviewAxes, standingOf } from "../model/agentReview";
 import { type AgentOption, agentInitial } from "../model/agents";
 import type { SessionBadge } from "../model/groups";
-import { mergeLockOf, type PullRequest, type PullRequestApproval } from "../model/pr";
-import { ageText, reviewersOf } from "../model/reviewers";
+import { mergeStepOf, ownReviewOf, type PullRequest, type PullRequestApproval } from "../model/pr";
+import { ageText, type Reviewer, reviewersOf } from "../model/reviewers";
 import type { ReviewThread } from "../model/reviewThreads";
 import { type Session, titleOf } from "../model/sessions";
 import { vendorNames } from "../model/vendors";
@@ -65,15 +65,29 @@ const silentReview = $derived(
 );
 const open = $derived(pullRequest?.state === "open");
 const axes = $derived(review?.axes ?? []);
-const confirming = $derived(confirmedHead !== null && confirmedHead === pullRequest?.headSha);
-const lock = $derived(pullRequest === null ? null : mergeLockOf(pullRequest, approval));
+const standing = $derived(review === null ? null : standingOf(review, pullRequest?.headSha ?? null));
+const own = $derived(open && pullRequest !== null && approval?.known ? ownReviewOf(pullRequest, approval) : null);
+const mergeStep = $derived(pullRequest === null ? null : mergeStepOf(pullRequest, approval, confirmedHead));
 
 function remarksText(count: number): string {
   return count === 1 ? t("review.reviewer.one") : t("review.reviewer.many", { count });
 }
 
-function reviewText({ state, at }: AgentReview): string {
-  return [t(`review.agentReview.${state}`), ageText(now, at, t)].filter((part) => part !== "").join(", ");
+function sentence(...parts: string[]): string {
+  return parts.filter((part) => part !== "").join(", ");
+}
+
+function reviewText({ at, state }: AgentReview): string {
+  return sentence(t(`review.agentReview.${standing ?? state}`), ageText(now, at, t));
+}
+
+function reviewerText(reviewer: Reviewer): string {
+  const outdated = standing === "stale" && reviewer.author === review?.agent;
+  return sentence(
+    outdated ? t("review.agentReview.stale") : "",
+    remarksText(reviewer.remarks),
+    ageText(now, reviewer.latest, t),
+  );
 }
 
 function shortName(agent: string): string {
@@ -111,7 +125,9 @@ function merge(headSha: string) {
         <Text size="md" tone="fg" weight={500} lineHeight="1.25" truncate>{name}</Text>
         {@render chip()}
       </Stack>
-      <Text size="xs" tone="di" lineHeight="1.25" truncate>{detail}</Text>
+      {#if detail !== ""}
+        <Text size="xs" tone="di" lineHeight="1.25" truncate title={detail}>{detail}</Text>
+      {/if}
     </Stack>
   </Stack>
 {/snippet}
@@ -139,7 +155,7 @@ function merge(headSha: string) {
         {@render agentRow(silentReview.agent, reviewText(silentReview))}
       {/if}
       {#each reviewers as reviewer (reviewer.author)}
-        {@const detail = `${remarksText(reviewer.remarks)}, ${ageText(now, reviewer.latest, t)}`}
+        {@const detail = reviewerText(reviewer)}
         {#if reviewer.byAgent}
           {@render agentRow(reviewer.author, detail)}
         {:else}
@@ -150,27 +166,18 @@ function merge(headSha: string) {
           {@render person(mark, reviewer.author, chip, detail)}
         {/if}
       {/each}
-      {#if open && approval?.known}
+      {#if own !== null}
         {#snippet mark()}
           <Monogram letter={agentInitial(personName === "" ? t("salon.you") : personName)} size="xs" tone="account" fill="var(--account-tint-1)" />
         {/snippet}
         {#snippet chip()}
-          {#if approval.approved}
+          {#if own.standing === "approved"}
             <Chip size="xs" tone="ok">{t("review.role.approved")}</Chip>
-          {:else}
+          {:else if own.standing === "awaited"}
             <Chip size="xs" tone="warn">{t("review.role.awaited")}</Chip>
           {/if}
         {/snippet}
-        {@render person(
-          mark,
-          t("salon.you"),
-          chip,
-          approval.approved
-            ? t("review.you.approved")
-            : pullRequest?.approvalMerges
-              ? t("review.you.merges")
-              : t("review.you.unlocks"),
-        )}
+        {@render person(mark, t("salon.you"), chip, own.effect === null ? "" : t(`review.you.${own.effect}`))}
       {/if}
       {#if open && session !== null}
         {#snippet mark()}
@@ -187,7 +194,7 @@ function merge(headSha: string) {
         <Stack direction="row" align="center" paddingCss="0 0 var(--space-6)">
           <SectionLabel>{axesTitle(review.agent)}</SectionLabel>
           <Spacer />
-          <Text size="xs" tone="di">{ageText(now, review.at, t)}</Text>
+          <Text size="xs" tone="di">{sentence(standing === "stale" ? t("review.axes.stale") : "", ageText(now, review.at, t))}</Text>
         </Stack>
         {#each axes as reading (reading.axis)}
           <Stack direction="row" gap={2} align="center" height="var(--space-24)">
@@ -199,7 +206,7 @@ function merge(headSha: string) {
         {/each}
       </Stack>
     {/if}
-    {#if open && pullRequest !== null}
+    {#if open && pullRequest !== null && mergeStep !== null}
       <Card paddingCss="var(--space-12)" gapCss="0" fid="review-merge">
         <Stack direction="row" gap={2} align="center">
           <Icon glyph={GitMerge} size={14} tone="agent-soft" />
@@ -210,9 +217,9 @@ function merge(headSha: string) {
         <Stack paddingCss="var(--space-4) 0 var(--space-10)">
           <Text size="caption" tone="di" lineHeight="1.5">{t("review.merge.detail")}</Text>
         </Stack>
-        {#if lock !== null}
-          <Button variant="secondary" size="sm" block locked icon={Lock} iconSize={12}>{t(`review.merge.lock.${lock}`)}</Button>
-        {:else if confirming}
+        {#if mergeStep.kind === "locked"}
+          <Button variant="secondary" size="sm" block locked icon={Lock} iconSize={12}>{t(`review.merge.lock.${mergeStep.lock}`)}</Button>
+        {:else if mergeStep.kind === "confirm"}
           <Stack direction="row" gap={2}>
             <Button variant="accent" size="sm" icon={GitMerge} iconSize={12} disabled={busy} onclick={() => merge(pullRequest.headSha)}>{t("review.merge.confirm")}</Button>
             <Button variant="ghost" size="sm" onclick={() => { confirmedHead = null; }}>{t("review.merge.cancel")}</Button>

@@ -708,6 +708,8 @@ const footerThread = {
   ],
 };
 
+const pullRequestHead = "43501bf516c56bea4fbdc1f4a85d19e855fe9e08";
+
 function recordedPullRequestShow(checks: string, extra: Record<string, unknown> = {}): string {
   return JSON.stringify({
     recorded: true,
@@ -717,7 +719,7 @@ function recordedPullRequestShow(checks: string, extra: Record<string, unknown> 
     draft: false,
     merge: "clean",
     checks,
-    headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
+    headSha: pullRequestHead,
     ...extra,
   });
 }
@@ -1728,6 +1730,7 @@ function reviewModeReplies(
       approvalMerges: true,
       review: {
         agent: inboxReviewer,
+        commit: pullRequestHead,
         state: "changes",
         remarks: 2,
         at: minutesAgo(4),

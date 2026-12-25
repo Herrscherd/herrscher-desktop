@@ -27,7 +27,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
-import type { AgentReview, AgentReviewState } from "../model/agentReview";
+import { type AgentReview, type AgentReviewStanding, standingOf } from "../model/agentReview";
 import type { AgentOption } from "../model/agents";
 import type { DaemonResource } from "../model/daemonResource.svelte";
 import { sectionState } from "../model/daemonResource.svelte";
@@ -123,7 +123,8 @@ const reviewTones = {
   approved: "ok",
   changes: "warn",
   failed: "err",
-} as const satisfies Record<AgentReviewState, "info" | "ok" | "warn" | "err">;
+  stale: "neutral",
+} as const satisfies Record<AgentReviewStanding, "info" | "ok" | "warn" | "err" | "neutral">;
 
 const checksMarks = {
   none: null,
@@ -143,12 +144,13 @@ function choose(entry: InboxEntry) {
 </script>
 
 {#snippet reviewLine(review: AgentReview)}
+  {@const standing = standingOf(review, null)}
   <Stack direction="row" gapCss="var(--space-4)" align="center">
     <AgentLogo agent={review.agent} {agents} size={11} />
     <Text size="xs" tone="di" truncate>{reviewText(review)}</Text>
   </Stack>
   <Spacer />
-  <Chip size="xs" tone={reviewTones[review.state]}>{t(`inbox.state.${review.state}`)}</Chip>
+  <Chip size="xs" tone={reviewTones[standing]}>{t(`inbox.state.${standing}`)}</Chip>
 {/snippet}
 
 {#snippet originLine(card: Card)}
