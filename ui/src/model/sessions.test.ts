@@ -388,11 +388,11 @@ describe("pullRequestMarkOf", () => {
     expect(pullRequestMarkOf(passed, true)?.showsCiFailed).toBe(false);
   });
 
-  it("dims a draft or closed pull request whatever its checks", () => {
+  it("shows a draft as open and dims a closed pull request, whatever their checks", () => {
     expect(
       pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }), false)
         ?.tone,
-    ).toBe("di");
+    ).toBe("sage");
     expect(
       pullRequestMarkOf(withPullRequest({ state: "closed", draft: false, checks: "failed" }), false)
         ?.tone,

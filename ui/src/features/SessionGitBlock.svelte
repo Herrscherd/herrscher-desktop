@@ -2,6 +2,7 @@
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { ArrowUp, Button, Card, Chip, GitCommit, GitPullRequest, Notice, Spacer, Stack, SvgMark, Text, TextField } from "../lib/ui";
+import gitMark from "../lib/ui/git-mark.svg?raw";
 import { loadCommits } from "../model/commits";
 import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
@@ -9,7 +10,6 @@ import { fileCountKey, fileStatusLetter, fileStatusTone, loadChangesSummary } fr
 import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch } from "../model/sessionGit";
 import ChangeCounts from "./ChangeCounts.svelte";
-import { gitMark } from "./gitMark";
 
 interface PullRequestSummary {
   number: number;
@@ -133,7 +133,7 @@ async function confirmReady(): Promise<void> {
         <ChangeCounts added={changes.totals.added} removed={changes.totals.removed} />
       </Stack>
       {#each changes.files as file (file.path)}
-        <Stack direction="row" gap={2} align="center" height="26px" paddingCss="0 var(--space-10)">
+        <Stack direction="row" gap={2} align="center" height="var(--size-26)" paddingCss="0 var(--space-10)">
           <Text size="xs" mono width="10px" tone={fileStatusTone(file.status)}>{fileStatusLetter(file.status)}</Text>
           <Stack grow>
             <Text fontSize="var(--fs-11-5)" tone="title" mono truncate title={file.path}>{file.path}</Text>
