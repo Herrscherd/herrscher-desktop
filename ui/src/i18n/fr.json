@@ -695,6 +695,7 @@
   "schedule.notice.notFound": "Planification « {name} » introuvable",
   "channel.notice.kindUnder": "Le salon {channel} est de type {kind} : « under » doit être de type {kinds} (pour lancer une session dans une conversation existante, passez channel_id)",
   "channel.notice.kindHome": "Le salon {channel} est de type {kind} : l’accueil doit être de type {kinds}",
+  "value.labelled": "{label} : {value}",
   "value.notice.invalidHint": "Valeur invalide {value} pour {field} : {hint}",
   "session.notice.closeDirty": "La session « {name} » a des changements non validés : validez-les, ou fermez-la avec force:true pour les abandonner",
   "account.notice.fallback": "La nouvelle session démarre sur {to} : {from} n’a plus de quota",
