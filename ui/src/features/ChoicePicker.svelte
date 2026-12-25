@@ -35,13 +35,12 @@ function choose(option: Option, close: () => void) {
 </script>
 
 <Picker
-  chevronSize={12}
   variant="ghost"
   label={label}
   triggerLabel={triggerLabel}
   bind:open
   chevron={false}
-  triggerGap={showLabel ? 5 : undefined}
+  triggerGap={showLabel ? 5 : 4}
   align="start"
 >
   {#snippet content()}

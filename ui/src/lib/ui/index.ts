@@ -72,6 +72,7 @@ export { default as NavGroup } from "./NavGroup.svelte";
 export { default as NavList } from "./NavList.svelte";
 export { default as NavRow } from "./NavRow.svelte";
 export { default as Notice } from "./Notice.svelte";
+export { default as OpenBookGlyph } from "./OpenBookGlyph.svelte";
 export { default as Palette } from "./Palette.svelte";
 export { default as PaletteHint } from "./PaletteHint.svelte";
 export { default as PaletteNotice } from "./PaletteNotice.svelte";

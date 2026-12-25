@@ -64,7 +64,16 @@ function speakers(items: ChannelItem[]): string[] {
 }
 
 function answered(name: string, text: string, at: number | null = null, done = true): ChannelRow {
-  return row(name, { kind: "assistant", key: `k${serial}`, text, tables: [], at, done } as Entry);
+  return row(name, {
+    kind: "assistant",
+    key: `k${serial}`,
+    text,
+    tables: [],
+    at,
+    done,
+    cost: 0,
+    outcome: "completed",
+  });
 }
 
 function tool(name: string, detail: string, state = "succeeded"): ChannelRow {

@@ -20,6 +20,6 @@ let { children }: Props = $props();
     flex-shrink: 0;
     background: var(--agent-tint);
     color: var(--agent-soft);
-    font: 500 var(--fs-10) / 1 "JetBrains Mono", monospace;
+    font: 500 var(--fs-10) / normal "JetBrains Mono", monospace;
   }
 </style>

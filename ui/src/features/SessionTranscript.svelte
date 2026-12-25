@@ -1,8 +1,7 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
-  Bot,
   Button,
   Card,
   CircleAlert,
@@ -11,7 +10,6 @@ import {
   DashedNote,
   Dock,
   EmptyState,
-  Icon,
   Kbd,
   Laptop,
   LoaderCircle,
@@ -20,13 +18,14 @@ import {
   ScrollArea,
   Stack,
   Step,
-  SvgMark,
   Text,
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
+import { Dictation, speechRecognizerOf, withHeard } from "../model/dictation.svelte";
 import { isTurnRunning } from "../model/events";
 import { detailOrNoDetail, failureLead } from "../model/failure";
+import { inlineRuns } from "../model/markdown";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import type { Registry } from "../model/registry.svelte";
@@ -39,8 +38,13 @@ import ApprovalCard from "./ApprovalCard.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
+import DictateButton from "./DictateButton.svelte";
 import GatewayMark from "./GatewayMark.svelte";
+import HostPicker from "./HostPicker.svelte";
 import LineageBanner from "./LineageBanner.svelte";
+import RichRuns from "./RichRuns.svelte";
+import SessionApprovals from "./SessionApprovals.svelte";
+import SessionModel from "./SessionModel.svelte";
 import { capComposerLabel } from "./status";
 import ThreadCards from "./ThreadCards.svelte";
 import TranscriptBlocks from "./TranscriptBlocks.svelte";
@@ -52,7 +56,6 @@ interface Props {
   account: string;
   model: string;
   effort: string;
-  placeholder: string;
   asThreads?: boolean;
   onthread: (name: string) => void;
   notices?: Snippet | undefined;
@@ -65,7 +68,6 @@ let {
   account,
   model,
   effort,
-  placeholder,
   asThreads = false,
   onthread,
   notices = undefined,
@@ -101,9 +103,38 @@ const composerPlaceholder = $derived.by(() => {
   if (capKind !== null && !running) {
     return t(capComposerLabel[capKind]);
   }
-  return running ? t("composer.queueing") : placeholder;
+  return running && pendingApproval === null ? t("composer.queueing") : guidance;
+});
+const contextShare = $derived(contextRatio(workspace.infoOf(session.name)));
+const approvalMode = $derived(workspace.sessionModes[session.name]);
+const dictation = new Dictation(speechRecognizerOf(window));
+
+$effect(() => {
+  const name = session.name;
+  if (workspace.online) {
+    untrack(() => void workspace.loadSessionMode(name));
+  }
+});
+
+$effect(() => {
+  void session.name;
+  return () => dictation.cancel();
 });
 </script>
+
+{#snippet guidance()}
+  <RichRuns parts={inlineRuns(t("composer.placeholder"))} />
+{/snippet}
+
+{#snippet dictate()}
+  <DictateButton
+    {dictation}
+    disabled={archived || queued !== null || composerBusy}
+    onheard={(phrase) => {
+      workspace.draft = withHeard(workspace.draft, phrase);
+    }}
+  />
+{/snippet}
 
 {#snippet threadsAfter(stepsKey: string)}
   <ThreadCards rows={launches.afterSteps.get(stepsKey) ?? []} daemonNow={workspace.daemonNow} onopen={onthread} />
@@ -120,11 +151,11 @@ const composerPlaceholder = $derived.by(() => {
     <LineageBanner {ancestors} onopen={(name) => workspace.select(name)} />
   </Column>
 {/if}
-<ScrollArea label={t("conversation.label")} fid="conversation" stickToEnd>
+<ScrollArea label={t("conversation.label")} fid="conversation" stickToEnd topInset={transcript.entries.length > 0}>
   {#if transcript.entries.length === 0}
     <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
   {:else}
-    <Column>
+    <Column paddingCss="0 var(--space-24) var(--space-16)">
       <TranscriptBlocks
         {blocks}
         agent={session.agent}
@@ -214,8 +245,13 @@ const composerPlaceholder = $derived.by(() => {
     </Card>
   </Column>
 {/if}
+{#if dictation.failure !== null}
+  <Column>
+    <Card tone="err"><Text size="md" tone="fg">{t(`composer.dictate.${dictation.failure}`)}</Text></Card>
+  </Column>
+{/if}
 <Dock>
-  <ComposerContext rows={agentRows} {asThreads} contextRatio={contextRatio(workspace.infoOf(session.name))} />
+  <ComposerContext rows={agentRows} {asThreads} contextRatio={contextShare} />
   {#if queued !== null || pendingTexts.length > 0}
     <Stack gap={2} paddingCss="0 0 var(--space-8)">
       {#if queued !== null}
@@ -240,33 +276,42 @@ const composerPlaceholder = $derived.by(() => {
     onattach={() => workspace.attachments.choose()}
     disabled={archived || queued !== null}
     busy={composerBusy}
-    {running}
+    running={running && pendingApproval === null}
+    dictate={dictation.available ? dictate : undefined}
     stopLabel={t("composer.stop")}
     onstop={() => workspace.interrupt()}
     onsubmit={(text) => workspace.send(text)}
   >
     {#snippet toolbar()}
-      <Stack direction="row" align="center" gapCss="var(--space-6)" paddingCss="0 var(--space-8)">
-        {#if brand === null}
-          <Icon glyph={Bot} size={13} tone="agent" />
-        {:else}
-          <SvgMark svg={brand} size={13} />
-        {/if}
-        {#if model !== ""}
-          <Text size="sm">{model}</Text>
-        {/if}
-        {#if effort !== ""}
-          <Text size="sm" tone="di">{effort}</Text>
-        {/if}
-      </Stack>
-      <Stack direction="row" align="center" gapCss="var(--space-6)" paddingCss="0 var(--space-8)">
-        <Icon glyph={Laptop} size={13} tone="mu" />
-        <Text size="sm" tone="mu">{session.host === "" ? t("newSession.hostLocal") : session.host}</Text>
-      </Stack>
+      {#if session.agent !== ""}
+        <SessionModel
+          agent={session.agent}
+          {brand}
+          {model}
+          {effort}
+          {account}
+          contextPercent={contextShare === null ? null : Math.round(contextShare * 100)}
+          accounts={workspace.usageLimits}
+          onaccount={(chosen) => void workspace.setAccount(session.name, chosen)}
+        />
+      {/if}
+      {#if approvalMode !== undefined}
+        <SessionApprovals mode={approvalMode} onchange={(mode) => void workspace.setSessionMode(session.name, mode)} />
+      {/if}
+      <HostPicker
+        bind:value={() => session.host, (host) => {
+          if (host !== session.host) {
+            void workspace.moveSession(session.name, host);
+          }
+        }}
+        hosts={workspace.hostRows}
+        glyph={Laptop}
+        localName={t("composer.hostLocal")}
+      />
     {/snippet}
     {#snippet status()}
       {#if session.gateways.length > 0}
-        <Stack direction="row" align="center" gapCss="var(--space-4)" paddingCss="0 var(--space-8)">
+        <Stack direction="row" align="center" gapCss="var(--space-4)" paddingCss="0 var(--space-6) 0 0">
           {#each session.gateways as gateway (gateway)}
             <GatewayMark svg={registry.brandMark(gateway)} size={12} />
           {/each}

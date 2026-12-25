@@ -26,7 +26,6 @@ function toggle(kind: string) {
 </script>
 
 <Picker
-  chevronSize={12}
   variant="ghost"
   label={t("newSession.followOn")}
   triggerLabel={triggerLabel}

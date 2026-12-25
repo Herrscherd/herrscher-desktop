@@ -10,7 +10,6 @@ import { callOf, read, reply, sendCall, type VerbCall } from "../verbs/call";
 import {
   sessionArchive,
   sessionInterrupt,
-  sessionMove,
   sessionSend,
   sessionSetAccount,
   sessionSetBudget,
@@ -52,7 +51,7 @@ import { failureDetail } from "./failure";
 import type { GatewayCheck } from "./gateways";
 import type { SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
-import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
+import { type HostRow, hostRowsVerb, parseHostRows, sessionMoveCall } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
 import { followedStorageKey, nameSetStorage, readNames, toggleName, writeNames } from "./nameSets";
 import { type SessionDraft, sessionCreateCall, sessionNameFor } from "./newSession";
@@ -591,12 +590,7 @@ export class Workspace {
     if (name === null || !this.online) {
       return;
     }
-    const outcome = await reply(sessionInterrupt, { name }, this.#language);
-    if (!outcome.ok) {
-      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
-    } else if (outcome.reply.kind === "refused") {
-      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
-    }
+    this.#applied(name, await reply(sessionInterrupt, { name }, this.#language));
   }
 
   async setAccount(name: string, profile: string) {
@@ -612,7 +606,7 @@ export class Workspace {
     if (!this.online) {
       return;
     }
-    if (this.#applied(name, await reply(sessionMove, { name, host }, this.#language))) {
+    if (this.#applied(name, await sendCall(sessionMoveCall(name, host), this.#language))) {
       await this.refresh();
     }
   }

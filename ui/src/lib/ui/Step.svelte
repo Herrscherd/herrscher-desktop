@@ -53,6 +53,7 @@ let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = u
     border-radius: var(--r-xs);
     background: none;
     font-family: inherit;
+    line-height: inherit;
     text-align: left;
     cursor: pointer;
   }

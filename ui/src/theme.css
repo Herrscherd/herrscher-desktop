@@ -91,6 +91,10 @@
   --warn-soft: light-dark(#8c3d0d, #fcd34d);
   --warn-wash: light-dark(rgba(180, 83, 9, 0.06), rgba(251, 191, 36, 0.06));
   --warn-edge: light-dark(rgba(180, 83, 9, 0.3), rgba(251, 191, 36, 0.3));
+  --request-wash: light-dark(rgba(180, 83, 9, 0.05), rgba(251, 191, 36, 0.05));
+  --request-edge: light-dark(rgba(180, 83, 9, 0.28), rgba(251, 191, 36, 0.28));
+  --request-tile: light-dark(rgba(180, 83, 9, 0.08), rgba(251, 191, 36, 0.08));
+  --request-tile-edge: light-dark(rgba(180, 83, 9, 0.25), rgba(251, 191, 36, 0.25));
   --err-tint: light-dark(rgba(194, 54, 43, 0.1), rgba(248, 113, 113, 0.1));
   --err-soft: light-dark(#a21f16, #fca5a5);
   --err-edge: light-dark(rgba(194, 54, 43, 0.3), rgba(248, 113, 113, 0.3));

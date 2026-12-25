@@ -346,7 +346,7 @@ export function hostRemoveCall(name: string): VerbCall {
 }
 
 export function sessionMoveCall(name: string, host: string): VerbCall {
-  return callOf(sessionMove, { name, host });
+  return callOf(sessionMove, { name, host: host === "" ? localHostName : host });
 }
 
 export const hostRowsVerb = family("host").read("list", parseHostRows, { json: true });

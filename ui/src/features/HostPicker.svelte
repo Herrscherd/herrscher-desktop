@@ -27,13 +27,13 @@ const triggerLabel = $derived(value === "" ? (localName ?? t("newSession.hostLoc
 </script>
 
 <Picker
-  chevronSize={12}
   variant="ghost"
   label={t("newSession.host")}
   triggerLabel={triggerLabel}
   bind:open
   width={300}
   chevron={false}
+  triggerGap={4}
   align="start"
 >
   {#snippet content()}

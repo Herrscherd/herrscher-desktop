@@ -239,7 +239,6 @@ const sessionViews = $derived([
       account={session.account}
       model={selectedInfo?.model ?? ""}
       effort={effortText(selectedInfo?.effort ?? "", t)}
-      placeholder={t("composer.placeholder")}
       onthread={(name) => registry.open(subagentsRoute(session.name, name, "fil"))}
       {notices}
     />
