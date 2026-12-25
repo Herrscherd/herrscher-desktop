@@ -10,6 +10,7 @@ import {
   skillQualifiers,
   skillStateKey,
   skillTint,
+  skillTints,
 } from "./skills";
 
 const library: SkillOption[] = [
@@ -218,19 +219,10 @@ describe("skillOriginText", () => {
 });
 
 describe("skillTint", () => {
-  const palette = [
-    "var(--hue-amber)",
-    "var(--info)",
-    "var(--ok)",
-    "var(--agent)",
-    "var(--skill-neutral)",
-    "var(--hue-fuchsia)",
-  ];
-
   it("returns the same colour from the palette for the same name", () => {
     expect(skillTint("rust-book")).toBe(skillTint("rust-book"));
-    expect(palette).toContain(skillTint("rust-book"));
-    expect(palette).toContain(skillTint("8axesreview"));
+    expect(skillTints).toContain(skillTint("rust-book"));
+    expect(skillTints).toContain(skillTint("8axesreview"));
   });
 
   it("spreads names over the palette", () => {

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lightContrast } from "./fixture/contrast";
 import { declarationsOf, propertiesOf } from "./fixture/themeCss";
+import { hues } from "./lib/ui/hue";
+import { skillTints } from "./model/skills";
 
 const css = readFileSync(new URL("./theme.css", import.meta.url), "utf8");
 
@@ -35,10 +37,6 @@ describe("theme tokens", () => {
   it("reprend les deux piles monospace de la maquette (--mono et --mono-key)", () => {
     expect(root.mono).toBe('"JetBrains Mono", ui-monospace, monospace');
     expect(root["mono-key"]).toBe('"JetBrains Mono", monospace');
-  });
-
-  it("keeps the neutral skill tint in every theme", () => {
-    expect(root["skill-neutral"]).toBe("#d4d4d4");
   });
 
   it("reprend les tailles de police et les espacements des maquettes", () => {
@@ -149,5 +147,54 @@ describe("the contrast of the light theme", () => {
 
   it.each(["fg", "pri"])("keeps a key readable on a button filled with %s", (fill) => {
     expect(lightContrast("kbd-on-fill", [fill, "kbd"])).toBeGreaterThanOrEqual(readable);
+  });
+
+  it.each(skillTints)(
+    "keeps the initials of a skill tinted %s readable in every row state",
+    (tint) => {
+      const token = tint.slice("var(--".length, -1);
+      for (const surface of surfaces) {
+        for (const state of rowStates) {
+          expect(lightContrast(token, [surface, ...state, "strong-fill"])).toBeGreaterThanOrEqual(
+            readable,
+          );
+        }
+      }
+    },
+  );
+
+  it.each(hues)("keeps the initial of an agent coloured %s readable", (hue) => {
+    expect(lightContrast("on-fg", [`hue-${hue}`])).toBeGreaterThanOrEqual(readable);
+  });
+
+  it.each([
+    ["on-fg", "tx"],
+    ["on-fg", "title"],
+    ["on-fg", "mu"],
+    ["on-fg", "bank-agent"],
+    ["account-ink", "account-tint-1"],
+    ["account-ink", "account-tint-2"],
+    ["account-ink", "account-tint-3"],
+    ["mu", "avatar"],
+    ["title", "avatar"],
+  ])("keeps an initial in %s readable on a disc filled with %s", (ink, fill) => {
+    expect(lightContrast(ink, [fill])).toBeGreaterThanOrEqual(readable);
+  });
+
+  it.each(["tx", "title"])(
+    "keeps an initial in %s readable on a tile in every row state",
+    (ink) => {
+      for (const surface of surfaces) {
+        for (const state of rowStates) {
+          expect(lightContrast(ink, [surface, ...state, "tile"])).toBeGreaterThanOrEqual(readable);
+        }
+      }
+    },
+  );
+
+  it("draws the edge of a skill tile darker than the tile", () => {
+    expect(lightContrast("monogram-edge", ["card"])).toBeGreaterThan(
+      lightContrast("strong-fill", ["card"]),
+    );
   });
 });
