@@ -96,6 +96,21 @@ const journeys: Journey[] = [
     "la barre d'une session qui a des sous-agents tient dans une fenêtre étroite",
     (page) => sessionBarFits(page, "SessionSousAgents"),
   ],
+  [
+    "un réglage de la nouvelle session annonce son nom et sa valeur en français",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      await button(page, "suivre sur : passerelles par défaut").waitFor();
+      await page.getByRole("button", { name: /^Approbations : / }).waitFor();
+    },
+  ],
+  [
+    "un filtre des images annonce son nom et sa valeur en français",
+    async (page) => {
+      await open(page, "ModeImages");
+      await page.getByRole("button", { name: /^trié par : / }).waitFor();
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {

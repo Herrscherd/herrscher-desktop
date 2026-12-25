@@ -707,6 +707,7 @@
   "schedule.notice.notFound": "No schedule named {name}",
   "channel.notice.kindUnder": "Channel {channel} is {kind}: under must be of kind {kinds} (to run in an existing conversation, pass channel_id)",
   "channel.notice.kindHome": "Channel {channel} is {kind}: home must be of kind {kinds}",
+  "value.labelled": "{label}: {value}",
   "value.notice.invalidHint": "Invalid value {value} for {field}: {hint}",
   "session.notice.closeDirty": "Session {name} has uncommitted changes: commit them, or close it with force:true to discard them",
   "account.notice.fallback": "The new session starts on {to}: {from} has no quota left",
