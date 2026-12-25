@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { agentOption } from "../../test/agents";
 import {
   agentDetail,
+  agentGlyph,
   agentInitial,
   brandInitial,
   brandInitials,
@@ -157,6 +158,19 @@ describe("agentInitial", () => {
   });
 });
 
+describe("agentGlyph", () => {
+  it("shows the glyph the agent has", () => {
+    expect(agentGlyph("rin", " 🦊 ")).toBe("🦊");
+  });
+
+  it.each(["", "rin.png", "imagebank:studio:c0ffee"])(
+    "falls back on the initial when the avatar %j is no glyph",
+    (avatar) => {
+      expect(agentGlyph("rin", avatar)).toBe("R");
+    },
+  );
+});
+
 describe("filterAgents", () => {
   const agents = [
     agentOption({ tags: ["review", "fast"], backend: "claude" }),
@@ -175,6 +189,11 @@ describe("filterAgents", () => {
 
   it("matches a name that no tag or backend repeats", () => {
     expect(filterAgents(agents, "BUILD")).toEqual([agents[1]]);
+  });
+
+  it("matches a word of the description", () => {
+    const painter = agentOption({ name: "pixel", description: "art génératif" });
+    expect(filterAgents([...agents, painter], "génératif")).toEqual([painter]);
   });
 
   it("is empty when nothing matches", () => {
