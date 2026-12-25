@@ -61,7 +61,7 @@ function activityOf(agent: AgentOption): string {
         <IconButton glyph={UserPlus} label={t("agents.create.open")} size="sm" glyphSize={15} onclick={oncreate} />
       </Stack>
       <Stack direction="row" paddingCss="0 var(--space-8) var(--space-6)">
-        <SearchField raised bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
+        <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
       </Stack>
     </Stack>
   {/snippet}

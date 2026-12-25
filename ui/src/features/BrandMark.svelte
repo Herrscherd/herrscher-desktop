@@ -4,7 +4,7 @@ import { Monogram, Spacer, SvgMark } from "../lib/ui";
 import { brandInitial, brandInitials } from "../model/agents";
 import { brandRegistry } from "../model/brandRegistry";
 
-type BrandSize = "xxs" | "xs" | "sm" | "mini" | "mark" | "logo" | "chip" | "row" | "md" | "card";
+type BrandSize = "note" | "mini" | "xxs" | "xs" | "sm" | "mark" | "logo" | "row" | "md" | "card";
 
 interface Props {
   name: string;
@@ -16,7 +16,7 @@ interface Props {
 
 let { name, size, letters = 1, reserve = false, mark }: Props = $props();
 
-const markWidth: Record<BrandSize, number> = { xxs: 18, xs: 18, sm: 16, mini: 14, mark: 13, logo: 12, chip: 11, row: 22, md: 26, card: 30 };
+const markWidth: Record<BrandSize, number> = { note: 11, mini: 14, xxs: 18, xs: 18, sm: 16, mark: 13, logo: 12, row: 22, md: 26, card: 30 };
 const registry = brandRegistry();
 const letter = $derived(letters === 2 ? brandInitials(name) : brandInitial(name));
 const svg = $derived(registry?.brandMark(name) ?? null);

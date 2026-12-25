@@ -22,7 +22,7 @@ let { agent, activity, active, onpick }: Props = $props();
         <Stack grow>
           <Text tone="fg" fontSize="var(--fs-12-5)" lineHeight="1.3" weight={500} truncate>{agent.name}</Text>
         </Stack>
-        <BrandMark name={agent.backend} size="chip" />
+        <BrandMark name={agent.backend} size="note" />
       </Stack>
       {#if agent.description !== ""}
         <Text size="xs" tone="di" lineHeight="1.3" truncate>{agent.description}</Text>

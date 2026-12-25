@@ -15,6 +15,7 @@ interface Props extends Fidable {
   numeric?: boolean;
   truncate?: boolean;
   dense?: boolean;
+  grow?: boolean;
   width?: string | undefined;
   minWidth?: string | undefined;
   maxWidthCss?: string | undefined;
@@ -44,6 +45,7 @@ let {
   numeric = false,
   truncate = false,
   dense = false,
+  grow = false,
   width,
   minWidth,
   maxWidthCss,
@@ -83,6 +85,7 @@ let {
   class:numeric
   class:truncate
   class:dense
+  class:grow
   class:loose
   data-size={size}
   data-tone={tone}
@@ -104,6 +107,10 @@ let {
 
   .text[data-size="xs"] {
     font-size: var(--fs-11);
+  }
+
+  .text.grow {
+    flex: 1;
   }
 
   .text.loose {
@@ -148,6 +155,7 @@ let {
   .text[data-size="kpi"] {
     font-size: var(--fs-18);
     line-height: 1.45;
+    letter-spacing: -0.02em;
   }
 
   .text[data-size="figure"] {

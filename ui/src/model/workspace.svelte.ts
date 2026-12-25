@@ -14,8 +14,11 @@ import {
   approvalAnswerCall,
   approvalFrom,
   approvalRemainingMs,
+  type GrantedToday,
   grantedCall,
   grantedTodayOf,
+  isWaitingForApproval,
+  unshownRequesterOf,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -41,7 +44,7 @@ import {
 } from "./events";
 import { failureDetail } from "./failure";
 import type { GatewayCheck } from "./gateways";
-import type { SessionSignals } from "./groups";
+import type { BadgeKind, SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
@@ -227,7 +230,7 @@ export class Workspace {
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
   person = $state.raw<Person | null>(null);
-  grantedToday = $state<number | null>(null);
+  grantedToday = $state<GrantedToday | null>(null);
   #settledFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   get signalFaults(): Partial<Record<SignalName, SignalFault>> {
     const healthFault = this.health.fault;
@@ -360,6 +363,10 @@ export class Workspace {
     return approvalFrom(this.approvals, this.sessions, name);
   }
 
+  unshownRequester(name: string, shown: BadgeKind): string | null {
+    return unshownRequesterOf(this.approvals, this.sessions, name, shown);
+  }
+
   approvalWaitMs(name: string): number | null {
     const approval = this.approvalFor(name);
     if (approval === null) {
@@ -454,9 +461,10 @@ export class Workspace {
   }
 
   signalsOf(name: string): SessionSignals {
+    const overview = this.overviewOf(name)?.state ?? null;
     return {
-      overview: this.overviewOf(name)?.state ?? null,
-      awaiting: this.awaitingApproval(name),
+      overview,
+      awaiting: isWaitingForApproval(this.approvals, this.sessions, name, overview),
     };
   }
 

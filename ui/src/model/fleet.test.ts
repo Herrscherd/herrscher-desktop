@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import { accountLimits } from "./accountLimits.testing";
 import {
-  activityText,
+  activeRows,
+  approvalAgeText,
   awaitingAgeText,
   costText,
   countByKind,
@@ -13,6 +14,8 @@ import {
   fleetSurfacesOf,
   fleetTotals,
   gatewayStrip,
+  grantedText,
+  inSidebarOrder,
   oldestWaitText,
   quotaHintOf,
   rowModelText,
@@ -24,6 +27,8 @@ import {
   type UsageQuota,
   usageQuotaOf,
 } from "./fleet";
+import { sessionsOnHost } from "./hosts";
+import type { ModelOption } from "./models";
 import type { Approval, Overview, SessionInfo } from "./overview";
 import type { AccountLimits } from "./providers";
 import type { Session, SessionUsage } from "./sessions";
@@ -148,12 +153,24 @@ describe("fleetRows", () => {
     expect(rows[0]?.kind).toBe("working");
   });
 
-  it("classifies paused and archived sessions by status", () => {
+  it("classifies a paused session by its status", () => {
+    const rows = fleetRows([session("p", { status: "paused" })], signals());
+    expect(rows.map((item) => item.kind)).toEqual(["paused"]);
+  });
+
+  it("leaves archived sessions out of the rows, the totals and the host counts", () => {
     const rows = fleetRows(
-      [session("p", { status: "paused" }), session("a", { status: "archived" })],
+      [
+        session("open", { host: "build1" }),
+        session("done", { host: "build1", status: "archived" }),
+        session("helper", { host: "build1", parent: "done" }),
+      ],
       signals(),
     );
-    expect(rows.map((item) => item.kind)).toEqual(["paused", "archived"]);
+    const hosts = rows.map((item) => item.session.host);
+    expect(rows.map((item) => item.name)).toEqual(["open"]);
+    expect(fleetTotals(rows).sessions).toBe(1);
+    expect(sessionsOnHost({ name: "build1", local: false }, hosts)).toBe(1);
   });
 
   it("reads the model from session info and the title from the task", () => {
@@ -410,16 +427,16 @@ describe("usageQuotaOf", () => {
 
 describe("countByKind and fleetTotals", () => {
   const rows = [
-    row("a", { kind: "working", cost: 2 }),
-    row("b", { kind: "working", cost: null }),
-    row("c", { kind: "awaiting", cost: 1.25 }),
-    row("d", { kind: "archived", cost: 0.25 }),
+    row("a", { kind: "working" }),
+    row("b", { kind: "working" }),
+    row("c", { kind: "awaiting" }),
+    row("d", { kind: "paused" }),
   ];
 
   it("counts rows per kind and reports zero for absent kinds", () => {
     expect(countByKind(rows)).toEqual({
-      archived: 1,
-      paused: 0,
+      archived: 0,
+      paused: 1,
       awaiting: 1,
       working: 2,
       unknown: 0,
@@ -427,31 +444,17 @@ describe("countByKind and fleetTotals", () => {
     });
   });
 
-  it("sums known costs and counts every row as a session", () => {
+  it("counts every row as a session", () => {
     expect(fleetTotals(rows)).toEqual({
       sessions: 4,
-      byKind: { archived: 1, paused: 0, awaiting: 1, working: 2, unknown: 0, idle: 0 },
-      cost: 3.5,
-      unknownCost: 1,
+      byKind: { archived: 0, paused: 1, awaiting: 1, working: 2, unknown: 0, idle: 0 },
     });
-  });
-
-  it("counts the rows whose cost is unknown apart from the sum of the known ones", () => {
-    const totals = fleetTotals([
-      row("known", { kind: "idle", cost: 0 }),
-      row("unpriced", { kind: "unknown", cost: null }),
-      row("unpriced-too", { kind: "idle", cost: null }),
-    ]);
-    expect(totals.cost).toBe(0);
-    expect(totals.unknownCost).toBe(2);
   });
 
   it("returns empty totals for an empty fleet", () => {
     expect(fleetTotals([])).toEqual({
       sessions: 0,
       byKind: { archived: 0, paused: 0, awaiting: 0, working: 0, unknown: 0, idle: 0 },
-      cost: 0,
-      unknownCost: 0,
     });
   });
 });
@@ -470,10 +473,10 @@ describe("filterRows", () => {
       session: session("beta", { task: "Release notes", project: "vogt" }),
     }),
     row("gamma", {
-      kind: "archived",
+      kind: "paused",
       title: "Old spike",
       project: "vogt",
-      session: session("gamma", { task: "Old spike", project: "vogt", status: "archived" }),
+      session: session("gamma", { task: "Old spike", project: "vogt", status: "paused" }),
     }),
   ];
 
@@ -491,7 +494,7 @@ describe("filterRows", () => {
 
   it("applies the text query on top of the kind filter", () => {
     expect(filterRows(rows, "all", "vogt").map((item) => item.name)).toEqual(["beta", "gamma"]);
-    expect(filterRows(rows, "archived", "parser")).toEqual([]);
+    expect(filterRows(rows, "paused", "parser")).toEqual([]);
   });
 });
 
@@ -519,9 +522,8 @@ describe("sortRows", () => {
     ]);
   });
 
-  it("orders kinds by urgency: awaiting, working, idle, paused, archived", () => {
+  it("orders kinds by urgency: awaiting, working, idle, paused", () => {
     const mixed = [
-      row("archived", { kind: "archived" }),
       row("paused", { kind: "paused" }),
       row("working", { kind: "working" }),
       row("idle", { kind: "idle" }),
@@ -532,7 +534,6 @@ describe("sortRows", () => {
       "working",
       "idle",
       "paused",
-      "archived",
     ]);
   });
 
@@ -581,6 +582,10 @@ describe("sortRows", () => {
     ]);
   });
 
+  it("keeps the given order without a sort", () => {
+    expect(names(sortRows(rows, null))).toEqual(["a", "b", "c", "d"]);
+  });
+
   it("does not reorder the input array", () => {
     const before = names(rows);
     sortRows(rows, { key: "title", direction: "ascending" });
@@ -601,10 +606,11 @@ describe("toggleSort", () => {
       key: "title",
       direction: "descending",
     });
-    expect(toggleSort({ key: "title", direction: "descending" }, "title")).toEqual({
-      key: "title",
-      direction: "ascending",
-    });
+  });
+
+  it("goes back to the sidebar order on the third choice", () => {
+    expect(toggleSort({ key: "title", direction: "descending" }, "title")).toBeNull();
+    expect(toggleSort(null, "title")).toEqual({ key: "title", direction: "ascending" });
   });
 });
 
@@ -621,21 +627,6 @@ describe("cell and summary texts", () => {
     expect(costText(row("long-run", { kind: "unknown", cost: null }), translator("fr"))).toBe(
       "Inconnu",
     );
-  });
-
-  it("writes the time since the last activity, yesterday, or nothing when unknown", () => {
-    expect(activityText(row("recent", { activityAt: now - 12 * 60_000 }), now, "en", english)).toBe(
-      "12 min",
-    );
-    expect(
-      activityText(
-        row("late", { activityAt: new Date(2026, 11, 6, 23, 0).getTime() }),
-        now,
-        "en",
-        english,
-      ),
-    ).toBe("yesterday");
-    expect(activityText(row("silent", { activityAt: null }), now, "en", english)).toBe("");
   });
 
   it("writes how long the oldest approval of a session has waited, from local instants only", () => {
@@ -657,26 +648,44 @@ describe("cell and summary texts", () => {
       { id: "fresh", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
       { id: "stale", session: "b", tool: "bash", subject: "", ageMs: 4 * 60_000 },
     ];
-    const rows = fleetRows(
-      [session("a"), session("b")],
-      signals({ awaiting: new Set(["a", "b"]) }),
-    );
-    expect(oldestWaitText(approvals, rows, readAt, readAt + 30_000, english)).toBe("oldest 4 min");
-    expect(oldestWaitText([], rows, readAt, readAt, english)).toBeNull();
+    expect(oldestWaitText(approvals, readAt, readAt + 30_000, english)).toBe("oldest 4 min");
+    expect(oldestWaitText([], readAt, readAt, english)).toBeNull();
   });
 
-  it("leaves out the approvals of sessions the fleet does not count as awaiting", () => {
-    const readAt = now;
-    const approvals: Approval[] = [
-      { id: "top", session: "a", tool: "bash", subject: "", ageMs: 60_000 },
-      { id: "child", session: "a/sub", tool: "bash", subject: "", ageMs: 9 * 60_000 },
-    ];
-    const rows = fleetRows(
-      [session("a"), session("a/sub", { parent: "a" })],
-      signals({ awaiting: new Set(["a", "a/sub"]) }),
+  it("writes the age of one approval, to the second at first", () => {
+    const approval: Approval = { id: "a", session: "a", tool: "Bash", subject: "", ageMs: 40_000 };
+    expect(approvalAgeText(approval, now, now, english)).toBe("40 s");
+    expect(approvalAgeText(approval, now, now + 200_000, english)).toBe("4 min");
+  });
+
+  it("writes the approvals granted today, with the remote ones only when the daemon counts them", () => {
+    const french = translator("fr");
+    expect(grantedText({ total: 14, remote: 7 }, french)).toBe(
+      "14 accords aujourd’hui, 7 à distance",
     );
-    expect(oldestWaitText(approvals, rows, readAt, readAt, english)).toBe("oldest 1 min");
-    expect(oldestWaitText(approvals.slice(1), rows, readAt, readAt, english)).toBeNull();
+    expect(grantedText({ total: 14, remote: null }, french)).toBe("14 accords aujourd’hui");
+    expect(grantedText(null, french)).toBeNull();
+  });
+});
+
+describe("inSidebarOrder and activeRows", () => {
+  it("lists the pinned sessions first, as the sidebar does", () => {
+    const sessions = [session("a"), session("b", { status: "archived" }), session("c")];
+    expect(inSidebarOrder(sessions, new Set(["c"])).map((item) => item.name)).toEqual([
+      "c",
+      "a",
+      "b",
+    ]);
+  });
+
+  it("holds a session waiting for an approval as active, after the working ones", () => {
+    const rows = [
+      row("c", { kind: "awaiting" }),
+      row("b", { kind: "idle" }),
+      row("a", { kind: "working" }),
+      row("d", { kind: "paused" }),
+    ];
+    expect(activeRows(rows).map((item) => item.name)).toEqual(["a", "c"]);
   });
 });
 
@@ -699,27 +708,43 @@ describe("gatewayStrip", () => {
   });
 });
 
-describe("vendor names in the fleet", () => {
+describe("model and quota texts", () => {
   const names = (kind: string) => `<${kind}>`;
+  const models: ModelOption[] = [
+    {
+      id: "claude-opus-5-5",
+      label: "Opus 5.5",
+      vendor: "claude",
+      gateway: false,
+      contextWindow: 0,
+      efforts: [],
+    },
+  ];
 
   it.each([
-    ["claude", "opus-5", "<claude> · opus-5"],
+    ["claude", "claude-opus-5-5", "Opus 5.5"],
+    ["claude", "opus-6", "opus-6"],
     ["claude", "", "<claude>"],
     [null, "opus-5", "opus-5"],
     [null, "", ""],
-  ])("shows vendor %s and model %j without a stray separator", (vendor, model, shown) => {
-    expect(rowModelText(row("a", { vendor, model }), names)).toBe(shown);
+  ])("shows vendor %s and model %j by its short name", (vendor, model, shown) => {
+    expect(rowModelText(row("a", { vendor, model }), models, names, english)).toBe(shown);
   });
 
-  it("names the vendor of a quota in its hint", () => {
+  it("says a session runs without an agent when it has neither model nor agent", () => {
+    const text = rowModelText(row("a", { agent: "", vendor: null }), models, names, english);
+    expect(text).toBe(english("session.noAgent"));
+  });
+
+  it("names the account and the window of a quota, without a stray separator", () => {
     const quota: UsageQuota = {
       vendor: "codex",
       usedPercent: 40,
       account: "work",
       window: "weekly",
     };
-    expect(quotaHintOf(quota, names, english)).toBe(
-      `<codex>, work, ${english("fleet.window.weekly")}`,
-    );
+    const week = english("fleet.window.weekly");
+    expect(quotaHintOf(quota, english)).toBe(`work, ${week}`);
+    expect(quotaHintOf({ ...quota, account: "" }, english)).toBe(week);
   });
 });

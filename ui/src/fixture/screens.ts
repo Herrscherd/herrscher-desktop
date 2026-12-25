@@ -399,6 +399,19 @@ const localPerson = {
   organisations: [],
 };
 
+const executionDefaults = {
+  wait: "10m0s",
+  wait_min: "1m0s",
+  wait_max: "13m30s",
+  mode: "accept-edits",
+  session_cost: 5,
+  session_cost_max: 1000,
+  day_cost: 25,
+  day_cost_max: 1000,
+  subagents: true,
+  subscriptions: true,
+};
+
 const quietDaemon = {
   "whoami --json": JSON.stringify(localPerson),
   "config get --key=accounts.fallback": "true",
@@ -414,6 +427,7 @@ const quietDaemon = {
   "schedule list --json": "[]",
   "approve list --json": "[]",
   "approve granted --json": JSON.stringify({ granted: 0 }),
+  "approve defaults --json": JSON.stringify(executionDefaults),
   "ui contributions --json": JSON.stringify(fleetBrands),
   "ui catalog --json": "[]",
   "ui apps list --json": "[]",
@@ -470,19 +484,6 @@ const shellReplies = {
     revision: profileRevision,
     profile: maquetteProfile,
   }),
-};
-
-const executionDefaults = {
-  wait: "10m0s",
-  wait_min: "1m0s",
-  wait_max: "13m30s",
-  mode: "accept-edits",
-  session_cost: 5,
-  session_cost_max: 1000,
-  day_cost: 25,
-  day_cost_max: 1000,
-  subagents: true,
-  subscriptions: true,
 };
 
 const executionRules = [
@@ -1227,23 +1228,6 @@ const fleetApprovals = [
   },
 ];
 
-const fleetHosts = [
-  {
-    name: "build1",
-    ssh: "build1",
-    workspace: "",
-    load: 5.68,
-    loadat: minutesAgo(0),
-    cores: 8,
-    memorybytes: 64 * 1024 ** 3,
-    keychanged: "",
-    maxsessions: 0,
-    whenfull: "refuse",
-    projects: [],
-    allprojects: true,
-  },
-];
-
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
 function fleetSessionOf(name: string): FleetSession {
@@ -1306,7 +1290,7 @@ const protocolSessions: FleetSession[] = [
     effort: "high",
     account: "Personnel",
     cost: 1.42,
-    state: "working",
+    state: "idle",
     activeSeconds: 40,
     pullRequest: 286,
     checks: "passed",
@@ -1492,11 +1476,107 @@ const protocolProjects = [
 const conversationPlace: Place = { route: sessionsRoute, session: "protocole-client" };
 const protocolPins = ["protocole-client", "migration-etat-daemon"];
 
-const protocolSpendBuckets = [
-  { start: "2026-12-16T09:00:00Z", cost: 1.12 },
-  { start: "2026-12-16T10:00:00Z", cost: 0.94 },
-  { start: "2026-12-16T13:00:00Z", cost: 1.98 },
-  { start: "2026-12-16T14:00:00Z", cost: 2.38 },
+const gibibyte = 1024 ** 3;
+
+const protocolHosts = [
+  {
+    name: "local",
+    local: true,
+    load: 3.04,
+    loadat: protocolSecondsAgo(20),
+    cores: 8,
+    memorybytes: 32 * gibibyte,
+    memoryusedbytes: 20.48 * gibibyte,
+    resourcesat: protocolSecondsAgo(20),
+    sessions: 5,
+  },
+  {
+    name: "build1",
+    ssh: "build1",
+    workspace: "",
+    load: 5.68,
+    loadat: protocolSecondsAgo(20),
+    cores: 8,
+    memorybytes: 64 * gibibyte,
+    memoryusedbytes: 30.72 * gibibyte,
+    resourcesat: protocolSecondsAgo(20),
+    reachable: true,
+    reachableat: protocolSecondsAgo(20),
+    sessions: 2,
+    keychanged: "",
+    maxsessions: 0,
+    whenfull: "refuse",
+    projects: [],
+    allprojects: true,
+  },
+  {
+    name: "runner-eu",
+    ssh: "runner-eu",
+    workspace: "",
+    keychanged: "",
+    maxsessions: 0,
+    whenfull: "refuse",
+    projects: [],
+    allprojects: true,
+    ephemeral: true,
+    hourlyprice: { amount: "0.31", currency: "USD" },
+    startable: true,
+  },
+];
+
+const spendStepSeconds = 40 * 60;
+const spendToday = 6.42;
+const spendYesterday = 7.04;
+const todaySpendHeights = [32, 38, 29, 44, 51, 42, 60, 56, 48, 64, 72, 58];
+const todayHeightTotal = todaySpendHeights.reduce((sum, height) => sum + height, 0);
+
+const yesterdayBuckets = 13;
+const nightBuckets = 11;
+
+const spendCosts = [
+  ...Array.from({ length: yesterdayBuckets }, () => spendYesterday / yesterdayBuckets),
+  ...Array.from({ length: nightBuckets }, () => 0),
+  ...todaySpendHeights.map((height) => (height * spendToday) / todayHeightTotal),
+];
+
+const protocolSpend = {
+  cost: spendToday + spendYesterday,
+  previousCost: 11.41,
+  unpriced: [],
+  buckets: spendCosts.map((cost, index) => ({
+    start: protocolSecondsAgo((spendCosts.length - index) * spendStepSeconds),
+    cost,
+    vendor: index === spendCosts.length - 2 ? "claude" : "codex",
+  })),
+  accounts: [
+    { vendor: "claude", account: "Personnel", cost: 6.34 },
+    { vendor: "claude", account: "VSK Studio", cost: 2.78 },
+    { vendor: "codex", account: "ChatGPT Plus", cost: 3.05 },
+    { vendor: "grok", account: "clé xAI", cost: 0.84 },
+    { vendor: "cursor", account: "", cost: 0.25 },
+    { vendor: "antigravity", account: "", cost: 0.2 },
+  ],
+};
+
+const fleetPageSessions = protocolSessions.map((session) =>
+  session.name === "protocole-client" ? { ...session, cost: 1.84 } : session,
+);
+
+const protocolApprovals = [
+  {
+    id: "approbation-protocole",
+    session: "schema-draft",
+    tool: "Bash",
+    subject: "go test ./core/contracts/... -run Schema",
+    age: 40_000_000_000,
+  },
+  {
+    id: "approbation-roblox",
+    session: "lecture-studio",
+    tool: "Bash",
+    subject: "git push origin feat/studio-sync",
+    age: 240_000_000_000,
+  },
 ];
 
 const protocolReplies: Record<string, string> = {
@@ -1509,12 +1589,12 @@ const protocolReplies: Record<string, string> = {
   ),
   "session info": JSON.stringify(protocolSessions.map(fleetInfo)),
   "usage --range=24h --json": JSON.stringify({
-    ...fleetUsage,
+    ...usageLimits,
     at: new Date(protocolNowMs).toISOString(),
-    spend: { ...fleetUsage.spend, buckets: protocolSpendBuckets },
+    spend: protocolSpend,
   }),
   "project list --json": JSON.stringify(protocolProjects),
-  "host list --json": JSON.stringify(fleetHosts),
+  "host list --json": JSON.stringify(protocolHosts),
   "schedule list --json": "[]",
   "health --json": JSON.stringify({
     ...health,
@@ -1703,7 +1783,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     section: "approvals",
     replies: {
       ...shellReplies,
-      "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
@@ -1772,17 +1851,27 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   Flotte: {
     kind: "view",
     view: "fleet",
+    overlay: { visited: [conversationPlace] },
+    pinned: protocolPins,
     replies: {
-      ...shellReplies,
-      "session list --json": JSON.stringify(fleetSessionRows),
-      "session overview": JSON.stringify(fleetOverview),
-      "session info": JSON.stringify(fleetSessionInfos),
-      "usage --range=24h --json": JSON.stringify(fleetUsage),
-      "host list --json": JSON.stringify(fleetHosts),
-      "schedule list --json": "[]",
-      "approve list --json": JSON.stringify(fleetApprovals),
-      "approve granted --json": JSON.stringify({ granted: 14 }),
-      "ui contributions --json": JSON.stringify(fleetBrands),
+      ...protocolReplies,
+      "session overview": JSON.stringify(
+        fleetPageSessions.map((session) => fleetReading(session, protocolSecondsAgo)),
+      ),
+      "session list --json": JSON.stringify(
+        fleetPageSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
+      ),
+      "models list --json": JSON.stringify({
+        models: [
+          ...modelList.models,
+          { ...model("gpt-5.5", "gpt-5.5"), vendor: "codex" },
+          { ...model("grok-4", "Grok 4"), vendor: "grok" },
+          { ...model("gemini-3-pro", "Gemini 3 Pro"), vendor: "antigravity" },
+          { ...model("composer-2", "composer-2"), vendor: "cursor" },
+        ],
+      }),
+      "approve list --json": JSON.stringify(protocolApprovals),
+      "approve granted --json": JSON.stringify({ granted: 14, remote: 7 }),
     },
   },
   SessionSousAgents: {

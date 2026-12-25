@@ -76,7 +76,9 @@ export function formatMemory(language: Language, bytes: number): string {
     unit: "gigabyte",
     unitDisplay: "short",
     maximumFractionDigits: 0,
-  }).format(bytes / bytesPerGibibyte);
+  })
+    .format(bytes / bytesPerGibibyte)
+    .replace("\u202f", "\u00a0");
 }
 
 export function formatPercent(language: Language, percent: number): string {
