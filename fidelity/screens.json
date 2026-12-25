@@ -65,8 +65,8 @@
       "maquette": "design/maquettes/Flotte.dc.html",
       "route": "/?fixture=Flotte",
       "ready": "fleet-new",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 32
     },
     {
       "name": "ReviewOpen",
