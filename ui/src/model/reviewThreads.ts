@@ -1,6 +1,7 @@
 import type { Language } from "../i18n";
 import { read } from "../verbs/call";
 import { sessionPr } from "../verbs/families";
+import { axisOf, type ReviewAxis } from "./agentReview";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -8,6 +9,7 @@ export interface ThreadComment {
   author: string;
   body: string;
   createdAt: string;
+  byReviewer: boolean;
 }
 
 export interface ReviewThread {
@@ -15,6 +17,7 @@ export interface ReviewThread {
   path: string;
   line: number | null;
   resolved: boolean;
+  axis: ReviewAxis | null;
   comments: ThreadComment[];
 }
 
@@ -23,6 +26,7 @@ function commentOf(row: Row): ThreadComment {
     author: text(row, "author"),
     body: text(row, "body"),
     createdAt: text(row, "createdAt"),
+    byReviewer: row.reviewer === true,
   };
 }
 
@@ -39,6 +43,7 @@ function threadOf(row: Row): ReviewThread | null {
     path,
     line,
     resolved: row.resolved === true,
+    axis: axisOf(row.axis),
     comments: row.comments.flatMap((comment) => (isRow(comment) ? [commentOf(comment)] : [])),
   };
 }
@@ -77,6 +82,10 @@ export function threadsAt(
 
 export function openThreadCount(threads: ReviewThread[]): number {
   return threads.filter((thread) => !thread.resolved).length;
+}
+
+export function messageCount(threads: ReviewThread[]): number {
+  return threads.reduce((total, thread) => total + thread.comments.length, 0);
 }
 
 export function threadCountByPath(threads: ReviewThread[]): Map<string, number> {

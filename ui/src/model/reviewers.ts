@@ -2,6 +2,7 @@ import type { ReviewThread } from "./reviewThreads";
 
 export interface Reviewer {
   author: string;
+  byAgent: boolean;
   remarks: number;
   latest: string;
 }
@@ -25,7 +26,12 @@ export function reviewersOf(threads: ReviewThread[]): Reviewer[] {
     }
     const known = byAuthor.get(opener.author);
     if (known === undefined) {
-      byAuthor.set(opener.author, { author: opener.author, remarks: 1, latest: opener.createdAt });
+      byAuthor.set(opener.author, {
+        author: opener.author,
+        byAgent: opener.byReviewer,
+        remarks: 1,
+        latest: opener.createdAt,
+      });
       continue;
     }
     known.remarks += 1;

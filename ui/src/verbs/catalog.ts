@@ -173,6 +173,10 @@ export const prReply = sessionPr.act("reply", {
 export const prResolve = sessionPr.act("resolve", { params: { thread: text(true) } });
 export const prOpen = sessionPr.act("open", { params: { title: text(true) } });
 export const prReady = sessionPr.act("ready");
+export const prApprove = sessionPr.act("approve");
+export const prRequestChanges = sessionPr.act("request-changes", { params: { body: text(true) } });
+export const prReview = sessionPr.act("review", { params: { agent: text(true) } });
+export const prMerge = sessionPr.act("merge", { params: { confirm: text(true) } });
 
 const uiApps = family("ui apps");
 

@@ -4,6 +4,7 @@ import {
   checkStatuses,
   checksTone,
   knownValue,
+  parseApproval,
   parseChecks,
   parsePullRequestDetails,
   parsePullRequestShow,
@@ -35,6 +36,28 @@ const recorded = {
   latestReview: "approved",
 };
 
+describe("parseApproval", () => {
+  const approvalWith = (...reviewers: unknown[]) =>
+    parseApproval(JSON.stringify({ known: true, reviewers }));
+
+  it("holds an approval only while it covers the current head", () => {
+    expect(approvalWith({ account: "lea", state: "approved", stale: false })?.approved).toBe(true);
+    expect(approvalWith({ account: "lea", state: "approved", stale: true })?.approved).toBe(false);
+  });
+
+  it("does not hold an approval against someone who asks for changes", () => {
+    const reviewers = [
+      { account: "lea", state: "approved", stale: false },
+      { account: "max", state: "changes_requested", stale: false },
+    ];
+    expect(approvalWith(...reviewers)?.approved).toBe(false);
+  });
+
+  it("keeps reviewers the forge could not list unknown and unapproved", () => {
+    expect(parseApproval('{"known":false}')).toEqual({ known: false, approved: false });
+  });
+});
+
 describe("parsePullRequestShow", () => {
   it("reads the pull request the session is recorded against", () => {
     expect(parsePullRequestShow(JSON.stringify(recorded))).toEqual({
@@ -47,7 +70,38 @@ describe("parsePullRequestShow", () => {
         merge: "clean",
         checks: "passed",
         headSha: "2476632aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        approvalMerges: false,
+        review: null,
       },
+    });
+  });
+
+  it("reads the verdict of the reviewing agent and drops the axes it cannot name", () => {
+    const read = parsePullRequestShow(
+      JSON.stringify({
+        ...recorded,
+        review: {
+          session: "relecture",
+          agent: "Grok 4",
+          commit: "2476632",
+          state: "changes",
+          at: "2026-12-13T09:00:00Z",
+          stale: true,
+          axes: [
+            { axis: "bugs", remarks: 1 },
+            { axis: "poetry", remarks: 1 },
+            { axis: "docs", remarks: -1 },
+          ],
+        },
+      }),
+    );
+    expect(read?.recorded && read.pullRequest.review).toEqual({
+      agent: "Grok 4",
+      state: "changes",
+      at: "2026-12-13T09:00:00Z",
+      stale: true,
+      remarks: null,
+      axes: [{ axis: "bugs", remarks: 1 }],
     });
   });
 

@@ -7,6 +7,7 @@ export interface AgentOption {
   tags: string[];
   backend: string;
   color: string;
+  defaultReviewer?: boolean;
 }
 
 export function parseAgentList(json: string): AgentOption[] | null {
@@ -28,6 +29,7 @@ export function parseAgentList(json: string): AgentOption[] | null {
       tags: textList(row, "tags"),
       backend: text(row, "backend"),
       color: text(row, "color"),
+      ...(row.defaultReviewer === true ? { defaultReviewer: true } : {}),
     });
   }
   return agents;

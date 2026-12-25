@@ -14,6 +14,8 @@
   --diff-del-sign: light-dark(#c2362b, #f87171);
   --diff-hunk-tint: light-dark(rgba(37, 99, 235, 0.07), rgba(96, 165, 250, 0.06));
   --diff-hunk-tx: light-dark(#1d4ed8, #93c5fd);
+  --code-keyword: light-dark(#6d28d9, #c4b5fd);
+  --code-string: light-dark(#116932, #6ee7b7);
   --card: light-dark(#ffffff, #0f0f0f);
   --card-raised: light-dark(#ffffff, #121212);
   --pop: light-dark(#ffffff, #141414);

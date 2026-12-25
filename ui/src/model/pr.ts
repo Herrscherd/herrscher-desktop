@@ -5,6 +5,7 @@ import {
 } from "../protocol/constants";
 import { read } from "../verbs/call";
 import { sessionPr } from "../verbs/families";
+import { type AgentReview, agentReviewOf } from "./agentReview";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -22,6 +23,8 @@ export interface PullRequest {
   merge: MergeState;
   checks: ChecksState;
   headSha: string;
+  approvalMerges: boolean;
+  review: AgentReview | null;
 }
 
 export interface PullRequestDetails {
@@ -36,6 +39,11 @@ export interface PullRequestCheck {
   conclusion: string;
   url: string | null;
   durationSeconds: number | null;
+}
+
+export interface PullRequestApproval {
+  known: boolean;
+  approved: boolean;
 }
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
@@ -108,6 +116,8 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
       merge: oneOf(mergeStates, decoded.merge, "unknown"),
       checks,
       headSha: text(decoded, "headSha"),
+      approvalMerges: decoded.approvalMerges === true,
+      review: agentReviewOf(decoded.review),
     },
   };
 }
@@ -178,6 +188,30 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
         ]
       : [],
   );
+}
+
+export function parseApproval(json: string): PullRequestApproval | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
+  }
+  const reviewers = Array.isArray(decoded.reviewers) ? decoded.reviewers.filter(isRow) : [];
+  const current = reviewers.filter((reviewer) => reviewer.stale !== true);
+  return {
+    known: decoded.known === true,
+    approved:
+      current.some((reviewer) => reviewer.state === "approved") &&
+      !current.some((reviewer) => reviewer.state === "changes_requested"),
+  };
+}
+
+const approvalVerb = sessionPr.read("reviewers", parseApproval, { json: true });
+
+export function loadApproval(
+  name: string,
+  language: Language,
+): Promise<Reading<PullRequestApproval>> {
+  return read(approvalVerb, { name }, language);
 }
 
 export type PanelTab = "session" | "git" | "agents";

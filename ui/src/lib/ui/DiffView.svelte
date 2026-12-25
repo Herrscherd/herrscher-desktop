@@ -1,16 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { foldUnchanged, type PatchLine, splitLines } from "../../model/review";
+import { codeRuns, grammarOf } from "../../model/syntax";
 
 interface Props {
   lines: PatchLine[];
+  path?: string;
   variant?: "plain" | "review";
   folded?: boolean;
   split?: boolean;
   afterLine?: Snippet<[PatchLine]>;
 }
 
-let { lines, variant = "plain", folded = false, split = false, afterLine }: Props = $props();
+let { lines, path = "", variant = "plain", folded = false, split = false, afterLine }: Props = $props();
 
 const signs: Partial<Record<PatchLine["kind"], string>> = { added: "+", removed: "−" };
 const bodyKinds: PatchLine["kind"][] = ["added", "removed", "context"];
@@ -23,9 +25,26 @@ function codeOf(line: PatchLine): string {
   return bodyKinds.includes(line.kind) ? line.text.slice(1) : line.text;
 }
 
+const grammar = $derived(grammarOf(path));
 const unified = $derived(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line" as const, line })));
 const pairs = $derived(splitLines(lines));
 </script>
+
+{#snippet code(line: PatchLine)}
+  {#if bodyKinds.includes(line.kind)}
+    {#each codeRuns(codeOf(line), grammar) as run, index (index)}{#if run.kind === "plain"}{run.text}{:else}<span class={run.kind}>{run.text}</span>{/if}{/each}
+  {:else}
+    {line.text}
+  {/if}
+{/snippet}
+
+{#snippet half(line: PatchLine | null, number: number | null)}
+  <span class="cell {line?.kind ?? 'empty'}">
+    <span class="gutter">{number ?? ""}</span>
+    <span class="sign">{line === null ? "" : signOf(line)}</span>
+    <span class="text">{#if line !== null}{@render code(line)}{/if}</span>
+  </span>
+{/snippet}
 
 {#if variant === "review"}
   <div class="diff review" class:split>
@@ -37,8 +56,8 @@ const pairs = $derived(splitLines(lines));
           </div>
         {:else}
           <div class="row pair">
-            <span class="cell {item.left?.kind ?? 'empty'}"><span class="gutter">{item.left?.oldLine ?? ""}</span><span class="text">{item.left?.text ?? ""}</span></span>
-            <span class="cell {item.right?.kind ?? 'empty'}"><span class="gutter">{item.right?.newLine ?? ""}</span><span class="text">{item.right?.text ?? ""}</span></span>
+            {@render half(item.left, item.left?.oldLine ?? null)}
+            {@render half(item.right, item.right?.newLine ?? null)}
           </div>
           {#if afterLine !== undefined && item.right !== null}
             <div class="after">
@@ -57,7 +76,7 @@ const pairs = $derived(splitLines(lines));
               <span class="gutter">{item.line.oldLine ?? ""}</span>
               <span class="gutter">{item.line.newLine ?? ""}</span>
               <span class="sign">{signOf(item.line)}</span>
-              <span class="text">{codeOf(item.line)}</span>
+              <span class="text">{@render code(item.line)}</span>
             </span>
           </div>
           {#if afterLine !== undefined}
@@ -169,6 +188,11 @@ const pairs = $derived(splitLines(lines));
     text-overflow: ellipsis;
   }
 
+  .review .added,
+  .review .removed {
+    color: var(--diff-tx);
+  }
+
   .review .added {
     background: var(--diff-add-tint);
   }
@@ -212,6 +236,18 @@ const pairs = $derived(splitLines(lines));
 
   .review .context {
     color: var(--diff-tx);
+  }
+
+  .review .keyword {
+    color: var(--code-keyword);
+  }
+
+  .review .string {
+    color: var(--code-string);
+  }
+
+  .review .comment {
+    color: var(--mu);
   }
 
   .review .after {

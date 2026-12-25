@@ -16,7 +16,10 @@ const threadsJson = JSON.stringify([
     path: "core/contracts/schema.go",
     line: 46,
     resolved: false,
-    comments: [{ author: "Claude", body: "note", createdAt: "2026-12-13T09:00:00Z" }],
+    axis: "bugs",
+    comments: [
+      { author: "Claude", body: "note", createdAt: "2026-12-13T09:00:00Z", reviewer: true },
+    ],
   },
   {
     id: "t2",
@@ -38,7 +41,10 @@ describe("parseThreads", () => {
       path: "core/contracts/schema.go",
       line: 46,
       resolved: false,
-      comments: [{ author: "Claude", body: "note", createdAt: "2026-12-13T09:00:00Z" }],
+      axis: "bugs",
+      comments: [
+        { author: "Claude", body: "note", createdAt: "2026-12-13T09:00:00Z", byReviewer: true },
+      ],
     });
   });
 
@@ -76,10 +82,10 @@ describe("thread selection", () => {
 describe("fileLevelThreads", () => {
   it("keeps threads whose line is absent from the diff or unknown", () => {
     const threads = [
-      { id: "a", path: "x.go", line: 3, resolved: false, comments: [] },
-      { id: "b", path: "x.go", line: 40, resolved: false, comments: [] },
-      { id: "c", path: "x.go", line: null, resolved: false, comments: [] },
-      { id: "d", path: "y.go", line: 40, resolved: false, comments: [] },
+      { id: "a", path: "x.go", line: 3, resolved: false, axis: null, comments: [] },
+      { id: "b", path: "x.go", line: 40, resolved: false, axis: null, comments: [] },
+      { id: "c", path: "x.go", line: null, resolved: false, axis: null, comments: [] },
+      { id: "d", path: "y.go", line: 40, resolved: false, axis: null, comments: [] },
     ];
     const found = fileLevelThreads(threads, "x.go", new Set([3, 4]));
     expect(found.map((thread) => thread.id)).toEqual(["b", "c"]);
@@ -103,7 +109,8 @@ describe("fileLevelThreads on a folded diff", () => {
     path: "a.go",
     line,
     resolved: false,
-    comments: [{ author: "ana", body: "b", createdAt: "" }],
+    axis: null,
+    comments: [{ author: "ana", body: "b", createdAt: "", byReviewer: false }],
   });
 
   it("keeps a thread on a folded context line at file level", () => {
@@ -121,7 +128,7 @@ describe("fileLevelThreads on a folded diff", () => {
 
 describe("threadPlace", () => {
   it("names the line of a thread, or only its file when it has none", () => {
-    const base = { id: "a", resolved: false, comments: [] };
+    const base = { id: "a", resolved: false, axis: null, comments: [] };
     expect(threadPlace({ ...base, path: "x.go", line: 12 })).toBe("x.go:12");
     expect(threadPlace({ ...base, path: "x.go", line: null })).toBe("x.go");
   });
