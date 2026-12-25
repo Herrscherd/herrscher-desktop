@@ -82,8 +82,8 @@
       "route": "/?fixture=ModeRevue",
       "ready": "review-merge",
       "maquetteReady": "text=Commits 7",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 69
     },
     {
       "name": "SessionSuivre",

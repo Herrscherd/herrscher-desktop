@@ -129,6 +129,46 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "l'onglet Commits de la revue s'ouvre au clic, et Fichiers en ramène",
+    async (page) => {
+      await open(page, "ModeRevue");
+      const opened = page.getByText("docs(protocole): décrire les champs obligatoires", {
+        exact: true,
+      });
+      await page.getByRole("tab", { name: "Commits 7", exact: true }).click();
+      await opened.waitFor({ state: "visible" });
+      await page.getByRole("tab", { name: "Fichiers 4", exact: true }).click();
+      await opened.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "un diff en retard sur la pull request ferme les décisions et propose de recharger",
+    async (page) => {
+      const decisions = ["Approuver", "Demander des changements"];
+      const sent: string[] = [];
+      page.on("console", (message) => {
+        if (/session pr (approve|request-changes|merge)/.test(message.text())) {
+          sent.push(message.text());
+        }
+      });
+      await open(page, "ModeRevueTeteAvancee");
+      await page
+        .locator('[data-fid="review-head-lock"]')
+        .getByText(/^Ce diff et la pull request ne sont pas au même commit/)
+        .waitFor({ state: "visible" });
+      for (const decision of decisions) {
+        await button(page, decision).click({ force: true });
+      }
+      await button(page, "Fusion bloquée, le diff a changé").click({ force: true });
+      await button(page, "Recharger").click();
+      await button(page, "Recharger").and(page.locator(":enabled")).waitFor({ state: "visible" });
+      const asked = await page.getByRole("dialog").count();
+      if (sent.length > 0 || asked > 0) {
+        throw new Error("une décision est partie sur un diff en retard");
+      }
+    },
+  ],
+  [
     "une fenêtre étroite s'ouvre sans anneau de focus, que la touche Tab fait venir",
     async (page) => {
       await page.setViewportSize({ width: 880, height: 800 });
