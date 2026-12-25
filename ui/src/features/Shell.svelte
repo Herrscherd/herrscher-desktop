@@ -165,6 +165,18 @@ function dismissOverlay(event: KeyboardEvent, hide: () => void): boolean {
   return true;
 }
 
+$effect.pre(() => {
+  if (sidebarOverlay) {
+    untrack(hideSidebar);
+  }
+});
+
+$effect.pre(() => {
+  if (panelOverlay) {
+    untrack(hidePanel);
+  }
+});
+
 useLayer(() => sidebarOverlay && panes.list, { dismiss: (event) => dismissOverlay(event, hideSidebar) });
 useLayer(() => panelOverlay && panes.panel, { dismiss: (event) => dismissOverlay(event, hidePanel) });
 
@@ -178,22 +190,6 @@ function closeSettingsOnEscape(): boolean {
 }
 
 useLayer(() => settingsOpen, { dismiss: closeSettingsOnEscape });
-
-$effect(() => {
-  if (sidebarOverlay) {
-    untrack(() => {
-      layout = { ...layout, sidebarOpen: false };
-    });
-  }
-});
-
-$effect(() => {
-  if (panelOverlay) {
-    untrack(() => {
-      layout = { ...layout, panelOpen: false };
-    });
-  }
-});
 
 function closeFirstRun() {
   markFirstRunSeen(firstRunStorage());
