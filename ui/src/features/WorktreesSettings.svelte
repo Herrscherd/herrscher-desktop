@@ -1,7 +1,7 @@
 <script lang="ts">
 import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
+import { Badge, Button, Card, Check, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
 import { wordInitials } from "../model/agents";
 import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
@@ -86,7 +86,7 @@ const columns = $derived<DataColumn[]>([
   { key: "branch", label: t("worktrees.col.branch") },
   { key: "session", label: t("worktrees.col.session"), width: "27%", hideWhenCompact: true },
   { key: "state", label: t("worktrees.col.state"), width: "var(--size-210)", hideWhenCompact: true },
-  { key: "actions", label: "", width: "var(--size-96)", align: "end", hideWhenCompact: true },
+  { key: "actions", label: "", width: "var(--size-84)", align: "end", hideWhenCompact: true },
 ]);
 
 function run(call: VerbCall): Promise<CommandOutcome> {
@@ -159,7 +159,7 @@ async function reloadAll() {
 {#snippet actionCell(worktree: WorktreeRow)}
   <Stack direction="row" gap={1} align="center" justify="end">
     {#if confirmRemove === worktreeKey(worktree)}
-      <Button variant="danger" size="sm" width={84} disabled={working} onclick={() => removeOne(worktree)}>{t("worktrees.removeConfirm")}</Button>
+      <IconButton glyph={Check} label={t("worktrees.removeConfirm")} variant="stop" size="sm" disabled={working} onclick={() => removeOne(worktree)} />
     {:else}
       {#if worktree.session !== null}
         <IconButton glyph={Play} label={t("worktrees.resume")} size="sm" disabled={working} onclick={() => resumeOne(worktree)} />
