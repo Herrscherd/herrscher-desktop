@@ -15,6 +15,7 @@ import {
   Spacer,
   Stack,
   Text,
+  Tip,
 } from "../lib/ui";
 import { gatewayLabel } from "../model/agentProfile";
 import { detailOrNoDetail, failureLead } from "../model/failure";
@@ -57,6 +58,10 @@ function placeOf(gateway: string): string {
   return channel.startsWith("#") ? channel : surface;
 }
 
+function answerLabel(action: "approval.allow" | "approval.deny", { tool, subject }: Approval): string {
+  return subject === "" ? `${t(action)} ${tool}` : t("fleet.approvals.answer", { action: t(action), tool, subject });
+}
+
 function noticeOf(approval: Approval): string | null {
   if (workspace.approvalNotice?.id !== approval.id) {
     return null;
@@ -89,24 +94,30 @@ function noticeOf(approval: Approval): string | null {
         <Spacer />
         <Text size="xs" tone="di" numeric wrap="nowrap">{approvalAgeText(approval, workspace.approvalsReadAt, workspace.now, t)}</Text>
       </Stack>
-      <Stack marginCss="var(--space-5) 0 var(--space-8)">
-        <Text size="caption" tone="title" fontSize="var(--fs-11-5)" mono truncate title={approval.subject}>{approval.subject}</Text>
-      </Stack>
-      <Stack direction="row" gap={2} align="center">
-        <Button variant="primary" size="sm" disabled={blocked} onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button>
-        <Button variant="ghost" size="sm" disabled={blocked} onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button>
-        <Spacer />
-        {#if !workspace.online}
-          <Chip title={t("fleet.approvals.offline")}>{t("daemon.offlineChip")}</Chip>
-        {:else if gateways.length > 0}
-          <Stack direction="row" gapCss="var(--space-4)" align="center">
-            {#each gateways as gateway (gateway)}
-              <BrandMark name={gateway} size="note" />
-            {/each}
-            <Text size="xs" tone="di" truncate>{t("fleet.approvals.alsoOn", { surfaces: joinedNames(gateways.map(placeOf), language) })}</Text>
-          </Stack>
-        {/if}
-      </Stack>
+      <Tip>
+        {#snippet tip()}
+          <Text as="p" size="sm" weight={500} tone="fg">{approval.tool}</Text>
+          <Text as="p" size="caption" tone="title" mono wrap="pre">{approval.subject}</Text>
+        {/snippet}
+        <Stack marginCss="var(--space-5) 0 var(--space-8)">
+          <Text size="caption" tone="title" fontSize="var(--fs-11-5)" mono truncate>{approval.subject}</Text>
+        </Stack>
+        <Stack direction="row" gap={2} align="center">
+          <Button variant="primary" size="sm" disabled={blocked} label={answerLabel("approval.allow", approval)} onclick={() => workspace.answerApproval(approval, "once")}>{t("approval.allow")}</Button>
+          <Button variant="ghost" size="sm" disabled={blocked} label={answerLabel("approval.deny", approval)} onclick={() => workspace.answerApproval(approval, "deny")}>{t("approval.deny")}</Button>
+          <Spacer />
+          {#if !workspace.online}
+            <Chip title={t("fleet.approvals.offline")}>{t("daemon.offlineChip")}</Chip>
+          {:else if gateways.length > 0}
+            <Stack direction="row" gapCss="var(--space-4)" align="center">
+              {#each gateways as gateway (gateway)}
+                <BrandMark name={gateway} size="note" />
+              {/each}
+              <Text size="xs" tone="di" truncate>{t("fleet.approvals.alsoOn", { surfaces: joinedNames(gateways.map(placeOf), language) })}</Text>
+            </Stack>
+          {/if}
+        </Stack>
+      </Tip>
       {#if notice !== null}
         <LiveStatus message={notice} glyph={CircleAlert} tone="err" />
       {/if}

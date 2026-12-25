@@ -932,6 +932,7 @@
   "fleet.approvals.title": "Waiting for you",
   "fleet.approvals.alsoOn": "also on {surfaces}",
   "fleet.approvals.offline": "Offline: the answer was not sent.",
+  "fleet.approvals.answer": "{action} {tool}: {subject}",
   "fleet.kpi.spendUnknown": "Spend unavailable",
   "fleet.kpi.oldestWait": "oldest {elapsed}",
   "fleet.col.title": "Session",

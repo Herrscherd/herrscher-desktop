@@ -932,6 +932,7 @@
   "fleet.approvals.title": "En attente de toi",
   "fleet.approvals.alsoOn": "aussi sur {surfaces}",
   "fleet.approvals.offline": "Hors ligne : la réponse n’a pas été envoyée.",
+  "fleet.approvals.answer": "{action} {tool} : {subject}",
   "fleet.kpi.spendUnknown": "Dépense indisponible",
   "fleet.kpi.oldestWait": "la plus vieille {elapsed}",
   "fleet.col.title": "Session",

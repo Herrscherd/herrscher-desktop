@@ -140,6 +140,7 @@ export { default as TextField } from "./TextField.svelte";
 export { default as ThreadAside } from "./ThreadAside.svelte";
 export { default as ThreadGroup } from "./ThreadGroup.svelte";
 export { default as ThreadLink } from "./ThreadLink.svelte";
+export { default as Tip } from "./Tip.svelte";
 export { default as Toaster } from "./Toaster.svelte";
 export { default as ToggleChip } from "./ToggleChip.svelte";
 export { default as Toolbar } from "./Toolbar.svelte";
