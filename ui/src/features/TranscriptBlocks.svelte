@@ -13,16 +13,14 @@ interface Props {
   liveActivity: string | null;
   daemonNow: number | null;
   gatewayChecks?: GatewayCheck[];
-  thread?: boolean;
-  brand?: string | null;
 }
 
-let { blocks, agent, account, model, effort, liveActivity, daemonNow, gatewayChecks = [], thread = false, brand = null }: Props = $props();
+let { blocks, agent, account, model, effort, liveActivity, daemonNow, gatewayChecks = [] }: Props = $props();
 </script>
 
 {#each blocks as block, index (block.key)}
   {#if block.kind === "user"}
-    <UserTurn text={block.entry.text} author={block.entry.author} at={block.entry.at} origin={block.entry.origin} delegated={block.entry.delegated} checks={gatewayChecks} {thread} {brand} />
+    <UserTurn text={block.entry.text} at={block.entry.at} origin={block.entry.origin} checks={gatewayChecks} />
   {:else}
     <AgentTurn
       {agent}
@@ -32,7 +30,6 @@ let { blocks, agent, account, model, effort, liveActivity, daemonNow, gatewayChe
       items={block.items}
       live={index === blocks.length - 1 ? liveActivity : null}
       {daemonNow}
-      {thread}
     />
   {/if}
 {/each}

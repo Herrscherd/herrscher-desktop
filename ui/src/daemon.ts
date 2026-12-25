@@ -96,7 +96,9 @@ export interface EventFollow {
   stop: () => Promise<boolean>;
 }
 
-const fixtureListeners = new Map<string, (line: string) => void>();
+type FixtureListener = (line: string) => void;
+
+const fixtureListeners = new Map<string, Set<FixtureListener>>();
 let fixtureScheduled = false;
 
 export function followEvents(
@@ -105,18 +107,24 @@ export function followEvents(
 ): EventFollow {
   if (fixtureRequested()) {
     const session = cursor?.session ?? "";
-    fixtureListeners.set(session, onEvent);
+    const listeners = fixtureListeners.get(session) ?? new Set<FixtureListener>();
+    fixtureListeners.set(session, listeners.add(onEvent));
     if (!fixtureScheduled) {
       fixtureScheduled = true;
       void loadFixture().then((fixture) =>
         setTimeout(() => {
           for (const [name, line] of fixture?.fixtureDelivery() ?? []) {
-            fixtureListeners.get(name)?.(line);
+            for (const listener of fixtureListeners.get(name) ?? []) {
+              listener(line);
+            }
           }
         }, 0),
       );
     }
-    return { ended: new Promise<FollowEnd>(() => undefined), stop: () => Promise.resolve(true) };
+    return {
+      ended: new Promise<FollowEnd>(() => undefined),
+      stop: () => Promise.resolve(listeners.delete(onEvent)),
+    };
   }
   const events = new Channel<string>(onEvent);
   const ended = commands

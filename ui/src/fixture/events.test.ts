@@ -16,42 +16,44 @@ function transcriptOf(session: string) {
 }
 
 describe("fixtureEventLines", () => {
-  it("replays the Fil messages with their authors and texts", () => {
+  it("replays the messages of a thread with their authors", () => {
     const entries = transcriptOf("inventaire-tui").entries;
     expect(entries.map((entry) => [entry.kind, entry.kind === "user" ? entry.author : ""])).toEqual(
       [
         ["user", "Claude"],
         ["assistant", ""],
-        ["user", "Shan"],
+        ["user", "schema-draft"],
         ["assistant", ""],
       ],
     );
   });
 
-  it("replays the Salon messages of the parent session", () => {
-    const entries = transcriptOf("protocole-client").entries;
-    expect(entries[0]).toMatchObject({ kind: "user", author: "Shan" });
+  it("leaves the command waiting for an approval open", () => {
+    expect(transcriptOf("schema-draft").entries.at(-1)).toMatchObject({
+      kind: "tool",
+      tool: "Bash",
+      state: "started",
+    });
   });
 
   it("sends nothing for a session the fixture does not know", () => {
     expect(fixtureEventLines(salonTurns, "inconnue")).toEqual([]);
   });
 
-  it("interleaves the sessions in the delivery order", () => {
-    expect(interleavedLines(salonTurns).map(([session]) => session)).toEqual([
-      "protocole-client",
-      "protocole-client",
-      "inventaire-tui",
-      "inventaire-tui",
-      "schema-draft",
-      "schema-draft",
-      "inventaire-tui",
-      "inventaire-tui",
-      "inventaire-tui",
-      "inventaire-tui",
-      "protocole-client",
-      "schema-draft",
-    ]);
+  it("delivers the frames of every session in the order they were sent", () => {
+    const sentAt = interleavedLines(salonTurns).map(([, line]) => JSON.parse(line).at_ms);
+    expect(sentAt).toEqual([...sentAt].sort((left, right) => left - right));
+  });
+
+  it("keeps an undated frame right behind the dated one it follows", () => {
+    const delivered = interleavedLines({
+      first: [{ t: "chunk", text: "a", at_ms: 20 }, { t: "reply" }],
+      second: [
+        { t: "chunk", text: "b", at_ms: 10 },
+        { t: "chunk", text: "c", at_ms: 30 },
+      ],
+    });
+    expect(delivered.map(([session]) => session)).toEqual(["second", "first", "first", "second"]);
   });
 
   it("delivers every frame once, keeping each session in its own order", () => {

@@ -1,60 +1,46 @@
 <script lang="ts">
-import SvgMark from "./SvgMark.svelte";
+import SpeakerAvatar from "./SpeakerAvatar.svelte";
 
 interface Props {
   name: string;
   letter: string;
-  color: string;
+  fill: string;
   ink: string;
-  principal?: boolean;
   mark?: string | null;
-  dot: string;
+  tone?: "info" | "warn" | "idle" | undefined;
   detail: string;
 }
 
-let { name, letter, color, ink, principal = false, mark = null, dot, detail }: Props = $props();
+let { name, letter, fill, ink, mark = null, tone = undefined, detail }: Props = $props();
 </script>
 
 <div class="roster">
   <span class="avatar">
-    {#if mark !== null}
-      <span class="av avatar-principal" aria-hidden="true"><SvgMark svg={mark} size={14} /></span>
-    {:else}
-      <span class="av" aria-hidden="true" style:background={color}>{letter}</span>
+    <SpeakerAvatar {letter} {fill} {mark} size={28} />
+    {#if tone !== undefined}
+      <span class="dot" data-tone={tone} aria-hidden="true"></span>
     {/if}
-    <span class="dot" aria-hidden="true" style:background={dot}></span>
   </span>
   <span class="text">
-    <span class="name" style:color={principal ? "var(--fg)" : ink}>{name}</span>
-    <span class="detail">{detail}</span>
+    <span class="name" style:color={ink}>{name}</span>
+    <span class="detail" title={detail}>{detail}</span>
   </span>
 </div>
 
 <style>
   .roster {
-    height: 40px;
-    padding: 0 var(--space-8);
-    border-radius: 6px;
     display: flex;
     align-items: center;
+    flex: none;
     gap: var(--space-8);
+    height: 40px;
+    padding: 0 var(--space-8);
   }
 
   .avatar {
     position: relative;
     display: inline-flex;
-    flex-shrink: 0;
-  }
-
-  .av {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--fs-11);
-    color: var(--on-fg);
+    flex: none;
   }
 
   .dot {
@@ -64,30 +50,40 @@ let { name, letter, color, ink, principal = false, mark = null, dot, detail }: P
     width: 10px;
     height: 10px;
     border-radius: 50%;
+    background: var(--idle);
     box-shadow: 0 0 0 2px var(--side);
   }
 
+  .dot[data-tone="info"] {
+    background: var(--info);
+  }
+
+  .dot[data-tone="warn"] {
+    background: var(--warn);
+  }
+
   .text {
-    flex: 1 1 auto;
-    min-width: 0;
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
+    min-width: 0;
     line-height: 1.25;
+  }
+
+  .name,
+  .detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .name {
     font-size: var(--fs-12-5);
     font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .detail {
-    font-size: var(--fs-11);
     color: var(--di);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: var(--fs-11);
   }
 </style>

@@ -12,6 +12,7 @@ interface Props {
   expanded?: boolean | undefined;
   controls?: string | undefined;
   disabled?: boolean;
+  marked?: boolean;
   variant?: "plain" | "send" | "stop";
   type?: "button" | "submit";
   onclick?: () => void;
@@ -28,6 +29,7 @@ let {
   expanded,
   controls,
   disabled = false,
+  marked = false,
   variant = "plain",
   type = "button",
   onclick,
@@ -40,6 +42,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   bind:this={element}
   class="icon-button"
   class:active
+  class:marked
   data-size={size}
   data-variant={variant}
   aria-label={label}
@@ -114,6 +117,22 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   .icon-button[data-variant="stop"]:hover:enabled {
     background: var(--tx);
     color: var(--bg);
+  }
+
+  .marked {
+    position: relative;
+  }
+
+  .marked::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pri);
+    box-shadow: 0 0 0 2px var(--sb);
   }
 
   .icon-button[data-variant="stop"] :global(svg) {

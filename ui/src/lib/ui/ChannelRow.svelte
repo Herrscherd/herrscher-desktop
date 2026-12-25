@@ -1,60 +1,62 @@
 <script lang="ts">
-import SvgMark from "./SvgMark.svelte";
+import type { Snippet } from "svelte";
+import SpeakerAvatar from "./SpeakerAvatar.svelte";
 
 interface Props {
   name: string;
   letter: string;
-  color: string;
+  fill: string;
   ink: string;
-  principal?: boolean;
   mark?: string | null;
   badge?: string;
-  text: string;
+  badgeTone?: "agent" | "neutral";
+  time?: string;
+  quote?: Snippet | undefined;
+  children: Snippet;
 }
 
-let { name, letter, color, ink, principal = false, mark = null, badge = "", text }: Props = $props();
+let {
+  name,
+  letter,
+  fill,
+  ink,
+  mark = null,
+  badge = "",
+  badgeTone = "neutral",
+  time = "",
+  quote = undefined,
+  children,
+}: Props = $props();
 </script>
 
-<div class="row">
-  <div class="gut">
-    {#if mark !== null}
-      <span class="av avatar-principal" aria-hidden="true"><SvgMark svg={mark} size={16} /></span>
-    {:else}
-      <span class="av" aria-hidden="true" style:background={color}>{letter}</span>
-    {/if}
-  </div>
-  <div class="body">
-    <div class="who">
-      <span class="name" style:color={principal ? "var(--fg)" : ink}>{name}</span>
-      {#if badge !== ""}
-        <span class="badge">{badge}</span>
-      {/if}
+<article class="message" aria-label={name}>
+  {@render quote?.()}
+  <div class="row">
+    <SpeakerAvatar {letter} {fill} {mark} />
+    <div class="body">
+      <div class="who">
+        <span class="name" style:color={ink}>{name}</span>
+        {#if badge !== ""}
+          <span class="badge" data-tone={badgeTone}>{badge}</span>
+        {/if}
+        {#if time !== ""}
+          <span class="time">{time}</span>
+        {/if}
+      </div>
+      <div class="text">{@render children()}</div>
     </div>
-    <div class="text">{text}</div>
   </div>
-</div>
+</article>
 
 <style>
-  .row {
+  .message {
     padding: var(--space-8) 0 var(--space-2);
   }
 
-  .gut {
+  .row {
     display: flex;
     align-items: flex-start;
     gap: var(--space-12);
-  }
-
-  .av {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    font-size: var(--fs-13);
-    color: var(--on-fg);
   }
 
   .body {
@@ -70,25 +72,41 @@ let { name, letter, color, ink, principal = false, mark = null, badge = "", text
   }
 
   .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--fs-13);
     font-weight: 600;
   }
 
   .badge {
-    padding: 0 var(--space-5);
+    flex: none;
     height: 15px;
-    line-height: var(--lh-15);
+    padding: 0 var(--space-5);
     border-radius: 4px;
-    background: var(--agent-tint);
-    color: var(--agent-soft);
+    background: var(--chip);
+    color: var(--mu);
     font-size: var(--fs-10);
     font-weight: 600;
+    line-height: var(--lh-15);
+  }
+
+  .badge[data-tone="agent"] {
+    background: var(--agent-tint);
+    color: var(--agent-soft);
+  }
+
+  .time {
+    flex: none;
+    color: var(--di);
+    font-size: var(--fs-11);
   }
 
   .text {
+    color: var(--tx);
     font-size: var(--fs-13);
     line-height: 1.55;
-    color: var(--tx);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }

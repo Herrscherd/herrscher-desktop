@@ -7,6 +7,7 @@ import { provideLocale } from "./i18n/context";
 import { provideBrandRegistry } from "./model/brandRegistry";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
 import { provideFixtureOverlay } from "./model/fixtureOverlay";
+import { pinStorage, writePinned } from "./model/pins";
 import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
@@ -38,6 +39,7 @@ provideBrandRegistry(registry);
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
+  writePinned(pinStorage(), new Set(initialFixture.pinned));
   provideFixtureOverlay(initialFixture.overlay ?? {});
   switch (initialFixture.kind) {
     case "session":

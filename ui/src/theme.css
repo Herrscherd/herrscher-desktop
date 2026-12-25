@@ -37,6 +37,9 @@
   --ci-failed: light-dark(#a72f25, #f87171);
   --info: light-dark(#185aaa, #60a5fa);
   --agent: light-dark(#6c23eb, #a78bfa);
+  --hue-violet: light-dark(#6d28d9, #c4b5fd);
+  --hue-violet-tint: light-dark(rgba(109, 40, 217, 0.12), rgba(196, 181, 253, 0.12));
+  --hue-violet-soft: light-dark(#5b21b6, #c4b5fd);
   --hue-rose: light-dark(#be4d4d, #fca5a5);
   --hue-rose-tint: light-dark(rgba(190, 77, 77, 0.12), rgba(252, 165, 165, 0.12));
   --hue-rose-soft: light-dark(#8c3232, #fca5a5);
@@ -55,6 +58,9 @@
   --popover-beside-lift: -121px;
   --popover-beside-max-height: calc(100vh - 2 * var(--space-8));
   --side: light-dark(#ebebe8, #050505);
+  --channels: light-dark(#f1f1ee, #070707);
+  --tools: light-dark(#efefec, #0c0c0c);
+  --idle: light-dark(#9a9a96, #525252);
   --bubble: light-dark(#ecece9, #1a1a1a);
   --title: light-dark(#1f1f1f, #d4d4d4);
   --title-active: light-dark(#111111, #ffffff);
@@ -92,6 +98,7 @@
   --err-wash: light-dark(rgba(194, 54, 43, 0.07), rgba(248, 113, 113, 0.08));
   --info-tint: light-dark(rgba(29, 111, 209, 0.1), rgba(96, 165, 250, 0.1));
   --info-soft: light-dark(#19539e, #93c5fd);
+  --principal-tint: light-dark(rgba(0, 0, 0, 0.08), rgba(245, 245, 245, 0.133));
   --agent-tint: light-dark(rgba(124, 58, 237, 0.1), rgba(167, 139, 250, 0.12));
   --agent-soft: light-dark(#6726cd, #c4b5fd);
   --sage: light-dark(#03684c, #34d399);
