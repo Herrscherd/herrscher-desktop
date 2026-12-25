@@ -1,4 +1,4 @@
-import type { ForgePull } from "./forge";
+import type { ForgeIssue, ForgePull } from "./forge";
 import { normalizeSearch } from "./models";
 import {
   type BranchList,
@@ -50,6 +50,10 @@ export function creatableBranch(list: BranchList, query: string): string | null 
   const typed = query.trim();
   const isKnown = knownBranches(list).some(({ name }) => matchOf(name, typed) === "exact");
   return list.acceptsBranchName !== true || typed === "" || isKnown ? null : typed;
+}
+
+export function proposedIssue(list: BranchList, issue: ForgeIssue | null): ForgeIssue | null {
+  return list.acceptsBranchName === true ? issue : null;
 }
 
 export function branchGroups(

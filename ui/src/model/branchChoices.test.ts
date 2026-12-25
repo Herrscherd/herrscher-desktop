@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  announcedBranchNaming,
   type BranchChoices,
   branchListMessage,
   branchLoadDelay,
@@ -145,5 +146,16 @@ describe("branchLoadDelay", () => {
   it("loads a listed project at once and waits for the end of a typed one", () => {
     expect(branchLoadDelay("acme/app", known)).toBe(0);
     expect(branchLoadDelay("acme/ap", known)).toBeGreaterThan(0);
+  });
+});
+
+describe("announcedBranchNaming", () => {
+  const list = { project: "a", repo: "", current: "", default: "main", checkedOut: [], local: [] };
+
+  it("is unknown while the branches load, then follows the daemon's list", () => {
+    expect(announcedBranchNaming("loading", undefined)).toBeNull();
+    expect(announcedBranchNaming("ready", { ...list, acceptsBranchName: true })).toBe(true);
+    expect(announcedBranchNaming("ready", list)).toBe(false);
+    expect(announcedBranchNaming("failed", undefined)).toBe(false);
   });
 });

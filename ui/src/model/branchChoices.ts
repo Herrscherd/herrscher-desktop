@@ -38,6 +38,13 @@ export function branchPickerStatus(project: string, choices: BranchChoices): Bra
   return choices.ok ? "ready" : "failed";
 }
 
+export function announcedBranchNaming(
+  status: BranchPickerStatus,
+  list: BranchList | undefined,
+): boolean | null {
+  return status === "loading" ? null : list?.acceptsBranchName === true;
+}
+
 export function branchListMessage(
   status: BranchPickerStatus,
   typed: string,

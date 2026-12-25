@@ -54,7 +54,7 @@ import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows, sessionMoveCall } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
 import { followedStorageKey, nameSetStorage, readNames, toggleName, writeNames } from "./nameSets";
-import { type SessionDraft, sessionCreateCall, sessionNameFor } from "./newSession";
+import { type SessionDraft, sessionCreation, sessionNameFor } from "./newSession";
 import {
   announcePending,
   appendFleetNotice,
@@ -729,8 +729,12 @@ export class Workspace {
       prompt,
       this.sessions.map((session) => session.name),
     );
+    const creation = sessionCreation(name, draft);
+    if (creation.kind === "refused") {
+      return { kind: "refused", reason: translator(this.#language)(creation.reason) };
+    }
     const lifetime = this.#lifetime;
-    const outcome = await sendCall(sessionCreateCall(name, draft), this.#language);
+    const outcome = await sendCall(creation.call, this.#language);
     if (!outcome.ok) {
       return { kind: "failed", failure: outcome.failure };
     }

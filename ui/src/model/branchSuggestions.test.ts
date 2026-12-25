@@ -4,6 +4,7 @@ import {
   branchGroups,
   creatableBranch,
   knownBranches,
+  proposedIssue,
   rankBranches,
   resolveTypedBranch,
 } from "./branchSuggestions";
@@ -196,6 +197,14 @@ describe("branchGroups", () => {
     const worktrees = [held("/repos/other", "/w/other"), held("/repos/herrscher", "/w/here")];
     const [group] = branchGroups({ list, worktrees, pulls: [] }, "schema");
     expect(group?.rows[0]).toMatchObject({ kind: "worktree", worktree: { path: "/w/here" } });
+  });
+});
+
+describe("proposedIssue", () => {
+  it("proposes the branch of the issue only to a daemon that accepts a branch name", () => {
+    const issue = { number: 277, title: "État", branch: "fix/277", tasks: null };
+    expect(proposedIssue(naming, issue)).toBe(issue);
+    expect(proposedIssue(listing, issue)).toBeNull();
   });
 });
 

@@ -32,6 +32,7 @@ import {
   creatableBranch,
   createRowIndex,
   knownBranches,
+  proposedIssue,
   resolveTypedBranch,
 } from "../model/branchSuggestions";
 import { fixtureOverlay } from "../model/fixtureOverlay";
@@ -105,7 +106,7 @@ const shownBranch = $derived(shared || branch === "" ? shownBase : branch);
 const groups = $derived(offered === null ? [] : branchGroups(offered, query));
 const rows = $derived(groups.flatMap((group) => group.rows));
 const created = $derived(offered === null ? null : creatableBranch(offered.list, query));
-const proposed = $derived(offered?.list.acceptsBranchName === true ? proposal : null);
+const proposed = $derived(offered === null ? null : proposedIssue(offered.list, proposal));
 const message = $derived(
   branchListMessage(status, query, created === null ? rows.length : rows.length + 1),
 );

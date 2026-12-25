@@ -27,7 +27,7 @@ import {
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
 import { Attachments } from "../model/attachments.svelte";
-import { branchLoadDelay, branchProjectOf } from "../model/branchChoices";
+import { announcedBranchNaming, branchLoadDelay, branchProjectOf } from "../model/branchChoices";
 import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadModels, loadSkills } from "../model/creation";
@@ -48,6 +48,7 @@ import {
   projectsOf,
   type SessionDraft,
   withProject,
+  withStart,
 } from "../model/newSession";
 import { ProjectChoices } from "../model/projectChoices.svelte";
 import { projectRowOf } from "../model/projects";
@@ -88,6 +89,7 @@ const attachments = new Attachments();
 const choices = new ProjectChoices(language);
 let prompt = $state(untrack(() => presetPrompt || (seed?.prompt ?? "")));
 let project = $state(overlay?.project ?? "");
+let placedStart = $state("");
 let base = $state("");
 let branch = $state("");
 let agent = $derived(presetAgent);
@@ -115,6 +117,7 @@ const draft = $derived<SessionDraft>({
   project,
   base,
   branch,
+  acceptsBranchName: announcedBranchNaming(choices.status, choices.sources?.list),
   agent,
   model:
     chosenModel === null
@@ -194,6 +197,11 @@ function chooseProject(next: string) {
   base = updated.base;
   branch = updated.branch;
   branchDeleteFailure = null;
+}
+
+function placeStart(start: string) {
+  prompt = withStart(prompt, placedStart, start);
+  placedStart = start;
 }
 
 function sessionTitle(name: string): string {
@@ -394,16 +402,17 @@ function onPromptKeydown(event: KeyboardEvent) {
       {#if branchProject !== ""}
         <IssueCard
           listing={choices.issueListing}
+          project={branchProject}
           {workspace}
           onpick={({ title, number }) => {
-            prompt = t("newSession.issuePrompt", { title, number });
+            placeStart(t("newSession.issuePrompt", { title, number }));
           }}
         />
       {/if}
       <SkillCard
         listing={skills}
         onpick={(skill) => {
-          prompt = `/${skill.label} `;
+          placeStart(`/${skill.label} `);
         }}
       />
     </Grid>

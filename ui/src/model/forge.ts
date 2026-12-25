@@ -73,10 +73,15 @@ export function parseForgePulls(json: string): ForgePull[] | null {
   return parseRows(json, "pullRequests", parsePull);
 }
 
-export function issueSession(issue: ForgeIssue, sessions: readonly Session[]): Session | null {
+export function issueSession(
+  issue: ForgeIssue,
+  project: string,
+  sessions: readonly Session[],
+): Session | null {
   return (
     sessions.find(
       (session) =>
+        session.project === project &&
         session.status !== "archived" &&
         session.pullRequest === null &&
         session.issue?.number === issue.number,

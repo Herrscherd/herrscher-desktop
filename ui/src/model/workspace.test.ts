@@ -904,6 +904,7 @@ describe("Workspace session creation", () => {
     project: "herrscher",
     base: "",
     branch: "",
+    acceptsBranchName: null,
     agent: "",
     model: null,
     account: "",
@@ -967,6 +968,21 @@ describe("Workspace session creation", () => {
     expect(outcome).toEqual({
       kind: "refused",
       reason: translator("fr")("newSession.promptRequired"),
+    });
+    expect(commandCalls("create")).toEqual([]);
+    expect(sentTexts()).toEqual([]);
+  });
+
+  it("refuses a named branch the daemon does not announce, says so, and sends nothing", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({
+      ...draft,
+      branch: "fix/st",
+      acceptsBranchName: false,
+    });
+    expect(outcome).toEqual({
+      kind: "refused",
+      reason: translator("fr")("newSession.branchNotAnnounced"),
     });
     expect(commandCalls("create")).toEqual([]);
     expect(sentTexts()).toEqual([]);
@@ -2830,6 +2846,7 @@ describe("Workspace after dispose", () => {
       project: "herrscher",
       base: "",
       branch: "",
+      acceptsBranchName: null,
       agent: "",
       model: null,
       account: "",

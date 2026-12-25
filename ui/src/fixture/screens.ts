@@ -618,6 +618,8 @@ const branchChoices = {
   ],
 };
 
+const branchesCommand = "worktree branches --project=herrscher --json";
+
 const newSessionReplies: Record<string, string> = {
   "project list --json": JSON.stringify([
     {
@@ -631,7 +633,7 @@ const newSessionReplies: Record<string, string> = {
     { name: "vogt", abbrev: "VG", repos: [] },
     { name: "karamon", abbrev: "KM", repos: [] },
   ]),
-  "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
+  [branchesCommand]: JSON.stringify(branchChoices),
   "worktree list --json": JSON.stringify({
     worktrees: [
       worktree("state-legacy", branchChoices.repo, {
@@ -1529,6 +1531,18 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     },
     events: mainTurns,
     replies: { ...mainReplies, ...newSessionReplies },
+  },
+  NouvelleSessionBrancheNonAnnoncee: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { newSession: true, branch: true, project: "herrscher", form: newSessionForm },
+    events: mainTurns,
+    replies: {
+      ...mainReplies,
+      ...newSessionReplies,
+      [branchesCommand]: JSON.stringify({ ...branchChoices, acceptsBranchName: undefined }),
+    },
   },
   NouvelleSessionSansProjet: {
     kind: "session",

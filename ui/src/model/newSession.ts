@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
 import { sessionCreate } from "../verbs/catalog";
 import { parseAmountInput } from "./format";
@@ -28,6 +29,7 @@ export interface SessionDraft {
   project: string;
   base: string;
   branch: string;
+  acceptsBranchName: boolean | null;
   agent: string;
   model: ModelChoice | null;
   account: string;
@@ -96,6 +98,7 @@ export function appSessionDraft(
     project,
     base: "",
     branch: "",
+    acceptsBranchName: null,
     agent: "",
     model: null,
     account: "",
@@ -119,8 +122,22 @@ export function withProject(draft: SessionDraft, project: string): SessionDraft 
   return { ...draft, project, base: "", branch: "" };
 }
 
+function namedBranchOf(draft: SessionDraft): string {
+  return draft.shared ? "" : draft.branch;
+}
+
 export function canLaunch(draft: SessionDraft): boolean {
-  return draft.prompt.trim() !== "" && draft.project.trim() !== "" && isCostCap(draft.costCap);
+  const awaitingAnnouncement = namedBranchOf(draft) !== "" && draft.acceptsBranchName === null;
+  return (
+    draft.prompt.trim() !== "" &&
+    draft.project.trim() !== "" &&
+    isCostCap(draft.costCap) &&
+    !awaitingAnnouncement
+  );
+}
+
+export function withStart(prompt: string, placed: string, start: string): string {
+  return prompt.trim() === "" || prompt === placed ? start : `${prompt.trimEnd()}\n\n${start}`;
 }
 
 function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {
@@ -160,9 +177,24 @@ function onNamedBranch(call: VerbCall, branch: string): VerbCall {
   return { verb: { ...call.verb, open: true }, input: { ...call.input, branch } };
 }
 
-export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
+export type SessionCreation =
+  | { kind: "ready"; call: VerbCall }
+  | { kind: "refused"; reason: MessageKey };
+
+export function sessionCreation(name: string, draft: SessionDraft): SessionCreation {
+  const call = sessionCreateCall(name, draft);
+  const branch = namedBranchOf(draft);
+  if (branch === "") {
+    return { kind: "ready", call };
+  }
+  return draft.acceptsBranchName === true
+    ? { kind: "ready", call: onNamedBranch(call, branch) }
+    : { kind: "refused", reason: "newSession.branchNotAnnounced" };
+}
+
+function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
   const host = draft.host.trim();
-  const call = callOf(sessionCreate, {
+  return callOf(sessionCreate, {
     name,
     project: draft.project.trim(),
     base: orAbsent(draft.base.trim()),
@@ -177,5 +209,4 @@ export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
     gateways: draft.gateways.length > 0 ? draft.gateways : undefined,
     "cost-cap": parseAmountInput(draft.costCap) ?? undefined,
   });
-  return draft.branch === "" || draft.shared ? call : onNamedBranch(call, draft.branch);
 }

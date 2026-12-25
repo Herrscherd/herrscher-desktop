@@ -11,10 +11,11 @@ import {
   isCostCap,
   projectsOf,
   type SessionDraft,
-  sessionCreateCall,
+  sessionCreation,
   sessionNameFor,
   shownAccountOf,
   withProject,
+  withStart,
 } from "./newSession";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
@@ -24,6 +25,7 @@ const draft: SessionDraft = {
   project: "herrscher",
   base: "",
   branch: "",
+  acceptsBranchName: null,
   agent: "",
   model: null,
   account: "",
@@ -161,6 +163,13 @@ describe("canLaunch", () => {
     expect(canLaunch(draft)).toBe(true);
   });
 
+  it("waits for the daemon's announcement before launching on a named branch", () => {
+    const named = { ...draft, branch: "fix/st" };
+    expect(canLaunch(named)).toBe(false);
+    expect(canLaunch({ ...named, shared: true })).toBe(true);
+    expect(canLaunch({ ...named, acceptsBranchName: false })).toBe(true);
+  });
+
   it("needs a valid cost cap", () => {
     expect(canLaunch({ ...draft, costCap: "0" })).toBe(false);
     expect(canLaunch({ ...draft, costCap: "3" })).toBe(true);
@@ -189,11 +198,33 @@ describe("accountDetailOf", () => {
   });
 });
 
-function inputOf(name: string, value: SessionDraft): VerbCall["input"] {
-  return sessionCreateCall(name, value).input;
+function readyCall(name: string, value: SessionDraft): VerbCall {
+  const creation = sessionCreation(name, value);
+  if (creation.kind !== "ready") {
+    throw new Error(creation.reason);
+  }
+  return creation.call;
 }
 
-describe("sessionCreateCall", () => {
+function inputOf(name: string, value: SessionDraft): VerbCall["input"] {
+  return readyCall(name, value).input;
+}
+
+describe("withStart", () => {
+  it("fills an empty prompt and replaces the start placed before it", () => {
+    expect(withStart(" \n", "", "/review ")).toBe("/review ");
+    expect(withStart("/review ", "/review ", "État, voir #277 ")).toBe("État, voir #277 ");
+  });
+
+  it("keeps what was typed and adds the start below it", () => {
+    expect(withStart("Corrige le test ", "", "/review ")).toBe("Corrige le test\n\n/review ");
+    expect(withStart("/review vite", "/review ", "État, voir #277 ")).toBe(
+      "/review vite\n\nÉtat, voir #277 ",
+    );
+  });
+});
+
+describe("sessionCreation", () => {
   it("sends the shared switch only when the draft works in the main copy", () => {
     expect(inputOf("fix-login", { ...draft, shared: true })).toMatchObject({ shared: true });
     expect(inputOf("fix-login", draft)).toMatchObject({ shared: false });
@@ -220,15 +251,28 @@ describe("sessionCreateCall", () => {
     expect(inputOf("fix-login", draft)["cost-cap"]).toBeUndefined();
   });
 
-  it("starts on the named branch, except in the main copy", () => {
-    const named = { ...draft, base: "origin/master", branch: "fix/st" };
-    expect(argvOfCall(sessionCreateCall("n", named))).toEqual(
+  it("starts on the named branch when the daemon announces it, except in the main copy", () => {
+    const named = {
+      ...draft,
+      base: "origin/master",
+      branch: "fix/st",
+      acceptsBranchName: true,
+    };
+    expect(argvOfCall(readyCall("n", named))).toEqual(
       expect.arrayContaining(["--base=origin/master", "--branch=fix/st"]),
     );
-    expect(argvOfCall(sessionCreateCall("n", { ...named, shared: true }))).not.toContain(
-      "--branch=fix/st",
-    );
-    expect(argvOfCall(sessionCreateCall("n", draft)).join(" ")).not.toContain("--branch");
+    const shared = argvOfCall(readyCall("n", { ...named, shared: true, acceptsBranchName: false }));
+    expect(shared.join(" ")).not.toContain("--branch");
+    expect(argvOfCall(readyCall("n", draft)).join(" ")).not.toContain("--branch");
+  });
+
+  it("refuses the named branch when the daemon does not announce it", () => {
+    for (const acceptsBranchName of [false, null]) {
+      expect(sessionCreation("n", { ...draft, branch: "fix/st", acceptsBranchName })).toEqual({
+        kind: "refused",
+        reason: "newSession.branchNotAnnounced",
+      });
+    }
   });
 
   it("trims the project it sends", () => {
@@ -321,8 +365,8 @@ describe("account choice", () => {
 });
 
 describe("argv", () => {
-  const sessionCreateArgv = (...args: Parameters<typeof sessionCreateCall>) =>
-    argvOfCall(sessionCreateCall(...args));
+  const sessionCreateArgv = (...args: Parameters<typeof readyCall>) =>
+    argvOfCall(readyCall(...args));
 
   it("adds base, agent and cost cap when given", () => {
     const argv = sessionCreateArgv("fix-login", {

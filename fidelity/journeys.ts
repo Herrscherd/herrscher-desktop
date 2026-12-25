@@ -134,6 +134,37 @@ const journeys: Journey[] = [
       assertAttached(loaded);
     },
   ],
+  [
+    "le menu ne propose de créer une branche que si le démon l'annonce",
+    async (page) => {
+      const doors = page.getByText(/^(Créer |#277 propose)/).filter({ visible: true });
+      await open(page, "NouvelleSessionBranche");
+      await page.locator('[data-fid="branch-fix/state-legacy"]').waitFor({ state: "visible" });
+      if ((await doors.count()) !== 2) {
+        throw new Error(`${await doors.count()} portes de création au lieu de 2`);
+      }
+      await open(page, "NouvelleSessionBrancheNonAnnoncee");
+      await page.locator('[data-fid="issue-277"]').waitFor({ state: "visible" });
+      await page.locator('[data-fid="branch-foot-choose"]').waitFor({ state: "visible" });
+      if ((await doors.count()) !== 0) {
+        throw new Error(`proposé sans annonce : ${(await doors.allTextContents()).join(", ")}`);
+      }
+    },
+  ],
+  [
+    "choisir une issue puis une skill garde la consigne déjà écrite",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      const message = page.locator("textarea");
+      const typed = (await message.inputValue()).trimEnd();
+      await page.locator('[data-fid="issue-277"]').click();
+      await page.locator('[data-fid="skill-card"]').getByRole("button").first().click();
+      const [first, ...starts] = (await message.inputValue()).split("\n\n");
+      if (first !== typed || starts.length !== 2) {
+        throw new Error(`consigne après les deux choix : ${await message.inputValue()}`);
+      }
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {

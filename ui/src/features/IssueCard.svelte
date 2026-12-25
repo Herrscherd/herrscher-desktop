@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { MessageKey } from "../i18n";
+import { joinedClauses, type MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { CircleDot, Icon, MenuCard } from "../lib/ui";
 import { type ForgeIssue, issueSession } from "../model/forge";
@@ -12,11 +12,12 @@ import StartCard from "./StartCard.svelte";
 
 interface Props {
   listing: Listing<ForgeIssue> | null;
+  project: string;
   workspace: Workspace;
   onpick: (issue: ForgeIssue) => void;
 }
 
-let { listing, workspace, onpick }: Props = $props();
+let { listing, project, workspace, onpick }: Props = $props();
 
 const { t } = useLocale();
 
@@ -37,15 +38,16 @@ const stateMessages: Record<Exclude<ListingState, "listed">, MessageKey> = {
 const state = $derived(listingState(listing));
 
 function detailOf(issue: ForgeIssue): string {
-  const session = issueSession(issue, workspace.sessions);
-  return [
-    issue.tasks === null
-      ? ""
-      : t("newSession.issueTasks", { done: issue.tasks.done, total: issue.tasks.total }),
-    session === null ? t("newSession.issueSession.none") : sessionText(session),
-  ]
-    .filter((part) => part !== "")
-    .join(", ");
+  const session = issueSession(issue, project, workspace.sessions);
+  return joinedClauses(
+    [
+      issue.tasks === null
+        ? ""
+        : t("newSession.issueTasks", { done: issue.tasks.done, total: issue.tasks.total }),
+      session === null ? t("newSession.issueSession.none") : sessionText(session),
+    ],
+    t,
+  );
 }
 
 function sessionText(session: Session): string {
