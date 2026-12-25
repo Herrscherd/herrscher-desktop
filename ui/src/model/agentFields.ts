@@ -12,6 +12,7 @@ import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
 import { type AgentWrite, writeAgent } from "./agentWrite";
 import { detailOrNoDetail, failureLead } from "./failure";
+import { parseAmountInput } from "./format";
 
 export type AgentField = keyof typeof agentFieldVerbs;
 
@@ -116,6 +117,13 @@ export function engineValuesOf(profile: AgentProfile): Record<EngineField, strin
   };
 }
 
+export function engineVendorOf(profile: AgentProfile, field: EngineField): string {
+  if (field === "model") {
+    return profile.backend;
+  }
+  return field === "fallbackModel" ? profile.fallbackVendor : "";
+}
+
 export type AgentWriteFailure = Exclude<AgentWrite, { ok: true }>;
 
 export function refusalMessage(failure: AgentWriteFailure, translate: Translate): string {
@@ -125,12 +133,11 @@ export function refusalMessage(failure: AgentWriteFailure, translate: Translate)
 }
 
 export function sessionCostOf(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") {
+  if (raw.trim() === "") {
     return 0;
   }
-  const dollars = Number(trimmed);
-  return Number.isFinite(dollars) && dollars >= 0 ? dollars : null;
+  const dollars = parseAmountInput(raw);
+  return dollars !== null && dollars >= 0 ? dollars : null;
 }
 
 export function agentEdits(profile: AgentProfile, values: AgentValues): AgentEdit[] {
@@ -152,11 +159,19 @@ export function agentEdits(profile: AgentProfile, values: AgentValues): AgentEdi
   if (values.reply !== profile.reply) {
     edits.push({ kind: "reply", rule: values.reply });
   }
-  const slug = slugAgentName(values.name);
-  if (slug !== profile.name && slug !== "") {
-    edits.push({ kind: "rename", to: slug });
+  const rename = renameOf(profile, values.name);
+  if (rename !== null) {
+    edits.push({ kind: "rename", to: rename });
   }
   return edits;
+}
+
+function renameOf(profile: AgentProfile, typed: string): string | null {
+  if (typed.trim() === profile.name) {
+    return null;
+  }
+  const slug = slugAgentName(typed);
+  return slug === "" || slug === profile.name ? null : slug;
 }
 
 export function valueProblems(values: AgentValues, otherNames: readonly string[]): MessageKey[] {
@@ -222,8 +237,10 @@ export function takenColors(
   return taken;
 }
 
-export function colorChoices(taken: readonly TakenColor[]): string[] {
-  return colorPresets.filter((color) => !taken.some((swatch) => sameColor(swatch.color, color)));
+export function colorChoices(taken: readonly TakenColor[], own = ""): string[] {
+  return colorPresets.filter(
+    (color) => sameColor(color, own) || !taken.some((swatch) => sameColor(swatch.color, color)),
+  );
 }
 
 export type EngineField = "model" | "fallbackModel" | "host" | "budget";

@@ -72,7 +72,6 @@ async function commitPersona() {
   <Stack direction="row" align="center" gapCss="var(--space-8)">
     <Select
       framed
-      chevron
       width="180px"
       label={t("bots.detail.model")}
       groups={[{ label: null, options: modelOptions }]}
@@ -85,7 +84,6 @@ async function commitPersona() {
 {#snippet replyControl()}
   <Select
     framed
-    chevron
     fid="bot-reply"
     width="200px"
     label={t("bots.detail.reply")}

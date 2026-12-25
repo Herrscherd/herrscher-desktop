@@ -27,7 +27,6 @@ const containment = (inner: string): BoxCheck => ({
   ready: "review-thread-card",
   inside: [{ inner, outer: "review-thread-card" }],
   untruncated: [],
-  apart: [],
   oneLine: [],
 });
 
@@ -37,7 +36,6 @@ const truncation: BoxCheck = {
   ready: "review-thread-card",
   inside: [],
   untruncated: ["cut"],
-  apart: [],
   oneLine: [],
 };
 

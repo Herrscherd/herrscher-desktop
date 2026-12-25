@@ -32,6 +32,7 @@ import {
   type ToolEntry,
   type TurnItem,
 } from "../model/transcript";
+import { vendorNames } from "../model/vendors";
 import { toolDoneTone, toolLook, toolVerb } from "./toolLook";
 
 interface Props {
@@ -70,6 +71,7 @@ interface TableRow {
 }
 
 const { language, t } = useLocale();
+const vendorName = vendorNames();
 const steps = $derived(stepCount(items));
 const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
 let stepsOpen = $state(true);
@@ -200,7 +202,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 <Stack gap={2}>
   <Stack direction="row" align="center" gap={2}>
     <Icon glyph={Bot} size={14} tone="agent" />
-    <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : agent}</Text>
+    <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : vendorName(agent)}</Text>
     {#if meta !== ""}
       <Text size="xs" tone="di">{meta}</Text>
     {/if}

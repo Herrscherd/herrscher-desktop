@@ -74,6 +74,10 @@ export function parseDailySpend(json: string): DailySpend | null {
   };
 }
 
+export function isSpendless(spend: DailySpend): boolean {
+  return spend.cost === 0 && spend.gaps.length === 0 && spend.buckets.length === 0;
+}
+
 export function vendorTotals(accounts: readonly AccountSpend[]): VendorSpend[] {
   const byVendor = new Map<string, { accounts: number; cost: number }>();
   for (const account of accounts) {

@@ -3,7 +3,6 @@ import { useLocale } from "../i18n/context";
 import {
   IconButton,
   ListItem,
-  Monogram,
   Pane,
   SearchField,
   Sidebar,
@@ -13,11 +12,13 @@ import {
 } from "../lib/ui";
 import { agentDirectory } from "../model/agentDirectory.svelte";
 import { agentSessions } from "../model/agentProfile";
-import { agentInitial, currentAgent, filterAgents } from "../model/agents";
+import { currentAgent, filterAgents } from "../model/agents";
 import { loadAgents } from "../model/creation";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
+import AgentMonogram from "./AgentMonogram.svelte";
+import BrandMark from "./BrandMark.svelte";
 import DaemonSection from "./DaemonSection.svelte";
 import NewAgent from "./NewAgent.svelte";
 
@@ -57,16 +58,18 @@ function closeCreation(created: string | null) {
 
 <Pane label={t("agents.label")}>
   <Stack direction="row" align="stretch" grow>
-    <Sidebar label={t("agents.listLabel")}>
+    <Sidebar label={t("agents.listLabel")} headPadding="0">
       {#snippet header()}
-        <Stack direction="column" gap={2}>
-          <Stack direction="row" gap={1} align="center">
+        <Stack direction="column" grow>
+          <Stack direction="row" gap={1} align="center" height="var(--size-44)" paddingCss="0 var(--space-8) 0 var(--space-14)">
             <Stack grow>
               <Text as="h2" fontSize="var(--fs-13-5)" lineHeight="var(--lh-19-575)" weight={600} tone="fg">{t("agents.title")}</Text>
             </Stack>
             <IconButton glyph={UserPlus} label={t("agents.create.open")} onclick={() => { creating = true; }} />
           </Stack>
-          <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
+          <Stack direction="row" paddingCss="0 var(--space-8) var(--space-6)">
+            <SearchField bind:value={query} label={t("agents.searchLabel")} placeholder={t("agents.search")} />
+          </Stack>
         </Stack>
       {/snippet}
       <Stack direction="row" gapCss="var(--space-5)" align="center" paddingCss="var(--space-8) var(--space-14) var(--space-3)" height="var(--size-26-9)">
@@ -92,11 +95,9 @@ function closeCreation(created: string | null) {
             {@const sessionCount = agentSessions(workspace.sessions, agent.name).length}
             <ListItem active={current?.name === agent.name} onclick={() => { picked = agent.name; }}>
               <Stack direction="row" gap={2} align="center">
-                <Monogram letter={agentInitial(agent.name)} />
-                <Stack direction="column">
-                  <Stack direction="row" gap={1} align="center">
-                    <Text tone="fg" fontSize="var(--fs-12-5)" lineHeight="var(--lh-16-25)" weight={500} truncate>{agent.name}</Text>
-                  </Stack>
+                <AgentMonogram name={agent.name} color={agent.color} />
+                <Stack direction="column" grow>
+                  <Text tone="fg" fontSize="var(--fs-12-5)" lineHeight="var(--lh-16-25)" weight={500} truncate>{agent.name}</Text>
                   {#if agent.tags.length > 0}
                     <Text size="xs" tone="di" lineHeight="var(--lh-14-3)" truncate>{agent.tags.join(", ")}</Text>
                   {/if}
@@ -104,6 +105,7 @@ function closeCreation(created: string | null) {
                     {t(sessionCount === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessionCount })}
                   </Text>
                 </Stack>
+                <BrandMark name={agent.backend} size="mark" />
               </Stack>
             </ListItem>
           {/each}
@@ -113,6 +115,7 @@ function closeCreation(created: string | null) {
     {#if current !== null}
       <AgentDetail
         name={current.name}
+        color={current.color}
         sessions={agentSessions(workspace.sessions, current.name)}
         agents={agents}
         {onopen}

@@ -173,15 +173,16 @@ describe("approvalModeOf", () => {
 });
 
 describe("accountDetailOf", () => {
+  const names = (kind: string) => `<${kind}>`;
   const entry = (plan: string): AccountLimits =>
     accountLimits({ vendor: "claude", account: "Personnel", plan });
 
   it("shows the plan the usage reports", () => {
-    expect(accountDetailOf(entry("Claude Max"))).toBe("Claude Max");
+    expect(accountDetailOf(entry("Claude Max"), names)).toBe("Claude Max");
   });
 
   it("falls back to the vendor when the usage reports no plan", () => {
-    expect(accountDetailOf(entry(""))).toBe("claude");
+    expect(accountDetailOf(entry(""), names)).toBe("<claude>");
   });
 });
 

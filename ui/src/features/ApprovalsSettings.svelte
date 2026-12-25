@@ -49,7 +49,7 @@ import {
   waitOptions,
 } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
-import { formatDollars } from "../model/format";
+import { dollarAffix, formatAmountInput, formatDollars } from "../model/format";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
@@ -76,8 +76,10 @@ let projectDetail = $state(false);
 
 const current = $derived(execution.value);
 const pageStale = $derived(execution.stale || rules.stale || month.stale || spend.stale);
-const sessionCostText = $derived(sessionCostEdit ?? current?.sessionCost.toFixed(2) ?? "");
-const dayCostText = $derived(dayCostEdit ?? current?.dayCost.toFixed(2) ?? "");
+const amountTextOf = (amount: number | undefined): string =>
+  amount === undefined ? "" : formatAmountInput(language, amount);
+const sessionCostText = $derived(sessionCostEdit ?? amountTextOf(current?.sessionCost));
+const dayCostText = $derived(dayCostEdit ?? amountTextOf(current?.dayCost));
 const daySpent = $derived(spend.value?.cost ?? null);
 const monthShares = $derived(month.value === null ? [] : projectShares(month.value));
 const shareToneAt = (index: number): "share-1" | "share-2" | "share-3" | "share-4" => {
@@ -224,7 +226,6 @@ const projectsDescription = $derived(
 {#snippet waitControl()}
   <Select
     framed
-    chevron
     width="140px"
     label={t("approvals.execution.wait")}
     groups={[{ label: null, options: waitChoices }]}
@@ -245,7 +246,7 @@ const projectsDescription = $derived(
   <TextField
     bind:value={() => sessionCostText, (next) => { sessionCostEdit = next; }}
     width="90px"
-    prefix="$"
+    {...dollarAffix(language)}
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
@@ -261,7 +262,7 @@ const projectsDescription = $derived(
     <TextField
       bind:value={() => dayCostText, (next) => { dayCostEdit = next; }}
       width="90px"
-      prefix="$"
+      {...dollarAffix(language)}
       inputmode="decimal"
       label={t("approvals.execution.dayCost")}
       placeholder={t("approvals.execution.noCap")}

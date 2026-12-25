@@ -158,20 +158,12 @@ describe("defaultAccountOf", () => {
 });
 
 describe("identityLabel", () => {
-  const french = translator("fr");
-
   it("shows the display name the plugin declares", () => {
-    expect(identityLabel({ name: "claude", displayName: "Claude Code" }, french)).toBe(
-      "Claude Code",
-    );
+    expect(identityLabel({ name: "claude", displayName: "Claude Code" })).toBe("Claude Code");
   });
 
-  it("falls back on the registry label of a known vendor", () => {
-    expect(identityLabel({ name: "claude", displayName: "" }, french)).toBe("Claude");
-  });
-
-  it("keeps the name of an identity the registry does not know", () => {
-    expect(identityLabel({ name: "grok", displayName: "" }, french)).toBe("grok");
+  it("keeps the name of an identity published without a display name", () => {
+    expect(identityLabel({ name: "grok", displayName: "" })).toBe("grok");
   });
 });
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  dollarAffix,
+  formatAmountInput,
   formatDateTime,
   formatDollars,
   formatMemory,
-  formatPanelDollars,
   formatSeconds,
+  parseAmountInput,
 } from "./format";
 
 describe("formatMemory", () => {
@@ -53,6 +55,27 @@ describe("formatDollars", () => {
   });
 });
 
+describe("a dollar field", () => {
+  it("puts the symbol where the language writes it", () => {
+    expect(dollarAffix("en")).toEqual({ prefix: "$" });
+    expect(dollarAffix("fr")).toEqual({ suffix: "$" });
+  });
+
+  it.each(["en", "fr"] as const)("reads back the amount it shows in %s", (language) => {
+    expect(parseAmountInput(formatAmountInput(language, 1234.5))).toBe(1234.5);
+  });
+
+  it("shows the decimal mark of the language", () => {
+    expect(formatAmountInput("en", 5)).toBe("5.00");
+    expect(formatAmountInput("fr", 5)).toBe("5,00");
+  });
+
+  it("refuses a blank or unreadable amount", () => {
+    expect(parseAmountInput("  ")).toBeNull();
+    expect(parseAmountInput("1,2,3")).toBeNull();
+  });
+});
+
 describe("formatSeconds", () => {
   it("prints seconds under a minute", () => {
     expect(formatSeconds("en", 0)).toBe("0 sec");
@@ -92,12 +115,5 @@ describe("formatDateTime", () => {
 
   it("keeps an empty value empty", () => {
     expect(formatDateTime("fr", "")).toBe("");
-  });
-});
-
-describe("formatPanelDollars", () => {
-  it("imposes the fixed dollar format of the maquette, whatever the language", () => {
-    expect(formatPanelDollars(1.84)).toBe("$1.84");
-    expect(formatPanelDollars(5)).toBe("$5");
   });
 });

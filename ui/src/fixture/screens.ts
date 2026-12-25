@@ -71,6 +71,17 @@ interface CheckRow {
   remedy: string;
 }
 
+const backendNames: Record<string, string> = {
+  claude: "Claude Code",
+  codex: "Codex",
+  cursor: "Cursor",
+  ollama: "Ollama",
+  antigravity: "Antigravity",
+  grok: "Grok",
+  gemini: "Gemini",
+  openrouter: "OpenRouter",
+};
+
 function backend(
   name: string,
   account: string,
@@ -79,7 +90,16 @@ function backend(
   remedy = noDetail,
   isDefault = false,
 ): CheckRow {
-  return { group: "backends", name, account, default: isDefault, state, detail, remedy };
+  return {
+    group: "backends",
+    name,
+    display_name: backendNames[name] ?? "",
+    account,
+    default: isDefault,
+    state,
+    detail,
+    remedy,
+  };
 }
 
 const healthChecks: CheckRow[] = [
@@ -314,17 +334,23 @@ function brandBundle(kind: string, svg: string) {
 
 const subagentProvider = brandBundle("claude", claudeBrandMark);
 
+const hourlyCents = [34, 41, 31, 48, 55, 45, 65, 61, 52, 69, 78, 63];
+
 const fleetUsage = {
   ...usageLimits,
   spend: {
     cost: 6.42,
     unpriced: [],
-    buckets: [],
+    buckets: hourlyCents.map((cents, index) => ({
+      start: minutesAgo((hourlyCents.length - 1 - index) * 60),
+      cost: cents / 100,
+    })),
     accounts: [
-      { vendor: "claude", account: "", cost: 9.12 },
+      { vendor: "claude", account: "", cost: 2.78 },
       { vendor: "codex", account: "ChatGPT Plus", cost: 3.05 },
-      { vendor: "grok", account: "", cost: 0.84 },
-      { vendor: "cursor", account: "", cost: 0.45 },
+      { vendor: "grok", account: "", cost: 0.31 },
+      { vendor: "antigravity", account: "", cost: 0.2 },
+      { vendor: "cursor", account: "", cost: 0.08 },
     ],
   },
 };
@@ -355,7 +381,18 @@ const agentChoices = [
   { name: "Veille", tags: [], backend: "claude", color: rose },
 ];
 
+const localPerson = {
+  name: "Shan",
+  email: "",
+  handle: "",
+  person: "local",
+  personName: "Shan",
+  role: "owner",
+  organisations: [],
+};
+
 const quietDaemon = {
+  "whoami --json": JSON.stringify(localPerson),
   "config get --key=accounts.fallback": "true",
   "health --json": JSON.stringify(health),
   "usage --json": JSON.stringify(usageLimits),
@@ -625,6 +662,7 @@ const rinProfile = {
   host: "",
   account: "",
   accountFallback: "on",
+  fallbackVendor: "",
   fallbackModel: "",
   default: false,
   soul: "",
@@ -1131,7 +1169,7 @@ function fleetReading(session: FleetSession, ago: SecondsAgo) {
     state: session.state,
     cost: session.cost,
     last_ts: ago(session.activeSeconds),
-    vendor: session.model.startsWith("gpt") ? "codex" : "claude",
+    vendor: session.agent ?? "claude",
   };
 }
 
@@ -1430,16 +1468,6 @@ const protocolProjects = [
   { name: "karamon", abbrev: "KM", repos: [] },
 ];
 
-const protocolProfile = {
-  name: "Shan",
-  email: "",
-  handle: "",
-  person: "local",
-  personName: "Shan",
-  role: "owner",
-  organisations: [],
-};
-
 const protocolPins = ["protocole-client", "migration-etat-daemon"];
 
 const protocolSpendBuckets = [
@@ -1466,7 +1494,6 @@ const protocolReplies: Record<string, string> = {
   "project list --json": JSON.stringify(protocolProjects),
   "host list --json": JSON.stringify(fleetHosts),
   "schedule list --json": "[]",
-  "whoami --json": JSON.stringify(protocolProfile),
   "health --json": JSON.stringify({
     ...health,
     checks: [...healthChecks, gateway("discord", "Discord #protocole", "ok")],
@@ -1798,6 +1825,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     health,
     agents: agentChoices,
     agentProfile: rinProfile,
+    sessionListReplies,
     connected: notice(connectedCode),
     interfaceRejected: notice(interfaceCatalogCode),
   }),

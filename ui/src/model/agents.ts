@@ -1,4 +1,5 @@
 import { family } from "../verbs/declare";
+import type { VendorNames } from "./vendors";
 import { decodeJson, isRow, text, textList } from "./wire";
 
 export interface AgentOption {
@@ -32,13 +33,19 @@ export function parseAgentList(json: string): AgentOption[] | null {
   return agents;
 }
 
-export function agentDetail(agent: AgentOption): string {
+export function agentDetail(agent: AgentOption, vendorName: VendorNames): string {
   const tags = agent.tags.filter((tag) => tag !== "").join(", ");
-  return [tags, agent.backend].filter((part) => part !== "").join(" · ");
+  const backend = agent.backend === "" ? "" : vendorName(agent.backend);
+  return [tags, backend].filter((part) => part !== "").join(" · ");
 }
 
 export function agentInitial(name: string): string {
   return Array.from(name)[0]?.toLocaleUpperCase() ?? "";
+}
+
+export function agentGlyph(name: string, avatar: string): string {
+  const image = avatar.trim();
+  return image === "" ? agentInitial(name) : image;
 }
 
 function upperLetter(letter: string): string {

@@ -19,12 +19,13 @@ interface Props {
   variant?: "stacked" | "bar" | "underline" | "pill";
   wrap?: boolean;
   airy?: boolean;
+  fill?: boolean;
   lead?: Snippet<[Id]>;
   trail?: Snippet<[Id]>;
   children?: Snippet;
 }
 
-let { id, label, tabs, active, onselect, variant = "stacked", wrap = false, airy = false, lead, trail, children }: Props = $props();
+let { id, label, tabs, active, onselect, variant = "stacked", wrap = false, airy = false, fill = false, lead, trail, children }: Props = $props();
 
 let buttons: (HTMLButtonElement | undefined)[] = [];
 
@@ -70,7 +71,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
         {@render tablist()}
       </Stack>
     {/if}
-    <TabPanel id={panelElementId(id)} labelledBy={tabElementId(id, active)}>
+    <TabPanel id={panelElementId(id)} labelledBy={tabElementId(id, active)} grow={fill}>
       {@render children?.()}
     </TabPanel>
   </Stack>

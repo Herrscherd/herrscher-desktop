@@ -9,7 +9,6 @@ const check: BoxCheck = {
   ready: "review-footer",
   inside: [{ inner: "review-thread-resolve", outer: "review-thread-card" }],
   untruncated: ["review-thread-resolve"],
-  apart: [],
   oneLine: ["review-thread-resolve"],
 };
 
@@ -53,6 +52,41 @@ describe("boxFailures", () => {
     };
     assert.deepEqual(boxFailures(spaced, measured), [
       "review-thread-resolve à moins de 8 px du bord de review-thread-card : à droite de 4 px",
+    ]);
+  });
+
+  it("signale un bouton qui s'arrête avant le bas quand il doit l'atteindre", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-card", card],
+      ["review-thread-resolve", button(250, 340)],
+    ]);
+    const anchored = {
+      ...check,
+      inside: [
+        { inner: "review-thread-resolve", outer: "review-thread-card", toBottom: true as const },
+      ],
+    };
+    assert.deepEqual(boxFailures(anchored, measured), [
+      "review-thread-resolve s'arrête 66 px avant le bas de review-thread-card",
+    ]);
+  });
+
+  it("signale une boîte plus haute que sa limite, et une boîte limitée absente", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-card", card],
+      ["review-thread-resolve", button(250, 340)],
+    ]);
+    const limited = (px: number) => ({
+      ...check,
+      maxHeight: [
+        { fid: "review-thread-resolve", px },
+        { fid: "absente", px },
+      ],
+    });
+    assert.deepEqual(boxFailures(limited(24), measured), ["absente absent de la page"]);
+    assert.deepEqual(boxFailures(limited(10), measured), [
+      "review-thread-resolve fait 24 px de haut, au plus 10 attendus",
+      "absente absent de la page",
     ]);
   });
 

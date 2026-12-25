@@ -1,14 +1,15 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, type DataColumn, DataTable, Monogram, Notice, Stack, Text } from "../lib/ui";
+import { Button, Card, Chip, type DataColumn, DataTable, Notice, Stack, Text } from "../lib/ui";
 import { type AgentProfile, replyLabel } from "../model/agentProfile";
-import { type AgentOption, agentInitial } from "../model/agents";
+import type { AgentOption } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
 import { loadAgents, loadModels } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import type { HealthSource } from "../model/health.svelte";
+import AgentMonogram from "./AgentMonogram.svelte";
 import BotSettingsCard from "./BotSettingsCard.svelte";
 import DaemonSection from "./DaemonSection.svelte";
 import NewAgent from "./NewAgent.svelte";
@@ -60,7 +61,7 @@ function modelText(profile: AgentProfile): string {
 
 {#snippet botCell(profile: AgentProfile)}
   <Stack direction="row" gap={3} align="center">
-    <Monogram letter={agentInitial(profile.name)} size="md" tone="tile" />
+    <AgentMonogram name={profile.name} color={profile.color} avatar={profile.avatar} />
     <Stack direction="column" gap={1}>
       <Stack direction="row" gap={2} align="center">
         <Text weight={500} tone="fg">{profile.name}</Text>

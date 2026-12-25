@@ -78,15 +78,18 @@ function apartFailuresOf(
 }
 
 export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMeasure>): string[] {
-  const containment = check.inside.flatMap(({ inner, outer, margin = 0 }) => {
+  const containment = check.inside.flatMap(({ inner, outer, margin = 0, toBottom = false }) => {
     const innerRect = measured.get(inner)?.rect ?? null;
     const outerRect = measured.get(outer)?.rect ?? null;
     if (innerRect === null || outerRect === null) {
       return [`${inner} ou ${outer} absent de la page`];
     }
     const allowed = shrunk(outerRect, margin);
+    const gap = allowed.bottom - innerRect.bottom;
     if (isInside(innerRect, allowed)) {
-      return [];
+      return toBottom && gap > tolerance
+        ? [`${inner} s'arrête ${Math.round(gap)} px avant le bas de ${outer}`]
+        : [];
     }
     const failure =
       margin === 0 ? `sort de ${outer}` : `à moins de ${margin} px du bord de ${outer}`;
@@ -102,6 +105,16 @@ export function boxFailures(check: BoxCheck, measured: ReadonlyMap<string, BoxMe
       ...(box.wrapped && check.oneLine.includes(fid) ? [`${fid} passe à la ligne`] : []),
     ];
   });
-  const apart = apartFailuresOf(check.apart, measured);
-  return [...containment, ...labels, ...apart];
+  const apart = apartFailuresOf(check.apart ?? [], measured);
+  const heights = (check.maxHeight ?? []).flatMap(({ fid, px }) => {
+    const rect = measured.get(fid)?.rect ?? null;
+    if (rect === null) {
+      return [`${fid} absent de la page`];
+    }
+    const height = rect.bottom - rect.top;
+    return height > px + tolerance
+      ? [`${fid} fait ${Math.round(height)} px de haut, au plus ${px} attendus`]
+      : [];
+  });
+  return [...containment, ...labels, ...heights, ...apart];
 }

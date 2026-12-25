@@ -11,7 +11,9 @@ import {
   Text,
 } from "../lib/ui";
 import { MessageSquare } from "../lib/ui/icons";
-import { type AgentOption, agentDetail, agentInitial } from "../model/agents";
+import { type AgentOption, agentDetail } from "../model/agents";
+import { vendorNames } from "../model/vendors";
+import AgentMonogram from "./AgentMonogram.svelte";
 
 interface Props {
   value?: string;
@@ -21,6 +23,7 @@ interface Props {
 let { value = $bindable(""), agents }: Props = $props();
 
 const { t } = useLocale();
+const vendorName = vendorNames();
 const uid = $props.id();
 const listId = `${uid}-list`;
 let open = $state(false);
@@ -62,7 +65,7 @@ function choose(row: Row, close: () => void) {
       <Monogram glyph={MessageSquare} size="sm" tone="avatar" />
       {t("session.noAgent")}
     {:else}
-      <Monogram letter={agentInitial(chosen.name)} size="sm" />
+      <AgentMonogram name={chosen.name} color={chosen.color} size="sm" />
       {chosen.name}
     {/if}
   {/snippet}
@@ -83,11 +86,11 @@ function choose(row: Row, close: () => void) {
               <Text size="caption" tone="di" truncate dense>{t("newSession.noAgentDetail")}</Text>
             </Stack>
           {:else}
-            <Monogram letter={agentInitial(row.agent.name)} />
+            <AgentMonogram name={row.agent.name} color={row.agent.color} />
             <Stack direction="column">
               <Text tone="fg" size="md" truncate dense>{row.agent.name}</Text>
-              {#if agentDetail(row.agent) !== ""}
-                <Text size="caption" tone="di" truncate dense>{agentDetail(row.agent)}</Text>
+              {#if agentDetail(row.agent, vendorName) !== ""}
+                <Text size="caption" tone="di" truncate dense>{agentDetail(row.agent, vendorName)}</Text>
               {/if}
             </Stack>
           {/if}

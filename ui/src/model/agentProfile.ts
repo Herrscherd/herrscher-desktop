@@ -19,6 +19,7 @@ export interface AgentProfile {
   host: string;
   account: string;
   accountFallback: SwitchState;
+  fallbackVendor: string;
   fallbackModel: string;
   sessionCostBudget: number;
   isDefault: boolean;
@@ -77,6 +78,7 @@ export function parseAgentProfile(json: string): AgentProfile | null {
     host: text(decoded, "host"),
     account: text(decoded, "account"),
     accountFallback,
+    fallbackVendor: text(decoded, "fallbackVendor"),
     fallbackModel: text(decoded, "fallbackModel"),
     sessionCostBudget: positiveNumber(decoded, "sessionCostBudget"),
     isDefault: decoded.default === true,

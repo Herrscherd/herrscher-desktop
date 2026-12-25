@@ -54,7 +54,7 @@ const gateways = daemonResource(() => health.readGatewayChecks(language), { onli
                 <BrandMark name={gateway.name} size="md" letters={2} />
                 <Stack direction="column" gap={0} grow>
                   <Stack direction="row" gap={2} align="center">
-                    <Text weight={500} tone="fg">{identityLabel(gateway, t)}</Text>
+                    <Text weight={500} tone="fg">{identityLabel(gateway)}</Text>
                     <Chip tone={stateChipTone(look.tone)}>{state}</Chip>
                   </Stack>
                   {#if detail !== null && detail !== state}
@@ -69,7 +69,7 @@ const gateways = daemonResource(() => health.readGatewayChecks(language), { onli
                 {/if}
               </Stack>
               {#if screen !== null}
-                <Card label={t("gateways.settingsOf", { name: identityLabel(gateway, t) })} bare>
+                <Card label={t("gateways.settingsOf", { name: identityLabel(gateway) })} bare>
                   <BlockScreen kind={screen.kind} root={screen.root} params={{}} {registry} />
                   <PluginSettingsForm kind={screen.kind} keys={screen.settings} {daemonOnline} />
                 </Card>

@@ -19,6 +19,12 @@ export interface BoxPair {
   inner: string;
   outer: string;
   margin?: number;
+  toBottom?: true;
+}
+
+export interface HeightLimit {
+  fid: string;
+  px: number;
 }
 
 export interface BoxCheck {
@@ -27,8 +33,9 @@ export interface BoxCheck {
   ready: string;
   inside: BoxPair[];
   untruncated: string[];
-  apart: string[];
+  apart?: string[];
   oneLine: string[];
+  maxHeight?: HeightLimit[];
 }
 
 export interface Config {
@@ -122,7 +129,21 @@ function isBoxPairs(value: unknown): value is BoxPair[] {
         isRecord(pair) &&
         isNonEmptyText(pair.inner) &&
         isNonEmptyText(pair.outer) &&
-        (pair.margin === undefined || (typeof pair.margin === "number" && pair.margin > 0)),
+        (pair.margin === undefined || (typeof pair.margin === "number" && pair.margin > 0)) &&
+        (pair.toBottom === undefined || pair.toBottom === true),
+    )
+  );
+}
+
+function isHeightLimits(value: unknown): value is HeightLimit[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (limit) =>
+        isRecord(limit) &&
+        isNonEmptyText(limit.fid) &&
+        typeof limit.px === "number" &&
+        limit.px > 0,
     )
   );
 }
@@ -143,7 +164,7 @@ function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck 
       owner,
       "inside",
       isBoxPairs,
-      "doit être une liste de { inner, outer, margin? }",
+      "doit être une liste de { inner, outer, margin?, toBottom? }",
     ),
     untruncated: fieldOf(
       check,
@@ -152,8 +173,21 @@ function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck 
       isTextList,
       "doit être une liste de data-fid",
     ),
-    apart: fieldOf(check, owner, "apart", isTextList, "doit être une liste de data-fid"),
     oneLine: fieldOf(check, owner, "oneLine", isTextList, "doit être une liste de data-fid"),
+    ...(check.apart === undefined
+      ? {}
+      : { apart: fieldOf(check, owner, "apart", isTextList, "doit être une liste de data-fid") }),
+    ...(check.maxHeight === undefined
+      ? {}
+      : {
+          maxHeight: fieldOf(
+            check,
+            owner,
+            "maxHeight",
+            isHeightLimits,
+            "doit être une liste de { fid, px }",
+          ),
+        }),
   };
 }
 

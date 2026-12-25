@@ -3,6 +3,7 @@ import { sessionCreate } from "../verbs/catalog";
 import { localHostName } from "./hosts";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
+import type { VendorNames } from "./vendors";
 
 function orAbsent(value: string): string | undefined {
   return value === "" ? undefined : value;
@@ -138,8 +139,8 @@ export function chosenAccountOf(
   return accountNamesOf(vendor, accounts).includes(chosen) ? chosen : "";
 }
 
-export function accountDetailOf(entry: AccountLimits): string {
-  return entry.plan !== "" ? entry.plan : entry.vendor;
+export function accountDetailOf(entry: AccountLimits, vendorName: VendorNames): string {
+  return entry.plan !== "" ? entry.plan : vendorName(entry.vendor);
 }
 
 export function shownAccountOf(

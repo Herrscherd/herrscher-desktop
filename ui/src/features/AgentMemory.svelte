@@ -2,16 +2,17 @@
 import { useLocale } from "../i18n/context";
 import { type DataColumn, DataTable, Notice, SearchField, Stack, Text } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { Listing } from "../model/listing";
-import { loadMemorySearch, type MemoryHit, scheduleMemorySearch } from "../model/memorySearch";
+import { loadMemorySearch, type MemoryHit, memoryKindText, scheduleMemorySearch } from "../model/memorySearch";
 
 const { language, t } = useLocale();
-let query = $state("");
+let query = $state(fixtureOverlay()?.agentMemoryQuery ?? "");
 let found = $state<Listing<MemoryHit> | null>(null);
 const searched = $derived(query.trim());
 const columns = $derived<DataColumn[]>([
-  { key: "key", label: t("agents.memory.column.key") },
-  { key: "kind", label: t("agents.memory.column.kind") },
+  { key: "key", label: t("agents.memory.column.key"), width: "36%" },
+  { key: "kind", label: t("agents.memory.column.kind"), width: "var(--size-110)" },
   { key: "title", label: t("agents.memory.column.title") },
 ]);
 
@@ -37,7 +38,7 @@ $effect(() => {
 </script>
 
 <Stack direction="column" gap={3} paddingCss="var(--space-16) var(--space-20)" grow>
-  <SearchField bind:value={query} label={t("agents.memory.searchLabel")} placeholder={t("agents.memory.search")} />
+  <SearchField fid="agent-memory-search" bind:value={query} label={t("agents.memory.searchLabel")} placeholder={t("agents.memory.search")} />
   <Text size="xs" tone="di">{t("agents.scope.memory")}</Text>
   {#if searched === ""}
     <Text tone="di">{t("agents.memory.hint")}</Text>
@@ -51,10 +52,10 @@ $effect(() => {
   {:else if found.items.length === 0}
     <Text tone="di">{t("agents.memory.none")}</Text>
   {:else}
-    <DataTable label={t("agents.tab.memory")} {columns} rows={found.items} rowKey={(hit) => hit.key}>
+    <DataTable label={t("agents.tab.memory")} {columns} wrap fid="agent-memory" rows={found.items} rowKey={(hit) => hit.key}>
       {#snippet cell(hit: MemoryHit, key: string)}
-        <Text tone={key === "title" ? "fg" : "mu"} size="sm" truncate>
-          {key === "key" ? hit.key : key === "kind" ? hit.kind : hit.title}
+        <Text tone={key === "title" ? "fg" : "mu"} size="sm">
+          {key === "key" ? hit.key : key === "kind" ? memoryKindText(hit.kind, t) : hit.title}
         </Text>
       {/snippet}
     </DataTable>

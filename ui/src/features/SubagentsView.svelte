@@ -45,7 +45,7 @@ import { launchedByText, type SideTab, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import { threadRows, threadState } from "../model/threads";
 import { groupTranscript } from "../model/transcript";
-import { vendorLabel } from "../model/vendors";
+import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
 import ChannelFeed from "./ChannelFeed.svelte";
@@ -92,6 +92,7 @@ let {
 }: Props = $props();
 
 const { language, t } = useLocale();
+const vendorName = vendorNames();
 const salon = untrack(() => new Salon());
 let sideTab = $state<SideTab>("agents");
 let models = $state<ModelOption[]>([]);
@@ -103,9 +104,12 @@ const brand = $derived(registry.brandMark(parentSession?.agent ?? ""));
 const agents = $derived(subagentTree(workspace.sessions, parent).map((row) => row.session));
 const members = $derived(parentSession === null ? agents : [parentSession, ...agents]);
 const paints = $derived(agentPaints(workspace.sessions, parent));
+const principalName = $derived(
+  parentSession === null || parentSession.agent === "" ? t("session.noAgent") : vendorName(parentSession.agent),
+);
 const cast = $derived<Cast>({
   parent,
-  principal: vendorLabel(parentSession?.agent ?? "", t),
+  principal: principalName,
   agents: new Set(agents.map((agent) => agent.name)),
 });
 const modelNames = $derived(

@@ -34,6 +34,7 @@ import type { Registry } from "../model/registry.svelte";
 import { pullRequestMarkOf, type Session, titleOf } from "../model/sessions";
 import { isLive, threadRows } from "../model/threads";
 import { durationText } from "../model/time";
+import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import GatewayMark from "./GatewayMark.svelte";
 
@@ -52,6 +53,7 @@ interface Props {
 let { workspace, registry, session, sessions, active, busy, pinned, onselect, ontogglepin }: Props = $props();
 
 const { language, t } = useLocale();
+const vendorName = vendorNames();
 const project = $derived(session.project === "" ? t("session.noProject") : session.project);
 const title = $derived(titleOf(session));
 const overview = $derived(workspace.overviewOf(session.name));
@@ -154,7 +156,7 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
           {/snippet}
         </Marker>
         {#if agentMark !== null}
-          <SvgMark svg={agentMark} size={11} label={session.agent} />
+          <SvgMark svg={agentMark} size={11} label={vendorName(session.agent)} />
         {/if}
       </Stack>
     </ListItem>

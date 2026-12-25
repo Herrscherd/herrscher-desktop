@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import {
   filterSkills,
   learnedSkillsAwaitingApproval,
   offeredSkills,
   parseSkillList,
   type SkillOption,
+  skillOriginText,
   skillQualifiers,
   skillStateKey,
   skillTint,
@@ -204,6 +206,14 @@ describe("skillStateKey", () => {
     expect(skillStateKey("constructor")).toBe("skills.state.unknown");
     expect(skillStateKey("toString")).toBe("skills.state.unknown");
     expect(skillStateKey("__proto__")).toBe("skills.state.unknown");
+  });
+});
+
+describe("skillOriginText", () => {
+  it("names a known origin in the interface language and keeps an unknown one", () => {
+    expect(skillOriginText("installed", translator("fr"))).toBe("installée");
+    expect(skillOriginText("learned", translator("en"))).toBe("learned");
+    expect(skillOriginText("équipe", translator("fr"))).toBe("équipe");
   });
 });
 
