@@ -1,6 +1,7 @@
 import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { list, read } from "../verbs/call";
+import { loadAccountIdentities, withIdentities } from "./accountIdentity";
 import { hostNamesVerb } from "./agentCreation";
 import { type AgentOption, agentListVerb } from "./agents";
 import {
@@ -118,8 +119,12 @@ export function loadMCPServers(
   return read(mcpWeightVerb, { agent }, language);
 }
 
-export function loadUsageLimits(language: Language): Promise<Reading<AccountLimits[]>> {
-  return read(usageLimitsVerb, {}, language);
+export async function loadUsageLimits(language: Language): Promise<Reading<AccountLimits[]>> {
+  const [usage, identities] = await Promise.all([
+    read(usageLimitsVerb, {}, language),
+    loadAccountIdentities(language),
+  ]);
+  return usage.ok ? { ok: true, value: withIdentities(usage.value, identities) } : usage;
 }
 
 export function loadApprovalRules(language: Language): Promise<Listing<ApprovalRecord>> {

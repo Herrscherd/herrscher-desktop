@@ -1,5 +1,9 @@
 import { family } from "../verbs/declare";
+import { oneOf } from "./health";
 import { decodeRows, instant, type Row, text } from "./wire";
+
+const keyStores = ["vault"] as const;
+export type KeyStore = (typeof keyStores)[number];
 
 export interface ConnectionRow {
   id: string;
@@ -8,6 +12,7 @@ export interface ConnectionRow {
   isDefault: boolean;
   lastUsed: number | null;
   keyHint: string;
+  keyStore?: KeyStore;
 }
 
 function parseConnection(row: Row): ConnectionRow | null {
@@ -15,6 +20,7 @@ function parseConnection(row: Row): ConnectionRow | null {
   if (id === "") {
     return null;
   }
+  const keyStore = oneOf(text(row, "keyStore"), keyStores);
   return {
     id,
     type: text(row, "type"),
@@ -22,6 +28,7 @@ function parseConnection(row: Row): ConnectionRow | null {
     isDefault: row.default === true,
     lastUsed: instant(row, "lastUsed"),
     keyHint: text(row, "keyHint"),
+    ...(keyStore === null ? {} : { keyStore }),
   };
 }
 

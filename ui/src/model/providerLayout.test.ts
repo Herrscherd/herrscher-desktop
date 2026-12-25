@@ -11,7 +11,15 @@ function card(overrides: Partial<ProviderCard>): ProviderCard {
     detail: null,
     remedy: null,
     accounts: [
-      { name: "", isDefault: false, state: "ok", detail: null, remedy: null, limits: null },
+      {
+        name: "",
+        isDefault: false,
+        state: "ok",
+        detail: null,
+        remedy: null,
+        limits: null,
+        monthCost: null,
+      },
     ],
     models: [],
     ...overrides,
@@ -25,29 +33,35 @@ const namedAccount = {
   detail: null,
   remedy: null,
   limits: null,
+  monthCost: null,
 };
 
 describe("providerLayout", () => {
   it("lists a settled provider with only its implicit account as a compact row", () => {
-    expect(providerLayout(card({ state: "ok" }))).toBe("compact");
-    expect(providerLayout(card({ state: "off" }))).toBe("compact");
+    expect(providerLayout(card({ state: "ok" }), null)).toBe("compact");
+    expect(providerLayout(card({ state: "off" }), null)).toBe("compact");
   });
 
   it("keeps a degraded or down implicit provider as a card so its warning shows", () => {
-    expect(providerLayout(card({ state: "degraded" }))).toBe("card");
-    expect(providerLayout(card({ state: "down" }))).toBe("card");
+    expect(providerLayout(card({ state: "degraded" }), null)).toBe("card");
+    expect(providerLayout(card({ state: "down" }), null)).toBe("card");
   });
 
   it("keeps a provider with named accounts as a card", () => {
-    expect(providerLayout(card({ accounts: [namedAccount] }))).toBe("card");
+    expect(providerLayout(card({ accounts: [namedAccount] }), null)).toBe("card");
   });
 
   it("has no account at all and still shows as a card", () => {
-    expect(providerLayout(card({ accounts: [] }))).toBe("card");
+    expect(providerLayout(card({ accounts: [] }), null)).toBe("card");
+  });
+
+  it("montre toujours en carte le provider par défaut", () => {
+    expect(providerLayout(card({ state: "ok" }), "ollama")).toBe("card");
+    expect(providerLayout(card({ state: "ok" }), "claude")).toBe("compact");
   });
 
   it("deux comptes, le premier sans nom, reste une carte", () => {
-    expect(providerLayout(card({ accounts: [...card({}).accounts, namedAccount] }))).toBe("card");
+    expect(providerLayout(card({ accounts: [...card({}).accounts, namedAccount] }), null)).toBe("card");
   });
 });
 

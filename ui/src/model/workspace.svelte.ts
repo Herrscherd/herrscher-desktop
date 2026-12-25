@@ -16,6 +16,12 @@ import {
   sessionSetMode,
 } from "../verbs/catalog";
 import {
+  type AccountIdentities,
+  loadAccountIdentities,
+  noIdentities,
+  withIdentities,
+} from "./accountIdentity";
+import {
   type ApprovalDetails,
   type ApprovalScope,
   approvalAnswerCall,
@@ -177,6 +183,7 @@ const signalPollMilliseconds = 5000;
 const projectListMilliseconds = 60000;
 const grantedMilliseconds = 60000;
 const personMilliseconds = 60000;
+const identitiesMilliseconds = 60000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
@@ -257,7 +264,9 @@ export class Workspace {
     }
     return spendOfLocalDay(this.dailySpend.buckets, now);
   }
-  usageLimits = $state<AccountLimits[]>([]);
+  #accountLimits = $state.raw<AccountLimits[]>([]);
+  #accountIdentities = $state.raw<AccountIdentities>(noIdentities);
+  usageLimits = $derived(withIdentities(this.#accountLimits, this.#accountIdentities));
   hostRows = $state.raw<HostRow[]>([]);
   person = $state.raw<Person | null>(null);
   grantedToday = $state<GrantedToday | null>(null);
@@ -344,6 +353,7 @@ export class Workspace {
   #signalGeneration = 0;
   #projectsFetchedAt: number | null = null;
   #personFetchedAt: number | null = null;
+  #identitiesFetchedAt: number | null = null;
   #grantedFetchedAt: number | null = null;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
@@ -984,6 +994,9 @@ export class Workspace {
     const personFetch = isDue(this.#personFetchedAt, personMilliseconds, now)
       ? read(whoamiVerb, {}, language)
       : null;
+    const identitiesFetch = isDue(this.#identitiesFetchedAt, identitiesMilliseconds, now)
+      ? loadAccountIdentities(language)
+      : null;
     const grantedFetch = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
       ? sendCall(grantedCall(), language)
       : null;
@@ -998,6 +1011,7 @@ export class Workspace {
       schedules,
       projectResult,
       person,
+      identities,
     ] = await Promise.all([
       this.health.refresh(language),
       reply(sessionOverviewVerb, {}, language),
@@ -1009,6 +1023,7 @@ export class Workspace {
       reply(scheduleListVerb, {}, language),
       projectCall,
       personFetch,
+      identitiesFetch,
     ]);
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
@@ -1048,6 +1063,10 @@ export class Workspace {
       this.person = person.value;
       this.#personFetchedAt = Date.now();
     }
+    if (identities !== null) {
+      this.#accountIdentities = identities;
+      this.#identitiesFetchedAt = Date.now();
+    }
     if (projectResult !== null) {
       this.#settle("projects", readSignal(projectResult, parseProjectList, "projects"), (list) => {
         this.projects = list;
@@ -1057,7 +1076,7 @@ export class Workspace {
     }
     const usageLimits = readSignal(usage, parseUsageLimits, "usage");
     if (usageLimits.ok) {
-      this.usageLimits = usageLimits.value;
+      this.#accountLimits = usageLimits.value;
     }
     const usageInstant = readSignal(usage, parseUsageInstant, "usage");
     if (usageInstant.ok) {

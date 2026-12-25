@@ -1,4 +1,4 @@
-import { family } from "../verbs/declare";
+import { family, flag } from "../verbs/declare";
 import { oneOf } from "./health";
 import { decodeJson, isRow, positiveNumber, type Row, text, textList } from "./wire";
 
@@ -18,12 +18,29 @@ export interface ModelOption {
   role?: ModelRole;
 }
 
+export const modelHiders = ["vendor", "user"] as const;
+export type ModelHider = (typeof modelHiders)[number];
+
+export interface CatalogModel extends ModelOption {
+  hiddenBy: ModelHider | null;
+  isDefault: boolean;
+}
+
 export function parseModelList(json: string): ModelOption[] | null {
+  const models = parseModelCatalog(json);
+  return (
+    models
+      ?.filter((model) => model.hiddenBy === null)
+      .map(({ hiddenBy, isDefault, ...model }) => model) ?? null
+  );
+}
+
+export function parseModelCatalog(json: string): CatalogModel[] | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !Array.isArray(decoded.models)) {
     return null;
   }
-  const models: ModelOption[] = [];
+  const models: CatalogModel[] = [];
   for (const row of decoded.models) {
     if (!isRow(row)) {
       return null;
@@ -33,9 +50,6 @@ export function parseModelList(json: string): ModelOption[] | null {
     if (id === "" || vendor === "") {
       return null;
     }
-    if (row.hidden === true) {
-      continue;
-    }
     models.push({
       id,
       vendor,
@@ -44,6 +58,8 @@ export function parseModelList(json: string): ModelOption[] | null {
       contextWindow: positiveNumber(row, "contextWindow"),
       efforts: textList(row, "efforts"),
       ...presentedOf(row),
+      hiddenBy: row.hidden === true ? (oneOf(text(row, "hiddenBy"), modelHiders) ?? "vendor") : null,
+      isDefault: row.default === true,
     });
   }
   return models;
@@ -116,3 +132,8 @@ function roundOneDecimal(value: number): string {
 }
 
 export const modelListVerb = family("models").read("list", parseModelList, { json: true });
+
+export const modelCatalogVerb = family("models").read("list", parseModelCatalog, {
+  json: true,
+  params: { all: flag() },
+});

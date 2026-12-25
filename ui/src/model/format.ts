@@ -124,6 +124,27 @@ export function formatDateTime(language: Language, value: string | number): stri
   return format.format(date);
 }
 
+const homeFolder = /^(?:\/home|\/Users)\/[^/]+(?=\/|$)/;
+
+export function homePath(path: string): string {
+  return path.replace(homeFolder, "~");
+}
+
+const elapsedScales = [
+  { unit: "day", size: 86_400_000 },
+  { unit: "hour", size: 3_600_000 },
+  { unit: "minute", size: 60_000 },
+] as const;
+
+export function formatElapsed(language: Language, since: number, now: number): string {
+  const elapsed = Math.max(0, now - since);
+  const { unit, size } = elapsedScales.find((scale) => elapsed >= scale.size) ?? elapsedScales[2];
+  return new Intl.RelativeTimeFormat(language, { style: "short" }).format(
+    -Math.floor(elapsed / size),
+    unit,
+  );
+}
+
 export function capitalized(words: string): string {
   return words.charAt(0).toLocaleUpperCase() + words.slice(1);
 }
