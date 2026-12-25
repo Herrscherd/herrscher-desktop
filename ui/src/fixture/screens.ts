@@ -2,7 +2,7 @@ import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import { defaultAppearance } from "../model/profile";
 import { reviewRoute } from "../model/registry";
-import type { NoticeArg, SessionPreviousAgent, SessionRow } from "../protocol/types";
+import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
@@ -985,6 +985,7 @@ interface FleetSession {
   effort?: string;
   account?: string;
   previousAgents?: SessionPreviousAgent[];
+  toolAccess?: ToolAccess;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -1155,6 +1156,7 @@ function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
     agent: session.agent ?? row.agent,
     account: session.account ?? row.account,
     ...(session.task === undefined ? {} : { task: session.task }),
+    ...(session.toolAccess === undefined ? {} : { toolAccess: session.toolAccess }),
     ...fleetExtras(session),
     usage: {
       ...row.usage,
@@ -1322,6 +1324,7 @@ const protocolSessions: FleetSession[] = [
     activeSeconds: 330,
     toolCalls: 3,
     contextTokens: 46_000,
+    toolAccess: "read_only",
     parent: "protocole-client",
   },
   {

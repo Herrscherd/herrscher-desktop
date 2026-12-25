@@ -59,6 +59,7 @@ import SalonsColumn from "./SalonsColumn.svelte";
 import SessionActions from "./SessionActions.svelte";
 import SessionTranscript from "./SessionTranscript.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
+import { toolAccessWords } from "./status";
 import ThreadStateChip from "./ThreadStateChip.svelte";
 
 interface Props {
@@ -135,9 +136,15 @@ const typing = $derived(writingNames(threadShown ? [focus] : [...cast.agents], r
 const focusLauncher = $derived(focusSession?.parent === parent ? cast.principal : (focusSession?.parent ?? ""));
 const focusBanner = $derived.by(() => {
   const startedAt = focusSession?.usage?.startedAt ?? null;
-  return startedAt === null
-    ? t("subagents.banner", { name: focusLauncher })
-    : t("subagents.bannerAt", { name: focusLauncher, time: clockOfDay(startedAt, language) });
+  const access = focusSession?.toolAccess ?? null;
+  return [
+    startedAt === null
+      ? t("subagents.banner", { name: focusLauncher })
+      : t("subagents.bannerAt", { name: focusLauncher, time: clockOfDay(startedAt, language) }),
+    access === null ? "" : t(toolAccessWords[access]),
+  ]
+    .filter((part) => part !== "")
+    .join(", ");
 });
 const focusState = $derived(threads.find((row) => row.session.name === focus)?.state ?? "unknown");
 const focusFacts = $derived.by(() => {
