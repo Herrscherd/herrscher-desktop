@@ -53,7 +53,8 @@ function healthReply({ health, connected, interfaceRejected }: PageBasis): strin
   });
 }
 
-type AgentWords = Pick<AgentProfile, "description" | "reply" | "channels" | "tokens">;
+type AgentWords = Pick<AgentProfile, "description" | "reply" | "channels" | "tokens"> &
+  Partial<Pick<AgentProfile, "model">>;
 
 const agentWords: Record<string, AgentWords> = {
   Companion: {
