@@ -5,6 +5,7 @@ import { settingsSet } from "../verbs/catalog";
 import { family, text } from "../verbs/declare";
 import { detailOrNoDetail, failureDetail } from "./failure";
 import type { Reading } from "./listing";
+import { whoamiVerb } from "./person";
 import { decodeJson, isRow, text as textOf } from "./wire";
 
 export const settingKinds = [
@@ -163,15 +164,6 @@ export function parseSettingsCurrent(json: string): SettingCurrent[] | null {
   return current;
 }
 
-export function parseRole(json: string): string | null {
-  const decoded = decodeJson(json);
-  if (!isRow(decoded)) {
-    return null;
-  }
-  const role = textOf(decoded, "role");
-  return role === "" ? null : role;
-}
-
 export function pageSettings(spec: SettingsSpec, keys: readonly string[]): SettingsSpec {
   if (keys.length === 0) {
     return spec;
@@ -212,7 +204,6 @@ const settingsDescribeVerb = settings.read("describe", parseSettingsSpec, {
 const settingsGetVerb = settings.read("get", parseSettingsCurrent, {
   params: { plugin: text() },
 });
-const whoamiVerb = family("whoami").read("", parseRole, { json: true });
 
 export async function loadPluginSettings(
   language: Language,
@@ -226,7 +217,7 @@ export async function loadPluginSettings(
   const role = await read(whoamiVerb, {}, language);
   const values = await read(settingsGetVerb, { plugin }, language);
   const scoped = pageSettings(spec.value, keys);
-  const roleName = role.ok ? role.value : null;
+  const roleName = role.ok ? role.value.role : null;
   if (!values.ok) {
     return values.failure.code === "command_refused"
       ? { ok: true, value: { spec: scoped, current: null, role: roleName } }
