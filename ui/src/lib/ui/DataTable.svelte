@@ -19,6 +19,7 @@ interface Props extends Fidable {
   columns: DataColumn[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
+  rowFid?: ((row: Row) => string) | undefined;
   cell: Snippet<[Row, string, boolean]>;
   onsort?: (key: string) => void;
   wrap?: boolean;
@@ -33,6 +34,7 @@ let {
   columns,
   rows,
   rowKey,
+  rowFid = undefined,
   cell,
   onsort,
   wrap = false,
@@ -87,7 +89,7 @@ $effect(() => {
     </thead>
     <tbody>
       {#each rows as row (rowKey(row))}
-        <tr>
+        <tr data-fid={rowFid?.(row)}>
           {#each shownColumns as column (column.key)}
             <td class:end={column.align === "end"}>{@render cell(row, column.key, compact)}</td>
           {/each}

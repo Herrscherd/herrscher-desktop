@@ -181,7 +181,7 @@
       "name": "ReglagesHotes",
       "route": "/?fixture=ReglagesHotes",
       "ready": "hosts-table",
-      "inside": [],
+      "inside": [{ "inner": "host-load-build1", "outer": "host-row-build1", "margin": 4 }],
       "untruncated": ["hosts-table"],
       "oneLine": ["hosts-table"]
     },

@@ -41,6 +41,20 @@ describe("boxFailures", () => {
     ]);
   });
 
+  it("signale un bouton trop près du bord quand une marge est demandée", () => {
+    const measured = new Map<string, BoxMeasure>([
+      ["review-thread-card", card],
+      ["review-thread-resolve", button(250, 344)],
+    ]);
+    const spaced = {
+      ...check,
+      inside: [{ inner: "review-thread-resolve", outer: "review-thread-card", margin: 8 }],
+    };
+    assert.deepEqual(boxFailures(spaced, measured), [
+      "review-thread-resolve à moins de 8 px du bord de review-thread-card : à droite de 4 px",
+    ]);
+  });
+
   it("signale un libellé tronqué", () => {
     const measured = new Map<string, BoxMeasure>([
       ["review-thread-card", card],

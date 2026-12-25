@@ -559,6 +559,11 @@ describe("personaToSave", () => {
     expect(personaToSave(written, "Ton calme.\n\nRéponds en français.\n")).toBeNull();
   });
 
+  it("writes nothing when the persona file itself ends with a line break", () => {
+    const saved = { ...profile, soul: "Ton calme.\n" };
+    expect(personaToSave(saved, saved.soul)).toBeNull();
+  });
+
   it("writes a persona whose line breaks alone changed", () => {
     expect(personaToSave(written, "Ton calme. Réponds en français.")).toBe(
       "Ton calme. Réponds en français.",

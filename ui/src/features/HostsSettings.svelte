@@ -332,7 +332,7 @@ async function settleAction(call: VerbCall) {
   {#if load === null && memory === null}
     <Text size="xs" tone="di">{t("hosts.noLoad")}</Text>
   {:else}
-    <Stack direction="column" gapCss="var(--space-5)">
+    <Stack direction="column" gapCss="var(--space-5)" fid={`host-load-${host.name}`}>
       {#if load !== null}
         {@render meter(load, t("hosts.col.load"), t("hosts.loadPercent", { percent: load }))}
       {/if}
@@ -454,6 +454,7 @@ async function settleAction(call: VerbCall) {
         {columns}
         rows={hosts}
         rowKey={(host) => host.name}
+        rowFid={(host) => `host-row-${host.name}`}
         compactMaxWidth={640}
         rowHeight={56}
         {cell}

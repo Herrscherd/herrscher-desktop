@@ -37,7 +37,8 @@ refusée se déclare dans `refused`, une commande qui ne doit jamais répondre d
 `boxChecks` dans `fidelity/screens.json` vérifie des propriétés de boîtes sur l'app seule,
 sans maquette ni score de pixels. Chaque contrôle indique :
 
-- `inside` : paires `{ inner, outer }` dont la boîte `inner` doit rester dans la boîte `outer`.
+- `inside` : paires `{ inner, outer }` dont la boîte `inner` doit rester dans la boîte `outer`,
+  à au moins `margin` pixels de ses bords quand la paire en donne une.
 - `untruncated` : `data-fid` dont le texte ne doit pas être tronqué par une ellipse.
 - `oneLine` : `data-fid` dont chaque texte doit tenir sur une ligne.
 
