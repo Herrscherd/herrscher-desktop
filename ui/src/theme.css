@@ -161,8 +161,6 @@
   --err-line: light-dark(rgba(194, 54, 43, 0.2), rgba(248, 113, 113, 0.2));
   --warn-faint: light-dark(rgba(180, 83, 9, 0.04), rgba(251, 191, 36, 0.04));
   --account-tint-1: light-dark(#262626, #e5e5e5);
-  --account-tint-2: light-dark(#3d3d3d, #d4d4d4);
-  --account-tint-3: light-dark(#5c5c5c, #a3a3a3);
   --share-1: light-dark(#1a1a1a, #e5e5e5);
   --share-2: light-dark(#5c5c5c, #a3a3a3);
   --share-3: light-dark(#919191, #6e6e6e);
@@ -185,7 +183,6 @@
   --bank-agent: light-dark(#b45309, #fcd34d);
   --bank-consent: light-dark(rgba(180, 83, 9, 0.03), rgba(251, 191, 36, 0.03));
   --share-4: light-dark(#bfbfbf, #404040);
-  --account-ink: light-dark(#ffffff, #0a0a0a);
   --fs-6: 6px;
   --fs-7: 7px;
   --fs-8: 8px;

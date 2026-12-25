@@ -1,50 +1,26 @@
 <script lang="ts">
-import type { Failure } from "../daemon";
-import { joinedNames } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { 
-  Badge,
-  Button,
-  Card,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Chip,DashedNote,
-  Icon,
-  IconButton,
-  MetaBelow,
-  Notice,
-  Preformatted,
-  Progress,
-  RotateCw,
-  Select,
-  Spacer,
-  Stack,
-  Text,
-  TriangleAlert,
-} from "../lib/ui";
-import type { SelectGroup } from "../lib/ui/Select.svelte";
+import { Button, Card, DashedNote, Notice, Plus, RefreshCw, Select, Stack, Text } from "../lib/ui";
 import { loadAccountFallback, setAccountFallback } from "../model/accountFallback";
-import { loadModels, loadUsageLimits } from "../model/creation";
+import { loadUsageLimits } from "../model/creation";
 import { daemonResource } from "../model/daemonResource.svelte";
+import { loadVariable } from "../model/envValues";
 import { failureDetail, failureLead } from "../model/failure";
-import { type Notice as HealthNotice, identityLabel, noticeLook, remedyCommand, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import type { Reading } from "../model/listing";
-import {
-  type AccountCard,
-  type ProviderCard,
-  type ProviderPage,
-  percentText,
-  providerLayout,
-  providerPage,
-  providerStateKey,
-  quotaRatio,
-} from "../model/providers";
+import { modelCatalogVerb } from "../model/models";
+import { setProviderEnabled } from "../model/providerToggle";
+import { type AccountCard, accountRef, type ProviderCard, type ProviderPage, providerLayout, providerPage } from "../model/providers";
 import type { Registry } from "../model/registry.svelte";
-import BrandMark from "./BrandMark.svelte";
+import { SettingsWrite } from "../model/settingsWrite.svelte";
+import { dailySpendVerb } from "../model/spend";
+import { act, list, read } from "../verbs/call";
+import { connectionDefault } from "../verbs/catalog";
 import DaemonSection from "./DaemonSection.svelte";
-import ObjectSurfaces from "./ObjectSurfaces.svelte";
+import ProviderCompactRow from "./ProviderCompactRow.svelte";
+import ProviderDialog from "./ProviderDialog.svelte";
+import ProviderPanel from "./ProviderPanel.svelte";
+import type { ProviderDialogState } from "./providerDialog";
 import SettingsPage from "./SettingsPage.svelte";
 
 type ReadyPage = Extract<ProviderPage, { ok: true }>;
@@ -57,33 +33,36 @@ interface Props {
 
 let { registry, daemonOnline, health }: Props = $props();
 
+const defaultProviderVariable = "HERRSCHER_BACKEND";
 const { language, t } = useLocale();
 const pageRead = daemonResource(readPage, { online: () => daemonOnline });
 const fallbackRead = daemonResource(() => loadAccountFallback(language), { online: () => daemonOnline });
-const page = $derived(pageRead.value);
-let reconnecting = $state<string | null>(null);
+const write = new SettingsWrite(reloadAll);
 let toggled = $state<string[]>([]);
-let fallbackFailure = $state<Failure | null>(null);
-const fallbackOptions = $derived([
-  { value: "next", label: t("providers.fallback.next") },
-  { value: "planned", label: t("providers.fallback.planned") },
+let dialog = $state<ProviderDialogState | null>(null);
+const page = $derived(pageRead.value);
+const cards = $derived(cardsShownAs("card"));
+const compactCards = $derived(cardsShownAs("compact"));
+const openedFirst = $derived((cards.find((card) => card.name === page?.defaultProvider) ?? cards[0])?.name);
+const fallbackGroups = $derived([
+  {
+    label: null,
+    options: [
+      { value: "next", label: t("providers.fallback.next") },
+      { value: "planned", label: t("providers.fallback.planned") },
+    ],
+  },
 ]);
-const fallbackValue = $derived(fallbackRead.value === true ? "next" : "planned");
-const fallbackGroups = $derived<SelectGroup[]>([{ label: null, options: fallbackOptions }]);
-const cards = $derived((page?.cards ?? []).filter((card) => providerLayout(card) === "card"));
-const compactCards = $derived((page?.cards ?? []).filter((card) => providerLayout(card) === "compact"));
-const accountTints = ["var(--account-tint-1)", "var(--account-tint-2)", "var(--account-tint-3)"] as const;
-const actionSlotPx = 24;
-const toggleSlotPx = 28;
-const addProviderSlotPx = 141;
 
 async function readPage(): Promise<Reading<ReadyPage>> {
-  const [healthRead, usage, models] = await Promise.all([
+  const [healthRead, usage, models, monthSpend, defaultProvider] = await Promise.all([
     health.readSnapshot(language),
     loadUsageLimits(language),
-    loadModels(language),
+    list(modelCatalogVerb, { all: true }, language),
+    read(dailySpendVerb, { range: "month" }, language),
+    loadVariable(defaultProviderVariable, language),
   ]);
-  const built = providerPage(healthRead, usage, models);
+  const built = providerPage({ health: healthRead, usage, models, monthSpend, defaultProvider });
   return built.ok ? { ok: true, value: built } : { ok: false, failure: built.failure };
 }
 
@@ -91,88 +70,44 @@ function reloadAll() {
   return Promise.all([pageRead.reload(), fallbackRead.reload()]);
 }
 
-async function changeFallback(next: boolean) {
-  fallbackFailure = await setAccountFallback(next, language);
-  if (fallbackFailure === null) {
-    await fallbackRead.reload();
-  }
+function cardsShownAs(layout: "card" | "compact"): ProviderCard[] {
+  return page === null ? [] : page.cards.filter((card) => providerLayout(card, page.defaultProvider) === layout);
 }
 
-function toggleReconnect(name: string) {
-  reconnecting = reconnecting === name ? null : name;
+function toggleCard(name: string) {
+  toggled = toggled.includes(name) ? toggled.filter((known) => known !== name) : [...toggled, name];
 }
 
-function openByDefault(index: number): boolean {
-  return index === 0;
+function redetect() {
+  dialog = null;
+  void reloadAll();
 }
 
-function isOpen(card: ProviderCard, index: number): boolean {
-  return toggled.includes(card.name) !== openByDefault(index);
-}
-
-function toggleCard(card: ProviderCard) {
-  toggled = toggled.includes(card.name) ? toggled.filter((name) => name !== card.name) : [...toggled, card.name];
-}
-
-function accountName(account: AccountCard): string {
-  return account.name === "" ? t("providers.account.implicit") : account.name;
-}
-
-function planOf(account: AccountCard): string {
-  return account.limits === null || account.limits.plan === "" ? t("providers.planUnknown") : account.limits.plan;
-}
-
-function weeklyOf(account: AccountCard) {
-  return account.limits?.limits.find((row) => row.window === "weekly");
-}
-
-function summaryOf(card: ProviderCard): string | null {
-  const named = card.accounts.filter((account) => account.name !== "");
-  if (named.length === 0) {
-    return null;
-  }
-  const names = joinedNames(
-    named.map((account) => account.name),
-    language,
-  );
-  return named.length === 1 ? t("providers.summary.one", { names }) : t("providers.summary.many", { count: named.length, names });
-}
-
-function noticeText(notice: HealthNotice): string {
-  const look = noticeLook(notice);
-  return t(look.key, look.params);
-}
-
-function chipLabel(card: ProviderCard): string {
-  return t(providerStateKey(card.state));
-}
-
-function chipTone(card: ProviderCard): "neutral" | "ok" | "warn" {
-  const tone = stateLook(card.state).tone;
-  return tone === "ok" ? "ok" : tone === "warn" || tone === "err" ? "warn" : "neutral";
-}
-
-function avatarTint(index: number): (typeof accountTints)[number] {
-  return accountTints[index % accountTints.length] ?? accountTints[0];
-}
-
-function isWarning(card: ProviderCard): boolean {
-  return card.state === "degraded" || card.state === "down";
-}
-
-function hasDefaultAccount(card: ProviderCard): boolean {
-  return card.accounts.some((account) => account.isDefault);
-}
-
-function remedyFor(card: ProviderCard): string | null {
-  return card.remedy === null ? null : remedyCommand(card.remedy);
+function makeDefault(card: ProviderCard, account: AccountCard) {
+  const ref = accountRef(card.name, account.name);
+  void write.run(ref, () => act(connectionDefault, { ref }, language));
 }
 </script>
 
-<SettingsPage title={t("providers.title")} description={t("providers.intro")} introFid="provider-intro">
+{#snippet fallback()}
+  {#if fallbackRead.value !== null}
+    <Text size="sm" tone="di" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
+    <Select
+      label={t("providers.fallback.label")}
+      groups={fallbackGroups}
+      framed
+      tooltip
+      fid="provider-fallback-select"
+      width="200px"
+      bind:value={() => (fallbackRead.value === true ? "next" : "planned"), (next) => void write.run("fallback", () => setAccountFallback(next === "next", language))}
+    />
+  {/if}
+{/snippet}
+
+<SettingsPage title={t("providers.title")} description={t("providers.intro")} introFid="provider-intro" tight>
   {#snippet actions()}
-    <Button variant="outline" size="sm" icon={RotateCw} iconSize={13} disabled={!daemonOnline} onclick={() => void reloadAll()}>{t("providers.detect")}</Button>
-    <Spacer width={addProviderSlotPx} />
+    <Button variant="outline" size="sm" icon={RefreshCw} iconSize={13} disabled={!daemonOnline} onclick={() => void reloadAll()}>{t("providers.detect")}</Button>
+    <Button variant="primary" size="sm" icon={Plus} iconSize={13} iconStrokeWidth={2} onclick={() => { dialog = { kind: "add" }; }}>{t("providers.add")}</Button>
   {/snippet}
   <Stack direction="column" gapCss="0">
     <DaemonSection
@@ -183,179 +118,57 @@ function remedyFor(card: ProviderCard): string | null {
       lineSize="sm"
     >
       {#snippet content(loaded)}
-      {#if loaded.limitsFailure !== null}
-        <Notice
-          lead={t("providers.limits.failed")}
-          detail={failureDetail(loaded.limitsFailure, t)}
-        />
-      {/if}
-      {#each cards as card, index (card.name)}
-        {@const open = isOpen(card, index)}
-        {@const summary = summaryOf(card)}
-        <Stack marginCss="0 0 var(--space-8)">
-          <Card bare clip fid={`provider-${card.name}`}>
-            <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-12) var(--space-14)">
-              <BrandMark name={card.name} size="card" reserve />
-              <Stack direction="column" grow gapCss="var(--space-1)">
-                <Stack direction="row" align="center" gapCss="var(--space-8)" wrap>
-                  <Text size="base" weight={500} tone="fg" wrap="anywhere">{identityLabel(card)}</Text>
-                  <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
-                  {#if hasDefaultAccount(card)}
-                    <Chip outline>{t("health.default")}</Chip>
-                  {/if}
-                  {#if !open && summary !== null}
-                    <Text size="xs" tone="di">{summary}</Text>
-                  {/if}
-                </Stack>
-                <Text size="xs" mono tone="di">{card.detail !== null ? noticeText(card.detail) : ""}</Text>
-              </Stack>
-              {#if !open}
-                <Button variant="outline" size="sm" onclick={() => toggleCard(card)}>{t("providers.configure")}</Button>
-              {/if}
-              <IconButton
-                glyph={open ? ChevronDown : ChevronRight}
-                glyphSize={14}
-                size="sm"
-                label={open ? t("providers.collapse") : t("providers.expand")}
-                expanded={open}
-                onclick={() => toggleCard(card)}
-              />
-            </Stack>
-
-            {#if open}
-              <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
-                <Stack wash="foot">
-                  <MetaBelow gapCss="0" paddingCss="var(--space-6) var(--space-14)" metaIndentCss="calc(var(--size-22) + var(--space-12))" divided>
-                    {#snippet lead()}
-                      <Stack grow basisCss="0"><Text size="xs" tone="di" weight={500}>{t("providers.accountCount", { count: card.accounts.length })}</Text></Stack>
-                    {/snippet}
-                    {#snippet meta()}
-                      <Stack basisCss="var(--size-110)"><Text size="xs" tone="di" weight={500} fid="provider-col-offre">{t("providers.plan")}</Text></Stack>
-                      <Stack basisCss="var(--space-120)"><Text size="xs" tone="di" weight={500} fid="provider-col-quota">{t("providers.quotaWeek")}</Text></Stack>
-                    {/snippet}
-                    {#snippet trail()}
-                      <Spacer width={actionSlotPx} />
-                    {/snippet}
-                  </MetaBelow>
-                </Stack>
-                {#each card.accounts as account, accountIndex (account.name)}
-                  {@const weekly = weeklyOf(account)}
-                  {#snippet accountBadge(letter: string)}
-                    <Badge text={letter} size={22} shape="round" fontSize="var(--fs-10)" fill={avatarTint(accountIndex)} ink="var(--account-ink)" />
-                  {/snippet}
-                  <MetaBelow gapCss="var(--space-12)" paddingCss="var(--space-8) var(--space-14)" metaIndentCss="calc(var(--size-22) + var(--space-12))" divided>
-                    {#snippet lead()}
-                      <BrandMark name={account.name} size="row" reserve mark={accountBadge} />
-                      <Stack direction="column" grow basisCss="0" gapCss="0">
-                        <Stack direction="row" align="center" gapCss="var(--space-8)">
-                          <Text size="md" weight={500} tone="fg" wrap="anywhere">{accountName(account)}</Text>
-                          {#if account.isDefault}
-                            <Chip outline>{t("health.default")}</Chip>
-                          {/if}
-                          {#if account.limits !== null && account.limits.projectCount > 0}
-                            <Chip>{account.limits.projectCount === 1 ? t("providers.projects.one", { count: 1 }) : t("providers.projects.many", { count: account.limits.projectCount })}</Chip>
-                          {/if}
-                        </Stack>
-                        {#if account.detail !== null}
-                          <Text size="caption" tone="di">{noticeText(account.detail)}</Text>
-                        {/if}
-                        <ObjectSurfaces {registry} object="account" row={account} />
-                      </Stack>
-                    {/snippet}
-                    {#snippet meta()}
-                      <Stack basisCss="var(--size-110)"><Text size="md" tone="mu">{planOf(account)}</Text></Stack>
-                      <Stack direction="row" align="center" gapCss="var(--space-8)" basisCss="var(--space-120)">
-                        {#if weekly !== undefined}
-                          <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow fluid />
-                          <Stack basisCss="var(--space-30)" justify="end">
-                            <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
-                          </Stack>
-                        {:else}
-                          <Text size="xs" tone="di">{t("providers.quotaUnread")}</Text>
-                        {/if}
-                      </Stack>
-                    {/snippet}
-                    {#snippet trail()}
-                      <Spacer width={actionSlotPx} />
-                    {/snippet}
-                  </MetaBelow>
-                {/each}
-              </Stack>
-              {#if index === 0 && fallbackRead.value !== null}
-                <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" minHeight="var(--size-51-8)" divided>
-                  <Spacer />
-                  <Text size="sm" tone="di" wrap="nowrap" fid="provider-fallback-label">{t("providers.fallback.label")}</Text>
-                  <Select
-                    label={t("providers.fallback.label")}
-                    groups={fallbackGroups}
-                    framed
-                    tooltip
-                    fid="provider-fallback-select"
-                    width="200px"
-                    bind:value={() => fallbackValue, (next) => void changeFallback(next === "next")}
-                  />
-                </Stack>
-              {/if}
-            {/if}
-            {#if open && card.models.length > 0}
-              <Stack direction="row" align="center" gapCss="var(--space-24)" paddingCss="var(--space-10) var(--space-14)" divided fid={`provider-${card.name}-models`}>
-                <Stack direction="column" grow gapCss="var(--space-6)">
-                  <Text size="base" tone="fg" weight={500}>{t("providers.models")}</Text>
-                  <Stack direction="row" wrap gapCss="var(--space-4)">
-                    {#each card.models as model (model.id)}
-                      <Chip outline height="var(--size-22)" icon={Check} iconSize={11} title={model.gateway ? t("providers.model.viaGateway", { label: model.label }) : undefined}>{model.label}</Chip>
-                    {/each}
-                  </Stack>
-                </Stack>
-              </Stack>
-            {/if}
-
-            {#if card.remedy !== null}
-              <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" divided wash="warn-faint">
-                <Icon glyph={TriangleAlert} size={13} tone="warn" />
-                <Stack grow>
-                  <Text size="sm" tone="warn">{isWarning(card) ? t("providers.reconnect") : noticeText(card.remedy)}</Text>
-                </Stack>
-                <Button variant="primary" size="sm" onclick={() => toggleReconnect(card.name)}>{t("providers.reconnect.action")}</Button>
-              </Stack>
-              {#if reconnecting === card.name && remedyFor(card) !== null}
-                <Stack direction="column" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)">
-                  <Preformatted text={remedyFor(card) ?? ""} />
-                </Stack>
-              {/if}
-            {/if}
-          </Card>
-        </Stack>
-      {/each}
-
-      {#if compactCards.length > 0}
-        <Stack marginCss="0 0 var(--space-8)">
+        {#if loaded.limitsFailure !== null}
+          <Notice lead={t("providers.limits.failed")} detail={failureDetail(loaded.limitsFailure, t)} />
+        {/if}
+        {#each cards as card (card.name)}
+          <ProviderPanel
+            {card}
+            isDefault={card.name === loaded.defaultProvider}
+            open={toggled.includes(card.name) !== (card.name === openedFirst)}
+            now={pageRead.readAt ?? 0}
+            {daemonOnline}
+            {registry}
+            ontoggle={() => toggleCard(card.name)}
+            onopen={(next) => { dialog = next; }}
+            onmakedefault={(account) => makeDefault(card, account)}
+            {fallback}
+          />
+        {/each}
+        {#if compactCards.length > 0}
           <Card bare clip>
             {#each compactCards as card, index (card.name)}
-              <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-9) var(--space-14)" divided={index > 0} fid={`provider-${card.name}`}>
-                <BrandMark name={card.name} size="md" reserve />
-                <Stack grow><Text size="md" weight={500} tone="fg">{identityLabel(card)}</Text></Stack>
-                <Chip tone={chipTone(card)}>{chipLabel(card)}</Chip>
-                <Spacer width={toggleSlotPx} />
-              </Stack>
+              <ProviderCompactRow
+                {card}
+                divided={index > 0}
+                frozen={!daemonOnline || write.busy !== null}
+                onopen={(next) => { dialog = next; }}
+                ontoggle={(enabled) => void write.run(card.name, () => setProviderEnabled(card.name, enabled, language))}
+              />
             {/each}
           </Card>
-        </Stack>
-      {/if}
-
-      {#if loaded.cards.length === 0}
-        <DashedNote>{t("providers.none")}</DashedNote>
-      {/if}
-      <DaemonSection resource={fallbackRead}>
-        {#snippet content()}{/snippet}
-      </DaemonSection>
-      {#if fallbackFailure !== null}
-        <Notice
-          lead={failureLead(fallbackFailure, t)}
-          detail={failureDetail(fallbackFailure, t)}
-        />
-      {/if}
+        {/if}
+        {#if loaded.cards.length === 0}
+          <DashedNote>{t("providers.none")}</DashedNote>
+        {/if}
       {/snippet}
     </DaemonSection>
+    <DaemonSection resource={fallbackRead}>
+      {#snippet content()}{/snippet}
+    </DaemonSection>
+    {#if write.failure !== null}
+      <Notice lead={failureLead(write.failure, t)} detail={failureDetail(write.failure, t)} />
+    {/if}
   </Stack>
 </SettingsPage>
+
+{#if dialog !== null}
+  <ProviderDialog
+    {dialog}
+    cards={page?.cards ?? []}
+    {daemonOnline}
+    onopen={(next) => { dialog = next; }}
+    onredetect={redetect}
+    onclose={() => { dialog = null; }}
+  />
+{/if}

@@ -19,6 +19,7 @@ export { default as ChannelSide } from "./ChannelSide.svelte";
 export { default as ChannelTool } from "./ChannelTool.svelte";
 export { default as ChannelTools } from "./ChannelTools.svelte";
 export { default as Checkbox } from "./Checkbox.svelte";
+export { default as ChoiceChip } from "./ChoiceChip.svelte";
 export { default as Chip } from "./Chip.svelte";
 export { default as ChoiceImage } from "./ChoiceImage.svelte";
 export { default as Code } from "./Code.svelte";

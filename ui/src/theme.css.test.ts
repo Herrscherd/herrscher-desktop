@@ -195,9 +195,7 @@ describe.each(["light", "dark"] as const)("the initials and marks of the %s them
     ["on-fg", "title"],
     ["on-fg", "mu"],
     ["on-fg", "bank-agent"],
-    ["account-ink", "account-tint-1"],
-    ["account-ink", "account-tint-2"],
-    ["account-ink", "account-tint-3"],
+    ["on-fg", "account-tint-1"],
     ["mu", "avatar"],
     ["title", "avatar"],
   ])("keeps an initial in %s readable on a disc filled with %s", (ink, fill) => {

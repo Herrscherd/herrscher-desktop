@@ -1,6 +1,11 @@
 import { family, flag, list, number, text } from "./declare";
 import { session, sessionPr, sessions } from "./families";
 
+const account = family("account");
+
+export const accountAdd = account.act("add", { operands: ["vendor", "name"] as const });
+export const accountRemove = account.act("remove", { operands: ["vendor", "name"] as const });
+
 const agent = family("agent");
 
 export const agentCreate = agent.act("create", {
@@ -234,6 +239,8 @@ const org = family("org");
 export const orgCreate = org.act("create", { operands: ["organisation"] as const });
 export const orgJoin = org.act("join", { operands: ["token"] as const });
 export const orgLeave = org.act("leave", { operands: ["organisation"] as const });
+
+export const pluginAdd = family("plugin").act("add", { params: { module: text() } });
 
 const project = family("project");
 

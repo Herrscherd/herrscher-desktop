@@ -215,6 +215,10 @@ function backendFactsOf(check: HealthCheck): BackendFacts {
   };
 }
 
+export function accountRef(vendor: string, account: string): string {
+  return `${vendor}:${account}`;
+}
+
 export function buildProviderCards(
   snapshot: HealthSnapshot,
   { models, limits, spend }: ProviderSources,

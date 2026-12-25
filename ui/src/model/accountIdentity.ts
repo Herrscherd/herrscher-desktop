@@ -3,7 +3,7 @@ import { list } from "../verbs/call";
 import { family } from "../verbs/declare";
 import { type ConnectionRow, connectionListVerb } from "./connections";
 import { itemsOf } from "./listing";
-import type { AccountIdentity, AccountLimits } from "./providers";
+import { type AccountIdentity, type AccountLimits, accountRef } from "./providers";
 import { decodeRows, type Row, text } from "./wire";
 
 export interface AccountLogin {
@@ -42,7 +42,7 @@ export async function loadAccountIdentities(language: Language): Promise<Account
 function identityOf(entry: AccountLimits, identities: AccountIdentities): AccountIdentity {
   const { vendor, account } = entry;
   const login = identities.logins.find((row) => row.vendor === vendor && row.name === account);
-  const key = identities.connections.find((row) => row.id === `${vendor}:${account}`);
+  const key = identities.connections.find((row) => row.id === accountRef(vendor, account));
   return {
     ...(login === undefined || login.login === "" ? {} : { login: login.login }),
     ...(key === undefined || key.keyHint === "" ? {} : { keyHint: key.keyHint }),

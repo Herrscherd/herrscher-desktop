@@ -67,7 +67,7 @@ export function setupReason(card: ProviderCard, t: Translate): string {
   }
   const notice = card.detail ?? card.remedy;
   if (notice === null) {
-    return t("providers.state.off");
+    return t(providerChip(card)?.key ?? "providers.state.off");
   }
   const look = noticeLook(notice);
   return t(look.key, look.params);

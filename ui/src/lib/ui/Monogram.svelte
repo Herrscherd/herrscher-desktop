@@ -100,7 +100,7 @@ let {
   .monogram[data-size="row"] {
     width: 22px;
     height: 22px;
-    font-size: var(--fs-10);
+    font-size: var(--fs-9-5);
   }
 
   .monogram[data-size="agent"] {

@@ -4,7 +4,7 @@ import { Card, Progress, SettingRow, Stack, Text } from "../lib/ui";
 import { loadUsageLimits } from "../model/creation";
 import { daemonResource } from "../model/daemonResource.svelte";
 import type { HealthSource } from "../model/health.svelte";
-import { type AccountLimits, limitsView, maxUsedPercent, percentText, quotaRatio } from "../model/providers";
+import { type AccountLimits, accountTitleOf, limitsView, maxUsedPercent, percentText, quotaRatio } from "../model/providers";
 import ResourcePage from "./ResourcePage.svelte";
 
 interface Props {
@@ -18,7 +18,7 @@ const { language, t } = useLocale();
 const plans = daemonResource(() => loadUsageLimits(language), { online: () => daemonOnline });
 
 function planTitle(entry: AccountLimits): string {
-  return [health.vendorName(entry.vendor), entry.account].filter((part) => part !== "").join(", ");
+  return [health.vendorName(entry.vendor), accountTitleOf(entry)].filter((part) => part !== "").join(", ");
 }
 
 function windowsText(entry: AccountLimits): string {
