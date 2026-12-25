@@ -46,6 +46,21 @@ export interface PullRequestApproval {
   approved: boolean;
 }
 
+export type MergeLock = "approval" | "checks" | "branch";
+
+export function mergeLockOf(
+  pullRequest: PullRequest,
+  approval: PullRequestApproval | null,
+): MergeLock | null {
+  if (approval?.known === true && !approval.approved) {
+    return "approval";
+  }
+  if (pullRequest.checks !== "passed" && pullRequest.checks !== "none") {
+    return "checks";
+  }
+  return pullRequest.merge === "clean" ? null : "branch";
+}
+
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
 
 const pullRequestStates: readonly PullRequestState[] = SessionPullRequestStateValues;

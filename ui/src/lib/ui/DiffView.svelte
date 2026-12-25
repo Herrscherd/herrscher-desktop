@@ -253,6 +253,7 @@ const pairs = $derived(splitLines(lines));
   .review .after {
     font-family: var(--font);
     font-size: var(--fs-12-5);
+    line-height: 1.45;
     color: var(--tx);
     white-space: normal;
   }

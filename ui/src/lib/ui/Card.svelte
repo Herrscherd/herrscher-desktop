@@ -69,7 +69,8 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card[data-surface="raised"] {
     background: var(--card-raised);
-    border-color: var(--line2);
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--line2);
     border-radius: 8px;
   }
 

@@ -10,6 +10,7 @@ import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
+import { parseInbox } from "../model/reviewInbox";
 import { parseDailySpend } from "../model/spend";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
@@ -372,31 +373,17 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     }
   });
 
-  it("ne sert à ModeRevue que des sessions de la flotte, dans la liste et dans l'aperçu", () => {
-    const fleetNames = new Set(
-      rowsOf(fixtureScreens.Flotte?.replies["session list --json"]).keys(),
+  it("adosse chaque demande de la boîte de ModeRevue à une session et à un projet servis", () => {
+    const replies = fixtureScreens.ModeRevue?.replies ?? {};
+    const rows = rowsOf(replies["session list --json"]);
+    const projects = (JSON.parse(replies["project list --json"] ?? "[]") as { name: string }[]).map(
+      (project) => project.name,
     );
-    const queueNames = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]).map(
-      (row) => row.name,
-    );
-    const overviewNames = (
-      JSON.parse(fixtureScreens.ModeRevue?.replies["session overview"] ?? "[]") as {
-        name: string;
-      }[]
-    ).map((row) => row.name);
-    for (const name of [...queueNames, ...overviewNames]) {
-      expect(fleetNames.has(name), name).toBe(true);
+    const inbox = parseInbox(replies["session pr inbox --json"] ?? "") ?? [];
+    expect(inbox.map((entry) => entry.number)).toEqual([286, 41, 1042, 284, 17]);
+    for (const entry of inbox) {
+      expect(projects, entry.session).toContain(rows.get(entry.session)?.project);
     }
-  });
-
-  it("garde la session relue, avec sa branche et sa PR de la flotte, comme seule ligne de ModeRevue", () => {
-    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
-    expect(rows.map((row) => row.name)).toEqual(["inventaire-protocole"]);
-    expect(rows[0]?.agent).toBe("");
-    expect(rows[0]?.branch).toBe(fleetRows.get("inventaire-protocole")?.branch);
-    expect(rows[0]?.pullRequest).toEqual(fleetRows.get("inventaire-protocole")?.pullRequest);
-    expect(rows[0]?.pullRequest?.number).toBe(286);
   });
 
   it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {

@@ -151,6 +151,11 @@ describe("parseChanges", () => {
 });
 
 describe("patchLines", () => {
+  it("ne compte pas de ligne après le saut final du patch", () => {
+    const lines = patchLines("@@ -88,2 +97,1 @@\n-a\n b\n");
+    expect(lines.map((line) => line.text)).toEqual(["@@ -88,2 +97,1 @@", "-a", " b"]);
+  });
+
   it("hides the git header and keeps the hunks and the changed lines of a patch", () => {
     const lines = patchLines(
       [

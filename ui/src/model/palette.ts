@@ -1,5 +1,11 @@
 import type { Translate } from "../i18n";
-import { type ActionId, actionDeclarations, paletteActionsIn, shortcutOfAction } from "./actions";
+import {
+  type ActionId,
+  actionDeclarations,
+  paletteActionsIn,
+  type ScreenActionId,
+  shortcutOfAction,
+} from "./actions";
 import { brandInitial } from "./agents";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
@@ -73,6 +79,7 @@ export interface PaletteSource {
   layouts?: string[];
   projects: ProjectMark[];
   view: string;
+  offered?: readonly ScreenActionId[];
   shortcuts: ShortcutTarget[];
 }
 
@@ -184,8 +191,14 @@ function quotaDetail(entry: AccountLimits, vendorName: VendorNames, translate: T
   return translate("palette.account.quota", { plan, percent: String(percent) });
 }
 
-function actionEntries({ current, view, shortcuts, translate }: PaletteSource): PaletteEntry[] {
-  return paletteActionsIn(view, { hasSelection: current !== null }).map((action) => ({
+function actionEntries({
+  current,
+  view,
+  offered = [],
+  shortcuts,
+  translate,
+}: PaletteSource): PaletteEntry[] {
+  return paletteActionsIn(view, { hasSelection: current !== null, offered }).map((action) => ({
     key: `action:${action}`,
     group: "actions",
     label: translate(actionDeclarations[action].label),

@@ -61,7 +61,7 @@ export {
   CirclePause,
   CircleQuestionMark,
   CircleX,
-  CodeXml,
+  Code as CodeBrackets,
   Coins,
   Compass,
   Copy,

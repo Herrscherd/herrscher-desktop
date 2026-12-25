@@ -1,3 +1,4 @@
+import type { Translate } from "../i18n";
 import type { ReviewThread } from "./reviewThreads";
 
 export interface Reviewer {
@@ -61,4 +62,14 @@ export function ageOf(now: number, createdAt: string): Age | null {
     return { unit: "hours", count: hours };
   }
   return { unit: "days", count: Math.floor(hours / dayHours) };
+}
+
+export function ageText(now: number, createdAt: string, t: Translate): string {
+  const age = ageOf(now, createdAt);
+  if (age === null) {
+    return "";
+  }
+  return age.unit === "now"
+    ? t("review.age.now")
+    : t(`review.age.${age.unit}`, { count: age.count });
 }

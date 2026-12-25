@@ -53,9 +53,9 @@ describe("parseInbox", () => {
   });
 
   it("drops a row that names no session or no pull request", () => {
-    expect(inbox({ session: "" }, { number: 0 }, { number: 41 }).map((entry) => entry.number)).toEqual([
-      41,
-    ]);
+    expect(
+      inbox({ session: "" }, { number: 0 }, { number: 41 }).map((entry) => entry.number),
+    ).toEqual([41]);
   });
 
   it("refuses a reply that is not a list", () => {

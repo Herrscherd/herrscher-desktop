@@ -18,6 +18,7 @@ import {
   SquareTerminal,
   Text,
 } from "../lib/ui";
+import type { ScreenActionId } from "../model/actions";
 import { builtinShortcutTargets, shortcutKeysOf } from "../model/commandShortcuts";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
 import { detailOrNoDetail, failureLead } from "../model/failure";
@@ -49,6 +50,7 @@ interface Props {
   layouts: string[];
   settings: SettingsGroup[];
   view: string;
+  offered: readonly ScreenActionId[];
   platform: string;
   shortcuts: Record<string, string>;
   onchoose: (choice: PaletteChoice) => void;
@@ -66,6 +68,7 @@ let {
   layouts,
   settings,
   view,
+  offered,
   platform,
   shortcuts,
   onchoose,
@@ -113,6 +116,7 @@ const entries = $derived(
     layouts,
     settings,
     view,
+    offered,
     shortcuts: builtinShortcutTargets(platform, shortcuts),
     translate: t,
     label,

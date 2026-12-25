@@ -2,7 +2,7 @@
 import { onMount, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Frame, Pane, ShellColumn, useLayer } from "../lib/ui";
-import { type ActionId, shortcutActions } from "../model/actions";
+import { type ActionId, isScreenAction, type ShellActionId, shortcutActions } from "../model/actions";
 import { builtinShortcutTargets, commandForPress, isBuiltinShortcutId } from "../model/commandShortcuts";
 import { ignoreConsumed } from "../model/consumedKeys";
 import {
@@ -32,6 +32,7 @@ import { paletteShortcutStep } from "../model/paletteShortcut";
 import { railSignals } from "../model/railSignals";
 import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import { ScreenActions } from "../model/screenActions.svelte";
 import { SurfacePickerState } from "../model/surfacePicker.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -45,7 +46,7 @@ import GalleryView from "./gallery/GalleryView.svelte";
 import NewSession from "./NewSession.svelte";
 import Offline from "./Offline.svelte";
 import PluginView from "./PluginView.svelte";
-import ReviewView from "./ReviewView.svelte";
+import ReviewScreen from "./ReviewScreen.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
@@ -83,6 +84,7 @@ const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
 const reviewTab = $derived(reviewTabOf(registry.route));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
 const surfaces = new SurfacePickerState();
+const screenActions = new ScreenActions();
 const subagentsScreen = $derived(
   registry.route.source === "native" && registry.route.view === "subagents"
     ? {
@@ -265,9 +267,13 @@ const actionHandlers = {
   zoomReset: () => {
     void registry.changeZoom("reset");
   },
-} satisfies Record<ActionId, () => void>;
+} satisfies Record<ShellActionId, () => void>;
 
 function runAction(action: ActionId) {
+  if (isScreenAction(action)) {
+    screenActions.run(action);
+    return;
+  }
   actionHandlers[action]();
 }
 
@@ -421,12 +427,17 @@ onMount(() => {
       onrules={() => registry.open(settingsRoute("approvals"))}
     />
   {:else if reviewOpen}
-    {@render sessionsPane()}
-    <ReviewView
+    <ReviewScreen
       {workspace}
-      reviewersPanel={reviewersPanel}
+      {registry}
+      actions={screenActions}
+      {reviewersPanel}
       initialTab={reviewTab}
+      list={panes.list}
+      {sidebarOverlay}
+      onhidelist={hideSidebar}
       onconversation={() => registry.open(sessionsRoute)}
+      sessions={sessionsPane}
     />
   {:else if agentsOpen}
     <AgentsView
@@ -540,6 +551,7 @@ onMount(() => {
       layouts={registry.persistent ? registry.layouts.map((layout) => layout.name) : []}
       settings={registry.settings}
       view={registry.route.view}
+      offered={screenActions.offered}
       {platform}
       shortcuts={registry.shortcuts}
       onchoose={choosePaletteCommand}

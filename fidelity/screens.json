@@ -80,7 +80,7 @@
       "name": "ModeRevue",
       "maquette": "design/maquettes/ModeRevue.dc.html",
       "route": "/?fixture=ModeRevue",
-      "ready": "review-footer",
+      "ready": "review-merge",
       "maquetteReady": "text=Commits 7",
       "status": "en-cours",
       "maxPixelsDiffering": 0
@@ -159,7 +159,7 @@
     {
       "name": "ModeRevueAgeLong",
       "route": "/?fixture=ModeRevueAgeLong",
-      "ready": "review-footer",
+      "ready": "review-thread-resolve",
       "inside": [
         {
           "inner": "review-thread-resolve",

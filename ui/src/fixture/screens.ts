@@ -524,7 +524,7 @@ const reviewedSessions: SessionRow[] = [
   },
 ];
 
-const schemaHunks = [
+const validateHunk = [
   "@@ -41,18 +41,27 @@ func (s *Schema) Validate(msg Message) error {",
   ' \tif msg.Kind == "" {',
   " \t\treturn ErrMissingKind",
@@ -544,30 +544,39 @@ const schemaHunks = [
   " \t}",
   " \treturn nil",
   " }",
-  "+",
-  "+func (e *FieldError) Unwrap() error { return ErrMissingField }",
+];
+
+const loadHunk = [
   "@@ -88,9 +97,6 @@ func Load(path string) (*Schema, error) {",
   " \ts := &Schema{kinds: map[string]Spec{}}",
   '-\ts.legacy = os.Getenv("HERRSCHER_LEGACY") != ""',
   " \treturn s, s.load(path)",
 ];
 
+const schemaHunks = [
+  ...validateHunk,
+  "+",
+  "+func (e *FieldError) Unwrap() error { return ErrMissingField }",
+  ...loadHunk,
+];
+
 const plainHunk = ["@@ -1,2 +1,2 @@", " one", "-two", "+changed"];
 
-function reviewedFilePatch(path: string): string {
-  const body = path === "core/contracts/schema.go" ? schemaHunks : plainHunk;
+const schemaPath = "core/contracts/schema.go";
+
+function reviewedFilePatch(path: string, schemaBody: readonly string[]): string {
   return [
     `diff --git a/${path} b/${path}`,
     "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
     `--- a/${path}`,
     `+++ b/${path}`,
-    ...body,
+    ...(path === schemaPath ? schemaBody : plainHunk),
     "",
   ].join("\n");
 }
 
 const reviewedFiles = [
-  { path: "core/contracts/schema.go", added: 96, removed: 31 },
+  { path: schemaPath, added: 96, removed: 31 },
   { path: "core/contracts/schema_test.go", added: 10, removed: 3 },
   { path: "core/contracts/session.go", added: 22, removed: 14 },
   { path: "docs/protocol/inventory.md", added: 184, removed: 0 },
@@ -583,7 +592,7 @@ const reviewedChanges = {
     binary: false,
     added: file.added,
     removed: file.removed,
-    patch: reviewedFilePatch(file.path),
+    patch: reviewedFilePatch(file.path, schemaHunks),
     truncated: false,
     fingerprint: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
   })),
@@ -693,12 +702,7 @@ const footerThread = {
   ],
 };
 
-const footerThreadAgeLong = {
-  ...footerThread,
-  comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
-};
-
-function recordedPullRequestShow(checks: string): string {
+function recordedPullRequestShow(checks: string, extra: Record<string, unknown> = {}): string {
   return JSON.stringify({
     recorded: true,
     number: 286,
@@ -708,6 +712,7 @@ function recordedPullRequestShow(checks: string): string {
     merge: "clean",
     checks,
     headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
+    ...extra,
   });
 }
 
@@ -1229,36 +1234,6 @@ const fleetHosts = [
 
 const reviewFleetRows = fleetSessionRows.map((row) => ({ ...row, task: row.brief }));
 
-function fleetSessionOf(name: string): FleetSession {
-  const session = fleetSessions.find((item) => item.name === name);
-  if (session === undefined) {
-    throw new Error(`session absente de la flotte : ${name}`);
-  }
-  return session;
-}
-
-const reviewedFleetSession = fleetSessionOf(reviewedSession);
-
-const reviewQueue = [reviewedFleetSession];
-
-const reviewQueueRows: SessionRow[] = reviewQueue.map((session) => {
-  const row = sessionRow(session.name, "", "running", 0, session.brief);
-  return {
-    ...row,
-    agent: "",
-    project: session.project,
-    branch: session.branch,
-    ...fleetExtras(session),
-    task: session.brief,
-    usage: { ...row.usage, started_at: "" },
-  };
-});
-
-const reviewQueueOverview = reviewQueue.map((session) => ({
-  name: session.name,
-  title: reviewedPullRequestTitle,
-}));
-
 const galleryRailProfile = {
   ...maquetteProfile,
   rail: {
@@ -1541,6 +1516,221 @@ function reviewSidebarReplies(
   };
 }
 
+interface InboxSession {
+  name: string;
+  task: string;
+  project: string;
+  row: Record<string, unknown>;
+  pullRequest?: SessionRow["pullRequest"];
+}
+
+const inboxReviewer = "Grok 4";
+
+const inboxSessions: InboxSession[] = [
+  {
+    name: reviewedSession,
+    task: "Inventaire du protocole",
+    project: "herrscher",
+    pullRequest: { number: 286, state: "open", draft: false, checks: "passed" },
+    row: {
+      number: 286,
+      title: reviewedPullRequestTitle,
+      mine: true,
+      added: 312,
+      removed: 48,
+      checks: "passed",
+      awaitsUser: true,
+    },
+  },
+  {
+    name: "synchro-studio-roblox",
+    task: "Synchro du studio",
+    project: "neublox",
+    pullRequest: { number: 41, state: "open", draft: false, checks: "pending" },
+    row: {
+      number: 41,
+      title: "Synchro du studio Roblox",
+      author: "un contributeur",
+      mine: false,
+      added: 88,
+      removed: 12,
+      checks: "pending",
+      awaitsUser: true,
+    },
+  },
+  {
+    name: "clippy-vogt-interface",
+    task: "Clippy sur vogt",
+    project: "vogt",
+    pullRequest: { number: 1042, state: "open", draft: false, checks: "failed" },
+    row: {
+      number: 1042,
+      title: "Clippy sur vogt-interface",
+      mine: true,
+      added: 9,
+      removed: 4,
+      checks: "failed",
+      awaitsUser: true,
+    },
+  },
+  {
+    name: "passerelle-telegram",
+    task: "Passerelle Telegram",
+    project: "herrscher",
+    row: {
+      number: 284,
+      title: "Passerelle Telegram compilée",
+      mine: false,
+      checks: "passed",
+      awaitsUser: false,
+      review: { agent: inboxReviewer, state: "changes", remarks: 2, at: minutesAgo(40) },
+    },
+  },
+  {
+    name: "modeles-3d-chapeaux",
+    task: "Modèles 3D des chapeaux",
+    project: "karamon",
+    row: {
+      number: 17,
+      title: "Modèles 3D des chapeaux",
+      mine: false,
+      checks: "passed",
+      awaitsUser: false,
+      review: { agent: inboxReviewer, state: "approved", remarks: 0, at: minutesAgo(90) },
+    },
+  },
+];
+
+const inboxRows: SessionRow[] = inboxSessions.map(({ name, task, project, pullRequest }) => ({
+  ...sessionRow(name, "", "paused", 0, task),
+  task,
+  project,
+  repo: project,
+  ...(pullRequest === undefined ? {} : { pullRequest }),
+}));
+
+const reviewModeThreads = [
+  {
+    id: "remarque-bugs",
+    path: schemaPath,
+    line: 50,
+    resolved: false,
+    axis: "bugs",
+    comments: [
+      {
+        author: inboxReviewer,
+        reviewer: true,
+        body: "`errors.Is(err, ErrMissingField)` ne marche plus côté passerelles : `FieldError` n’a pas de `Unwrap`.",
+        createdAt: minutesAgo(4),
+      },
+    ],
+  },
+  {
+    id: "remarque-qualite",
+    path: "core/contracts/session.go",
+    line: 2,
+    resolved: false,
+    axis: "quality",
+    comments: [
+      {
+        author: inboxReviewer,
+        reviewer: true,
+        body: "`changed` ne dit pas ce qui change : nomme le champ d’après la valeur qu’il porte.",
+        createdAt: minutesAgo(4),
+      },
+      {
+        author: "Inventaire du protocole",
+        body: "Le nom vient du fichier d’inventaire. `payload` te va ?",
+        createdAt: minutesAgo(3),
+      },
+      {
+        author: "Toi",
+        body: "`payload` est déjà pris par le message.",
+        createdAt: minutesAgo(3),
+      },
+      {
+        author: "Inventaire du protocole",
+        body: "Alors `fields`, comme dans le schéma.",
+        createdAt: minutesAgo(2),
+      },
+      { author: "Toi", body: "D’accord pour `fields`.", createdAt: minutesAgo(1) },
+    ],
+  },
+];
+
+const reviewModeAxes = [
+  { axis: "ci", remarks: 0 },
+  { axis: "architecture", remarks: 0 },
+  { axis: "performance", remarks: 0 },
+  { axis: "quality", remarks: 1 },
+  { axis: "security", remarks: 0 },
+  { axis: "bugs", remarks: 1 },
+  { axis: "comments", remarks: 0 },
+  { axis: "docs", remarks: 0 },
+];
+
+function reviewModeReplies(
+  threads: readonly unknown[] = reviewModeThreads,
+): Record<string, string> {
+  return {
+    ...reviewReplies(footerBase, footerBranch, true, threads),
+    ...recordedPullRequestReplies,
+    ...sessionListReplies(inboxRows),
+    "ui prefs get --revision --json": JSON.stringify({
+      revision: profileRevision,
+      profile: galleryRailProfile,
+    }),
+    "ui contributions --json": JSON.stringify([...fleetBrands, ...galleryBundles]),
+    ...unreadMailReply,
+    "project list --json": JSON.stringify(protocolProjects),
+    "agent list --json": JSON.stringify([
+      { name: inboxReviewer, tags: [], backend: "grok", color: "", defaultReviewer: true },
+      ...agentChoices,
+    ]),
+    "approve list --json": JSON.stringify(fleetApprovals.slice(0, 1)),
+    "session pr inbox --json": JSON.stringify(
+      inboxSessions.map(({ name, row }) => ({
+        host: "",
+        session: name,
+        url: `https://github.com/Herrscherd/herrscher/pull/${row.number}`,
+        draft: false,
+        merge: "clean",
+        author: "",
+        latestReview: "",
+        ...row,
+      })),
+    ),
+    [`session pr show --name=${reviewedSession} --json`]: recordedPullRequestShow("passed", {
+      approvalMerges: true,
+      review: {
+        agent: inboxReviewer,
+        state: "changes",
+        remarks: 2,
+        at: minutesAgo(4),
+        axes: reviewModeAxes,
+      },
+    }),
+    [`session pr reviewers --name=${reviewedSession} --json`]: JSON.stringify({
+      known: true,
+      reviewers: [],
+    }),
+    [`session changes --name=${reviewedSession} --json`]: JSON.stringify({
+      ...reviewedChanges,
+      base: footerBase,
+      files: reviewedChanges.files.map((file) => ({
+        ...file,
+        patch: reviewedFilePatch(file.path, [...validateHunk, ...loadHunk]),
+      })),
+    }),
+  };
+}
+
+const longAgeThread = {
+  ...footerThread,
+  line: 50,
+  comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
+};
+
 const memoryTurns: Record<string, FixtureFrame[]> = {
   "refonte-api": [
     { t: "human", who: "Shan", text: "Résume le protocole client.", attachments: [] },
@@ -1691,22 +1881,14 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("revue").params,
     session: reviewedSession,
-    replies: {
-      ...reviewReplies(footerBase, footerBranch, true, [footerThread]),
-      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
-      ...recordedPullRequestReplies,
-    },
+    replies: reviewModeReplies(),
   },
   ModeRevueAgeLong: {
     kind: "view",
     view: "review",
     params: reviewRoute("revue").params,
     session: reviewedSession,
-    replies: {
-      ...reviewReplies(footerBase, footerBranch, true, [footerThreadAgeLong]),
-      ...reviewSidebarReplies(reviewQueueRows, reviewQueueOverview),
-      ...recordedPullRequestReplies,
-    },
+    replies: reviewModeReplies([longAgeThread]),
   },
   ReviewGitUnavailable: {
     kind: "session",

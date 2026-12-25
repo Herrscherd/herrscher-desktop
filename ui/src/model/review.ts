@@ -132,7 +132,7 @@ interface HunkCursor {
 export function patchLines(patch: string): PatchLine[] {
   const lines: PatchLine[] = [];
   let cursor: HunkCursor | null = null;
-  for (const line of patch.split("\n")) {
+  for (const line of patch.replace(/\n$/, "").split("\n")) {
     const header = hunkHeader.exec(line);
     if (header !== null) {
       cursor = { old: Number(header[1]), new: Number(header[2]) };
