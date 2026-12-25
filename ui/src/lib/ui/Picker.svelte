@@ -16,7 +16,8 @@ interface Props {
   flush?: boolean;
   chevron?: boolean;
   chevronSize?: 12 | 14;
-  variant?: "secondary" | "ghost";
+  variant?: "secondary" | "ghost" | "ghostText";
+  disabled?: boolean;
   triggerGap?: 5 | 6 | undefined;
   align?: "start" | "end";
   centerOffset?: number | undefined;
@@ -35,6 +36,7 @@ let {
   chevron = true,
   chevronSize = 14,
   variant = "secondary",
+  disabled = false,
   triggerGap = undefined,
   align,
   centerOffset = undefined,
@@ -106,6 +108,7 @@ function onwindowkeydown(event: KeyboardEvent) {
     {#snippet trigger()}
       <Button
         {variant}
+        {disabled}
         size="sm"
         label={triggerLabel}
         expanded={open}

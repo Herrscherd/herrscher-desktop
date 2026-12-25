@@ -8,6 +8,7 @@ interface Props {
   value: string;
   label: string;
   placeholder: string;
+  guide?: Snippet | undefined;
   sendLabel: string;
   attachLabel: string;
   onattach: () => void;
@@ -19,6 +20,7 @@ interface Props {
   onsubmit: (text: string) => void;
   toolbar?: Snippet;
   status?: Snippet;
+  dictation?: Snippet;
   hint?: Snippet;
 }
 
@@ -26,6 +28,7 @@ let {
   value = $bindable(""),
   label,
   placeholder,
+  guide = undefined,
   sendLabel,
   attachLabel,
   onattach,
@@ -37,15 +40,20 @@ let {
   onsubmit,
   toolbar,
   status,
+  dictation,
   hint,
 }: Props = $props();
 
 const ready = $derived(!disabled && !busy && value.trim().length > 0);
 const stoppable = $derived(running && onstop !== undefined);
 
+let field: HTMLTextAreaElement | undefined = $state();
+
 function submit() {
   if (ready) {
     onsubmit(value.trim());
+  } else {
+    field?.focus();
   }
 }
 
@@ -71,15 +79,22 @@ function onkeydown(event: KeyboardEvent) {
     submit();
   }}
 >
-  <textarea
-    class="field"
-    rows="1"
-    aria-label={label}
-    {placeholder}
-    {disabled}
-    bind:value
-    {onkeydown}
-  ></textarea>
+  <div class="entry">
+    <textarea
+      bind:this={field}
+      class="field"
+      rows="1"
+      aria-label={label}
+      aria-placeholder={placeholder}
+      placeholder={guide === undefined ? placeholder : undefined}
+      {disabled}
+      bind:value
+      {onkeydown}
+    ></textarea>
+    {#if guide !== undefined && value === ""}
+      <span class="guide" aria-hidden="true">{@render guide()}</span>
+    {/if}
+  </div>
   <div class="bar">
     <IconButton glyph={Paperclip} label={attachLabel} disabled={disabled || busy} onclick={onattach} />
     {#if toolbar}
@@ -89,13 +104,16 @@ function onkeydown(event: KeyboardEvent) {
     {#if status}
       {@render status()}
     {/if}
+    {#if dictation}
+      {@render dictation()}
+    {/if}
     {#if stoppable}
       {#if hint}
         <span class="hint">{@render hint()}</span>
       {/if}
       <IconButton glyph={Square} label={stopLabel} variant="stop" onclick={() => onstop?.()} />
     {:else}
-      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={!ready} />
+      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" strokeWidth={2.25} disabled={disabled || busy} />
     {/if}
   </div>
 </form>
@@ -118,6 +136,24 @@ function onkeydown(event: KeyboardEvent) {
 
   .disabled {
     opacity: 0.6;
+  }
+
+  .entry {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .guide {
+    position: absolute;
+    inset: 0;
+    padding: var(--space-11) var(--space-14) var(--space-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--fs-13-5) / 1.45 var(--font);
+    color: var(--di);
+    pointer-events: none;
   }
 
   .field {

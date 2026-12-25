@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
 import { trapTab } from "./dialogKeys";
+import { popoverTop } from "./popoverPlace";
 import Text from "./Text.svelte";
 import { useLayer } from "./useLayer.svelte";
 
@@ -121,7 +122,7 @@ function place() {
   }
   const aligned = alignedLeft(wrapper, anchor);
   const maxLeft = window.innerWidth - width - edgeGap;
-  const top = anchor.bottom + anchorGap;
+  const top = popoverTop(anchor, pop?.offsetHeight ?? 0, window.innerHeight, anchorGap, edgeGap);
   const left = Math.max(edgeGap, Math.min(aligned, maxLeft));
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
