@@ -1858,7 +1858,10 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { visited: [conversationPlace] },
     events: salonTurns,
     pinned: protocolPins,
-    replies: protocolReplies,
+    replies: {
+      ...protocolReplies,
+      "session send --name=schema-draft --text=@schema-draft @inventaire-tui relisez": "",
+    },
   },
   SubagentsFil: {
     kind: "subagents",

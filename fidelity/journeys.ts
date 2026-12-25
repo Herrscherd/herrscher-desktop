@@ -89,6 +89,23 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "un message refusé par un seul des agents visés se renvoie à lui seul ou s'abandonne",
+    async (page) => {
+      await open(page, "SubagentsSalon");
+      const composer = page.getByLabel(/^Écrire dans #coulisses/);
+      await composer.fill("@schema-draft @inventaire-tui relisez");
+      await composer.press("Enter");
+      const unserved = page.getByText("Le message n’est pas parti vers inventaire-tui.");
+      await unserved.waitFor({ state: "visible" });
+      if ((await composer.inputValue()) !== "") {
+        throw new Error("le message déjà reçu par un agent est revenu au brouillon");
+      }
+      await button(page, "Renvoyer").click();
+      await button(page, "Abandonner").click();
+      await unserved.waitFor({ state: "detached" });
+    },
+  ],
+  [
     "la barre d'une session tient dans une fenêtre étroite",
     (page) => sessionBarFits(page, "EtatEnCours"),
   ],

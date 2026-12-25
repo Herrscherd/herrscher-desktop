@@ -35,9 +35,9 @@ import {
   X,
 } from "../lib/ui";
 import { agentPaints, channelRows, paintFor } from "../model/channel";
+import type { ChannelDraft } from "../model/channelDraft.svelte";
 import { backstageItems, type Cast, channelItems, humansOf, sessionVoice, writingNames } from "../model/channelFeed";
 import { loadModels } from "../model/creation";
-import type { Draft } from "../model/draft.svelte";
 import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
 import { defaultAccountOf, shortVendorNameOf } from "../model/health";
@@ -274,7 +274,7 @@ onDestroy(() => salon.close());
   {/if}
 {/snippet}
 
-{#snippet channelComposer(channel: string, fallback: string, draft: Draft, disabled: boolean)}
+{#snippet channelComposer(channel: string, fallback: string, draft: ChannelDraft, disabled: boolean)}
   {#key draft}
     <ChannelComposer
       {draft}
@@ -283,6 +283,8 @@ onDestroy(() => salon.close());
       {fallback}
       {disabled}
       ondeliver={(text, recipients) => workspace.sendToChannel(draft, text, recipients)}
+      onresend={(undelivered) => workspace.resend(draft, undelivered)}
+      ongiveup={(undelivered) => workspace.giveUp(draft, undelivered)}
     />
   {/key}
 {/snippet}

@@ -1859,6 +1859,8 @@
   "salon.composerAfter": "pour viser un agent",
   "salon.composerLabel": "Écrire dans {channel}, @ pour viser un agent",
   "salon.sendFailed": "Le message n’est pas parti vers {name}.",
+  "salon.resend": "Renvoyer",
+  "salon.giveUp": "Abandonner",
   "salon.toolsOf": "Outils de {name}",
   "salon.toolWaiting": "Attend :",
   "salon.toolApprovalOf": "accord de {name}",

@@ -1859,6 +1859,8 @@
   "salon.composerAfter": "to target an agent",
   "salon.composerLabel": "Write in {channel}, @ to target an agent",
   "salon.sendFailed": "The message did not reach {name}.",
+  "salon.resend": "Send again",
+  "salon.giveUp": "Discard",
   "salon.toolsOf": "Tools of {name}",
   "salon.toolWaiting": "Waiting:",
   "salon.toolApprovalOf": "{name}’s approval",

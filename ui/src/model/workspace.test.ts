@@ -605,17 +605,170 @@ describe("Workspace while the daemon is away", () => {
     thread.text = "look at this";
     thread.attachments.add([journal]);
     sendOutcome = unreachable;
-    expect(await workspace.sendToChannel(thread, "look at this", ["other"])).toEqual({
-      name: "other",
-      failure: unreachable.failure,
-    });
+    const refusals = await workspace.sendToChannel(thread, "look at this", ["other"]);
+    expect(refusals.map(({ message, failure }) => [message.session, failure])).toEqual([
+      ["other", unreachable.failure],
+    ]);
     expect(workspace.channelDraft(sessionName, "other").text).toBe("look at this");
     expect(workspace.channelDraft(sessionName, "other").attachments.files).toEqual([journal]);
     expect(workspace.channelDraft(sessionName).text).toBe("");
     sendOutcome = accepted;
-    expect(await workspace.sendToChannel(thread, "look at this", ["other"])).toBeNull();
+    expect(await workspace.sendToChannel(thread, "look at this", ["other"])).toEqual([]);
     expect(thread.text).toBe("");
     expect(sentAttachments()).toHaveLength(2);
+  });
+
+  describe("a channel message sent to two sessions", () => {
+    const text = "look at this";
+    const both = [sessionName, "other"];
+
+    async function sendWhile(refusing: readonly string[]) {
+      listed = [row, otherRow];
+      await workspace.refresh();
+      refuse(refusing);
+      const draft = workspace.channelDraft(sessionName);
+      draft.text = text;
+      draft.attachments.add([journal]);
+      return { draft, refusals: await workspace.sendToChannel(draft, text, both) };
+    }
+
+    function refuse(names: readonly string[]) {
+      for (const name of both) {
+        scriptedReplies[`send@${name}`] = names.includes(name) ? unreachable : accepted;
+      }
+    }
+
+    function recipientsSent(): string[] {
+      return commandCalls("send").map(([argv]) => String((argv as string[])[2]));
+    }
+
+    function readsAndEnds(session: string) {
+      const human = { t: "human", who: "alice", text, seq: 1, session };
+      const reply = { t: "reply", text: "ok", done: true, outcome: "", cost: 0, seq: 2, session };
+      appFollows[0]?.emit(human);
+      appFollows[0]?.emit(reply);
+    }
+
+    const unserved = (draft: ReturnType<typeof workspace.channelDraft>) =>
+      draft.undelivered.map((refusals) => refusals.map(({ message }) => message.session));
+
+    it.each(both)("tells only %s was not served", async (refusing) => {
+      const { draft, refusals } = await sendWhile([refusing]);
+      expect(recipientsSent()).toEqual([`--name=${sessionName}`, "--name=other"]);
+      expect(refusals).toEqual([]);
+      expect(draft.text).toBe("");
+      expect(draft.attachments.files).toEqual([]);
+      expect(unserved(draft)).toEqual([[refusing]]);
+    });
+
+    it("comes back whole when nobody was served", async () => {
+      const { draft, refusals } = await sendWhile(both);
+      expect(refusals.map(({ message }) => message.session)).toEqual(both);
+      expect(draft.text).toBe(text);
+      expect(draft.attachments.files).toEqual([journal]);
+      expect(unserved(draft)).toEqual([]);
+    });
+
+    it("is sent again to the unserved session only, with its files", async () => {
+      const { draft } = await sendWhile(["other"]);
+      readsAndEnds(sessionName);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      refuse([]);
+      daemon.runCommand.mockClear();
+      const [undelivered = []] = draft.undelivered;
+      const again = workspace.resend(draft, undelivered);
+      await workspace.resend(draft, undelivered);
+      await again;
+      expect(recipientsSent()).toEqual(["--name=other"]);
+      expect(sentTexts()).toEqual([`--text=${text}`]);
+      expect(sentAttachments()).toEqual([`--attachments=${JSON.stringify([journal.path])}`]);
+      expect(unserved(draft)).toEqual([]);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      readsAndEnds("other");
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]]]);
+    });
+
+    it("stays to be sent again while the session refuses it", async () => {
+      const { draft } = await sendWhile(["other"]);
+      const [undelivered = []] = draft.undelivered;
+      await workspace.resend(draft, undelivered);
+      expect(unserved(draft)).toEqual([["other"]]);
+      readsAndEnds(sessionName);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+    });
+
+    it("lets its files go when it is given up", async () => {
+      const { draft } = await sendWhile(["other"]);
+      readsAndEnds(sessionName);
+      const [undelivered = []] = draft.undelivered;
+      workspace.giveUp(draft, undelivered);
+      expect(unserved(draft)).toEqual([]);
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]]]);
+    });
+  });
+
+  describe("what is written to a session", () => {
+    async function writeEverywhere() {
+      listed = [row, otherRow];
+      await workspace.refresh();
+      workspace.select("other");
+      workspace.draft = "to the session";
+      workspace.attachments.add([journal]);
+      workspace.select(sessionName);
+      const thread = workspace.channelDraft(sessionName, "other");
+      thread.text = "to the thread";
+      thread.attachments.add([capture]);
+      workspace.draft = "to the parent";
+    }
+
+    function written(): string[] {
+      const thread = workspace.channelDraft(sessionName, "other").text;
+      const parent = workspace.draft;
+      workspace.select("other");
+      return [workspace.draft, thread, parent];
+    }
+
+    it("goes with its files when the session leaves the listing", async () => {
+      await writeEverywhere();
+      listed = [row];
+      await workspace.refresh();
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]], [[capture.path]]]);
+      expect(written()).toEqual(["", "", "to the parent"]);
+    });
+
+    it("takes along the message a vanished session never read", async () => {
+      await writeEverywhere();
+      const thread = workspace.channelDraft(sessionName, "other");
+      await workspace.sendToChannel(thread, "to the thread", ["other"]);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      listed = [row];
+      await workspace.refresh();
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]], [[capture.path]]]);
+    });
+
+    it.each([
+      {
+        cause: "the daemon is lost",
+        lose: () => {
+          up = false;
+        },
+      },
+      {
+        cause: "a listed session cannot be read",
+        lose: () => {
+          listed = [row, { name: 3 }];
+        },
+      },
+    ])("stays when $cause", async ({ lose }) => {
+      await writeEverywhere();
+      lose();
+      await workspace.refresh();
+      up = true;
+      listed = [row, otherRow];
+      await workspace.refresh();
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      expect(written()).toEqual(["to the session", "to the thread", "to the parent"]);
+    });
   });
 
   it("keeps what was typed since when a queued message comes back", async () => {
