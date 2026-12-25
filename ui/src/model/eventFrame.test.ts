@@ -542,10 +542,12 @@ describe("app feed prefilter", () => {
 
 describe("the lines a tool changed", () => {
   function toolOf(counts: object) {
-    const example = examples.tool_done as { tool_call: object };
-    const line = JSON.stringify({ ...example, tool_call: { ...example.tool_call, ...counts } });
-    const frame = decodeEventLine(line);
-    return frame?.type === "tool_done" ? frame.toolCall : null;
+    const frame = decodedFrameOf({
+      ...envelope,
+      t: "tool_done",
+      tool_call: { id: "c1", tool: "Write", state: "succeeded", ...counts },
+    });
+    return frame.t === "tool_done" ? frame.toolCall : null;
   }
 
   it("are read from the frame", () => {

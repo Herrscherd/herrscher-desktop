@@ -136,7 +136,11 @@ describe("the author of a message", () => {
   });
 
   it("is nobody for a report the daemon hands over without a sender", () => {
-    const rows = [said("racine", "handoff", "compte rendu"), said("racine", "seed", "amorce")];
+    const rows = [
+      said("racine", "handoff", "fini"),
+      said("schema", "handoff", "relu"),
+      said("racine", "seed", "amorce"),
+    ];
     expect(channelItems(rows, cast)).toEqual([]);
     expect(humansOf(rows, cast)).toEqual([]);
   });
@@ -212,7 +216,7 @@ describe("channelItems", () => {
     const rows = [
       said("tui", "Shan", "stop", noon),
       said("schema", "Shan", "stop", noon + 4_000),
-      said("tui", "Shan", "stop", noon + 60_000),
+      said("relecture", "Shan", "stop", noon + 60_000),
     ];
     expect(outline(channelItems(rows, cast))).toEqual(["Shan: stop", "Shan: stop"]);
   });

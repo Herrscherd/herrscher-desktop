@@ -68,16 +68,16 @@ function isWaiting(name: string, tool: ToolEntry): boolean {
             <Code>{tool.detail}</Code>
           </ChannelTool>
         {:else}
+          {#snippet outcome()}
+            {#if tool.error !== ""}{tool.error}{/if}
+            {#if tool.added}<Text size="xs" tone="sage" numeric>+{tool.added}</Text>{/if}
+            {#if tool.removed}<Text size="xs" tone="ci-failed" numeric>−{tool.removed}</Text>{/if}
+          {/snippet}
           <ChannelTool glyph={tool.state === "failed" ? CircleX : toolLook(tool.tool).glyph} trailing={hasOutcome(tool) ? outcome : undefined}>
             {t(toolVerb(tool.tool, tool.state === "started"))}
             {#if tool.detail !== ""}
               <Code>{tool.detail}</Code>
             {/if}
-            {#snippet outcome()}
-              {#if tool.error !== ""}{tool.error}{/if}
-              {#if tool.added}<Text size="xs" tone="sage" numeric>+{tool.added}</Text>{/if}
-              {#if tool.removed}<Text size="xs" tone="ci-failed" numeric>−{tool.removed}</Text>{/if}
-            {/snippet}
           </ChannelTool>
         {/if}
       {/each}

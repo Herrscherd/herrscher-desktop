@@ -19,14 +19,6 @@ function sessionWith(pullRequest: object | null) {
         worktree: "",
         gateways: [],
         resumable: true,
-        usage: {
-          tool_calls: 0,
-          messages: 0,
-          last_turn_ms: 0,
-          last_reply: "",
-          started_at: "2026-12-16T14:03:00Z",
-          turns: 0,
-        },
         ...(pullRequest === null ? {} : { pullRequest }),
       },
     ]),
@@ -35,7 +27,7 @@ function sessionWith(pullRequest: object | null) {
 }
 
 function pullRequest(state: string, checks: string) {
-  return { number: 1, url: "https://github.com/a/b/pull/1", state, checks };
+  return { number: 1, url: "https://github.com/a/b/pull/1", state, draft: false, checks };
 }
 
 describe("the review signal of the rail", () => {
