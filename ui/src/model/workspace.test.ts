@@ -407,7 +407,7 @@ describe("Workspace while the daemon is away", () => {
   it("resumes the followed session after the last event and replays nothing", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
-    follows[0]?.emit({ t: "human", who: "shan", text: "one", seq: 1 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "one", seq: 1 });
     up = false;
     follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
     await vi.advanceTimersByTimeAsync(0);
@@ -416,8 +416,8 @@ describe("Workspace while the daemon is away", () => {
     await advanceTo(2000);
     expect(workspace.connection.state).toBe("online");
     expect(follows[1]?.cursor).toEqual({ session: sessionName, since: 1 });
-    follows[1]?.emit({ t: "human", who: "shan", text: "one", seq: 1 });
-    follows[1]?.emit({ t: "human", who: "shan", text: "two", seq: 2 });
+    follows[1]?.emit({ t: "human", who: "alice", text: "one", seq: 1 });
+    follows[1]?.emit({ t: "human", who: "alice", text: "two", seq: 2 });
     expect(workspace.transcript.entries).toHaveLength(2);
   });
 
@@ -591,7 +591,7 @@ describe("Workspace while the daemon is away", () => {
     workspace.attachments.add([journal]);
     await workspace.send("read this");
     expect(staging.handOverFiles).toHaveBeenCalledWith([journal.path]);
-    const human = { t: "human", who: "shan", text: "read this", seq: 1, session: sessionName };
+    const human = { t: "human", who: "alice", text: "read this", seq: 1, session: sessionName };
     const reply = { t: "reply", text: "ok", done: true, outcome: "", cost: 0, seq: 2 };
     appFollows[0]?.emit(human);
     expect(staging.discardFiles).not.toHaveBeenCalled();
@@ -657,7 +657,7 @@ describe("Workspace during a running turn", () => {
   async function openRunningTurn() {
     await workspace.refresh();
     workspace.select(sessionName);
-    follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 1 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "go", seq: 1 });
   }
 
   async function openCappedSession(extra: object[] = []) {
@@ -671,7 +671,7 @@ describe("Workspace during a running turn", () => {
     await workspace.send("next");
     expect(sentTexts()).toEqual(["--text=next"]);
     expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 2 });
     expect(workspace.pending).toEqual([]);
   });
 
@@ -727,9 +727,9 @@ describe("Workspace during a running turn", () => {
     await openRunningTurn();
     await workspace.send("next");
     await workspace.send("next");
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 2 });
     expect(workspace.pending).toHaveLength(1);
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 2 });
     expect(workspace.pending).toHaveLength(1);
   });
 
@@ -738,7 +738,7 @@ describe("Workspace during a running turn", () => {
     await workspace.send("next");
     follows[0]?.emit({ t: "reply", done: true, seq: 2 });
     expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 3 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 3 });
     expect(workspace.pending).toEqual([]);
   });
 
@@ -1180,7 +1180,7 @@ describe("Workspace notifications", () => {
     await workspace.refresh();
     workspace.select(sessionName);
     follows[0]?.emit({ t: "caught_up", value: "idle", seq: 1 });
-    follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "go", seq: 2 });
     expect(workspace.turnRunning).toBe(true);
     const reply = {
       t: "reply",
@@ -2382,8 +2382,8 @@ describe("Workspace signals", () => {
   it("ignores an event that names another session and keeps one that names none", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
-    follows[0]?.emit({ t: "human", who: "shan", text: "autre", seq: 1, session: "autre" });
-    follows[0]?.emit({ t: "human", who: "shan", text: "sans nom", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "autre", seq: 1, session: "autre" });
+    follows[0]?.emit({ t: "human", who: "alice", text: "sans nom", seq: 2 });
     expect(workspace.transcript.entries).toHaveLength(1);
   });
 });
@@ -2588,7 +2588,7 @@ describe("Workspace events from the daemon", () => {
     await selectFollowed();
     follows[0]?.emit({ t: "future_event", seq: 1 });
     follows[0]?.emit({ t: "future_event", seq: 2 });
-    follows[0]?.emit({ t: "human", who: "shan", text: "suite", seq: 3 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "suite", seq: 3 });
     expect(workspace.unknownEventTypes).toEqual(["future_event"]);
     expect(workspace.transcript.entries).toHaveLength(1);
   });
@@ -2604,7 +2604,7 @@ describe("Workspace events from the daemon", () => {
 
   it("flags a frame whose field has the wrong type and drops the frame", async () => {
     await selectFollowed();
-    follows[0]?.emit({ t: "human", who: "shan", text: "x", attachments: ["ok", 3], seq: 1 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "x", attachments: ["ok", 3], seq: 1 });
     expect(workspace.malformedEvent).toBe(true);
     expect(workspace.transcript.entries).toHaveLength(0);
   });
@@ -2614,7 +2614,7 @@ describe("Workspace events from the daemon", () => {
     for (let index = 0; index < 20; index += 1) {
       follows[0]?.emit({ t: `future_${index}`, seq: index + 1 });
     }
-    follows[0]?.emit({ t: "human", who: "shan", text: "suite", seq: 21 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "suite", seq: 21 });
     expect(workspace.unknownEventTypes).toHaveLength(16);
     expect(workspace.unknownEventTypes).toContain("future_0");
     expect(workspace.unknownEventTypes).not.toContain("future_16");
@@ -3045,7 +3045,7 @@ describe("Workspace follow identity", () => {
     const replaced = follows.at(-1);
     workspace.select("other");
     workspace.select(sessionName);
-    replaced?.emit({ t: "human", who: "shan", text: "perime", seq: 1 });
+    replaced?.emit({ t: "human", who: "alice", text: "perime", seq: 1 });
     expect(JSON.stringify(workspace.transcript.entries)).not.toContain("perime");
   });
 
@@ -3054,7 +3054,7 @@ describe("Workspace follow identity", () => {
     workspace.select(sessionName);
     const left = follows.at(-1);
     workspace.select("other");
-    left?.emit({ t: "human", who: "shan", text: "perime", seq: 1 });
+    left?.emit({ t: "human", who: "alice", text: "perime", seq: 1 });
     expect(JSON.stringify(workspace.transcript.entries)).not.toContain("perime");
   });
 });
