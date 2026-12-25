@@ -15,6 +15,7 @@ import {
   Stack,
   Text,
 } from "../lib/ui";
+import type { AgentOption } from "../model/agents";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
 import {
   contextLabel,
@@ -25,9 +26,11 @@ import {
   vendorsOf,
 } from "../model/models";
 import { chosenAccountOf, shownAccountOf } from "../model/newSession";
-import type { AccountLimits, } from "../model/providers";
+import type { AccountLimits } from "../model/providers";
 import { vendorNames } from "../model/vendors";
 import AccountRows from "./AccountRows.svelte";
+import AgentMonogram from "./AgentMonogram.svelte";
+import AgentPicker from "./AgentPicker.svelte";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
@@ -36,6 +39,8 @@ interface Props {
   account?: string;
   accounts?: AccountLimits[];
   models: ModelOption[];
+  agent?: string;
+  agents: AgentOption[];
 }
 
 let {
@@ -44,6 +49,8 @@ let {
   account = $bindable(""),
   accounts = [],
   models,
+  agent = $bindable(""),
+  agents,
 }: Props = $props();
 
 interface Row {
@@ -82,8 +89,14 @@ const vendorAccounts = $derived(
   accounts.filter((entry) => entry.vendor === (chosen?.vendor ?? "") && entry.account !== ""),
 );
 const shownAccount = $derived(shownAccountOf(chosen?.vendor ?? "", account, accounts));
+const chosenAgent = $derived(agents.find((candidate) => candidate.name === agent) ?? null);
 const triggerLabel = $derived(
-  t("newSession.modelNamed", { name: chosen?.label ?? t("newSession.modelDefault") }),
+  [
+    chosenAgent === null ? "" : t("newSession.agentNamed", { name: chosenAgent.name }),
+    t("newSession.modelNamed", { name: chosen?.label ?? t("newSession.modelDefault") }),
+  ]
+    .filter((part) => part !== "")
+    .join(", "),
 );
 
 function optionId(index: number): string {
@@ -121,12 +134,18 @@ function pickVendor(name: string) {
   bind:open
   width={580}
   flush
+  chevron="up"
   align="start"
   onopen={() => {
     list.rest("selected");
   }}
 >
   {#snippet content()}
+    {#if chosenAgent !== null}
+      <AgentMonogram name={chosenAgent.name} color={chosenAgent.color} size="sm" />
+      <Text size="sm">{chosenAgent.name}</Text>
+      <Text size="sm" tone="di">·</Text>
+    {/if}
     {#if chosen !== null}
       <BrandMark name={chosen.vendor} size="mark" />
     {/if}
@@ -186,8 +205,14 @@ function pickVendor(name: string) {
           </ListboxOption>
         {/each}
       </Listbox>
-      {#if efforts.length > 0 || vendorAccounts.length > 0}
+      {#if agents.length > 0 || efforts.length > 0 || vendorAccounts.length > 0}
         <Stack direction="column" gap={1}>
+          {#if agents.length > 0}
+            <Stack direction="row" gap={2} align="center" paddingCss="var(--space-8) var(--space-8) 0">
+              <Text size="sm" tone="di" width="54px">{t("newSession.agent")}</Text>
+              <AgentPicker bind:value={agent} {agents} />
+            </Stack>
+          {/if}
           {#if efforts.length > 0}
             <Stack direction="row" gap={2} align="center" paddingCss="var(--space-8) var(--space-8) var(--space-6)">
               <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
