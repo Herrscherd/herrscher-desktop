@@ -198,24 +198,23 @@ const journeys: Journey[] = [
     "changer de projet garde la branche tapée et retire celle que l'issue proposait",
     async (page) => {
       const change = async (from: string, to: string) => {
-        await button(page, `Projet : ${from}`).click();
+        await button(page, from).click();
         await page.getByRole("option", { name: to }).click();
       };
       await open(page, "NouvelleSessionBranche");
       await button(page, "#277 propose fix/277-etat-legacy").click();
       const proposed = page.getByRole("button", { name: /fix\/277-etat-legacy/ });
       await proposed.waitFor({ state: "visible" });
-      await change("herrscher", "neublox");
+      await change("Herrscherd/herrscher", "neublox");
       await proposed.waitFor({ state: "detached" });
       await change("neublox", "herrscher");
-      const base = page.getByRole("button", { name: /^Base : / });
-      await base.click();
+      await button(page, "origin/master").click();
       await page.getByRole("combobox").fill("fix/tapee");
       await page.getByText("Créer fix/tapee").waitFor({ state: "visible" });
       await page.keyboard.press("Enter");
       const typed = page.getByRole("button", { name: /fix\/tapee/ });
       await typed.waitFor({ state: "visible" });
-      await change("herrscher", "neublox");
+      await change("Herrscherd/herrscher", "neublox");
       await typed.waitFor({ state: "visible" });
     },
   ],
