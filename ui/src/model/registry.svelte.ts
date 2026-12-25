@@ -4,7 +4,7 @@ import { parseCatalogs } from "../i18n/plugin";
 import { callOf, list, read, sendCall } from "../verbs/call";
 import { uiPrefsReset, uiPrefsSet } from "../verbs/catalog";
 import { family, flag } from "../verbs/declare";
-import { moveEntry, orderBy, visibleIn } from "./arrangement";
+import { canMoveEntry, moveEntry, orderBy, visibleIn } from "./arrangement";
 import type { BlockNode } from "./blockTree";
 import { brandMarkOf } from "./brandMark";
 import { parseContributions, type UIBundle, type UIObject } from "./contributions";
@@ -350,13 +350,21 @@ export class Registry {
     return this.#update((profile) => withIcon(profile, id, icon));
   }
 
+  #railGroup(footer: boolean): string[] {
+    return this.rail.filter((item) => item.footer === footer).map((item) => item.id);
+  }
+
+  canMoveRail(id: string, delta: number): boolean {
+    const entry = this.rail.find((item) => item.id === id);
+    return entry !== undefined && canMoveEntry(this.#railGroup(entry.footer), id, delta);
+  }
+
   moveRail(id: string, delta: number): Promise<void> {
     const entry = this.rail.find((item) => item.id === id);
     if (entry === undefined) {
       return Promise.resolve();
     }
-    const group = this.rail.filter((item) => item.footer === entry.footer).map((item) => item.id);
-    const moved = moveEntry(group, id, delta);
+    const moved = moveEntry(this.#railGroup(entry.footer), id, delta);
     const order = this.rail.map((item) =>
       item.footer === entry.footer ? (moved.shift() ?? item.id) : item.id,
     );

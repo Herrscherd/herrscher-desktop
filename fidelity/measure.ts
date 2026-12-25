@@ -5,6 +5,22 @@ export function measureBoxElements(): Record<string, BoxMeasure> {
     element instanceof HTMLElement &&
     element.scrollWidth > element.clientWidth + 0.5 &&
     getComputedStyle(element).textOverflow === "ellipsis";
+  const isClippedChoice = (element: Element) => {
+    if (!(element instanceof HTMLSelectElement)) {
+      return false;
+    }
+    const style = getComputedStyle(element);
+    const pen = document.createElement("canvas").getContext("2d");
+    if (pen === null) {
+      return false;
+    }
+    pen.font = style.font;
+    const room =
+      element.clientWidth -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight);
+    return pen.measureText(element.selectedOptions[0]?.label ?? "").width > room + 0.5;
+  };
   const isWrapped = (element: Element) =>
     [...element.childNodes].some((node) => {
       if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? "").trim() === "") {
@@ -29,7 +45,9 @@ export function measureBoxElements(): Record<string, BoxMeasure> {
         right: Math.max(rect.right, known?.rect?.right ?? rect.right),
         bottom: Math.max(rect.bottom, known?.rect?.bottom ?? rect.bottom),
       },
-      truncated: known?.truncated === true || content.some(isEllipsized),
+      truncated:
+        known?.truncated === true ||
+        content.some((part) => isEllipsized(part) || isClippedChoice(part)),
       wrapped: known?.wrapped === true || content.some(isWrapped),
     };
   }

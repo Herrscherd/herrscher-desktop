@@ -21,7 +21,9 @@ let { title, description = undefined, actions = undefined, introFid = undefined,
         <Text as="p" size="md" tone="mu" maxWidthCss="var(--size-560)" fid={introFid}>{description}</Text>
       {/if}
     </Stack>
-    {@render actions?.()}
+    {#if actions}
+      <Stack direction="row" align="center" gapCss="var(--space-8)" minWidthCss="max-content" fid="page-actions">{@render actions()}</Stack>
+    {/if}
   </Stack>
   {@render children()}
 </Stack>

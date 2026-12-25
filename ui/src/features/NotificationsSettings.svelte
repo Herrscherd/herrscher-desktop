@@ -50,7 +50,7 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
 
 <SettingsPage title={t("settings.nav.notifications")} description={t("notices.description")}>
   <SettingsSection title={t("notifications.byEvent")} hint={t("notifications.byEventHint")}>
-    <Card flush>
+    <Card bare>
       <Stack direction="row" align="center" height="var(--size-36)" paddingCss="0 var(--space-14)" sunk>
         <Stack grow>
           <Text size="xs" tone="mu">{t("notifications.column.event")}</Text>
@@ -83,7 +83,7 @@ const noticeTones: Record<BuiltinNotice, Tone> = {
       {/each}
     </Card>
   </SettingsSection>
-  <Card flush>
+  <Card bare>
     <Stack direction="row" align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)">
       <Stack grow>
         <Text tone="fg" leading="body">{t("notifications.away.title")}</Text>

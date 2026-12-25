@@ -5,7 +5,6 @@ import { useLocale } from "../i18n/context";
 import { Notice, Stack, Text } from "../lib/ui";
 import { type DaemonResource, sectionState } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import { clockOfDay } from "../model/time";
 
 interface Props {
   resource: DaemonResource<V>;
@@ -14,7 +13,6 @@ interface Props {
   offlineKey?: MessageKey;
   offline?: Snippet;
   staleKey?: MessageKey;
-  readKey?: MessageKey;
   emptyKey?: MessageKey;
   isEmpty?: (value: V) => boolean;
   emptyReplacesContent?: boolean;
@@ -30,7 +28,6 @@ let {
   offlineKey,
   offline,
   staleKey,
-  readKey,
   emptyKey,
   isEmpty,
   emptyReplacesContent = false,
@@ -39,14 +36,12 @@ let {
   content,
 }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const value = $derived(resource.value);
 const failure = $derived(resource.failure);
-const readAt = $derived(resource.readAt);
 const view = $derived(sectionState(resource.online, value, failure));
 const stale = $derived(resource.stale);
 const staleLead = $derived(stale && staleKey !== undefined ? t(staleKey) : null);
-const readLine = $derived(readKey !== undefined && readAt !== null ? t(readKey, { time: clockOfDay(readAt, language) }) : null);
 </script>
 
 {#snippet framed(body: Snippet)}
@@ -70,12 +65,6 @@ const readLine = $derived(readKey !== undefined && readAt !== null ? t(readKey, 
   {/if}
 {/snippet}
 
-{#snippet readNotice()}
-  {#if readLine !== null}
-    <Text size="xs" tone="di" numeric>{readLine}</Text>
-  {/if}
-{/snippet}
-
 {#snippet failureNotice()}
   {#if failure !== null}
     <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
@@ -84,9 +73,6 @@ const readLine = $derived(readKey !== undefined && readAt !== null ? t(readKey, 
 
 {#if staleLead !== null}
   {@render framed(staleNotice)}
-{/if}
-{#if readLine !== null}
-  {@render framed(readNotice)}
 {/if}
 {#if failure !== null}
   {@render framed(failureNotice)}

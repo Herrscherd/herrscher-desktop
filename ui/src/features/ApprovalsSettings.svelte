@@ -124,7 +124,7 @@ const columns = $derived<DataColumn[]>([
   { key: "motif", label: t("approvals.col.motif"), width: "40%", compactWidth: "auto" },
   { key: "scope", label: t("approvals.col.scope"), width: "20%", compactWidth: "auto", hideWhenCompact: true },
   { key: "added", label: t("approvals.col.added"), width: "19%", compactWidth: "auto", hideWhenCompact: true },
-  { key: "actions", label: t("approvals.rules.actions"), width: "6%", compactWidth: "auto" },
+  { key: "actions", label: "", width: "6%", compactWidth: "auto" },
 ]);
 
 async function changeExecution(change: ExecutionDefaultsChange, settled: () => void = () => {}) {
@@ -254,7 +254,7 @@ const projectsDescription = $derived(
 {/snippet}
 
 {#snippet dayCostControl()}
-  <Stack align="center" gap={2}>
+  <Stack direction="row" align="center" gap={2}>
     {#if daySpent !== null && current !== null && current.dayCost > 0}
       <Progress decorative width={120} fill="mu" value={daySpent / current.dayCost} label={dayProgressText(daySpent, current.dayCost)} />
     {/if}
@@ -272,7 +272,7 @@ const projectsDescription = $derived(
 
 {#snippet projectsControl()}
   {#if monthShares.length > 0}
-    <Stack align="center" gap={2}>
+    <Stack direction="row" align="center" gap={2}>
       <StackedBar fid="approvals-projects" label={t("approvals.spend.projects")} segments={projectSegments} />
       <Button variant="outline" size="sm" expanded={projectDetail} controls={projectDetail ? "approvals-projects-detail" : undefined} onclick={() => { projectDetail = !projectDetail; }}>{t("approvals.spend.detail")}</Button>
     </Stack>

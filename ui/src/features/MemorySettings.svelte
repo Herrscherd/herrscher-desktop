@@ -26,8 +26,10 @@ import type { Listing } from "../model/listing";
 import { memoryBackends } from "../model/memory";
 import { loadMemorySearch, type MemoryHit, memoryKindKey, scheduleMemorySearch } from "../model/memorySearch";
 import { learnedSkills, learnedSkillsAwaitingApproval, skillQualifiers } from "../model/skills";
+import { clockOfDay } from "../model/time";
 import DaemonSection from "./DaemonSection.svelte";
 import SettingsPage from "./SettingsPage.svelte";
+import SettingsReload from "./SettingsReload.svelte";
 import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
@@ -57,6 +59,10 @@ const memoryColumns: DataColumn[] = $derived([
   { key: "kind", label: t("memory.column.type"), width: "16%" },
   { key: "title", label: t("memory.column.memory"), width: "84%" },
 ]);
+
+async function reloadAll() {
+  await Promise.all([snapshot.reload(), skills.reload(), learn.reload()]);
+}
 
 $effect(() => {
   const text = searched;
@@ -97,12 +103,18 @@ function kindLabel(kind: string): string {
 {/snippet}
 
 <SettingsPage title={t("memory.title")} description={t("memory.intro")}>
+  {#snippet actions()}
+    <SettingsReload
+      readAt={snapshot.readAt === null ? null : t("memory.lastRead", { time: clockOfDay(snapshot.readAt, language) })}
+      disabled={!daemonOnline}
+      onreload={reloadAll}
+    />
+  {/snippet}
   <DaemonSection
     resource={snapshot}
     loadingKey="memory.loading"
     offlineKey="memory.offline"
     staleKey="memory.stale"
-    readKey="memory.lastRead"
     emptyKey="memory.none"
     isEmpty={(snap) => memoryBackends(snap).length === 0}
   >

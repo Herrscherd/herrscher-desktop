@@ -64,6 +64,7 @@ onMount(() => {
   }
 
   .field.framed {
+    field-sizing: content;
     padding: var(--space-6) var(--space-9);
     border-radius: 7px;
     background: var(--field-fill);

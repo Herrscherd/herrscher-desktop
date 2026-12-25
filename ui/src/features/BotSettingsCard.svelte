@@ -86,6 +86,7 @@ async function commitPersona() {
   <Select
     framed
     chevron
+    fid="bot-reply"
     width="200px"
     label={t("bots.detail.reply")}
     groups={[{ label: null, options: replyOptions }]}

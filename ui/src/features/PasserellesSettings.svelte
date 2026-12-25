@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Card, Chip, Stack, Text } from "../lib/ui";
 import { daemonResource } from "../model/daemonResource.svelte";
-import { identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
+import { identityLabel, type Notice, noticeLook, stateChipTone, stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
 import BlockScreen from "./BlockScreen.svelte";
@@ -20,6 +20,15 @@ interface Props {
 let { registry, daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
+
+function noticeText(notice: Notice | null): string | null {
+  if (notice === null) {
+    return null;
+  }
+  const look = noticeLook(notice);
+  return t(look.key, look.params);
+}
+
 const gateways = daemonResource(() => health.readGatewayChecks(language), { online: () => daemonOnline });
 </script>
 
@@ -35,20 +44,21 @@ const gateways = daemonResource(() => health.readGatewayChecks(language), { onli
     {#snippet content(list)}
       {#if list.length > 0}
         <Card bare>
-          {#each list as gateway (gateway.name)}
+          {#each list as gateway, index (gateway.name)}
             {@const look = stateLook(gateway.state)}
+            {@const state = t(look.key)}
+            {@const detail = noticeText(gateway.detail)}
             {@const screen = registry.gatewaySettings(gateway.name)}
-            <Stack direction="column" gap={0}>
+            <Stack direction="column" gap={0} divided={index > 0}>
               <Stack direction="row" gap={3} align="center" paddingCss="var(--space-12) var(--space-14)">
                 <BrandMark name={gateway.name} size="md" letters={2} />
                 <Stack direction="column" gap={0} grow>
                   <Stack direction="row" gap={2} align="center">
                     <Text weight={500} tone="fg">{identityLabel(gateway, t)}</Text>
-                    <Chip tone={stateChipTone(look.tone)}>{t(look.key)}</Chip>
+                    <Chip tone={stateChipTone(look.tone)}>{state}</Chip>
                   </Stack>
-                  {#if gateway.detail !== null}
-                    {@const detail = noticeLook(gateway.detail)}
-                    <Text size="xs" tone="di">{t(detail.key, detail.params)}</Text>
+                  {#if detail !== null && detail !== state}
+                    <Text size="xs" tone="di">{detail}</Text>
                   {/if}
                   {#if gateway.account !== ""}
                     <Text size="xs" tone="di" mono>{gateway.account}</Text>

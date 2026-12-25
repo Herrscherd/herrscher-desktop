@@ -449,6 +449,7 @@ async function settleAction(call: VerbCall) {
     {#snippet content()}
     <Card bare clip>
       <DataTable
+        fid="hosts-table"
         label={t("hosts.tableLabel")}
         {columns}
         rows={hosts}

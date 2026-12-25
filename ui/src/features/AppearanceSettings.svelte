@@ -128,8 +128,8 @@ const accentOptions = accents.map((choice) => ({ value: choice, label: t(accentL
           <SettingRow title={label(entry.text)} divided={index > 0}>
             {#snippet control()}
               <RailIconPicker {registry} id={entry.id} label={t("icons.of", { name: label(entry.text) })} />
-              <IconButton glyph={ArrowUp} label={t("arrange.up")} onclick={() => void registry.moveRail(entry.id, -1)} />
-              <IconButton glyph={ArrowDown} label={t("arrange.down")} onclick={() => void registry.moveRail(entry.id, 1)} />
+              <IconButton glyph={ArrowUp} label={t("arrange.up")} disabled={!registry.canMoveRail(entry.id, -1)} onclick={() => void registry.moveRail(entry.id, -1)} />
+              <IconButton glyph={ArrowDown} label={t("arrange.down")} disabled={!registry.canMoveRail(entry.id, 1)} onclick={() => void registry.moveRail(entry.id, 1)} />
               <Switch
                 checked={!entry.hidden}
                 label={label(entry.text)}

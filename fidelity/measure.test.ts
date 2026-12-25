@@ -14,6 +14,8 @@ const fixture = `<!doctype html>
   <button data-fid="out" style="position:absolute;left:250px;top:10px;width:60px;height:24px;padding:0">Out</button>
   <div data-fid="row" style="position:absolute;left:0;top:100px;width:300px"><span>Sur une ligne</span></div>
   <div data-fid="wrapped" style="position:absolute;left:0;top:140px;width:60px"><span>12 000 jetons par tour</span></div>
+  <select data-fid="choice" style="position:absolute;left:0;top:200px;width:300px;appearance:none"><option>Quand on le mentionne</option></select>
+  <select data-fid="cut-choice" style="position:absolute;left:0;top:230px;width:80px;appearance:none"><option>Quand on le mentionne</option></select>
   <div data-fid="twice" style="position:absolute;left:0;top:300px;width:80px;height:20px">Un</div>
   <div data-fid="twice" style="position:absolute;left:100px;top:300px;width:80px;height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Résoudre définitivement</div>
   <div data-fid="twice" style="position:absolute;left:200px;top:300px;width:80px;height:20px">Trois</div>
@@ -55,6 +57,12 @@ describe("measureBoxElements dans Chromium", () => {
     const measured = new Map(Object.entries(await page.evaluate(measureBoxElements)));
     assert.equal(measured.get("ok")?.truncated, false);
     assert.deepEqual(boxFailures(containment("ok"), measured), []);
+  });
+
+  it("signale le choix coupé d'un menu, pas celui qui tient", async () => {
+    const measured = await page.evaluate(measureBoxElements);
+    assert.equal(measured.choice?.truncated, false);
+    assert.equal(measured["cut-choice"]?.truncated, true);
   });
 
   it("signale un libellé tronqué", async () => {

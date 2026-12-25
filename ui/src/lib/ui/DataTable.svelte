@@ -121,7 +121,7 @@ $effect(() => {
 
   td {
     height: var(--row-height, 38px);
-    padding: 0 var(--space-10);
+    padding: var(--space-4) var(--space-10);
     border-top: 1px solid var(--line);
     vertical-align: middle;
     white-space: nowrap;

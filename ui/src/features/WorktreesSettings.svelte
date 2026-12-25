@@ -80,9 +80,9 @@ const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
 ]);
 const columns = $derived<DataColumn[]>([
   { key: "branch", label: t("worktrees.col.branch") },
-  { key: "session", label: t("worktrees.col.session"), width: "26%", hideWhenCompact: true },
+  { key: "session", label: t("worktrees.col.session"), width: "22%", hideWhenCompact: true },
   { key: "state", label: t("worktrees.col.state"), width: "var(--size-210)", hideWhenCompact: true },
-  { key: "actions", label: "", width: "var(--size-110)", align: "end", hideWhenCompact: true },
+  { key: "actions", label: "", width: "var(--size-84)", align: "end", hideWhenCompact: true },
 ]);
 
 function run(call: VerbCall): Promise<CommandOutcome> {
@@ -250,12 +250,13 @@ async function reloadAll() {
               </Stack>
             {:else}
               <DataTable
+                fid="worktrees-table"
                 label={t("worktrees.tableLabel", { repo: repo.repo })}
                 {columns}
                 rows={visible}
                 rowKey={worktreeKey}
                 compactMaxWidth={640}
-                rowHeight={38}
+                rowHeight={52}
                 {cell}
               />
             {/if}

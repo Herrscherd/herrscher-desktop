@@ -72,9 +72,9 @@ const sharesCompactMaxWidth = 560;
 const stale = $derived(staleKey(daemonOnline, pageReadAt !== null));
 const deviceColumns = $derived<DataColumn[]>([
   { key: "device", label: t("privacy.col.device"), width: "34%" },
-  { key: "role", label: t("privacy.col.role"), width: "16%" },
-  { key: "state", label: t("privacy.col.state"), width: "22%" },
-  { key: "connection", label: t("privacy.col.connection"), width: "28%" },
+  { key: "role", label: t("privacy.col.role"), width: "14%" },
+  { key: "state", label: t("privacy.col.state"), width: "30%" },
+  { key: "connection", label: t("privacy.col.connection"), width: "30%" },
 ]);
 const shareColumns = $derived<DataColumn[]>([
   { key: "shared", label: t("privacy.shares.col.shared"), width: "38%", compactWidth: "44%" },
@@ -207,7 +207,6 @@ async function removeShare(share: ConnectionShare) {
 <SettingsPage title={t("privacy.title")} description={t("privacy.intro")}>
   {#snippet actions()}
     <SettingsReload
-      label={t("privacy.reload")}
       readAt={pageReadAt === null ? null : t("privacy.lastRead", { time: clockOfDay(pageReadAt, language) })}
       disabled={!daemonOnline}
       onreload={reloadAll}
@@ -221,6 +220,8 @@ async function removeShare(share: ConnectionShare) {
       {#snippet content()}
         <Card bare>
           <DataTable
+            fid="privacy-shares"
+            rowHeight={52}
             label={t("privacy.shares.tableLabel")}
             compactMaxWidth={sharesCompactMaxWidth}
             columns={shareColumns}
@@ -267,6 +268,8 @@ async function removeShare(share: ConnectionShare) {
         {/if}
         <Card bare>
           <DataTable
+            fid="privacy-devices"
+            rowHeight={72}
             label={t("privacy.devices.tableLabel")}
             columns={deviceColumns}
             rows={deviceRows}

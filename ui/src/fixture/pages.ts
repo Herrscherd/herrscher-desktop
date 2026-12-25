@@ -57,12 +57,14 @@ type AgentWords = Pick<AgentProfile, "description" | "reply" | "channels" | "tok
 
 const agentWords: Record<string, AgentWords> = {
   Companion: {
+    model: "claude-opus-5-5",
     description: "accompagne les sessions et répond sur Discord",
     tokens: { discord: true, telegram: true },
     reply: "channels",
     channels: ["discord:protocole", "discord:général"],
   },
   Rin: {
+    model: "claude-sonnet-5-5",
     description: "relit les PR, duo de Companion et Neublox",
     tokens: { discord: true },
     reply: "mention",
@@ -75,12 +77,14 @@ const agentWords: Record<string, AgentWords> = {
     channels: ["discord:roblox"],
   },
   Pixel: {
+    model: "claude-haiku-5-5",
     description: "trie et retouche les images",
     tokens: {},
     reply: "mention",
     channels: [],
   },
   Veille: {
+    model: "claude-haiku-5-5",
     description: "résume l'actualité du matin",
     tokens: { telegram: true },
     reply: "never",
@@ -416,6 +420,7 @@ export function pageReplies(basis: PageBasis): Replies {
     ...basis.replies,
     ...agentReplies(basis),
     "health --json": healthReply(basis),
+    "commands --json": JSON.stringify(verbs),
     "mcp list --json": JSON.stringify(mcpServers),
     "host list --json": JSON.stringify(hosts),
     "skill list --json": JSON.stringify(skills),
@@ -439,6 +444,37 @@ export function pageReplies(basis: PageBasis): Replies {
     "ui apps get --id=tableau-de-bord --json": JSON.stringify(dashboardApp),
   };
 }
+
+function verb(path: string[], help: string, params: object[] = []) {
+  return { path, help, params };
+}
+
+function verbParam(name: string, help: string, required: boolean, valueRequired = required) {
+  return { Name: name, Help: help, Required: required, ValueRequired: valueRequired };
+}
+
+const verbs = [
+  verb(["agent", "list"], "lister les agents compagnons durables (--json pour le catalogue)"),
+  verb(["approve", "list"], "lister les actions qui attendent une réponse"),
+  verb(["host", "list"], "lister les lieux où une session peut tourner"),
+  verb(
+    ["session", "close"],
+    "fermer une session : arrêter le pont, supprimer le worktree, archiver le canal",
+    [
+      verbParam("name", "nom de la session", true),
+      verbParam("force", "abandonner les modifications non commitées du worktree", false),
+    ],
+  ),
+  verb(["session", "list"], "lister les sessions actives"),
+  verb(
+    ["session", "rename"],
+    "renommer une session : la ligne, sa transcription et son journal suivent, le pont redémarre sous le nouveau nom",
+    [
+      verbParam("name", "nom de la session", true),
+      verbParam("to", "nom de la nouvelle session (converti en identifiant)", true),
+    ],
+  ),
+];
 
 const settingsPages = {
   ReglagesSkills: "skills",

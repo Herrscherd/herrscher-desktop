@@ -275,7 +275,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 {#snippet selfRow()}
   {#if selfRead.value?.kind === "present"}
     {@const facts = selfRead.value.facts}
-    <ListItem active={activeKey === selfKey} height="var(--size-52)" onclick={() => (selectedKey = selfKey)}>
+    <ListItem flush active={activeKey === selfKey} height="var(--size-52)" onclick={() => (selectedKey = selfKey)}>
       <Stack direction="row" gap={3} align="center" paddingCss="0 var(--space-4)">
         <Monogram glyph={Plug} size="lg" tone="skill" glyphSize={15} />
         <Stack direction="column" gap={0} grow gapCss="var(--space-3)">
@@ -297,7 +297,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
   {@const state = agentServerState(server, picked, pickedRead, language)}
   {@const weight = weightByName.get(server.name)}
   {@const origin = server.url === "" ? Terminal : Globe}
-  <ListItem active={activeKey === server.name} height="var(--size-52)" onclick={() => (selectedKey = server.name)}>
+  <ListItem flush active={activeKey === server.name} height="var(--size-52)" onclick={() => (selectedKey = server.name)}>
     <Stack direction="row" gap={3} align="center" paddingCss="0 var(--space-4)">
       <Monogram glyph={Plug} size="lg" tone="skill" glyphSize={15} />
       <Stack direction="column" gap={0} grow gapCss="var(--space-3)">
@@ -310,7 +310,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
           <Text size="caption" tone="di" truncate leading="tight">{serverHost(server)}</Text>
         </Stack>
       </Stack>
-      <Stack direction="column" gap={1} align="end" minWidthCss="max-content">
+      <Stack direction="column" gap={1} align="end" minWidthCss="max-content" fid="mcp-meta">
         <Stack direction="row" gap={0} gapCss="var(--space-3)">
           {#if server.defaultUse}
             <Monogram glyph={MessageSquare} glyphSize={8} size="mini" tone="avatar" title={t("mcp.available.defaults")} />
@@ -320,7 +320,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
           {/each}
         </Stack>
         {#if weight?.measured}
-          <Text size="xs" tone="mu" numeric wrap="nowrap">{t("mcp.tokens", { tokens: formatCount(language, weight.tokens) })}</Text>
+          <Text size="xs" tone="mu" numeric wrap="nowrap" fid="mcp-tokens">{t("mcp.tokens", { tokens: formatCount(language, weight.tokens) })}</Text>
         {/if}
       </Stack>
     </Stack>
@@ -520,7 +520,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 
   <Stack direction="row" gap={5} wrap align="start">
     <Stack direction="column" gap={2} basisCss="var(--size-380)">
-      <Select bind:value={picked} label={t("mcp.agents.label")} groups={agentGroups} />
+      <Select framed chevron bind:value={picked} label={t("mcp.agents.label")} groups={agentGroups} />
       <Stack direction="row" gap={2} align="center">
         <Stack direction="column" gap={0} grow>
           <SearchField bind:value={query} label={t("mcp.search.label")} placeholder={t("mcp.search.placeholder")} />

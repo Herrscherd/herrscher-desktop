@@ -29,7 +29,6 @@ const verdict = $derived(current === null ? null : verdictLook(snapshotVerdict(c
 <SettingsPage title={t("health.title")} description={t("health.intro")}>
   {#snippet actions()}
     <SettingsReload
-      label={t("health.refresh")}
       readAt={snapshot.readAt === null ? null : t("health.lastRead", { time: clockOfDay(snapshot.readAt, language) })}
       disabled={snapshot.pending || !daemonOnline}
       onreload={() => void snapshot.reload()}

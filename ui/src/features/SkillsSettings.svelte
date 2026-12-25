@@ -88,7 +88,6 @@ function sharingLabel(approved: boolean): string {
 <SettingsPage title={t("skills.title")} description={t("skills.intro")}>
   {#snippet actions()}
     <SettingsReload
-      label={t("skills.reload")}
       readAt={library.readAt === null ? null : t("skills.lastRead", { time: clockOfDay(library.readAt, language) })}
       disabled={!daemonOnline}
       onreload={() => void library.reload()}
@@ -166,10 +165,10 @@ function sharingLabel(approved: boolean): string {
                   </Stack>
                   <Text size="caption" tone="di" truncate dense>{skill.description}</Text>
                 </Stack>
-                <Stack direction="column" gap={1} align="end" minWidthCss="max-content">
+                <Stack direction="column" gap={1} align="end" minWidthCss="max-content" fid="skill-meta">
                   <Text size="xs" tone="di" dense wrap="nowrap">{originLabel(skill)}</Text>
                   {#if skill.lastSeen}
-                    <Text size="xs" tone="mu" numeric dense wrap="nowrap">{formatDateTime(language, skill.lastSeen)}</Text>
+                    <Text size="xs" tone="mu" numeric dense wrap="nowrap" fid="skill-date">{formatDateTime(language, skill.lastSeen)}</Text>
                   {/if}
                 </Stack>
               </Stack>
