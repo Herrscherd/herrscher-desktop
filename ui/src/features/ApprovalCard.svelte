@@ -1,7 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Chip, CircleAlert, LiveStatus, RequestCard, Shield, Spacer, Stack, Text, TextField } from "../lib/ui";
+import { Button, Chip, CircleAlert, Kbd, LiveStatus, RequestCard, Shield, Spacer, Stack, Text, TextField } from "../lib/ui";
 import type { ApprovalScope } from "../model/approval";
+import { approvesByKey } from "../model/approvalShortcut";
 import type { ApprovalRisk } from "../model/eventFrame";
 import { detailOrNoDetail, failureLead } from "../model/failure";
 import type { GatewayCheck } from "../model/gateways";
@@ -74,7 +75,16 @@ const noticeShown = $derived(noticeText !== null && noticeText !== "");
 function refuse() {
   onanswer("deny", reason);
 }
+
+function onkeydown(event: KeyboardEvent) {
+  if (!locked && !refusing && approvesByKey(event, event.target === document.body)) {
+    event.preventDefault();
+    onanswer("once", "");
+  }
+}
 </script>
+
+<svelte:window {onkeydown} />
 
 <RequestCard glyph={Shield} label={t("approval.title")} title={requestTitle} subject={approval.subject} deadline={expiryLabel}>
   {#snippet mark()}
@@ -93,11 +103,19 @@ function refuse() {
       <Button variant="danger" size="sm" disabled={locked} onclick={refuse}>{t("approval.denyConfirm")}</Button>
       <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = false)}>{t("approval.cancel")}</Button>
     {:else}
-      <Button variant="primary" size="sm" disabled={locked} onclick={() => onanswer("once", "")}>{t("approval.allow")}</Button>
-      <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("always", "")}>
-        {t(approval.tool === shellTool ? "approval.allowAlways.command" : "approval.allowAlways.action")}
+      <Button variant="primary" size="sm" disabled={locked} keyshortcuts="Enter" onclick={() => onanswer("once", "")}>
+        {t("approval.allow")}<Kbd decorative>↵</Kbd>
       </Button>
-      <Button variant="ghost" size="sm" disabled={locked} onclick={() => onanswer("session", "")}>{t("approval.allowSession")}</Button>
+      <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("always", "")}>
+        {#if approval.alwaysRule === undefined}
+          {t(approval.tool === shellTool ? "approval.allowAlways.command" : "approval.allowAlways.action")}
+        {:else}
+          {t("approval.allowAlways.rule")} <Text mono fontSize="var(--fs-11)" tone="fg">{approval.alwaysRule}</Text>
+        {/if}
+      </Button>
+      {#if approval.alwaysRule === undefined}
+        <Button variant="ghost" size="sm" disabled={locked} onclick={() => onanswer("session", "")}>{t("approval.allowSession")}</Button>
+      {/if}
       <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
       <Spacer />
       {#each gateways as gateway (gateway)}

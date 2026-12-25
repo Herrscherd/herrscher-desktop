@@ -155,6 +155,7 @@ export const sessionInterrupt = session.act("interrupt");
 export const sessionSetAccount = session.act("set-account", {
   params: { profile: text() },
 });
+export const sessionSetMode = session.act("set-mode", { params: { mode: text(true) } });
 export const sessionSetBudget = session.act("set-budget", {
   params: { "cost-cap": number() },
 });

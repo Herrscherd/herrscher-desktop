@@ -7,7 +7,7 @@ import { ArrowUp, Paperclip, Square } from "./icons";
 interface Props {
   value: string;
   label: string;
-  placeholder: string;
+  placeholder: string | Snippet;
   sendLabel: string;
   attachLabel: string;
   onattach: () => void;
@@ -19,6 +19,7 @@ interface Props {
   onsubmit: (text: string) => void;
   toolbar?: Snippet;
   status?: Snippet;
+  dictate?: Snippet | undefined;
   hint?: Snippet;
 }
 
@@ -37,15 +38,21 @@ let {
   onsubmit,
   toolbar,
   status,
+  dictate = undefined,
   hint,
 }: Props = $props();
 
-const ready = $derived(!disabled && !busy && value.trim().length > 0);
+let field = $state<HTMLTextAreaElement | undefined>(undefined);
+const blocked = $derived(disabled || busy);
+const plainPlaceholder = $derived(typeof placeholder === "string" ? placeholder : undefined);
 const stoppable = $derived(running && onstop !== undefined);
 
 function submit() {
-  if (ready) {
-    onsubmit(value.trim());
+  const text = value.trim();
+  if (text === "") {
+    field?.focus();
+  } else if (!blocked) {
+    onsubmit(text);
   }
 }
 
@@ -71,17 +78,23 @@ function onkeydown(event: KeyboardEvent) {
     submit();
   }}
 >
-  <textarea
-    class="field"
-    rows="1"
-    aria-label={label}
-    {placeholder}
-    {disabled}
-    bind:value
-    {onkeydown}
-  ></textarea>
+  <div class="entry">
+    {#if typeof placeholder !== "string" && value === ""}
+      <span class="lead" aria-hidden="true">{@render placeholder()}</span>
+    {/if}
+    <textarea
+      class="field"
+      rows="1"
+      aria-label={label}
+      placeholder={plainPlaceholder}
+      {disabled}
+      bind:value
+      bind:this={field}
+      {onkeydown}
+    ></textarea>
+  </div>
   <div class="bar">
-    <IconButton glyph={Paperclip} label={attachLabel} disabled={disabled || busy} onclick={onattach} />
+    <IconButton glyph={Paperclip} label={attachLabel} disabled={blocked} onclick={onattach} />
     {#if toolbar}
       {@render toolbar()}
     {/if}
@@ -89,13 +102,14 @@ function onkeydown(event: KeyboardEvent) {
     {#if status}
       {@render status()}
     {/if}
+    {@render dictate?.()}
     {#if stoppable}
       {#if hint}
         <span class="hint">{@render hint()}</span>
       {/if}
       <IconButton glyph={Square} label={stopLabel} variant="stop" onclick={() => onstop?.()} />
     {:else}
-      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={!ready} />
+      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={blocked} />
     {/if}
   </div>
 </form>
@@ -118,6 +132,23 @@ function onkeydown(event: KeyboardEvent) {
 
   .disabled {
     opacity: 0.6;
+  }
+
+  .entry {
+    position: relative;
+    display: grid;
+  }
+
+  .lead {
+    position: absolute;
+    inset: 0;
+    padding: var(--space-11) var(--space-14) var(--space-4);
+    overflow: hidden;
+    color: var(--di);
+    font: var(--fs-13-5) / 1.45 var(--font);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   .field {

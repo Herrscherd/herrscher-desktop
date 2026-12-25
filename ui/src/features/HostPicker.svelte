@@ -1,15 +1,17 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Icon, Listbox, ListboxOption, Picker, Stack, Text } from "../lib/ui";
-import { Server } from "../lib/ui/icons";
+import { type IconGlyph, Server } from "../lib/ui/icons";
 import { type HostRow, isHostMissing, localHostName } from "../model/hosts";
 
 interface Props {
   value?: string;
   hosts: HostRow[];
+  glyph?: IconGlyph;
+  localName?: string | undefined;
 }
 
-let { value = $bindable(""), hosts }: Props = $props();
+let { value = $bindable(""), hosts, glyph = Server, localName = undefined }: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
@@ -21,7 +23,7 @@ function optionId(index: number): string {
 }
 
 const missing = $derived(isHostMissing(value, hosts));
-const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
+const triggerLabel = $derived(value === "" ? (localName ?? t("newSession.hostLocal")) : value);
 </script>
 
 <Picker
@@ -35,7 +37,7 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
   align="start"
 >
   {#snippet content()}
-    <Icon glyph={Server} size={13} />
+    <Icon {glyph} size={13} />
     <Text tone={missing ? "err" : "mu"} size="sm" truncate>{triggerLabel}</Text>
     {#if missing}
       <Text tone="err" size="xs">{t("newSession.hostUnavailable")}</Text>
