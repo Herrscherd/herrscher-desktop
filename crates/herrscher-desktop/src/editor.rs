@@ -107,18 +107,18 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_to_the_next_editor_when_one_is_not_installed() {
+    fn falls_back_to_the_next_editor_when_one_is_not_installed() -> Result<(), EditorError> {
         let mut tried = Vec::new();
-        let outcome = launch_first(|editor| {
+        launch_first(|editor| {
             tried.push(editor.to_owned());
             if editor == "zed" {
                 Ok(())
             } else {
                 Err(missing())
             }
-        });
-        assert!(matches!(outcome, Ok(())));
+        })?;
         assert_eq!(tried, ["code", "cursor", "zed"]);
+        Ok(())
     }
 
     #[test]

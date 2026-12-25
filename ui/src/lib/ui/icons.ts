@@ -63,7 +63,7 @@ export {
   CircleQuestionMark,
   CircleX,
   Clock,
-  CodeXml,
+  Code as CodeGlyph,
   Coins,
   Compass,
   Copy,

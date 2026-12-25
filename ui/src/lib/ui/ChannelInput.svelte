@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import AttachGlyph from "./AttachGlyph.svelte";
 import IconButton from "./IconButton.svelte";
-import { ArrowUp, Paperclip } from "./icons";
+import { ArrowUp } from "./icons";
 
 interface Props {
   value: string;
@@ -39,7 +40,7 @@ function submit(event: SubmitEvent) {
       {/if}
       <input class="field" type="text" autocomplete="off" aria-label={label} {disabled} bind:value bind:this={field} />
     </div>
-    <IconButton size="sm" glyph={Paperclip} glyphSize={14} label={attachLabel} disabled={blocked} onclick={onattach} />
+    <IconButton size="sm" glyph={AttachGlyph} glyphSize={14} label={attachLabel} disabled={blocked} onclick={onattach} />
     <IconButton type="submit" variant="send" glyph={ArrowUp} glyphSize={14} strokeWidth={2.25} label={sendLabel} disabled={blocked} />
   </div>
 </form>

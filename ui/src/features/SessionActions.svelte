@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
-import { CodeXml, Ellipsis, IconButton, PanelRight, PanelRightOpen, Separator, SquareTerminal, Stack } from "../lib/ui";
+import { CodeGlyph, Ellipsis, IconButton, PanelRight, PanelRightOpen, Separator, SquareTerminal, Stack } from "../lib/ui";
 import { editableFolder, openInEditor } from "../model/editor";
 import { terminalCommand } from "../model/follow";
 import { settingsRoute } from "../model/registry";
@@ -69,7 +69,7 @@ async function edit(path: string) {
   onclick={() => surfaces.toggle()}
 />
 {#if folder !== null}
-  <IconButton glyph={CodeXml} label={t("follow.editor")} onclick={() => edit(folder)} />
+  <IconButton glyph={CodeGlyph} label={t("follow.editor")} onclick={() => edit(folder)} />
 {/if}
 <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
 <IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />

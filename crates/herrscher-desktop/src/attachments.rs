@@ -242,7 +242,7 @@ mod tests {
             .write(true)
             .open(&source)?
             .set_len(MOST_BYTES)?;
-        assert!(matches!(stage(&source, &staging), Ok(_)));
+        assert!(matches!(stage(&source, &staging), Ok(staged) if staged.name == "journal.log"));
         fs::File::options()
             .write(true)
             .open(&source)?
