@@ -3,7 +3,7 @@ import { callOf, type VerbCall } from "../verbs/call";
 import { sessionResume, worktreeDelete, worktreeDeleteBranch } from "../verbs/catalog";
 import { family, text as textParam } from "../verbs/declare";
 import type { Session } from "./sessions";
-import { decodeJson, isRow, text, textList } from "./wire";
+import { decodeJson, instant, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
   path: string;
@@ -98,7 +98,7 @@ export function parseBranches(json: string): BranchList | null {
     checkedOut: textList(decoded, "checkedOut"),
     local: local.filter((branch): branch is LocalBranch => branch !== null),
     acceptsBranchName: decoded.acceptsBranchName === true ? true : undefined,
-    fetchedAt: nullableCount(decoded.fetchedAt) ?? undefined,
+    fetchedAt: instant(decoded, "fetchedAt") ?? undefined,
   };
 }
 

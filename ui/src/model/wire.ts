@@ -17,6 +17,11 @@ export function text(row: Row, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
+export function instant(row: Row, key: string): number | null {
+  const milliseconds = Date.parse(text(row, key));
+  return Number.isNaN(milliseconds) ? null : milliseconds;
+}
+
 export function textList(row: Row, key: string): string[] {
   const value = row[key];
   return Array.isArray(value)

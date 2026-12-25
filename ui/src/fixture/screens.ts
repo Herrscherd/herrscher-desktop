@@ -608,7 +608,7 @@ const branchChoices = {
   current: "",
   default: "origin/master",
   acceptsBranchName: true,
-  fetchedAt: nowSeconds - 180,
+  fetchedAt: minutesAgo(3),
   checkedOut: [freeBranch, usedBranch],
   local: [
     localBranch(freeBranch, 50, { checkedOut: true, ahead: 2 }),

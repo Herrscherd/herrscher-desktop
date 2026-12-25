@@ -150,7 +150,7 @@ const freshness = $derived.by(() => {
   }
   return t("newSession.baseFresh", {
     base: withoutRemote(list.default, list),
-    ago: agoText(list.fetchedAt * 1000, workspace.now, t),
+    ago: agoText(list.fetchedAt, workspace.now, t),
   });
 });
 const notice = $derived(launchFailure ?? listingFailure ?? choices.failure);

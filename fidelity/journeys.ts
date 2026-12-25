@@ -212,7 +212,7 @@ const journeys: Journey[] = [
     "un réglage de la nouvelle session annonce son nom et sa valeur en français",
     async (page) => {
       await open(page, "NouvelleSessionBranche");
-      await button(page, "suivre sur : app, Discord #state-legacy").waitFor();
+      await button(page, "suivre sur : app, Discord #state").waitFor();
       await page.getByRole("button", { name: /^Approbations : / }).waitFor();
     },
   ],

@@ -12,7 +12,7 @@ import {
 import { family } from "../verbs/declare";
 import { formatMemory, formatMemoryFigure } from "./format";
 import { elapsedSince, elapsedText } from "./time";
-import { decodeJson, isRow, type Row, text, textList } from "./wire";
+import { decodeJson, instant, isRow, type Row, text, textList } from "./wire";
 
 export const localHostName = "local";
 
@@ -43,11 +43,6 @@ export type HostState = "online" | "offline" | "keyChanged" | "unchecked" | "che
 export type HostTone = "ok" | "err" | "di" | "fg";
 
 const noHostsReply = "null";
-
-function instant(row: Row, key: string): number | null {
-  const milliseconds = Date.parse(text(row, key));
-  return Number.isNaN(milliseconds) ? null : milliseconds;
-}
 
 function finiteNumber(row: Row, key: string): number | null {
   const value = row[key];

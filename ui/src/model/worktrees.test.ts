@@ -131,6 +131,13 @@ describe("parseBranches", () => {
     });
   });
 
+  it("reads when the repository was last fetched, and nothing when it never was", () => {
+    const fetchedAt = (reply: object) => parseBranches(JSON.stringify(reply))?.fetchedAt;
+    expect(fetchedAt({ fetchedAt: "2026-12-25T16:04:08Z" })).toBe(Date.UTC(2026, 11, 25, 16, 4, 8));
+    expect(fetchedAt({})).toBeUndefined();
+    expect(fetchedAt({ fetchedAt: "hier" })).toBeUndefined();
+  });
+
   it("keeps empty current and default when detached or unresolved", () => {
     expect(
       parseBranches(JSON.stringify({ project: "p", current: "", default: "", checkedOut: [] })),
