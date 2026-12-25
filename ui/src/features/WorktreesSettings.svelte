@@ -204,9 +204,13 @@ async function reloadAll() {
         </Stack>
       {/if}
       {#if compact}
-        {@render sessionCell(worktree)}
-        {@render stateChip(worktree)}
-        {@render actionCell(worktree)}
+        <Stack direction="column" gap={1} paddingCss="0 0 0 var(--space-22)">
+          {@render sessionCell(worktree)}
+          <Stack direction="row" gap={2} align="center" justify="between">
+            {@render stateChip(worktree)}
+            {@render actionCell(worktree)}
+          </Stack>
+        </Stack>
       {/if}
     </Stack>
   {:else if key === "session"}
@@ -254,7 +258,7 @@ async function reloadAll() {
         {#each repos as repo (repo.repo)}
           {@const filter = filters[repo.repo] ?? "all"}
           {@const visible = repo.rows.filter((worktree) => worktreeMatches(worktree, filter))}
-          <Card label={repo.repo} bare>
+          <Card label={repo.repo} bare clip>
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
                 <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize="var(--fs-8)" />
