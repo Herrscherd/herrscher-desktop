@@ -41,7 +41,7 @@ function submit(event: SubmitEvent) {
       <input class="field" type="text" autocomplete="off" aria-label={label} {disabled} bind:value bind:this={field} />
     </div>
     <IconButton size="sm" glyph={AttachGlyph} glyphSize={14} label={attachLabel} disabled={blocked} onclick={onattach} />
-    <IconButton type="submit" variant="send" glyph={ArrowUp} glyphSize={14} strokeWidth={2.25} label={sendLabel} disabled={blocked} />
+    <IconButton type="submit" variant="send" glyph={ArrowUp} glyphSize={14} label={sendLabel} disabled={blocked} />
   </div>
 </form>
 

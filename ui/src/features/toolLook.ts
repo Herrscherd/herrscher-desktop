@@ -1,10 +1,10 @@
 import type { MessageKey } from "../i18n";
 import {
-  BookOpen,
   Bot,
   FileDiff,
   FileText,
   type IconGlyph,
+  OpenBookGlyph,
   Pencil,
   Search,
   Split,
@@ -46,7 +46,7 @@ const looks = new Map<string, ToolLook>([
     "Read",
     {
       glyph: FileText,
-      stepGlyph: BookOpen,
+      stepGlyph: OpenBookGlyph,
       verb: "tool.read",
       request: "approval.request.read",
       folded: { key: "tool.readMany", countOf: filesRead, names: true },

@@ -26,7 +26,7 @@ const journeys: Journey[] = [
     "le fil d'un sous-agent mène à sa lignée, qui ramène dans la session",
     async (page) => {
       await open(page, "SubagentsFil");
-      await button(page, "Voir la lignée").click();
+      await button(page, "inventaire-tui, voir la lignée").click();
       await button(page, "Ramener dans la session").click();
       await page.getByLabel("Message à la session", { exact: true }).waitFor({ state: "visible" });
     },
@@ -42,7 +42,7 @@ const journeys: Journey[] = [
       await thread.waitFor({ state: "detached" });
       await sidebar(page).getByRole("searchbox").fill("inventaire");
       await thread.click();
-      await button(page, "Voir la lignée").waitFor({ state: "visible" });
+      await button(page, "inventaire-tui, voir la lignée").waitFor({ state: "visible" });
     },
   ],
   [

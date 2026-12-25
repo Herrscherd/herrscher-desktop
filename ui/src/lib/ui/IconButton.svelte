@@ -7,7 +7,6 @@ interface Props {
   label: string;
   size?: "sm" | "md";
   glyphSize?: 11 | 12 | 14 | 15 | 16 | undefined;
-  strokeWidth?: 1.75 | 2.25;
   active?: boolean;
   expanded?: boolean | undefined;
   controls?: string | undefined;
@@ -24,7 +23,6 @@ let {
   label,
   size = "md",
   glyphSize = undefined,
-  strokeWidth = 1.75,
   active = false,
   expanded,
   controls,
@@ -54,7 +52,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   {disabled}
   {onclick}
 >
-  <Icon {glyph} size={glyphSize ?? defaultGlyphSize} {strokeWidth} />
+  <Icon {glyph} size={glyphSize ?? defaultGlyphSize} strokeWidth={variant === "send" ? 2.25 : 1.75} />
 </button>
 
 <style>

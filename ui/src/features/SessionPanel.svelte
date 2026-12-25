@@ -83,7 +83,7 @@ const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 const pullRequestSummary = $derived(pullRequest?.kind === "loaded" ? { number: pullRequest.pr.number, draft: pullRequest.pr.draft } : null);
-const hostName = $derived(session.host === "" ? t("session.hostLocal") : session.host);
+const hostName = $derived(session.host === "" ? t("composer.hostLocal") : session.host);
 const hostText = $derived(session.worktree === "" ? hostName : t("panel.hostWorktree", { host: hostName }));
 const listedChecks = $derived(listedChecksOf(session));
 const memoryText = $derived(injectedMemoryText(workspace.transcript.memoryItems, language, t));

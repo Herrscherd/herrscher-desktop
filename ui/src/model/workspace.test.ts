@@ -1348,6 +1348,18 @@ describe("Workspace notifications", () => {
       expect(workspace.toastView.shown).toHaveLength(1);
     });
 
+    it("always toasts a finished turn of a followed thread, muted category and open screen included", async () => {
+      workspace.mutedNotices = ["turn.finished"];
+      workspace.toggleFollowedThread(sessionName);
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
+      workspace.toggleFollowedThread(sessionName);
+      appFollows[0]?.emit(turnDone(sessionName, 5));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
+    });
+
     it("follows the app-wide feed once, and again after the daemon comes back", async () => {
       await workspace.refresh();
       await workspace.refresh();
@@ -2656,6 +2668,35 @@ describe("Workspace granted approvals today", () => {
     scriptedReplies["approve granted"] = replyWith('{"granted":2}');
     await workspace.answerApproval(approval, "session");
     expect(workspace.grantedToday).toBe(2);
+  });
+});
+
+describe("Workspace settings of a running session", () => {
+  beforeEach(async () => {
+    await workspace.refresh();
+    daemon.runCommand.mockClear();
+  });
+
+  it("shows the mode the daemon holds after a change, not the one asked for", async () => {
+    outcomes["set-mode"] = refusedWith("mode refusé");
+    outcomes["get-mode"] = replyWith("ask\n");
+    await workspace.setSessionMode(sessionName, "bypass");
+    expect(commandCalls("set-mode")).toHaveLength(1);
+    expect(workspace.sessionModes).toEqual({ [sessionName]: "ask" });
+    expect(workspace.sendNotices[sessionName]).toMatchObject({
+      kind: "refused",
+      reason: "mode refusé",
+    });
+  });
+
+  it("lists the sessions again only once the move is accepted", async () => {
+    outcomes.move = refusedWith("hôte injoignable");
+    await workspace.moveSession(sessionName, "atelier");
+    expect(listCalls()).toBe(0);
+    expect(workspace.sendNotices[sessionName]).toMatchObject({ reason: "hôte injoignable" });
+    outcomes.move = accepted;
+    await workspace.moveSession(sessionName, "atelier");
+    expect(listCalls()).toBe(1);
   });
 });
 

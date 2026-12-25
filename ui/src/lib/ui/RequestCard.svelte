@@ -34,9 +34,9 @@ let { glyph, label, title, subject = "", deadline, mark = undefined, actions, ch
 <style>
   .request {
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent);
+    border: 1px solid var(--request-edge);
     border-radius: 10px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 5%, transparent), transparent 60%), var(--card);
+    background: linear-gradient(180deg, var(--request-wash), transparent 60%), var(--card);
   }
 
   .head {
@@ -54,8 +54,8 @@ let { glyph, label, title, subject = "", deadline, mark = undefined, actions, ch
     width: 28px;
     height: 28px;
     border-radius: 7px;
-    background: color-mix(in srgb, var(--warn) 8%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 25%, transparent);
+    background: var(--request-tile);
+    box-shadow: inset 0 0 0 1px var(--request-tile-edge);
     color: var(--warn);
   }
 

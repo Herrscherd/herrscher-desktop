@@ -65,12 +65,12 @@ describe("replyBlocks", () => {
 
   it("places each table where the text had got to", () => {
     const blocks = replyBlocks("Avant. Après.", [{ offset: 6, table }], markdownBlocks);
-    expect(blocks.map((block) => block.kind)).toEqual(["paragraph", "table", "paragraph"]);
+    expect(blocks.map((block) => block.kind)).toEqual(["text", "table", "text"]);
   });
 
   it("adds no empty paragraph around a table that ends the reply", () => {
     const blocks = replyBlocks("Avant.", [{ offset: 6, table }], markdownBlocks);
-    expect(blocks.map((block) => block.kind)).toEqual(["paragraph", "table"]);
+    expect(blocks.map((block) => block.kind)).toEqual(["text", "table"]);
   });
 
   it("turns a written table into the same shape, its check marks into flags", () => {

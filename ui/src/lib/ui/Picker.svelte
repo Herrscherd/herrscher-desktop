@@ -15,8 +15,7 @@ interface Props {
   width?: number;
   flush?: boolean;
   chevron?: boolean;
-  chevronSize?: 12 | 14;
-  variant?: "secondary" | "ghost" | "ghostText";
+  variant?: "secondary" | "ghost";
   disabled?: boolean;
   triggerGap?: 4 | 5 | 6 | undefined;
   align?: "start" | "end";
@@ -36,7 +35,6 @@ let {
   width,
   flush = false,
   chevron = true,
-  chevronSize = 14,
   variant = "secondary",
   disabled = false,
   triggerGap = undefined,
@@ -134,7 +132,7 @@ function onwindowkeydown(event: KeyboardEvent) {
         expanded={open}
         popup="dialog"
         iconEnd={chevron ? ChevronDown : undefined}
-        iconEndSize={chevronSize}
+        iconEndSize={12}
         gap={triggerGap}
         onclick={toggle}
       >

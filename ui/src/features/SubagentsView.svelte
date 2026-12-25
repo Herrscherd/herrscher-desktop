@@ -2,6 +2,7 @@
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
+  Bell,
   Button,
   Card,
   ChannelHead,
@@ -12,7 +13,6 @@ import {
   Hash,
   Icon,
   IconButton,
-  ListTree,
   MessageSquare,
   Pane,
   PanelLeft,
@@ -26,6 +26,7 @@ import {
   Step,
   Text,
   ThreadAside,
+  ThreadSplit,
   TypingLine,
   Unplug,
   X,
@@ -58,7 +59,7 @@ import SalonsColumn from "./SalonsColumn.svelte";
 import SessionActions from "./SessionActions.svelte";
 import SessionTranscript from "./SessionTranscript.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
-import { toolAccessWords } from "./status";
+import { shortToolAccessWords, toolAccessWords } from "./status";
 import ThreadStateChip from "./ThreadStateChip.svelte";
 
 interface Props {
@@ -152,18 +153,22 @@ const focusFacts = $derived.by(() => {
   const percent = contextPercent(focus);
   const cost = focusSession?.usage?.cost ?? 0;
   return [
-    modelNames.get(focus) ?? "",
-    percent === null ? "" : t("composer.contextGauge", { percent }),
-    cost > 0 ? formatDollars(language, cost) : "",
-  ].filter((fact) => fact !== "");
+    { text: modelNames.get(focus) ?? "", numeric: false },
+    { text: percent === null ? "" : t("composer.contextGauge", { percent }), numeric: false },
+    { text: cost > 0 ? formatDollars(language, cost) : "", numeric: true },
+  ].filter((fact) => fact.text !== "");
 });
 const focusTools = $derived.by(() => {
   const count = focusSession?.usage?.toolCalls ?? 0;
-  if (count === 0) {
-    return "";
-  }
-  return t(count === 1 ? "subagents.calls.one" : "subagents.calls.many", { count });
+  const access = focusSession?.toolAccess ?? null;
+  return [
+    count === 0 ? "" : t(count === 1 ? "thread.tools.one" : "thread.tools.many", { count }),
+    access === null ? "" : t(shortToolAccessWords[access]),
+  ]
+    .filter((part) => part !== "")
+    .join(", ");
 });
+const focusFollowed = $derived(workspace.followedThreads.has(focus));
 const now = $derived(workspace.daemonNow ?? workspace.now);
 const linkStates = $derived(followed.map((name) => salon.links[name]));
 const principalState = $derived(
@@ -327,49 +332,61 @@ onDestroy(() => salon.close());
           />
         </SidePanel>
       {:else if threadShown && focusSession !== null}
-        <Stack direction="column" grow gapCss="normal">
-          {#if parentSession !== null}
-            <SessionTranscript
-              {workspace}
-              {registry}
-              session={parentSession}
-              account={parentSession.account !== ""
-                ? parentSession.account
-                : defaultAccountOf(workspace.health.snapshot, parentSession.agent)}
-              model={modelNames.get(parent) ?? ""}
-              effort={effortText(parentInfo?.effort ?? "", t)}
-              placeholder={t("composer.placeholderThreads")}
-              asThreads
-              onthread={(name) => onfil(parent, name)}
-            />
-          {/if}
-        </Stack>
-        <ThreadAside
-          glyph={Hash}
-          color={paints.get(focus)?.color}
-          title={focus}
-          subtitle={focusBanner}
-        >
-          {#snippet actions()}
-            <ThreadStateChip state={focusState} />
-            {#if focusState === "working"}
-              <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
+        <ThreadSplit>
+          {#snippet conversation()}
+            {#if parentSession !== null}
+              <SessionTranscript
+                {workspace}
+                {registry}
+                session={parentSession}
+                account={parentSession.account !== ""
+                  ? parentSession.account
+                  : defaultAccountOf(workspace.health.snapshot, parentSession.agent)}
+                model={modelNames.get(parent) ?? ""}
+                effort={effortText(parentInfo?.effort ?? "", t)}
+                asThreads
+                onthread={(name) => onfil(parent, name)}
+              />
             {/if}
-            <IconButton glyph={ListTree} size="sm" glyphSize={14} label={t("subagents.openLineage")} onclick={() => onlignee(parent, focus)} />
-            <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
           {/snippet}
-          {#snippet facts()}
-            {@const face = faceOf(focus)}
-            <SpeakerAvatar letter={face.letter} fill={face.fill} size={16} />
-            {#each focusFacts as fact, index (index)}
-              {#if index > 0}<Text size="caption" tone="di">·</Text>{/if}
-              <Text size="caption" tone={index === 0 ? "mu" : "di"} numeric>{fact}</Text>
-            {/each}
-            <Spacer />
-            {#if focusTools !== ""}<Text size="caption" tone="di" numeric>{focusTools}</Text>{/if}
+          {#snippet thread()}
+            <ThreadAside
+              glyph={Hash}
+              color={paints.get(focus)?.color}
+              title={focus}
+              subtitle={focusBanner}
+              openLabel={t("subagents.openLineage", { name: focus })}
+              onopen={() => onlignee(parent, focus)}
+            >
+              {#snippet actions()}
+                <ThreadStateChip state={focusState} />
+                <IconButton
+                  glyph={Bell}
+                  size="sm"
+                  glyphSize={14}
+                  label={focusFollowed ? t("thread.unfollow") : t("thread.follow")}
+                  active={focusFollowed}
+                  onclick={() => workspace.toggleFollowedThread(focus)}
+                />
+                {#if focusState === "working"}
+                  <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
+                {/if}
+                <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
+              {/snippet}
+              {#snippet facts()}
+                {@const face = faceOf(focus)}
+                <SpeakerAvatar letter={face.letter} fill={face.fill} size={16} />
+                {#each focusFacts as fact, index (index)}
+                  {#if index > 0}<Text size="caption" tone="di">·</Text>{/if}
+                  <Text size="caption" tone={index === 0 ? "mu" : "di"} numeric={fact.numeric}>{fact.text}</Text>
+                {/each}
+                <Spacer />
+                {#if focusTools !== ""}<Text size="caption" tone="di">{focusTools}</Text>{/if}
+              {/snippet}
+              {@render threadFeed(focus)}
+            </ThreadAside>
           {/snippet}
-          {@render threadFeed(focus)}
-        </ThreadAside>
+        </ThreadSplit>
       {:else}
         <SalonsColumn
           rows={threads}

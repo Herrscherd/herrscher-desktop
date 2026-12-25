@@ -50,10 +50,12 @@ let { label, name, letter, fill, ink, mark = null, text }: Props = $props();
   }
 
   .text {
-    max-width: 300px;
+    display: -webkit-box;
+    max-width: min(300px, 66%);
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
   }
 </style>

@@ -52,7 +52,7 @@ async function confirm(close: () => void) {
 <Picker
   variant="ghost"
   label={t("newSession.host")}
-  triggerLabel={t("panel.changeHostOf", { host: session.host === "" ? t("session.hostLocal") : session.host })}
+  triggerLabel={t("panel.changeHostOf", { host: session.host === "" ? t("composer.hostLocal") : session.host })}
   bind:open
   width={300}
   chevron={false}

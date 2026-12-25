@@ -42,6 +42,9 @@ let {
   hint,
 }: Props = $props();
 
+const narrowestWithStatus = 520;
+let width = $state(0);
+const roomy = $derived(width === 0 || width >= narrowestWithStatus);
 let field = $state<HTMLTextAreaElement | undefined>(undefined);
 const blocked = $derived(disabled || busy);
 const plainPlaceholder = $derived(typeof placeholder === "string" ? placeholder : undefined);
@@ -73,6 +76,7 @@ function onkeydown(event: KeyboardEvent) {
 <form
   class="composer"
   class:disabled
+  bind:clientWidth={width}
   onsubmit={(event) => {
     event.preventDefault();
     submit();
@@ -99,12 +103,12 @@ function onkeydown(event: KeyboardEvent) {
       {@render toolbar()}
     {/if}
     <span class="push"></span>
-    {#if status}
+    {#if status && roomy}
       {@render status()}
     {/if}
     {@render dictate?.()}
     {#if stoppable}
-      {#if hint}
+      {#if hint && roomy}
         <span class="hint">{@render hint()}</span>
       {/if}
       <IconButton glyph={Square} label={stopLabel} variant="stop" onclick={() => onstop?.()} />

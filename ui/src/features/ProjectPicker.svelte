@@ -24,7 +24,6 @@ const chosenMark = $derived(projectMarkOf(value, projects));
 </script>
 
 <Picker
-  chevronSize={12}
   label={t("newSession.project")}
   triggerLabel={triggerLabel}
   bind:open

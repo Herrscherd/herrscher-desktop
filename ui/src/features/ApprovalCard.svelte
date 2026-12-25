@@ -110,8 +110,7 @@ function onkeydown(event: KeyboardEvent) {
         {#if approval.alwaysRule === undefined}
           {t(approval.tool === shellTool ? "approval.allowAlways.command" : "approval.allowAlways.action")}
         {:else}
-          {t("approval.allowAlways.rule")}
-          <Text size="xs" mono>{approval.alwaysRule}</Text>
+          {t("approval.allowAlways.rule")} <Text mono fontSize="var(--fs-11)" tone="tx">{approval.alwaysRule}</Text>
         {/if}
       </Button>
       {#if approval.alwaysRule === undefined}

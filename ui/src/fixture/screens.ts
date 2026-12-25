@@ -413,6 +413,9 @@ function sessionListReplies(rows: readonly SessionRow[]): Record<string, string>
     "session list --json": JSON.stringify(rows),
     "session overview": JSON.stringify(rows.map(overviewOf)),
     "session info": JSON.stringify(rows.map(infoOf)),
+    ...Object.fromEntries(
+      rows.map((row) => [`session get-mode --name=${row.name}`, "accept-edits"]),
+    ),
   };
 }
 

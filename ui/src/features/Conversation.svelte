@@ -213,7 +213,6 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
       {account}
       model={modelLabelOf(models.items, session.agent, selectedInfo?.model ?? "")}
       effort={effortText(selectedInfo?.effort ?? "", t)}
-      placeholder={t("composer.guide")}
       onthread={(name) => registry.open(subagentsRoute(session.name, name, "fil"))}
       {notices}
     />
