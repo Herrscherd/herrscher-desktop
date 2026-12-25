@@ -802,6 +802,7 @@ const reviewedCommits = {
 
 function protocolGitReplies(name: string): Record<string, string> {
   return {
+    [`session pr show --name=${name} --json`]: JSON.stringify({ recorded: false }),
     [`session git --name=${name} --json`]: JSON.stringify({
       branch: "feat/protocol-schema",
       base: "master",
@@ -1373,8 +1374,8 @@ const mainDetails: Record<string, Partial<FleetSession>> = {
 const mainReplies: Record<string, string> = {
   ...threadReplies,
   ...fleetReplies(withDetails(mainDetails)),
-  ...pendingPullRequestReplies,
   ...protocolGitReplies(mainSession),
+  ...pendingPullRequestReplies,
 };
 
 const unavailableGit = `session git --name=${mainSession} --json`;

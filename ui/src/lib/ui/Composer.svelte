@@ -113,7 +113,7 @@ function onkeydown(event: KeyboardEvent) {
       {/if}
       <IconButton glyph={Square} label={stopLabel} variant="stop" onclick={() => onstop?.()} />
     {:else}
-      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" strokeWidth={2.25} disabled={blocked} />
+      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={blocked} />
     {/if}
   </div>
 </form>
