@@ -62,6 +62,20 @@ describe("foldEvent", () => {
     expect(fold([done]).entries).toMatchObject([{ kind: "tool", added: 96 }]);
   });
 
+  it("keeps a table where the answer had got to, through the final reply", () => {
+    const block = { type: "hx.table", title: "", columns: ["a"], rows: [["1"]] };
+    const opening = [
+      { t: "human", text: "hi", seq: 1 },
+      { t: "chunk", text: "Avant.", block, seq: 2 },
+      { t: "chunk", text: " Après.", block, seq: 3 },
+    ];
+    const placed = [{ offset: 6 }, { offset: 13 }];
+    expect(fold(opening).entries[1]).toMatchObject({ tables: placed });
+    expect(
+      fold([...opening, { t: "reply", text: "Avant. Après.", done: true, seq: 4 }]).entries[1],
+    ).toMatchObject({ done: true, tables: placed });
+  });
+
   it("replaces the streamed text with the final reply", () => {
     const transcript = fold([
       { t: "human", text: "hi", seq: 1 },

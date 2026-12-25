@@ -355,6 +355,7 @@ describe("typed payloads", () => {
       session: "",
       seq: 0,
       text: "",
+      table: null,
     });
   });
 
@@ -557,5 +558,12 @@ describe("the lines a tool changed", () => {
   it("stay absent when the daemon does not count them", () => {
     expect(toolOf({})).not.toHaveProperty("added");
     expect(toolOf({ added: "96" })).not.toHaveProperty("added");
+  });
+
+  it("reads where a tool looked and how much it brought back", () => {
+    const measures = { paths: ["desktop/", "gateways/"], results: 38, files: 10, lines: 412 };
+    expect(toolOf(measures)).toMatchObject(measures);
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("paths");
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("results");
   });
 });

@@ -2,6 +2,7 @@ import { type AgentPaint, agentPaints } from "./channel";
 import { type BadgeKind, type SessionSignals, sessionBadge } from "./groups";
 import type { Session } from "./sessions";
 import { lastFlags, subagentTree } from "./subagents";
+import { type Elapsed, elapsedSince } from "./time";
 import type { Block } from "./transcript";
 
 export type ThreadState = Exclude<BadgeKind, "idle"> | "ready" | "done";
@@ -54,11 +55,9 @@ export function hasThread(row: ThreadRow): boolean {
   return isLive(row.state) || hasSpoken(row.session);
 }
 
-export function threadElapsedMs(row: ThreadRow, daemonNow: number | null): number | null {
-  const startedAt = row.session.usage?.startedAt ?? null;
-  return !isLive(row.state) || startedAt === null || daemonNow === null
-    ? null
-    : Math.max(0, daemonNow - startedAt);
+export function lastSpokeSince(session: Session, daemonNow: number | null): Elapsed | null {
+  const spokeAt = session.usage?.lastReplyAt;
+  return spokeAt === undefined || daemonNow === null ? null : elapsedSince(spokeAt, daemonNow);
 }
 
 export interface LaunchPoints {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitsEvenColumns, inlineRuns, isCheck, markdownBlocks, type TableBlock } from "./markdown";
+import { inlineRuns, isCheck, markdownBlocks } from "./markdown";
 
 describe("inlineRuns", () => {
   it("returns the whole text as one run when there is no marker", () => {
@@ -77,34 +77,5 @@ describe("isCheck", () => {
 
   it.each(["", "oui", "✓ garder", "✗"])("leaves %j as text", (cell) => {
     expect(isCheck(cell)).toBe(false);
-  });
-});
-
-describe("fitsEvenColumns", () => {
-  const table = (header: string[], ...rows: string[][]): TableBlock => ({
-    kind: "table",
-    title: "",
-    header,
-    rows,
-  });
-
-  it("shares the width when only the first column may be long", () => {
-    expect(
-      fitsEvenColumns(table(["Message", "App"], ["`legacy.status_version_one1`", "retirer"])),
-    ).toBe(true);
-  });
-
-  it("measures the text without its marks", () => {
-    expect(fitsEvenColumns(table(["Message", "App"], ["a", "**douze lettres**"]))).toBe(false);
-    expect(fitsEvenColumns(table(["Message", "App"], ["a", "**douze lettre**"]))).toBe(true);
-  });
-
-  it.each([
-    ["a single column", table(["Message"], ["a"])],
-    ["a long header", table(["Message", "Verdict détaillé"], ["a", "b"])],
-    ["a long first cell", table(["Message", "App"], ["a".repeat(29), "b"])],
-    ["too many columns", table(["a", "b", "c", "d", "e", "f"])],
-  ])("lets the content decide for %s", (_, wide) => {
-    expect(fitsEvenColumns(wide)).toBe(false);
   });
 });

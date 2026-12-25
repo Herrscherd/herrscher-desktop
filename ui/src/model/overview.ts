@@ -19,6 +19,7 @@ export interface Approval {
   tool: string;
   subject: string;
   ageMs: number;
+  alwaysRule?: string;
 }
 
 const nanosecondsPerMillisecond = 1_000_000;
@@ -99,6 +100,7 @@ export function parseOverview(json: string): Map<string, Overview> | null {
 function parseApprovalRow(row: Record<string, unknown>): Approval | null {
   const id = text(row, "id");
   const session = text(row, "session");
+  const alwaysRule = text(row, "always_rule");
   if (id === "" || session === "") {
     return null;
   }
@@ -108,6 +110,7 @@ function parseApprovalRow(row: Record<string, unknown>): Approval | null {
     tool: text(row, "tool"),
     subject: text(row, "subject"),
     ageMs: numberOf(row, "age") / nanosecondsPerMillisecond,
+    ...(alwaysRule === "" ? {} : { alwaysRule }),
   };
 }
 

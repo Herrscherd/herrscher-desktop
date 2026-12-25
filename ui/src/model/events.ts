@@ -1,4 +1,5 @@
-import type { EventFrame, InjectedBlock, LineCounts, TodoItem, ToolCall } from "./eventFrame";
+import type { EventFrame, InjectedBlock, TodoItem, ToolCall, ToolMeasures } from "./eventFrame";
+import type { PlacedTable, ReplyTable } from "./replyTable";
 
 export type { ToolState } from "./eventFrame";
 
@@ -25,7 +26,7 @@ export type Entry =
       error: string;
       since: number | null;
       endedAt: number | null;
-    } & LineCounts)
+    } & ToolMeasures)
   | {
       kind: "assistant";
       key: string;
@@ -34,6 +35,7 @@ export type Entry =
       done: boolean;
       cost: number;
       outcome: TurnOutcome;
+      tables: PlacedTable[];
     };
 
 export interface Transcript {
@@ -61,11 +63,9 @@ function keyOf(seq: number, transcript: Transcript): string {
   return `${seq}:${transcript.entries.length}`;
 }
 
-function countsOf({ added, removed }: ToolCall): LineCounts {
-  return {
-    ...(added === undefined ? {} : { added }),
-    ...(removed === undefined ? {} : { removed }),
-  };
+function measuresOf(call: ToolCall): ToolMeasures {
+  const { id, tool, detail, label, state, error, at, ...measures } = call;
+  return measures;
 }
 
 function recordTool(
@@ -85,7 +85,7 @@ function recordTool(
   if (known) {
     known.state = call.state;
     known.error = call.error;
-    Object.assign(known, countsOf(call));
+    Object.assign(known, measuresOf(call));
     if (call.label !== "") {
       known.tool = call.tool;
       known.detail = call.detail;
@@ -107,7 +107,7 @@ function recordTool(
     error: call.error,
     since: call.state === "started" ? instant : null,
     endedAt: call.state === "started" ? null : instant,
-    ...countsOf(call),
+    ...measuresOf(call),
   });
 }
 
@@ -118,10 +118,18 @@ export function daemonInstantOf(frame: EventFrame): number | null {
   return frame.toolCall.at;
 }
 
-function appendChunk(transcript: Transcript, seq: number, text: string, at: number | null) {
+function appendChunk(
+  transcript: Transcript,
+  seq: number,
+  { text, table }: { text: string; table: ReplyTable | null },
+  at: number | null,
+) {
   const answer = openAnswer(transcript);
   if (answer) {
     answer.text += text;
+    if (table !== null) {
+      answer.tables.push({ offset: answer.text.length, table });
+    }
     return;
   }
   transcript.entries.push({
@@ -132,6 +140,7 @@ function appendChunk(transcript: Transcript, seq: number, text: string, at: numb
     done: false,
     cost: 0,
     outcome: "completed",
+    tables: table === null ? [] : [{ offset: text.length, table }],
   });
 }
 
@@ -154,6 +163,7 @@ function closeTurn(
     done: true,
     cost: reply.cost,
     outcome: reply.outcome,
+    tables: answer?.tables ?? [],
   });
   transcript.activity = "";
 }
@@ -201,7 +211,7 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
       transcript.activity = frame.text;
       break;
     case "chunk":
-      appendChunk(transcript, frame.seq, frame.text, frame.atMs);
+      appendChunk(transcript, frame.seq, frame, frame.atMs);
       break;
     case "reset":
       dropOpenAnswer(transcript);

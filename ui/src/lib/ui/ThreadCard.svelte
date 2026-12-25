@@ -121,7 +121,7 @@ let {
   }
 
   .elapsed {
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .push {
@@ -169,7 +169,7 @@ let {
   }
 
   .preview {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     color: var(--mu);

@@ -5,16 +5,12 @@ import { useLocale } from "../i18n/context";
 import {
   Bot,
   Button,
-  Card,
-  Check,
   ChevronDown,
   ChevronRight,
   Chip,
   CircleAlert,
   CircleX,
   Code,
-  type DataColumn,
-  DataTable,
   Icon,
   LoaderCircle,
   Spacer,
@@ -27,15 +23,8 @@ import {
 } from "../lib/ui";
 import { brandRegistry } from "../model/brandRegistry";
 import { formatDollars } from "../model/format";
-import {
-  fitsEvenColumns,
-  type InlineRun,
-  inlineRuns,
-  isCheck,
-  type MarkdownBlock,
-  markdownBlocks,
-  type TableBlock,
-} from "../model/markdown";
+import { inlineRuns, markdownBlocks } from "../model/markdown";
+import { type ReplyBlock, replyBlocks } from "../model/replyTable";
 import { durationText, stepClock } from "../model/time";
 import {
   activeStep,
@@ -48,8 +37,12 @@ import {
   type ToolEntry,
   type TurnItem,
 } from "../model/transcript";
-import { vendorNames } from "../model/vendors";
-import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds, toolVerb } from "./toolLook";
+import { shortVendorNames } from "../model/vendors";
+import ReplyTable from "./ReplyTable.svelte";
+import RichRuns from "./RichRuns.svelte";
+import ToolOutcome from "./ToolOutcome.svelte";
+import ToolSentence from "./ToolSentence.svelte";
+import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds } from "./toolLook";
 
 interface Props {
   agent: string;
@@ -75,33 +68,32 @@ let {
   threadCountAfter = () => 0,
 }: Props = $props();
 
-const parsedReplies = new Map<string, { text: string; blocks: MarkdownBlock[] }>();
+interface ParsedReply {
+  text: string;
+  tables: number;
+  blocks: ReplyBlock[];
+}
 
-function blocksOf(key: string, text: string): MarkdownBlock[] {
+const parsedReplies = new Map<string, ParsedReply>();
+
+function blocksOf({ key, entry }: Extract<TurnItem, { kind: "reply" }>): ReplyBlock[] {
   const cached = parsedReplies.get(key);
-  if (cached !== undefined && cached.text === text) {
+  if (cached?.text === entry.text && cached.tables === entry.tables.length) {
     return cached.blocks;
   }
-  const blocks = markdownBlocks(text);
-  parsedReplies.set(key, { text, blocks });
+  const blocks = replyBlocks(entry.text, entry.tables, markdownBlocks);
+  parsedReplies.set(key, { text: entry.text, tables: entry.tables.length, blocks });
   return blocks;
 }
 
-const replyBlocks = $derived(
-  new Map<string, MarkdownBlock[]>(
-    items.flatMap((item) => (item.kind === "reply" ? [[item.key, blocksOf(item.key, item.entry.text)]] : [])),
+const blocksByReply = $derived(
+  new Map<string, ReplyBlock[]>(
+    items.flatMap((item) => (item.kind === "reply" ? [[item.key, blocksOf(item)]] : [])),
   ),
 );
 
-const leadingColumnPercent = 36;
-
-interface TableRow {
-  key: string;
-  cells: string[];
-}
-
 const { language, t } = useLocale();
-const vendorName = vendorNames();
+const vendorName = shortVendorNames();
 const steps = $derived(stepCount(items));
 const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
 const brands = brandRegistry();
@@ -144,85 +136,24 @@ function stepsLabel(): string {
 
 const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
 
-function tableRows(block: TableBlock): TableRow[] {
-  return block.rows.map((cells, index) => ({ key: `${index}`, cells }));
+function isMeasured({ added, removed, results, lines }: ToolEntry): boolean {
+  return Boolean(added) || Boolean(removed) || results !== undefined || lines !== undefined;
 }
 
-function tableColumns(block: TableBlock, even: boolean): DataColumn[] {
-  const shared = (100 - leadingColumnPercent) / Math.max(1, block.header.length - 1);
-  return block.header.map((label, index) => ({
-    key: `${index}`,
-    label,
-    width: even ? `${index === 0 ? leadingColumnPercent : shared}%` : undefined,
-  }));
-}
-
-function isLastText(blocks: MarkdownBlock[], index: number): boolean {
+function isLastText(blocks: ReplyBlock[], index: number): boolean {
   return blocks.slice(index + 1).every((block) => block.kind !== "text");
 }
 </script>
-
-{#snippet toolLabel(entry: ToolEntry, running: boolean)}
-  {t(toolVerb(entry.tool, running))}
-  {#if entry.detail !== ""}
-    <Code>{entry.detail}</Code>
-  {/if}
-{/snippet}
-
-{#snippet runs(parts: InlineRun[])}
-  {#each parts as part, index (index)}
-    {#if part.kind === "code"}
-      <Code>{part.text}</Code>
-    {:else if part.kind === "strong"}
-      <Text as="strong" weight={600} tone="fg" fontSize="inherit" lineHeight="inherit">{part.text}</Text>
-    {:else}
-      {part.text}
-    {/if}
-  {/each}
-{/snippet}
-
-{#snippet tableCard(block: TableBlock)}
-  {@const even = fitsEvenColumns(block)}
-  {#snippet head()}
-    <Text size="md" weight={500} tone="fg" truncate>{block.title}</Text>
-    <Spacer />
-    <Text size="xs" weight={500} tone="di" numeric>
-      {block.rows.length === 1 ? t("turn.tableRow", { count: 1 }) : t("turn.tableRows", { count: block.rows.length })}
-    </Text>
-  {/snippet}
-  <Card bare clip header={block.title === "" ? undefined : head}>
-    <DataTable
-      label={block.title === "" ? t("turn.tableLabel") : block.title}
-      columns={tableColumns(block, even)}
-      rows={tableRows(block)}
-      rowKey={(row) => row.key}
-      wrap={!even}
-      compactWrap={even}
-    >
-      {#snippet cell(row: TableRow, key: string)}
-        {@const source = row.cells[Number(key)] ?? ""}
-        {@const parts = inlineRuns(source)}
-        {#if isCheck(source)}
-          <Icon glyph={Check} size={13} tone="ok" label={t("turn.tableCheck")} />
-        {:else if parts.length === 1 && parts[0]?.kind === "code"}
-          <Text size="caption" mono tone="tx">{parts[0].text}</Text>
-        {:else}
-          <Text size="md" tone="tx">{@render runs(parts)}</Text>
-        {/if}
-      {/snippet}
-    </DataTable>
-  </Card>
-{/snippet}
 
 {#snippet replyBody(item: Extract<TurnItem, { kind: "reply" }>)}
   {@const footed = item.entry.done && (item.entry.outcome !== "completed" || item.entry.cost > 0)}
   <Stack gap={2}>
     <Stack gapCss="var(--space-14)">
-      {#each replyBlocks.get(item.key) ?? [] as block, blockIndex (blockIndex)}
+      {#each blocksByReply.get(item.key) ?? [] as block, blockIndex (blockIndex)}
         {#if block.kind === "table"}
-          {@render tableCard(block)}
+          <ReplyTable table={block} />
         {:else}
-          <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if live !== null && !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
+          <Text size="reply" wrap="pre" tone="tx"><RichRuns parts={inlineRuns(block.text)} />{#if live !== null && !item.entry.done && isLastText(blocksByReply.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
         {/if}
       {/each}
     </Stack>
@@ -246,18 +177,20 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 {#snippet oneStep(entry: ToolEntry)}
   {#if entry.key === activeKey}
     <Step glyph={LoaderCircle} tone="info" spin>
-      {@render toolLabel(entry, true)}
+      <ToolSentence tool={entry} running />
       {#snippet aside()}{elapsedOf(entry)}{/snippet}
     </Step>
   {:else if entry.state === "failed"}
     <Step glyph={CircleX} tone="err">
-      {@render toolLabel(entry, false)}
+      <ToolSentence tool={entry} running={false} />
       {#snippet aside()}{entry.error}{/snippet}
     </Step>
   {:else}
     <Step glyph={stepGlyph(entry.tool)} tone={toolDoneTone(entry.tool)}>
-      {@render toolLabel(entry, false)}
-      {#snippet aside()}{durationOf(entry)}{/snippet}
+      <ToolSentence tool={entry} running={false} />
+      {#snippet aside()}
+        {#if isMeasured(entry)}<ToolOutcome measures={entry} />{:else}{durationOf(entry)}{/if}
+      {/snippet}
     </Step>
   {/if}
 {/snippet}

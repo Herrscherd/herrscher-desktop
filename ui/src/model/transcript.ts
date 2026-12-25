@@ -117,13 +117,15 @@ export interface StepsSpan {
 
 export function stepsSpan(items: TurnItem[]): StepsSpan | null {
   const entries = items.flatMap((item) => (item.kind === "steps" ? item.entries : []));
-  const spans = entries.map(finishedSpanMs).filter((span): span is number => span !== null);
-  const running = entries.some((entry) => entry.since !== null && entry.endedAt === null);
-  if (spans.length === 0 && !running) {
+  const begun = entries.filter((entry) => entry.since !== null);
+  const running = begun.some((entry) => entry.endedAt === null);
+  const starts = begun.map((entry) => entry.since ?? 0);
+  const ends = begun.map((entry) => entry.endedAt ?? entry.since ?? 0);
+  if (begun.length === 0) {
     return null;
   }
   return {
-    milliseconds: spans.reduce((total, span) => total + span, 0),
+    milliseconds: Math.max(0, Math.max(...ends) - Math.min(...starts)),
     running,
   };
 }
