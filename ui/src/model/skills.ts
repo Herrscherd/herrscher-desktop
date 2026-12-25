@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n";
+import type { MessageKey, Translate } from "../i18n";
 import type { ColorToken } from "../lib/ui/token";
 import { family } from "../verbs/declare";
 import { decodeJson, isRow, text, textList } from "./wire";
@@ -21,6 +21,11 @@ export interface SkillOption {
   lastSeen: string | null;
   path: string;
   offered: boolean;
+}
+
+export function skillOriginText(origin: string, translate: Translate): string {
+  const known = skillOrigins.find((candidate) => candidate === origin);
+  return known === undefined ? origin : translate(`skills.origin.${known}`);
 }
 
 function agentOfLearnedKey(key: string): string {

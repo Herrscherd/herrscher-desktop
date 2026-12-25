@@ -1,4 +1,4 @@
-import type { Language, MessageKey } from "../i18n";
+import type { Language, MessageKey, Translate } from "../i18n";
 import { list } from "../verbs/call";
 import { family, text as textParam } from "../verbs/declare";
 import type { Notice, StateTone } from "./health";
@@ -437,6 +437,24 @@ export function originOf(server: MCPRegistryRow): MCPOrigin {
   return server.origin === addedOrigin
     ? { kind: "added" }
     : { kind: "imported", from: server.origin };
+}
+
+export function originText(server: MCPRegistryRow, translate: Translate): string {
+  const origin = originOf(server);
+  return origin.kind === "added"
+    ? translate("mcp.origin.added")
+    : translate("mcp.origin.imported", { from: origin.from });
+}
+
+const statusLooks: Record<MCPStatus, { tone: StateTone; label: MessageKey }> = {
+  pending: { tone: "idle", label: "mcp.status.pending" },
+  connected: { tone: "ok", label: "mcp.status.connected" },
+  failed: { tone: "err", label: "mcp.state.failed" },
+  disabled: { tone: "idle", label: "mcp.state.disabled" },
+};
+
+export function statusLook(status: MCPStatus): { tone: StateTone; label: MessageKey } {
+  return statusLooks[status];
 }
 
 export function needsConnection(server: MCPRegistryRow): boolean {

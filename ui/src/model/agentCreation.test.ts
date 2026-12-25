@@ -145,6 +145,7 @@ describe("duplicateAgentPlan", () => {
     host: "",
     account: "",
     accountFallback: "inherit" as const,
+    fallbackVendor: "",
     fallbackModel: "",
     sessionCostBudget: 0,
     isDefault: false,
@@ -234,22 +235,22 @@ describe("duplicateAgentPlan", () => {
 describe("backendOptionLabel", () => {
   const french = translator("fr");
 
-  function backend(name: string, state: "ok" | "down") {
-    return { name, displayName: "", state, detail: null, remedy: null };
+  function backend(displayName: string, state: "ok" | "down") {
+    return { name: "claude", displayName, state, detail: null, remedy: null };
   }
 
-  it("names a ready backend by its registry label", () => {
-    expect(backendOptionLabel(backend("claude", "ok"), french)).toBe("Claude");
+  it("names a ready backend by the name the daemon publishes", () => {
+    expect(backendOptionLabel(backend("Claude Code", "ok"), french)).toBe("Claude Code");
   });
 
-  it("keeps the name of a backend the registry does not know", () => {
-    expect(backendOptionLabel(backend("grok", "ok"), french)).toBe("grok");
+  it("keeps the identifier of a backend published without a display name", () => {
+    expect(backendOptionLabel(backend("", "ok"), french)).toBe("claude");
   });
 
-  it("adds the state to a backend that is not ready, with its registry label", () => {
-    expect(backendOptionLabel(backend("claude", "down"), french)).toBe(
+  it("adds the state to a backend that is not ready", () => {
+    expect(backendOptionLabel(backend("Claude Code", "down"), french)).toBe(
       french("agents.create.backendOption", {
-        name: "Claude",
+        name: "Claude Code",
         state: french(stateLook("down").key),
       }),
     );

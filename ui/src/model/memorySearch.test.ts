@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
-import { loadMemorySearch, parseMemorySearch } from "./memorySearch";
+import { translator } from "../i18n";
+import { loadMemorySearch, memoryKindText, parseMemorySearch } from "./memorySearch";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
@@ -32,6 +33,13 @@ describe("loadMemorySearch", () => {
       ok: true,
       items: [{ key: "prefs/ton", kind: "user", title: "Préférences de ton" }],
     });
+  });
+});
+
+describe("memoryKindText", () => {
+  it("names a known kind in the interface language and keeps an unknown one", () => {
+    expect(memoryKindText("decision", translator("fr"))).toBe("décision");
+    expect(memoryKindText("recette", translator("fr"))).toBe("recette");
   });
 });
 

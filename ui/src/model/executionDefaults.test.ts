@@ -101,6 +101,7 @@ describe("costFromDraft", () => {
   it("accepts a cost within the daemon's bound", () => {
     expect(costFromDraft(" 12.5 ", 1000)).toBe(12.5);
     expect(costFromDraft("1000", 1000)).toBe(1000);
+    expect(costFromDraft("12,50", 1000)).toBe(12.5);
   });
 
   it("refuses an empty, negative, non-numeric or over-bound draft", () => {

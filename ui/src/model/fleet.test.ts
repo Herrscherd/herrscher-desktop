@@ -701,10 +701,11 @@ describe("gatewayStrip", () => {
 });
 
 describe("vendor names in the fleet", () => {
-  it("names the vendor of a row through the registry", () => {
-    expect(rowVendorText(row("a", { vendor: "claude" }), translator("fr"))).toBe("Claude");
-    expect(rowVendorText(row("a", { vendor: "grok" }), english)).toBe("grok");
-    expect(rowVendorText(row("a", { vendor: null }), english)).toBe("");
+  const names = (kind: string) => `<${kind}>`;
+
+  it("names the vendor of a row", () => {
+    expect(rowVendorText(row("a", { vendor: "claude" }), names)).toBe("<claude>");
+    expect(rowVendorText(row("a", { vendor: null }), names)).toBe("");
   });
 
   it("names the vendor of a quota in its hint", () => {
@@ -714,6 +715,8 @@ describe("vendor names in the fleet", () => {
       account: "work",
       window: "weekly",
     };
-    expect(quotaHintOf(quota, english)).toBe(`Codex, work, ${english("fleet.window.weekly")}`);
+    expect(quotaHintOf(quota, names, english)).toBe(
+      `<codex>, work, ${english("fleet.window.weekly")}`,
+    );
   });
 });

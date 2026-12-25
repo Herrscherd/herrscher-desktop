@@ -19,6 +19,7 @@ function profile(
     host: "",
     account: "",
     accountFallback: "inherit",
+    fallbackVendor: "",
     fallbackModel: "",
     sessionCostBudget: 0,
     isDefault: false,

@@ -1,4 +1,5 @@
 import { getContext, setContext } from "svelte";
+import type { AgentTab } from "./agentTabs";
 
 export interface FixtureOverlay {
   newSession?: boolean;
@@ -7,6 +8,8 @@ export interface FixtureOverlay {
   follow?: boolean;
   surfaces?: boolean;
   agent?: string;
+  agentTab?: AgentTab;
+  agentMemoryQuery?: string;
 }
 
 const overlayKey = Symbol();

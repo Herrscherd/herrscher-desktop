@@ -8,6 +8,7 @@ import {
   type KindCheck,
   kindsOfGroup,
   parseHealth,
+  vendorNameOf,
 } from "./health";
 import type { Reading } from "./listing";
 import type { SelfToolsCheck } from "./mcp";
@@ -27,6 +28,10 @@ export class HealthSource {
 
   get gatewayChecks(): GatewayCheck[] {
     return this.snapshot === null ? [] : gatewayChecksOf(this.snapshot);
+  }
+
+  vendorName(kind: string): string {
+    return vendorNameOf(this.snapshot, kind);
   }
 
   refresh(language: Language): Promise<SignalReading<HealthSnapshot>> {
