@@ -25,6 +25,7 @@ import {
 import { gallerySourceOf } from "../model/galleryArgv";
 import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { nameSetStorage, pinnedStorageKey, readNames } from "../model/nameSets";
 import { NavigationHistory, type Place } from "../model/navigation.svelte";
 import { appSessionDraft } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
@@ -73,6 +74,7 @@ let newSessionPrompt = $state("");
 let firstRunChecked = false;
 let paletteOpen = $state(fixtureOverlay()?.palette ?? false);
 let sessionSearch = $state<HTMLInputElement | null>(null);
+let pinned = $state<ReadonlySet<string>>(readNames(nameSetStorage(), pinnedStorageKey));
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
@@ -93,6 +95,9 @@ const subagentsScreen = $derived(
     : null,
 );
 const listSelection = $derived.by(() => {
+  if (fleetOpen) {
+    return { session: null, thread: null };
+  }
   if (subagentsScreen === null) {
     return { session: newSessionOpen ? null : workspace.selectedName, thread: null };
   }
@@ -198,9 +203,14 @@ function closeFirstRun() {
   registry.open(sessionsRoute);
 }
 
-function openNewSessionFromFirstRun() {
-  closeFirstRun();
+function openNewSession() {
+  registry.open(sessionsRoute);
   newSessionOpen = true;
+}
+
+function openNewSessionFromFirstRun() {
+  markFirstRunSeen(firstRunStorage());
+  openNewSession();
 }
 
 async function createAppSession() {
@@ -241,9 +251,7 @@ $effect(() => {
 });
 
 const actionHandlers = {
-  newSession: () => {
-    newSessionOpen = true;
-  },
+  newSession: openNewSession,
   reconnect: () => {
     void workspace.reconnect();
   },
@@ -304,7 +312,7 @@ function togglePaletteOnShortcut(event: KeyboardEvent) {
   const step = paletteShortcutStep({
     action: shortcutAction(event),
     blocked: newSessionOpen || firstRunOpen,
-    searchAvailable: subagentsScreen !== null && sessionSearch !== null,
+    searchAvailable: (subagentsScreen !== null || fleetOpen) && sessionSearch !== null,
     paletteOpen,
   });
   if (step === "ignore") {
@@ -347,11 +355,12 @@ onMount(() => {
       thread={listSelection.thread}
       threadsShown={subagentsScreen !== null}
       bind:search={sessionSearch}
+      bind:pinned
       {history}
       turnRunning={workspace.turnRunning}
       onselect={(name) => {
         workspace.select(name);
-        if (subagentsScreen !== null) {
+        if (subagentsScreen !== null || fleetOpen) {
           registry.open(sessionsRoute);
         }
         if (sidebarOverlay) {
@@ -368,9 +377,7 @@ onMount(() => {
       onnext={() => goTo(history.next())}
       overlay={sidebarOverlay}
       onhide={hideSidebar}
-      onnew={() => {
-        newSessionOpen = true;
-      }}
+      onnew={openNewSession}
     />
   {/if}
 {/snippet}
@@ -409,16 +416,19 @@ onMount(() => {
   {:else if firstRunOpen}
     <FirstRun {workspace} onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
   {:else if fleetOpen}
+    {@render sessionsPane()}
     <FleetView
       {workspace}
+      {pinned}
+      sidebarOpen={panes.list}
+      {sidebarOverlay}
+      onshowsidebar={() => apply(afterListRequest(layout))}
+      onhosts={() => registry.open(settingsRoute("hosts"))}
       onopen={(name) => {
         workspace.select(name);
         registry.open(sessionsRoute);
       }}
-      onnew={() => {
-        registry.open(sessionsRoute);
-        newSessionOpen = true;
-      }}
+      onnew={openNewSession}
       onrules={() => registry.open(settingsRoute("approvals"))}
     />
   {:else if reviewOpen}

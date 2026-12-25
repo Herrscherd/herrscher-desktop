@@ -136,6 +136,7 @@ describe("parseBranches", () => {
     expect(fetchedAt({ fetchedAt: "2026-12-25T16:04:08Z" })).toBe(Date.UTC(2026, 11, 25, 16, 4, 8));
     expect(fetchedAt({})).toBeUndefined();
     expect(fetchedAt({ fetchedAt: "hier" })).toBeUndefined();
+    expect(fetchedAt({ fetchedAt: "0001-01-01T00:00:00Z" })).toBeUndefined();
   });
 
   it("keeps empty current and default when detached or unresolved", () => {

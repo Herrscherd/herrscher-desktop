@@ -140,6 +140,7 @@ function onwindowkeydown(event: KeyboardEvent) {
         popup="dialog"
         iconEnd={chevronGlyph}
         iconEndSize={12}
+        iconEndTone="di"
         gap={triggerGap}
         onclick={toggle}
       >

@@ -20,6 +20,11 @@ describe("popoverTop", () => {
     expect(popoverTop({ top: 850, bottom: 876 }, height, windowHeight, 16)).toBe(534);
   });
 
+  it("touches its anchor when no gap is asked", () => {
+    expect(popoverTop({ top: 100, bottom: 126 }, height, windowHeight, 0)).toBe(126);
+    expect(popoverTop({ top: 850, bottom: 876 }, height, windowHeight, 0)).toBe(550);
+  });
+
   it("stays inside a window too short for either side", () => {
     expect(popoverTop({ top: 200, bottom: 226 }, height, 420)).toBe(112);
     expect(popoverTop({ top: 200, bottom: 226 }, 500, 420)).toBe(8);

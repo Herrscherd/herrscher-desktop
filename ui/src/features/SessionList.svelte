@@ -25,7 +25,7 @@ import {
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { groupSessions } from "../model/groups";
 import { shortVersion } from "../model/health";
-import { nameSetStorage, pinnedStorageKey, readNames, toggleName, writeNames } from "../model/nameSets";
+import { nameSetStorage, pinnedStorageKey, toggleName, writeNames } from "../model/nameSets";
 import type { NavigationHistory } from "../model/navigation.svelte";
 import type { Registry } from "../model/registry.svelte";
 import { searchSessions } from "../model/search";
@@ -46,6 +46,7 @@ interface Props {
   thread?: string | null;
   threadsShown: boolean;
   search?: HTMLInputElement | null;
+  pinned: ReadonlySet<string>;
   history: NavigationHistory;
   turnRunning: boolean;
   onselect: (name: string) => void;
@@ -65,6 +66,7 @@ let {
   thread = null,
   threadsShown,
   search = $bindable(null),
+  pinned = $bindable(),
   history,
   turnRunning,
   onselect,
@@ -80,7 +82,6 @@ const { language, t } = useLocale();
 let query = $state("");
 const root = $derived(selected === null || !threadsShown ? null : rootOf(workspace.sessions, selected));
 const matches = $derived(searchSessions(workspace.sessions, query));
-let pinned = $state<ReadonlySet<string>>(readNames(nameSetStorage(), pinnedStorageKey));
 const groups = $derived(groupSessions(matches.roots, pinned));
 
 function togglePin(name: string) {
@@ -149,7 +150,6 @@ let liveOnly = $state(false);
   {/snippet}
   <Stack direction="row" align="center" gapCss="var(--space-2)" paddingCss="0 var(--space-8) var(--space-4)">
     <SearchField
-      raised
       bind:value={query}
       bind:ref={search}
       label={t("sessions.searchLabel")}

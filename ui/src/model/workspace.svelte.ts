@@ -21,8 +21,11 @@ import {
   approvalAnswerCall,
   approvalFrom,
   approvalRemainingMs,
+  type GrantedToday,
   grantedCall,
   grantedTodayOf,
+  isWaitingForApproval,
+  unshownRequesterOf,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -31,6 +34,7 @@ import {
 import type { Attachments } from "./attachments.svelte";
 import { isDue } from "./cadence";
 import { raisedCostCap } from "./cap";
+import { ChannelDraft, type ChannelRefusal, type Undelivered } from "./channelDraft.svelte";
 import { DaemonClock } from "./clock.svelte";
 import { Draft } from "./draft.svelte";
 import {
@@ -50,7 +54,7 @@ import {
 } from "./events";
 import { failureDetail } from "./failure";
 import type { GatewayCheck } from "./gateways";
-import type { SessionSignals } from "./groups";
+import type { BadgeKind, SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows, sessionMoveCall } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
@@ -153,11 +157,6 @@ export type SendNotice = { session: string } & (
   | { kind: "failed"; failure: Failure }
 );
 
-export interface ChannelRefusal {
-  name: string;
-  failure: Failure;
-}
-
 type SessionFetch = { ok: true; listing: SessionListing } | { ok: false; failure: Failure };
 
 export type ChecksView =
@@ -183,8 +182,14 @@ const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
 const followFailureThreshold = 3;
 
-function keptDraft(drafts: Map<string, Draft>, key: string): Draft {
-  const kept = drafts.get(key) ?? new Draft();
+const noRefusal: Undelivered = [];
+
+function keptDraft<Kept extends Draft>(
+  drafts: Map<string, Kept>,
+  key: string,
+  open: () => Kept,
+): Kept {
+  const kept = drafts.get(key) ?? open();
   drafts.set(key, kept);
   return kept;
 }
@@ -248,7 +253,7 @@ export class Workspace {
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
   person = $state.raw<Person | null>(null);
-  grantedToday = $state<number | null>(null);
+  grantedToday = $state<GrantedToday | null>(null);
   #settledFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   get signalFaults(): Partial<Record<SignalName, SignalFault>> {
     const healthFault = this.health.fault;
@@ -314,7 +319,7 @@ export class Workspace {
 
   readonly #unaddressed = new Draft();
   readonly #drafts = new Map<string, Draft>();
-  readonly #channelDrafts = new Map<string, Draft>();
+  readonly #channelDrafts = new Map<string, ChannelDraft>();
   readonly #sentCopies = new SentCopies();
   #follow: EventFollow | null = null;
   #appFollow: EventFollow | null = null;
@@ -405,6 +410,10 @@ export class Workspace {
 
   approvalFor(name: string): Approval | null {
     return approvalFrom(this.approvals, this.sessions, name);
+  }
+
+  unshownRequester(name: string, shown: BadgeKind): string | null {
+    return unshownRequesterOf(this.approvals, this.sessions, name, shown);
   }
 
   approvalWaitMs(name: string): number | null {
@@ -501,9 +510,10 @@ export class Workspace {
   }
 
   signalsOf(name: string): SessionSignals {
+    const overview = this.overviewOf(name)?.state ?? null;
     return {
-      overview: this.overviewOf(name)?.state ?? null,
-      awaiting: this.awaitingApproval(name),
+      overview,
+      awaiting: isWaitingForApproval(this.approvals, this.sessions, name, overview),
     };
   }
 
@@ -793,34 +803,73 @@ export class Workspace {
     this.#draftOf(queued.session).giveBack(queued);
   }
 
-  channelDraft(parent: string, thread = ""): Draft {
-    return keptDraft(this.#channelDrafts, `${parent}\n${thread}`);
+  channelDraft(parent: string, thread = ""): ChannelDraft {
+    return keptDraft(this.#channelDrafts, `${parent}\n${thread}`, () => new ChannelDraft());
   }
 
   async sendToChannel(
-    draft: Draft,
+    draft: ChannelDraft,
     text: string,
     recipients: readonly string[],
-  ): Promise<ChannelRefusal | null> {
+  ): Promise<Undelivered> {
+    if (draft.sending) {
+      return noRefusal;
+    }
     const { attached } = draft.take();
     const messages = recipients.map((session) => ({ session, text, attached }));
+    const refusals = await this.#deliverEach(draft, messages);
+    if (refusals.length < messages.length) {
+      draft.report(refusals);
+      return noRefusal;
+    }
+    for (const message of messages) {
+      this.#sentCopies.forget(message);
+    }
+    draft.giveBack({ text, attached });
+    return refusals;
+  }
+
+  async resend(draft: ChannelDraft, undelivered: Undelivered) {
+    if (draft.sending) {
+      return;
+    }
+    const refusals = await this.#deliverEach(
+      draft,
+      undelivered.map(({ message }) => message),
+    );
+    draft.settle(undelivered);
+    draft.report(refusals);
+  }
+
+  giveUp(draft: ChannelDraft, undelivered: Undelivered) {
+    draft.settle(undelivered);
+    for (const { message } of undelivered) {
+      this.#sentCopies.release(message);
+    }
+  }
+
+  async #deliverEach(draft: ChannelDraft, messages: readonly HeldMessage[]): Promise<Undelivered> {
+    const refusals: ChannelRefusal[] = [];
+    draft.sending = true;
     for (const message of messages) {
       this.#sentCopies.expect(message);
-      const failure = await sendToAgent(message.session, text, this.#language, attached);
-      if (failure !== null) {
-        for (const sent of messages) {
-          this.#sentCopies.forget(sent);
-        }
-        draft.giveBack({ text, attached });
-        return { name: message.session, failure };
-      }
-      this.#sentCopies.accept(message);
     }
-    return null;
+    for (const message of messages) {
+      const { session, text, attached } = message;
+      const failure = await sendToAgent(session, text, this.#language, attached);
+      if (failure === null) {
+        this.#sentCopies.accept(message);
+      } else {
+        this.#sentCopies.refuse(message);
+        refusals.push({ message, failure });
+      }
+    }
+    draft.sending = false;
+    return refusals;
   }
 
   #draftOf(name: string | null): Draft {
-    return name === null ? this.#unaddressed : keptDraft(this.#drafts, name);
+    return name === null ? this.#unaddressed : keptDraft(this.#drafts, name, () => new Draft());
   }
 
   async #submit(message: HeldMessage) {
@@ -1282,9 +1331,33 @@ export class Workspace {
     if (this.selectedName !== null && this.selected === null) {
       this.close();
     }
+    if (this.sessionsSkipped === 0) {
+      this.#forgetVanishedMessages();
+    }
     if (!wasOnline) {
       this.#resume();
     }
+  }
+
+  #forgetVanishedMessages() {
+    const listed = new Set(this.sessions.map((session) => session.name));
+    for (const [name, draft] of [...this.#drafts]) {
+      if (!listed.has(name)) {
+        this.#drafts.delete(name);
+        draft.discard();
+      }
+    }
+    for (const [key, draft] of [...this.#channelDrafts]) {
+      const isListed = key.split("\n").every((name) => name === "" || listed.has(name));
+      if (!isListed && !draft.sending) {
+        this.#channelDrafts.delete(key);
+        draft.discard();
+        for (const undelivered of draft.undelivered) {
+          this.giveUp(draft, undelivered);
+        }
+      }
+    }
+    this.#sentCopies.keepSessions((name) => listed.has(name));
   }
 
   #forgetVanishedPullRequests() {
