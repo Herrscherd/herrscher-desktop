@@ -417,9 +417,7 @@ function focusSearch(event: KeyboardEvent) {
     {/if}
     <Card bare clip>
       {#snippet header()}
-        <Stack grow fid="fleet-sessions-title">
-          <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content">{t("fleet.sessionsTable")}</Text>
-        </Stack>
+        <Text as="h3" size="md" weight={500} tone="fg" minWidth="max-content" grow fid="fleet-sessions-title">{t("fleet.sessionsTable")}</Text>
         <FilterButton
           label={t("fleet.filter.label")}
           prefix={t("fleet.col.kind")}
