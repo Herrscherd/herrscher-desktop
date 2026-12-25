@@ -4,7 +4,7 @@ import { messageParts } from "./mentions";
 import { startOfDay } from "./time";
 import type { ToolEntry } from "./transcript";
 
-export type Speaker = "principal" | "agent" | "human";
+export type Speaker = "principal" | "agent" | "human" | "relay";
 
 export interface Voice {
   name: string;
@@ -76,25 +76,47 @@ export function mentionVoice(name: string, cast: Cast): Voice {
 
 export const localAuthor = "you";
 
-const orchestratedAuthors: ReadonlySet<string> = new Set(["handoff", "seed"]);
+const handoffAuthor = "handoff";
+const seedAuthor = "seed";
+const relayVoice: Voice = { name: "", speaker: "relay" };
 
 function operatorName(cast: Cast): string {
   return cast.operator === "" ? localAuthor : cast.operator;
 }
 
-function authorVoice(session: string, entry: UserEntry, cast: Cast): Voice | null {
-  const { author, origin, delegated } = entry;
-  if (origin !== null) {
-    return { name: author, speaker: "human" };
+function personVoice({ author, origin }: UserEntry, cast: Cast): Voice {
+  const isOperator = origin === null && (author === localAuthor || author === seedAuthor);
+  return { name: isOperator ? operatorName(cast) : author, speaker: "human" };
+}
+
+function senderOf(session: string, entry: UserEntry, cast: Cast): string | null {
+  const { author, delegated, from } = entry;
+  if (from !== null) {
+    return from;
   }
   if (author === cast.parent || cast.launchers.has(author)) {
-    return sessionVoice(author, cast);
+    return author;
   }
-  if (!orchestratedAuthors.has(author)) {
-    return { name: author === localAuthor ? operatorName(cast) : author, speaker: "human" };
+  return delegated ? (cast.launchers.get(session) ?? null) : null;
+}
+
+function authorVoice(session: string, entry: UserEntry, cast: Cast): Voice {
+  if (entry.authorId !== null || entry.origin !== null) {
+    return personVoice(entry, cast);
   }
-  const launcher = delegated ? cast.launchers.get(session) : undefined;
-  return launcher === undefined ? null : sessionVoice(launcher, cast);
+  const sender = senderOf(session, entry, cast);
+  if (sender !== null) {
+    return sessionVoice(sender, cast);
+  }
+  return entry.author === handoffAuthor ? relayVoice : personVoice(entry, cast);
+}
+
+function identityOf(voice: Voice, entry: UserEntry): string {
+  return entry.authorId === null ? `name:${voice.name}` : `id:${entry.authorId}`;
+}
+
+function isAssignment(entry: UserEntry, voice: Voice): boolean {
+  return entry.delegated || (voice.speaker === "human" && entry.author !== seedAuthor);
 }
 
 function mentionedVoices(text: string, cast: Cast): Voice[] {
@@ -141,10 +163,12 @@ class Sendings {
 
   joins(recipient: string, voice: Voice, entry: UserEntry): boolean {
     const at = entry.at;
-    if (at === null) {
+    if (at === null || voice.speaker === "relay") {
       return false;
     }
-    const words = [voice.speaker, voice.name, entry.origin ?? "", entry.text].join("\n");
+    const words = [voice.speaker, identityOf(voice, entry), entry.origin ?? "", entry.text].join(
+      "\n",
+    );
     const known = this.#sent.get(words) ?? [];
     const same = known.find(
       (sending) => Math.abs(at - sending.at) < sameSendingMs && !sending.recipients.has(recipient),
@@ -169,7 +193,8 @@ export function channelItems(
   for (const row of rows) {
     const { name, entry } = row;
     const turn = turns.get(name) ?? { briefed: false, quotable: null };
-    const brief = entry.kind === "user" && !turn.briefed;
+    const voice = entry.kind === "user" ? authorVoice(name, entry, cast) : sessionVoice(name, cast);
+    const brief = entry.kind === "user" && !turn.briefed && isAssignment(entry, voice);
     const shown = shows(row, brief);
     const key = `${name}:${entry.key}`;
     if (entry.kind === "tool") {
@@ -178,15 +203,11 @@ export function channelItems(
       }
       continue;
     }
-    const voice = entry.kind === "user" ? authorVoice(name, entry, cast) : sessionVoice(name, cast);
     turns.set(name, {
-      briefed: turn.briefed || brief,
-      quotable:
-        entry.kind === "user" && shown && !brief && voice !== null
-          ? { voice, text: entry.text }
-          : null,
+      briefed: turn.briefed || entry.kind === "user",
+      quotable: entry.kind === "user" && shown && !brief ? { voice, text: entry.text } : null,
     });
-    if (!shown || voice === null || entry.text.trim() === "") {
+    if (!shown || entry.text.trim() === "") {
       continue;
     }
     if (entry.kind === "user" && sendings.joins(name, voice, entry)) {
@@ -217,17 +238,13 @@ function openToolRows(rows: readonly ChannelRow[]): ReadonlySet<ChannelRow> {
   return new Set([...open.values()].flat());
 }
 
-function isHumanMessage({ name, entry }: ChannelRow, cast: Cast): boolean {
-  return entry.kind === "user" && authorVoice(name, entry, cast)?.speaker === "human";
-}
-
 export function backstageItems(rows: readonly ChannelRow[], cast: Cast): ChannelItem[] {
   const open = openToolRows(rows);
   return channelItems(rows, cast, (row, brief) => {
-    if (row.name === cast.parent) {
-      return row.entry.kind === "assistant" || (!brief && isHumanMessage(row, cast));
+    if (row.entry.kind === "tool") {
+      return row.name !== cast.parent && open.has(row);
     }
-    return row.entry.kind === "tool" ? open.has(row) : !brief;
+    return !brief;
   });
 }
 
@@ -269,6 +286,7 @@ export function recipientsOf(text: string, cast: Cast, fallback: string): string
 }
 
 export interface HumanPresence {
+  key: string;
   name: string;
   onApp: boolean;
   gateways: string[];
@@ -281,12 +299,18 @@ export function humansOf(rows: readonly ChannelRow[], cast: Cast): HumanPresence
       continue;
     }
     const voice = authorVoice(session, entry, cast);
-    if (voice?.speaker !== "human") {
+    if (voice.speaker !== "human") {
       continue;
     }
     const { name } = voice;
-    const human = humans.get(name) ?? { name, onApp: name === operatorName(cast), gateways: [] };
-    humans.set(name, human);
+    const key = identityOf(voice, entry);
+    const human = humans.get(key) ?? {
+      key,
+      name,
+      onApp: entry.authorId === null && name === operatorName(cast),
+      gateways: [],
+    };
+    humans.set(key, human);
     if (entry.origin === null) {
       human.onApp = true;
     } else if (!human.gateways.includes(entry.origin)) {

@@ -114,6 +114,8 @@ export type EventFrame =
         attachments: string[];
         origin: string | null;
         delegated: boolean;
+        from: string | null;
+        authorId: string | null;
       }
     >
   | Frame<"paused">
@@ -363,6 +365,8 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         attachments: listOf(fields.attachments, stringOf),
         origin: nullableText(fields.origin),
         delegated: fields.delegated === true,
+        from: nullableText(fields.from),
+        authorId: nullableText(fields.author_id),
       };
     case "menu":
       return { ...envelope, t, menu: menuOf(fields.value) };

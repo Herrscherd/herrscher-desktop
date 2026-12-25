@@ -220,12 +220,12 @@ function dateTimeText(instant: number): string {
             {#if usage.costCap > 0}
               <Stack direction="row" align="center">
                 <Text size="sm" numeric width="100%">
-                  {t("panel.costOf", { cost: formatDollars(language, usage.cost), cap: formatDollars(language, usage.costCap) })}
+                  {t("panel.costOf", { cost: formatDollars(usage.cost), cap: formatDollars(usage.costCap) })}
                 </Text>
                 <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
               </Stack>
             {:else}
-              <Text size="sm" numeric>{formatDollars(language, usage.cost)}</Text>
+              <Text size="sm" numeric>{formatDollars(usage.cost)}</Text>
             {/if}
           </Field>
         {/if}
@@ -374,7 +374,7 @@ function dateTimeText(instant: number): string {
           <Field variant="compact" term={t("lineage.brief")}><Text size="sm" tone="tx" truncate minWidth="0" title={session.brief}>{session.brief}</Text></Field>
         {/if}
         {#if usage}
-          <Field term={t("panel.cost")}><Text size="md" numeric>{formatDollars(language, usage.cost)}</Text></Field>
+          <Field term={t("panel.cost")}><Text size="md" numeric>{formatDollars(usage.cost)}</Text></Field>
         {/if}
         <Stack direction="row" gap={2} align="center">
           <Button variant="secondary" size="sm" onclick={() => workspace.select(lineage.parent.name)}>
@@ -421,7 +421,7 @@ function dateTimeText(instant: number): string {
               {#if previous.durationMilliseconds > 0}
                 <Text size="xs" tone="di" numeric>{durationText(previous.durationMilliseconds, t)}</Text>
               {/if}
-              <Text size="xs" tone="di" numeric>{formatDollars(language, previous.cost)}</Text>
+              <Text size="xs" tone="di" numeric>{formatDollars(previous.cost)}</Text>
             </Stack>
           </Stack>
         {/each}
