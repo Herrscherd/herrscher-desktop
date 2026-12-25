@@ -23,6 +23,7 @@ export class Attachments {
   files = $state.raw<readonly StagedFile[]>([]);
   refusals = $state.raw<readonly AttachmentRefusal[]>([]);
   choosing = $state(false);
+  #closed = false;
 
   async choose() {
     if (this.choosing) {
@@ -62,6 +63,12 @@ export class Attachments {
     void discardCopies(this.take());
   }
 
+  close(sent: readonly StagedFile[] = []) {
+    this.#closed = true;
+    const kept = new Set(sent);
+    void discardCopies(this.take().filter((file) => !kept.has(file)));
+  }
+
   giveBack(files: readonly StagedFile[]) {
     this.#hold([...files, ...this.files], this.refusals);
   }
@@ -73,6 +80,10 @@ export class Attachments {
   }
 
   #hold(files: readonly StagedFile[], refusals: readonly AttachmentRefusal[]) {
+    if (this.#closed) {
+      void discardCopies(files);
+      return;
+    }
     const extra = files.slice(mostAttachments);
     this.files = files.slice(0, mostAttachments);
     this.refusals =
