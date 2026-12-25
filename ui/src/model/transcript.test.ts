@@ -42,6 +42,7 @@ const reply: Entry = {
   key: "a1",
   text: "Fait",
   tables: [],
+  quote: null,
   at: null,
   done: true,
   cost: 0.02,

@@ -15,7 +15,16 @@ export type SessionStatus = SessionRow["status"];
 
 export type PreviousAgentStatus = WirePreviousAgent["status"];
 
-export const previousAgentsLimit = 20;
+const previousAgentsLimit = 20;
+
+export function previousAgentsCount(
+  session: Pick<Session, "previousAgents" | "previousAgentsTotal">,
+): { total: number; capped: boolean } {
+  const listed = session.previousAgents.length;
+  return session.previousAgentsTotal === undefined
+    ? { total: listed, capped: listed >= previousAgentsLimit }
+    : { total: Math.max(listed, session.previousAgentsTotal), capped: false };
+}
 
 export interface PreviousAgent {
   name: string;
@@ -79,9 +88,13 @@ export interface Session {
   role?: SessionRole;
   activity?: string;
   taskDone?: boolean;
+  previousAgentsTotal?: number;
 }
 
-type AnnouncedFields = Pick<Session, "openPullRequests" | "role" | "activity" | "taskDone">;
+type AnnouncedFields = Pick<
+  Session,
+  "openPullRequests" | "role" | "activity" | "taskDone" | "previousAgentsTotal"
+>;
 
 function instant(value: string | undefined): number | null {
   if (value === undefined) {
@@ -140,11 +153,13 @@ function issueOf(issue: WireSessionIssue): SessionIssue {
 function announcedOf(row: Row): AnnouncedFields {
   const openPullRequests = positiveNumber(row, "openPullRequests");
   const activity = text(row, "activity");
+  const previousAgentsTotal = positiveNumber(row, "previousAgentsTotal");
   return {
     ...(openPullRequests === 0 ? {} : { openPullRequests }),
     ...(row.role === "review" ? { role: "review" } : {}),
     ...(activity === "" ? {} : { activity }),
     ...(row.taskDone === true ? { taskDone: true } : {}),
+    ...(previousAgentsTotal === 0 ? {} : { previousAgentsTotal }),
   };
 }
 

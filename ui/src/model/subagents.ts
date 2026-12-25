@@ -1,6 +1,4 @@
-import type { Language, Translate } from "../i18n";
 import { byLaunch, type Session, type SessionStatus } from "./sessions";
-import { clockOfDay } from "./time";
 
 export interface SubagentEntry {
   name: string;
@@ -164,26 +162,6 @@ export function lineageOf(sessions: Session[], name: string): Lineage | null {
     return null;
   }
   return { root, parent, rows: treeBelow(sessions, indexByName(sessions), root.name) };
-}
-
-export function launchedByText(
-  sessions: Session[],
-  session: Session,
-  language: Language,
-  t: Translate,
-): string {
-  const lineage = lineageOf(sessions, session.name);
-  if (lineage === null) {
-    return "";
-  }
-  const startedAt = session.usage?.startedAt ?? null;
-  if (startedAt === null) {
-    return lineage.parent.name;
-  }
-  return t("subagents.launchedBy", {
-    name: lineage.parent.name,
-    time: clockOfDay(startedAt, language),
-  });
 }
 
 export type SideTab = "context" | "git" | "agents";

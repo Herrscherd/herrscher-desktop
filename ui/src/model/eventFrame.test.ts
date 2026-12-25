@@ -356,6 +356,7 @@ describe("typed payloads", () => {
       seq: 0,
       text: "",
       table: null,
+      quote: null,
     });
   });
 

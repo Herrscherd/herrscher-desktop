@@ -12,12 +12,14 @@ interface Props {
   channel: string;
   cast: Cast;
   fallback: string;
+  escalatesToPrincipal?: boolean;
   disabled: boolean;
 }
 
-let { channel, cast, fallback, disabled }: Props = $props();
+let { channel, cast, fallback, escalatesToPrincipal = false, disabled }: Props = $props();
 
 const { language, t } = useLocale();
+const principalMention = $derived(`@${cast.vendor === "" ? cast.parent : cast.vendor}`);
 const attachments = new Attachments();
 let draft = $state("");
 let busy = $state(false);
@@ -50,7 +52,9 @@ async function send(text: string) {
 <Stack paddingCss="0 var(--space-14)"><AttachedFiles {attachments} disabled={busy} /></Stack>
 <ChannelInput
   bind:value={draft}
-  label={t("salon.composerLabel", { channel })}
+  label={escalatesToPrincipal
+    ? t("lineage.composerLabel", { name: fallback, mention: principalMention })
+    : t("salon.composerLabel", { channel })}
   sendLabel={t("composer.send")}
   attachLabel={t("composer.attach")}
   onattach={() => attachments.choose()}
@@ -58,5 +62,11 @@ async function send(text: string) {
   {busy}
   onsubmit={send}
 >
-  {#snippet hint()}{t("salon.composerBefore", { channel })} <Code>@</Code> {t("salon.composerAfter")}{/snippet}
+  {#snippet hint()}
+    {#if escalatesToPrincipal}
+      {t("lineage.composerBefore", { name: fallback })} <Code>{principalMention}</Code> {t("lineage.composerAfter")}
+    {:else}
+      {t("salon.composerBefore", { channel })} <Code>@</Code> {t("salon.composerAfter")}
+    {/if}
+  {/snippet}
 </ChannelInput>

@@ -979,6 +979,7 @@ interface FleetSession {
   cost: number;
   state: "waiting" | "working" | "idle";
   activeSeconds: number;
+  startedSeconds?: number;
   pullRequest?: number;
   checks?: "none" | "pending" | "passed" | "failed" | "action_required";
   issue?: { number: number; checked: number; total: number };
@@ -1004,6 +1005,7 @@ interface AnnouncedRow {
   role?: "review";
   openPullRequests?: number;
   activity?: string;
+  previousAgentsTotal?: number;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -1186,7 +1188,7 @@ function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
       ...(session.lastReplySeconds === undefined
         ? {}
         : { last_reply_at: ago(session.lastReplySeconds) }),
-      started_at: ago(session.activeSeconds),
+      started_at: ago(session.startedSeconds ?? session.activeSeconds),
     },
   };
 }
@@ -1544,7 +1546,7 @@ const protocolReplies: Record<string, string> = {
       age: 40_000_000_000,
     },
   ]),
-  "session changes --name=inventaire-tui --json": JSON.stringify({
+  "session changes --name=inventaire-tui --json --summary": JSON.stringify({
     base: "master",
     head: "inventaire-tui",
     files: [],
@@ -1585,15 +1587,21 @@ const threadSessions = protocolSessions.map((session) => ({
   ...threadDetails[session.name],
 }));
 
+function protocolSessionReplies(sessions: readonly FleetSession[]): Record<string, string> {
+  return {
+    "session list --json": JSON.stringify(
+      sessions.map((session) => fleetRow(session, protocolSecondsAgo)),
+    ),
+    "session overview": JSON.stringify(
+      sessions.map((session) => fleetReading(session, protocolSecondsAgo)),
+    ),
+    "session info": JSON.stringify(sessions.map(fleetInfo)),
+  };
+}
+
 const threadReplies: Record<string, string> = {
   ...protocolReplies,
-  "session list --json": JSON.stringify(
-    threadSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
-  ),
-  "session overview": JSON.stringify(
-    threadSessions.map((session) => fleetReading(session, protocolSecondsAgo)),
-  ),
-  "session info": JSON.stringify(threadSessions.map(fleetInfo)),
+  ...protocolSessionReplies(threadSessions),
   "approve list --json": JSON.stringify([
     {
       id: "approbation-essais",
@@ -1611,6 +1619,23 @@ const threadReplies: Record<string, string> = {
       age: 40_000_000_000,
     },
   ]),
+};
+
+const lineageDetails: Record<string, Partial<FleetSession>> = {
+  "protocole-client": { startedSeconds: 1100, announced: { previousAgentsTotal: 31 } },
+  "migration-etat-daemon": { startedSeconds: 1500 },
+  "inventaire-tui": {
+    startedSeconds: 295,
+    announced: { activity: "lit les clients TUI et web" },
+  },
+  "schema-draft": { startedSeconds: 150 },
+};
+
+const lineageReplies: Record<string, string> = {
+  ...threadReplies,
+  ...protocolSessionReplies(
+    threadSessions.map((session) => ({ ...session, ...lineageDetails[session.name] })),
+  ),
 };
 
 function reviewSidebarReplies(
@@ -1876,9 +1901,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     focus: "inventaire-tui",
     mode: "lignee",
     overlay: { visited: [conversationPlace] },
-    events: salonTurns,
+    events: threadTurns,
     pinned: protocolPins,
-    replies: protocolReplies,
+    replies: lineageReplies,
   },
   SessionMemoire: {
     kind: "session",

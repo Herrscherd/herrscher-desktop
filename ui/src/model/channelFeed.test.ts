@@ -69,6 +69,7 @@ function answered(name: string, text: string, at: number | null = null, done = t
     key: `k${serial}`,
     text,
     tables: [],
+    quote: null,
     at,
     done,
     cost: 0,

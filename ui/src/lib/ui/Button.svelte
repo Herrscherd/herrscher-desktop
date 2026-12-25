@@ -19,6 +19,7 @@ interface Props extends Fidable {
   iconEnd?: IconGlyph | undefined;
   disclosureOpen?: boolean | undefined;
   truncate?: boolean;
+  grow?: boolean;
   width?: number | undefined;
   disabled?: boolean;
   type?: "button" | "submit";
@@ -50,6 +51,7 @@ let {
   iconEnd,
   disclosureOpen,
   truncate = false,
+  grow = false,
   width,
   disabled = false,
   type = "button",
@@ -78,6 +80,7 @@ const descriptionId = `${uid}-description`;
   class="button"
   data-variant={variant}
   data-size={size}
+  class:grow
   class:loose
   class:iconBleed
   class:insetStart
@@ -113,6 +116,11 @@ const descriptionId = `${uid}-description`;
 </button>
 
 <style>
+  .button.grow {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .button {
     height: 28px;
     padding: 0 var(--space-10);

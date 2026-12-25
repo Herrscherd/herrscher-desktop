@@ -108,3 +108,7 @@ export function formatDateTime(language: Language, value: string | number): stri
   }
   return format.format(date);
 }
+
+export function capitalized(words: string): string {
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+}

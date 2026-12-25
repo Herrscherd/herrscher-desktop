@@ -1,11 +1,13 @@
 <script lang="ts">
-interface Props {
+import type { Fidable } from "./fid";
+
+interface Props extends Fidable {
   orientation?: "horizontal" | "vertical";
   length?: number;
   strong?: boolean;
 }
 
-let { orientation = "horizontal", length = undefined, strong = false }: Props = $props();
+let { fid = undefined, orientation = "horizontal", length = undefined, strong = false }: Props = $props();
 </script>
 
 <hr
@@ -14,6 +16,7 @@ let { orientation = "horizontal", length = undefined, strong = false }: Props = 
   class:sized={orientation === "vertical" && length !== undefined}
   data-orientation={orientation}
   aria-orientation={orientation}
+  data-fid={fid}
   style:height={orientation === "vertical" && length !== undefined ? `${length}px` : undefined}
 />
 

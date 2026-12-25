@@ -1,5 +1,12 @@
-import type { EventFrame, InjectedBlock, TodoItem, ToolCall, ToolMeasures } from "./eventFrame";
-import type { PlacedTable, ReplyTable } from "./replyTable";
+import type {
+  EventFrame,
+  InjectedBlock,
+  QuotedReply,
+  TodoItem,
+  ToolCall,
+  ToolMeasures,
+} from "./eventFrame";
+import type { PlacedTable } from "./replyTable";
 
 export type { ToolState } from "./eventFrame";
 
@@ -36,6 +43,7 @@ export type Entry =
       cost: number;
       outcome: TurnOutcome;
       tables: PlacedTable[];
+      quote: QuotedReply | null;
     };
 
 export interface Transcript {
@@ -121,12 +129,13 @@ export function daemonInstantOf(frame: EventFrame): number | null {
 function appendChunk(
   transcript: Transcript,
   seq: number,
-  { text, table }: { text: string; table: ReplyTable | null },
+  { text, table, quote }: Pick<Extract<EventFrame, { t: "chunk" }>, "text" | "table" | "quote">,
   at: number | null,
 ) {
   const answer = openAnswer(transcript);
   if (answer) {
     answer.text += text;
+    answer.quote ??= quote;
     if (table !== null) {
       answer.tables.push({ offset: answer.text.length, table });
     }
@@ -141,6 +150,7 @@ function appendChunk(
     cost: 0,
     outcome: "completed",
     tables: table === null ? [] : [{ offset: text.length, table }],
+    quote,
   });
 }
 
@@ -164,6 +174,7 @@ function closeTurn(
     cost: reply.cost,
     outcome: reply.outcome,
     tables: answer?.tables ?? [],
+    quote: answer?.quote ?? null,
   });
   transcript.activity = "";
 }

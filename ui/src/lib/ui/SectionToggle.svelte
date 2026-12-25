@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import DisclosureChevron from "./DisclosureChevron.svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   title: string;
   open?: boolean;
   variant?: "section" | "row";
@@ -12,7 +13,7 @@ interface Props {
   children: Snippet;
 }
 
-let { title, open = $bindable(true), variant = "section", count = undefined, spaced = false, icon = undefined, children }: Props = $props();
+let { fid = undefined, title, open = $bindable(true), variant = "section", count = undefined, spaced = false, icon = undefined, children }: Props = $props();
 const id = $props.id();
 </script>
 
@@ -22,6 +23,7 @@ const id = $props.id();
     class:spaced
     class:row={variant === "row"}
     type="button"
+    data-fid={fid}
     aria-expanded={open}
     aria-controls={id}
     onclick={() => {

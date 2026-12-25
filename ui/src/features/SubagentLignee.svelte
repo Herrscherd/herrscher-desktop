@@ -1,59 +1,124 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Branch, Button, Card, FileText, GitBranch, Icon, LineageAvatar, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
-import { type AgentPaints, principalPaint } from "../model/channel";
+import {
+  Button,
+  Card,
+  CornerUpLeft,
+  Field,
+  Fields,
+  FileText,
+  Icon,
+  LineageRow,
+  Separator,
+  Spacer,
+  Square,
+  Stack,
+  Text,
+} from "../lib/ui";
 import { effortText } from "../model/efforts";
+import { failureLead } from "../model/failure";
 import { formatDollars } from "../model/format";
-import { type ModelOption, modelLabelOf } from "../model/models";
+import { launchText } from "../model/launcher";
+import type { Reading } from "../model/listing";
 import type { SessionInfo } from "../model/overview";
-import { loadChanges, type ReviewChanges } from "../model/review";
+import { loadChangesSummary, type ReviewChanges } from "../model/review";
 import { loadSessionGit, type SessionGit } from "../model/sessionGit";
-import { type Session, statusTone, titleOf } from "../model/sessions";
-import { lastFlags, launchedByText, lineageOf, runningFor, type SideTab } from "../model/subagents";
-import { durationText } from "../model/time";
-import { statusLook } from "./status";
+import { type Session, titleOf } from "../model/sessions";
+import type { SideTab } from "../model/subagents";
+import { isLive, type ThreadRow, type ThreadState } from "../model/threads";
+import { lineageRowText, runningText } from "./lineageRowText";
+import PreviousAgents from "./PreviousAgents.svelte";
+import { threadDotTones, threadWords, toolAccessWords } from "./status";
 
-interface Props {
-  sessions: Session[];
-  session: Session;
-  info: SessionInfo | null;
-  models: ModelOption[];
-  daemonNow: number | null;
-  brand: string | null;
-  paints: AgentPaints;
-  tab: SideTab;
-  onbringback: (name: string) => void;
-  onstop: (name: string) => void;
+interface Face {
+  letter: string;
+  fill: string;
 }
 
-let { sessions, session, info, models, daemonNow, brand, paints, tab, onbringback, onstop }: Props = $props();
+interface Props {
+  root: Session;
+  rootState: ThreadState;
+  rows: ThreadRow[];
+  session: Session;
+  state: ThreadState;
+  launcher: string;
+  info: SessionInfo | null;
+  models: ReadonlyMap<string, string>;
+  now: number;
+  brand: string | null;
+  faceOf: (name: string) => Face;
+  tab: SideTab;
+  onroot: () => void;
+  onthread: (name: string) => void;
+  onstop: () => void;
+}
+
+let {
+  root,
+  rootState,
+  rows,
+  session,
+  state: sessionState,
+  launcher,
+  info,
+  models,
+  now,
+  brand,
+  faceOf,
+  tab,
+  onroot,
+  onthread,
+  onstop,
+}: Props = $props();
 const { language, t } = useLocale();
 
-let changes = $state<ReviewChanges | null>(null);
-let git = $state<SessionGit | null>(null);
+let changes = $state<Reading<ReviewChanges> | null>(null);
+let git = $state<Reading<SessionGit> | null>(null);
 
 $effect(() => {
   const name = session.name;
   let stale = false;
   changes = null;
   git = null;
-  void Promise.all([loadChanges(name, language), loadSessionGit(name, language)]).then(([changeReading, gitReading]) => {
-    if (stale) {
-      return;
+  void loadChangesSummary(name, language).then((reading) => {
+    if (!stale) {
+      changes = reading;
     }
-    changes = changeReading.ok ? changeReading.value : null;
-    git = gitReading.ok ? gitReading.value : null;
+  });
+  void loadSessionGit(name, language).then((reading) => {
+    if (!stale) {
+      git = reading;
+    }
   });
   return () => {
     stale = true;
   };
 });
 
-const lineage = $derived(lineageOf(sessions, session.name));
-const treeRows = $derived(lineage === null ? [] : [{ session: lineage.root, depth: 0 }, ...lineage.rows]);
-const lasts = $derived(lastFlags(treeRows));
-const running = $derived(treeRows.filter((row) => row.session.status === "running").length);
-const launchedBy = $derived(launchedByText(sessions, session, language, t));
+const changed = $derived(changes?.ok && changes.value.totals.files > 0 ? changes.value : null);
+const branch = $derived(git?.ok ? git.value.branch : session.branch);
+const running = $derived([rootState, ...rows.map((row) => row.state)].filter(isLive).length);
+const rootFace = $derived(faceOf(root.name));
+const rootDetail = $derived(
+  [t("subagents.lineage.session"), models.get(root.name) ?? ""].filter((part) => part !== "").join(", "),
+);
+const modelLine = $derived(
+  [
+    models.get(session.name) ?? "",
+    info === null || info.effort === "" ? "" : t("subagents.detail.effort", { effort: effortText(info.effort, t) }),
+  ]
+    .filter((part) => part !== "")
+    .join(", "),
+);
+const toolsLine = $derived.by(() => {
+  const count = session.usage?.toolCalls ?? 0;
+  return [
+    session.toolAccess === null ? "" : t(toolAccessWords[session.toolAccess]),
+    count === 0 ? "" : t(count === 1 ? "subagents.detail.calls.one" : "subagents.detail.calls.many", { count }),
+  ]
+    .filter((part) => part !== "")
+    .join(", ");
+});
 const contextShare = $derived(
   info === null || info.contextWindow <= 0
     ? ""
@@ -62,153 +127,126 @@ const contextShare = $derived(
         window: `${Math.round(info.contextWindow / 1000)} k`,
       }),
 );
-const modelName = $derived(info === null ? "" : modelLabelOf(models, session.agent, info.model));
-const modelLine = $derived(info === null ? "" : [modelName, effortText(info.effort, t)].filter((part) => part !== "").join(", "));
-const changedSince = $derived(changes === null ? "" : t("subagents.changes.since", { base: changes.base }));
-
-function rootSubtitle(): string {
-  return [t("subagents.lineage.session"), modelName].filter((part) => part !== "").join(", ");
-}
-
-function rowElapsed(row: Session): string {
-  const elapsed = runningFor(row, daemonNow);
-  return elapsed === null ? t(statusLook[row.status].label) : durationText(elapsed, t);
-}
+const costLine = $derived(
+  session.usage === null
+    ? ""
+    : `${formatDollars(language, session.usage.cost)}, ${t("subagents.detail.costHint")}`,
+);
 </script>
+
+{#snippet fact(term: string, value: string, numeric = false)}
+  {#if value !== ""}
+    <Field variant="compact" {term}>
+      <Text size="sm" fontSize="var(--fs-12)" tone="tx" {numeric} truncate title={value}>{value}</Text>
+    </Field>
+  {/if}
+{/snippet}
+
+{#snippet lines(added: number, removed: number)}
+  <Text size="xs" tone="ok" numeric>{`+${added}`}</Text>
+  <Text size="xs" tone="err" numeric>{`−${removed}`}</Text>
+{/snippet}
 
 <Stack direction="column" gap={3} paddingCss="var(--space-12) var(--space-14)" fid="sous-agents-lignee">
   {#if tab === "agents"}
-    {#if changes !== null}
+    {#if changed !== null}
       <Card bare fid="lignee-changements" paddingCss="0 var(--space-10)" gapCss="var(--space-8)" fontSize="var(--fs-12)">
         <Stack direction="row" align="center" gap={2} height="var(--size-34)">
           <Icon glyph={FileText} size={13} tone="mu" />
           <Text size="xs" fontSize="var(--fs-12)" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
-          <Text size="xs" fontSize="var(--fs-12)" tone="di" truncate>{changedSince}</Text>
-          <Text size="xs" tone="ok" numeric>{`+${changes.totals.added}`}</Text>
-          <Text size="xs" tone="err" numeric>{`−${changes.totals.removed}`}</Text>
+          <Text size="xs" fontSize="var(--fs-12)" tone="di" truncate>{t("subagents.changes.since", { base: changed.base })}</Text>
+          <Spacer />
+          {@render lines(changed.totals.added, changed.totals.removed)}
         </Stack>
       </Card>
     {/if}
     <Stack direction="column" gapCss="normal" fid="lignee-arbre">
       <Stack direction="row" align="center" gap={2} height="var(--space-24)" paddingX={2}>
         <Text size="xs" tone="di" weight={500}>{t("subagents.lineage")}</Text>
-        <Text size="xs" tone="di" numeric>{t("subagents.lineageRunning", { count: running })}</Text>
+        <Spacer />
+        <Text size="xs" tone="di" numeric>{t("lineage.running", { count: running })}</Text>
       </Stack>
-      {#each treeRows as row, index (row.session.name)}
-        <Stack marginCss={row.depth > 0 ? "0 0 0 var(--space-28)" : undefined}>
-          <Branch child={row.depth > 0} last={lasts[index] ?? true} tree="lineage">
-            <Stack direction="row" align="center" gap={2} height="var(--space-40)" paddingX={2} highlight={row.session.name === session.name}>
-              <LineageAvatar
-                letter={row.session.name.charAt(0).toUpperCase()}
-                color={(paints.get(row.session.name) ?? principalPaint).color}
-                mark={row.depth === 0 ? brand : null}
-                tone={statusTone(row.session.status)}
-              />
-              <Stack direction="column" gap={0}>
-                <Text size="sm" fontSize="var(--fs-12-5)" tone={row.session.name === session.name ? "tx" : "mu"} truncate>
-                  {row.depth === 0 ? titleOf(row.session) : row.session.name}
-                </Text>
-                <Text size="xs" fontSize="var(--fs-11)" tone="di" truncate>
-                  {row.depth === 0 ? rootSubtitle() : row.session.task}
-                </Text>
-              </Stack>
-              <Text size="xs" tone="di" numeric>{rowElapsed(row.session)}</Text>
-            </Stack>
-          </Branch>
-        </Stack>
+      <LineageRow
+        name={titleOf(root)}
+        detail={rootDetail}
+        trailing={isLive(rootState) ? runningText(root.usage?.startedAt ?? null, now, t) : t(threadWords[rootState])}
+        stateLabel={isLive(rootState) ? t(threadWords[rootState]) : ""}
+        letter={rootFace.letter}
+        fill={rootFace.fill}
+        mark={brand}
+        tone={threadDotTones[rootState]}
+        onclick={onroot}
+      />
+      {#each rows as row (row.session.name)}
+        {@const face = faceOf(row.session.name)}
+        <LineageRow
+          name={row.session.name}
+          {...lineageRowText(row, now, t)}
+          letter={face.letter}
+          fill={face.fill}
+          tone={threadDotTones[row.state]}
+          branch={{ depth: row.depth, last: row.last }}
+          active={row.session.name === session.name}
+          onclick={() => onthread(row.session.name)}
+        />
       {/each}
-      <Stack direction="row" align="center" gap={2} height="var(--space-30)" paddingX={2} rounded fid="lignee-precedents">
-        <Icon glyph={UsersGlyph} size={14} tone="mu" />
-        <Text size="sm" tone="tx" truncate>{t("subagents.previousTitle")}</Text>
-        <Text size="xs" tone="di" numeric>{String(session.previousAgents.length)}</Text>
-      </Stack>
+      <PreviousAgents fid="lignee-precedents" session={root} {now} />
     </Stack>
-    <Stack height="var(--space-1)" gapCss="normal" wash="line" marginCss="var(--space-4) 0" fid="lignee-separateur">
-      <Spacer />
+    <Stack marginCss="var(--space-4) 0" gapCss="normal"><Separator fid="lignee-separateur" /></Stack>
+    <Stack direction="column" gapCss="normal" fid="lignee-detail">
+      <Fields title={t("subagents.detail.title")}>
+        {@render fact(t("subagents.detail.model"), modelLine)}
+        {@render fact(t("subagents.detail.launchedBy"), launchText(session, launcher, language, t))}
+        {@render fact(t("subagents.detail.tools"), toolsLine)}
+        {@render fact(t("subagents.detail.context"), contextShare, true)}
+        {@render fact(t("subagents.detail.cost"), costLine, true)}
+      </Fields>
     </Stack>
-    <Stack direction="column" gapCss="var(--space-2)" fid="lignee-detail">
-      <Stack marginCss="0 0 var(--space-6)">
-        <Text size="xs" tone="di" weight={500}>{t("subagents.detail.title")}</Text>
-      </Stack>
-      {#if modelLine !== ""}
-        <Stack direction="row" align="center" height="var(--size-22)">
-          <Text size="sm" tone="di" width="92px">{t("subagents.detail.model")}</Text>
-          <Text size="sm" tone="tx" truncate>{modelLine}</Text>
-        </Stack>
-      {/if}
-      {#if launchedBy !== ""}
-        <Stack direction="row" align="center" height="var(--size-22)">
-          <Text size="sm" tone="di" width="92px">{t("subagents.detail.launchedBy")}</Text>
-          <Text size="sm" tone="tx" truncate>{launchedBy}</Text>
-        </Stack>
-      {/if}
-      {#if session.usage !== null}
-        <Stack direction="row" align="center" height="var(--size-22)">
-          <Text size="sm" tone="di" width="92px">{t("subagents.detail.tools")}</Text>
-          <Text size="sm" tone="tx" truncate>{t(session.usage.toolCalls === 1 ? "subagents.calls.one" : "subagents.calls.many", { count: session.usage.toolCalls })}</Text>
-        </Stack>
-      {/if}
-      {#if contextShare !== ""}
-        <Stack direction="row" align="center" height="var(--size-22)">
-          <Text size="sm" tone="di" width="92px">{t("subagents.detail.context")}</Text>
-          <Text size="sm" tone="tx" numeric truncate>{contextShare}</Text>
-        </Stack>
-      {/if}
-      {#if session.usage !== null}
-        <Stack direction="row" align="center" height="var(--size-22)">
-          <Text size="sm" tone="di" width="92px">{t("subagents.detail.cost")}</Text>
-          <Text size="sm" tone="tx" numeric truncate>{`${formatDollars(language, session.usage.cost)}, ${t("subagents.detail.costHint")}`}</Text>
-        </Stack>
+    <Stack direction="row" gap={2} fid="lignee-actions">
+      <Button variant="outline" size="sm" grow icon={CornerUpLeft} iconSize={13} onclick={onroot}>{t("lineage.bringBack")}</Button>
+      {#if sessionState === "working"}
+        <Button variant="outline" size="sm" icon={Square} iconSize={12} label={t("lineage.stopLabel")} onclick={onstop}>{t("lineage.stop")}</Button>
       {/if}
     </Stack>
-    {#if lineage !== null}
-      <Stack direction="row" gap={2} fid="lignee-actions">
-        <Button variant="outline" size="sm" onclick={() => onbringback(lineage.parent.name)}>{t("lineage.bringBack")}</Button>
-        <Button variant="outline" size="sm" label={t("lineage.stopLabel")} onclick={() => onstop(session.name)}>{t("lineage.stop")}</Button>
-      </Stack>
-    {/if}
   {:else if tab === "context"}
-    <Stack direction="column" gap={2} fid="lignee-contexte">
-      <Text size="xs" tone="di" weight={500}>{t("subagents.side.context")}</Text>
-      <Stack direction="row" align="center" height="var(--size-22)">
-        <Text size="sm" tone="di" width="92px">{t("subagents.detail.model")}</Text>
-        <Text size="sm" tone="tx" truncate>{modelLine}</Text>
-      </Stack>
-      <Stack direction="row" align="center" height="var(--size-22)">
-        <Text size="sm" tone="di" width="92px">{t("subagents.detail.context")}</Text>
-        <Text size="sm" tone="tx" numeric truncate>{contextShare}</Text>
-      </Stack>
+    <Stack direction="column" gapCss="normal" fid="lignee-contexte">
+      <Fields title={t("subagents.side.context")}>
+        {@render fact(t("subagents.detail.model"), modelLine)}
+        {@render fact(t("subagents.detail.context"), contextShare, true)}
+      </Fields>
     </Stack>
   {:else}
     <Stack direction="column" gap={2} fid="lignee-git">
-      <Text size="xs" tone="di" weight={500}>{t("subagents.detail.git")}</Text>
-      <Stack direction="row" align="center" height="var(--size-22)">
-        <Text size="sm" tone="di" width="92px">{t("subagents.git.branch")}</Text>
-        <Icon glyph={GitBranch} size={12} tone="di" />
-        <Text size="sm" tone="tx" mono truncate>{git?.branch ?? session.branch}</Text>
-      </Stack>
-      <Stack direction="row" align="center" height="var(--size-22)">
-        <Text size="sm" tone="di" width="92px">{t("subagents.git.base")}</Text>
-        <Text size="sm" tone="tx" mono truncate>{git?.base ?? ""}</Text>
-      </Stack>
-      <Stack direction="row" align="center" height="var(--size-22)">
-        <Text size="sm" tone="di" width="92px">{t("subagents.git.ahead")}</Text>
-        <Text size="sm" tone="tx" numeric>{String(git?.ahead ?? 0)}</Text>
-      </Stack>
-      <Stack direction="row" align="center" height="var(--size-22)">
-        <Text size="sm" tone="di" width="92px">{t("subagents.changes.label")}</Text>
-        <Text size="sm" tone="ok" numeric>{changes === null ? "" : `+${changes.totals.added}`}</Text>
-        <Text size="sm" tone="err" numeric>{changes === null ? "" : `−${changes.totals.removed}`}</Text>
-      </Stack>
-      {#if git !== null && git.unpushed.length === 0}
+      <Fields title={t("subagents.detail.git")}>
+        {#if branch !== ""}
+          <Field variant="compact" term={t("subagents.git.branch")}><Text size="sm" fontSize="var(--fs-12)" tone="tx" mono truncate title={branch}>{branch}</Text></Field>
+        {/if}
+        {#if git?.ok}
+          {#if git.value.base !== ""}
+            <Field variant="compact" term={t("subagents.git.base")}><Text size="sm" fontSize="var(--fs-12)" tone="tx" mono truncate title={git.value.base}>{git.value.base}</Text></Field>
+          {/if}
+          {@render fact(t("subagents.git.ahead"), String(git.value.ahead), true)}
+        {/if}
+        {#if changed !== null}
+          <Field variant="compact" term={t("subagents.changes.label")}>
+            <Stack direction="row" align="center" gap={2}>{@render lines(changed.totals.added, changed.totals.removed)}</Stack>
+          </Field>
+        {/if}
+      </Fields>
+      {#if git === null}
+        <Text size="xs" tone="di">{t("subagents.git.loading")}</Text>
+      {:else if !git.ok}
+        <Text size="xs" tone="err">{failureLead(git.failure, t)}</Text>
+      {:else if git.value.unpushed.length === 0}
         <Text size="xs" tone="di">{t("subagents.git.none")}</Text>
+      {:else}
+        {#each git.value.unpushed as commit (commit.sha)}
+          <Stack direction="row" align="center" height="var(--size-22)" gap={2}>
+            <Text size="xs" tone="di" mono>{commit.sha.slice(0, 7)}</Text>
+            <Text size="sm" fontSize="var(--fs-12)" tone="tx" truncate title={commit.subject}>{commit.subject}</Text>
+          </Stack>
+        {/each}
       {/if}
-      {#each git?.unpushed ?? [] as commit (commit.sha)}
-        <Stack direction="row" align="center" height="var(--size-22)" gap={2}>
-          <Text size="xs" tone="di" mono>{commit.sha.slice(0, 7)}</Text>
-          <Text size="sm" tone="tx" truncate>{commit.subject}</Text>
-        </Stack>
-      {/each}
     </Stack>
   {/if}
 </Stack>
