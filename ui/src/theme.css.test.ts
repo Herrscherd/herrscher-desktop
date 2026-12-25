@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { lightContrast } from "./fixture/contrast";
+import { contrastIn, lightContrast } from "./fixture/contrast";
 import { declarationsOf, propertiesOf } from "./fixture/themeCss";
 import { hues } from "./lib/ui/hue";
 import { skillTints } from "./model/skills";
@@ -59,11 +59,11 @@ describe("theme tokens", () => {
   });
 });
 
-describe("the contrast of the light theme", () => {
-  const readable = 4.5;
-  const surfaces = ["card", "bg", "sb", "sunk", "source-bg", "rail", "side", "bubble"];
-  const rowStates = [[], ["hover"], ["active"], ["active-hover"]];
+const readable = 4.5;
+const surfaces = ["card", "bg", "sb", "sunk", "source-bg", "rail", "side", "bubble"];
+const rowStates = [[], ["hover"], ["active"], ["active-hover"]];
 
+describe("the contrast of the light theme", () => {
   it("measures black on white as the reference pair", () => {
     expect(lightContrast("fg-hover", ["card"])).toBeCloseTo(21);
   });
@@ -149,22 +149,34 @@ describe("the contrast of the light theme", () => {
     expect(lightContrast("kbd-on-fill", [fill, "kbd"])).toBeGreaterThanOrEqual(readable);
   });
 
-  it.each(skillTints)(
-    "keeps the initials of a skill tinted %s readable in every row state",
-    (tint) => {
-      const token = tint.slice("var(--".length, -1);
-      for (const surface of surfaces) {
-        for (const state of rowStates) {
-          expect(lightContrast(token, [surface, ...state, "strong-fill"])).toBeGreaterThanOrEqual(
-            readable,
-          );
-        }
-      }
-    },
-  );
+  it("draws the edge of a skill tile darker than the tile", () => {
+    expect(lightContrast("monogram-edge", ["card"])).toBeGreaterThan(
+      lightContrast("strong-fill", ["card"]),
+    );
+  });
+});
+
+describe.each(["light", "dark"] as const)("the initials and marks of the %s theme", (theme) => {
+  function worstOnRows(ink: string, tile: string): number {
+    return Math.min(
+      ...surfaces.flatMap((surface) =>
+        rowStates.map((state) => contrastIn(theme, ink, [surface, ...state, tile])),
+      ),
+    );
+  }
+
+  it.each(skillTints)("keeps the initials of a skill tinted %s readable", (tint) => {
+    expect(worstOnRows(tint.slice("var(--".length, -1), "strong-fill")).toBeGreaterThanOrEqual(
+      readable,
+    );
+  });
+
+  it.each(["tx", "title"])("keeps an initial in %s readable on a tile", (ink) => {
+    expect(worstOnRows(ink, "tile")).toBeGreaterThanOrEqual(readable);
+  });
 
   it.each(hues)("keeps the initial of an agent coloured %s readable", (hue) => {
-    expect(lightContrast("on-fg", [`hue-${hue}`])).toBeGreaterThanOrEqual(readable);
+    expect(contrastIn(theme, "on-fg", [`hue-${hue}`])).toBeGreaterThanOrEqual(readable);
   });
 
   it.each([
@@ -178,23 +190,10 @@ describe("the contrast of the light theme", () => {
     ["mu", "avatar"],
     ["title", "avatar"],
   ])("keeps an initial in %s readable on a disc filled with %s", (ink, fill) => {
-    expect(lightContrast(ink, [fill])).toBeGreaterThanOrEqual(readable);
+    expect(contrastIn(theme, ink, [fill])).toBeGreaterThanOrEqual(readable);
   });
 
-  it.each(["tx", "title"])(
-    "keeps an initial in %s readable on a tile in every row state",
-    (ink) => {
-      for (const surface of surfaces) {
-        for (const state of rowStates) {
-          expect(lightContrast(ink, [surface, ...state, "tile"])).toBeGreaterThanOrEqual(readable);
-        }
-      }
-    },
-  );
-
-  it("draws the edge of a skill tile darker than the tile", () => {
-    expect(lightContrast("monogram-edge", ["card"])).toBeGreaterThan(
-      lightContrast("strong-fill", ["card"]),
-    );
+  it("keeps the glyph of a followed surface readable on its logo tile", () => {
+    expect(contrastIn(theme, "tx", ["logo-well"])).toBeGreaterThanOrEqual(readable);
   });
 });
