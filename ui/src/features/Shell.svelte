@@ -203,9 +203,14 @@ function closeFirstRun() {
   registry.open(sessionsRoute);
 }
 
-function openNewSessionFromFirstRun() {
-  closeFirstRun();
+function openNewSession() {
+  registry.open(sessionsRoute);
   newSessionOpen = true;
+}
+
+function openNewSessionFromFirstRun() {
+  markFirstRunSeen(firstRunStorage());
+  openNewSession();
 }
 
 async function createAppSession() {
@@ -246,9 +251,7 @@ $effect(() => {
 });
 
 const actionHandlers = {
-  newSession: () => {
-    newSessionOpen = true;
-  },
+  newSession: openNewSession,
   reconnect: () => {
     void workspace.reconnect();
   },
@@ -373,10 +376,7 @@ onMount(() => {
       onnext={() => goTo(history.next())}
       overlay={sidebarOverlay}
       onhide={hideSidebar}
-      onnew={() => {
-        registry.open(sessionsRoute);
-        newSessionOpen = true;
-      }}
+      onnew={openNewSession}
     />
   {/if}
 {/snippet}
@@ -427,10 +427,7 @@ onMount(() => {
         workspace.select(name);
         registry.open(sessionsRoute);
       }}
-      onnew={() => {
-        registry.open(sessionsRoute);
-        newSessionOpen = true;
-      }}
+      onnew={openNewSession}
       onrules={() => registry.open(settingsRoute("approvals"))}
     />
   {:else if reviewOpen}
