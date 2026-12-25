@@ -3,9 +3,9 @@ import {
   BookOpen,
   Bot,
   FileDiff,
-  FilePen,
   FileText,
   type IconGlyph,
+  Pencil,
   Search,
   Split,
   Terminal,
@@ -62,7 +62,7 @@ const looks = new Map<string, ToolLook>([
   [
     "Write",
     {
-      glyph: FilePen,
+      glyph: Pencil,
       stepGlyph: FileDiff,
       verb: "tool.write",
       doneTone: "sage",
@@ -72,7 +72,7 @@ const looks = new Map<string, ToolLook>([
   [
     "Edit",
     {
-      glyph: FilePen,
+      glyph: Pencil,
       stepGlyph: FileDiff,
       verb: "tool.edit",
       doneTone: "sage",
@@ -82,7 +82,7 @@ const looks = new Map<string, ToolLook>([
   [
     "MultiEdit",
     {
-      glyph: FilePen,
+      glyph: Pencil,
       stepGlyph: FileDiff,
       verb: "tool.edit",
       doneTone: "sage",

@@ -24,13 +24,14 @@ import {
 } from "../lib/ui";
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { groupSessions } from "../model/groups";
+import { shortVersion } from "../model/health";
 import type { NavigationHistory } from "../model/navigation.svelte";
 import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
 import type { Registry } from "../model/registry.svelte";
-import { filterSessions } from "../model/search";
+import { searchSessions } from "../model/search";
 import type { Session } from "../model/sessions";
 import { faultReason, signalNames } from "../model/signals";
-import { rootOf, topLevel } from "../model/subagents";
+import { rootOf } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import ProfileFooter from "./ProfileFooter.svelte";
@@ -76,10 +77,9 @@ let {
 const { language, t } = useLocale();
 let query = $state("");
 const root = $derived(selected === null ? null : rootOf(workspace.sessions, selected));
-const roots = $derived(topLevel(workspace.sessions));
-const matches = $derived(filterSessions(roots, query));
+const matches = $derived(searchSessions(workspace.sessions, query));
 let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
-const groups = $derived(groupSessions(matches, pinned));
+const groups = $derived(groupSessions(matches.roots, pinned));
 
 function togglePin(name: string) {
   pinned = togglePinned(pinned, name);
@@ -119,8 +119,17 @@ let liveOnly = $state(false);
     {onselect}
     ontogglepin={() => togglePin(session.name)}
   />
-  {#if session.name === root}
-    <SessionThreads {workspace} {root} current={thread ?? selected} {liveOnly} {onthread} />
+  {@const found = matches.threads.get(session.name)}
+  {#if session.name === root || found !== undefined}
+    <SessionThreads
+      {workspace}
+      root={session.name}
+      current={thread ?? selected}
+      unfolded={session.name === root}
+      {found}
+      {liveOnly}
+      {onthread}
+    />
   {/if}
 {/snippet}
 
@@ -129,7 +138,7 @@ let liveOnly = $state(false);
     <IconButton glyph={PanelLeft} glyphSize={16} label={t("sessions.hide")} onclick={onhide} />
     <Text weight={600} tone="fg" fontSize="var(--fs-13-5)" tracking="tight" paddingCss="0 0 0 var(--space-2)">{t("sidebar.brand")}</Text>
     {#if version !== ""}
-      <Chip size="xs">{version}</Chip>
+      <Chip size="xs">{shortVersion(version)}</Chip>
     {/if}
     <Spacer />
     <NotificationsDrawer {workspace} />
@@ -165,9 +174,9 @@ let liveOnly = $state(false);
       <Text size="xs" tone="warn">{t("sidebar.knownStates", { time: knownAt })}</Text>
     </Stack>
   {/if}
-  {#if roots.length === 0}
+  {#if workspace.sessions.length === 0}
     <EmptyState glyph={MessageSquare} title={t("sessions.empty")} description={t("sessions.emptyHint")} />
-  {:else if matches.length === 0}
+  {:else if matches.roots.length === 0}
     <EmptyState glyph={Search} title={t("sessions.noMatch")} description={t("sessions.noMatchHint")} />
   {:else}
     {#if groups.pinned.length > 0}

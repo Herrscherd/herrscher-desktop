@@ -5,7 +5,7 @@ import type * as Wire from "../protocol/types";
 import { validateNotice, validateNoticeArg } from "../protocol/validators";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
 import { vendorHealthGroup } from "./vendors";
-import { decodeJson, isRow, text } from "./wire";
+import { decodeJson, isRow, type Row, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
 export type HealthState = (typeof healthStates)[number];
@@ -35,6 +35,8 @@ export interface HealthCheck {
   group: HealthGroup;
   name: string;
   displayName: string;
+  shortName?: string;
+  threadPerAgent?: boolean;
   account: string;
   isDefault: boolean;
   state: HealthState;
@@ -61,6 +63,12 @@ export interface HealthSnapshot {
 export interface DaemonFact {
   label: MessageKey;
   value: string;
+}
+
+const releasedVersion = /^v?(\d+\.\d+)\.\d+$/;
+
+export function shortVersion(version: string): string {
+  return releasedVersion.exec(version)?.[1] ?? version;
 }
 
 export function daemonFacts(daemon: HealthDaemon): DaemonFact[] {
@@ -105,6 +113,14 @@ function textArgOf(arg: unknown): NoticeArg[] {
   return [{ name, value: arg.value }];
 }
 
+function announcedOf(value: Row): Pick<HealthCheck, "shortName" | "threadPerAgent"> {
+  const shortName = text(value, "short_name");
+  return {
+    ...(shortName === "" ? {} : { shortName }),
+    ...(value.thread_per_agent === true ? { threadPerAgent: true } : {}),
+  };
+}
+
 function parseCheck(value: unknown): HealthCheck | null {
   if (!isRow(value)) {
     return null;
@@ -119,6 +135,7 @@ function parseCheck(value: unknown): HealthCheck | null {
     group,
     name,
     displayName: text(value, "display_name"),
+    ...announcedOf(value),
     account: text(value, "account"),
     isDefault: value.default === true,
     state,
@@ -434,11 +451,19 @@ export function verdictLook(verdict: Verdict): VerdictLook {
   return verdictLooks[verdict];
 }
 
-export function vendorNameOf(snapshot: HealthSnapshot | null, vendor: string): string {
-  const check = snapshot?.checks.find(
+function vendorCheckOf(snapshot: HealthSnapshot | null, vendor: string): HealthCheck | undefined {
+  return snapshot?.checks.find(
     (candidate) => candidate.group === vendorHealthGroup && candidate.name === vendor,
   );
+}
+
+export function vendorNameOf(snapshot: HealthSnapshot | null, vendor: string): string {
+  const check = vendorCheckOf(snapshot, vendor);
   return check === undefined ? vendor : identityLabel(check);
+}
+
+export function shortVendorNameOf(snapshot: HealthSnapshot | null, vendor: string): string {
+  return vendorCheckOf(snapshot, vendor)?.shortName ?? vendorNameOf(snapshot, vendor);
 }
 
 export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {

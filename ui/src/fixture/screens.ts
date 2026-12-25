@@ -1,7 +1,8 @@
 import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
+import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
-import { reviewRoute } from "../model/registry";
+import { reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
@@ -65,6 +66,8 @@ interface CheckRow {
   name: string;
   account: string;
   display_name?: string;
+  short_name?: string;
+  thread_per_agent?: boolean;
   default: boolean;
   state: "ok" | "degraded" | "down" | "off";
   detail: string;
@@ -82,6 +85,8 @@ const backendNames: Record<string, string> = {
   openrouter: "OpenRouter",
 };
 
+const backendShortNames: Record<string, string> = { claude: "Claude" };
+
 function backend(
   name: string,
   account: string,
@@ -94,6 +99,7 @@ function backend(
     group: "backends",
     name,
     display_name: backendNames[name] ?? "",
+    short_name: backendShortNames[name] ?? "",
     account,
     default: isDefault,
     state,
@@ -986,6 +992,14 @@ interface FleetSession {
   account?: string;
   previousAgents?: SessionPreviousAgent[];
   toolAccess?: ToolAccess;
+  announced?: AnnouncedRow;
+}
+
+interface AnnouncedRow {
+  taskDone?: boolean;
+  role?: "review";
+  openPullRequests?: number;
+  activity?: string;
 }
 
 const fleetSessions: FleetSession[] = [
@@ -1158,6 +1172,7 @@ function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
     ...(session.task === undefined ? {} : { task: session.task }),
     ...(session.toolAccess === undefined ? {} : { toolAccess: session.toolAccess }),
     ...fleetExtras(session),
+    ...session.announced,
     usage: {
       ...row.usage,
       ...(session.turns === undefined ? {} : { turns: session.turns }),
@@ -1326,6 +1341,7 @@ const protocolSessions: FleetSession[] = [
     contextTokens: 46_000,
     toolAccess: "read_only",
     parent: "protocole-client",
+    announced: { activity: "lit web/" },
   },
   {
     name: "schema-draft",
@@ -1352,6 +1368,7 @@ const protocolSessions: FleetSession[] = [
     activeSeconds: 10,
     turns: 0,
     parent: "protocole-client",
+    announced: { role: "review", taskDone: true },
   },
   {
     name: "migration-etat-daemon",
@@ -1407,6 +1424,7 @@ const protocolSessions: FleetSession[] = [
     state: "idle",
     activeSeconds: 3180,
     issue: { number: 209, checked: 2, total: 4 },
+    announced: { openPullRequests: 3 },
   },
   {
     name: "clippy-vogt-interface",
@@ -1451,6 +1469,7 @@ const protocolSessions: FleetSession[] = [
     cost: 0.08,
     state: "idle",
     activeSeconds: 18 * hourSeconds,
+    announced: { openPullRequests: 2 },
   },
   {
     name: "historique-conversations",
@@ -1475,6 +1494,7 @@ const protocolProjects = [
   { name: "karamon", abbrev: "KM", repos: [] },
 ];
 
+const conversationPlace: Place = { route: sessionsRoute, session: "protocole-client" };
 const protocolPins = ["protocole-client", "migration-etat-daemon"];
 
 const protocolSpendBuckets = [
@@ -1503,7 +1523,10 @@ const protocolReplies: Record<string, string> = {
   "schedule list --json": "[]",
   "health --json": JSON.stringify({
     ...health,
-    checks: [...healthChecks, gateway("discord", "Discord #protocole", "ok")],
+    checks: [
+      ...healthChecks,
+      { ...gateway("discord", "Discord #protocole", "ok"), thread_per_agent: true },
+    ],
   }),
   "approve list --json": JSON.stringify([
     {
@@ -1813,6 +1836,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "",
     mode: "salon",
+    overlay: { visited: [conversationPlace] },
     events: salonTurns,
     pinned: protocolPins,
     replies: protocolReplies,
@@ -1822,6 +1846,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "fil",
+    overlay: { visited: [conversationPlace] },
     events: threadTurns,
     pinned: protocolPins,
     replies: threadReplies,
@@ -1831,6 +1856,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "lignee",
+    overlay: { visited: [conversationPlace] },
     events: salonTurns,
     pinned: protocolPins,
     replies: protocolReplies,

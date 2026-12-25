@@ -7,7 +7,7 @@ interface Props {
   fill: string;
   ink: string;
   mark?: string | null;
-  tone?: "info" | "warn" | "idle" | undefined;
+  tone?: "info" | "warn" | "sage" | "idle" | undefined;
   detail: string;
 }
 
@@ -60,6 +60,10 @@ let { name, letter, fill, ink, mark = null, tone = undefined, detail }: Props = 
 
   .dot[data-tone="warn"] {
     background: var(--warn);
+  }
+
+  .dot[data-tone="sage"] {
+    background: var(--sage);
   }
 
   .text {

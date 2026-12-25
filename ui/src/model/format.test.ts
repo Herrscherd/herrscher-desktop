@@ -49,25 +49,24 @@ describe("formatDollars", () => {
     expect(formatDollars("en", -0)).toBe("$0");
   });
 
-  it("follows the interface language", () => {
-    expect(formatDollars("fr", 1.84)).toBe("1,84\u00a0$");
-    expect(formatDollars("fr", 0.0004)).toBe("<0,001\u00a0$");
+  it("writes an American amount the American way in French too", () => {
+    expect(formatDollars("fr", 1.84)).toBe("$1.84");
+    expect(formatDollars("fr", 0.0004)).toBe("<$0.001");
   });
 });
 
 describe("a dollar field", () => {
-  it("puts the symbol where the language writes it", () => {
-    expect(dollarAffix("en")).toEqual({ prefix: "$" });
-    expect(dollarAffix("fr")).toEqual({ suffix: "$" });
+  it.each(["en", "fr"] as const)("puts the symbol first in %s", (language) => {
+    expect(dollarAffix(language)).toEqual({ prefix: "$" });
   });
 
   it.each(["en", "fr"] as const)("reads back the amount it shows in %s", (language) => {
     expect(parseAmountInput(formatAmountInput(language, 1234.5))).toBe(1234.5);
   });
 
-  it("shows the decimal mark of the language", () => {
+  it("shows the same decimal mark in the field as beside it", () => {
     expect(formatAmountInput("en", 5)).toBe("5.00");
-    expect(formatAmountInput("fr", 5)).toBe("5,00");
+    expect(formatAmountInput("fr", 5)).toBe("5.00");
   });
 
   it("refuses a blank or unreadable amount", () => {

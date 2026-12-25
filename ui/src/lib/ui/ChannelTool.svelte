@@ -5,18 +5,18 @@ import type { IconGlyph } from "./icons";
 
 interface Props {
   glyph: IconGlyph;
-  trailing?: string;
+  trailing?: Snippet | undefined;
   children: Snippet;
 }
 
-let { glyph, trailing = "", children }: Props = $props();
+let { glyph, trailing = undefined, children }: Props = $props();
 </script>
 
 <li class="tool">
   <span class="glyph"><Icon {glyph} size={12} /></span>
   <span class="label">{@render children()}</span>
-  {#if trailing !== ""}
-    <span class="trailing">{trailing}</span>
+  {#if trailing !== undefined}
+    <span class="trailing">{@render trailing()}</span>
   {/if}
 </li>
 
@@ -34,6 +34,7 @@ let { glyph, trailing = "", children }: Props = $props();
   .glyph {
     display: inline-flex;
     flex: none;
+    color: var(--di);
   }
 
   .label {

@@ -144,6 +144,7 @@ const composerPlaceholder = $derived.by(() => {
         {#key pendingApproval.id}
           <ApprovalCard
             {registry}
+            session={session.name}
             approval={pendingApproval}
             inWorktree={session.worktree !== ""}
             gateways={session.gateways}

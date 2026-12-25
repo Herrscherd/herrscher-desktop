@@ -18,6 +18,10 @@ function human(who: string, text: string, sentAt: number, origin?: string): Fixt
   };
 }
 
+function assignment(text: string, sentAt: number): FixtureFrame {
+  return { ...human("handoff", text, sentAt), delegated: true };
+}
+
 function chunk(text: string, sentAt: number): FixtureFrame {
   return { t: "chunk", text, at_ms: sentAt };
 }
@@ -29,7 +33,7 @@ function reply(text: string, cost: number, sentAt: number): FixtureFrame {
 function toolFrame(
   t: "status" | "tool_done",
   state: ToolCallState,
-  call: { id: string; tool: string; detail: string },
+  call: { id: string; tool: string; detail: string; added?: number; removed?: number },
   sentAt: number,
 ): FixtureFrame {
   return {
@@ -44,8 +48,14 @@ function toolStarted(id: string, tool: string, detail: string, sentAt: number): 
   return toolFrame("status", "started", { id, tool, detail }, sentAt);
 }
 
-function toolDone(id: string, tool: string, detail: string, sentAt: number): FixtureFrame {
-  return toolFrame("tool_done", "succeeded", { id, tool, detail }, sentAt);
+function toolDone(
+  id: string,
+  tool: string,
+  detail: string,
+  sentAt: number,
+  lines: { added?: number; removed?: number } = {},
+): FixtureFrame {
+  return toolFrame("tool_done", "succeeded", { id, tool, detail, ...lines }, sentAt);
 }
 
 const inventoryRequest = human(
@@ -76,8 +86,7 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
     reply("", 0, at(14, 8, 20)),
   ],
   "inventaire-tui": [
-    human(
-      "Claude",
+    assignment(
       "lis le client TUI et liste chaque message du protocole qu’il consomme, avec le fichier et la ligne. Lecture seule, rends-moi un tableau.",
       at(14, 3, 10),
     ),
@@ -98,17 +107,16 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
     reply("", 0.31, at(14, 7)),
   ],
   "schema-draft": [
-    human(
-      "Claude",
+    assignment(
       "La liste est figée, écris le schéma JSON neutre des messages que les clients lisent.",
       at(14, 6, 10),
     ),
     toolStarted("ecriture", "Write", "core/contracts/schema.go", at(14, 7, 30)),
-    toolDone("ecriture", "Write", "core/contracts/schema.go", at(14, 7, 40)),
+    toolDone("ecriture", "Write", "core/contracts/schema.go", at(14, 7, 40), { added: 96 }),
     toolStarted("essais", "Bash", "go test ./core/contracts/...", at(14, 8)),
   ],
   "revue-schema": [
-    human("Claude", "Relis le schéma proposé et signale les champs ambigus.", at(14, 8, 30)),
+    assignment("Relis le schéma proposé et signale les champs ambigus.", at(14, 8, 30)),
   ],
 };
 

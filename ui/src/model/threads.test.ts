@@ -5,6 +5,7 @@ import {
   hasThread,
   isLive,
   launchPoints,
+  listedState,
   type ThreadRow,
   type ThreadState,
   threadElapsedMs,
@@ -49,6 +50,15 @@ function threadOf(status: string, usage: { messages?: number; turns?: number }) 
   }
   return session;
 }
+
+describe("listedState", () => {
+  it("shows a finished task as done unless its agent works again", () => {
+    const session = { ...threadOf("running", {}), taskDone: true };
+    expect(listedState({ session, state: "ready" })).toBe("done");
+    expect(listedState({ session, state: "working" })).toBe("working");
+    expect(listedState({ session: threadOf("running", {}), state: "ready" })).toBe("ready");
+  });
+});
 
 describe("threadState", () => {
   it("is ready until the agent has received or finished something", () => {
