@@ -1,6 +1,12 @@
+import type { StagedFile } from "./attachments.svelte";
+
 export interface QueuedMessage {
   session: string;
   text: string;
+}
+
+export interface HeldMessage extends QueuedMessage {
+  attached: readonly StagedFile[];
 }
 
 export function queuedTexts(messages: QueuedMessage[], session: string): string[] {

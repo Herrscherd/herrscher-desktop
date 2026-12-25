@@ -1,7 +1,9 @@
 //! The herrscher desktop app: a Tauri window whose interface talks to the daemon through `herrscher proxy`.
 
+mod attachments;
 mod bindings;
 mod bridge;
+mod editor;
 mod external;
 mod graphics;
 mod image_files;

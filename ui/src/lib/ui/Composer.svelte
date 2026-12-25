@@ -2,13 +2,15 @@
 import type { Snippet } from "svelte";
 import { composerKeyAction } from "./composerKeys";
 import IconButton from "./IconButton.svelte";
-import { ArrowUp, Square } from "./icons";
+import { ArrowUp, Paperclip, Square } from "./icons";
 
 interface Props {
   value: string;
   label: string;
   placeholder: string;
   sendLabel: string;
+  attachLabel: string;
+  onattach: () => void;
   disabled?: boolean;
   busy?: boolean;
   running?: boolean;
@@ -25,6 +27,8 @@ let {
   label,
   placeholder,
   sendLabel,
+  attachLabel,
+  onattach,
   disabled = false,
   busy = false,
   running = false,
@@ -77,6 +81,7 @@ function onkeydown(event: KeyboardEvent) {
     {onkeydown}
   ></textarea>
   <div class="bar">
+    <IconButton glyph={Paperclip} label={attachLabel} disabled={disabled || busy} onclick={onattach} />
     {#if toolbar}
       {@render toolbar()}
     {/if}

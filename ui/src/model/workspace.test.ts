@@ -406,7 +406,7 @@ describe("Workspace while the daemon is away", () => {
   it("sends a message written while offline once the daemon is back", async () => {
     await openSessionThenLoseDaemon();
     await workspace.send("hello");
-    expect(workspace.queued).toEqual({ session: sessionName, text: "hello" });
+    expect(workspace.queued).toEqual({ session: sessionName, text: "hello", attached: [] });
     expect(sentTexts()).toEqual([]);
     up = true;
     await advanceTo(2000);

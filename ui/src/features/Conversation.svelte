@@ -67,7 +67,7 @@ let {
   side,
 }: Props = $props();
 
-let terminalCopyFailed = $state(false);
+let actionFailure = $state("");
 
 const { language, t } = useLocale();
 
@@ -198,7 +198,7 @@ const sessionViews = $derived([
         {panelOpen}
         {ontogglepanel}
         {onopenpalette}
-        bind:copyFailed={terminalCopyFailed}
+        bind:failure={actionFailure}
       >
         <ToggleChip
           label={t("focus.label")}
@@ -224,10 +224,10 @@ const sessionViews = $derived([
   <LinkBanner {workspace} />
   {#if session}
     {#snippet notices()}
-      {#if terminalCopyFailed}
+      {#if actionFailure !== ""}
         <Column>
           <Card tone="err">
-            <Text size="md" tone="fg">{t("follow.copyFailed")}</Text>
+            <Text size="md" tone="fg">{actionFailure}</Text>
           </Card>
         </Column>
       {/if}

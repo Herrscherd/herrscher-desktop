@@ -3,6 +3,7 @@ import type { Language } from "../i18n";
 import { act, read } from "../verbs/call";
 import { prOpen, prReply, prResolve, sessionSend } from "../verbs/catalog";
 import { sessionPr } from "../verbs/families";
+import { attachmentsParam, type StagedFile } from "./attachments.svelte";
 import type { Reading } from "./listing";
 import { type PullRequestCheck, parseChecks } from "./pr";
 
@@ -43,6 +44,7 @@ export function sendToAgent(
   name: string,
   text: string,
   language: Language,
+  attached: readonly StagedFile[] = [],
 ): Promise<Failure | null> {
-  return act(sessionSend, { name, text }, language);
+  return act(sessionSend, { name, text, attachments: attachmentsParam(attached) }, language);
 }

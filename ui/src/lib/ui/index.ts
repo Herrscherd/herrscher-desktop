@@ -99,6 +99,7 @@ export { default as RailItem } from "./RailItem.svelte";
 export { default as RailSeparator } from "./RailSeparator.svelte";
 export { default as Rating } from "./Rating.svelte";
 export { default as Ref } from "./Ref.svelte";
+export { default as RemovableChip } from "./RemovableChip.svelte";
 export { default as RequestCard } from "./RequestCard.svelte";
 export { default as RosterRow } from "./RosterRow.svelte";
 export { default as Row } from "./Row.svelte";

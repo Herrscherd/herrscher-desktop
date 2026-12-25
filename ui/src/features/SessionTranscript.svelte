@@ -36,6 +36,7 @@ import { hasThread, launchPoints, threadRows } from "../model/threads";
 import { groupTranscript, withoutAwaitedTool } from "../model/transcript";
 import type { Workspace } from "../model/workspace.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
+import AttachedFiles from "./AttachedFiles.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
 import GatewayMark from "./GatewayMark.svelte";
@@ -229,11 +230,14 @@ const composerPlaceholder = $derived.by(() => {
       {/each}
     </Stack>
   {/if}
+  <AttachedFiles attachments={workspace.attachments} disabled={composerBusy} />
   <Composer
     bind:value={workspace.draft}
     label={t("composer.label")}
     placeholder={composerPlaceholder}
     sendLabel={t("composer.send")}
+    attachLabel={t("composer.attach")}
+    onattach={() => workspace.attachments.choose()}
     disabled={archived || queued !== null}
     busy={composerBusy}
     {running}

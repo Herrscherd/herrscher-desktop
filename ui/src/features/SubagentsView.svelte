@@ -102,7 +102,7 @@ const { language, t } = useLocale();
 const salon = untrack(() => new Salon());
 let sideTab = $state<SideTab>("agents");
 let models = $state<ModelOption[]>([]);
-let terminalCopyFailed = $state(false);
+let actionFailure = $state("");
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
 const parentInfo = $derived(workspace.infoOf(parent));
@@ -251,14 +251,14 @@ onDestroy(() => salon.close());
       {panelOpen}
       {ontogglepanel}
       {onopenpalette}
-      bind:copyFailed={terminalCopyFailed}
+      bind:failure={actionFailure}
     />
   {/if}
 {/snippet}
 
 {#snippet notices()}
-  {#if terminalCopyFailed}
-    <Card tone="err"><Text size="md" tone="fg">{t("follow.copyFailed")}</Text></Card>
+  {#if actionFailure !== ""}
+    <Card tone="err"><Text size="md" tone="fg">{actionFailure}</Text></Card>
   {/if}
   {#if linkStates.includes("lost")}
     <Card tone="warn"><Step glyph={Unplug} tone="warn">{t("salon.lost")}</Step></Card>
