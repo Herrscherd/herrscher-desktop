@@ -71,6 +71,7 @@ function answered(name: string, text: string, at: number | null = null, done = t
     key: `k${serial}`,
     text,
     tables: [],
+    quote: null,
     at,
     done,
     cost: 0,
@@ -224,6 +225,22 @@ describe("channelItems", () => {
       { name: "schema", speaker: "agent", text: "lequel ?" },
       null,
     ]);
+  });
+
+  it("prefers the quote the reply carries to the message before it", () => {
+    const carried = answered("tui", "bonne idée");
+    const rows = [
+      assigned("tui", "lis"),
+      answered("tui", "lu"),
+      said("tui", "schema", "@tui lequel ?"),
+      {
+        ...carried,
+        entry: { ...carried.entry, quote: { who: "Claude", text: "regarde le web" } } as Entry,
+      },
+    ];
+    expect(channelItems(rows, cast).at(-1)).toMatchObject({
+      quote: { name: "Claude Code", speaker: "principal", text: "regarde le web" },
+    });
   });
 
   it("keeps in a quote the mention of somebody else", () => {

@@ -83,6 +83,18 @@ function assertAttached({ menu, "bouton de branche": trigger }: PartBoxes) {
   }
 }
 
+async function openSessionAgents(page: Page, session: string) {
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill(session);
+  await page
+    .getByRole("option", { name: new RegExp(session) })
+    .first()
+    .click();
+  const panel = page.getByRole("complementary", { name: "Détails de la session" });
+  await panel.getByRole("radio", { name: "Agents", exact: true }).click();
+  await panel.getByText("Ramener dans la session").waitFor({ state: "visible" });
+}
+
 const narrowWidths = [720, 820, 1100];
 
 async function sessionBarFits(page: Page, fixture: string) {
@@ -106,6 +118,34 @@ const journeys: Journey[] = [
       await button(page, "inventaire-tui, voir la lignée").click();
       await button(page, "Ramener dans la session").click();
       await page.getByLabel("Message à la session", { exact: true }).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "un sous-agent qui attend un accord peut être arrêté, et le refus du démon se voit",
+    async (page) => {
+      await open(page, "SubagentsFil");
+      await sidebar(page)
+        .getByRole("button", { name: /^schema-draft/ })
+        .click();
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "visible" });
+      await button(page, "schema-draft, voir la lignée").click();
+      await page
+        .getByLabel(/^Agents précédents de « .+ », \d+/)
+        .first()
+        .waitFor({ state: "visible" });
+      await button(page, "Arrêter le sous-agent").first().click();
+      await seen(page, "Arrêt refusé");
+      await seen(page, "fixture: session interrupt --name=schema-draft");
+    },
+  ],
+  [
+    "le panneau d'une session ne propose d'arrêter qu'un sous-agent vivant",
+    async (page) => {
+      await open(page, "SessionSousAgents");
+      await openSessionAgents(page, "schema-draft");
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "visible" });
+      await openSessionAgents(page, "revue-schema");
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "detached" });
     },
   ],
   [

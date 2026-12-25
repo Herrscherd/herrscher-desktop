@@ -2,7 +2,7 @@ import type { ChannelRow } from "./channel";
 import type { Entry } from "./events";
 import { messageParts } from "./mentions";
 import { startOfDay } from "./time";
-import type { ToolEntry } from "./transcript";
+import type { ReplyEntry, ToolEntry } from "./transcript";
 
 export type Speaker = "principal" | "agent" | "human" | "relay";
 
@@ -142,6 +142,12 @@ function quoteOf(prompt: Prompt | null, replier: Voice, cast: Cast): Quote | nul
   return { ...prompt.voice, text: withoutAddress(prompt.text, replier, cast) };
 }
 
+function replyQuoteOf(entry: ReplyEntry, prompt: Prompt | null, replier: Voice, cast: Cast) {
+  return entry.quote === null
+    ? quoteOf(prompt, replier, cast)
+    : { ...mentionVoice(entry.quote.who, cast), text: entry.quote.text };
+}
+
 function pushTool(items: ChannelItem[], key: string, name: string, tool: ToolEntry) {
   const last = items.at(-1);
   if (last?.kind === "tools" && last.name === name) {
@@ -219,7 +225,7 @@ export function channelItems(
       ...voice,
       text: entry.text,
       at: entry.at,
-      quote: entry.kind === "user" ? null : quoteOf(turn.quotable, voice, cast),
+      quote: entry.kind === "user" ? null : replyQuoteOf(entry, turn.quotable, voice, cast),
     });
   }
   return items;

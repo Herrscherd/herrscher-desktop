@@ -17,7 +17,6 @@ import {
   Indent,
   Laptop,
   Progress,
-  SectionToggle,
   Segmented,
   Separator,
   SidePanel,
@@ -25,28 +24,28 @@ import {
   Stack,
   Text,
   type Tone,
-  UsersGlyph,
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
 import { type CheckMark, checkMarkOf, checkShownText } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
 import { accountInUse } from "../model/health";
+import { launcherNameOf, launchText } from "../model/launcher";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
-import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
-import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
-import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
+import { listedChecksOf, type Session } from "../model/sessions";
+import { lineageOf, parentChain, runningCountOf, subagentThread } from "../model/subagents";
+import { canBeStopped, threadState } from "../model/threads";
 import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
+import PreviousAgents from "./PreviousAgents.svelte";
 import PullRequestFields from "./PullRequestFields.svelte";
 import SessionGitBlock from "./SessionGitBlock.svelte";
 import SessionHostMove from "./SessionHostMove.svelte";
 import SubagentLine from "./SubagentLine.svelte";
-import { previousStatusLabel } from "./status";
 
 interface Props {
   registry: Registry;
@@ -79,6 +78,7 @@ const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
 const lineage = $derived(lineageOf(workspace.sessions, session.name));
 const hasAgents = $derived(subagents.length > 0 || lineage !== null || session.previousAgents.length > 0);
+const stoppable = $derived(canBeStopped(threadState(session, workspace.signalsOf(session.name))));
 const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
@@ -88,21 +88,15 @@ const hostText = $derived(session.worktree === "" ? hostName : t("panel.hostWork
 const listedChecks = $derived(listedChecksOf(session));
 const memoryText = $derived(injectedMemoryText(workspace.transcript.memoryItems, language, t));
 let requestedTab = $state<PanelTab>("git");
-let showPrevious = $state(false);
 const tab = $derived(requestedTab === "agents" && !hasAgents ? "git" : requestedTab);
 const tabs = $derived<{ value: PanelTab; label: string }[]>([
   { value: "context", label: t("panel.tabSession") },
   { value: "git", label: t("panel.tabGit") },
   ...(hasAgents ? [{ value: "agents" as const, label: t("panel.tabAgents") }] : []),
 ]);
-const launchedAt = $derived(usage?.startedAt ?? null);
-
-function launchedText(parent: Session, instant: number): string {
-  return t("lineage.launchedAt", {
-    agent: parent.agent === "" ? t("session.noAgent") : vendorName(parent.agent),
-    time: clockOfDay(instant, language),
-  });
-}
+const launched = $derived(
+  launchText(session, launcherNameOf(parentChain(workspace.sessions, session.name), workspace.health.snapshot, t), language, t),
+);
 
 $effect(() => {
   const hasPullRequest = session.pullRequest !== null;
@@ -270,9 +264,7 @@ function dateTimeText(instant: number): string {
         <Field term={t("panel.agent")}>
           <Text size="md" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : vendorName(session.agent)}</Text>
         </Field>
-        {#if launchedAt !== null}
-          <Field term={t("lineage.launchedBy")}><Text size="md" numeric>{launchedText(lineage.parent, launchedAt)}</Text></Field>
-        {/if}
+        <Field term={t("lineage.launchedBy")}><Text size="md" numeric>{launched}</Text></Field>
         {#if session.brief !== ""}
           <Field variant="compact" term={t("lineage.brief")}><Text size="sm" tone="tx" truncate minWidth="0" title={session.brief}>{session.brief}</Text></Field>
         {/if}
@@ -283,9 +275,11 @@ function dateTimeText(instant: number): string {
           <Button variant="secondary" size="sm" onclick={() => workspace.select(lineage.parent.name)}>
             {t("lineage.bringBack")}
           </Button>
-          <Button variant="ghost" size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(session.name)}>
-            {t("lineage.stop")}
-          </Button>
+          {#if stoppable}
+            <Button variant="ghost" size="sm" label={t("lineage.stopLabel")} disabled={workspace.isInterrupting(session.name)} onclick={() => void workspace.interrupt(session.name)}>
+              {t("lineage.stop")}
+            </Button>
+          {/if}
         </Stack>
       </Fields>
     {:else if subagents.length > 0}
@@ -297,38 +291,6 @@ function dateTimeText(instant: number): string {
         {/each}
       </Fields>
     {/if}
-    {#if session.previousAgents.length > 0}
-      <SectionToggle
-        variant="row"
-        title={t("subagents.previousTitle")}
-        count={session.previousAgents.length >= previousAgentsLimit
-          ? t("subagents.previousCapped", { count: previousAgentsLimit })
-          : String(session.previousAgents.length)}
-        bind:open={showPrevious}
-      >
-        {#snippet icon()}
-          <UsersGlyph size={14} strokeWidth={1.75} aria-hidden="true" />
-        {/snippet}
-        {#each session.previousAgents as previous, index (index)}
-          <Stack direction="column" gap={0}>
-            <Stack direction="row" align="center" gap={2}>
-              <Text size="md" truncate title={previous.name} fid="previous-agent">{previous.name}</Text>
-              <Spacer />
-              <Text size="xs" tone="di">{t(previousStatusLabel[previous.status])}</Text>
-            </Stack>
-            <Stack direction="row" align="center" gap={2}>
-              {#if previous.endedAt !== null}
-                <Text size="xs" tone="di" numeric>{elapsedText(elapsedSince(previous.endedAt, clockNow), t)}</Text>
-              {/if}
-              <Spacer />
-              {#if previous.durationMilliseconds > 0}
-                <Text size="xs" tone="di" numeric>{durationText(previous.durationMilliseconds, t)}</Text>
-              {/if}
-              <Text size="xs" tone="di" numeric>{formatDollars(previous.cost)}</Text>
-            </Stack>
-          </Stack>
-        {/each}
-      </SectionToggle>
-    {/if}
+    <PreviousAgents {session} now={clockNow} />
   {/if}
 </SidePanel>

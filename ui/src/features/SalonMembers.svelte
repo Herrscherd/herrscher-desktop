@@ -7,7 +7,7 @@ import type { GatewayCheck } from "../model/gateways";
 import { isLive, type ThreadRow, type ThreadState } from "../model/threads";
 import { voiceLabel, voiceLetter } from "./channelVoice";
 import { gatewayPlace } from "./gatewayPlace";
-import { threadWords } from "./status";
+import { threadDotTones, threadWords } from "./status";
 
 interface Props {
   principal: string;
@@ -34,16 +34,6 @@ let {
   gateways,
   gatewayChecks,
 }: Props = $props();
-
-const dotTones: Record<ThreadState, "info" | "warn" | "idle"> = {
-  working: "info",
-  awaiting: "warn",
-  paused: "idle",
-  ready: "idle",
-  done: "idle",
-  archived: "idle",
-  unknown: "idle",
-};
 
 const { language, t } = useLocale();
 const principalLive = $derived(isLive(principalState));
@@ -90,7 +80,7 @@ function presenceText(human: HumanPresence): string {
     fill={principalPaint.color}
     ink={principalPaint.ink}
     mark={brand}
-    tone={dotTones[principalState]}
+    tone={threadDotTones[principalState]}
     detail={principalState === "awaiting"
       ? t(threadWords.awaiting)
       : joined([principalModel, t("salon.leads")])}
@@ -103,7 +93,7 @@ function presenceText(human: HumanPresence): string {
     letter={row.session.name.charAt(0).toUpperCase()}
     fill={row.paint?.color ?? humanPaint.color}
     ink={row.paint?.ink ?? humanPaint.ink}
-    tone={dotTones[row.state]}
+    tone={threadDotTones[row.state]}
     detail={rowDetail(row)}
   />
 {/snippet}

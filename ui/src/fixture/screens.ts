@@ -949,6 +949,7 @@ interface FleetSession {
   costCap?: number;
   state: "waiting" | "working" | "idle";
   activeSeconds: number;
+  startedSeconds?: number;
   pullRequest?: number;
   draft?: boolean;
   checks?: "none" | "pending" | "passed" | "failed" | "action_required";
@@ -975,6 +976,7 @@ interface AnnouncedRow {
   role?: "review";
   openPullRequests?: number;
   activity?: string;
+  previousAgentsTotal?: number;
 }
 
 function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "issue"> {
@@ -1025,7 +1027,7 @@ function fleetRow(session: FleetSession): SessionRow {
       ...(session.lastReplySeconds === undefined
         ? {}
         : { last_reply_at: secondsAgo(session.lastReplySeconds) }),
-      started_at: secondsAgo(session.activeSeconds),
+      started_at: secondsAgo(session.startedSeconds ?? session.activeSeconds),
     },
   };
 }
@@ -1407,7 +1409,7 @@ const protocolReplies: Record<string, string> = {
       age: 40_000_000_000,
     },
   ]),
-  "session changes --name=inventaire-tui --json": JSON.stringify({
+  "session changes --name=inventaire-tui --json --summary": JSON.stringify({
     base: "master",
     head: "inventaire-tui",
     files: [],
@@ -1464,6 +1466,23 @@ const threadReplies: Record<string, string> = {
       age: 40_000_000_000,
     },
   ]),
+};
+
+const lineageDetails: Record<string, Partial<FleetSession>> = {
+  [mainSession]: { startedSeconds: 1100, announced: { previousAgentsTotal: 31 } },
+  "migration-etat-daemon": { startedSeconds: 1500 },
+  "inventaire-tui": {
+    startedSeconds: 295,
+    announced: { activity: "lit les clients TUI et web" },
+  },
+  "schema-draft": { startedSeconds: 150 },
+};
+
+const lineageReplies: Record<string, string> = {
+  ...threadReplies,
+  ...fleetReplies(
+    withDetails(threadDetails).map((session) => ({ ...session, ...lineageDetails[session.name] })),
+  ),
 };
 
 function reviewReplies(
@@ -1769,9 +1788,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     focus: "inventaire-tui",
     mode: "lignee",
     overlay: { visited: [conversationPlace] },
-    events: salonTurns,
+    events: threadTurns,
     pinned: protocolPins,
-    replies: protocolReplies,
+    replies: lineageReplies,
   },
   SessionMemoire: {
     kind: "session",

@@ -11,15 +11,17 @@ interface Props {
   channel: string;
   cast: Cast;
   fallback: string;
+  escalatesToPrincipal?: boolean;
   disabled: boolean;
   ondeliver: (text: string, recipients: readonly string[]) => Promise<Undelivered>;
   onresend: (undelivered: Undelivered) => void;
   ongiveup: (undelivered: Undelivered) => void;
 }
 
-let { draft, channel, cast, fallback, disabled, ondeliver, onresend, ongiveup }: Props = $props();
+let { draft, channel, cast, fallback, escalatesToPrincipal = false, disabled, ondeliver, onresend, ongiveup }: Props = $props();
 
 const { t } = useLocale();
+const principalMention = $derived(`@${cast.vendor === "" ? cast.parent : cast.vendor}`);
 const attachments = $derived(draft.attachments);
 let refusals = $state.raw<Undelivered>([]);
 
@@ -47,7 +49,9 @@ async function send(text: string) {
 <Stack paddingCss="0 var(--space-14)"><AttachedFiles {attachments} disabled={draft.sending} /></Stack>
 <ChannelInput
   bind:value={draft.text}
-  label={t("salon.composerLabel", { channel })}
+  label={escalatesToPrincipal
+    ? t("lineage.composerLabel", { name: fallback, mention: principalMention })
+    : t("salon.composerLabel", { channel })}
   sendLabel={t("composer.send")}
   attachLabel={t("composer.attach")}
   onattach={() => attachments.choose()}
@@ -56,5 +60,11 @@ async function send(text: string) {
   onsubmit={send}
   onempty={() => attachments.needText()}
 >
-  {#snippet hint()}{t("salon.composerBefore", { channel })} <Code>@</Code> {t("salon.composerAfter")}{/snippet}
+  {#snippet hint()}
+    {#if escalatesToPrincipal}
+      {t("lineage.composerBefore", { name: fallback })} <Code>{principalMention}</Code> {t("lineage.composerAfter")}
+    {:else}
+      {t("salon.composerBefore", { channel })} <Code>@</Code> {t("salon.composerAfter")}
+    {/if}
+  {/snippet}
 </ChannelInput>

@@ -6,14 +6,15 @@ interface Props {
   fill: string;
   mark?: string | null;
   size?: 14 | 16 | 20 | 28 | 32;
+  letterSize?: string | undefined;
 }
 
-let { letter, fill, mark = null, size = 32 }: Props = $props();
+let { letter, fill, mark = null, size = 32, letterSize = undefined }: Props = $props();
 
 const markSize = $derived(size === 32 ? 16 : size === 28 ? 14 : 10);
 </script>
 
-<span class="avatar" class:avatar-principal={mark !== null} data-size={size} style:background={mark === null ? fill : undefined} aria-hidden="true">
+<span class="avatar" class:avatar-principal={mark !== null} data-size={size} style:background={mark === null ? fill : undefined} style:font-size={letterSize} aria-hidden="true">
   {#if mark !== null}
     <SvgMark svg={mark} size={markSize} />
   {:else}

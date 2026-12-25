@@ -464,6 +464,7 @@ onMount(() => {
       sidebarOpen={panes.list}
       {sidebarOverlay}
       panelOpen={panes.panel}
+      {panelOverlay}
       onshowsidebar={() => apply(afterListRequest(layout))}
       ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
       onopenpalette={() => (paletteOpen = true)}
@@ -472,7 +473,10 @@ onMount(() => {
         registry.open(sessionsRoute);
       }}
       onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
-      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
+      onlignee={(parent, focus) => {
+        layout.panelOpen = true;
+        registry.open(subagentsRoute(parent, focus, "lignee"));
+      }}
     />
   {:else if settingsOpen}
     <SettingsView
