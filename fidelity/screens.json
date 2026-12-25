@@ -197,7 +197,13 @@
       "name": "ReglagesHotes",
       "route": "/?fixture=ReglagesHotes",
       "ready": "hosts-table",
-      "inside": [{ "inner": "host-load-build1", "outer": "host-row-build1", "margin": 4 }],
+      "inside": [
+        {
+          "inner": "host-load-build1",
+          "outer": "host-row-build1",
+          "margin": 4
+        }
+      ],
       "untruncated": ["hosts-table"],
       "oneLine": ["hosts-table"]
     },
@@ -273,8 +279,16 @@
       "route": "/?fixture=AgentApercu",
       "ready": "agent-profile-save",
       "inside": [
-        { "inner": "agent-profile-save", "outer": "agent-detail", "toBottom": true },
-        { "inner": "agent-side", "outer": "agent-detail", "toBottom": true }
+        {
+          "inner": "agent-profile-save",
+          "outer": "agent-detail",
+          "toBottom": true
+        },
+        {
+          "inner": "agent-side",
+          "outer": "agent-detail",
+          "toBottom": true
+        }
       ],
       "untruncated": [],
       "oneLine": []
@@ -283,7 +297,13 @@
       "name": "AgentAme",
       "route": "/?fixture=AgentAme",
       "ready": "agent-soul-save",
-      "inside": [{ "inner": "agent-soul-save", "outer": "agent-soul-bar", "margin": 6 }],
+      "inside": [
+        {
+          "inner": "agent-soul-save",
+          "outer": "agent-soul-bar",
+          "margin": 6
+        }
+      ],
       "untruncated": ["agent-soul-bar"],
       "oneLine": ["agent-soul-bar"]
     },
@@ -299,7 +319,12 @@
       "name": "AgentSkills",
       "route": "/?fixture=AgentSkills",
       "ready": "agent-skills",
-      "inside": [{ "inner": "agent-skills", "outer": "agent-detail" }],
+      "inside": [
+        {
+          "inner": "agent-skills",
+          "outer": "agent-detail"
+        }
+      ],
       "untruncated": ["agent-skills"],
       "oneLine": []
     },
@@ -307,18 +332,87 @@
       "name": "AgentMemoire",
       "route": "/?fixture=AgentMemoire",
       "ready": "agent-memory",
-      "inside": [{ "inner": "agent-memory", "outer": "agent-detail" }],
+      "inside": [
+        {
+          "inner": "agent-memory",
+          "outer": "agent-detail"
+        }
+      ],
       "untruncated": ["agent-memory"],
       "oneLine": [],
-      "maxHeight": [{ "fid": "agent-memory-search", "px": 28 }]
+      "maxHeight": [
+        {
+          "fid": "agent-memory-search",
+          "px": 28
+        }
+      ]
     },
     {
       "name": "AgentSansSession",
       "route": "/?fixture=AgentSansSession",
       "ready": "agent-tab-message",
-      "inside": [{ "inner": "agent-tab-message", "outer": "agent-detail", "margin": 16 }],
+      "inside": [
+        {
+          "inner": "agent-tab-message",
+          "outer": "agent-detail",
+          "margin": 16
+        }
+      ],
       "untruncated": [],
       "oneLine": ["agent-tab-message"]
+    },
+    {
+      "name": "NouvelleSessionBranche",
+      "route": "/?fixture=NouvelleSessionBranche",
+      "ready": "branch-fix/state-legacy",
+      "inside": [
+        {
+          "inner": "branch-popover",
+          "outer": "new-session-stage",
+          "margin": 8
+        },
+        {
+          "inner": "branch-foot-choose",
+          "outer": "branch-foot",
+          "margin": 6
+        },
+        {
+          "inner": "branch-foot-close",
+          "outer": "branch-foot",
+          "margin": 6
+        }
+      ],
+      "untruncated": ["branch-foot", "branch-fix/state-legacy"],
+      "oneLine": ["branch-foot"]
+    },
+    {
+      "name": "NouvelleSessionSansProjet",
+      "route": "/?fixture=NouvelleSessionSansProjet",
+      "ready": "branch-message",
+      "inside": [
+        {
+          "inner": "branch-popover",
+          "outer": "new-session-stage",
+          "margin": 8
+        },
+        {
+          "inner": "branch-foot-choose",
+          "outer": "branch-foot",
+          "margin": 6
+        },
+        {
+          "inner": "branch-foot-close",
+          "outer": "branch-foot",
+          "margin": 6
+        },
+        {
+          "inner": "branch-message",
+          "outer": "branch-popover",
+          "margin": 4
+        }
+      ],
+      "untruncated": ["branch-foot", "branch-message"],
+      "oneLine": ["branch-foot"]
     }
   ]
 }

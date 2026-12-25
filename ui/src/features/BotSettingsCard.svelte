@@ -7,6 +7,7 @@ import { type AgentProfile, replyLabel, replyRules } from "../model/agentProfile
 import { saveSoul } from "../model/agentSoul";
 import type { AgentWrite } from "../model/agentWrite";
 import { linkedGateways } from "../model/bots";
+import { parseCapInput } from "../model/format";
 import type { ModelOption } from "../model/models";
 import SettingsSection from "./SettingsSection.svelte";
 
@@ -41,6 +42,8 @@ const modelOptions = $derived<SelectOption[]>(
 const replyOptions = $derived<SelectOption[]>(
   replyRules.map((rule) => ({ value: rule, label: replyLabel(rule, t) })),
 );
+
+const budgetProblem = $derived(parseCapInput(drafts.budget) === null ? t("agents.problem.budget") : undefined);
 
 function settle(outcome: AgentWrite) {
   if (outcome.ok) {
@@ -107,6 +110,8 @@ async function commitPersona() {
     inputmode="decimal"
     label={t("bots.detail.budget")}
     placeholder={t("bots.detail.budgetNone")}
+    invalid={budgetProblem !== undefined}
+    describedby={budgetProblem === undefined ? undefined : "bot-budget-problem"}
     onblur={() => commit(engineEdit(profile, "budget", drafts.budget))}
   />
 {/snippet}
@@ -120,7 +125,7 @@ async function commitPersona() {
   <SettingRow title={t("bots.detail.model")} description={t("bots.detail.modelHint")} control={modelControl} divided />
   <SettingRow title={t("bots.detail.reply")} description={t("bots.detail.replyHint")} control={replyControl} divided />
   <SettingRow title={t("bots.detail.gateways")} description={t("bots.detail.gatewaysHint")} control={gatewaysControl} divided />
-  <SettingRow title={t("bots.detail.budget")} description={t("bots.detail.budgetHint")} control={budgetControl} divided />
+  <SettingRow title={t("bots.detail.budget")} description={t("bots.detail.budgetHint")} problem={budgetProblem} problemId="bot-budget-problem" control={budgetControl} divided />
   {#if refusal !== null}
     <Stack direction="row" paddingCss="0 var(--space-14) var(--space-10)">
       <Text size="xs" tone="err">{refusal}</Text>

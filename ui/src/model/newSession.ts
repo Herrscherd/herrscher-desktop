@@ -1,5 +1,6 @@
 import { callOf, type VerbCall } from "../verbs/call";
 import { sessionCreate } from "../verbs/catalog";
+import { parseAmountInput } from "./format";
 import { localHostName } from "./hosts";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
@@ -105,11 +106,7 @@ export function appSessionDraft(
 }
 
 export function isCostCap(raw: string): boolean {
-  const value = raw.trim();
-  if (value === "") {
-    return true;
-  }
-  return /^\d+(\.\d+)?$/.test(value) && Number(value) > 0;
+  return raw.trim() === "" || (parseAmountInput(raw) ?? 0) > 0;
 }
 
 export function withProject(draft: SessionDraft, project: string): SessionDraft {
@@ -172,6 +169,6 @@ export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
     shared: draft.shared,
     host: host !== "" && host !== localHostName ? host : undefined,
     gateways: draft.gateways.length > 0 ? draft.gateways : undefined,
-    "cost-cap": orAbsent(draft.costCap.trim()),
+    "cost-cap": parseAmountInput(draft.costCap) ?? undefined,
   });
 }

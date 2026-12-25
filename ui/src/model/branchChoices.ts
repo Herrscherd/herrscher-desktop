@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import { applyLatest, latestRequests } from "./latestRequests";
 import type { Reading } from "./listing";
 import type { BranchList } from "./worktrees";
@@ -5,6 +6,12 @@ import type { BranchList } from "./worktrees";
 export type BranchChoices = Reading<BranchList> | null;
 
 export type BranchPickerStatus = "idle" | "loading" | "ready" | "failed";
+
+const statusMessages: Record<Exclude<BranchPickerStatus, "ready">, MessageKey> = {
+  idle: "newSession.branchNoProject",
+  loading: "newSession.branchLoading",
+  failed: "newSession.branchUnavailable",
+};
 
 export interface BranchChoicesLoader {
   request: (project: string) => Promise<void>;
@@ -23,6 +30,20 @@ export function branchPickerStatus(project: string, choices: BranchChoices): Bra
     return "loading";
   }
   return choices.ok ? "ready" : "failed";
+}
+
+export function branchListMessage(
+  status: BranchPickerStatus,
+  typed: string,
+  shown: number,
+): MessageKey | null {
+  if (status !== "ready") {
+    return statusMessages[status];
+  }
+  if (shown > 0) {
+    return null;
+  }
+  return typed.trim() === "" ? "newSession.branchNone" : "newSession.branchNoMatch";
 }
 
 export function branchChoicesLoader(
