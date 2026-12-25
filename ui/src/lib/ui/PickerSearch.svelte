@@ -8,6 +8,7 @@ interface Props {
   placeholder: string;
   controls: string;
   activeId?: string | undefined;
+  heading?: boolean;
   oninput?: () => void;
   onkeydown?: (event: KeyboardEvent) => void;
 }
@@ -18,13 +19,14 @@ let {
   placeholder,
   controls,
   activeId,
+  heading = false,
   oninput,
   onkeydown,
 }: Props = $props();
 </script>
 
-<label class="search">
-  <Icon glyph={Search} size={14} tone="di" />
+<label class="search" class:heading>
+  <Icon glyph={Search} size={heading ? 15 : 14} tone={heading ? "mu" : "di"} />
   <input
     class="field"
     type="text"
@@ -62,6 +64,20 @@ let {
     box-shadow: 0 0 0 2px var(--focus);
   }
 
+  .search.heading {
+    flex: 1 1 auto;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    gap: var(--space-8);
+  }
+
+  .search.heading:focus-within {
+    box-shadow: none;
+  }
+
   .field {
     flex: 1 1 auto;
     min-width: 0;
@@ -72,6 +88,10 @@ let {
     background: none;
     color: var(--tx);
     font: inherit;
+  }
+
+  .heading .field:not(:placeholder-shown) {
+    font-family: var(--mono);
   }
 
   .field::placeholder {

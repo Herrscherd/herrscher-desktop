@@ -60,14 +60,20 @@ export function dollarAffix(language: Language): DollarAffix {
 export function formatAmountInput(language: Language, amount: number): string {
   return cachedNumberFormat(dollarLocales[language], {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 20,
     useGrouping: false,
   }).format(amount);
 }
 
+const plainAmount = /^(?:\d+[.,]?\d*|[.,]\d+)$/;
+
 export function parseAmountInput(typed: string): number | null {
-  const amount = typed.trim().replace(",", ".");
-  return amount === "" || !Number.isFinite(Number(amount)) ? null : Number(amount);
+  const amount = typed.trim();
+  return plainAmount.test(amount) ? Number(amount.replace(",", ".")) : null;
+}
+
+export function parseCapInput(typed: string): number | null {
+  return typed.trim() === "" ? 0 : parseAmountInput(typed);
 }
 
 const bytesPerGibibyte = 1024 ** 3;

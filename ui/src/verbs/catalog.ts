@@ -140,7 +140,7 @@ export const sessionCreate = sessions.act("create", {
     shared: flag(),
     host: text(),
     gateways: list(),
-    "cost-cap": text(),
+    "cost-cap": number(),
   },
 });
 export const sessionFollow = session.act("follow", {

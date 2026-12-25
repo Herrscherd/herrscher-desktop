@@ -4,37 +4,51 @@ import { declarationsOf } from "./themeCss";
 type Rgba = [...Rgb, number];
 
 const root = declarationsOf(":root");
-const lightHex = /^light-dark\(#([\da-f]{2})([\da-f]{2})([\da-f]{2}),/;
-const lightRgba = /^light-dark\(rgba\((\d+), (\d+), (\d+), ([\d.]+)\),/;
+export type Theme = "light" | "dark";
 
-function lightColor(token: string): Rgba {
+const themedPair = /^light-dark\((#[\da-f]+|rgba\([^)]*\)), (#[\da-f]+|rgba\([^)]*\))\)$/;
+const rgbaColor = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/;
+const shortHex = /^#([\da-f])([\da-f])([\da-f])$/;
+const longHex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/;
+
+const page: Record<Theme, Rgb> = { light: [255, 255, 255], dark: [0, 0, 0] };
+
+function colorIn(theme: Theme, token: string): Rgba {
   const value = root[token] ?? "";
-  const hex = lightHex.exec(value);
-  if (hex !== null) {
-    const [red = 0, green = 0, blue = 0] = hex.slice(1).map((part) => Number.parseInt(part, 16));
-    return [red, green, blue, 1];
+  const pair = themedPair.exec(value);
+  const color = (theme === "light" ? pair?.[1] : pair?.[2]) ?? value;
+  const rgba = rgbaColor.exec(color);
+  if (rgba !== null) {
+    const [red = 0, green = 0, blue = 0, alpha = 0] = rgba.slice(1).map(Number);
+    return [red, green, blue, alpha];
   }
-  const rgba = lightRgba.exec(value);
-  if (rgba === null) {
-    throw new Error(`token ${token} has no light color this check can read`);
+  const hex = longHex.exec(color) ?? shortHex.exec(color);
+  if (hex === null) {
+    throw new Error(`token ${token} has no ${theme} color this check can read`);
   }
-  const [red = 0, green = 0, blue = 0, alpha = 0] = rgba.slice(1).map(Number);
-  return [red, green, blue, alpha];
+  const [red = 0, green = 0, blue = 0] = hex
+    .slice(1)
+    .map((part) => Number.parseInt(part.padStart(2, part), 16));
+  return [red, green, blue, 1];
 }
 
-function stacked(layers: readonly string[]): Rgb {
+function stacked(theme: Theme, layers: readonly string[]): Rgb {
   return layers
-    .map(lightColor)
+    .map((layer) => colorIn(theme, layer))
     .reduce<Rgb>(
       ([red, green, blue], [overRed, overGreen, overBlue, alpha]) => [
         red * (1 - alpha) + overRed * alpha,
         green * (1 - alpha) + overGreen * alpha,
         blue * (1 - alpha) + overBlue * alpha,
       ],
-      [255, 255, 255],
+      page[theme],
     );
 }
 
+export function contrastIn(theme: Theme, text: string, layers: readonly string[]): number {
+  return contrastRatio(stacked(theme, [text]), stacked(theme, layers));
+}
+
 export function lightContrast(text: string, layers: readonly string[]): number {
-  return contrastRatio(stacked([text]), stacked(layers));
+  return contrastIn("light", text, layers);
 }

@@ -1656,11 +1656,17 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   NouvelleSessionBranche: {
     kind: "session",
     session: "inventaire-protocole",
-    overlay: { newSession: true, branch: true },
+    overlay: { newSession: true, branch: true, project: "herrscher" },
     replies: {
       ...followedSessionReplies,
       "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
     },
+  },
+  NouvelleSessionSansProjet: {
+    kind: "session",
+    session: "inventaire-protocole",
+    overlay: { newSession: true, branch: true },
+    replies: followedSessionReplies,
   },
   AgentProfil: agentProfileScreen({
     sessionReplies: (rows) => sessionReplies(galleryRailProfile, rows),
