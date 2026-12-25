@@ -90,8 +90,8 @@ import { sessionsAwaitingApproval } from "../model/overview";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { pullRequestMarkOf, skippedNoticeOf } from "../model/sessions";
-import { barHeight, lastBuckets, vendorTotals } from "../model/spend";
-import { vendorLabel } from "../model/vendors";
+import { barHeight, isSpendless, lastBuckets, vendorTotals } from "../model/spend";
+import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
 
@@ -113,6 +113,7 @@ interface SortableColumn {
 let { workspace, onopen, onnew, onrules }: Props = $props();
 
 const { language, t } = useLocale();
+const vendorName = vendorNames();
 let filter = $state<FleetFilter>("all");
 let surface = $state<FleetSurface>({ kind: "all" });
 const gateways = daemonResource(() => workspace.health.readGatewayChecks(language), { online: () => workspace.online });
@@ -233,7 +234,7 @@ const kindLook: Record<BadgeKind, { label: MessageKey; glyph: IconGlyph; tone: T
 
 const sortableColumns: Record<"title" | "kind" | "model" | "cost", SortableColumn> = {
   title: { key: "title", label: "fleet.col.title" },
-  kind: { key: "kind", label: "fleet.col.kind", width: "var(--size-160)", compactWidth: "var(--size-76)" },
+  kind: { key: "kind", label: "fleet.col.kind", width: "var(--size-200)", compactWidth: "var(--size-76)" },
   model: { key: "model", label: "fleet.col.model", width: "18%", hideWhenCompact: true },
   cost: { key: "cost", label: "fleet.col.cost", width: "var(--size-96)", compactWidth: "var(--size-72)" },
 };
@@ -295,7 +296,7 @@ function gatewaysOf(session: string): readonly string[] {
     {@const look = kindLook[row.kind]}
     {@const statusTone = row.kind === "awaiting" ? "warn" : look.tone === "info" ? "info" : "tx"}
     {@const showsCiFailed = pullRequestMarkOf(row.session, row.kind === "awaiting")?.showsCiFailed ?? false}
-    <Stack direction="row" gap={2} align="center">
+    <Stack direction="row" gap={2} align="center" fid={`fleet-status-${row.name}`}>
       {#if showsCiFailed}
         <Stack direction="row" gapCss="var(--space-4)" align="center">
           <Icon glyph={CircleAlert} size={12} tone="ci-failed" />
@@ -312,7 +313,7 @@ function gatewaysOf(session: string): readonly string[] {
           {compact}
         />
         {#if !compact}
-          <Text size="md" tone={statusTone} numeric>
+          <Text size="md" tone={statusTone} numeric fid={`fleet-age-${row.name}`}>
             {row.kind === "awaiting"
               ? awaitingAgeText(row.name, workspace.approvals, workspace.approvalsReadAt, workspace.now, t)
               : row.kind === "unknown"
@@ -325,7 +326,7 @@ function gatewaysOf(session: string): readonly string[] {
   {:else if key === "model"}
     <Stack direction="row" gap={2} align="center">
       {#if row.vendor !== null}
-        <Text size="md" tone="mu" title={rowVendorText(row, t)}>{rowVendorText(row, t)}</Text>
+        <Text size="md" tone="mu" title={rowVendorText(row, vendorName)}>{rowVendorText(row, vendorName)}</Text>
         <Text size="md" tone="mu">·</Text>
       {/if}
       <Text size="md" tone="mu" title={row.model}>{row.model}</Text>
@@ -395,7 +396,7 @@ function gatewaysOf(session: string): readonly string[] {
           dense
           label={t("fleet.kpi.quota")}
           value={percentText(quota.usedPercent, language)}
-          hint={quotaHintOf(quota, t)}
+          hint={quotaHintOf(quota, vendorName, t)}
         />
       {/if}
     </Grid>
@@ -415,7 +416,7 @@ function gatewaysOf(session: string): readonly string[] {
           {@const look = stateLook(gateway.state)}
           {@const detailLook = gateway.detail === null ? null : noticeLook(gateway.detail)}
           <Chip tone={stateChipTone(look.tone)} title={detailLook === null ? undefined : t(detailLook.key, detailLook.params)}>
-            {t("fleet.gateway.issue", { name: identityLabel(gateway, t), state: t(look.key) })}
+            {t("fleet.gateway.issue", { name: identityLabel(gateway), state: t(look.key) })}
           </Chip>
         {/each}
       </Stack>
@@ -552,9 +553,10 @@ function gatewaysOf(session: string): readonly string[] {
           {#each workspace.dailySpend?.gaps ?? [] as gap (gap.key)}
             <Text size="xs" tone="warn">{t(gap.key, gap.params)}</Text>
           {/each}
-          {#if spendBuckets.length === 0}
+          {#if isSpendless(workspace.dailySpend)}
             <Text size="xs" tone="di">{t("fleet.spend.empty")}</Text>
-          {:else}
+          {/if}
+          {#if spendBuckets.length > 0}
             <Bars
               label={t("fleet.spend.title")}
               height="var(--size-76)"
@@ -564,9 +566,7 @@ function gatewaysOf(session: string): readonly string[] {
               }))}
             />
             <Stack direction="row" gap={2} align="center">
-              {#if spendBuckets.length > 0}
-                <Text size="xs" tone="di" numeric>{t("fleet.spend.hoursAgo", { count: spendBuckets.length })}</Text>
-              {/if}
+              <Text size="xs" tone="di" numeric>{t("fleet.spend.hoursAgo", { count: spendBuckets.length })}</Text>
               <Spacer />
               <Text size="xs" tone="di">{t("fleet.spend.axisNow")}</Text>
             </Stack>
@@ -574,7 +574,7 @@ function gatewaysOf(session: string): readonly string[] {
           {#each spendVendors as vendor (vendor.vendor)}
             <Stack direction="row" gap={2} align="center">
               <BrandMark name={vendor.vendor} size="sm" />
-              <Text size="xs" tone="mu">{vendorLabel(vendor.vendor, t)}</Text>
+              <Text size="xs" tone="mu">{vendorName(vendor.vendor)}</Text>
               <Text size="xs" tone="di" numeric>{t(vendor.accounts === 1 ? "fleet.spend.accounts.one" : "fleet.spend.accounts.many", { count: vendor.accounts })}</Text>
               <Spacer />
               <Text size="xs" tone="mu" numeric>{formatDollars(language, vendor.cost)}</Text>
