@@ -7,6 +7,7 @@ import {
   formatMemory,
   formatSeconds,
   parseAmountInput,
+  parseCapInput,
 } from "./format";
 
 describe("formatMemory", () => {
@@ -64,6 +65,10 @@ describe("a dollar field", () => {
     expect(parseAmountInput(formatAmountInput(language, 1234.5))).toBe(1234.5);
   });
 
+  it.each([0.125, 0.001, 1.005, 0.1234])("shows %d without rounding it", (amount) => {
+    expect(parseAmountInput(formatAmountInput("fr", amount))).toBe(amount);
+  });
+
   it("shows the same decimal mark in the field as beside it", () => {
     expect(formatAmountInput("en", 5)).toBe("5.00");
     expect(formatAmountInput("fr", 5)).toBe("5.00");
@@ -72,6 +77,28 @@ describe("a dollar field", () => {
   it("refuses a blank or unreadable amount", () => {
     expect(parseAmountInput("  ")).toBeNull();
     expect(parseAmountInput("1,2,3")).toBeNull();
+  });
+
+  it.each(["0x10", "0b11", "0o7", "1e3", "Infinity", "-1", "+1", "1 000", ",", "."])(
+    "refuses %o, which is not digits around one decimal mark",
+    (typed) => {
+      expect(parseAmountInput(typed)).toBeNull();
+    },
+  );
+
+  it.each([
+    ["12", 12],
+    ["12,", 12],
+    [",5", 0.5],
+    [" 0.125 ", 0.125],
+  ])("reads %o as typed", (typed, amount) => {
+    expect(parseAmountInput(typed)).toBe(amount);
+  });
+
+  it("reads an emptied cap as no cap", () => {
+    expect(parseCapInput("  ")).toBe(0);
+    expect(parseCapInput("3,5")).toBe(3.5);
+    expect(parseCapInput("trois")).toBeNull();
   });
 });
 

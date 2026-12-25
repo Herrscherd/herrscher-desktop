@@ -1,15 +1,16 @@
 <script lang="ts">
+import type { Fidable } from "./fid";
 import Kbd from "./Kbd.svelte";
 
-interface Props {
+interface Props extends Fidable {
   keys: string[];
   label: string;
 }
 
-let { keys, label }: Props = $props();
+let { fid = undefined, keys, label }: Props = $props();
 </script>
 
-<span class="hint">
+<span class="hint" data-fid={fid}>
   {#each keys as key (key)}
     <Kbd>{key}</Kbd>
   {/each}

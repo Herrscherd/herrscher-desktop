@@ -33,6 +33,7 @@ import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import { isLaunchKey } from "../model/launchKey";
@@ -75,7 +76,7 @@ const { language, t } = useLocale();
 const platform = globalThis.navigator?.platform ?? "";
 const launchKeys = $derived(shortcutKeysOf(launchShortcutOf(platform), t));
 let prompt = $state(untrack(() => presetPrompt));
-let project = $state("");
+let project = $state(fixtureOverlay()?.project ?? "");
 let base = $state("");
 let agent = $derived(presetAgent);
 let modelChoice = $state("");
@@ -264,7 +265,7 @@ function onPromptKeydown(event: KeyboardEvent) {
       <Text size="xs" tone="di">{t("newSession.closeHint")}</Text>
     </Stack>
   {/snippet}
-  <Stage width={680} top={150} gap={10}>
+  <Stage fid="new-session-stage" width={680} top={150} gap={10}>
     <Stack direction="column" gap={5}>
       <Text as="p" size="heading" weight={500} tone="fg">{t("newSession.heading")}</Text>
       <Stack direction="row" gap={2} align="start">
@@ -273,6 +274,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           bind:value={base}
           branches={branchList}
           status={branchStatus}
+          shared={draft.shared}
           now={workspace.now}
           ondelete={(call) => void deleteBranch(call)}
           onreopen={() => {

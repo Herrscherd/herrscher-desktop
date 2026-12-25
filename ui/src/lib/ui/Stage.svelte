@@ -1,17 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   width: number;
   top?: number;
   gap?: number;
   children: Snippet;
 }
 
-let { width, top = 0, gap = 14, children }: Props = $props();
+let { fid = undefined, width, top = 0, gap = 14, children }: Props = $props();
 </script>
 
-<div class="stage">
+<div class="stage" data-fid={fid}>
   <div class="inner" style:width="{width}px" style:margin-top="{top}px" style:gap="{gap}px">
     {@render children()}
   </div>

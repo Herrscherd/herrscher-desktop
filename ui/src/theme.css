@@ -54,7 +54,6 @@
   --hue-fuchsia: light-dark(#a21caf, #f0abfc);
   --hue-fuchsia-tint: light-dark(rgba(162, 28, 175, 0.12), rgba(240, 171, 252, 0.12));
   --hue-fuchsia-soft: light-dark(#851690, #f0abfc);
-  --skill-neutral: #d4d4d4;
   --rail: light-dark(#ebebe8, #050505);
   --rail-width: 52px;
   --popover-beside-lift: -121px;
@@ -128,7 +127,7 @@
   --foot: light-dark(rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.015));
   --strong-edge: light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.2));
   --strong-fill: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.04));
-  --logo-well: #0c0c0c;
+  --logo-well: light-dark(#ffffff, #0c0c0c);
   --strong-hover: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.08));
   --switch-off: light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.14));
   --switch-off-hover: light-dark(rgba(0, 0, 0, 0.24), rgba(255, 255, 255, 0.2));
@@ -261,7 +260,7 @@
   --size-380: 380px;
   --size-560: 560px;
   --size-840: 840px;
-  --monogram-edge: rgba(255, 255, 255, 0.07);
+  --monogram-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.07));
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {

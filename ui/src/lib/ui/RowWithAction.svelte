@@ -3,14 +3,16 @@ import type { Snippet } from "svelte";
 
 interface Props {
   overlay?: boolean;
+  revealed?: boolean;
+  flush?: boolean;
   main: Snippet;
   action: Snippet;
 }
 
-let { overlay = false, main, action }: Props = $props();
+let { overlay = false, revealed = false, flush = false, main, action }: Props = $props();
 </script>
 
-<div class="row" class:overlay>
+<div class="row" class:overlay class:revealed class:flush>
   <div class="main">{@render main()}</div>
   <div class="action">{@render action()}</div>
 </div>
@@ -52,6 +54,16 @@ let { overlay = false, main, action }: Props = $props();
     box-shadow: 0 0 0 1px var(--line2);
   }
 
+  .row.flush {
+    align-items: center;
+  }
+
+  .row.flush .main,
+  .row.flush .action {
+    margin: 0;
+  }
+
+  .row.revealed .action,
   .row:hover .action,
   .row:focus-within .action {
     opacity: 1;
