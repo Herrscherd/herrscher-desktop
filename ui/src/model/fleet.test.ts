@@ -612,15 +612,13 @@ describe("cell and summary texts", () => {
   const now = new Date(2026, 11, 7, 12, 0).getTime();
 
   it("writes a known cost in the language and leaves an unknown cost blank", () => {
-    expect(costText(row("billed", { cost: 1.5 }), "en", english)).toBe("$1.50");
-    expect(costText(row("idle-without-cost", { cost: null }), "en", english)).toBe("");
+    expect(costText(row("billed", { cost: 1.5 }), english)).toBe("$1.50");
+    expect(costText(row("idle-without-cost", { cost: null }), english)).toBe("");
   });
 
   it("writes an unknown cost of an incomplete reading as unknown, never as zero", () => {
-    expect(costText(row("long-run", { kind: "unknown", cost: null }), "en", english)).toBe(
-      "Unknown",
-    );
-    expect(costText(row("long-run", { kind: "unknown", cost: null }), "fr", translator("fr"))).toBe(
+    expect(costText(row("long-run", { kind: "unknown", cost: null }), english)).toBe("Unknown");
+    expect(costText(row("long-run", { kind: "unknown", cost: null }), translator("fr"))).toBe(
       "Inconnu",
     );
   });
@@ -649,8 +647,8 @@ describe("cell and summary texts", () => {
   });
 
   it("shows the 24-hour spend, or the unknown label when the daemon gave none", () => {
-    expect(spendText(2.5, "en", english)).toBe("$2.50");
-    expect(spendText(null, "en", english)).toBe("Spend unavailable");
+    expect(spendText(2.5, english)).toBe("$2.50");
+    expect(spendText(null, english)).toBe("Spend unavailable");
   });
 
   it("names the wait of the oldest approval from its age at the last read", () => {

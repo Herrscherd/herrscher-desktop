@@ -13,7 +13,7 @@ interface Props {
 }
 
 let { fid = undefined, session, now }: Props = $props();
-const { language, t } = useLocale();
+const { t } = useLocale();
 const count = $derived(previousAgentsCount(session));
 let open = $state(false);
 </script>
@@ -44,7 +44,7 @@ let open = $state(false);
           {#if previous.durationMilliseconds > 0}
             <Text size="xs" tone="di" numeric>{durationText(previous.durationMilliseconds, t)}</Text>
           {/if}
-          <Text size="xs" tone="di" numeric>{formatDollars(language, previous.cost)}</Text>
+          <Text size="xs" tone="di" numeric>{formatDollars(previous.cost)}</Text>
         </Stack>
       </Stack>
     {/each}

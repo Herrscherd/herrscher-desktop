@@ -23,11 +23,11 @@ interface Props {
 
 let { kind, spend, hasDraft, raising, stopping, offline, onraise, onstop }: Props = $props();
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const body = $derived(
   kind === "cost" ? t("cap.body") : kind === "tokens" ? t("cap.bodyTokens") : t("cap.bodyCohort"),
 );
-const raisedLabel = $derived(spend === null ? "" : formatDollars(language, raisedCostCap(spend.cap)));
+const raisedLabel = $derived(spend === null ? "" : formatDollars(raisedCostCap(spend.cap)));
 const raiseLabel = $derived(hasDraft ? t("cap.raise", { cap: raisedLabel }) : t("cap.raiseOnly", { cap: raisedLabel }));
 const locked = $derived(capActionsLocked({ raising, stopping, offline }));
 </script>
@@ -40,8 +40,8 @@ const locked = $derived(capActionsLocked({ raising, stopping, offline }));
   <Text size="md" tone="mu">{body}</Text>
   {#if spend !== null}
     {@const spendLabel = t("composer.spend", {
-      cost: formatDollars(language, spend.cost),
-      cap: formatDollars(language, spend.cap),
+      cost: formatDollars(spend.cost),
+      cap: formatDollars(spend.cap),
     })}
     <Stack direction="row" gap={2} align="center">
       <Text size="xs" tone="mu" numeric>{spendLabel}</Text>

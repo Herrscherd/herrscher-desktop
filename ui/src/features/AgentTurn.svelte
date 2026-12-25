@@ -92,7 +92,7 @@ const blocksByReply = $derived(
   ),
 );
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const vendorName = shortVendorNames();
 const steps = $derived(stepCount(items));
 const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
@@ -169,7 +169,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
       <Chip tone={entry.outcome === "failed" ? "err" : "warn"} icon={CircleAlert}>{t(`outcome.${entry.outcome}`)}</Chip>
     {/if}
     {#if entry.cost > 0}
-      <Text size="xs" tone="di" numeric>{formatDollars(language, entry.cost)}</Text>
+      <Text size="xs" tone="di" numeric>{formatDollars(entry.cost)}</Text>
     {/if}
   </Stack>
 {/snippet}

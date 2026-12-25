@@ -391,6 +391,18 @@ describe("human turn origin and instant", () => {
     expect(transcript.entries[0]).toMatchObject({ kind: "user", delegated: false });
   });
 
+  it("keeps the session and the person behind a human turn", () => {
+    const human = { t: "human", who: "handoff", text: "fini", attachments: [] };
+    const transcript = fold([
+      { ...human, seq: 1, from: "tui" },
+      { ...human, seq: 2, author_id: "42" },
+    ]);
+    expect(transcript.entries).toMatchObject([
+      { from: "tui", authorId: null },
+      { from: null, authorId: "42" },
+    ]);
+  });
+
   it("leaves the instant and the origin unknown when the daemon sends neither", () => {
     const transcript = fold([{ t: "human", seq: 1, who: "shan", text: "salut", attachments: [] }]);
     expect(transcript.entries[0]).toMatchObject({ kind: "user", at: null, origin: null });

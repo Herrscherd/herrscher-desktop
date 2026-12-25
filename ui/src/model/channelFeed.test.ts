@@ -39,7 +39,7 @@ function said(
   author: string,
   text: string,
   at: number | null = null,
-  provenance: Partial<Pick<UserEntry, "origin" | "delegated">> = {},
+  provenance: Partial<Pick<UserEntry, "origin" | "delegated" | "from" | "authorId">> = {},
 ): ChannelRow {
   return row(name, {
     kind: "user",
@@ -49,6 +49,8 @@ function said(
     at,
     origin: null,
     delegated: false,
+    from: null,
+    authorId: null,
     ...provenance,
   } as Entry);
 }
@@ -114,7 +116,7 @@ describe("the author of a message", () => {
   it.each(["Claude", "Claude Code", "claude"])("stays a person when called %s", (author) => {
     const rows = [said("tui", author, "bonjour")];
     expect(speakers(channelItems(rows, cast))).toEqual([`human ${author}: bonjour`]);
-    expect(humansOf(rows, cast)).toEqual([{ name: author, onApp: true, gateways: [] }]);
+    expect(humansOf(rows, cast)).toMatchObject([{ name: author, onApp: true, gateways: [] }]);
   });
 
   it("stays a person on a gateway, even under the name of a session", () => {
@@ -145,14 +147,39 @@ describe("the author of a message", () => {
     expect(speakers(channelItems(rows, { ...cast, operator: "" }))).toEqual(["human you: bonjour"]);
   });
 
-  it("is nobody for a report the daemon hands over without a sender", () => {
+  it("is the operator for the text that seeds a session", () => {
+    const rows = [said("racine", "seed", "amorce")];
+    expect(speakers(channelItems(rows, cast))).toEqual(["human Alex: amorce"]);
+    expect(humansOf(rows, cast)).toMatchObject([{ name: "Alex", onApp: true }]);
+  });
+
+  it("is the session that sent the report the daemon hands over", () => {
     const rows = [
-      said("racine", "handoff", "fini"),
-      said("schema", "handoff", "relu"),
-      said("racine", "seed", "amorce"),
+      said("racine", "handoff", "fini", null, { from: "tui" }),
+      said("schema", "handoff", "relu", null, { from: "racine" }),
+      said("racine", "handoff", "fusionné", null, { from: "ailleurs" }),
     ];
-    expect(channelItems(rows, cast)).toEqual([]);
+    expect(speakers(channelItems(rows, cast))).toEqual([
+      "agent tui: fini",
+      "principal Claude Code: relu",
+      "agent ailleurs: fusionné",
+    ]);
     expect(humansOf(rows, cast)).toEqual([]);
+  });
+
+  it("stays neutral for a report without a sender, and counts nobody", () => {
+    const rows = [said("racine", "handoff", "fini"), said("schema", "handoff", "relu")];
+    expect(speakers(channelItems(rows, cast))).toEqual(["relay : fini", "relay : relu"]);
+    expect(humansOf(rows, cast)).toEqual([]);
+  });
+
+  it("is never a session when the frame carries the id of a person", () => {
+    const rows = [
+      said("racine", "tui", "a", null, { authorId: "7" }),
+      said("racine", "handoff", "b", null, { authorId: "8", from: "tui" }),
+    ];
+    expect(speakers(channelItems(rows, cast))).toEqual(["human tui: a", "human handoff: b"]);
+    expect(humansOf(rows, cast)).toMatchObject([{ name: "tui" }, { name: "handoff" }]);
   });
 });
 
@@ -267,6 +294,23 @@ describe("channelItems", () => {
     expect(outline(channelItems(rows, cast))).toEqual(["Shan: ok", "Lou: ok"]);
   });
 
+  it("shows the same words from two people who share a name", () => {
+    const rows = [
+      said("tui", "Shan", "ok", noon, { authorId: "1" }),
+      said("schema", "Shan", "ok", noon, { authorId: "2" }),
+      said("relecture", "Shan", "ok", noon, { authorId: "2" }),
+    ];
+    expect(outline(channelItems(rows, cast))).toEqual(["Shan: ok", "Shan: ok"]);
+  });
+
+  it("never merges two reports without a sender", () => {
+    const rows = [
+      said("racine", "handoff", "fini", noon),
+      said("schema", "handoff", "fini", noon + 1_000),
+    ];
+    expect(channelItems(rows, cast)).toHaveLength(2);
+  });
+
   it("does not quote the brief that opens a thread", () => {
     const rows = [assigned("tui", "@tui lis le client"), answered("tui", "compris")];
     expect(channelItems(rows, cast).at(-1)).toMatchObject({ text: "compris", quote: null });
@@ -278,7 +322,7 @@ describe("channelItems", () => {
 });
 
 describe("backstageItems", () => {
-  it("keeps the exchanges and hides briefs, finished tools and what agents tell the parent", () => {
+  it("keeps the exchanges and hides briefs and finished tools", () => {
     const rows = [
       said("racine", "Shan", "fais l’inventaire"),
       answered("racine", "je découpe"),
@@ -294,9 +338,23 @@ describe("backstageItems", () => {
     expect(outline(backstageItems(rows, cast))).toEqual([
       "Claude Code: je découpe",
       "tui: liste prête",
+      "tui: résumé automatique",
       "schema [en cours]",
       "Shan: garde le champ",
       "schema: lequel ?",
+    ]);
+  });
+
+  it("shows a report or a seed even when it opens the thread", () => {
+    const rows = [
+      said("racine", "seed", "amorce"),
+      said("schema", "handoff", "relu"),
+      said("tui", "handoff", "fusionné", null, { from: "schema" }),
+    ];
+    expect(outline(backstageItems(rows, cast))).toEqual([
+      "Alex: amorce",
+      ": relu",
+      "schema: fusionné",
     ]);
   });
 });
@@ -354,7 +412,9 @@ describe("humansOf", () => {
       said("tui", "Shan", "c"),
       assigned("tui", "d"),
     ];
-    expect(humansOf(rows, cast)).toEqual([{ name: "Shan", onApp: true, gateways: ["discord"] }]);
+    expect(humansOf(rows, cast)).toMatchObject([
+      { name: "Shan", onApp: true, gateways: ["discord"] },
+    ]);
   });
 
   it("places the operator on the app even when they only wrote from a gateway", () => {
@@ -362,9 +422,34 @@ describe("humansOf", () => {
       said("racine", "Alex", "a", null, { origin: "discord" }),
       said("racine", "Sam", "b", null, { origin: "discord" }),
     ];
-    expect(humansOf(rows, cast)).toEqual([
+    expect(humansOf(rows, cast)).toMatchObject([
       { name: "Alex", onApp: true, gateways: ["discord"] },
       { name: "Sam", onApp: false, gateways: ["discord"] },
+    ]);
+  });
+
+  it("tells apart two people who share a name", () => {
+    const rows = [
+      said("racine", "Alex", "a", null, { origin: "discord", authorId: "1" }),
+      said("racine", "Alex", "b", null, { origin: "telegram", authorId: "2" }),
+      said("racine", "Alex", "c"),
+    ];
+    const humans = humansOf(rows, cast);
+    expect(humans).toMatchObject([
+      { name: "Alex", onApp: false, gateways: ["discord"] },
+      { name: "Alex", onApp: false, gateways: ["telegram"] },
+      { name: "Alex", onApp: true, gateways: [] },
+    ]);
+    expect(new Set(humans.map((human) => human.key)).size).toBe(3);
+  });
+
+  it("gathers one person who changes name under the same id", () => {
+    const rows = [
+      said("racine", "Sam", "a", null, { origin: "discord", authorId: "1" }),
+      said("tui", "Samuel", "b", null, { origin: "telegram", authorId: "1" }),
+    ];
+    expect(humansOf(rows, cast)).toMatchObject([
+      { name: "Sam", onApp: false, gateways: ["discord", "telegram"] },
     ]);
   });
 });

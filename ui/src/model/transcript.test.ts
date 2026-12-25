@@ -20,6 +20,8 @@ const user: Entry = {
   at: null,
   origin: null,
   delegated: false,
+  from: null,
+  authorId: null,
 };
 
 function tool(key: string, state: ToolState = "succeeded"): Entry {

@@ -5,7 +5,6 @@ function fieldOver(amount: number, lands = true) {
   const cap = { amount, max: 1000 };
   const writes: number[] = [];
   const field = new CapField(
-    "fr",
     () => cap,
     async (next) => {
       writes.push(next);

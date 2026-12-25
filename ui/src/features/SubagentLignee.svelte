@@ -128,7 +128,7 @@ const contextShare = $derived(
         window: `${Math.round(info.contextWindow / 1000)} k`,
       }),
 );
-const cost = $derived(session.usage === null ? null : formatDollars(language, session.usage.cost));
+const cost = $derived(session.usage === null ? null : formatDollars(session.usage.cost));
 </script>
 
 {#snippet fact(term: string, value: string, numeric = false)}
