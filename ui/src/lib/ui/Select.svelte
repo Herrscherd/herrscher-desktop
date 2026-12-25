@@ -124,10 +124,11 @@ const selectedLabel = $derived(
 
   .chevron {
     position: absolute;
-    top: 50%;
+    top: 0;
+    bottom: 0;
     right: 9px;
-    transform: translateY(-50%);
     display: inline-flex;
+    align-items: center;
     pointer-events: none;
   }
 </style>

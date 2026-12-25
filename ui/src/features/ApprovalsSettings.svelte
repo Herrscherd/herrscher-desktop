@@ -245,6 +245,7 @@ const projectsDescription = $derived(
     bind:value={sessionCap.text}
     width="90px"
     prefix={dollarSign}
+    inset="var(--space-9)"
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
@@ -263,6 +264,7 @@ const projectsDescription = $derived(
       bind:value={dayCap.text}
       width="90px"
       prefix={dollarSign}
+      inset="var(--space-9)"
       inputmode="decimal"
       label={t("approvals.execution.dayCost")}
       placeholder={t("approvals.execution.noCap")}
@@ -321,12 +323,14 @@ const projectsDescription = $derived(
       <Text size="md" tone="di">{originLabel(row.scoped)}</Text>
     {/if}
   {:else if row.kind === "rule"}
-    <ActionMenu
-      label={t("approvals.rules.actions")}
-      size="sm"
-      glyphSize={14}
-      actions={[{ label: t("approvals.rules.remove"), onselect: () => removeRule(row.scoped) }]}
-    />
+    <Stack direction="row" justify="end">
+      <ActionMenu
+        label={t("approvals.rules.actions")}
+        size="sm"
+        glyphSize={14}
+        actions={[{ label: t("approvals.rules.remove"), onselect: () => removeRule(row.scoped) }]}
+      />
+    </Stack>
   {/if}
 {/snippet}
 

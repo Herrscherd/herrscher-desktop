@@ -113,7 +113,7 @@ onMount(() => {
     box-sizing: border-box;
     height: 28px;
     min-width: 0;
-    padding: 0 var(--field-inset, var(--space-9));
+    padding: 0 var(--field-inset);
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     box-shadow: inset 0 0 0 1px var(--input);

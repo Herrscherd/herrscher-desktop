@@ -51,7 +51,6 @@ export {
   Bot,
   BotMessageSquare,
   Brain,
-  CalendarClock,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -163,6 +162,7 @@ export {
   X,
 } from "@lucide/svelte";
 export { default as BookOpen } from "./BookOpenGlyph.svelte";
+export { default as CalendarClock } from "./CalendarClockGlyph.svelte";
 export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
 export { default as Zap } from "./ZapGlyph.svelte";
 
