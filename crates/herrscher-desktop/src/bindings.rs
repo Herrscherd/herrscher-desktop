@@ -26,7 +26,9 @@ pub fn builder() -> Builder<Wry> {
             external::open_external,
             image_files::image_files,
             editor::open_in_editor,
-            attachments::attach_files
+            attachments::attach_files,
+            attachments::hand_over_files,
+            attachments::discard_files
         ])
         .typ::<Failure>()
         .typ::<ImageFilesFailure>()
