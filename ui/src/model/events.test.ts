@@ -25,7 +25,7 @@ function foldAt(transcript: Transcript, line: object, observedAt: number) {
 describe("foldEvent", () => {
   it("builds a turn from the prompt, the tools and the streamed answer", () => {
     const transcript = fold([
-      { t: "human", who: "shan", text: "fix it", seq: 1 },
+      { t: "human", who: "alice", text: "fix it", seq: 1 },
       {
         t: "status",
         text: "Read a.go",
@@ -77,7 +77,7 @@ describe("foldEvent", () => {
   });
 
   it("keeps the first quote an answer carries, through the final reply", () => {
-    const quote = { who: "Shan", text: "regarde le web" };
+    const quote = { who: "Alice", text: "regarde le web" };
     const opening = [
       { t: "human", text: "hi", seq: 1 },
       { t: "chunk", text: "Bonne ", seq: 2 },
@@ -224,7 +224,7 @@ describe("foldEvent", () => {
   it("keeps the last completed count while a new turn runs", () => {
     const transcript = fold([
       { t: "reply", done: true, seq: 1, injected: [{ part: "memory", tokens: 300, items: 12 }] },
-      { t: "human", who: "shan", text: "encore", seq: 2 },
+      { t: "human", who: "alice", text: "encore", seq: 2 },
       { t: "chunk", text: "Oui", seq: 3 },
     ]);
     expect(transcript.memoryItems).toBe(12);
@@ -362,7 +362,7 @@ describe("human turn origin and instant", () => {
       {
         t: "human",
         seq: 1,
-        who: "shan",
+        who: "alice",
         text: "salut",
         attachments: [],
         origin: "discord",
@@ -371,7 +371,7 @@ describe("human turn origin and instant", () => {
     ]);
     expect(transcript.entries[0]).toMatchObject({
       kind: "user",
-      author: "shan",
+      author: "alice",
       at: Date.UTC(2026, 11, 16, 14, 2),
       origin: "discord",
     });
@@ -404,7 +404,7 @@ describe("human turn origin and instant", () => {
   });
 
   it("leaves the instant and the origin unknown when the daemon sends neither", () => {
-    const transcript = fold([{ t: "human", seq: 1, who: "shan", text: "salut", attachments: [] }]);
+    const transcript = fold([{ t: "human", seq: 1, who: "alice", text: "salut", attachments: [] }]);
     expect(transcript.entries[0]).toMatchObject({ kind: "user", at: null, origin: null });
   });
 });
