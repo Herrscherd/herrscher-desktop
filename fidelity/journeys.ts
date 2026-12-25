@@ -22,6 +22,15 @@ async function seen(page: Page, text: string) {
   await page.getByText(text, { exact: true }).first().waitFor({ state: "visible" });
 }
 
+async function openSessionAgents(page: Page, session: string) {
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill(session);
+  await page.getByRole("option", { name: new RegExp(session) }).first().click();
+  const panel = page.getByRole("complementary", { name: "Détails de la session" });
+  await panel.getByRole("button", { name: "Agents", exact: true }).click();
+  await panel.getByText("Ramener dans la session").waitFor({ state: "visible" });
+}
+
 const narrowWidths = [720, 820, 1100];
 
 async function sessionBarFits(page: Page, fixture: string) {
@@ -63,6 +72,16 @@ const journeys: Journey[] = [
       await button(page, "Arrêter le sous-agent").first().click();
       await seen(page, "Arrêt refusé");
       await seen(page, "fixture: session interrupt --name=schema-draft");
+    },
+  ],
+  [
+    "le panneau d'une session ne propose d'arrêter qu'un sous-agent vivant",
+    async (page) => {
+      await open(page, "SessionSousAgents");
+      await openSessionAgents(page, "schema-draft");
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "visible" });
+      await openSessionAgents(page, "revue-schema");
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "detached" });
     },
   ],
   [

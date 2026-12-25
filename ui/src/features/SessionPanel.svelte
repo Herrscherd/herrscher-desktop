@@ -39,6 +39,7 @@ import type { Registry } from "../model/registry.svelte";
 import { isSessionBusy, runSessionAction } from "../model/sessionAction";
 import { listedChecksOf, type Session } from "../model/sessions";
 import { lineageOf, parentChain, runningCountOf, subagentThread } from "../model/subagents";
+import { canBeStopped, threadState } from "../model/threads";
 import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import { callFailure } from "../verbs/call";
@@ -79,6 +80,7 @@ const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
 const lineage = $derived(lineageOf(workspace.sessions, session.name));
 const hasAgents = $derived(subagents.length > 0 || lineage !== null || session.previousAgents.length > 0);
+const stoppable = $derived(canBeStopped(threadState(session, workspace.signalsOf(session.name))));
 const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
@@ -370,9 +372,11 @@ function dateTimeText(instant: number): string {
           <Button variant="secondary" size="sm" onclick={() => workspace.select(lineage.parent.name)}>
             {t("lineage.bringBack")}
           </Button>
-          <Button variant="ghost" size="sm" label={t("lineage.stopLabel")} disabled={workspace.isInterrupting(session.name)} onclick={() => void workspace.interrupt(session.name)}>
-            {t("lineage.stop")}
-          </Button>
+          {#if stoppable}
+            <Button variant="ghost" size="sm" label={t("lineage.stopLabel")} disabled={workspace.isInterrupting(session.name)} onclick={() => void workspace.interrupt(session.name)}>
+              {t("lineage.stop")}
+            </Button>
+          {/if}
         </Stack>
       </Fields>
     {:else if subagents.length > 0}
