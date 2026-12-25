@@ -33,3 +33,19 @@ export function positiveNumber(row: Row, key: string): number {
   const value = row[key];
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 }
+
+export function decodeRows<T>(json: string, parse: (row: Row) => T | null): T[] | null {
+  const decoded = decodeJson(json);
+  if (!Array.isArray(decoded)) {
+    return null;
+  }
+  const rows: T[] = [];
+  for (const item of decoded) {
+    const row = isRow(item) ? parse(item) : null;
+    if (row === null) {
+      return null;
+    }
+    rows.push(row);
+  }
+  return rows;
+}

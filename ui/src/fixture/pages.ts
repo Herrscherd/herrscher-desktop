@@ -426,6 +426,54 @@ const dashboardApp = {
   },
 };
 
+const plannedTasks = [
+  {
+    name: "veille-du-matin",
+    agent: "Veille",
+    task: "Résume l'actualité du matin",
+    cron: "0 8 * * 1-5",
+    createdAt: daysAhead(-12),
+  },
+  {
+    name: "revue-des-pr",
+    agent: "Rin",
+    task: "Relis les pull requests ouvertes",
+    every: "24h",
+    paused: true,
+    createdAt: daysAhead(-3),
+  },
+];
+
+const people = [
+  { id: "local", name: "Shan", identities: [] },
+  { id: "camille", name: "Camille", identities: [] },
+  { id: "noa", name: "Noa", identities: [] },
+];
+
+const ownerPerson = {
+  name: "Shan",
+  email: "",
+  handle: "",
+  person: "local",
+  personName: "Shan",
+  role: "owner",
+  organisations: ["vsk-studio"],
+};
+
+const organisationMembers = [
+  { person: "local", role: "owner" },
+  { person: "camille", role: "admin" },
+  { person: "noa", role: "member" },
+];
+
+const grantedRoles = {
+  "discord:camille": { role: "operator", label: "Camille" },
+  "discord:noa": { role: "member", label: "Noa" },
+  "telegram:invite": { role: "viewer" },
+};
+
+const vaultLines = ["GITHUB_TOKEN\tapi-key", "TAVILY_API_KEY\tapi-key"].join("\n");
+
 export function pageReplies(basis: PageBasis): Replies {
   return {
     ...basis.replies,
@@ -447,6 +495,22 @@ export function pageReplies(basis: PageBasis): Replies {
     "connection log --ref=drive --limit=50 --json": callsOf("drive", [
       [17, "Noa", "synchro-studio-roblox"],
     ]),
+    "whoami --json": JSON.stringify(ownerPerson),
+    "person list --json": JSON.stringify(people),
+    "org members vsk-studio --json": JSON.stringify(organisationMembers),
+    "role list --json": JSON.stringify(grantedRoles),
+    "schedule list --json": JSON.stringify(plannedTasks),
+    "vault list": vaultLines,
+    "drive list --json": JSON.stringify([
+      { name: "studio", kind: "gdrive", default: true },
+      { name: "archives", kind: "dropbox", default: false, needs_reconnect: true },
+    ]),
+    "mail list --json": JSON.stringify([{ name: "studio", kind: "gmail", default: true }]),
+    "config get --key=telemetry.enabled": "false",
+    "config get --key=compactAt": "80",
+    "config get --key=contextDelta.enabled": "true",
+    "config get --key=stablePrefix.enabled": "false",
+    "config get --key=outboundFileMaxMB": "25",
     "env get --key=TERMINAL_LEARN": "TERMINAL_LEARN=true",
     "memory search --text=protocole": memoryHits,
     "ui apps list --json": JSON.stringify([
@@ -468,6 +532,8 @@ function verbParam(name: string, help: string, required: boolean, valueRequired 
 const verbs = [
   verb(["agent", "list"], "lister les agents compagnons durables (--json pour le catalogue)"),
   verb(["approve", "list"], "lister les actions qui attendent une réponse"),
+  verb(["drive", "list"], "lister les drives connectés"),
+  verb(["mail", "list"], "lister les boîtes connectées"),
   verb(["host", "list"], "lister les lieux où une session peut tourner"),
   verb(
     ["session", "close"],
@@ -489,20 +555,39 @@ const verbs = [
 ];
 
 const settingsPages = {
+  ReglagesGeneral: "general",
+  ReglagesNotifications: "notifications",
+  ReglagesApparence: "appearance",
+  ReglagesConversation: "conversation",
+  ReglagesRaccourcis: "shortcuts",
+  ReglagesAgents: "agents",
+  ReglagesModeles: "models",
   ReglagesSkills: "skills",
   ReglagesMcp: "mcp",
   ReglagesMemoire: "memory",
+  ReglagesComposants: "components",
   ReglagesHotes: "hosts",
   ReglagesWorktrees: "worktrees",
   ReglagesSurfaces: "surfaces",
+  ReglagesPlanification: "schedules",
   ReglagesPasserelles: "passerelles",
   ReglagesBots: "bots",
   ReglagesEditeurs: "editors",
+  ReglagesForges: "forges",
+  ReglagesDrives: "drives",
+  ReglagesMails: "mails",
+  ReglagesSecrets: "secrets",
+  ReglagesConnexions: "connections",
+  ReglagesOrganisation: "organisation",
+  ReglagesPartageProjet: "project-sharing",
   ReglagesConfidentialite: "privacy",
-  ReglagesNotifications: "notifications",
-  ReglagesApparence: "appearance",
-  ReglagesApps: "apps",
-  ReglagesSante: "health",
+  ReglagesForfaits: "plans",
+  ReglagesAccesPc: "pc-access",
+  ReglagesSuperAdmin: "super-admin",
+  ReglagesDaemon: "daemon",
+  ReglagesDiagnostic: "diagnostic",
+  ReglagesStockage: "storage",
+  ReglagesAPropos: "about",
 };
 
 const agentPages: Record<string, { agent: string; agentTab: AgentTab }> = {

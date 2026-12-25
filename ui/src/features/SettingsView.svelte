@@ -13,11 +13,13 @@ import {
   ScrollArea,
   SearchField,
   Sidebar,
+  Spacer,
   Stack,
   Text,
 } from "../lib/ui";
 import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
+import { settingsMark } from "../model/settingsMarks";
 import BlockScreen from "./BlockScreen.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import SettingsPage from "./SettingsPage.svelte";
@@ -135,6 +137,15 @@ onMount(() => {
             <Icon glyph={itemPresentation.icon} size={15} tone={section === item.id ? "fg" : "mu"} />
           {/if}
           <Text size="md" tone="tx">{label(item.text)}</Text>
+          {@const mark = settingsMark(item.id, health.snapshot)}
+          {#if mark !== null}
+            <Spacer />
+            {#if mark.kind === "count"}
+              <Text size="sm" tone="di" numeric>{mark.count}</Text>
+            {:else}
+              <Dot tone="warn" label={t("settings.nav.providers.alert")} />
+            {/if}
+          {/if}
         </ListItem>
       {/each}
     {/each}

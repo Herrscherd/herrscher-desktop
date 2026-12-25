@@ -14,15 +14,8 @@ import {
   Switch,
   TextField,
 } from "../lib/ui";
-import { shortcutLabelOf } from "../model/actions";
-import {
-  type BuiltinShortcutId,
-  builtinShortcutIds,
-  builtinShortcutTargets,
-} from "../model/commandShortcuts";
 import { maxLayouts, type ProfileIssue } from "../model/profile";
 import type { Registry } from "../model/registry.svelte";
-import { canonicalShortcut, shortcutConflicts } from "../model/shortcuts";
 import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
@@ -32,13 +25,6 @@ interface Props {
 let { registry }: Props = $props();
 
 const { t } = useLocale();
-const platform = globalThis.navigator?.platform ?? "";
-const targets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
-const conflicting = $derived(shortcutConflicts(targets));
-let drafts = $state<Record<BuiltinShortcutId, string>>(
-  Object.fromEntries(builtinShortcutIds.map((id) => [id, ""])) as Record<BuiltinShortcutId, string>,
-);
-let problem = $state<{ id: string; kind: "invalid" | "conflict" } | null>(null);
 const issueLabels: Record<ProfileIssue, MessageKey> = {
   corrupt: "profile.issue.corrupt",
   tooLarge: "profile.issue.tooLarge",
@@ -46,32 +32,6 @@ const issueLabels: Record<ProfileIssue, MessageKey> = {
 };
 let layoutName = $state("");
 const layoutFull = $derived(registry.layouts.length >= maxLayouts);
-
-function shortcutOf(id: string): string | null {
-  return targets.find((target) => target.id === id)?.shortcut ?? null;
-}
-
-function saveShortcut(id: BuiltinShortcutId) {
-  const draft = (drafts[id] ?? "").trim();
-  if (draft === "") {
-    problem = null;
-    void registry.setShortcut(id, null);
-    return;
-  }
-  const canonical = canonicalShortcut(draft);
-  if (canonical === null) {
-    problem = { id, kind: "invalid" };
-    return;
-  }
-  const candidate = targets.map((target) => (target.id === id ? { id, shortcut: canonical } : target));
-  if (shortcutConflicts(candidate).includes(id)) {
-    problem = { id, kind: "conflict" };
-    return;
-  }
-  problem = null;
-  void registry.setShortcut(id, canonical);
-  drafts[id] = "";
-}
 
 function saveLayout() {
   if (!registry.canSaveLayout(layoutName)) {
@@ -88,37 +48,10 @@ function saveLayout() {
     <Button variant="outline" size="sm" onclick={() => void registry.resetProfile()}>{t("profile.reset")}</Button>
   {/if}
 {/if}
-{#if registry.ignoredShortcuts.length > 0}
-  <Notice lead={t("profile.shortcutsIgnored", { ids: registry.ignoredShortcuts.join(", ") })} />
-{/if}
 {#if registry.profileRefused}
   <Notice lead={t("profile.refused")} />
 {/if}
 <Frozen frozen={!registry.persistent}>
-  <SettingsSection title={t("shortcuts.title")} description={t("shortcuts.description")}>
-    <Card bare>
-      {#each builtinShortcutIds as id, index (id)}
-        <SettingRow title={t(shortcutLabelOf(id))} divided={index > 0}>
-          {#snippet control()}
-            <TextField
-              bind:value={drafts[id]}
-              label={t(shortcutLabelOf(id))}
-              placeholder={shortcutOf(id) ?? t("shortcuts.none")}
-              compact
-            />
-            <Button variant="outline" size="sm" onclick={() => saveShortcut(id)}>{t("shortcuts.save")}</Button>
-          {/snippet}
-        </SettingRow>
-      {/each}
-    </Card>
-    {#if problem !== null}
-      <Notice lead={problem.kind === "invalid" ? t("shortcuts.invalid") : t("shortcuts.conflict")} />
-    {/if}
-    {#if conflicting.length > 0 && problem === null}
-      <Notice lead={t("shortcuts.conflict")} />
-    {/if}
-  </SettingsSection>
-
   <SettingsSection title={t("widgets.title")} description={t("widgets.description")}>
     {#if registry.orderedWidgets.length === 0}
       <DashedNote>{t("widgets.empty")}</DashedNote>

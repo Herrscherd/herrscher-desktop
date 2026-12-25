@@ -1,33 +1,66 @@
 import type { Component } from "svelte";
 import {
+  Activity,
+  Bell,
+  Blocks,
+  BookOpen,
   Bot,
   BotMessageSquare,
-  CircleCheck,
-  FileText,
-  GitBranch,
+  Brain,
+  CalendarClock,
+  CodeXml,
+  FolderGit2,
+  GitFork,
+  Globe,
+  HardDrive,
   type IconGlyph,
-  LayoutGrid,
-  Lock,
+  Info,
+  Keyboard,
+  KeyRound,
+  Mail,
+  MessageSquareText,
   nativeIcons,
-  Plug,
   Radio,
   Server,
-  WandSparkles,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  Wrench,
 } from "../lib/ui";
 import { isNativeSettingId, type NativeSettingId } from "../model/registry";
+import AboutSettings from "./AboutSettings.svelte";
+import AgentsSettings from "./AgentsSettings.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import ApprovalsSettings from "./ApprovalsSettings.svelte";
 import BotsSettings from "./BotsSettings.svelte";
+import ConnectionsSettings from "./ConnectionsSettings.svelte";
+import ConversationSettings from "./ConversationSettings.svelte";
+import DaemonSettings from "./DaemonSettings.svelte";
+import DrivesSettings from "./DrivesSettings.svelte";
 import EditorsSettings from "./EditorsSettings.svelte";
+import ForgesSettings from "./ForgesSettings.svelte";
+import GeneralSettings from "./GeneralSettings.svelte";
 import HealthSettings from "./HealthSettings.svelte";
 import HostsSettings from "./HostsSettings.svelte";
+import MailsSettings from "./MailsSettings.svelte";
 import McpSettings from "./McpSettings.svelte";
 import MemorySettings from "./MemorySettings.svelte";
+import ModelsSettings from "./ModelsSettings.svelte";
 import NotificationsSettings from "./NotificationsSettings.svelte";
+import OrganisationSettings from "./OrganisationSettings.svelte";
 import PasserellesSettings from "./PasserellesSettings.svelte";
+import PcAccessSettings from "./PcAccessSettings.svelte";
+import PlansSettings from "./PlansSettings.svelte";
 import PrivacySettings from "./PrivacySettings.svelte";
+import ProjectSharingSettings from "./ProjectSharingSettings.svelte";
 import ProvidersSettings from "./ProvidersSettings.svelte";
+import SchedulesSettings from "./SchedulesSettings.svelte";
+import SecretsSettings from "./SecretsSettings.svelte";
+import ShortcutsSettings from "./ShortcutsSettings.svelte";
 import SkillsSettings from "./SkillsSettings.svelte";
+import StorageSettings from "./StorageSettings.svelte";
+import SuperAdminSettings from "./SuperAdminSettings.svelte";
 import SurfacesSettings from "./SurfacesSettings.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
 import UserAppsSettings from "./UserAppsSettings.svelte";
@@ -39,22 +72,41 @@ export interface SettingsPresentation {
 }
 
 const nativeSettingPresentations = {
+  general: { icon: Settings2, page: GeneralSettings },
+  notifications: { icon: Bell, page: NotificationsSettings },
+  appearance: { icon: nativeIcons.palette, page: AppearanceSettings },
+  conversation: { icon: MessageSquareText, page: ConversationSettings },
+  shortcuts: { icon: Keyboard, page: ShortcutsSettings },
+  agents: { icon: UserRound, page: AgentsSettings },
   providers: { icon: Bot, page: ProvidersSettings },
-  skills: { icon: WandSparkles, page: SkillsSettings },
-  mcp: { icon: Plug, page: McpSettings },
-  memory: { icon: FileText, page: MemorySettings },
-  approvals: { icon: CircleCheck, page: ApprovalsSettings },
+  models: { icon: Sparkles, page: ModelsSettings },
+  skills: { icon: BookOpen, page: SkillsSettings },
+  mcp: { icon: BookOpen, page: McpSettings },
+  memory: { icon: Brain, page: MemorySettings },
+  components: { icon: Blocks, page: UserAppsSettings },
+  approvals: { icon: ShieldCheck, page: ApprovalsSettings },
   hosts: { icon: Server, page: HostsSettings },
-  worktrees: { icon: GitBranch, page: WorktreesSettings },
-  surfaces: { icon: nativeIcons.terminal, page: SurfacesSettings },
+  worktrees: { icon: FolderGit2, page: WorktreesSettings },
+  surfaces: { icon: Globe, page: SurfacesSettings },
+  schedules: { icon: CalendarClock, page: SchedulesSettings },
   passerelles: { icon: Radio, page: PasserellesSettings },
   bots: { icon: BotMessageSquare, page: BotsSettings },
-  editors: { icon: nativeIcons["file-pen"], page: EditorsSettings },
-  privacy: { icon: Lock, page: PrivacySettings },
-  notifications: { icon: nativeIcons.bell, page: NotificationsSettings },
-  appearance: { icon: nativeIcons.palette, page: AppearanceSettings },
-  apps: { icon: LayoutGrid, page: UserAppsSettings },
-  health: { icon: nativeIcons.shield, page: HealthSettings },
+  editors: { icon: CodeXml, page: EditorsSettings },
+  forges: { icon: GitFork, page: ForgesSettings },
+  drives: { icon: HardDrive, page: DrivesSettings },
+  mails: { icon: Mail, page: MailsSettings },
+  secrets: { icon: KeyRound, page: SecretsSettings },
+  connections: { icon: Radio, page: ConnectionsSettings },
+  organisation: { icon: UserRound, page: OrganisationSettings },
+  "project-sharing": { icon: FolderGit2, page: ProjectSharingSettings },
+  privacy: { icon: Brain, page: PrivacySettings },
+  plans: { icon: ShieldCheck, page: PlansSettings },
+  "pc-access": { icon: Server, page: PcAccessSettings },
+  "super-admin": { icon: Activity, page: SuperAdminSettings },
+  daemon: { icon: Activity, page: DaemonSettings },
+  diagnostic: { icon: Wrench, page: HealthSettings },
+  storage: { icon: HardDrive, page: StorageSettings },
+  about: { icon: Info, page: AboutSettings },
 } satisfies Record<NativeSettingId, SettingsPresentation>;
 
 export function settingsPresentationOf(section: string): SettingsPresentation | null {

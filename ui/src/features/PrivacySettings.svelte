@@ -3,7 +3,7 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Button, Card, type DataColumn, DataTable, Monogram, Notice, Preformatted, Stack, Text } from "../lib/ui";
 import { agentInitial } from "../model/agents";
-import { loadApprovalRequests, loadConnectionJournal, loadConnectionShares, loadDeviceListing } from "../model/creation";
+import { loadApprovalRequests, loadConnectionJournal, loadConnectionShares } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
@@ -12,16 +12,8 @@ import {
   approvalAnswerCommands,
   type ConnectionCall,
   type ConnectionShare,
-  certificateLook,
-  type DeviceRow,
-  devicePairCommand,
-  devicePairingAnswerCommands,
-  deviceRevokeCommand,
-  deviceRoleKey,
-  deviceStatusLook,
   distinctRecipients,
   oldestRead,
-  type PendingPairing,
   requestAge,
   shareKindKey,
   shareLevelKey,
@@ -43,16 +35,13 @@ let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
 const online = { online: () => daemonOnline };
-const access = daemonResource(() => loadDeviceListing(language), online);
 const requests = daemonResource(() => loadApprovalRequests(language).then(readingOfListing), online);
 const shares = daemonResource(() => loadConnectionShares(language).then(readingOfListing), online);
 const journal = daemonResource(() => loadConnectionJournal(language), online);
-let pairing = $state(false);
 let removing = $state<string | null>(null);
 let removeFailure = $state<Failure | null>(null);
 
-const pageReadAt = $derived(oldestRead([access.readAt, requests.readAt, shares.readAt, journal.readAt]));
-const deviceRows = $derived(access.value?.devices ?? []);
+const pageReadAt = $derived(oldestRead([requests.readAt, shares.readAt, journal.readAt]));
 const requestRows = $derived(requests.value ?? []);
 const shareRows = $derived(shares.value ?? []);
 const journalRows = $derived(journal.value?.calls ?? []);
@@ -70,12 +59,6 @@ const recipientsHint = $derived(
 );
 const sharesCompactMaxWidth = 560;
 const stale = $derived(staleKey(daemonOnline, pageReadAt !== null));
-const deviceColumns = $derived<DataColumn[]>([
-  { key: "device", label: t("privacy.col.device"), width: "34%" },
-  { key: "role", label: t("privacy.col.role"), width: "14%" },
-  { key: "state", label: t("privacy.col.state"), width: "30%" },
-  { key: "connection", label: t("privacy.col.connection"), width: "30%" },
-]);
 const shareColumns = $derived<DataColumn[]>([
   { key: "shared", label: t("privacy.shares.col.shared"), width: "38%", compactWidth: "44%" },
   { key: "target", label: t("privacy.shares.col.target"), width: "22%", compactWidth: "30%" },
@@ -91,7 +74,7 @@ const requestColumns = $derived<DataColumn[]>([
 ]);
 
 async function reloadAll() {
-  await Promise.all([access.reload(), requests.reload(), shares.reload(), journal.reload()]);
+  await Promise.all([requests.reload(), shares.reload(), journal.reload()]);
 }
 
 function journalEvent(call: ConnectionCall): string {
@@ -99,19 +82,6 @@ function journalEvent(call: ConnectionCall): string {
   return call.session === ""
     ? t("privacy.journal.eventNoSession", { person, connection: call.connection })
     : t("privacy.journal.event", { person, connection: call.connection, session: call.session });
-}
-
-function roleLabel(role: string): string {
-  const key = deviceRoleKey(role);
-  return key === null ? role : t(key);
-}
-
-function deviceLabel(device: DeviceRow): string {
-  return device.name === "" ? t("privacy.device.unnamed") : device.name;
-}
-
-function pendingLabel(pending: PendingPairing): string {
-  return pending.name === "" ? t("privacy.device.unnamed") : pending.name;
 }
 
 async function removeShare(share: ConnectionShare) {
@@ -129,37 +99,6 @@ async function removeShare(share: ConnectionShare) {
   }
 }
 </script>
-
-{#snippet deviceCell(device: DeviceRow, key: string)}
-  {#if key === "device"}
-    <Stack direction="column" gap={1}>
-      <Text size="sm" tone="fg" weight={500} truncate>{deviceLabel(device)}</Text>
-      <Text size="xs" tone="di" mono truncate>{device.id}</Text>
-    </Stack>
-  {:else if key === "role"}
-    <Text size="sm" tone="mu">{roleLabel(device.role)}</Text>
-  {:else if key === "state"}
-    {@const status = deviceStatusLook(device.status)}
-    {@const certificate = certificateLook(device.certificate)}
-    <Stack direction="column" gap={1}>
-      <Text size="xs" tone={status.tone}>{t(status.key)}</Text>
-      <Text size="xs" tone={certificate.tone}>{t(certificate.key)}</Text>
-      {#if device.certExpiresAt !== null}
-        <Text size="xs" tone="di" numeric>{t("privacy.certificate.expiresAt", { time: formatDateTime(language, device.certExpiresAt) })}</Text>
-      {/if}
-    </Stack>
-  {:else}
-    <Stack direction="column" gap={1}>
-      <Text size="xs" tone="di">{device.route === "local" ? t("privacy.route.local") : t("privacy.route.tailnet")}</Text>
-      {#if device.login !== ""}
-        <Text size="xs" tone="di" mono truncate>{device.login}</Text>
-      {/if}
-      {#if device.lastSeen !== null}
-        <Text size="xs" tone="di" numeric>{t("privacy.lastSeen", { time: formatDateTime(language, device.lastSeen) })}</Text>
-      {/if}
-    </Stack>
-  {/if}
-{/snippet}
 
 {#snippet shareCell(share: ConnectionShare, key: string, compact: boolean)}
   {#if key === "shared"}
@@ -235,55 +174,6 @@ async function removeShare(share: ConnectionShare) {
         {/if}
         {#if shareRows.length === 0}
           <Text size="xs" tone="di">{t("privacy.shares.none")}</Text>
-        {/if}
-      {/snippet}
-    </DaemonSection>
-  </SettingsSection>
-
-  <SettingsSection title={t("privacy.devices.title")} description={t("privacy.devices.intro")}>
-    {#snippet actions()}
-      <Button variant="outline" size="sm" pressed={pairing} onclick={() => { pairing = !pairing; }}>{t("privacy.pair.open")}</Button>
-    {/snippet}
-    {#if pairing}
-      <Card>
-        <Stack direction="column" gap={2}>
-          <Text size="xs" tone="di">{t("privacy.pair.hint")}</Text>
-          <Preformatted text={devicePairCommand(t)} />
-        </Stack>
-      </Card>
-    {/if}
-    <DaemonSection resource={access} loadingKey="privacy.loading" offlineKey="privacy.offline">
-      {#snippet content(devices)}
-        {#if devices.pending !== null}
-          {@const pending = devices.pending}
-          <Card>
-            <Stack direction="column" gap={2}>
-              <Text weight={600}>{t("privacy.pending.title")}</Text>
-              <Text size="sm" tone="mu">{t("privacy.pending.line", { name: pendingLabel(pending), role: roleLabel(pending.role) })}</Text>
-              <Text size="xs" tone="di" mono truncate>{pending.fingerprint}</Text>
-              <Text size="xs" tone="di">{t("privacy.pending.hint")}</Text>
-              <Preformatted text={devicePairingAnswerCommands(t)} />
-            </Stack>
-          </Card>
-        {/if}
-        <Card bare>
-          <DataTable
-            fid="privacy-devices"
-            rowHeight={72}
-            label={t("privacy.devices.tableLabel")}
-            columns={deviceColumns}
-            rows={deviceRows}
-            rowKey={(device) => device.id}
-            cell={deviceCell}
-            wrap
-            compactWrap
-          />
-        </Card>
-        {#if devices.devices.length === 0}
-          <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
-        {:else}
-          <Text size="xs" tone="di">{t("privacy.devices.revoke.hint")}</Text>
-          <Preformatted text={deviceRevokeCommand(t)} />
         {/if}
       {/snippet}
     </DaemonSection>

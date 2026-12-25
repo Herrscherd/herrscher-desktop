@@ -13,8 +13,8 @@ interface Props {
   offlineKey?: MessageKey;
   offline?: Snippet;
   staleKey?: MessageKey;
-  emptyKey?: MessageKey;
-  isEmpty?: (value: V) => boolean;
+  emptyKey?: MessageKey | undefined;
+  isEmpty?: ((value: V) => boolean) | undefined;
   emptyReplacesContent?: boolean;
   paddingCss?: string;
   lineSize?: "base" | "xs" | "sm";

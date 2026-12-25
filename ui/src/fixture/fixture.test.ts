@@ -194,7 +194,7 @@ describe("réponses de la fixture ReglagesProviders", () => {
   it("donne un état de santé avec les fournisseurs de la maquette", () => {
     const health = parseHealth(replyOf("health --json"));
     expect(health?.checks.map((check) => check.name)).toContain("cursor");
-    expect(health?.checks).toHaveLength(13);
+    expect(health?.checks).toHaveLength(17);
   });
 
   it("donne le profil de la maquette : thème sombre, accent indigo, densité confortable", () => {

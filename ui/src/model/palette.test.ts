@@ -344,7 +344,7 @@ describe("filterPaletteEntries", () => {
 
   it("puts a closer match before a looser one", () => {
     const labels = filterPaletteEntries(entries, "acc").map((entry) => entry.label);
-    expect(labels).toEqual(["session accounts", "Providers and accounts"]);
+    expect(labels).toEqual(["PC access", "session accounts", "Providers and accounts"]);
   });
 
   it("finds a session through its title, which is its label", () => {
@@ -371,9 +371,9 @@ describe("settings group", () => {
     );
   });
 
-  it("offers the appearance and apps sections", () => {
+  it("offers the appearance and components sections", () => {
     expect(settingsEntries().map((entry) => entry.label)).toEqual(
-      expect.arrayContaining(["Appearance", "My apps"]),
+      expect.arrayContaining(["Appearance", "hx components"]),
     );
   });
 

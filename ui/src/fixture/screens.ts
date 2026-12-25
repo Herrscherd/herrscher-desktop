@@ -141,6 +141,17 @@ function gateway(name: string, displayName: string, state: CheckRow["state"]): C
   };
 }
 
+const settingsHealth = {
+  ...health,
+  checks: [
+    ...healthChecks,
+    gateway("discord", "Discord", "ok"),
+    gateway("telegram", "Telegram", "ok"),
+    gateway("terminal", "Terminal intégré", "ok"),
+    gateway("web", "Web et téléphone", "ok"),
+  ],
+};
+
 const followHealth = {
   ...health,
   checks: [
@@ -463,6 +474,11 @@ const shellReplies = {
     revision: profileRevision,
     profile: maquetteProfile,
   }),
+};
+
+const settingsReplies = {
+  ...shellReplies,
+  "health --json": JSON.stringify(settingsHealth),
 };
 
 const executionDefaults = {
@@ -1565,15 +1581,13 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     kind: "section",
     section: "providers",
-    replies: {
-      ...shellReplies,
-    },
+    replies: settingsReplies,
   },
   ReglagesExecution: {
     kind: "section",
     section: "approvals",
     replies: {
-      ...shellReplies,
+      ...settingsReplies,
       "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
