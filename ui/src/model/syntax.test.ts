@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CodeRun, codeRuns, grammarOf } from "./syntax";
+import { type CodeRun, codeRuns, grammarOf, highlighterOf } from "./syntax";
 
 function coloured(source: string, path: string): Pick<CodeRun, "kind" | "text">[] {
   return codeRuns(source, grammarOf(path)).filter((run) => run.kind !== "plain");
@@ -53,5 +53,14 @@ describe("codeRuns", () => {
     expect(grammarOf("NOTES.md")).toBeNull();
     expect(grammarOf("constructor")).toBeNull();
     expect(codeRuns("if nil", null)).toEqual([{ kind: "plain", text: "if nil" }]);
+  });
+});
+
+describe("highlighterOf", () => {
+  it("ne recolore pas une ligne déjà vue du même fichier", () => {
+    const highlight = highlighterOf("schema.go");
+    const first = highlight("return nil");
+    expect(first).toEqual(codeRuns("return nil", grammarOf("schema.go")));
+    expect(highlight("return nil")).toBe(first);
   });
 });

@@ -106,6 +106,18 @@ export function codeRuns(source: string, language: CodeGrammar | null): CodeRun[
   return runs;
 }
 
+export type CodeHighlighter = (source: string) => CodeRun[];
+
+export function highlighterOf(path: string): CodeHighlighter {
+  const language = grammarOf(path);
+  const known = new Map<string, CodeRun[]>();
+  return (source) => {
+    const runs = known.get(source) ?? codeRuns(source, language);
+    known.set(source, runs);
+    return runs;
+  };
+}
+
 function runKind(match: RegExpExecArray, language: CodeGrammar): CodeRunKind {
   if (match.groups?.comment !== undefined) {
     return "comment";

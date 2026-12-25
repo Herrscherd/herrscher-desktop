@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { foldUnchanged, type PatchLine, splitLines } from "../../model/review";
-import { codeRuns, grammarOf } from "../../model/syntax";
+import { highlighterOf } from "../../model/syntax";
 
 interface Props {
   lines: PatchLine[];
@@ -25,14 +25,14 @@ function codeOf(line: PatchLine): string {
   return bodyKinds.includes(line.kind) ? line.text.slice(1) : line.text;
 }
 
-const grammar = $derived(grammarOf(path));
+const highlight = $derived(highlighterOf(path));
 const unified = $derived(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line" as const, line })));
 const pairs = $derived(splitLines(lines));
 </script>
 
 {#snippet code(line: PatchLine)}
   {#if bodyKinds.includes(line.kind)}
-    {#each codeRuns(codeOf(line), grammar) as run, index (index)}{#if run.kind === "plain"}{run.text}{:else}<span class={run.kind}>{run.text}</span>{/if}{/each}
+    {#each highlight(codeOf(line)) as run, index (index)}{#if run.kind === "plain"}{run.text}{:else}<span class={run.kind}>{run.text}</span>{/if}{/each}
   {:else}
     {line.text}
   {/if}
@@ -182,10 +182,10 @@ const pairs = $derived(splitLines(lines));
   }
 
   .review .text {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .review .added,
