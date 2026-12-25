@@ -12,6 +12,7 @@ export const agentCreate = agent.act("create", {
     tags: list(),
   },
 });
+export const agentDelete = agent.act("delete", { params: { name: text(true) } });
 export const agentRename = agent.act("rename", {
   params: { name: text(true), "new-name": text(true) },
 });

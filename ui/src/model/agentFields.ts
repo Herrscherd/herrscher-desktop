@@ -47,6 +47,8 @@ export interface AgentValues {
   reply: string;
 }
 
+export const descriptionLength = 80;
+
 const fieldKeys: readonly AgentField[] = Object.keys(agentFieldVerbs) as AgentField[];
 const lineBreak = /[\r\n]/;
 const whitespace = /\s/;

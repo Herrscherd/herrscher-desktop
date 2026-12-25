@@ -87,6 +87,16 @@ export function formatMemory(language: Language, bytes: number): string {
   }).format(bytes / bytesPerGibibyte);
 }
 
+export function formatPercent(language: Language, percent: number): string {
+  return cachedNumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(
+    percent / 100,
+  );
+}
+
+export function formatRatio(language: Language, ratio: number): string {
+  return cachedNumberFormat(language, { maximumFractionDigits: 1 }).format(ratio);
+}
+
 export function formatSeconds(language: Language, milliseconds: number): string {
   const seconds = Math.max(0, Math.round(milliseconds / 1000));
   if (seconds < 60) {

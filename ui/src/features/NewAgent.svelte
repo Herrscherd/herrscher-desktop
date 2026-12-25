@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -42,14 +42,15 @@ import ColorSwatches from "./ColorSwatches.svelte";
 interface Props {
   health: HealthSource;
   agents: AgentOption[];
+  startingSoul?: string;
   onclose: (created: string | null) => void;
 }
 
-let { agents, onclose, health }: Props = $props();
+let { agents, startingSoul = "", onclose, health }: Props = $props();
 
 const { language, t } = useLocale();
 let name = $state("");
-let soul = $state("");
+let soul = $state(untrack(() => startingSoul));
 let backend = $state("");
 let host = $state("");
 let hosts = $state<string[]>([]);

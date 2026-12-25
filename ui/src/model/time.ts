@@ -48,6 +48,13 @@ export function datedClock(instant: number, now: number, language: Language, t: 
   return t("time.dateAt", { date, time });
 }
 
+export function shortDate(value: string, language: Language): string | null {
+  const date = new Date(value);
+  return value === "" || Number.isNaN(date.getTime())
+    ? null
+    : new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(date);
+}
+
 export function stepClock(milliseconds: number): string {
   const { minutes, seconds } = clockReading(milliseconds);
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
