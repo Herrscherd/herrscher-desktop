@@ -1,6 +1,7 @@
-export interface KeyPress {
+import { type ComposedPress, isComposed } from "./composition";
+
+export interface KeyPress extends ComposedPress {
   key: string;
-  isComposing: boolean;
 }
 
 export interface FocusCandidate {
@@ -39,7 +40,7 @@ export function focusTrapTarget(count: number, current: number, backward: boolea
 }
 
 export function dismissesOnKey(press: KeyPress): boolean {
-  return !press.isComposing && press.key === "Escape";
+  return !isComposed(press) && press.key === "Escape";
 }
 
 export function keepsFocusOnPress(onControl: boolean): boolean {

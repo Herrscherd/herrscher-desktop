@@ -185,6 +185,7 @@ $effect(() => {
             remaining={workspace.approvalRemaining(pendingApproval)}
             busy={workspace.answeringApproval !== null}
             {offline}
+            threadBeside={asThreads}
             notice={workspace.approvalNotice?.id === pendingApproval.id ? workspace.approvalNotice.notice : null}
             onanswer={(scope, reason) => void workspace.answerApproval(pendingApproval, scope, reason)}
           />
@@ -281,6 +282,7 @@ $effect(() => {
     stopLabel={t("composer.stop")}
     onstop={() => workspace.interrupt()}
     onsubmit={(text) => workspace.send(text)}
+    onempty={() => workspace.attachments.needText()}
   >
     {#snippet toolbar()}
       {#if session.agent !== ""}

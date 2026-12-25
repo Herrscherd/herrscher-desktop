@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Chip, CircleAlert, Kbd, LiveStatus, RequestCard, Shield, Spacer, Stack, Text, TextField } from "../lib/ui";
 import type { ApprovalScope } from "../model/approval";
-import { approvesByKey } from "../model/approvalShortcut";
+import { aimsAtApproval, approvesByKey } from "../model/approvalShortcut";
 import type { ApprovalRisk } from "../model/eventFrame";
 import { detailOrNoDetail, failureLead } from "../model/failure";
 import type { GatewayCheck } from "../model/gateways";
@@ -26,6 +26,7 @@ interface Props {
   remaining: number;
   busy: boolean;
   offline: boolean;
+  threadBeside: boolean;
   notice: SendNotice | null;
   onanswer: (scope: ApprovalScope, reason: string) => void;
 }
@@ -41,6 +42,7 @@ let {
   remaining,
   busy,
   offline,
+  threadBeside,
   notice,
   onanswer,
 }: Props = $props();
@@ -48,6 +50,7 @@ let {
 const shellTool = "Bash";
 
 const { t } = useLocale();
+let card = $state<HTMLElement | undefined>();
 let refusing = $state(false);
 let reason = $state("");
 const clock = $derived(clockReading(remaining));
@@ -77,7 +80,12 @@ function refuse() {
 }
 
 function onkeydown(event: KeyboardEvent) {
-  if (!locked && !refusing && approvesByKey(event, event.target === document.body)) {
+  const aimed = aimsAtApproval(event.target, {
+    page: document.body,
+    conversation: card?.closest("[role=log]") ?? null,
+    threadBeside,
+  });
+  if (!locked && !refusing && approvesByKey(event, aimed)) {
     event.preventDefault();
     onanswer("once", "");
   }
@@ -86,7 +94,7 @@ function onkeydown(event: KeyboardEvent) {
 
 <svelte:window {onkeydown} />
 
-<RequestCard glyph={Shield} label={t("approval.title")} title={requestTitle} subject={approval.subject} deadline={expiryLabel}>
+<RequestCard bind:element={card} glyph={Shield} label={t("approval.title")} title={requestTitle} subject={approval.subject} deadline={expiryLabel}>
   {#snippet mark()}
     {#if risk !== null}
       <Chip tone={risk === "high" ? "err" : risk === "medium" ? "warn" : "ok"}>{t(`approval.risk.${risk}`)}</Chip>
