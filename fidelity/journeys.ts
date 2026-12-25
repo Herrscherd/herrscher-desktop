@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page } from "playwright";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
+const scrollSettleMs = 300;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
 
@@ -51,6 +52,36 @@ const journeys: Journey[] = [
       await open(page, "SubagentsSalon");
       await page.getByRole("button", { name: "conversation", exact: true }).click();
       await seen(page, "Demandée par le sous-agent schema-draft");
+    },
+  ],
+  [
+    "la barre latérale nomme le sous-agent qui attend un accord pendant que son parent travaille",
+    async (page) => {
+      await open(page, "Flotte");
+      await sidebar(page)
+        .getByRole("button", {
+          name: /le sous-agent lecture-studio attend ton accord.*Synchro du studio Roblox/,
+        })
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "le clavier fait lire l'outil et la commande entière avant de répondre à une demande",
+    async (page) => {
+      const command = "go test ./core/contracts/... -run Schema";
+      const tooltip = page.getByRole("tooltip");
+      await page.setViewportSize({ width: 1440, height: 240 });
+      await open(page, "Flotte");
+      await page.locator('[data-fid="fleet-new"]').focus();
+      await page.keyboard.press("Tab");
+      await button(page, `Autoriser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.waitForTimeout(scrollSettleMs);
+      await tooltip.getByText("Bash", { exact: true }).waitFor({ state: "visible" });
+      await tooltip.getByText(command, { exact: true }).waitFor({ state: "visible" });
+      await page.keyboard.press("Tab");
+      await button(page, `Refuser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.keyboard.press("Escape");
+      await tooltip.waitFor({ state: "detached" });
     },
   ],
 ];

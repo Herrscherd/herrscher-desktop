@@ -101,6 +101,7 @@ export const hostSet = host.act("set", {
 });
 export const hostCheck = host.act("check", { params: { name: text() } });
 export const hostProvision = host.act("provision", { params: { name: text() } });
+export const hostStart = host.act("start", { params: { name: text() } });
 export const hostRemove = host.act("rm", { params: { name: text() } });
 export const hostTrust = host.act("trust", {
   params: { name: text(), "host-key": text() },

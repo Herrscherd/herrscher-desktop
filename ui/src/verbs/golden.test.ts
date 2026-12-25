@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import "./catalog";
 import { type AnyVerb, declaredVerbs } from "./declare";
 
+const dispatchedOutsideGolden: readonly string[] = ["host start"];
+
 interface GoldenParams {
   required: string[];
   named: string[];
@@ -49,6 +51,13 @@ describe("declared verbs against the daemon golden", () => {
 
   for (const verb of verbs) {
     const path = verb.path.join(" ");
+
+    if (dispatchedOutsideGolden.includes(path)) {
+      it(`${path} loses its exemption once the daemon serves it`, () => {
+        expect(golden.has(path)).toBe(false);
+      });
+      continue;
+    }
 
     it(`${path} exists in the daemon`, () => {
       expect(golden.has(path)).toBe(true);

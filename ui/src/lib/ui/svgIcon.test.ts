@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInkMark, svgDataUrl } from "./svgIcon";
+import { isInkMark, markColour, svgDataUrl } from "./svgIcon";
 
 function decode(url: string): string {
   const encoded = url.slice(url.indexOf(",") + 1);
@@ -31,5 +31,14 @@ describe("isInkMark", () => {
     expect(isInkMark(mark("#d97757"))).toBe(false);
     expect(isInkMark(mark("#ffffff", "#000000"))).toBe(false);
     expect(isInkMark("<svg/>")).toBe(false);
+  });
+});
+
+describe("markColour", () => {
+  it("gives the first colour of a coloured mark, and keeps an ink one readable on both themes", () => {
+    expect(markColour('<svg><path fill="#D97757"/><path fill="#111111"/></svg>')).toBe("#d97757");
+    expect(markColour('<svg><path fill="#ffffff"/></svg>')).toBe("light-dark(var(--fg), #ffffff)");
+    expect(markColour('<svg><path fill="#111111"/></svg>')).toBe("light-dark(#111111, var(--fg))");
+    expect(markColour("<svg/>")).toBeNull();
   });
 });
