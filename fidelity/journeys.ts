@@ -53,6 +53,34 @@ const journeys: Journey[] = [
       await seen(page, "Demandée par le sous-agent schema-draft");
     },
   ],
+  [
+    "la barre latérale nomme le sous-agent qui attend un accord pendant que son parent travaille",
+    async (page) => {
+      await open(page, "Flotte");
+      await sidebar(page)
+        .getByRole("button", {
+          name: /le sous-agent lecture-studio attend ton accord.*Synchro du studio Roblox/,
+        })
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "le clavier fait lire l'outil et la commande entière avant de répondre à une demande",
+    async (page) => {
+      const command = "git push origin feat/studio-sync";
+      const tooltip = page.getByRole("tooltip");
+      await open(page, "Flotte");
+      await button(page, "Règles").focus();
+      await page.keyboard.press("Shift+Tab");
+      await button(page, `Refuser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await tooltip.getByText("Bash", { exact: true }).waitFor({ state: "visible" });
+      await tooltip.getByText(command, { exact: true }).waitFor({ state: "visible" });
+      await page.keyboard.press("Shift+Tab");
+      await button(page, `Autoriser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.keyboard.press("Escape");
+      await tooltip.waitFor({ state: "detached" });
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {

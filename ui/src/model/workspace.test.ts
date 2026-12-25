@@ -1725,6 +1725,24 @@ describe("Workspace signals", () => {
     expect(callsTo("usage")[0]?.[0]).toEqual(["usage", "--range=24h", "--json"]);
   });
 
+  it("keeps counting today's spend of a session archived since", async () => {
+    const now = Date.now();
+    listed = [{ ...row, status: "archived" }];
+    scriptedReplies.usage = replyWith(
+      JSON.stringify({
+        at: "x",
+        range: "24h",
+        spend: { cost: 4, buckets: [{ start: new Date(now).toISOString(), cost: 4 }] },
+        limits: {},
+      }),
+    );
+    await workspace.refresh();
+    workspace.now = now;
+    workspace.daemonClock.observe(now, now, true);
+    expect(workspace.sessions.map((session) => session.status)).toEqual(["archived"]);
+    expect(workspace.spendToday).toBe(4);
+  });
+
   it("keeps a failed signal visible and clears it at the next readable reply", async () => {
     scriptedReplies.usage = unreachable;
     await workspace.refresh();
@@ -2508,6 +2526,13 @@ describe("Workspace approval details and answers", () => {
     const approval = await listingApproval(approvalJson);
     scriptedReplies.approve = replyWith("pas du json");
     await expect(workspace.answerApproval(approval, "once")).resolves.toBeUndefined();
+    expect(workspace.answeringApproval).toBeNull();
+  });
+
+  it("frees the answers when sending one throws", async () => {
+    const approval = await listingApproval(approvalJson);
+    daemon.runCommand.mockRejectedValueOnce(new Error("pont coupé"));
+    await workspace.answerApproval(approval, "once").catch(() => undefined);
     expect(workspace.answeringApproval).toBeNull();
   });
 
