@@ -915,7 +915,6 @@
   "fleet.filter.working": "In progress",
   "fleet.filter.awaiting": "Awaiting",
   "fleet.filter.paused": "Paused",
-  "fleet.filter.archived": "Archived",
   "fleet.kpi.working": "Active",
   "fleet.kpi.workingHint.one": "of {count} session",
   "fleet.kpi.workingHint.many": "of {count} sessions",

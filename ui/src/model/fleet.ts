@@ -6,20 +6,14 @@ import { type ModelOption, modelLabelOf } from "./models";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
 import type { AccountLimits, LimitWindowName } from "./providers";
 import { filterSessions } from "./search";
-import { type Session, titleOf } from "./sessions";
+import { isOpen, type Session, titleOf } from "./sessions";
 import { topLevel } from "./subagents";
 import { durationText, elapsedSince, elapsedText } from "./time";
 import type { VendorNames } from "./vendors";
 
-export type FleetFilter = "all" | Exclude<BadgeKind, "unknown">;
+export type FleetFilter = "all" | Exclude<BadgeKind, "unknown" | "archived">;
 
-export const fleetFilters: readonly FleetFilter[] = [
-  "all",
-  "working",
-  "awaiting",
-  "paused",
-  "archived",
-];
+export const fleetFilters: readonly FleetFilter[] = ["all", "working", "awaiting", "paused"];
 
 export type FleetSortKey =
   | "title"
@@ -69,8 +63,6 @@ export interface FleetSignals {
 export interface FleetTotals {
   sessions: number;
   byKind: Record<BadgeKind, number>;
-  cost: number;
-  unknownCost: number;
 }
 
 const emptyCounts: Record<BadgeKind, number> = {
@@ -110,7 +102,9 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
 }
 
 export function fleetRows(sessions: readonly Session[], signals: FleetSignals): FleetRow[] {
-  return topLevel([...sessions]).map((session) => rowOf(session, signals));
+  return topLevel([...sessions])
+    .filter(isOpen)
+    .map((session) => rowOf(session, signals));
 }
 
 export function inSidebarOrder(
@@ -209,12 +203,7 @@ export function countByKind(rows: readonly FleetRow[]): Record<BadgeKind, number
 }
 
 export function fleetTotals(rows: readonly FleetRow[]): FleetTotals {
-  return {
-    sessions: rows.length,
-    byKind: countByKind(rows),
-    cost: rows.reduce((sum, row) => (row.cost === null ? sum : sum + row.cost), 0),
-    unknownCost: rows.filter((row) => row.cost === null).length,
-  };
+  return { sessions: rows.length, byKind: countByKind(rows) };
 }
 
 export function filterRows(
@@ -296,9 +285,13 @@ export function rowModelText(
   row: FleetRow,
   models: readonly ModelOption[],
   vendorName: VendorNames,
+  t: Translate,
 ): string {
   if (row.model !== "") {
     return modelLabelOf(models, row.vendor ?? "", row.model);
+  }
+  if (row.agent === "") {
+    return t("session.noAgent");
   }
   return row.vendor === null ? "" : vendorName(row.vendor);
 }

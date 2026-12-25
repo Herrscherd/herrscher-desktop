@@ -148,7 +148,7 @@ const surfaceGone = $derived(
 const visibleSurfaces = $derived(surfaceGone ? [...surfaces, surface] : surfaces);
 const totals = $derived(fleetTotals(rows));
 const linkedSchedules = $derived(
-  linkSchedules(workspace.schedules, new Set(rows.map((row) => row.name))),
+  linkSchedules(workspace.schedules, new Set(workspace.sessions.map((session) => session.name))),
 );
 const scheduledSessions = $derived(
   new Set(linkedSchedules.flatMap((entry) => (entry.session === null ? [] : [entry.session]))),
@@ -169,7 +169,6 @@ const filterLabel: Record<FleetFilter, MessageKey> = {
   working: "fleet.filter.working",
   awaiting: "fleet.filter.awaiting",
   paused: "fleet.filter.paused",
-  archived: "fleet.filter.archived",
   idle: "status.idle",
 };
 
@@ -254,7 +253,7 @@ function focusSearch(event: KeyboardEvent) {
   {:else if key === "kind"}
     <SessionStatus {workspace} session={row.session} size="md" restingLabel={t("fleet.status.resting")} fid={`fleet-status-${row.name}`} />
   {:else if key === "model"}
-    {@const model = rowModelText(row, models, vendorName)}
+    {@const model = rowModelText(row, models, vendorName, t)}
     <Stack direction="row" gapCss="var(--space-4)" align="center">
       {#if row.vendor !== null}
         <BrandMark name={row.vendor} size="logo" />
