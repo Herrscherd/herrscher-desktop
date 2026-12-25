@@ -96,7 +96,7 @@ describe("fitsEvenColumns", () => {
 
   it("measures the text without its marks", () => {
     expect(fitsEvenColumns(table(["Message", "App"], ["a", "**douze lettres**"]))).toBe(false);
-    expect(fitsEvenColumns(table(["Message", "App"], ["a", "**onze lettre**"]))).toBe(true);
+    expect(fitsEvenColumns(table(["Message", "App"], ["a", "**douze lettre**"]))).toBe(true);
   });
 
   it.each([
