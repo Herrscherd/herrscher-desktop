@@ -11,6 +11,7 @@ interface Props extends Fidable {
   bare?: boolean;
   snug?: boolean;
   clip?: boolean;
+  block?: boolean;
   surface?: "card" | "raised";
   label?: string;
   header?: Snippet | undefined;
@@ -31,6 +32,7 @@ let {
   bare = false,
   snug = false,
   clip = false,
+  block = false,
   surface = "card",
   label,
   header,
@@ -43,11 +45,13 @@ let {
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} {...group}>
+<div class="card" class:body={!header} class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:block data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:padding={header ? undefined : paddingCss} style:gap={header ? undefined : gapCss} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
+    <div class="body" style:padding={paddingCss} style:gap={gapCss}>{@render children()}</div>
+  {:else}
+    {@render children()}
   {/if}
-  <div class="body" style:padding={paddingCss} style:gap={gapCss}>{@render children()}</div>
 </div>
 
 <style>
@@ -108,12 +112,14 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     gap: var(--space-8);
   }
 
-  .card.dense .body {
+  .card.dense.body,
+  .card.dense > .body {
     padding: var(--space-10) var(--space-12);
     gap: var(--space-4);
   }
 
-  .card.flush .body {
+  .card.flush.body,
+  .card.flush > .body {
     padding: var(--space-4) var(--space-14);
     gap: 0;
   }
@@ -122,14 +128,22 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     overflow: hidden;
   }
 
-  .card.snug .body {
+  .card.snug.body,
+  .card.snug > .body {
     padding: 0 var(--space-10);
     font-size: var(--fs-12);
   }
 
-  .card.bare .body {
+  .card.bare.body,
+  .card.bare > .body {
     padding: 0;
     gap: 0;
+  }
+
+  .card.block.body,
+  .card.block > .body {
+    display: block;
+    gap: normal;
   }
 
   .card.fill > .body {

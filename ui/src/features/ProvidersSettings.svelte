@@ -193,7 +193,7 @@ function remedyFor(card: ProviderCard): string | null {
         {@const open = isOpen(card, index)}
         {@const summary = summaryOf(card)}
         <Stack marginCss="0 0 var(--space-8)">
-          <Card bare clip fid={`provider-${card.name}`}>
+          <Card bare clip block fid={`provider-${card.name}`}>
             <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-12) var(--space-14)">
               <BrandMark name={card.name} size="card" reserve />
               <Stack direction="column" grow gapCss="var(--space-1)">
