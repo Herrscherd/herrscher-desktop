@@ -1,4 +1,4 @@
-import type { EventFrame, InjectedBlock, TodoItem, ToolCall } from "./eventFrame";
+import type { EventFrame, InjectedBlock, LineCounts, TodoItem, ToolCall } from "./eventFrame";
 
 export type { ToolState } from "./eventFrame";
 
