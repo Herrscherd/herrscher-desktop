@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type PatchLine, renderedNewLines } from "./review";
 import {
   fileLevelThreads,
+  messageCount,
   openThreadCount,
   parseThreads,
   type ReviewThread,
@@ -71,6 +72,13 @@ describe("thread selection", () => {
 
   it("finds nothing on a removed line that has no new-side number", () => {
     expect(threadsAt(threads, "core/contracts/schema.go", null)).toEqual([]);
+  });
+
+  it("compte chaque message d'une conversation, réponses comprises", () => {
+    const [first, second] = threads as [ReviewThread, ReviewThread];
+    const answer = { author: "ana", body: "vu", createdAt: "", byReviewer: false };
+    const answered = { ...first, comments: [...first.comments, answer] };
+    expect(messageCount([answered, second])).toBe(2);
   });
 
   it("counts the open threads and the threads per file", () => {
