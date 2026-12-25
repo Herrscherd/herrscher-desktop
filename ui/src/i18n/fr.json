@@ -1893,5 +1893,10 @@
   "composer.threads": "{count} fils",
   "composer.mirrored": "miroir",
   "composer.placeholderThreads": "Réponds ou donne une consigne",
-  "subagents.bannerAt": "fil lancé par {name} à {time}"
+  "subagents.bannerAt": "fil lancé par {name} à {time}",
+  "tool.matchOne": "{count} résultat",
+  "tool.matches": "{count} résultats",
+  "tool.within": "dans",
+  "turn.tableOpen": "Ouvrir en grand",
+  "turn.tableClose": "Fermer le tableau"
 }

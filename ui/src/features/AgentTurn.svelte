@@ -15,7 +15,11 @@ import {
   Code,
   type DataColumn,
   DataTable,
+  Dialog,
+  ExternalLink,
+  Hx,
   Icon,
+  IconButton,
   LoaderCircle,
   Spacer,
   Stack,
@@ -28,13 +32,16 @@ import {
 import { brandRegistry } from "../model/brandRegistry";
 import { formatDollars } from "../model/format";
 import {
+  answersYesOrNo,
   fitsEvenColumns,
   type InlineRun,
   inlineRuns,
   isCheck,
   type MarkdownBlock,
   markdownBlocks,
+  previewRowsOf,
   type TableBlock,
+  verdictOf,
 } from "../model/markdown";
 import { durationText, stepClock } from "../model/time";
 import {
@@ -49,7 +56,7 @@ import {
   type TurnItem,
 } from "../model/transcript";
 import { vendorNames } from "../model/vendors";
-import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds, toolVerb } from "./toolLook";
+import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds, toolSubjectTone, toolVerb } from "./toolLook";
 
 interface Props {
   agent: string;
@@ -94,6 +101,7 @@ const replyBlocks = $derived(
 );
 
 const leadingColumnPercent = 36;
+const tableComponent = "hx.table";
 
 interface TableRow {
   key: string;
@@ -111,6 +119,7 @@ const leadingSteps = $derived(firstItem?.kind === "steps" ? firstItem : null);
 const followingItems = $derived(leadingSteps === null ? items : items.slice(1));
 const openRuns = new SvelteSet<string>();
 let stepsOpen = $state(true);
+let openedTable = $state<TableBlock | null>(null);
 
 function toggleRun(key: string) {
   if (!openRuns.delete(key)) {
@@ -144,8 +153,16 @@ function stepsLabel(): string {
 
 const meta = $derived([model, effort].filter((part) => part !== "").join(", "));
 
-function tableRows(block: TableBlock): TableRow[] {
-  return block.rows.map((cells, index) => ({ key: `${index}`, cells }));
+function pathParts(paths: string[]) {
+  return new Intl.ListFormat(language, { type: "conjunction" }).formatToParts(paths);
+}
+
+function matchesText(count: number): string {
+  return t(count === 1 ? "tool.matchOne" : "tool.matches", { count });
+}
+
+function tableRows(rows: string[][]): TableRow[] {
+  return rows.map((cells, index) => ({ key: `${index}`, cells }));
 }
 
 function tableColumns(block: TableBlock, even: boolean): DataColumn[] {
@@ -165,7 +182,29 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
 {#snippet toolLabel(entry: ToolEntry, running: boolean)}
   {t(toolVerb(entry.tool, running))}
   {#if entry.detail !== ""}
-    <Code>{entry.detail}</Code>
+    {@const subjectTone = toolSubjectTone(entry.tool)}
+    {#if subjectTone === null}
+      <Code>{entry.detail}</Code>
+    {:else}
+      <Text size="md" tone={subjectTone}>{entry.detail}</Text>
+    {/if}
+  {/if}
+  {#if entry.paths !== undefined && !toolFolds(entry.tool)}
+    {t("tool.within")}
+    {#each pathParts(entry.paths) as part, index (index)}
+      {#if part.type === "element"}<Code>{part.value}</Code>{:else}{part.value}{/if}
+    {/each}
+  {/if}
+  {entry.summary ?? ""}
+{/snippet}
+
+{#snippet stepResult(entry: ToolEntry)}
+  {@const added = entry.added ?? 0}
+  {@const removed = entry.removed ?? 0}
+  {#if added > 0}<Text size="xs" tone="sage" numeric>+{added}</Text>{/if}
+  {#if removed > 0}<Text size="xs" tone="err" numeric>−{removed}</Text>{/if}
+  {#if added === 0 && removed === 0}
+    {entry.matches === undefined ? durationOf(entry) : matchesText(entry.matches)}
   {/if}
 {/snippet}
 
@@ -181,36 +220,46 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
   {/each}
 {/snippet}
 
-{#snippet tableCard(block: TableBlock)}
+{#snippet tableGrid(block: TableBlock, rows: string[][])}
   {@const even = fitsEvenColumns(block)}
+  <DataTable
+    label={block.title === "" ? t("turn.tableLabel") : block.title}
+    columns={tableColumns(block, even)}
+    rows={tableRows(rows)}
+    rowKey={(row) => row.key}
+    wrap={!even}
+    compactWrap={even}
+  >
+    {#snippet cell(row: TableRow, key: string)}
+      {@const column = Number(key)}
+      {@const source = row.cells[column] ?? ""}
+      {@const parts = inlineRuns(source)}
+      {@const verdict = verdictOf(source)}
+      {#if isCheck(source)}
+        <Icon glyph={Check} size={13} tone="ok" label={t("turn.tableCheck")} />
+      {:else if verdict !== null}
+        <Chip tone={verdict.tone}>{verdict.text}</Chip>
+      {:else if parts.length === 1 && parts[0]?.kind === "code"}
+        <Text size="caption" mono tone="tx">{parts[0].text}</Text>
+      {:else}
+        <Text size="md" tone={answersYesOrNo(block, column) ? "di" : "tx"}>{@render runs(parts)}</Text>
+      {/if}
+    {/snippet}
+  </DataTable>
+{/snippet}
+
+{#snippet tableCard(block: TableBlock)}
   {#snippet head()}
-    <Text size="md" weight={500} tone="fg" truncate>{block.title}</Text>
+    <Hx>{tableComponent}</Hx>
+    <Text size="md" weight={500} tone="fg" truncate>{block.title === "" ? t("turn.tableLabel") : block.title}</Text>
     <Spacer />
     <Text size="xs" weight={500} tone="di" numeric>
       {block.rows.length === 1 ? t("turn.tableRow", { count: 1 }) : t("turn.tableRows", { count: block.rows.length })}
     </Text>
+    <IconButton glyph={ExternalLink} size="sm" label={t("turn.tableOpen")} onclick={() => (openedTable = block)} />
   {/snippet}
-  <Card bare clip header={block.title === "" ? undefined : head}>
-    <DataTable
-      label={block.title === "" ? t("turn.tableLabel") : block.title}
-      columns={tableColumns(block, even)}
-      rows={tableRows(block)}
-      rowKey={(row) => row.key}
-      wrap={!even}
-      compactWrap={even}
-    >
-      {#snippet cell(row: TableRow, key: string)}
-        {@const source = row.cells[Number(key)] ?? ""}
-        {@const parts = inlineRuns(source)}
-        {#if isCheck(source)}
-          <Icon glyph={Check} size={13} tone="ok" label={t("turn.tableCheck")} />
-        {:else if parts.length === 1 && parts[0]?.kind === "code"}
-          <Text size="caption" mono tone="tx">{parts[0].text}</Text>
-        {:else}
-          <Text size="md" tone="tx">{@render runs(parts)}</Text>
-        {/if}
-      {/snippet}
-    </DataTable>
+  <Card bare clip header={head}>
+    {@render tableGrid(block, previewRowsOf(block.rows))}
   </Card>
 {/snippet}
 
@@ -257,7 +306,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
   {:else}
     <Step glyph={stepGlyph(entry.tool)} tone={toolDoneTone(entry.tool)}>
       {@render toolLabel(entry, false)}
-      {#snippet aside()}{durationOf(entry)}{/snippet}
+      {#snippet aside()}{@render stepResult(entry)}{/snippet}
     </Step>
   {/if}
 {/snippet}
@@ -271,8 +320,8 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
         {#if folded !== null && first !== undefined}
           {@const open = openRuns.has(run.key)}
           <Step
-            glyph={stepGlyph(first.tool)}
-            tone={toolDoneTone(first.tool)}
+            glyph={folded.look.glyph ?? stepGlyph(first.tool)}
+            tone={folded.look.tone ?? toolDoneTone(first.tool)}
             expanded={open}
             onclick={() => toggleRun(run.key)}
           >
@@ -349,3 +398,13 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
     {/if}
   {/each}
 </Stack>
+
+{#if openedTable !== null}
+  <Dialog
+    title={openedTable.title === "" ? t("turn.tableLabel") : openedTable.title}
+    closeLabel={t("turn.tableClose")}
+    onclose={() => (openedTable = null)}
+  >
+    {@render tableGrid(openedTable, openedTable.rows)}
+  </Dialog>
+{/if}

@@ -28,13 +28,35 @@ function chunk(text: string, sentAt: number): FixtureFrame {
   return { t: "chunk", text, at_ms: sentAt };
 }
 
-function reply(text: string, cost: number, sentAt: number): FixtureFrame {
-  return { t: "reply", text, done: true, outcome: "", cost, at_ms: sentAt };
+interface InjectedPart {
+  part: string;
+  tokens: number;
+  items: number;
+}
+
+function reply(
+  text: string,
+  cost: number,
+  sentAt: number,
+  injected: InjectedPart[] = [],
+): FixtureFrame {
+  return {
+    t: "reply",
+    text,
+    done: true,
+    outcome: "",
+    cost,
+    at_ms: sentAt,
+    ...(injected.length === 0 ? {} : { injected }),
+  };
 }
 
 interface ToolResult {
   added?: number;
   removed?: number;
+  paths?: string[];
+  matches?: number;
+  summary?: string;
 }
 
 function toolFrame(
@@ -127,6 +149,37 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
   ],
 };
 
+const checked = "✓";
+const absent = "non";
+const kept = "🟢 garder";
+const dropped = "🔴 retirer";
+
+const readMessages: Array<[string, string, string, string, string]> = [
+  ["session.delta", checked, checked, checked, kept],
+  ["approval.request", checked, checked, checked, kept],
+  ["legacy.status_v1", absent, checked, absent, dropped],
+  ["session.started", checked, checked, checked, kept],
+  ["session.closed", checked, checked, checked, kept],
+  ["session.renamed", checked, checked, checked, kept],
+  ["turn.started", checked, checked, checked, kept],
+  ["turn.finished", checked, checked, checked, kept],
+  ["turn.interrupted", checked, checked, checked, kept],
+  ["tool.started", checked, checked, checked, kept],
+  ["tool.finished", checked, checked, checked, kept],
+  ["approval.answered", checked, checked, checked, kept],
+  ["approval.expired", checked, checked, checked, kept],
+  ["subagent.started", checked, checked, checked, kept],
+  ["subagent.finished", checked, checked, checked, kept],
+  ["context.usage", checked, checked, absent, kept],
+  ["cost.tick", checked, absent, checked, kept],
+  ["artifact.update", checked, absent, checked, kept],
+  ["legacy.status_v0", absent, checked, absent, dropped],
+  ["legacy.heartbeat", absent, checked, absent, dropped],
+  ["terminal.resize", absent, checked, absent, kept],
+  ["terminal.focus", absent, checked, absent, kept],
+  ["terminal.scroll", absent, checked, absent, kept],
+];
+
 const inventoryReply = [
   "Le client lit **23 messages**, dont 6 seulement dans le TUI. Trois ne servent plus : je propose de les retirer avec le legacy.",
   "",
@@ -134,9 +187,7 @@ const inventoryReply = [
   "",
   "| Message | App | TUI | Discord | Verdict |",
   "| --- | --- | --- | --- | --- |",
-  "| `session.delta` | ✓ | ✓ | ✓ | garder |",
-  "| `approval.request` | ✓ | ✓ | ✓ | garder |",
-  "| `legacy.status_v1` | non | ✓ | non | retirer |",
+  ...readMessages.map(([message, ...answers]) => `| \`${message}\` | ${answers.join(" | ")} |`),
 ].join("\n");
 
 interface FixtureTool {
@@ -144,12 +195,13 @@ interface FixtureTool {
   detail: string;
   from: number;
   to: number;
+  result?: ToolResult;
 }
 
 function toolRuns(id: string, tools: readonly FixtureTool[]): FixtureFrame[] {
-  return tools.flatMap(({ tool, detail, from, to }, index) => [
+  return tools.flatMap(({ tool, detail, from, to, result }, index) => [
     toolStarted(`${id}-${index}`, tool, detail, from),
-    toolDone(`${id}-${index}`, tool, detail, to),
+    toolDone(`${id}-${index}`, tool, detail, to, result),
   ]);
 }
 
@@ -213,6 +265,95 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
       "@Claude 6 messages dans le TUI, 8 dans le web. `legacy.status_v1` n’est lu que par le TUI, ligne 88.",
       at(14, 6),
     ),
+  ],
+};
+
+export const mainTurns: Record<string, FixtureFrame[]> = {
+  [mainSession]: [
+    inventoryRequest,
+    ...toolRuns("inventaire", [
+      {
+        tool: "Grep",
+        detail: "wire.",
+        from: at(14, 2, 10),
+        to: at(14, 2, 14),
+        result: { paths: ["desktop/", "gateways/"], matches: 38 },
+      },
+      {
+        tool: "Read",
+        detail: "desktop/tui",
+        from: at(14, 2, 20),
+        to: at(14, 2, 32),
+        result: {
+          paths: [
+            "desktop/tui/client.go",
+            "desktop/tui/session.go",
+            "desktop/tui/approval.go",
+            "desktop/tui/terminal.go",
+          ],
+        },
+      },
+      {
+        tool: "Read",
+        detail: "desktop/app",
+        from: at(14, 2, 34),
+        to: at(14, 2, 46),
+        result: { paths: ["desktop/app/client.go", "desktop/app/events.go"] },
+      },
+      {
+        tool: "Read",
+        detail: "gateways/discord",
+        from: at(14, 2, 48),
+        to: at(14, 3, 0),
+        result: {
+          paths: [
+            "gateways/discord/events.go",
+            "gateways/discord/approval.go",
+            "gateways/discord/thread.go",
+          ],
+        },
+      },
+      {
+        tool: "Read",
+        detail: "core/contracts",
+        from: at(14, 3, 2),
+        to: at(14, 3, 14),
+        result: { paths: ["core/contracts/events.go", "core/contracts/approval.go"] },
+      },
+      {
+        tool: "Read",
+        detail: "core/contracts",
+        from: at(14, 3, 16),
+        to: at(14, 3, 29),
+        result: { paths: ["core/contracts/tool.go", "core/contracts/turn.go"] },
+      },
+      {
+        tool: "Read",
+        detail: "core/contracts/session.go",
+        from: at(14, 3, 31),
+        to: at(14, 3, 44),
+      },
+      {
+        tool: "Agent",
+        detail: "inventaire-tui",
+        from: at(14, 3, 50),
+        to: at(14, 5, 2),
+        result: { summary: "a lu le client TUI" },
+      },
+      {
+        tool: "Write",
+        detail: "docs/protocol/inventory.md",
+        from: at(14, 5, 10),
+        to: at(14, 5, 21),
+        result: { added: 184 },
+      },
+    ]),
+    chunk(inventoryReply, at(14, 7)),
+    reply("", 0, at(14, 7), [
+      { part: "skills", tokens: 40, items: 5 },
+      { part: "memory", tokens: 2100, items: 12 },
+    ]),
+    toolStarted("essais", "Bash", "go test ./core/contracts/... -run Schema", at(14, 8)),
   ],
 };
 

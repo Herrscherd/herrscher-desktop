@@ -1,4 +1,4 @@
-import type { EventFrame, InjectedBlock, LineCounts, TodoItem, ToolCall } from "./eventFrame";
+import type { EventFrame, InjectedBlock, TodoItem, ToolCall, ToolResult } from "./eventFrame";
 
 export type { ToolState } from "./eventFrame";
 
@@ -25,7 +25,7 @@ export type Entry =
       error: string;
       since: number | null;
       endedAt: number | null;
-    } & LineCounts)
+    } & ToolResult)
   | {
       kind: "assistant";
       key: string;
@@ -61,10 +61,13 @@ function keyOf(seq: number, transcript: Transcript): string {
   return `${seq}:${transcript.entries.length}`;
 }
 
-function countsOf({ added, removed }: ToolCall): LineCounts {
+function resultOf({ added, removed, paths, matches, summary }: ToolCall): ToolResult {
   return {
     ...(added === undefined ? {} : { added }),
     ...(removed === undefined ? {} : { removed }),
+    ...(paths === undefined ? {} : { paths }),
+    ...(matches === undefined ? {} : { matches }),
+    ...(summary === undefined ? {} : { summary }),
   };
 }
 
@@ -85,7 +88,7 @@ function recordTool(
   if (known) {
     known.state = call.state;
     known.error = call.error;
-    Object.assign(known, countsOf(call));
+    Object.assign(known, resultOf(call));
     if (call.label !== "") {
       known.tool = call.tool;
       known.detail = call.detail;
@@ -107,7 +110,7 @@ function recordTool(
     error: call.error,
     since: call.state === "started" ? instant : null,
     endedAt: call.state === "started" ? null : instant,
-    ...countsOf(call),
+    ...resultOf(call),
   });
 }
 

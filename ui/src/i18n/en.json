@@ -1893,5 +1893,10 @@
   "composer.threads": "{count} threads",
   "composer.mirrored": "mirrored",
   "composer.placeholderThreads": "Reply or give an instruction",
-  "subagents.bannerAt": "thread launched by {name} at {time}"
+  "subagents.bannerAt": "thread launched by {name} at {time}",
+  "tool.matchOne": "{count} result",
+  "tool.matches": "{count} results",
+  "tool.within": "in",
+  "turn.tableOpen": "Open full size",
+  "turn.tableClose": "Close the table"
 }

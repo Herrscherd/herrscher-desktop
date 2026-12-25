@@ -12,7 +12,7 @@ import grokMark from "./brands/grok.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
-import { type FixtureFrame, mainSession, salonTurns, threadTurns } from "./events";
+import { type FixtureFrame, mainSession, mainTurns, salonTurns, threadTurns } from "./events";
 import {
   browseParams,
   browseReplies,
@@ -1400,7 +1400,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    events: threadTurns,
+    events: mainTurns,
     replies: mainReplies,
   },
   SessionSuivre: {
@@ -1408,7 +1408,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: mainSession,
     pinned: protocolPins,
     overlay: { follow: true },
-    events: threadTurns,
+    events: mainTurns,
     replies: {
       ...mainReplies,
       "health --json": JSON.stringify(followHealth),
@@ -1420,7 +1420,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: mainSession,
     pinned: protocolPins,
     overlay: { surfaces: true },
-    events: threadTurns,
+    events: mainTurns,
     replies: mainReplies,
   },
   NouvelleSessionBranche: {
@@ -1428,7 +1428,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: mainSession,
     pinned: protocolPins,
     overlay: { newSession: true, branch: true },
-    events: threadTurns,
+    events: mainTurns,
     replies: {
       ...mainReplies,
       "worktree branches --project=herrscher --json": JSON.stringify(branchChoices),
@@ -1572,7 +1572,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    events: threadTurns,
+    events: mainTurns,
     replies: mainReplies,
   },
   ModeImages: {

@@ -19,7 +19,10 @@ export type MarkdownBlock = TextBlock | TableBlock;
 
 const inlinePattern = /\*\*([^*\n]+)\*\*|`([^`\n]+)`/g;
 const titlePattern = /^(?:#{1,6}\s+(.+?)\s*#*|\*\*([^*]+)\*\*)$/;
+const verdictPattern = /^([🟢🟡🔴])\s*(\S.*)$/u;
 const checkPattern = /^[✓✔✅]\uFE0F?$/u;
+const longestWholeTable = 8;
+const previewedRows = 3;
 const longestLeadingCell = 28;
 const longestSharedCell = 12;
 const mostSharedColumns = 5;
@@ -119,6 +122,31 @@ export function markdownBlocks(source: string): MarkdownBlock[] {
   }
   flush();
   return blocks;
+}
+
+export interface Verdict {
+  tone: "ok" | "warn" | "err";
+  text: string;
+}
+
+const verdictTones: ReadonlyMap<string, Verdict["tone"]> = new Map([
+  ["🟢", "ok"],
+  ["🟡", "warn"],
+  ["🔴", "err"],
+]);
+
+export function verdictOf(cell: string): Verdict | null {
+  const [, mark = "", text = ""] = verdictPattern.exec(cell) ?? [];
+  const tone = verdictTones.get(mark);
+  return tone === undefined ? null : { tone, text };
+}
+
+export function previewRowsOf(rows: string[][]): string[][] {
+  return rows.length > longestWholeTable ? rows.slice(0, previewedRows) : rows;
+}
+
+export function answersYesOrNo(table: TableBlock, column: number): boolean {
+  return table.rows.some((cells) => isCheck(cells[column] ?? ""));
 }
 
 export function isCheck(cell: string): boolean {

@@ -22,7 +22,7 @@ let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = u
   <span class="glyph"><Icon {glyph} size={13} {tone} {spin} /></span>
   <span class="label">{@render children()}</span>
   {#if expanded !== undefined}
-    <DisclosureChevron open={expanded} size={11} />
+    <span class="disclosure"><DisclosureChevron open={expanded} size={11} /></span>
   {/if}
   {#if aside}
     <span class="aside">{@render aside()}</span>
@@ -82,7 +82,20 @@ let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = u
     color: var(--tx);
   }
 
+  .disclosure {
+    display: inline-flex;
+    opacity: 0;
+  }
+
+  button.step:hover .disclosure,
+  button.step:focus-visible .disclosure,
+  button.step[aria-expanded="true"] .disclosure {
+    opacity: 1;
+  }
+
   .aside {
+    display: inline-flex;
+    gap: var(--space-6);
     flex: none;
     font-size: var(--fs-11);
     color: var(--di);

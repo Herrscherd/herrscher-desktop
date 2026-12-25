@@ -63,6 +63,10 @@ export function activeStep(items: TurnItem[], running: boolean): ToolEntry | nul
   return started.at(-1) ?? null;
 }
 
+function subjectsOf(entry: ToolEntry): string[] {
+  return entry.paths ?? [entry.detail];
+}
+
 export interface StepRun {
   key: string;
   entries: ToolEntry[];
@@ -86,11 +90,9 @@ export function stepRuns(
     const current = runs.at(-1);
     if (current !== undefined && foldsInto(current, entry, folds)) {
       current.entries.push(entry);
-      if (!current.subjects.includes(entry.detail)) {
-        current.subjects.push(entry.detail);
-      }
+      current.subjects = [...new Set([...current.subjects, ...subjectsOf(entry)])];
     } else {
-      runs.push({ key: entry.key, entries: [entry], subjects: [entry.detail] });
+      runs.push({ key: entry.key, entries: [entry], subjects: subjectsOf(entry) });
     }
   }
   return runs;
