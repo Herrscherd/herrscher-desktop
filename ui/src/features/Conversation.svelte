@@ -96,7 +96,7 @@ const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
 const summary = $derived(session === null ? null : focusSummary(session));
 const focusShortcut = $derived(shortcutOf("focus", globalThis.navigator?.platform ?? "", registry.shortcuts));
-const costText = $derived(summary === null ? "" : formatDollars(language, summary.cost));
+const costText = $derived(summary === null ? "" : formatDollars(summary.cost));
 const contextPercent = $derived.by(() => {
   const ratio = contextRatio(selectedInfo ?? null);
   return ratio === null ? null : Math.round(ratio * 100);

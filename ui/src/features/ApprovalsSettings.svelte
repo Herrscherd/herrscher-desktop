@@ -49,7 +49,7 @@ import {
   waitOptions,
 } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
-import { dollarAffix, formatDollars } from "../model/format";
+import { dollarSign, formatDollars } from "../model/format";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
@@ -75,12 +75,10 @@ let projectDetail = $state(false);
 const current = $derived(execution.value);
 const pageStale = $derived(execution.stale || rules.stale || month.stale || spend.stale);
 const sessionCap = new CapField(
-  language,
   () => (current === null ? null : { amount: current.sessionCost, max: current.sessionCostMax }),
   (sessionCost) => changeExecution({ sessionCost }),
 );
 const dayCap = new CapField(
-  language,
   () => (current === null ? null : { amount: current.dayCost, max: current.dayCostMax }),
   (dayCost) => changeExecution({ dayCost }),
 );
@@ -141,7 +139,7 @@ async function changeExecution(change: ExecutionDefaultsChange): Promise<boolean
 }
 
 function capProblem(field: CapField, max: number): string | undefined {
-  return field.refused ? t("approvals.execution.costInvalid", { max: formatDollars(language, max) }) : undefined;
+  return field.refused ? t("approvals.execution.costInvalid", { max: formatDollars(max) }) : undefined;
 }
 
 async function removeRule(scoped: ScopedRule) {
@@ -170,8 +168,8 @@ function projectLabel(project: string): string {
 
 function dayProgressText(spent: number, cap: number): string {
   return t("approvals.execution.dayProgress", {
-    spent: formatDollars(language, spent),
-    cap: formatDollars(language, cap),
+    spent: formatDollars(spent),
+    cap: formatDollars(cap),
   });
 }
 
@@ -225,7 +223,7 @@ const projectsDescription = $derived(
   <TextField
     bind:value={sessionCap.text}
     width="90px"
-    {...dollarAffix(language)}
+    prefix={dollarSign}
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
@@ -243,7 +241,7 @@ const projectsDescription = $derived(
     <TextField
       bind:value={dayCap.text}
       width="90px"
-      {...dollarAffix(language)}
+      prefix={dollarSign}
       inputmode="decimal"
       label={t("approvals.execution.dayCost")}
       placeholder={t("approvals.execution.noCap")}
@@ -385,7 +383,7 @@ const projectsDescription = $derived(
               {#each monthShares as share (share.project)}
                 <Stack direction="row" gap={3} align="center">
                   <Stack grow><Text size="sm" tone="tx">{projectLabel(share.project)}</Text></Stack>
-                  <Text size="xs" tone="mu" numeric>{formatDollars(language, share.cost)}</Text>
+                  <Text size="xs" tone="mu" numeric>{formatDollars(share.cost)}</Text>
                 </Stack>
               {/each}
             </Stack>

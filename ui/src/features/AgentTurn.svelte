@@ -70,7 +70,7 @@ interface TableRow {
   cells: string[];
 }
 
-const { language, t } = useLocale();
+const { t } = useLocale();
 const vendorName = vendorNames();
 const steps = $derived(stepCount(items));
 const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
@@ -161,7 +161,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
           </Chip>
         {/if}
         {#if item.entry.cost > 0}
-          <Text size="xs" tone="di" numeric>{formatDollars(language, item.entry.cost)}</Text>
+          <Text size="xs" tone="di" numeric>{formatDollars(item.entry.cost)}</Text>
         {/if}
       </Stack>
     {/if}

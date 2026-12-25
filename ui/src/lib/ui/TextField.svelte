@@ -15,7 +15,6 @@ interface Props {
   inset?: string | undefined;
   airy?: boolean;
   prefix?: string | undefined;
-  suffix?: string | undefined;
   mono?: boolean;
   readonly?: boolean;
   onblur?: () => void;
@@ -35,7 +34,6 @@ let {
   inset,
   airy = false,
   prefix,
-  suffix,
   mono = false,
   readonly = false,
   onblur,
@@ -50,7 +48,7 @@ onMount(() => {
 });
 </script>
 
-{#if prefix === undefined && suffix === undefined}
+{#if prefix === undefined}
   <input
     bind:this={input}
     class="text-field"
@@ -75,9 +73,7 @@ onMount(() => {
   />
 {:else}
   <span class="text-field-group" class:mono class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
-    {#if prefix !== undefined}
-      <span class="text-field-affix" aria-hidden="true">{prefix}</span>
-    {/if}
+    <span class="text-field-affix" aria-hidden="true">{prefix}</span>
     <input
       bind:this={input}
       class="text-field-bare"
@@ -93,9 +89,6 @@ onMount(() => {
       bind:value
       onblur={() => onblur?.()}
     />
-    {#if suffix !== undefined}
-      <span class="text-field-affix" aria-hidden="true">{suffix}</span>
-    {/if}
   </span>
 {/if}
 

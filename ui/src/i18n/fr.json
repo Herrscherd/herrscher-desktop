@@ -1217,6 +1217,7 @@
   "salon.channel": "#coulisses",
   "salon.description": "Tout ce que {name} et ses sous-agents se disent pendant la session « {title} ». Tu peux lire, mentionner un agent ou couper un fil.",
   "salon.principal": "principal",
+  "salon.relay": "Message transmis",
   "salon.members": "Dans la session",
   "fleet.spend.title": "Coût sur 24 h",
   "fleet.spend.window": "Dépensé sur 24 h",

@@ -2,6 +2,9 @@ import type { MessageKey, Translate } from "../i18n";
 import { localAuthor, type Voice } from "../model/channelFeed";
 
 export function voiceLabel(voice: Voice, t: Translate): string {
+  if (voice.speaker === "relay") {
+    return t("salon.relay");
+  }
   return voice.speaker === "human" && voice.name === localAuthor ? t("salon.you") : voice.name;
 }
 
