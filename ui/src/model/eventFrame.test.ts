@@ -349,6 +349,20 @@ describe("typed payloads", () => {
     });
   });
 
+  it("reads the quote of a chunk only when it is whole", () => {
+    const quoteOf = (quote: unknown) => {
+      const frame = decodedFrameOf({ ...envelope, t: "chunk", text: "ok", quote });
+      return frame?.t === "chunk" ? frame.quote : undefined;
+    };
+    expect(quoteOf({ who: "Shan", text: "regarde le web" })).toEqual({
+      who: "Shan",
+      text: "regarde le web",
+    });
+    for (const broken of ["Shan", { who: "", text: "x" }, { who: "Shan" }]) {
+      expect(quoteOf(broken)).toBeNull();
+    }
+  });
+
   it("reads the fields of an older daemon as absent", () => {
     expect(decodedFrameOf({ t: "chunk" })).toMatchObject({
       protocol: null,

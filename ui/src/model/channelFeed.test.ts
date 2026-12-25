@@ -200,6 +200,22 @@ describe("channelItems", () => {
     ]);
   });
 
+  it("prefers the quote the reply carries to the message before it", () => {
+    const carried = answered("tui", "bonne idée");
+    const rows = [
+      assigned("tui", "lis"),
+      answered("tui", "lu"),
+      said("tui", "schema", "@tui lequel ?"),
+      {
+        ...carried,
+        entry: { ...carried.entry, quote: { who: "Claude", text: "regarde le web" } } as Entry,
+      },
+    ];
+    expect(channelItems(rows, cast).at(-1)).toMatchObject({
+      quote: { name: "Claude Code", speaker: "principal", text: "regarde le web" },
+    });
+  });
+
   it("keeps in a quote the mention of somebody else", () => {
     const rows = [
       assigned("tui", "lis"),

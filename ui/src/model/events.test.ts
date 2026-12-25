@@ -76,6 +76,20 @@ describe("foldEvent", () => {
     ).toMatchObject({ done: true, tables: placed });
   });
 
+  it("keeps the first quote an answer carries, through the final reply", () => {
+    const quote = { who: "Shan", text: "regarde le web" };
+    const opening = [
+      { t: "human", text: "hi", seq: 1 },
+      { t: "chunk", text: "Bonne ", seq: 2 },
+      { t: "chunk", text: "idée", quote, seq: 3 },
+      { t: "chunk", text: ".", quote: { who: "Autre", text: "non" }, seq: 4 },
+    ];
+    expect(fold(opening).entries[1]).toMatchObject({ quote });
+    expect(
+      fold([...opening, { t: "reply", text: "Bonne idée.", done: true, seq: 5 }]).entries[1],
+    ).toMatchObject({ done: true, quote });
+  });
+
   it("replaces the streamed text with the final reply", () => {
     const transcript = fold([
       { t: "human", text: "hi", seq: 1 },

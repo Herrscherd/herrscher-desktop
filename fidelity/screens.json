@@ -49,7 +49,7 @@
       "maquette": "design/maquettes/SousAgentsLignee.dc.html",
       "route": "/?fixture=SubagentsLignee",
       "ready": "sous-agents-top",
-      "note": "En cours : la vue Lignée est rendue à partir de l'arbre des sessions, du modèle issu du catalogue et de la carte Changements (session changes). Les écarts structurels mesurés sur la carte et sur l'arbre (padding, police, hauteur de ligne, gap) sont corrigés ; les écarts pixel restants restent à mesurer au banc.",
+      "note": "En cours : fil, arbre, changements et détail viennent des sessions, de leur coût et de session changes. La citation, l'activité et le total des agents précédents se lisent dans des champs facultatifs ; absents, rien ne s'affiche. Les pixels restants sont des bords lissés.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
