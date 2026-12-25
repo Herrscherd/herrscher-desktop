@@ -1,5 +1,5 @@
 import { Attachments } from "./attachments.svelte";
-import type { StagedFile } from "./stagedCopies";
+import { discardCopies, type StagedFile } from "./stagedCopies";
 
 export interface Written {
   text: string;
@@ -19,5 +19,9 @@ export class Draft {
   giveBack({ text, attached }: Written) {
     this.text = this.text.trim() === "" ? text : `${text}\n${this.text}`;
     this.attachments.giveBack(attached);
+  }
+
+  discard() {
+    void discardCopies(this.take().attached);
   }
 }

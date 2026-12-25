@@ -5,6 +5,7 @@ import { decodeJson, isRow, type Row, text } from "./wire";
 export interface SpendBucket {
   startsAt: number;
   cost: number;
+  vendor: string | null;
 }
 
 export interface AccountSpend {
@@ -15,12 +16,19 @@ export interface AccountSpend {
 
 export interface VendorSpend {
   vendor: string;
-  accounts: number;
+  accounts: AccountSpend[];
+  cost: number;
+}
+
+export interface SpendLine {
+  vendors: string[];
+  accounts: AccountSpend[];
   cost: number;
 }
 
 export interface DailySpend {
   cost: number;
+  previousCost: number | null;
   buckets: SpendBucket[];
   accounts: AccountSpend[];
   gaps: SpendGap[];
@@ -36,7 +44,9 @@ function parseBucket(value: unknown): SpendBucket | null {
   }
   const startsAt = Date.parse(text(value, "start"));
   const cost = finiteOf(value.cost);
-  return Number.isNaN(startsAt) || cost === null ? null : { startsAt, cost };
+  return Number.isNaN(startsAt) || cost === null
+    ? null
+    : { startsAt, cost, vendor: text(value, "vendor") || null };
 }
 
 function parseAccount(value: unknown): AccountSpend | null {
@@ -68,6 +78,7 @@ export function parseDailySpend(json: string): DailySpend | null {
   const report = parseSpendReport(json);
   return {
     cost,
+    previousCost: finiteOf(spend.previousCost),
     buckets: parseList(spend.buckets, parseBucket),
     accounts: parseList(spend.accounts, parseAccount),
     gaps: report === null ? [] : spendGaps(report),
@@ -79,14 +90,43 @@ export function isSpendless(spend: DailySpend): boolean {
 }
 
 export function vendorTotals(accounts: readonly AccountSpend[]): VendorSpend[] {
-  const byVendor = new Map<string, { accounts: number; cost: number }>();
+  const byVendor = new Map<string, AccountSpend[]>();
   for (const account of accounts) {
-    const total = byVendor.get(account.vendor) ?? { accounts: 0, cost: 0 };
-    byVendor.set(account.vendor, { accounts: total.accounts + 1, cost: total.cost + account.cost });
+    byVendor.set(account.vendor, [...(byVendor.get(account.vendor) ?? []), account]);
   }
   return [...byVendor]
-    .map(([vendor, total]) => ({ vendor, ...total }))
+    .map(([vendor, own]) => ({ vendor, accounts: own, cost: costOf(own) }))
     .sort((left, right) => right.cost - left.cost || left.vendor.localeCompare(right.vendor));
+}
+
+function costOf(items: readonly { cost: number }[]): number {
+  return items.reduce((total, item) => total + item.cost, 0);
+}
+
+export function spendLines(accounts: readonly AccountSpend[], limit: number): SpendLine[] {
+  const lines = vendorTotals(accounts).map(({ vendor, ...total }) => ({
+    vendors: [vendor],
+    ...total,
+  }));
+  if (lines.length <= limit) {
+    return lines;
+  }
+  const smallest = lines.slice(limit - 1);
+  return [
+    ...lines.slice(0, limit - 1),
+    {
+      vendors: smallest.flatMap((line) => line.vendors),
+      accounts: smallest.flatMap((line) => line.accounts),
+      cost: costOf(smallest),
+    },
+  ];
+}
+
+export function spendTrendPercent(spend: DailySpend): number | null {
+  if (spend.previousCost === null || spend.previousCost <= 0) {
+    return null;
+  }
+  return Math.round(((spend.cost - spend.previousCost) / spend.previousCost) * 100);
 }
 
 export function lastBuckets(buckets: readonly SpendBucket[], count: number): SpendBucket[] {
@@ -126,6 +166,20 @@ export function spendOfLocalDay(buckets: readonly SpendBucket[], now: number): n
 export function barHeight(cost: number, buckets: readonly SpendBucket[]): number {
   const peak = Math.max(0, ...buckets.map((bucket) => bucket.cost));
   return peak === 0 ? 0 : cost / peak;
+}
+
+export function peakBucket(buckets: readonly SpendBucket[]): SpendBucket | null {
+  return buckets.reduce<SpendBucket | null>(
+    (peak, bucket) => (bucket.cost > (peak?.cost ?? 0) ? bucket : peak),
+    null,
+  );
+}
+
+export function hoursSince(buckets: readonly SpendBucket[], now: number): number {
+  const [first] = buckets;
+  return first === undefined
+    ? 0
+    : Math.max(0, Math.round((now - first.startsAt) / HOURLY_BUCKET_MS));
 }
 
 export const dailySpendVerb = usageRange.read("", parseDailySpend);

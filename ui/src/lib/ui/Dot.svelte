@@ -1,6 +1,6 @@
 <script lang="ts">
 interface Props {
-  tone: "ok" | "live" | "info" | "warn" | "err" | "idle";
+  tone: "ok" | "info" | "warn" | "err" | "idle";
   label?: string;
   size?: 6 | 7 | 8;
 }
@@ -29,11 +29,11 @@ let { tone, label, size = 6 }: Props = $props();
     border-radius: 50%;
     flex: none;
     display: inline-block;
-    background: var(--di);
+    background: var(--rail-add);
   }
 
   .dot[data-variant="ok"] {
-    background: var(--ok);
+    background: var(--bank-keep);
   }
 
   .dot[data-variant="warn"] {
@@ -42,10 +42,6 @@ let { tone, label, size = 6 }: Props = $props();
 
   .dot[data-variant="info"] {
     background: var(--info);
-  }
-
-  .dot[data-variant="live"] {
-    background: var(--bank-keep);
   }
 
   .dot[data-variant="err"] {

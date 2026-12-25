@@ -32,8 +32,8 @@ import {
   X,
 } from "../lib/ui";
 import { agentPaints, channelRows, paintFor } from "../model/channel";
+import type { ChannelDraft } from "../model/channelDraft.svelte";
 import { backstageItems, type Cast, channelItems, humansOf, sessionVoice, writingNames } from "../model/channelFeed";
-import type { Draft } from "../model/draft.svelte";
 import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
 import { defaultAccountOf, shortVendorNameOf } from "../model/health";
@@ -47,7 +47,7 @@ import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
 import { type SideTab, subagentIn, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
-import { threadRows, threadState } from "../model/threads";
+import { leadState, threadRows, threadState } from "../model/threads";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import AwaitingChip from "./AwaitingChip.svelte";
@@ -100,7 +100,7 @@ let {
 }: Props = $props();
 
 const { language, t } = useLocale();
-const models = modelOptions(language);
+const models = modelOptions(language, () => workspace.online);
 const salon = untrack(() => new Salon());
 let sideTab = $state<SideTab>("agents");
 let actionFailure = $state("");
@@ -175,10 +175,13 @@ const linkStates = $derived(followed.map((name) => salon.links[name]));
 const principalState = $derived(
   parentSession === null
     ? "unknown"
-    : threadState(parentSession, {
-        overview: workspace.overviewOf(parent)?.state ?? null,
-        awaiting: workspace.approvals.some((approval) => approval.session === parent),
-      }),
+    : leadState(
+        threadState(parentSession, {
+          overview: workspace.overviewOf(parent)?.state ?? null,
+          awaiting: workspace.approvals.some((approval) => approval.session === parent),
+        }),
+        threads,
+      ),
 );
 
 $effect(() => {
@@ -260,7 +263,7 @@ onDestroy(() => salon.close());
   {/if}
 {/snippet}
 
-{#snippet channelComposer(channel: string, fallback: string, draft: Draft, disabled: boolean)}
+{#snippet channelComposer(channel: string, fallback: string, draft: ChannelDraft, disabled: boolean)}
   {#key draft}
     <ChannelComposer
       {draft}
@@ -269,6 +272,8 @@ onDestroy(() => salon.close());
       {fallback}
       {disabled}
       ondeliver={(text, recipients) => workspace.sendToChannel(draft, text, recipients)}
+      onresend={(undelivered) => workspace.resend(draft, undelivered)}
+      ongiveup={(undelivered) => workspace.giveUp(draft, undelivered)}
     />
   {/key}
 {/snippet}

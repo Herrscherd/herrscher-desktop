@@ -10,7 +10,7 @@ import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
-import { parseDailySpend } from "../model/spend";
+import { parseDailySpend, spendSince } from "../model/spend";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import type { SessionRow } from "../protocol/types";
@@ -136,13 +136,19 @@ describe("dépense de la flotte de démonstration", () => {
   const spend = parseDailySpend(fleet?.replies["usage --range=24h --json"] ?? "");
   const total = (costs: number[]) => costs.reduce((sum, cost) => sum + cost, 0);
 
-  it("répartit le même total par heure, par compte et par session", () => {
+  it("répartit le même total de 24 heures par tranche et par compte", () => {
+    expect(spend?.cost).toBe(13.46);
+    expect(total(spend?.buckets.map(({ cost }) => cost) ?? [])).toBeCloseTo(13.46);
+    expect(total(spend?.accounts.map(({ cost }) => cost) ?? [])).toBeCloseTo(13.46);
+  });
+
+  it("dépense aujourd'hui ce que les sessions affichent, à Paris comme en UTC", () => {
     const rows: SessionRow[] = JSON.parse(fleet?.replies["session list --json"] ?? "[]");
     const roots = rows.filter((row) => row.parent === "").map((row) => row.usage?.cost ?? 0);
-    expect(spend?.cost).toBe(6.42);
-    expect(total(spend?.buckets.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
-    expect(total(spend?.accounts.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
     expect(total(roots)).toBeCloseTo(6.42);
+    for (const midnight of ["2026-12-16T00:00:00+01:00", "2026-12-16T00:00:00Z"]) {
+      expect(spendSince(spend?.buckets ?? [], Date.parse(midnight)), midnight).toBeCloseTo(6.42);
+    }
   });
 });
 
@@ -343,14 +349,12 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     expect(checks.map((check) => check.status)).toEqual(["completed", "in_progress", "queued"]);
   });
 
-  it("garde ReviewOpen et ReviewFooter sur la sidebar de la flotte", () => {
-    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    for (const screen of [fixtureScreens.ReviewOpen, fixtureScreens.ReviewFooter]) {
-      const rows = rowsOf(screen?.replies["session list --json"]);
-      for (const [name, row] of fleetRows) {
-        expect(rows.get(name), name).toMatchObject({ agent: row.agent, gateways: row.gateways });
-        expect(rows.get(name)?.pullRequest ?? null, name).toEqual(row.pullRequest ?? null);
-      }
+  it("sert à ReviewFooter les mêmes sessions qu'à ReviewOpen", () => {
+    const open = rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]);
+    const footer = rowsOf(fixtureScreens.ReviewFooter?.replies["session list --json"]);
+    expect([...footer.keys()]).toEqual([...open.keys()]);
+    for (const [name, row] of open) {
+      expect(footer.get(name)?.pullRequest ?? null, name).toEqual(row.pullRequest ?? null);
     }
   });
 
@@ -366,9 +370,9 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     }
   });
 
-  it("ne sert à ModeRevue que des sessions de la flotte, dans la liste et dans l'aperçu", () => {
-    const fleetNames = new Set(
-      rowsOf(fixtureScreens.Flotte?.replies["session list --json"]).keys(),
+  it("ne sert à ModeRevue que des sessions de ReviewOpen, dans la liste et dans l'aperçu", () => {
+    const openNames = new Set(
+      rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]).keys(),
     );
     const queueNames = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]).map(
       (row) => row.name,
@@ -379,22 +383,25 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
       }[]
     ).map((row) => row.name);
     for (const name of [...queueNames, ...overviewNames]) {
-      expect(fleetNames.has(name), name).toBe(true);
+      expect(openNames.has(name), name).toBe(true);
     }
   });
 
-  it("garde la session relue, avec sa branche et sa PR de la flotte, comme seule ligne de ModeRevue", () => {
-    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
+  it("garde la session relue, avec sa branche et sa PR de ReviewOpen, comme seule ligne de ModeRevue", () => {
+    const openRows = rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]);
     const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
     expect(rows.map((row) => row.name)).toEqual(["hr-286"]);
     expect(rows[0]?.agent).toBe("");
-    expect(rows[0]?.branch).toBe(fleetRows.get("hr-286")?.branch);
-    expect(rows[0]?.pullRequest).toEqual(fleetRows.get("hr-286")?.pullRequest);
+    expect(rows[0]?.branch).toBe(openRows.get("hr-286")?.branch);
+    expect(rows[0]?.pullRequest).toEqual(openRows.get("hr-286")?.pullRequest);
     expect(rows[0]?.pullRequest?.number).toBe(286);
   });
 
   it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {
-    const now = Date.parse("2026-12-16T14:08:40Z");
+    const served = JSON.parse(
+      fixtureScreens.Flotte?.replies["usage --range=24h --json"] ?? "{}",
+    ) as { at: string };
+    const now = Date.parse(served.at);
     const overviews = JSON.parse(fixtureScreens.Flotte?.replies["session overview"] ?? "[]") as {
       name: string;
       last_ts: string;
@@ -406,9 +413,10 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     expect(ages.get("synchro-studio-roblox")).toBe(6 * 60_000);
     expect(ages.get("mesure-jetons-contexte")).toBe(53 * 60_000);
     expect(ages.get("premier-run-banc-memoire")).toBe(60 * 60_000);
-    for (const name of ["modeles-3d-chapeaux", "historique-conversations"]) {
-      expect(elapsedSince(now - (ages.get(name) ?? 0), now), name).toEqual({ unit: "yesterday" });
-    }
+    expect(ages.get("modeles-3d-chapeaux")).toBe(18 * 60 * 60_000);
+    const historyAge = ages.get("historique-conversations");
+    expect(historyAge).toBe(22 * 60 * 60_000);
+    expect(elapsedSince(now - (historyAge ?? 0), now)).toEqual({ unit: "yesterday" });
   });
 
   it("trouve une marque pour chaque agent et chaque passerelle de la flotte", () => {

@@ -79,7 +79,7 @@ let {
 let actionFailure = $state("");
 
 const { language, t } = useLocale();
-const models = modelOptions(language);
+const models = modelOptions(language, () => workspace.online);
 
 const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
