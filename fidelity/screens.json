@@ -243,10 +243,18 @@
     {
       "name": "ReglagesConfidentialite",
       "route": "/?fixture=ReglagesConfidentialite",
+      "ready": "privacy-shares",
+      "inside": [],
+      "untruncated": ["privacy-shares"],
+      "oneLine": ["privacy-shares"]
+    },
+    {
+      "name": "ReglagesAccesPc",
+      "route": "/?fixture=ReglagesAccesPc",
       "ready": "privacy-devices",
       "inside": [],
-      "untruncated": ["privacy-shares", "privacy-devices"],
-      "oneLine": ["privacy-shares", "privacy-devices"]
+      "untruncated": ["privacy-devices"],
+      "oneLine": ["privacy-devices"]
     },
     {
       "name": "Flotte",

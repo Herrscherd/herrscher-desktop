@@ -115,7 +115,7 @@ onMount(() => {
 
 {#snippet sectionList()}
   <Stack paddingCss="0 var(--space-8) var(--space-6)">
-    <SearchField raised bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
+    <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
   </Stack>
   <Stack paddingCss="0 var(--space-8)" gapCss="normal" grow scrollY fid="nav">
     {#each visibleGroups as group (group.key)}
