@@ -87,10 +87,7 @@ describe("fixtures de la Revue", () => {
   it("choisit ReviewLongBranch, dont la branche dépasse la largeur du pied", () => {
     const longBranch = fixtureScreens.ReviewLongBranch;
     expect(fixtureOf("?fixture=ReviewLongBranch")).toBe(longBranch);
-    const gitKey = Object.keys(longBranch?.replies ?? {}).find((key) =>
-      key.startsWith("session git"),
-    );
-    const git = JSON.parse(gitKey === undefined ? "{}" : (longBranch?.replies[gitKey] ?? "{}"));
+    const git = JSON.parse(longBranch?.replies["session git --name=hr-286 --json"] ?? "{}");
     expect(git.branch.length).toBeGreaterThan(60);
   });
 
