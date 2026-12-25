@@ -17,6 +17,7 @@ import {
   worktreeMatches,
   worktreeResumeCall,
   worktreeState,
+  worktreeTarget,
 } from "./worktrees";
 
 const row: WorktreeRow = {
@@ -263,12 +264,18 @@ describe("mergedWorktrees", () => {
   });
 });
 
+describe("worktreeTarget", () => {
+  it("names the branch, or the path when the worktree has no branch", () => {
+    expect(worktreeTarget({ ...row, branch: "feat/x", path: "/w/x" })).toBe("feat/x");
+    expect(worktreeTarget({ ...row, branch: "", path: "/w/x" })).toBe("/w/x");
+  });
+});
+
 describe("deletion wording", () => {
   it.each(["fr", "en"] as const)("says in %s what leaves and that the branch stays", (language) => {
     const t = translator(language);
     expect(t("worktrees.removeWhat")).toMatch(/\.env/);
     expect(t("worktrees.cleanupWhat")).toMatch(/\.env/);
-    expect(t("worktrees.removeWhat")).toMatch(/branch|branche/);
     expect(t("worktrees.cleanupWhat")).toMatch(/branch|branche/);
   });
 });

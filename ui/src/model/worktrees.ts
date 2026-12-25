@@ -176,6 +176,10 @@ export function worktreeKey(row: WorktreeRow): string {
   return JSON.stringify([row.path, row.session]);
 }
 
+export function worktreeTarget(row: WorktreeRow): string {
+  return row.branch === "" ? row.path : row.branch;
+}
+
 export function repoShortName(repo: string): string {
   const segments = repo.split("/").filter((segment) => segment !== "");
   return segments.at(-1) ?? repo;
