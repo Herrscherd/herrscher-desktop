@@ -48,6 +48,11 @@ présent dès le chargement ne suffit pas. Chaque écran porte un `status` :
 - `en-cours` : les écarts mesurés sont affichés dans le rapport sans faire échouer le job. Une
   erreur de mesure ou un `data-fid` dupliqué le fait échouer, quel que soit le statut.
 
+Avant chaque capture, le banc coupe les animations, attend la fin de celles qui courent encore, puis
+une mise en page immobile. Le texte est lissé en gris des deux côtés : avec le lissage sous-pixel, un
+menu en `position: fixed` au-dessus d'une zone défilante reçoit sa propre couche et perd ce lissage,
+et la mesure compterait tout son texte alors que l'écran est le même.
+
 ## Contrôles de boîtes
 
 `boxChecks` dans `fidelity/screens.json` vérifie des propriétés de boîtes sur l'app seule,

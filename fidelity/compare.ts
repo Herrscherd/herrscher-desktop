@@ -212,6 +212,9 @@ async function waitForLayoutToSettle(page: Page): Promise<void> {
   await page.evaluate(() =>
     Promise.all([...document.images].map((image) => image.decode().catch(() => undefined))),
   );
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+  );
   const samples: string[] = [];
   for (let frame = 0; frame < maxSettleFrames; frame += 1) {
     samples.push(await page.evaluate(layoutSnapshot));
@@ -440,7 +443,9 @@ function markdownFor(result: ScreenResult): string {
   return [header, "", ...note, ...error, ...pixels, ...fonts, ...body, ""].join("\n");
 }
 
-const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
+const browser = await chromium.launch({
+  args: ["--font-render-hinting=none", "--disable-lcd-text"],
+});
 const results: ScreenResult[] = [];
 const boxResults: BoxCheckResult[] = [];
 try {
