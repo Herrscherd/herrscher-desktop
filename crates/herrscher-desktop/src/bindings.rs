@@ -22,7 +22,8 @@ pub fn builder() -> Builder<Wry> {
             bridge::daemon_events,
             bridge::daemon_events_stop,
             external::open_external,
-            image_files::image_files
+            image_files::image_files,
+            image_files::pick_avatar_file
         ])
         .typ::<Failure>()
         .typ::<ImageFilesFailure>()

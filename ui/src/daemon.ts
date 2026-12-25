@@ -25,7 +25,11 @@ const bridgeFailureCodes: Record<BridgeFailureCode, true> = {
   protocol_unsupported: true,
 };
 
-type InterfaceFailureCode = "command_refused" | "bridge_rejected" | "session_row_dropped";
+type InterfaceFailureCode =
+  | "command_refused"
+  | "bridge_rejected"
+  | "session_row_dropped"
+  | "file_name_unreadable";
 
 export type FailureCode = BridgeFailureCode | InterfaceFailureCode;
 

@@ -15,6 +15,7 @@ export const commands = {
 	daemonEventsStop: (followId: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("daemon_events_stop", { followId }, options),
 	openExternal: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_external", { url }, options),
 	imageFiles: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("image_files", { path }, options),
+	pickAvatarFile: (title: string, kinds: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_avatar_file", { title, kinds }, options),
 };
 
 /** Built-in Tauri events */

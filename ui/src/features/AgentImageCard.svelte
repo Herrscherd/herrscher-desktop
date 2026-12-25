@@ -1,9 +1,11 @@
 <script lang="ts">
-import { type Failure, followFileDrags } from "../daemon";
+import { followFileDrags } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
+  Button,
   Card,
   DropZone,
+  FolderOpen,
   Icon,
   ImageGlyph,
   ImagePlus,
@@ -18,16 +20,13 @@ import {
 import type { AgentValues } from "../model/agentFields";
 import {
   type AgentStudio,
-  avatarGenerateCall,
-  avatarStoreCall,
   avatarTriesCall,
-  parseStoredAvatar,
   parseTries,
 } from "../model/agentStudio";
 import { type AgentOption, agentGlyph } from "../model/agents";
 import { avatarImages } from "../model/avatarImages.svelte";
 import { avatarIsImage, bankImageOf, pixelGridOf } from "../model/avatarSource";
-import { whileBusy } from "../model/busy";
+import { AvatarWork } from "../model/avatarWork.svelte";
 import { daemonResource } from "../model/daemonResource.svelte";
 import { pluginRead } from "../verbs/call";
 import AvatarBank from "./AvatarBank.svelte";
@@ -55,10 +54,12 @@ let { name, savedAvatar, values, agents, studio, online, onchange }: Props = $pr
 const { language, t } = useLocale();
 const images = avatarImages();
 let picked = $state<Source | null>(null);
-let busy = $state(false);
 let dragging = $state(false);
-let failure = $state<Failure | null>(null);
 
+const work = new AvatarWork(language, () => {
+  const change = onchange;
+  return { name, fill: (avatar) => change({ avatar, avatarFrame: null }) };
+});
 const stores = $derived(studio.announced.has("store"));
 const generates = $derived(studio.announced.has("generate"));
 const tries = daemonResource(() => pluginRead(avatarTriesCall(name), language, parseTries), {
@@ -95,27 +96,11 @@ function choose(avatar: string) {
 }
 
 async function generate(prompt: string, from: string | null): Promise<boolean> {
-  const made = await whileBusy(
-    (next) => (busy = next),
-    () => pluginRead(avatarGenerateCall(name, prompt, from), language, parseTries),
-  );
-  failure = made.ok ? null : made.failure;
-  if (made.ok) {
+  const made = await work.generate(prompt, from);
+  if (made) {
     await tries.reload();
   }
-  return made.ok;
-}
-
-async function store(file: string) {
-  const fill = onchange;
-  const stored = await whileBusy(
-    (next) => (busy = next),
-    () => pluginRead(avatarStoreCall(name, file), language, parseStoredAvatar),
-  );
-  failure = stored.ok ? null : stored.failure;
-  if (stored.ok) {
-    fill({ avatar: stored.value, avatarFrame: null });
-  }
+  return made;
 }
 
 $effect(() => {
@@ -126,7 +111,7 @@ $effect(() => {
     dragging = drag.kind === "over";
     const file = drag.kind === "dropped" ? drag.paths[0] : undefined;
     if (file !== undefined) {
-      void store(file);
+      void work.store(file);
     }
   });
 });
@@ -157,16 +142,22 @@ $effect(() => {
           <Segmented label={t("agents.image.source")} options={sources} value={source} onselect={(next) => { picked = next; }} loose wrap />
         </Stack>
       {/if}
-      {#if source === "generate"}
-        <AvatarGenerator made={tries.value} {agents} avatar={values.avatar} {busy} onpick={choose} ongenerate={generate} />
+      {#if source === "upload"}
+        <Stack direction="row">
+          <Button variant="secondary" size="sm" loose icon={FolderOpen} disabled={work.busy || !online} onclick={() => void work.choose()}>
+            {t("agents.image.choose")}
+          </Button>
+        </Stack>
+      {:else if source === "generate"}
+        <AvatarGenerator made={tries.value} {agents} avatar={values.avatar} busy={work.busy} onpick={choose} ongenerate={generate} />
       {:else if source === "bank"}
         <AvatarBank families={studio.banks} avatar={values.avatar} {online} onpick={choose} />
       {:else if source === "initial"}
         <AvatarInitial avatar={values.avatar} onpick={choose} />
       {/if}
-      <FailureNotice failure={failure ?? tries.failure} />
+      <FailureNotice failure={work.failure ?? tries.failure} />
       {#if stores}
-        <DropZone glyph={ImagePlus} label={t("agents.image.drop")} aside={t("agents.image.dropSquare")} over={dragging} />
+        <DropZone glyph={ImagePlus} label={t("agents.image.drop")} aside={t("agents.image.dropSquare")} over={dragging && !work.busy} />
       {/if}
     </Stack>
   </Stack>

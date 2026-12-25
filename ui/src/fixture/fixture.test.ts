@@ -28,6 +28,7 @@ const bridge = vi.hoisted(() => ({
     daemonEventsStop: vi.fn(),
     openExternal: vi.fn(),
     imageFiles: vi.fn(),
+    pickAvatarFile: vi.fn(),
   },
 }));
 

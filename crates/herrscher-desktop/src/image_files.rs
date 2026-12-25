@@ -1,10 +1,13 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use rfd::AsyncFileDialog;
 use serde::Serialize;
 use specta::Type;
+use tauri::WebviewWindow;
 
 const EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
+const AVATAR_EXTENSIONS: [&str; 8] = ["png", "PNG", "jpg", "JPG", "jpeg", "JPEG", "gif", "GIF"];
 const MOST_IMAGES: usize = 1000;
 
 #[derive(Debug, thiserror::Error)]
@@ -108,6 +111,23 @@ pub(crate) fn find(raw: &str) -> Result<Vec<String>, ImageFilesError> {
 #[tauri::command(async)]
 pub(crate) fn image_files(path: &str) -> Result<Vec<String>, ImageFilesFailure> {
     Ok(find(path)?)
+}
+
+#[tauri::command]
+pub(crate) async fn pick_avatar_file(
+    window: WebviewWindow,
+    title: &str,
+    kinds: &str,
+) -> Result<Option<String>, ImageFilesFailure> {
+    let picked = AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title(title)
+        .add_filter(kinds, &AVATAR_EXTENSIONS)
+        .pick_file()
+        .await;
+    Ok(picked
+        .map(|file| text_of(file.path().to_path_buf()))
+        .transpose()?)
 }
 
 #[cfg(test)]
