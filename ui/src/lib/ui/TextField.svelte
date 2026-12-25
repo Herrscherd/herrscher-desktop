@@ -76,7 +76,7 @@ onMount(() => {
       spellcheck="false"
       aria-label={label}
       aria-describedby={describedby}
-    aria-invalid={invalid || undefined}
+      aria-invalid={invalid || undefined}
       {placeholder}
       {inputmode}
       bind:value
@@ -117,7 +117,8 @@ onMount(() => {
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     box-shadow: inset 0 0 0 1px var(--input);
-    font: var(--fs-12-5) / 1 var(--font);
+    font-size: var(--fs-12-5);
+    line-height: var(--lh-18-125);
     color: var(--tx);
   }
 
@@ -155,6 +156,7 @@ onMount(() => {
     border: 0;
     background: none;
     font: inherit;
+    font-feature-settings: inherit;
     color: inherit;
     font-variant-numeric: tabular-nums;
     outline: none;

@@ -33,6 +33,7 @@ import {
   ruleDecisionLook,
   ruleOriginKey,
   ruleRemovalCall,
+  ruleTarget,
   ruleTargetSegments,
   type ScopedRule,
   spendGaps,
@@ -301,8 +302,11 @@ const projectsDescription = $derived(
   {:else if key === "motif"}
     <Stack direction="column" gap={1} scrollX>
       {#if row.kind === "rule"}
-        {@const segments = ruleTargetSegments(row.scoped.rule)}
-        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{#each segments as segment, index (index)}{#if index > 0}<Break />{/if}{segment}{/each}</Text>
+        {#if compact}
+          <Text size="caption" tone="tx" mono wrap="words">{#each ruleTargetSegments(row.scoped.rule) as segment, index (index)}{#if index > 0}<Break />{/if}{segment}{/each}</Text>
+        {:else}
+          <Text size="caption" tone="tx" mono truncate>{ruleTarget(row.scoped.rule)}</Text>
+        {/if}
       {:else}
         <Text size="sm" tone="di" wrap={compact ? "words" : "normal"}>{failureLead(row.unreadable.failure, t)}</Text>
       {/if}
@@ -320,6 +324,7 @@ const projectsDescription = $derived(
     <ActionMenu
       label={t("approvals.rules.actions")}
       size="sm"
+      glyphSize={14}
       actions={[{ label: t("approvals.rules.remove"), onselect: () => removeRule(row.scoped) }]}
     />
   {/if}
@@ -391,7 +396,7 @@ const projectsDescription = $derived(
     <Card bare>
       {#if current !== null}
         <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} problem={capProblem(sessionCap, current.sessionCostMax)} problemId="approvals-session-cost-problem" control={costControl} />
-        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} problem={capProblem(dayCap, current.dayCostMax)} problemId="approvals-day-cost-problem" control={dayCostControl} divided />
+        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} figure={daySpent === null ? undefined : formatDollars(daySpent)} problem={capProblem(dayCap, current.dayCostMax)} problemId="approvals-day-cost-problem" control={dayCostControl} divided />
       {/if}
       <DaemonSection resource={month} paddingCss="var(--space-12) var(--space-14)">
         {#snippet loading()}

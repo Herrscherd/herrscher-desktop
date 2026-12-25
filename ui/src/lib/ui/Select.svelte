@@ -67,7 +67,7 @@ const selectedLabel = $derived(
       {/if}
     {/each}
   </select>
-  <span class="chevron" aria-hidden="true"><Icon glyph={ChevronsUpDown} size={13} tone="mu" /></span>
+  <span class="chevron" aria-hidden="true"><Icon glyph={ChevronsUpDown} size={13} tone={framed ? "di" : "mu"} /></span>
 </span>
 
 <style>

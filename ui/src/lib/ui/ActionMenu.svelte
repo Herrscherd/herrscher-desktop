@@ -23,9 +23,10 @@ interface Props {
   actions: MenuAction[];
   size?: "sm" | "md";
   width?: number;
+  glyphSize?: 14 | undefined;
 }
 
-let { label, actions, size = "md", width = 200 }: Props = $props();
+let { label, actions, size = "md", width = 200, glyphSize = undefined }: Props = $props();
 
 let open = $state(false);
 
@@ -37,7 +38,7 @@ function select(action: MenuAction) {
 
 <Popover {open} {label} {width} onclose={() => { open = false; }}>
   {#snippet trigger()}
-    <IconButton glyph={Ellipsis} {label} {size} expanded={open} onclick={() => { open = !open; }} />
+    <IconButton glyph={Ellipsis} {label} {size} {glyphSize} expanded={open} onclick={() => { open = !open; }} />
   {/snippet}
   {#each actions as action (action.label)}
     <Button variant="ghostText" size="row" icon={action.glyph} iconSize={14} disabled={action.disabled ?? false} onclick={() => select(action)}>

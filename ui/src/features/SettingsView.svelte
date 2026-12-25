@@ -115,7 +115,7 @@ onMount(() => {
 
 {#snippet sectionList()}
   <Stack paddingCss="0 var(--space-8) var(--space-6)">
-    <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
+    <SearchField raised bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
   </Stack>
   <Stack paddingCss="0 var(--space-8)" gapCss="normal" grow scrollY fid="nav">
     {#each visibleGroups as group (group.key)}
@@ -155,7 +155,7 @@ onMount(() => {
 {#snippet footerLine()}
   {#if version !== ""}
     <Stack direction="row" gap={2} align="center">
-      <Dot tone="ok" />
+      <Dot tone="live" />
       <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
     </Stack>
   {/if}

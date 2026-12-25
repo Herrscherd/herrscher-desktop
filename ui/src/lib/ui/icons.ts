@@ -158,10 +158,10 @@ export {
   WandSparkles,
   Wrench,
   X,
-  Zap,
 } from "@lucide/svelte";
 export { default as BookOpen } from "./BookOpenGlyph.svelte";
 export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
+export { default as Zap } from "./ZapGlyph.svelte";
 
 export const nativeIcons: Record<NativeIconName, IconGlyph> = {
   "message-square": MessageSquareGlyph,
