@@ -88,6 +88,7 @@ export {
   LayoutGrid,
   Link as LinkGlyph,
   ListFilter,
+  ListTree,
   LoaderCircle,
   Lock,
   MessageSquare,

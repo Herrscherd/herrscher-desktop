@@ -13,6 +13,7 @@ import ObjectSurfaces from "./ObjectSurfaces.svelte";
 interface Props {
   registry: Registry;
   approval: Approval;
+  session: string;
   risk: ApprovalRisk | null;
   remaining: number;
   busy: boolean;
@@ -21,7 +22,7 @@ interface Props {
   onanswer: (scope: ApprovalScope, reason: string) => void;
 }
 
-let { registry, approval, risk, remaining, busy, offline, notice, onanswer }: Props = $props();
+let { registry, approval, session, risk, remaining, busy, offline, notice, onanswer }: Props = $props();
 
 const { t } = useLocale();
 let refusing = $state(false);
@@ -54,6 +55,9 @@ function refuse() {
     <Spacer />
     <Text size="xs" tone="mu" numeric>{expiryLabel}</Text>
   {/snippet}
+  {#if approval.session !== session}
+    <Text size="md" tone="mu">{t("approval.fromSubagent", { name: approval.session })}</Text>
+  {/if}
   {#if approval.subject !== ""}
     <Text size="md" tone="mu">{t("approval.subject")}</Text>
     <Preformatted text={approval.subject} />

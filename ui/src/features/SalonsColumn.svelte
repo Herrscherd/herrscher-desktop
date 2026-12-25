@@ -32,7 +32,7 @@ function endedText(agent: PreviousAgent): string {
     <ThreadLink label={t("salon.nav.backstage")} active color="var(--lbl)" glyph={Hash}>
       {#snippet trailing()}
         {#if live > 0}
-          <Chip size="xs" height="var(--size-16)" title={t("lineage.running", { count: live })}>{live}</Chip>
+          <Chip size="xs" height="var(--size-16)" title={t("lineage.running", { count: live })} spoken={t("lineage.running", { count: live })}>{live}</Chip>
         {/if}
       {/snippet}
     </ThreadLink>
