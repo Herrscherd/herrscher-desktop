@@ -2,11 +2,11 @@ import { getContext, setContext } from "svelte";
 
 export interface FixtureOverlay {
   newSession?: boolean;
+  palette?: boolean;
   branch?: boolean;
   follow?: boolean;
   surfaces?: boolean;
   agent?: string;
-  nowMs?: number;
 }
 
 const overlayKey = Symbol();

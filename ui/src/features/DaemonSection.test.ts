@@ -5,7 +5,6 @@ import { type Language, translator } from "../i18n";
 import { type DaemonResource, daemonResource } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import type { Reading } from "../model/listing";
-import { clockOfDay } from "../model/time";
 
 const readAt = 1_700_000_000_000;
 const down = { code: "daemon_unreachable" as const, detail: "socket" };
@@ -55,14 +54,13 @@ describe.each(["fr", "en"] as const)("DaemonSection (%s)", (language) => {
     expect(body).not.toContain(t("memory.loading"));
   });
 
-  it("flags the last reading as stale and dated while offline", async () => {
+  it("flags the last reading as stale while offline", async () => {
     const body = page(language, await loaded(["obsidian"], false));
     expect(body).toContain(t("memory.stale"));
-    expect(body).toContain(t("memory.lastRead", { time: clockOfDay(readAt, language) }));
     expect(body).toContain("obsidian");
   });
 
-  it("keeps the stale flag and the date when a read failed while offline", async () => {
+  it("keeps the stale flag when a read failed while offline", async () => {
     let answer: Reading<string[]> = { ok: true, value: ["obsidian"] };
     const resource = daemonResource(async () => answer, { online: () => false, now: () => readAt });
     await resource.reload();
@@ -70,7 +68,6 @@ describe.each(["fr", "en"] as const)("DaemonSection (%s)", (language) => {
     await resource.reload();
     const body = page(language, resource);
     expect(body).toContain(t("memory.stale"));
-    expect(body).toContain(t("memory.lastRead", { time: clockOfDay(readAt, language) }));
     expect(body).toContain("obsidian");
   });
 
@@ -112,7 +109,7 @@ describe.each(["fr", "en"] as const)("DaemonSection (%s)", (language) => {
     expect(body).not.toContain(t("memory.loading"));
   });
 
-  it("pads every text state, the stale and date lines included", async () => {
+  it("pads every text state, the stale line included", async () => {
     const options = { paddingCss: padded };
     expect(
       paddedCount(page(language, resourceReading({ ok: true, value: [] }, true), options)),
@@ -120,10 +117,10 @@ describe.each(["fr", "en"] as const)("DaemonSection (%s)", (language) => {
     expect(
       paddedCount(page(language, resourceReading({ ok: true, value: [] }, false), options)),
     ).toBe(1);
-    expect(paddedCount(page(language, await loaded([]), options))).toBe(2);
+    expect(paddedCount(page(language, await loaded([]), options))).toBe(1);
     expect(paddedCount(page(language, await failed(), options))).toBe(1);
-    expect(paddedCount(page(language, await loaded(["obsidian"], false), options))).toBe(2);
-    expect(paddedCount(page(language, await loaded(["obsidian"]), options))).toBe(1);
+    expect(paddedCount(page(language, await loaded(["obsidian"], false), options))).toBe(1);
+    expect(paddedCount(page(language, await loaded(["obsidian"]), options))).toBe(0);
   });
 
   it("keeps the last content under the failure notice", async () => {

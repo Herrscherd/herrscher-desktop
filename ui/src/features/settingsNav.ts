@@ -28,8 +28,16 @@ export function navFocusTarget(stacked: boolean): NavFocusTarget {
 export function focusNav<T extends Focusable>(
   target: NavFocusTarget,
   elements: NavFocusables<T>,
+  options?: FocusOptions,
 ): void {
-  (target === "toggle" ? elements.toggle : elements.activeItem)?.focus();
+  (target === "toggle" ? elements.toggle : elements.activeItem)?.focus(options);
+}
+
+export function placeNavFocusQuietly<T extends Focusable>(
+  target: NavFocusTarget,
+  elements: NavFocusables<T>,
+): void {
+  focusNav(target, elements, { focusVisible: false });
 }
 
 export function afterEscape(navOpen: boolean): { leaveSettings: boolean; navOpen: boolean } {

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Code, Notice, SettingRow, Stack } from "../lib/ui";
-import SettingsPageHead from "./SettingsPageHead.svelte";
+import { Button, Card, Code, Notice, SettingRow, } from "../lib/ui";
+import SettingsPage from "./SettingsPage.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
 
 const { t } = useLocale();
@@ -19,9 +19,7 @@ async function copyMcpCommand() {
 let { registry: _registry }: Partial<SettingsPageProps> = $props();
 </script>
 
-<SettingsPageHead title={t("settings.nav.editors")} description={t("editors.description")} descriptionWidth="560px" />
-
-<Stack gap={2} marginCss="var(--space-16) 0 0">
+<SettingsPage title={t("settings.nav.editors")} description={t("editors.description")}>
   <Card bare>
     <SettingRow title={t("editors.mcp.title")} description={t("editors.mcp.description")}>
       {#snippet control()}
@@ -33,4 +31,4 @@ let { registry: _registry }: Partial<SettingsPageProps> = $props();
   {#if copyFailed}
     <Notice lead={t("follow.copyFailed")} />
   {/if}
-</Stack>
+</SettingsPage>

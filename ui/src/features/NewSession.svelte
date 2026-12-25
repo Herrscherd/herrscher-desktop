@@ -33,7 +33,6 @@ import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadBranches, loadModels, loadSkills } from "../model/creation";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { GatewayCheck } from "../model/gateways";
 import { isHostMissing } from "../model/hosts";
 import { isLaunchKey } from "../model/launchKey";
@@ -127,7 +126,6 @@ const projects = $derived(
   projectsOf(workspace.sessions).map((name) => projectMarkOf(name, workspace.projects)),
 );
 const branchProject = $derived(branchProjectOf(project));
-const fixtureNow = fixtureOverlay()?.nowMs ?? null;
 const branchList = $derived(branches?.ok ? branches.value : null);
 const branchStatus = $derived(branchPickerStatus(branchProject, branches));
 const notice = $derived(launchFailure ?? listingFailure);
@@ -275,7 +273,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           bind:value={base}
           branches={branchList}
           status={branchStatus}
-          now={fixtureNow ?? workspace.now}
+          now={workspace.now}
           ondelete={(call) => void deleteBranch(call)}
           onreopen={() => {
             branchDeleteFailure = null;

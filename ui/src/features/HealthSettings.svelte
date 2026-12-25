@@ -1,12 +1,16 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, LiveStatus, LoaderCircle, RotateCw, Spacer, Stack, Text } from "../lib/ui";
+import { Chip, LiveStatus, LoaderCircle, Stack, Text } from "../lib/ui";
 import { daemonResource } from "../model/daemonResource.svelte";
 import { checksByGroup, healthGroupLooks, snapshotVerdict, verdictLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { clockOfDay } from "../model/time";
+import DaemonFacts from "./DaemonFacts.svelte";
 import DaemonSection from "./DaemonSection.svelte";
-import HealthCheckRow from "./HealthCheckRow.svelte";
+import HealthCheckList from "./HealthCheckList.svelte";
+import SettingsPage from "./SettingsPage.svelte";
+import SettingsReload from "./SettingsReload.svelte";
+import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
   health: HealthSource;
@@ -22,25 +26,14 @@ const current = $derived(snapshot.value);
 const verdict = $derived(current === null ? null : verdictLook(snapshotVerdict(current)));
 </script>
 
-<Stack direction="column" gap={4}>
-  <Stack direction="column" gap={1}>
-    <Text as="h2" size="md" weight={600}>{t("health.title")}</Text>
-    <Text size="sm" tone="di">{t("health.intro")}</Text>
-  </Stack>
-
-  <Stack direction="row" gap={2} align="center" wrap>
-    {#if verdict !== null}
-      <Chip tone={verdict.tone}>{t(verdict.key)}</Chip>
-    {/if}
-    {#if snapshot.readAt !== null}
-      <Text size="xs" tone="di" numeric>{t("health.lastRead", { time: clockOfDay(snapshot.readAt, language) })}</Text>
-    {/if}
-    <Spacer />
-    <Button variant="ghost" size="sm" icon={RotateCw} disabled={snapshot.pending || !daemonOnline} onclick={() => void snapshot.reload()}>
-      {t("health.refresh")}
-    </Button>
-  </Stack>
-
+<SettingsPage title={t("health.title")} description={t("health.intro")}>
+  {#snippet actions()}
+    <SettingsReload
+      readAt={snapshot.readAt === null ? null : t("health.lastRead", { time: clockOfDay(snapshot.readAt, language) })}
+      disabled={snapshot.pending || !daemonOnline}
+      onreload={() => void snapshot.reload()}
+    />
+  {/snippet}
   {#if !daemonOnline}
     <Text size="sm" tone="mu">{current !== null ? t("health.stale") : t("health.offline")}</Text>
   {/if}
@@ -54,20 +47,17 @@ const verdict = $derived(current === null ? null : verdictLook(snapshotVerdict(c
       <LiveStatus message={t("daemon.checking")} glyph={LoaderCircle} tone="di" spin />
     {/snippet}
     {#snippet content(read)}
-      <Stack direction="column" gap={1}>
-        <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.version") })} <Text size="sm" tone="tx" mono>{read.daemon.version}</Text></Text>
-        <Text size="sm" tone="di">{t("health.field", { label: t("health.daemon.socket") })} <Text size="sm" tone="tx" mono>{read.daemon.socket}</Text></Text>
+      <Stack direction="row" gap={4} align="center" wrap>
+        {#if verdict !== null}
+          <Chip tone={verdict.tone}>{t(verdict.key)}</Chip>
+        {/if}
+        <DaemonFacts daemon={read.daemon} />
       </Stack>
       {#each checksByGroup(read) as { group, checks } (group)}
-        <Stack direction="column" gap={2}>
-          <Text size="xs" tone="di">{t(healthGroupLooks[group])}</Text>
-          <Card>
-            {#each checks as check (`${check.name}:${check.account}`)}
-              <HealthCheckRow {check} />
-            {/each}
-          </Card>
-        </Stack>
+        <SettingsSection title={t(healthGroupLooks[group])}>
+          <HealthCheckList {checks} />
+        </SettingsSection>
       {/each}
     {/snippet}
   </DaemonSection>
-</Stack>
+</SettingsPage>

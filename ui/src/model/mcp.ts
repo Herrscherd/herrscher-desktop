@@ -356,6 +356,9 @@ export function agentServerState(
   read: Reading<MCPServerRow[]> | undefined,
   language: Language,
 ): ServerState {
+  if (isAttention(server)) {
+    return { tone: "err", label: "mcp.state.failed", params: {} };
+  }
   if (agent === "") {
     return serverState(serverRowOf(server, undefined), language);
   }

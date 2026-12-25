@@ -51,7 +51,6 @@ import { launchShortcutOf, shortcutKeysOf, viewKeys } from "../model/commandShor
 import { loadCommits, type SessionCommits, truncationNotice } from "../model/commits";
 import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import { formatDateTime } from "../model/format";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { type ListboxMoveAction, moveActive, reviewKeyAction } from "../model/listbox";
@@ -122,7 +121,6 @@ type View = "unified" | "split";
 const reviewRefreshMilliseconds = 30_000;
 
 let { workspace, reviewersPanel = true, initialTab = "files", onconversation }: Props = $props();
-const fixtureNow = fixtureOverlay()?.nowMs ?? null;
 
 const { language, t } = useLocale();
 const uid = $props.id();
@@ -376,7 +374,7 @@ function sendAgentLabel(threads: ReviewThread[]): string {
 }
 
 function ageText(createdAt: string): string {
-  const age = ageOf(fixtureNow ?? workspace.now, createdAt);
+  const age = ageOf(workspace.now, createdAt);
   if (age === null) {
     return "";
   }

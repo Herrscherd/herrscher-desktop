@@ -1,9 +1,15 @@
-export function moveEntry(ids: string[], id: string, delta: number): string[] {
+export function canMoveEntry(ids: string[], id: string, delta: number): boolean {
   const index = ids.indexOf(id);
   const target = index + delta;
-  if (index === -1 || target < 0 || target >= ids.length) {
+  return index !== -1 && target >= 0 && target < ids.length;
+}
+
+export function moveEntry(ids: string[], id: string, delta: number): string[] {
+  if (!canMoveEntry(ids, id, delta)) {
     return ids;
   }
+  const index = ids.indexOf(id);
+  const target = index + delta;
   const moved = [...ids];
   moved.splice(index, 1);
   moved.splice(target, 0, id);

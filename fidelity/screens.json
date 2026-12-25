@@ -167,6 +167,7 @@
         }
       ],
       "untruncated": ["review-thread-resolve"],
+      "oneLine": ["review-thread-resolve"],
       "apart": []
     },
     {
@@ -175,6 +176,7 @@
       "ready": "review-counters",
       "inside": [],
       "untruncated": [],
+      "oneLine": [],
       "apart": [
         "session-row-inventaire-protocole-branch",
         "session-row-inventaire-protocole-agents",
@@ -182,6 +184,70 @@
         "session-row-inventaire-protocole-issue",
         "session-row-inventaire-protocole-host"
       ]
+    },
+    {
+      "name": "ReglagesWorktrees",
+      "route": "/?fixture=ReglagesWorktrees",
+      "ready": "worktrees-table",
+      "inside": [],
+      "untruncated": ["worktrees-table"],
+      "oneLine": ["worktrees-table"],
+      "apart": []
+    },
+    {
+      "name": "ReglagesHotes",
+      "route": "/?fixture=ReglagesHotes",
+      "ready": "hosts-table",
+      "inside": [{ "inner": "host-load-build1", "outer": "host-row-build1", "margin": 4 }],
+      "untruncated": ["hosts-table"],
+      "oneLine": ["hosts-table"],
+      "apart": []
+    },
+    {
+      "name": "ReglagesSkills",
+      "route": "/?fixture=ReglagesSkills",
+      "ready": "skill-meta",
+      "inside": [
+        {
+          "inner": "skill-date",
+          "outer": "skill-meta"
+        }
+      ],
+      "untruncated": ["skill-date"],
+      "oneLine": ["skill-date"],
+      "apart": []
+    },
+    {
+      "name": "ReglagesMcp",
+      "route": "/?fixture=ReglagesMcp",
+      "ready": "mcp-meta",
+      "inside": [
+        {
+          "inner": "mcp-tokens",
+          "outer": "mcp-meta"
+        }
+      ],
+      "untruncated": ["mcp-tokens"],
+      "oneLine": ["mcp-tokens"],
+      "apart": []
+    },
+    {
+      "name": "ReglagesBots",
+      "route": "/?fixture=ReglagesBots",
+      "ready": "bot-reply",
+      "inside": [],
+      "untruncated": ["bot-reply"],
+      "oneLine": [],
+      "apart": []
+    },
+    {
+      "name": "ReglagesConfidentialite",
+      "route": "/?fixture=ReglagesConfidentialite",
+      "ready": "privacy-devices",
+      "inside": [],
+      "untruncated": ["privacy-shares", "privacy-devices"],
+      "oneLine": ["privacy-shares", "privacy-devices"],
+      "apart": []
     }
   ]
 }

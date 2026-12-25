@@ -20,11 +20,13 @@ import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
 import BlockScreen from "./BlockScreen.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
+import SettingsPage from "./SettingsPage.svelte";
 import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 import {
   focusNav,
   type NavSnapshot,
   navFocusTarget,
+  placeNavFocusQuietly,
   reconcileNav,
   toggledNavOpen,
 } from "./settingsNav";
@@ -96,7 +98,7 @@ function navElements() {
 }
 
 onMount(() => {
-  focusNav(navFocusTarget(stacked), navElements());
+  placeNavFocusQuietly(navFocusTarget(stacked), navElements());
 });
 </script>
 
@@ -154,12 +156,14 @@ onMount(() => {
       {@const Page = presentation.page}
       <Page {registry} {daemonOnline} {health} />
     {:else}
-      <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
-      {#if pluginPage !== null}
-        {#key section}
-          <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} {daemonOnline} />
-        {/key}
-      {/if}
+      <SettingsPage title={currentItem === undefined ? t("settings.label") : label(currentItem.text)}>
+        <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />
+        {#if pluginPage !== null}
+          {#key section}
+            <PluginSettingsForm kind={pluginPage.kind} keys={pluginPage.settings} {daemonOnline} />
+          {/key}
+        {/if}
+      </SettingsPage>
     {/if}
   </Column>
 {/snippet}

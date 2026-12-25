@@ -4,14 +4,14 @@ import { useLocale } from "../i18n/context";
 import {
   ArrowLeft,
   Button,
+  Card,
   EmptyState,
   FilePen,
   Frozen,
   Icon,
-  ListItem,
   LoaderCircle,
   Notice,
-  SquarePen,
+  Plus,
   Stack,
   Text,
   TextArea,
@@ -29,6 +29,7 @@ import {
   type UserAppSummary,
   type UserAppWrite,
 } from "../model/userApps";
+import SettingsPage from "./SettingsPage.svelte";
 
 interface Props {
   registry: Registry;
@@ -149,21 +150,25 @@ async function remove() {
 void loadList();
 </script>
 
+{#snippet pageActions()}
+  {#if mode.kind === "list"}
+    <Button variant="primary" size="sm" icon={Plus} iconSize={13} onclick={startCreate}>{t("userApps.create")}</Button>
+  {:else}
+    <Button variant="outline" size="sm" icon={ArrowLeft} iconSize={13} onclick={backToList}>{t("userApps.back")}</Button>
+  {/if}
+{/snippet}
+
 <Frozen frozen={!daemonOnline}>
-<Stack direction="column" gap={4}>
+<SettingsPage
+  title={mode.kind === "list" ? t("userApps.title") : mode.kind === "edit" ? id : t("userApps.new")}
+  description={mode.kind === "list" ? t("userApps.description") : t("userApps.documentHelp")}
+  actions={pageActions}
+>
   {#if !daemonOnline}
     <Notice lead={t("userApps.readOnly")} />
   {/if}
 
   {#if mode.kind === "list"}
-    <Stack direction="row" gap={2} align="center" justify="between">
-      <Stack direction="column" gap={1}>
-        <Text as="h3" size="sm" weight={600}>{t("userApps.title")}</Text>
-        <Text size="xs" tone="mu">{t("userApps.description")}</Text>
-      </Stack>
-      <Button variant="secondary" size="sm" icon={SquarePen} onclick={startCreate}>{t("userApps.create")}</Button>
-    </Stack>
-
     {#if deleted}
       <Text size="sm" tone="ok">{t("userApps.deleted")}</Text>
     {/if}
@@ -179,25 +184,20 @@ void loadList();
     {:else if apps.length === 0}
       <EmptyState glyph={FilePen} title={t("userApps.empty")} />
     {:else}
-      {#each apps as app (app.id)}
-        <ListItem onclick={() => void openApp(app.id)}>
-          <Stack direction="row" gap={2} align="center" justify="between">
-            <Text size="sm" tone="fg" mono wrap="pre">{app.id}</Text>
-            <Text size="xs" tone="mu">{t("userApps.edit")}</Text>
+      <Card bare clip>
+        {#each apps as app, index (app.id)}
+          <Stack direction="row" gap={2} align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)" divided={index > 0}>
+            <Stack grow><Text size="md" tone="fg" mono truncate>{app.id}</Text></Stack>
+            <Button variant="outline" size="sm" label={t("userApps.editNamed", { id: app.id })} onclick={() => void openApp(app.id)}>{t("userApps.edit")}</Button>
           </Stack>
-        </ListItem>
-      {/each}
+        {/each}
+      </Card>
     {/if}
 
     {#if readFailure !== null}
       <Notice lead={t("userApps.loadFailed")} detail={failureDetail(readFailure, t)} />
     {/if}
   {:else}
-    <Stack direction="row" gap={2} align="center">
-      <Button variant="ghost" size="sm" icon={ArrowLeft} onclick={backToList}>{t("userApps.back")}</Button>
-      <Text as="h3" size="sm" weight={600} wrap="pre">{mode.kind === "edit" ? id : t("userApps.new")}</Text>
-    </Stack>
-
     {#if mode.kind === "create"}
       <TextField bind:value={id} label={t("userApps.idLabel")} placeholder={t("userApps.idPlaceholder")} />
       <Text size="xs" tone="mu">{t("userApps.idHelp")}</Text>
@@ -207,7 +207,6 @@ void loadList();
       <Button variant="ghost" size="sm" disabled={!idValid} onclick={useStarter}>{t("userApps.starter")}</Button>
     {/if}
 
-    <Text size="xs" tone="mu">{t("userApps.documentHelp")}</Text>
     <TextArea bind:value={source} label={t("userApps.documentLabel")} placeholder={t("userApps.documentPlaceholder")} />
 
     {#if outcome !== null}
@@ -242,5 +241,5 @@ void loadList();
       {/if}
     </Stack>
   {/if}
-</Stack>
+</SettingsPage>
 </Frozen>

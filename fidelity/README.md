@@ -6,15 +6,23 @@ les blocs marqués `data-fid` (position, taille, styles calculés) et la différ
 ## Lancer le banc
 
 ```sh
-node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/measure.test.ts fidelity/viewport.test.ts
+node --test fidelity/boxes.test.ts fidelity/diff.test.ts fidelity/fonts.test.ts fidelity/measure.test.ts fidelity/settle.test.ts fidelity/viewport.test.ts
 pnpm vite build --mode fidelity
 pnpm vite preview --port 4173 --strictPort
+node fidelity/replies.ts
 node fidelity/compare.ts
 ```
 
 Variable `FIDELITY_SCREENS` : noms d'écrans séparés par des virgules (ex. `FIDELITY_SCREENS=SubagentsSalon`). Le banc ne mesure que ceux-là et saute les contrôles de boîtes ; un nom inconnu échoue.
 
 Le rapport est écrit dans `fidelity/report/` (`summary.md`, captures, écarts par écran).
+
+## Réponses de démonstration
+
+`fidelity/replies.ts` ouvre tous les écrans de `ui/src/fixture/screens.ts`. Il échoue si un écran
+reste vide, lève une erreur, envoie une commande sans réponse ou montre l'anneau de focus sur l'entrée
+courante sans que le clavier ait servi. Une commande que l'écran doit voir
+refusée se déclare dans `refused`, une commande qui ne doit jamais répondre dans `unanswered`.
 
 ## Écrans
 
@@ -32,8 +40,10 @@ Le rapport est écrit dans `fidelity/report/` (`summary.md`, captures, écarts p
 `boxChecks` dans `fidelity/screens.json` vérifie des propriétés de boîtes sur l'app seule,
 sans maquette ni score de pixels. Chaque contrôle indique :
 
-- `inside` : paires `{ inner, outer }` dont la boîte `inner` doit rester dans la boîte `outer`.
+- `inside` : paires `{ inner, outer }` dont la boîte `inner` doit rester dans la boîte `outer`,
+  à au moins `margin` pixels de ses bords quand la paire en donne une.
 - `untruncated` : `data-fid` dont le texte ne doit pas être tronqué par une ellipse.
 - `apart` : `data-fid` dont les boîtes ne doivent pas se chevaucher deux à deux.
+- `oneLine` : `data-fid` dont chaque texte doit tenir sur une ligne.
 
 Tout échec fait échouer le job, et les résultats figurent dans la section « Boîtes » du rapport.

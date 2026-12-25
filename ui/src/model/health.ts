@@ -61,6 +61,19 @@ export interface HealthSnapshot {
   selfTools: SelfToolsCheck | null;
 }
 
+export interface DaemonFact {
+  label: MessageKey;
+  value: string;
+}
+
+export function daemonFacts(daemon: HealthDaemon): DaemonFact[] {
+  const facts: DaemonFact[] = [
+    { label: "health.daemon.version", value: daemon.version },
+    { label: "health.daemon.socket", value: daemon.socket },
+  ];
+  return facts.filter((fact) => fact.value !== "");
+}
+
 export function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null {
   return (allowed as readonly string[]).includes(value) ? (value as T) : null;
 }

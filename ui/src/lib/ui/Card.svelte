@@ -13,7 +13,7 @@ interface Props extends Fidable {
   clip?: boolean;
   surface?: "card" | "raised";
   label?: string;
-  header?: Snippet;
+  header?: Snippet | undefined;
   wrapHead?: boolean;
   paddingCss?: string | undefined;
   gapCss?: string | undefined;

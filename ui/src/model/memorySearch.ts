@@ -1,4 +1,4 @@
-import type { Language } from "../i18n";
+import type { Language, MessageKey } from "../i18n";
 import { list } from "../verbs/call";
 import { family, text } from "../verbs/declare";
 import type { Listing } from "./listing";
@@ -7,6 +7,27 @@ export interface MemoryHit {
   key: string;
   kind: string;
   title: string;
+}
+
+const memoryKinds = [
+  "organization",
+  "project",
+  "repo",
+  "server",
+  "architecture",
+  "production",
+  "session",
+  "decision",
+  "user",
+  "agent",
+  "domain",
+  "transcript",
+  "skill",
+] as const;
+
+export function memoryKindKey(kind: string): MessageKey | null {
+  const known = memoryKinds.find((candidate) => candidate === kind);
+  return known === undefined ? null : `memory.kind.${known}`;
 }
 
 const hitLine = /^([^\t]+)\t\[([^\]\t]*)\]\t(.*)$/;

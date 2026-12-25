@@ -1,7 +1,8 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   value?: string;
   label: string;
   placeholder: string;
@@ -9,9 +10,11 @@ interface Props {
   variant?: "default" | "composer";
   framed?: boolean;
   onkeydown?: (event: KeyboardEvent) => void;
+  onblur?: (() => void) | undefined;
 }
 
 let {
+  fid = undefined,
   value = $bindable(""),
   label,
   placeholder,
@@ -19,6 +22,7 @@ let {
   variant = "default",
   framed = false,
   onkeydown,
+  onblur = undefined,
 }: Props = $props();
 
 let field: HTMLTextAreaElement | undefined = $state();
@@ -33,6 +37,7 @@ onMount(() => {
 <textarea
   bind:this={field}
   class="field"
+  data-fid={fid}
   class:framed
   data-variant={variant}
   rows={variant === "composer" ? 2 : 3}
@@ -40,6 +45,7 @@ onMount(() => {
   {placeholder}
   bind:value
   {onkeydown}
+  {onblur}
 ></textarea>
 
 <style>
@@ -58,10 +64,18 @@ onMount(() => {
   }
 
   .field.framed {
+    field-sizing: content;
     padding: var(--space-6) var(--space-9);
     border-radius: 7px;
     background: var(--field-fill);
     box-shadow: inset 0 0 0 1px var(--input);
+    font-size: var(--fs-12-5);
+  }
+
+  .field.framed:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px var(--input),
+      0 0 0 2px var(--focus);
   }
 
   .field[data-variant="composer"] {
