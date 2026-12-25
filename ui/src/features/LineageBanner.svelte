@@ -26,14 +26,12 @@ const hint = $derived(
 </script>
 
 <Stack marginCss="var(--space-16) 0 var(--space-6)">
-  <Card paddingCss="var(--space-10) var(--space-12)" fid="lignee-lancement">
-    <Stack direction="row" align="center" gapCss="var(--space-12)">
+  <Card row paddingCss="var(--space-10) var(--space-12)" gapCss="var(--space-12)" fid="lignee-lancement">
       <TintTile glyph={Split} color={color ?? principalPaint.color} />
       <Stack direction="column" grow gapCss="normal" minWidthCss="0">
         <Text size="sm" fontSize="var(--fs-12-5)" lineHeight="1.35" weight={500} tone="fg" truncate title={launched}>{launched}</Text>
         <Text size="xs" fontSize="var(--fs-11-5)" lineHeight="1.35" tone="di" truncate title={hint}>{hint}</Text>
       </Stack>
       <Button variant="outline" size="sm" icon={CornerUpLeft} iconSize={13} onclick={onopen}>{t("lineage.back")}</Button>
-    </Stack>
   </Card>
 </Stack>

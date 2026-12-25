@@ -85,8 +85,8 @@ const id = $props.id();
     padding: 0 var(--space-8);
     border-radius: 6px;
     gap: var(--space-8);
-    color: var(--di);
-    font: 400 var(--fs-12-5) / 1.25 var(--font);
+    color: var(--tx);
+    font: 400 var(--fs-13) / 1.45 var(--font);
   }
 
   .toggle.row:hover {
@@ -95,6 +95,7 @@ const id = $props.id();
 
   .toggle.row .fold {
     display: inline-flex;
+    color: var(--di);
   }
 
   .toggle.row .icon {
@@ -111,10 +112,13 @@ const id = $props.id();
     white-space: nowrap;
     text-overflow: ellipsis;
     color: var(--lbl);
+    font-size: var(--fs-12-5);
+    line-height: 1.25;
   }
 
   .count {
     flex-shrink: 0;
+    color: var(--di);
     font-size: var(--fs-11);
     font-variant-numeric: tabular-nums;
   }

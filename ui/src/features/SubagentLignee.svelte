@@ -142,14 +142,12 @@ const cost = $derived(session.usage === null ? null : formatDollars(session.usag
 <Stack direction="column" gap={3} paddingCss="var(--space-12) var(--space-14)" fid="sous-agents-lignee">
   {#if tab === "agents"}
     {#if changed !== null}
-      <Card bare fid="lignee-changements" paddingCss="0 var(--space-10)" gapCss="var(--space-8)" fontSize="var(--fs-12)">
-        <Stack direction="row" align="center" gap={2} height="var(--size-34)">
-          <Icon glyph={FileText} size={13} tone="mu" />
-          <Text size="xs" fontSize="var(--fs-12)" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
-          <Text size="xs" fontSize="var(--fs-12)" tone="di" truncate>{t("subagents.changes.since", { base: changed.base })}</Text>
-          <Spacer />
-          <LineDelta added={changed.totals.added} removed={changed.totals.removed} />
-        </Stack>
+      <Card row fid="lignee-changements" height="var(--size-36)" paddingCss="0 var(--space-10)" gapCss="var(--space-8)" fontSize="var(--fs-12)">
+        <Icon glyph={FileText} size={13} tone="mu" />
+        <Text size="xs" fontSize="var(--fs-12)" weight={500} tone="fg">{t("subagents.changes.label")}</Text>
+        <Text size="xs" fontSize="var(--fs-12)" tone="di" truncate>{t("subagents.changes.since", { base: changed.base })}</Text>
+        <Spacer />
+        <LineDelta added={changed.totals.added} removed={changed.totals.removed} />
       </Card>
     {/if}
     <Stack direction="column" gapCss="normal" fid="lignee-arbre">
@@ -185,8 +183,7 @@ const cost = $derived(session.usage === null ? null : formatDollars(session.usag
       <PreviousAgents fid="lignee-precedents" session={root} {now} />
     </Stack>
     <Stack marginCss="var(--space-4) 0" gapCss="normal"><Separator fid="lignee-separateur" /></Stack>
-    <Stack direction="column" gapCss="normal" fid="lignee-detail">
-      <Fields title={t("subagents.detail.title")}>
+    <Fields fid="lignee-detail" title={t("subagents.detail.title")}>
         {@render fact(t("subagents.detail.model"), modelLine)}
         {@render fact(t("subagents.detail.launchedBy"), launchText(session, launcher, language, t))}
         {@render fact(t("subagents.detail.tools"), toolsLine)}
@@ -196,8 +193,7 @@ const cost = $derived(session.usage === null ? null : formatDollars(session.usag
             <Text size="sm" fontSize="var(--fs-12)" tone="tx" truncate title={`${cost}${t("subagents.detail.costHint")}`}><Text size="sm" fontSize="var(--fs-12)" tone="tx" numeric>{cost}</Text>{t("subagents.detail.costHint")}</Text>
           </Field>
         {/if}
-      </Fields>
-    </Stack>
+    </Fields>
     <Stack direction="row" gap={2} fid="lignee-actions">
       <Button variant="outline" size="sm" grow icon={CornerUpLeft} iconSize={13} onclick={onroot}>{t("lineage.bringBack")}</Button>
       {#if sessionState === "working"}

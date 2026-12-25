@@ -25,6 +25,7 @@ let { fid = undefined, orientation = "horizontal", length = undefined, strong = 
     margin: 0;
     border: 0;
     flex: none;
+    color: inherit;
     background: var(--line);
   }
 
