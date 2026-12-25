@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { composerKeyAction } from "./composerKeys";
 
-function press(key: string, options: { shiftKey?: boolean; isComposing?: boolean } = {}) {
-  return { key, shiftKey: options.shiftKey ?? false, isComposing: options.isComposing ?? false };
+function press(
+  key: string,
+  options: { shiftKey?: boolean; isComposing?: boolean; keyCode?: number } = {},
+) {
+  return { key, shiftKey: false, isComposing: false, keyCode: 13, ...options };
 }
 
 describe("composerKeyAction", () => {
@@ -16,6 +19,11 @@ describe("composerKeyAction", () => {
 
   it("leaves Escape to the input method while a composition is open", () => {
     expect(composerKeyAction(press("Escape", { isComposing: true }), true)).toBeNull();
+  });
+
+  it("leaves the Enter that ends a composition in WebKitGTK to the input method", () => {
+    expect(composerKeyAction(press("Enter", { keyCode: 229 }), false)).toBeNull();
+    expect(composerKeyAction(press("Escape", { keyCode: 229 }), true)).toBeNull();
   });
 
   it("submits on Enter, but not on Shift+Enter or during a composition", () => {

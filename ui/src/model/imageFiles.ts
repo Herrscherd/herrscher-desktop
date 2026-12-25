@@ -1,7 +1,9 @@
 import { commands, type ImageFilesCode } from "../bridge/commands";
-import { type Refusal, refusalOf } from "./refusal";
+import { type Refusal, refusalOf, type unexpected } from "./refusal";
 
-export type ImageFiles = { ok: true; files: string[] } | ({ ok: false } & Refusal<ImageFilesCode>);
+export type ImageFiles =
+  | { ok: true; files: string[] }
+  | ({ ok: false } & Refusal<ImageFilesCode | typeof unexpected>);
 
 const refusalCodes: Record<ImageFilesCode, true> = {
   not_absolute: true,
@@ -15,6 +17,6 @@ export async function imageFiles(path: string): Promise<ImageFiles> {
   try {
     return { ok: true, files: await commands.imageFiles(path) };
   } catch (error) {
-    return { ok: false, ...refusalOf(error, refusalCodes, "unreadable") };
+    return { ok: false, ...refusalOf(error, refusalCodes) };
   }
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount, untrack } from "svelte";
+import { onDestroy, onMount, untrack } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -108,6 +108,7 @@ let agents = $state<AgentOption[]>([]);
 let listingFailure = $state<Failure | null>(null);
 let branchDeleteFailure = $state<BranchDeleteNotice | null>(null);
 let launching = $state(false);
+let closed = false;
 let launchFailure = $state<Failure | null>(null);
 let refusal = $state<string | null>(null);
 
@@ -244,13 +245,27 @@ async function launch() {
   const outcome = await workspace.createSession(draft, attachments.files);
   launching = false;
   if (outcome.kind === "created") {
+    attachments.take();
     onclose();
-  } else if (outcome.kind === "refused") {
+    return;
+  }
+  if (closed) {
+    attachments.discard();
+    return;
+  }
+  if (outcome.kind === "refused") {
     refusal = detailOrNoDetail(outcome.reason, t);
   } else {
     launchFailure = outcome.failure;
   }
 }
+
+onDestroy(() => {
+  closed = true;
+  if (!launching) {
+    attachments.discard();
+  }
+});
 
 function dismissOnEscape(): boolean {
   onclose();

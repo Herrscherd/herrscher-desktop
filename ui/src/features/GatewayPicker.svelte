@@ -26,7 +26,7 @@ const valueLabel = $derived(
         t,
       ),
 );
-const triggerLabel = $derived(`${t("newSession.followOn")}: ${valueLabel}`);
+const triggerLabel = $derived(t("value.labelled", { label: t("newSession.followOn"), value: valueLabel }));
 
 function toggle(kind: string) {
   value = value.includes(kind) ? value.filter((chosen) => chosen !== kind) : [...value, kind];

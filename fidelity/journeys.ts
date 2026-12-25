@@ -3,6 +3,7 @@ import { type Browser, chromium, type Page } from "playwright";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
+const settleMs = 300;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
 
@@ -80,6 +81,21 @@ function assertUnmoved(before: PartBoxes, after: PartBoxes) {
 function assertAttached({ menu, "bouton de branche": trigger }: PartBoxes) {
   if (Math.abs(menu.x - trigger.x) > 2) {
     throw new Error(`le menu est à ${menu.x} px, son bouton à ${trigger.x} px`);
+  }
+}
+
+const narrowWidths = [720, 820, 1100];
+
+async function sessionBarFits(page: Page, fixture: string) {
+  for (const width of narrowWidths) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, fixture);
+    const bar = page.locator("main > header");
+    await bar.getByRole("button", { name: "Plus d’actions", exact: true }).waitFor();
+    const overflow = await bar.evaluate((header) => header.scrollWidth - header.clientWidth);
+    if (overflow > 0) {
+      throw new Error(`${fixture} : la barre dépasse de ${overflow} px à ${width} px de large`);
+    }
   }
 }
 
@@ -163,6 +179,48 @@ const journeys: Journey[] = [
       if (first !== typed || starts.length !== 2) {
         throw new Error(`consigne après les deux choix : ${await message.inputValue()}`);
       }
+    },
+  ],
+  [
+    "avec un fil ouvert à côté, Entrée n'approuve que depuis la conversation qui porte l'accord",
+    async (page) => {
+      await open(page, "SubagentsFil");
+      const answered = page.getByText(/fixture: approve/);
+      const request = page.getByLabel("Approbation demandée", { exact: true });
+      await request.waitFor({ state: "visible" });
+      await page.keyboard.press("Enter");
+      await page.getByRole("log", { name: "inventaire-tui" }).focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(settleMs);
+      if ((await answered.count()) > 0) {
+        throw new Error("Entrée a répondu à l'accord hors de sa conversation");
+      }
+      await request.getByText("go test ./core/contracts/... -run Schema").click();
+      await page.keyboard.press("Enter");
+      await answered.first().waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "la barre d'une session tient dans une fenêtre étroite",
+    (page) => sessionBarFits(page, "EtatEnCours"),
+  ],
+  [
+    "la barre d'une session qui a des sous-agents tient dans une fenêtre étroite",
+    (page) => sessionBarFits(page, "SessionSousAgents"),
+  ],
+  [
+    "un réglage de la nouvelle session annonce son nom et sa valeur en français",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      await button(page, "suivre sur : passerelles par défaut").waitFor();
+      await page.getByRole("button", { name: /^Approbations : / }).waitFor();
+    },
+  ],
+  [
+    "un filtre des images annonce son nom et sa valeur en français",
+    async (page) => {
+      await open(page, "ModeImages");
+      await page.getByRole("button", { name: /^trié par : / }).waitFor();
     },
   ],
 ];

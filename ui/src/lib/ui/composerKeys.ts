@@ -1,13 +1,14 @@
+import { type ComposedPress, isComposed } from "../../model/composition";
+
 export type ComposerKeyAction = "stop" | "submit";
 
-interface KeyPress {
+interface KeyPress extends ComposedPress {
   key: string;
   shiftKey: boolean;
-  isComposing: boolean;
 }
 
 export function composerKeyAction(press: KeyPress, stoppable: boolean): ComposerKeyAction | null {
-  if (press.isComposing) {
+  if (isComposed(press)) {
     return null;
   }
   if (press.key === "Escape" && stoppable) {

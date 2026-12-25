@@ -17,9 +17,9 @@ it("opens the folder without a word when the editor starts", async () => {
   expect(openCommand).toHaveBeenCalledWith("/w/fix-auth");
 });
 
-it("keeps the reason of the desktop, and calls a failed launch one it does not know", async () => {
+it("keeps the reason of the desktop, and shows nothing raw for one it does not know", async () => {
   openCommand.mockRejectedValueOnce({ code: "none_installed", detail: "code, zed" });
   expect(await openInEditor("/w")).toEqual({ code: "none_installed", detail: "code, zed" });
   openCommand.mockRejectedValueOnce(new Error("boom"));
-  expect(await openInEditor("/w")).toEqual({ code: "launch", detail: "Error: boom" });
+  expect(await openInEditor("/w")).toEqual({ code: "unexpected", detail: "" });
 });

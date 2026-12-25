@@ -4,6 +4,8 @@ import { translator } from "../i18n";
 import type { EventCursor } from "../protocol/types";
 import { Workspace } from "./workspace.svelte";
 
+const staging = vi.hoisted(() => ({ handOverFiles: vi.fn(), discardFiles: vi.fn() }));
+
 const daemon = vi.hoisted(() => ({
   runCommand: vi.fn(),
   startDaemon: vi.fn(),
@@ -14,6 +16,11 @@ vi.mock("../daemon", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../daemon")>()),
   ...daemon,
 }));
+
+vi.mock("../bridge/commands", async (importOriginal) => {
+  const bridge = await importOriginal<typeof import("../bridge/commands")>();
+  return { ...bridge, commands: { ...bridge.commands, ...staging } };
+});
 
 interface FakeFollow {
   cursor: EventCursor | null;
@@ -41,6 +48,7 @@ const row = {
 };
 
 const journal = { name: "journal.log", path: "/staged/a/journal.log" };
+const capture = { name: "capture.png", path: "/staged/b/capture.png" };
 
 const unreachable: CommandOutcome = {
   ok: false,
@@ -236,6 +244,8 @@ beforeEach(() => {
     const fallback = ["set-budget", "archive"].includes(verb) ? accepted : sendOutcome;
     return outcomes[verb] ?? fallback;
   });
+  staging.handOverFiles.mockReset().mockResolvedValue(null);
+  staging.discardFiles.mockReset().mockResolvedValue(null);
   daemon.startDaemon.mockReset().mockResolvedValue({ ok: true } satisfies StartOutcome);
   daemon.followEvents
     .mockReset()
@@ -475,13 +485,137 @@ describe("Workspace while the daemon is away", () => {
     expect(workspace.attachments.files).toEqual([]);
   });
 
-  it("leaves the files of one session behind when another opens", async () => {
-    listed = [row, { ...row, id: "other", name: "other" }];
+  it("keeps a draft per session, text and files, and finds it again on the way back", async () => {
+    listed = [row, otherRow];
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.draft = "for the first";
+    workspace.attachments.add([journal]);
+    workspace.select("other");
+    expect(workspace.draft).toBe("");
+    expect(workspace.attachments.files).toEqual([]);
+    workspace.draft = "for the other";
+    workspace.attachments.add([capture]);
+    workspace.select(sessionName);
+    expect(workspace.draft).toBe("for the first");
+    expect(workspace.attachments.files).toEqual([journal]);
+    workspace.select("other");
+    expect(workspace.draft).toBe("for the other");
+    expect(workspace.attachments.files).toEqual([capture]);
+    expect(staging.discardFiles).not.toHaveBeenCalled();
+  });
+
+  it("gives a refused queued message back to its own session when another was opened meanwhile", async () => {
+    listed = [row, otherRow];
+    await openSessionThenLoseDaemon();
+    workspace.attachments.add([journal]);
+    await workspace.send("hello");
+    workspace.draft = "typed since";
+    let answer: (outcome: CommandOutcome) => void = () => {};
+    scriptedReplies.send = new Promise((resolve) => (answer = resolve));
+    up = true;
+    await advanceTo(2000);
+    expect(workspace.queued).toBeNull();
+    workspace.select("other");
+    workspace.draft = "for the other";
+    answer(refusedWith("turn running"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(workspace.draft).toBe("for the other");
+    expect(workspace.attachments.files).toEqual([]);
+    workspace.select(sessionName);
+    expect(workspace.draft).toBe("hello\ntyped since");
+    expect(workspace.attachments.files).toEqual([journal]);
+  });
+
+  it("gives the message already waiting back to the draft when another takes its place", async () => {
+    await openSessionThenLoseDaemon();
+    workspace.draft = "first";
+    await workspace.send("first");
+    expect(workspace.draft).toBe("");
+    workspace.draft = "second";
+    await workspace.send("second");
+    expect(workspace.queued).toEqual({ session: sessionName, text: "second", attached: [] });
+    expect(workspace.draft).toBe("first");
+  });
+
+  it("keeps what is typed while a message is on its way, whether it is taken or refused", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    for (const [outcome, draft] of [
+      [accepted, "typed since"],
+      [unreachable, "hello\ntyped since"],
+    ] as const) {
+      let answer: (outcome: CommandOutcome) => void = () => {};
+      scriptedReplies.send = new Promise((resolve) => (answer = resolve));
+      workspace.draft = "hello";
+      const sending = workspace.send("hello");
+      workspace.draft = "typed since";
+      answer(outcome);
+      await sending;
+      expect(workspace.draft).toBe(draft);
+    }
+  });
+
+  it("sends one message at a time in a session, and stays busy until each has its answer", async () => {
+    listed = [row, otherRow];
+    await workspace.refresh();
+    const answers: Record<string, (outcome: CommandOutcome) => void> = {};
+    for (const name of [sessionName, "other"]) {
+      scriptedReplies[`send@${name}`] = new Promise((resolve) => {
+        answers[name] = resolve;
+      });
+    }
+    workspace.select(sessionName);
+    const first = workspace.send("one");
+    workspace.draft = "two";
+    await workspace.send("two");
+    expect(sentTexts()).toEqual(["--text=one"]);
+    expect(workspace.draft).toBe("two");
+    workspace.select("other");
+    expect(workspace.sending).toBe(false);
+    const second = workspace.send("three");
+    answers.other?.(accepted);
+    await second;
+    expect(workspace.sending).toBe(false);
+    workspace.select(sessionName);
+    expect(workspace.sending).toBe(true);
+    answers[sessionName]?.(accepted);
+    await first;
+    expect(workspace.sending).toBe(false);
+    expect(sentTexts()).toEqual(["--text=one", "--text=three"]);
+  });
+
+  it("drops the copies once the turn that reads them has ended", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
     workspace.attachments.add([journal]);
-    workspace.select("other");
-    expect(workspace.attachments.files).toEqual([]);
+    await workspace.send("read this");
+    expect(staging.handOverFiles).toHaveBeenCalledWith([journal.path]);
+    const human = { t: "human", who: "shan", text: "read this", seq: 1, session: sessionName };
+    const reply = { t: "reply", text: "ok", done: true, outcome: "", cost: 0, seq: 2 };
+    appFollows[0]?.emit(human);
+    expect(staging.discardFiles).not.toHaveBeenCalled();
+    appFollows[0]?.emit({ ...reply, session: sessionName });
+    expect(staging.discardFiles).toHaveBeenCalledWith([journal.path]);
+  });
+
+  it("gives a channel message the daemon refuses back to the draft of its thread", async () => {
+    await workspace.refresh();
+    const thread = workspace.channelDraft(sessionName, "other");
+    thread.text = "look at this";
+    thread.attachments.add([journal]);
+    sendOutcome = unreachable;
+    expect(await workspace.sendToChannel(thread, "look at this", ["other"])).toEqual({
+      name: "other",
+      failure: unreachable.failure,
+    });
+    expect(workspace.channelDraft(sessionName, "other").text).toBe("look at this");
+    expect(workspace.channelDraft(sessionName, "other").attachments.files).toEqual([journal]);
+    expect(workspace.channelDraft(sessionName).text).toBe("");
+    sendOutcome = accepted;
+    expect(await workspace.sendToChannel(thread, "look at this", ["other"])).toBeNull();
+    expect(thread.text).toBe("");
+    expect(sentAttachments()).toHaveLength(2);
   });
 
   it("keeps what was typed since when a queued message comes back", async () => {
@@ -1016,12 +1150,13 @@ describe("Workspace session creation", () => {
     expect(workspace.selectedName).toBeNull();
   });
 
-  it("keeps the prompt as a draft when the first message cannot be delivered", async () => {
+  it("keeps the prompt and its files as a draft when the first message cannot be delivered", async () => {
     await workspace.refresh();
     outcomes = { send: unreachable };
-    await workspace.createSession(draft);
+    await workspace.createSession(draft, [capture]);
     expect(workspace.selectedName).toBe("fix-login");
     expect(workspace.draft).toBe("fix login");
+    expect(workspace.attachments.files).toEqual([capture]);
   });
 });
 

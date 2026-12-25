@@ -21,6 +21,11 @@ describe("message catalogs", () => {
     expect(straight).toEqual([]);
   });
 
+  it("put a space before every double punctuation mark in French", () => {
+    const glued = Object.values(fr).filter((message) => /[^\s"][:;?!](\s|$)/.test(message));
+    expect(glued).toEqual([]);
+  });
+
   it("translate a key in the chosen language", () => {
     expect(translator("en")("daemon.retry")).toBe("Retry");
     expect(translator("fr")("daemon.retry")).toBe("Réessayer");

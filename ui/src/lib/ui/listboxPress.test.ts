@@ -14,6 +14,7 @@ function keyboardPress(overrides: Partial<KeyboardPress> = {}): KeyboardPress {
   return {
     key: "j",
     isComposing: false,
+    keyCode: 0,
     altKey: false,
     ctrlKey: false,
     metaKey: false,
@@ -53,6 +54,10 @@ describe("listboxPressOf", () => {
       modified: false,
       launch: false,
     });
+  });
+
+  it("counts a press the input method keeps as a composition", () => {
+    expect(listboxPressOf(keyboardPress({ keyCode: 229 })).isComposing).toBe(true);
   });
 
   it("marks Ctrl+Enter and Meta+Enter as the launch key", () => {

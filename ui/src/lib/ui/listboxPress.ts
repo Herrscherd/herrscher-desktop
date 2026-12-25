@@ -1,3 +1,4 @@
+import { isComposed } from "../../model/composition";
 import { isLaunchKey } from "../../model/launchKey";
 import type { ListboxKeyPress } from "../../model/listbox";
 
@@ -7,7 +8,7 @@ export type EditableTarget = Pick<HTMLElement, "tagName" | "isContentEditable">;
 
 export type KeyboardPress = Pick<
   KeyboardEvent,
-  "key" | "isComposing" | "altKey" | "ctrlKey" | "metaKey"
+  "key" | "isComposing" | "keyCode" | "altKey" | "ctrlKey" | "metaKey"
 > & {
   readonly target: EventTarget | EditableTarget | null;
 };
@@ -26,7 +27,7 @@ export function isTextEntry(target: EventTarget | EditableTarget | null): boolea
 export function listboxPressOf(event: KeyboardPress): ListboxKeyPress {
   return {
     key: event.key,
-    isComposing: event.isComposing,
+    isComposing: isComposed(event),
     inField: isTextEntry(event.target),
     modified: event.altKey || event.ctrlKey || event.metaKey,
     launch: isLaunchKey(event),

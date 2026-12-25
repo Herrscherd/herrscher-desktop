@@ -17,6 +17,7 @@ interface Props {
   stopLabel?: string;
   onstop?: () => void;
   onsubmit: (text: string) => void;
+  onempty: () => void;
   toolbar?: Snippet;
   status?: Snippet;
   dictate?: Snippet | undefined;
@@ -36,6 +37,7 @@ let {
   stopLabel = "",
   onstop,
   onsubmit,
+  onempty,
   toolbar,
   status,
   dictate = undefined,
@@ -54,6 +56,7 @@ function submit() {
   const text = value.trim();
   if (text === "") {
     field?.focus();
+    onempty();
   } else if (!blocked) {
     onsubmit(text);
   }
