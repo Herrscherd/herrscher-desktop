@@ -3,7 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, CornerUpLeft, Split, Stack, Text, TintTile } from "../lib/ui";
 import { principalPaint } from "../model/channel";
 import { capitalized } from "../model/format";
-import type { ToolAccess } from "../model/sessions";
+import type { ToolAccess } from "../protocol/types";
 import { toolAccessWords } from "./status";
 
 interface Props {

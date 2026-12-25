@@ -305,7 +305,7 @@ onDestroy(() => salon.close());
       {#if lineageShown && focusSession !== null && parentSession !== null}
         <Stack direction="column" grow gapCss="normal">
           <ScrollArea label={focus} fid="conversation" stickToEnd>
-            <Stack direction="column" gapCss="normal" maxWidthCss="760px" paddingCss="0 var(--space-24)">
+            <Stack direction="column" gapCss="normal" maxWidthCss="var(--size-760)" paddingCss="0 var(--space-24)">
               <LineageBanner
                 name={focus}
                 launcher={focusLauncher}
@@ -317,7 +317,7 @@ onDestroy(() => salon.close());
               {@render threadMessages()}
             </Stack>
           </ScrollArea>
-          <Stack direction="column" gapCss="normal" maxWidthCss="760px" paddingCss="0 var(--space-10)">
+          <Stack direction="column" gapCss="normal" maxWidthCss="var(--size-760)" paddingCss="0 var(--space-10)">
             {@render threadComposer(true)}
           </Stack>
         </Stack>
