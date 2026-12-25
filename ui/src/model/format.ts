@@ -41,6 +41,33 @@ function dollarFormat(
   });
 }
 
+export type DollarAffix = { prefix: string } | { suffix: string };
+
+export function dollarAffix(language: Language): DollarAffix {
+  const parts = dollarFormat(language, 0, 0).formatToParts(1);
+  const symbol = parts.find((part) => part.type === "currency")?.value ?? "$";
+  return parts[0]?.type === "currency" ? { prefix: symbol } : { suffix: symbol };
+}
+
+export function formatAmountInput(language: Language, amount: number): string {
+  return cachedNumberFormat(language, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 20,
+    useGrouping: false,
+  }).format(amount);
+}
+
+const plainAmount = /^(?:\d+[.,]?\d*|[.,]\d+)$/;
+
+export function parseAmountInput(typed: string): number | null {
+  const amount = typed.trim();
+  return plainAmount.test(amount) ? Number(amount.replace(",", ".")) : null;
+}
+
+export function parseCapInput(typed: string): number | null {
+  return typed.trim() === "" ? 0 : parseAmountInput(typed);
+}
+
 const bytesPerGibibyte = 1024 ** 3;
 
 export function formatMemoryFigure(language: Language, bytes: number): string {
@@ -81,8 +108,4 @@ export function formatDateTime(language: Language, value: string | number): stri
     dateTimeFormats.set(language, format);
   }
   return format.format(date);
-}
-
-export function formatPanelDollars(dollars: number): string {
-  return formatDollars("en", dollars);
 }

@@ -1,12 +1,16 @@
 import { getContext, setContext } from "svelte";
+import type { AgentTab } from "./agentTabs";
 
 export interface FixtureOverlay {
   newSession?: boolean;
   palette?: boolean;
   branch?: boolean;
+  project?: string;
   follow?: boolean;
   surfaces?: boolean;
   agent?: string;
+  agentTab?: AgentTab;
+  agentMemoryQuery?: string;
 }
 
 const overlayKey = Symbol();

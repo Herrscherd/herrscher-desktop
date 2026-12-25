@@ -13,6 +13,7 @@ import { type Session, titleOf } from "./sessions";
 import type { ShortcutTarget } from "./shortcuts";
 import type { ContributedAction } from "./surfaces";
 import { elapsedSince, elapsedText } from "./time";
+import type { VendorNames } from "./vendors";
 
 export type PaletteGroup =
   | "current"
@@ -64,6 +65,7 @@ export interface PaletteSource {
   current: Session | null;
   accounts: AccountLimits[];
   verbs: DaemonVerb[];
+  vendorName: VendorNames;
   translate: Translate;
   label: (text: Text) => string;
   settings: SettingsGroup[];
@@ -147,7 +149,12 @@ function currentEntries({ current, translate }: PaletteSource): PaletteEntry[] {
   ];
 }
 
-function accountEntries({ current, accounts, translate }: PaletteSource): PaletteEntry[] {
+function accountEntries({
+  current,
+  accounts,
+  vendorName,
+  translate,
+}: PaletteSource): PaletteEntry[] {
   if (current === null) {
     return [];
   }
@@ -160,7 +167,7 @@ function accountEntries({ current, accounts, translate }: PaletteSource): Palett
       key: `account:${entry.vendor}:${entry.account}`,
       group: "accounts",
       label: translate("palette.account.continue", { account: entry.account }),
-      detail: quotaDetail(entry, translate),
+      detail: quotaDetail(entry, vendorName, translate),
       badge: brandInitial(entry.account) || null,
       statusLabel: null,
       note: translate("palette.account.hot"),
@@ -168,8 +175,8 @@ function accountEntries({ current, accounts, translate }: PaletteSource): Palett
     }));
 }
 
-function quotaDetail(entry: AccountLimits, translate: Translate): string {
-  const plan = accountDetailOf(entry);
+function quotaDetail(entry: AccountLimits, vendorName: VendorNames, translate: Translate): string {
+  const plan = accountDetailOf(entry, vendorName);
   const percent = maxUsedPercent(entry);
   if (percent === null) {
     return plan;

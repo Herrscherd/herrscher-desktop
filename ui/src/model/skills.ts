@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n";
+import type { MessageKey, Translate } from "../i18n";
 import type { ColorToken } from "../lib/ui/token";
 import { family } from "../verbs/declare";
 import { decodeJson, isRow, text, textList } from "./wire";
@@ -21,6 +21,11 @@ export interface SkillOption {
   lastSeen: string | null;
   path: string;
   offered: boolean;
+}
+
+export function skillOriginText(origin: string, translate: Translate): string {
+  const known = skillOrigins.find((candidate) => candidate === origin);
+  return known === undefined ? origin : translate(`skills.origin.${known}`);
 }
 
 function agentOfLearnedKey(key: string): string {
@@ -74,13 +79,13 @@ export function skillStateKey(state: string): MessageKey {
   return skillStateKeys.get(state) ?? "skills.state.unknown";
 }
 
-const skillTints = [
-  "var(--hue-amber)",
-  "var(--info)",
-  "var(--ok)",
-  "var(--agent)",
-  "var(--skill-neutral)",
-  "var(--hue-fuchsia)",
+export const skillTints = [
+  "var(--hue-amber-soft)",
+  "var(--info-soft)",
+  "var(--ok-soft)",
+  "var(--agent-soft)",
+  "var(--title)",
+  "var(--hue-fuchsia-soft)",
 ] as const;
 
 export function skillTint(name: string): ColorToken {

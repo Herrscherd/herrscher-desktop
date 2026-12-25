@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BranchChoices,
   branchChoicesLoader,
+  branchListMessage,
   branchPickerStatus,
   branchProjectOf,
 } from "./branchChoices";
@@ -115,5 +116,24 @@ describe("branchPickerStatus", () => {
     expect(
       branchPickerStatus("work", { ok: false, failure: { code: "command_refused", detail: "" } }),
     ).toBe("failed");
+  });
+});
+
+describe("branchListMessage", () => {
+  it.each([
+    ["idle", "newSession.branchNoProject"],
+    ["loading", "newSession.branchLoading"],
+    ["failed", "newSession.branchUnavailable"],
+  ] as const)("explains an empty list while the choices are %s", (status, message) => {
+    expect(branchListMessage(status, "fix/st", 0)).toBe(message);
+  });
+
+  it("tells an empty project apart from a name that matches nothing", () => {
+    expect(branchListMessage("ready", "  ", 0)).toBe("newSession.branchNone");
+    expect(branchListMessage("ready", "fix/st", 0)).toBe("newSession.branchNoMatch");
+  });
+
+  it("says nothing above branches", () => {
+    expect(branchListMessage("ready", "fix/st", 2)).toBeNull();
   });
 });

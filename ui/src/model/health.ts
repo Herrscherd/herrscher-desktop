@@ -1,10 +1,10 @@
-import type { MessageKey, MessageParams, Translate } from "../i18n";
+import type { MessageKey, MessageParams } from "../i18n";
 import { NoticeParams } from "../protocol/constants";
 import { tolerates } from "../protocol/guard";
 import type * as Wire from "../protocol/types";
 import { validateNotice, validateNoticeArg } from "../protocol/validators";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
-import { vendorHealthGroup, vendorLabel } from "./vendors";
+import { vendorHealthGroup } from "./vendors";
 import { decodeJson, isRow, text } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
@@ -42,11 +42,8 @@ export interface HealthCheck {
   remedy: Notice | null;
 }
 
-export function identityLabel(
-  identity: { name: string; displayName: string },
-  translate: Translate,
-): string {
-  return identity.displayName !== "" ? identity.displayName : vendorLabel(identity.name, translate);
+export function identityLabel(identity: { name: string; displayName: string }): string {
+  return identity.displayName !== "" ? identity.displayName : identity.name;
 }
 
 export interface HealthDaemon {
@@ -435,6 +432,13 @@ const verdictLooks: Record<Verdict, VerdictLook> = {
 
 export function verdictLook(verdict: Verdict): VerdictLook {
   return verdictLooks[verdict];
+}
+
+export function vendorNameOf(snapshot: HealthSnapshot | null, vendor: string): string {
+  const check = snapshot?.checks.find(
+    (candidate) => candidate.group === vendorHealthGroup && candidate.name === vendor,
+  );
+  return check === undefined ? vendor : identityLabel(check);
 }
 
 export function defaultAccountOf(snapshot: HealthSnapshot | null, vendor: string): string {

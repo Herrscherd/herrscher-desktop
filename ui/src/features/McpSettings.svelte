@@ -33,8 +33,7 @@ import {
   TriangleAlert,
   UsersGlyph,
 } from "../lib/ui";
-import { agentHue } from "../model/agentFields";
-import { agentInitial, currentAgent } from "../model/agents";
+import { currentAgent } from "../model/agents";
 import { loadAgents, loadMCPServers } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
@@ -57,7 +56,7 @@ import {
   type MCPRuleWord,
   type MCPServerRow,
   needsConnection,
-  originOf,
+  originText,
   resolveSelection,
   selfKey,
   serverHost,
@@ -76,6 +75,7 @@ import {
 } from "../model/mcpActions";
 import { availabilityView } from "../model/mcpAvailability";
 import { weightsByAgent } from "../model/mcpWeights";
+import AgentMonogram from "./AgentMonogram.svelte";
 import DaemonSection from "./DaemonSection.svelte";
 import SettingsPage from "./SettingsPage.svelte";
 
@@ -125,7 +125,7 @@ const agentGroups = $derived<SelectGroup[]>([
   },
 ]);
 
-const agentHues = $derived(new Map(agents.map((agent) => [agent.name, agentHue(agent.color)])));
+const agentColors = $derived(new Map(agents.map((agent) => [agent.name, agent.color])));
 const registryRows = $derived(registryRead.value ?? []);
 const weightRows = $derived(weightRowsOf(picked));
 const pickedRead = $derived(weightsOf.get(picked));
@@ -256,11 +256,6 @@ function exposureText(exposure: string): string {
   return t("mcp.self.exposure", { exposure: key === null ? t("mcp.self.exposure.unknown") : t(key) });
 }
 
-function originText(server: MCPRegistryRow): string {
-  const origin = originOf(server);
-  return origin.kind === "added" ? t("mcp.origin.added") : t("mcp.origin.imported", { from: origin.from });
-}
-
 function chipTone(tone: string): "neutral" | "ok" | "warn" | "err" {
   return tone === "ok" || tone === "warn" || tone === "err" ? tone : "neutral";
 }
@@ -316,7 +311,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             <Monogram glyph={MessageSquare} glyphSize={8} size="mini" tone="avatar" title={t("mcp.available.defaults")} />
           {/if}
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
-            <Monogram letter={agentInitial(agent)} size="mini" tone="avatar" hue={agentHues.get(agent)} tint="var(--on-fg)" ring={false} />
+            <AgentMonogram name={agent} color={agentColors.get(agent) ?? ""} size="mini" />
           {/each}
         </Stack>
         {#if weight?.measured}
@@ -373,7 +368,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
           <Chip tone={chipTone(state.tone)} size="xs" icon={chipIcon(state.tone)} iconSize={10}>{t(state.label, state.params)}</Chip>
         </Stack>
         <Text size="xs" tone="di" mono>{serverHost(server)}</Text>
-        <Text size="xs" tone="di">{originText(server)}</Text>
+        <Text size="xs" tone="di">{originText(server, t)}</Text>
       </Stack>
     </Stack>
     {#if server.journal !== ""}
@@ -415,7 +410,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         {#each availability.visible as agent (agent)}
           {@const agentState = agentServerState(server, agent, weightsOf.get(agent), language)}
           <Stack direction="row" gap={3} align="center" minHeight="var(--size-46)" paddingCss="var(--space-6) var(--space-14)">
-            <Monogram letter={agentInitial(agent)} size="row" tone="avatar" hue={agentHues.get(agent)} tint="var(--on-fg)" ring={false} />
+            <AgentMonogram name={agent} color={agentColors.get(agent) ?? ""} size="row" />
             <Stack direction="column" gap={0} grow>
               <Text size="md" tone="tx" leading="tight">{agent}</Text>
               <Text size="caption" tone="di" leading="tight" truncate>{t(agentState.label, agentState.params)}</Text>
@@ -520,7 +515,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
 
   <Stack direction="row" gap={5} wrap align="start">
     <Stack direction="column" gap={2} basisCss="var(--size-380)">
-      <Select framed chevron bind:value={picked} label={t("mcp.agents.label")} groups={agentGroups} />
+      <Select framed bind:value={picked} label={t("mcp.agents.label")} groups={agentGroups} />
       <Stack direction="row" gap={2} align="center">
         <Stack direction="column" gap={0} grow>
           <SearchField bind:value={query} label={t("mcp.search.label")} placeholder={t("mcp.search.placeholder")} />

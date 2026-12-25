@@ -70,6 +70,11 @@ let { children, aside, lead, inset = false, full = false, fid = undefined }: Pro
     line-height: var(--lh-15-95);
   }
 
+  .label.full.led {
+    display: flex;
+    padding: 0;
+  }
+
   .label.full .title {
     display: block;
   }

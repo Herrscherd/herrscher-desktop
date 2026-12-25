@@ -5,8 +5,7 @@ import { family } from "../verbs/declare";
 import { copyEdits, editCall } from "./agentFields";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile } from "./agentProfile";
-import { checkReady, type KindCheck, stateLook } from "./health";
-import { vendorLabel } from "./vendors";
+import { checkReady, identityLabel, type KindCheck, stateLook } from "./health";
 import { decodeJson, isRow, text } from "./wire";
 
 const noHostsReply = "null";
@@ -23,7 +22,7 @@ export function canCreateAgent(draft: AgentDraft, taken: readonly string[]): boo
 }
 
 export function backendOptionLabel(kind: KindCheck, translate: Translate): string {
-  const name = vendorLabel(kind.name, translate);
+  const name = identityLabel(kind);
   return checkReady(kind.state)
     ? name
     : translate("agents.create.backendOption", {

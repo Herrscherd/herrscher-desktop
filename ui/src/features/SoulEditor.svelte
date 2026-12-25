@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Chip, Preformatted, Segmented, SourceEditor, Stack, Text } from "../lib/ui";
+import { Button, Chip, Preformatted, Segmented, SourceEditor, Stack, Text, Toolbar } from "../lib/ui";
 import { refusalMessage } from "../model/agentFields";
 import { changedLines, saveSoul } from "../model/agentSoul";
 
@@ -57,7 +57,7 @@ async function save() {
 </script>
 
 <Stack direction="column" grow>
-  <Stack direction="row" gap={2} align="center" paddingX={3}>
+  <Toolbar label={t("agents.soul.file")} fid="agent-soul-bar">
     <Stack direction="row" gap={2} align="center" grow>
       <Text mono size="sm" lineHeight="var(--lh-17-4)" tone="fg">{t("agents.soul.file")}</Text>
       {#if changed.length > 0}
@@ -66,10 +66,10 @@ async function save() {
     </Stack>
     <Segmented label={t("agents.soul.modeLabel")} options={modes} value={mode} boxedLabels onselect={(next) => { mode = next; }} />
     <Button variant="ghost" size="sm" loose disabled={!dirty || saving} onclick={cancel}>{t("agents.soul.cancel")}</Button>
-    <Button variant="primary" size="sm" loose disabled={!dirty || saving} onclick={save}>
+    <Button variant="primary" size="sm" loose disabled={!dirty || saving} onclick={save} fid="agent-soul-save">
       {saving ? t("agents.soul.saving") : t("agents.soul.save")}
     </Button>
-  </Stack>
+  </Toolbar>
   {#if refusal !== null}
     <Text tone="err" size="xs">{refusal}</Text>
   {/if}

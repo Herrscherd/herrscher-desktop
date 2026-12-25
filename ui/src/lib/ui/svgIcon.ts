@@ -3,3 +3,22 @@ export function svgDataUrl(svg: string): string {
   const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
   return `data:image/svg+xml;base64,${btoa(binary)}`;
 }
+
+const paintColour = /(?:fill|stop-color)="#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})"/g;
+const greySpread = 4;
+
+function channelsOf(hex: string): number[] {
+  const digits = hex.length === 3 ? [...hex].map((digit) => digit + digit) : hex.match(/../g);
+  return (digits ?? []).map((pair) => Number.parseInt(pair, 16));
+}
+
+function isGrey(hex: string): boolean {
+  const channels = channelsOf(hex);
+  return Math.max(...channels) - Math.min(...channels) <= greySpread;
+}
+
+export function isInkMark(svg: string): boolean {
+  const colours = new Set([...svg.matchAll(paintColour)].map(([, hex = ""]) => hex.toLowerCase()));
+  const [only] = colours;
+  return colours.size === 1 && only !== undefined && isGrey(only);
+}

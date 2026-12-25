@@ -2,6 +2,7 @@ import type { Language } from "../i18n";
 import { callOf, read, type VerbCall } from "../verbs/call";
 import { approveDefaultsWrite } from "../verbs/catalog";
 import { family } from "../verbs/declare";
+import { parseCapInput } from "./format";
 import type { Reading } from "./listing";
 import { decodeJson, isRow } from "./wire";
 
@@ -136,10 +137,6 @@ export function waitOptions(defaults: ExecutionDefaults): string[] {
 }
 
 export function costFromDraft(draft: string, max: number): number | null {
-  const trimmed = draft.trim();
-  if (trimmed === "") {
-    return null;
-  }
-  const cost = Number(trimmed);
-  return Number.isFinite(cost) && cost >= 0 && cost <= max ? cost : null;
+  const cost = parseCapInput(draft);
+  return cost !== null && cost <= max ? cost : null;
 }

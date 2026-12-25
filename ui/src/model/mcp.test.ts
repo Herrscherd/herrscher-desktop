@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import { parseHealth } from "./health";
 import {
   agentServerState,
@@ -14,6 +15,7 @@ import {
   type MCPServerRow,
   needsConnection,
   originOf,
+  originText,
   parseMCPRegistry,
   parseMCPServers,
   resolveSelection,
@@ -21,6 +23,7 @@ import {
   serverNote,
   serverRowOf,
   serverTools,
+  statusLook,
 } from "./mcp";
 
 function parseSelfToolsCheck(json: string) {
@@ -633,6 +636,29 @@ describe("originOf", () => {
       kind: "imported",
       from: "/work/.mcp.json",
     });
+  });
+});
+
+describe("originText", () => {
+  it("says where a server comes from in the interface language", () => {
+    const french = translator("fr");
+    expect(originText(registered({ origin: "" }), french)).toBe("ajouté à la main");
+    expect(originText(registered({ origin: "/work/.mcp.json" }), french)).toBe(
+      "importé depuis /work/.mcp.json",
+    );
+  });
+});
+
+describe("statusLook", () => {
+  it.each([
+    ["pending", "idle", "En attente"],
+    ["connected", "ok", "Connecté"],
+    ["failed", "err", "En échec"],
+    ["disabled", "idle", "Désactivé"],
+  ] as const)("shows %s with its tone and its own words", (status, tone, words) => {
+    const look = statusLook(status);
+    expect(look.tone).toBe(tone);
+    expect(translator("fr")(look.label)).toBe(words);
   });
 });
 
