@@ -49,7 +49,7 @@ import {
   type TurnItem,
 } from "../model/transcript";
 import { vendorNames } from "../model/vendors";
-import { foldedCount, stepGlyph, toolDoneTone, toolFolds, toolVerb } from "./toolLook";
+import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds, toolVerb } from "./toolLook";
 
 interface Props {
   agent: string;
@@ -174,7 +174,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
     {#if part.kind === "code"}
       <Code>{part.text}</Code>
     {:else if part.kind === "strong"}
-      <Text as="strong" weight={600} tone="fg">{part.text}</Text>
+      <Text as="strong" weight={600} tone="fg" fontSize="inherit" lineHeight="inherit">{part.text}</Text>
     {:else}
       {part.text}
     {/if}
@@ -222,7 +222,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
         {#if block.kind === "table"}
           {@render tableCard(block)}
         {:else}
-          <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
+          <Text size="reply" wrap="pre" tone="tx">{@render runs(inlineRuns(block.text))}{#if live !== null && !item.entry.done && isLastText(replyBlocks.get(item.key) ?? [], blockIndex)}<StreamCursor />{/if}</Text>
         {/if}
       {/each}
     </Stack>
@@ -276,11 +276,9 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
             expanded={open}
             onclick={() => toggleRun(run.key)}
           >
-            {t(folded.look.key, { count: folded.count })}
+            {t(foldedKey(folded, threadCountAfter(item.key)), { count: folded.count })}
             {#if folded.look.names}
               <Code>{run.subjects.at(-1)}</Code>
-            {:else if threadCountAfter(item.key) >= folded.count}
-              {t("tool.agentThreads")}
             {/if}
           </Step>
           {#if open}

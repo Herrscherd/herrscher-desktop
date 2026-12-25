@@ -39,6 +39,7 @@
       "maquette": "design/maquettes/SousAgentsFil.dc.html",
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
+      "readFromStart": "conversation",
       "note": "En cours : le fil du sous-agent, avec la conversation parente et le panneau, est rendu à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et de l'en-tête. Le message humain affiche « envoyé depuis » avec la passerelle d'origine et l'heure de l'événement (at_ms et origin du daemon).",
       "status": "en-cours",
       "maxPixelsDiffering": 0

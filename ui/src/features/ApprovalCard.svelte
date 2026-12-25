@@ -1,16 +1,16 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Chip, CircleAlert, LiveStatus, RequestCard, Shield, Spacer, Stack, Text, TextField } from "../lib/ui";
-import { gatewayLabel } from "../model/agentProfile";
 import type { ApprovalScope } from "../model/approval";
 import type { ApprovalRisk } from "../model/eventFrame";
 import { detailOrNoDetail, failureLead } from "../model/failure";
-import { type GatewayCheck, gatewayTitle } from "../model/gateways";
+import type { GatewayCheck } from "../model/gateways";
 import type { Approval } from "../model/overview";
 import type { Registry } from "../model/registry.svelte";
 import { clockReading } from "../model/time";
 import type { SendNotice } from "../model/workspace.svelte";
 import GatewayMark from "./GatewayMark.svelte";
+import { gatewayPlace } from "./gatewayPlace";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import { toolLook } from "./toolLook";
 
@@ -91,7 +91,7 @@ function refuse() {
       <Button variant="danger" size="sm" disabled={locked} onclick={refuse}>{t("approval.denyConfirm")}</Button>
       <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = false)}>{t("approval.cancel")}</Button>
     {:else}
-      <Button variant="accent" size="sm" disabled={locked} onclick={() => onanswer("once", "")}>{t("approval.allow")}</Button>
+      <Button variant="primary" size="sm" disabled={locked} onclick={() => onanswer("once", "")}>{t("approval.allow")}</Button>
       <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("always", "")}>
         {t(approval.tool === shellTool ? "approval.allowAlways.command" : "approval.allowAlways.action")}
       </Button>
@@ -99,9 +99,10 @@ function refuse() {
       <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
       <Spacer />
       {#each gateways as gateway (gateway)}
+        {@const { surface, channel } = gatewayPlace(gatewayChecks, gateway)}
         <Stack direction="row" align="center" gapCss="var(--space-4)">
-          <GatewayMark svg={registry.brandMark(gateway)} size={11} />
-          <Text size="xs" tone="di">{t("approval.alsoOn", { gateway: gatewayTitle(gatewayChecks, gateway, gatewayLabel(gateway)) })}</Text>
+          <GatewayMark svg={registry.brandMark(gateway)} size={11} label={surface} />
+          <Text size="xs" tone="di">{t("approval.alsoOn", { gateway: channel === "" ? surface : channel })}</Text>
         </Stack>
       {/each}
     {/if}

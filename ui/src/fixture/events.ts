@@ -1,4 +1,5 @@
 import { PROTOCOL_VERSION } from "../protocol/constants";
+import type { ToolCallState } from "../protocol/types";
 
 export type FixtureFrame = { t: string } & Record<string, unknown>;
 
@@ -25,21 +26,26 @@ function reply(text: string, cost: number, sentAt: number): FixtureFrame {
   return { t: "reply", text, done: true, outcome: "", cost, at_ms: sentAt };
 }
 
-function toolStarted(id: string, tool: string, detail: string, sentAt: number): FixtureFrame {
+function toolFrame(
+  t: "status" | "tool_done",
+  state: ToolCallState,
+  call: { id: string; tool: string; detail: string },
+  sentAt: number,
+): FixtureFrame {
   return {
-    t: "status",
+    t,
     text: "",
-    tool_call: { id, tool, detail, state: "started", at: new Date(sentAt).toISOString() },
+    tool_call: { ...call, state, at: new Date(sentAt).toISOString() },
     at_ms: sentAt,
   };
 }
 
+function toolStarted(id: string, tool: string, detail: string, sentAt: number): FixtureFrame {
+  return toolFrame("status", "started", { id, tool, detail }, sentAt);
+}
+
 function toolDone(id: string, tool: string, detail: string, sentAt: number): FixtureFrame {
-  return {
-    t: "tool_done",
-    tool_call: { id, tool, detail, state: "done", at: new Date(sentAt).toISOString() },
-    at_ms: sentAt,
-  };
+  return toolFrame("tool_done", "succeeded", { id, tool, detail }, sentAt);
 }
 
 const inventoryRequest = human(
@@ -188,7 +194,6 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
       at(14, 5, 30),
     ),
     reply("", 0.1, at(14, 5, 40)),
-    human("Claude", "Donne-moi le compte par client.", at(14, 5, 50)),
     chunk(
       "@Claude 6 messages dans le TUI, 8 dans le web. `legacy.status_v1` n’est lu que par le TUI, ligne 88.",
       at(14, 6),

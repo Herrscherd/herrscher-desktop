@@ -16,6 +16,7 @@ import type { StepRun } from "../model/transcript";
 
 export interface FoldedLook {
   key: MessageKey;
+  threadsKey?: MessageKey;
   countOf: (run: StepRun) => number;
   names: boolean;
 }
@@ -50,7 +51,12 @@ const looks = new Map<string, ToolLook>([
       stepGlyph: Split,
       verb: "tool.agent",
       doneTone: "agent-soft",
-      folded: { key: "tool.agentMany", countOf: (run) => run.entries.length, names: false },
+      folded: {
+        key: "tool.agentMany",
+        threadsKey: "tool.agentThreads",
+        countOf: (run) => run.entries.length,
+        names: false,
+      },
     },
   ],
   [
@@ -109,7 +115,16 @@ export function toolFolds(tool: string): boolean {
   return toolLook(tool).folded !== undefined;
 }
 
-export function foldedCount(run: StepRun): { look: FoldedLook; count: number } | null {
+export interface FoldedRun {
+  look: FoldedLook;
+  count: number;
+}
+
+export function foldedKey({ look, count }: FoldedRun, threads: number): MessageKey {
+  return threads >= count ? (look.threadsKey ?? look.key) : look.key;
+}
+
+export function foldedCount(run: StepRun): FoldedRun | null {
   const look = toolLook(run.entries[0]?.tool ?? "").folded;
   const count = look?.countOf(run) ?? 0;
   return look === undefined || count < 2 ? null : { look, count };

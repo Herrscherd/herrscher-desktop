@@ -118,6 +118,9 @@ let {
     flex: none;
     color: var(--di);
     font-size: var(--fs-11);
+  }
+
+  .elapsed {
     font-variant-numeric: tabular-nums;
   }
 

@@ -133,6 +133,12 @@ describe("loadConfig", () => {
     });
   });
 
+  it("refuse un bloc à lire depuis le début qui n'est pas une chaîne non vide", () => {
+    assert.throws(loadWithScreenField("readFromStart", ""), {
+      message: "screens.json : écran Principal : readFromStart doit être une chaîne non vide",
+    });
+  });
+
   it("refuse un status hors conforme et en-cours, casse comprise", () => {
     assert.throws(loadWithScreenField("status", "Conforme"), {
       message: "screens.json : écran Principal : status doit valoir conforme ou en-cours",

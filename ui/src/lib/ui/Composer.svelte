@@ -69,7 +69,7 @@ function onkeydown(event: KeyboardEvent) {
 >
   <textarea
     class="field"
-    rows="2"
+    rows="1"
     aria-label={label}
     {placeholder}
     {disabled}
@@ -121,16 +121,14 @@ function onkeydown(event: KeyboardEvent) {
     outline: none;
     background: none;
     color: var(--fg);
-    font: var(--fs-13) / 1.5 var(--font);
+    font: var(--fs-13-5) / 1.45 var(--font);
     padding: var(--space-11) var(--space-14) var(--space-4);
     max-height: 200px;
     field-sizing: content;
-    min-height: 44px;
   }
 
   .field::placeholder {
     color: var(--di);
-    font-size: var(--fs-13-5);
   }
 
   .bar {
@@ -145,6 +143,7 @@ function onkeydown(event: KeyboardEvent) {
   }
 
   .hint {
+    margin-right: var(--space-6);
     display: inline-flex;
     align-items: center;
     gap: var(--space-6);

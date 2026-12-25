@@ -1,12 +1,12 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Bubble, Code, Text } from "../lib/ui";
-import { gatewayLabel } from "../model/agentProfile";
 import { brandRegistry } from "../model/brandRegistry";
-import { type GatewayCheck, gatewayTitle } from "../model/gateways";
+import type { GatewayCheck } from "../model/gateways";
 import { messageParts } from "../model/mentions";
 import { clockOfDay } from "../model/time";
 import GatewayMark from "./GatewayMark.svelte";
+import { gatewayPlace } from "./gatewayPlace";
 
 interface Props {
   text: string;
@@ -28,7 +28,7 @@ const sentFrom = $derived(
   origin === null || at === null
     ? ""
     : t("turn.sentFrom", {
-        gateway: gatewayTitle(checks, origin, gatewayLabel(origin)),
+        gateway: gatewayPlace(checks, origin).surface,
         time: clockOfDay(at, language),
       }),
 );

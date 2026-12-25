@@ -119,7 +119,7 @@ const composerPlaceholder = $derived.by(() => {
     <LineageBanner {ancestors} onopen={(name) => workspace.select(name)} />
   </Column>
 {/if}
-<ScrollArea label={t("conversation.label")} stickToEnd>
+<ScrollArea label={t("conversation.label")} fid="conversation" stickToEnd>
   {#if transcript.entries.length === 0}
     <EmptyState glyph={MessageSquare} title={t("conversation.empty")} description={t("conversation.emptyHint")} />
   {:else}
@@ -248,7 +248,7 @@ const composerPlaceholder = $derived.by(() => {
           <SvgMark svg={brand} size={13} />
         {/if}
         {#if model !== ""}
-          <Text size="sm" tone="mu">{model}</Text>
+          <Text size="sm">{model}</Text>
         {/if}
         {#if effort !== ""}
           <Text size="sm" tone="di">{effort}</Text>
