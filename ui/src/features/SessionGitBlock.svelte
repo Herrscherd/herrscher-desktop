@@ -105,7 +105,7 @@ async function confirmReady(): Promise<void> {
 <Stack direction="column" gapCss="var(--space-14)">
   <Stack direction="column" gap={2} fid="session-git">
     <Stack direction="row" gap={2} align="center">
-      <SvgMark svg={gitMark} size={13} label="Git" />
+      <SvgMark svg={gitMark} size={13} label={t("panel.tabGit")} />
       <Text size="sm" tone="fg" mono truncate>{git?.branch ?? ""}</Text>
       <Spacer />
       {#if git !== null}
@@ -134,7 +134,7 @@ async function confirmReady(): Promise<void> {
       </Stack>
       {#each changes.files as file (file.path)}
         <Stack direction="row" gap={2} align="center" height="var(--size-26)" paddingCss="0 var(--space-10)">
-          <Text size="xs" mono width="10px" tone={fileStatusTone(file.status)}>{fileStatusLetter(file.status)}</Text>
+          <Text size="xs" mono width="var(--size-10)" tone={fileStatusTone(file.status)}>{fileStatusLetter(file.status)}</Text>
           <Stack grow>
             <Text fontSize="var(--fs-11-5)" tone="title" mono truncate title={file.path}>{file.path}</Text>
           </Stack>
