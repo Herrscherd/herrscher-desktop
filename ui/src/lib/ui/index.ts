@@ -143,6 +143,7 @@ export { default as ThreadAside } from "./ThreadAside.svelte";
 export { default as ThreadCard } from "./ThreadCard.svelte";
 export { default as ThreadGroup } from "./ThreadGroup.svelte";
 export { default as ThreadLink } from "./ThreadLink.svelte";
+export { default as ThreadSplit } from "./ThreadSplit.svelte";
 export { default as Toaster } from "./Toaster.svelte";
 export { default as ToggleChip } from "./ToggleChip.svelte";
 export { default as Toolbar } from "./Toolbar.svelte";

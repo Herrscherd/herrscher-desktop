@@ -31,7 +31,7 @@ let { initials, project, title }: Props = $props();
 <style>
   .crumb {
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: 48px;
     display: flex;
     align-items: center;
     gap: var(--space-8);

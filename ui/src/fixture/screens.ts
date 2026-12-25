@@ -422,6 +422,9 @@ function sessionListReplies(rows: readonly SessionRow[]): Record<string, string>
     "session list --json": JSON.stringify(rows),
     "session overview": JSON.stringify(rows.map(overviewOf)),
     "session info": JSON.stringify(rows.map(infoOf)),
+    ...Object.fromEntries(
+      rows.map((row) => [`session get-mode --name=${row.name}`, "accept-edits"]),
+    ),
   };
 }
 
@@ -1584,7 +1587,6 @@ const threadSessions = protocolSessions.map((session) => ({
 
 const threadReplies: Record<string, string> = {
   ...protocolReplies,
-  "session get-mode --name=protocole-client": "accept-edits",
   "session list --json": JSON.stringify(
     threadSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
   ),

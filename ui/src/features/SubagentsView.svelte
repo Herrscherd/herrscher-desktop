@@ -7,6 +7,7 @@ import {
   Card,
   ChannelHead,
   Chip,
+  CollapsibleLabel,
   Column,
   Crumb,
   EmptyState,
@@ -28,6 +29,7 @@ import {
   Step,
   Text,
   ThreadAside,
+  ThreadSplit,
   TypingLine,
   Unplug,
   X,
@@ -244,7 +246,7 @@ onDestroy(() => salon.close());
       /></Stack>
     {/if}
     {#if workspace.awaitingApproval(parent)}
-      <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
+      <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content"><Chip tone="warn" icon={Shield} iconSize={11} title={t("subagents.awaiting")} spoken={t("subagents.awaiting")}><CollapsibleLabel text={t("subagents.awaiting")} collapseAt={3} /></Chip></Stack>
     {/if}
     <Spacer />
     <SessionActions
@@ -344,57 +346,61 @@ onDestroy(() => salon.close());
           />
         </SidePanel>
       {:else if threadShown && focusSession !== null}
-        <Stack direction="column" grow gapCss="normal">
-          {#if parentSession !== null}
-            <SessionTranscript
-              {workspace}
-              {registry}
-              session={parentSession}
-              account={parentSession.account !== ""
-                ? parentSession.account
-                : defaultAccountOf(workspace.health.snapshot, parentSession.agent)}
-              model={modelNames.get(parent) ?? ""}
-              effort={effortText(parentInfo?.effort ?? "", t)}
-              asThreads
-              onthread={(name) => onfil(parent, name)}
-            />
-          {/if}
-        </Stack>
-        <ThreadAside
-          glyph={Hash}
-          color={paints.get(focus)?.color}
-          title={focus}
-          subtitle={focusBanner}
-          openLabel={t("subagents.openLineage", { name: focus })}
-          onopen={() => onlignee(parent, focus)}
-        >
-          {#snippet actions()}
-            <ThreadStateChip state={focusState} />
-            <IconButton
-              glyph={Bell}
-              size="sm"
-              glyphSize={14}
-              label={focusFollowed ? t("thread.unfollow") : t("thread.follow")}
-              active={focusFollowed}
-              onclick={() => workspace.toggleFollowedThread(focus)}
-            />
-            {#if focusState === "working"}
-              <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
+        <ThreadSplit>
+          {#snippet conversation()}
+            {#if parentSession !== null}
+              <SessionTranscript
+                {workspace}
+                {registry}
+                session={parentSession}
+                account={parentSession.account !== ""
+                  ? parentSession.account
+                  : defaultAccountOf(workspace.health.snapshot, parentSession.agent)}
+                model={modelNames.get(parent) ?? ""}
+                effort={effortText(parentInfo?.effort ?? "", t)}
+                asThreads
+                onthread={(name) => onfil(parent, name)}
+              />
             {/if}
-            <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
           {/snippet}
-          {#snippet facts()}
-            {@const face = faceOf(focus)}
-            <SpeakerAvatar letter={face.letter} fill={face.fill} size={16} />
-            {#each focusFacts as fact, index (index)}
-              {#if index > 0}<Text size="caption" tone="di">·</Text>{/if}
-              <Text size="caption" tone={index === 0 ? "mu" : "di"} numeric={fact.numeric}>{fact.text}</Text>
-            {/each}
-            <Spacer />
-            {#if focusTools !== ""}<Text size="caption" tone="di">{focusTools}</Text>{/if}
+          {#snippet thread()}
+            <ThreadAside
+              glyph={Hash}
+              color={paints.get(focus)?.color}
+              title={focus}
+              subtitle={focusBanner}
+              openLabel={t("subagents.openLineage", { name: focus })}
+              onopen={() => onlignee(parent, focus)}
+            >
+              {#snippet actions()}
+                <ThreadStateChip state={focusState} />
+                <IconButton
+                  glyph={Bell}
+                  size="sm"
+                  glyphSize={14}
+                  label={focusFollowed ? t("thread.unfollow") : t("thread.follow")}
+                  active={focusFollowed}
+                  onclick={() => workspace.toggleFollowedThread(focus)}
+                />
+                {#if focusState === "working"}
+                  <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
+                {/if}
+                <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
+              {/snippet}
+              {#snippet facts()}
+                {@const face = faceOf(focus)}
+                <SpeakerAvatar letter={face.letter} fill={face.fill} size={16} />
+                {#each focusFacts as fact, index (index)}
+                  {#if index > 0}<Text size="caption" tone="di">·</Text>{/if}
+                  <Text size="caption" tone={index === 0 ? "mu" : "di"} numeric={fact.numeric}>{fact.text}</Text>
+                {/each}
+                <Spacer />
+                {#if focusTools !== ""}<Text size="caption" tone="di">{focusTools}</Text>{/if}
+              {/snippet}
+              {@render threadFeed(focus)}
+            </ThreadAside>
           {/snippet}
-          {@render threadFeed(focus)}
-        </ThreadAside>
+        </ThreadSplit>
       {:else}
         <SalonsColumn
           rows={threads}

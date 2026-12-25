@@ -36,7 +36,7 @@ const summary = $derived(
 {#if live.length > 0 || contextRatio !== null}
   <Stack direction="row" align="center" gap={2} height="var(--space-30)" paddingCss="0 var(--space-4) var(--space-6)">
     {#if live.length > 0}
-      <Stack direction="row" align="center" gapCss="var(--space-4)">
+      <Stack direction="row" align="center" gapCss="var(--space-4)" minWidthCss="max-content">
         <Icon glyph={Bot} size={13} tone="agent-soft" />
         <Text size="sm" tone="agent-soft" wrap="nowrap">{countLabel}</Text>
       </Stack>

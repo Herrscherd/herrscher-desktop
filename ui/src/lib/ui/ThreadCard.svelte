@@ -120,6 +120,14 @@ let {
     font-size: var(--fs-11);
   }
 
+  .count {
+    flex-shrink: 8;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .elapsed {
     white-space: nowrap;
   }

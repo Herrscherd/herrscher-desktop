@@ -1,9 +1,10 @@
 <script lang="ts">
 interface Props {
   text: string;
+  collapseAt?: 1 | 2 | 3;
 }
 
-let { text }: Props = $props();
+let { text, collapseAt = 1 }: Props = $props();
 </script>
 
-<span data-collapse-at="1">{text}</span>
+<span data-collapse-at={collapseAt}>{text}</span>
