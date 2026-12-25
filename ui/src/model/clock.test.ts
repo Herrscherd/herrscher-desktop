@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestSampleLifetimeMs, DaemonClock } from "./clock";
+import { bestSampleLifetimeMs, DaemonClock } from "./clock.svelte";
 import { decodeEventLine, type EventFrame } from "./eventFrame";
 import { emptyTranscript, foldEvent, type Transcript } from "./events";
 import { stepClock } from "./time";

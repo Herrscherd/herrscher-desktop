@@ -23,7 +23,7 @@ import {
 } from "./approval";
 import { isDue } from "./cadence";
 import { raisedCostCap } from "./cap";
-import { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock.svelte";
 import {
   type ApprovalRisk,
   type DecodedEvent,
@@ -858,7 +858,6 @@ export class Workspace {
         daemonAt: usageInstant.value,
         probe: "shallow",
       });
-      this.now = Date.now();
     }
   }
 

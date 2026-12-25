@@ -13,7 +13,12 @@ import {
 } from "./channelFeed";
 import type { Entry } from "./events";
 
-const cast: Cast = { parent: "racine", principal: "Claude", agents: new Set(["tui", "schema"]) };
+const cast: Cast = {
+  parent: "racine",
+  principal: "Claude Code",
+  vendor: "claude",
+  agents: new Set(["tui", "schema"]),
+};
 const noon = new Date(2026, 11, 16, 12, 0).getTime();
 let serial = 0;
 
@@ -52,12 +57,17 @@ function outline(items: ChannelItem[]): string[] {
 
 describe("voiceOf", () => {
   it.each([
-    ["racine", { name: "Claude", speaker: "principal" }],
-    ["claude", { name: "Claude", speaker: "principal" }],
+    ["racine", { name: "Claude Code", speaker: "principal" }],
+    ["claude code", { name: "Claude Code", speaker: "principal" }],
+    ["Claude", { name: "Claude Code", speaker: "principal" }],
     ["tui", { name: "tui", speaker: "agent" }],
     ["Shan", { name: "Shan", speaker: "human" }],
   ])("reads %s", (name, voice) => {
     expect(voiceOf(name, cast)).toEqual(voice);
+  });
+
+  it("reads an unnamed author as a person when the session has no agent", () => {
+    expect(voiceOf("", { ...cast, vendor: "" })).toEqual({ name: "", speaker: "human" });
   });
 });
 

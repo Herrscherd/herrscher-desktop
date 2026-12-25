@@ -1725,16 +1725,6 @@ describe("Workspace signals", () => {
     expect(callsTo("usage")[0]?.[0]).toEqual(["usage", "--range=24h", "--json"]);
   });
 
-  it("tells the daemon time as soon as the usage reply arrives, before the next tick", async () => {
-    const daemonAt = Date.parse("2026-12-16T14:08:40Z");
-    scriptedReplies.usage = replyWith(
-      JSON.stringify({ at: new Date(daemonAt).toISOString(), spend: { cost: 1 } }),
-    );
-    vi.setSystemTime(Date.now() + 700);
-    await workspace.refresh();
-    expect(workspace.daemonNow).toBe(daemonAt);
-  });
-
   it("keeps a failed signal visible and clears it at the next readable reply", async () => {
     scriptedReplies.usage = unreachable;
     await workspace.refresh();

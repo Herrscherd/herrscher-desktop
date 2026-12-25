@@ -14,6 +14,7 @@ export interface Voice {
 export interface Cast {
   parent: string;
   principal: string;
+  vendor: string;
   agents: ReadonlySet<string>;
 }
 
@@ -52,7 +53,11 @@ function sameName(left: string, right: string): boolean {
 }
 
 export function voiceOf(name: string, cast: Cast): Voice {
-  if (name === cast.parent || sameName(name, cast.principal)) {
+  if (
+    name === cast.parent ||
+    sameName(name, cast.principal) ||
+    (cast.vendor !== "" && sameName(name, cast.vendor))
+  ) {
     return { name: cast.principal, speaker: "principal" };
   }
   return { name, speaker: cast.agents.has(name) ? "agent" : "human" };

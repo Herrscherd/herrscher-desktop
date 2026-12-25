@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock.svelte";
 import type { Session, SessionUsage } from "./sessions";
 import {
   lastFlags,

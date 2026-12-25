@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EventFollow, FollowEnd } from "../daemon";
-import { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock.svelte";
 import { Salon } from "./salon.svelte";
 
 const started = Date.parse("2026-12-07T14:00:00Z");

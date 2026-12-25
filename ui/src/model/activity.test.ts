@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n";
 import { activityLabel, activityReading } from "./activity";
-import { DaemonClock } from "./clock";
+import { DaemonClock } from "./clock.svelte";
 
 const minute = 60_000;
 const daemonNow = Date.UTC(2026, 11, 7, 10, 0);

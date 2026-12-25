@@ -110,6 +110,7 @@ const principalName = $derived(
 const cast = $derived<Cast>({
   parent,
   principal: principalName,
+  vendor: parentSession?.agent ?? "",
   agents: new Set(agents.map((agent) => agent.name)),
 });
 const modelNames = $derived(
